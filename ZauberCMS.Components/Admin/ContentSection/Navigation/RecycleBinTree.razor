@@ -48,9 +48,12 @@
     protected override async Task OnInitializedAsync()
     {
         _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
-        await DataRefresh();
+        // Subscribed before the first load, so a bin disposed while it loads lets go of them (ZA-561)
         TreeState.OnTreeValueChanged += TreeStateOnOnTreeValueChanged;
         AppState.OnContentChanged += HandleContentChanged;
+        await DataRefresh();
+        // The first draw's follow may have come before the bin's items: the page shown is matched again (ZA-560)
+        await _follower.FollowShownAsync();
     }
 
     [Inject] public ILogger<RecycleBinTree> Logger { get; set; } = null!;

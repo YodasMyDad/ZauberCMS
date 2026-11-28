@@ -302,6 +302,7 @@ ZauberCMS.Components: ZauberCMS.Components.Trees.ContentTypeTree
 ZauberCMS.Components: ZauberCMS.Components.Trees.GenericTree
 ZauberCMS.Components: ZauberCMS.Components.Trees.MediaTree
 ZauberCMS.Components: ZauberCMS.Components.Trees.MediaTreeWithUpload
+ZauberCMS.Components: ZauberCMS.Components.Trees.TreeAddressFollower
 ZauberCMS.Components: ZauberCMS.Components.Trees.TreeLevelChange
 ZauberCMS.Components: ZauberCMS.Components.Trees.TreeLevelPages
 ZauberCMS.Components: ZauberCMS.Components.Trees.TreeLevelRequest
@@ -723,6 +724,7 @@ ZauberCMS.Core: ZauberCMS.Core.Shared.Services.LayoutResolverService
 ZauberCMS.Core: ZauberCMS.Core.Shared.Services.NoCacheInvalidationBus
 ZauberCMS.Core: ZauberCMS.Core.Shared.Services.RedisCacheInvalidationBus
 ZauberCMS.Core: ZauberCMS.Core.Shared.Services.ServerCache
+ZauberCMS.Core: ZauberCMS.Core.Shared.TreeLevelTarget
 ZauberCMS.Core: ZauberCMS.Core.Shared.TreeState
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.BaseFluentValidator`1
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.EditContextFluentValidationExtensions

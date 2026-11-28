@@ -148,7 +148,7 @@
     void OnChange()
     {
         // The page shown selected again: it is the one open
-        if (Selection is TreeStub again && _follower != null && TreeAddressFollower.IsPage(_follower.Shown, again.Url))
+        if (Selection is TreeStub again && _follower != null && TreeAddressFollower.IsPage(_follower.ShownPath, again.Url))
         {
             return;
         }

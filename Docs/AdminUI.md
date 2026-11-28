@@ -196,23 +196,32 @@ ZA-318); with the same objects, or the level's list changed in place, call `Rebu
 their levels again (ZA-492). A load still running on a list the tree no longer draws is not drawn (check it, as
 `ContentTree` does). `load` is the tree's own query and
 answers a `TreeLevelRequest`: the whole page `Skip`/`Take` (up to ten pages when a level is brought to an item), or
-with `TargetId` just that item, with `Skip` the number before it in the order the pages use, read from the level's
-own ordered query as D320 does (an item not in the level: no items); `ContentTreeLevelParameters` and
-`MediaTreeLevelParameters` answer it with `TargetId` and `Before = After = 0`. A level of products, a page of 100 at
-a time, selecting and scrolling to the product shown (the `@code` is tested as written,
-`tests/ZauberCMS.Components.Tests/Shared/ExampleProductTree.cs`; a section tree also follows a navigation an editor
-kept, "Discard changes?" then Stay, through `TreeState.OnNavigationKept`, as "A section tree follows the page shown"
-below says, which this example leaves out):
+with `TargetId` just that item, with `Skip` the number before it in the order the pages use (an item not in the
+level: no items); `ContentTreeLevelParameters` and `MediaTreeLevelParameters` answer it with `TargetId` and
+`Before = After = 0`, a plugin's EF Core query with `TreeLevelTarget.IndexOfAsync(orderedIds, targetId)`
+(`ZauberCMS.Core.Shared`, public, ZP-181, D411), which reads the position from the level's own ordered query of ids
+as D320 does, so ties and each database's ordering are the pages' own (counting the rows before the item by its keys
+is not: each database orders GUIDs, NULLs and text its own way). A section tree follows the page shown with
+`TreeAddressFollower` (public, ZP-180, D410; "A section tree follows the page shown" below): its function is given the
+address shown (below the path base, unescaped, without its query) on every navigation and after an editor kept one
+("Discard changes?", Stay), with whether that is still the latest, which `RevealAsync` takes as `isCurrent`. A plugin's section
+tree of products (`ProductTree.razor`), a page of 100 at a time, selecting and scrolling to the product whose page is
+open (the `@code` is tested as written, `tests/ZauberCMS.Components.Tests/Shared/ExampleProductTree.cs`):
 
 ```razor
 @using Microsoft.Extensions.Localization
+@using Microsoft.Extensions.Logging
 @using ZauberCMS.Components.Trees
 @using ZauberCMS.Core.Extensions
 @using ZauberCMS.Core.Localization
+@using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Shared.Models
+@implements IDisposable
 @inject IProductTreeService Products
 @inject IStringLocalizer<ZauberText> L
 @inject NavigationManager NavigationManager
+@inject TreeState TreeState
+@inject ILogger<ProductTree> Logger
 
 @* No AriaLabel: the tree is named by its nav group's heading *@
 <BaseTree @ref="_tree" T="object" Data="@_level" @bind-Value="_value" Change="OnChangeAsync"
@@ -220,29 +229,50 @@ below says, which this example leaves out):
           Template="@(TreeExtensions.CreateStandardTreeTemplate<object>(this, LoadMoreAsync, L))" />
 
 @code {
-    /// <summary>The product whose page is open (a section tree reads it from the address on every navigation).</summary>
-    [Parameter] public Guid? ShownId { get; set; }
+    private const string ProductPages = "/admin/products"; // a product's page is /admin/products/{id}
 
     private BaseTree<object>? _tree;
     private readonly List<object> _level = []; // the level the tree draws, changed in place by TreeLevelPages
     private object? _value;
+    private Guid? _shownId; // the product whose page is open
     private Guid? _scrollTo;
+    private TreeAddressFollower? _follower;
+    private Task _firstPage = Task.CompletedTask;
 
     protected override async Task OnInitializedAsync()
     {
-        var first = TreeLevelPages.Rows(await LoadAsync(new TreeLevelRequest(0, TreeLoadMore.PageSize)), parentId: null);
-        if (_level.Count == 0) // a product shown meanwhile may have loaded the level already
+        // The tree follows the page shown: on every navigation, and after one an editor kept ("Discard changes?", Stay).
+        // Made before the first await, so no navigation is missed while the first page loads
+        _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
+        _firstPage = LoadFirstPageAsync();
+        await _firstPage;
+    }
+
+    private async Task LoadFirstPageAsync() =>
+        _level.AddRange(TreeLevelPages.Rows(await LoadAsync(new TreeLevelRequest(0, TreeLoadMore.PageSize)), parentId: null));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _follower != null)
         {
-            _level.AddRange(first);
+            await _follower.FollowShownAsync(); // the page open when the tree is first drawn
+        }
+
+        if (_scrollTo is { } id && _tree != null)
+        {
+            _scrollTo = null;
+            await _tree.ScrollToItemAsync(id);
         }
     }
 
     // The product shown is loaded into the level when it is past "Show more", then selected and scrolled to
-    protected override async Task OnParametersSetAsync()
+    private async Task FollowAsync(string path, Func<bool> isCurrent)
     {
-        if (ShownId is not { } id)
+        _shownId = TreeAddressFollower.IdAfter(path, ProductPages);
+        if (_shownId is not { } id)
         {
             _value = null; // a page with no product: nothing selected
+            StateHasChanged();
             return;
         }
 
@@ -251,25 +281,16 @@ below says, which this example leaves out):
             return;
         }
 
-        var change = await TreeLevelPages.RevealAsync<TreeStub>(_level, null, id, s => s.Id, LoadAsync,
-            isCurrent: () => ShownId == id);
-        if (ShownId != id)
+        await _firstPage; // the level's first page is in before the level is brought to the product
+        var change = await TreeLevelPages.RevealAsync<TreeStub>(_level, null, id, s => s.Id, LoadAsync, isCurrent);
+        if (!isCurrent())
         {
             return; // a navigation since wins
         }
 
-        await DrawAsync(change, keepInPlace: null);
         _value = _level.OfType<TreeStub>().FirstOrDefault(s => s.Id == id);
         _scrollTo = _value != null ? id : null;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_scrollTo is { } id && _tree != null)
-        {
-            _scrollTo = null;
-            await _tree.ScrollToItemAsync(id);
-        }
+        await DrawAsync(change, keepInPlace: null);
     }
 
     // The keyboard chooses a "Show more" or "Show previous" row by selecting it (Enter): its page is loaded
@@ -277,10 +298,10 @@ below says, which this example leaves out):
     {
         if (_value is TreeLoadMore row)
         {
-            _value = _level.OfType<TreeStub>().FirstOrDefault(s => s.Id == ShownId);
+            _value = _level.OfType<TreeStub>().FirstOrDefault(s => s.Id == _shownId);
             await LoadMoreAsync(row);
         }
-        else if (_value is TreeStub product)
+        else if (_value is TreeStub product && product.Id != _shownId) // the product shown, chosen again: no change
         {
             NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(product.Url!));
         }
@@ -312,12 +333,43 @@ below says, which this example leaves out):
         {
             Items = page.Items.Select(p => new TreeStub
             {
-                Id = p.Id, Name = p.Name, Icon = "inventory_2", Url = $"/admin/products/{p.Id}"
+                Id = p.Id, Name = p.Name, Icon = "inventory_2", Url = $"{ProductPages}/{p.Id}"
             }).ToList(),
             Skip = page.Skip,
             TotalItems = page.Total
         };
     }
+
+    public void Dispose() => _follower?.Dispose();
+}
+```
+
+Its `IProductTreeService` on the plugin's own EF Core `DbContext`, answering `TargetId` with `TreeLevelTarget`
+(tested as written on SQLite, SQL Server and PostgreSQL, `tests/ZauberCMS.Core.Tests/Shared/ExampleProductQuery.cs`).
+The tree asks again before an answer is in (a follow and "Show more" at once), and a `DbContext` runs one query at a
+time, so the service takes a context per call from the `IDbContextFactory<ProductsDbContext>` it is given
+(`dbFactory`, registered with `AddDbContextFactory`), never one context for the circuit:
+
+```csharp
+public async Task<ProductPage> GetPageAsync(int skip, int take, Guid? targetId)
+{
+    // A context per call: the tree asks again before an answer is in (its first follow, "Show more" meanwhile)
+    await using var db = await dbFactory.CreateDbContextAsync();
+    // The tree's order, then the id: an order with no ties, the same for every page and for the position
+    var ordered = db.Products.AsNoTracking().Where(p => !p.Archived).OrderBy(p => p.Name).ThenBy(p => p.Id);
+    var total = await ordered.CountAsync();
+    if (targetId is { } id)
+    {
+        // Where the product is, read from the level's own ordered query (-1: it is not in the level)
+        var index = await TreeLevelTarget.IndexOfAsync(ordered.Select(p => p.Id), id);
+        List<Product> found = index < 0
+            ? []
+            : await ordered.Where(p => p.Id == id).Select(p => new Product(p.Id, p.Name)).ToListAsync();
+        return new ProductPage(found, Math.Max(index, 0), total);
+    }
+
+    var items = await ordered.Skip(skip).Take(take).Select(p => new Product(p.Id, p.Name)).ToListAsync();
+    return new ProductPage(items, skip, total);
 }
 ```
 
@@ -614,9 +666,13 @@ person changes it: one that rewrites its value as it loads makes the page ask be
 have loaded. A page with no node here (the section's start, a
   new item, an item in a recycle bin) leaves nothing selected and the other trees keep theirs. The node of the page
   shown does nothing when clicked again; a tree in a dialog (the Move panel's) leaves the section's selection alone.
-  An item past a level's "Show more" is loaded into its level, selected and scrolled to (ZA-417, D321; "Tree data" above). `Trees/TreeAddressFollower.cs` (internal) gives a tree the address, below
-  the path base and without its query; a plugin's tree that opens pages follows `NavigationManager.LocationChanged`
-  and `TreeState.OnNavigationKept` the same way, or is a `GenericTree` of nodes with a `Url`. A save of a page does not
+  An item past a level's "Show more" is loaded into its level, selected and scrolled to (ZA-417, D321; "Tree data" above). `TreeAddressFollower` (`Trees`, public, ZP-180, D410) gives a tree the address, below
+  the path base, unescaped and without its query, with whether it is still the latest (a navigation since, or the tree
+  disposed, wins); `IdAfter(path, prefixes)` reads an item's id from it and `IsPage(path, url)` matches a node's
+  `Url`. A tree that matches the address against nodes it loads after its first draw follows it again once they
+  are in (`FollowShownAsync`: the recycle bins after their first load, ZA-560; a `GenericTree` matches nodes its
+  caller gives it later). A plugin's tree that opens pages uses it the same way ("Tree data" above has an example), or
+  is a `GenericTree` of nodes with a `Url`. A save of a page does not
   add a history entry: a new page's address replaces the create form's (`replace: true`, as Umbraco's workspace
   replaces its "create" route), a saved one stays where it is.
 

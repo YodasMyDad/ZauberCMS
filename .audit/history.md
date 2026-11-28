@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10y-3 (2026-11-28, on branch `phase-10y-3` from a6cddccf, `doublecheck` and `/audit changed` over a6cddccf+wt, beside 10z-2 and 10ui-1, merged after 10ui-1): Build PASS · Warnings: 0 · Tests: 2514 (2512 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2455 on its own branch, 2491 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees and the level query (read-only), the builder's browser walk (Playwright, keyboard, axe-core; the docs' example compiled into the dev site): ZP-180, ZP-181 adopted and built (D410, D411); the phase's own edges (one Medium) fixed; ZA-560…ZA-562 (Low, older) found by the audit and fixed; no proposals. Used: ZA-560…ZA-562, D410, D411 (ZA-563…ZA-569, ZP-250…ZP-259, D412…D419 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-1 (2026-11-28, on its own branch `phase-10ui-1` from 0ecb465b, `doublecheck` and `/audit changed` over 0ecb465b+wt, beside 10y-2 and 10z-2, merged after 10z-2): Build PASS · Warnings: 0 · Tests: 2491 (2489 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2458 on its own branch, 2445 before) · Template smoke test passes · a fresh diff reviewer, an installer and account unit reviewer, the builder's browser walk (Playwright, both themes, three widths, every installer step but the message step, axe-core): D360–D366 (consistent fonts and UI: the foundation, the owner's request); ZA-510 (Critical), ZA-511 (Medium), ZA-512…ZA-517 (Low), all older, found and fixed while building; ZA-518 (Medium) found by the audit and fixed; ZA-519 (Medium, older) recorded for Phase 12; the phase's own edges fixed before the commit. Used: ZA-510…ZA-519, D360…D366 (ZP-200…ZP-209, D367…D369 unused, skipped, not to be filled)
 After Roadmap Phase 10z-2 (2026-11-28, on its own branch `phase-10z-2` from 0ecb465b, `doublecheck` and `/audit changed` over 0ecb465b+wt, beside 10y-2, merged after 10y-2): Build PASS · Warnings: 0 · Tests: 2445 (2443 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2425 on its own branch, 2432 before) · Template smoke test passes (at the merge) · ZP-170 built (D350); nothing older found; the phase's own edges fixed before the commit. Used: D350 (ZA-500…ZA-509, ZP-190…ZP-199, D351…D359 unused, skipped, not to be filled)
 After Roadmap Phase 10y-2 (2026-11-28, on branch `phase-10y-2` from 7efed56b, `doublecheck` and `/audit changed` over 7efed56b+wt, beside 10z, merged after 10z): Build PASS · Warnings: 0 · Tests: 2432 (2430 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2414 on its own branch, 2412 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees (read-only, each then verifying the other's fixed finding), the builder's browser walk (Playwright, keyboard, axe-core; the docs' example compiled into the dev site): ZP-160 adopted and built (D340); ZA-472 kept for Radzen with the upstream report (D341); ZA-490…ZA-492 (Low, older) found by the audit and fixed; ZP-180, ZP-181 proposed. Used: ZA-490…ZA-492, ZP-180, ZP-181, D340, D341 (ZA-493…ZA-499, ZP-182…ZP-189, D342…D349 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-500, ZP-190, D350 once 10z lands)
@@ -68,6 +69,44 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10y-3 (2026-11-28, the address follower public, ZP-180, D410; the level position read public,
+  ZP-181, D411; `doublecheck` and `/audit changed` over a6cddccf+wt on branch `phase-10y-3`, beside 10z-2 and
+  10ui-1; merged after 10ui-1).** Release notes and the full account in the Roadmap's "Phase 10y-3". A fresh diff reviewer and a unit
+  reviewer of the trees and the level query (read-only, both finding the Medium); the builder's browser walk (port
+  5650, a scratch copy of `app.db` through the installer; the docs' example compiled into the dev site, walked again
+  after the fixes). Nothing Critical or High. After the fixes: Build PASS · Warnings: 0 · Tests: 2455 (2453 pass,
+  2 skipped: the ZA-472 tests; 2432 before), SQL Server (LocalDB), PostgreSQL and Redis.
+  At the merge: 2514 (2512 pass, 2 skipped: the ZA-472 tests) on the same four; template smoke test passes; the typography guard passes with its list unchanged at
+  212; the async and grid guards pass.
+  - **ZP-180 (proposed by Phase 10y-2) adopted and built (D410)**: `TreeAddressFollower` public, tidied first
+    (`ShownPath`, the address unescaped, `IdAfter` and `IsPage` lenient on slashes, escapes and a node's query, a
+    disposed follower's follow no longer the latest, a canceled follow logged, argument checks); Docs/AdminUI.md's
+    plugin tree follows the product page shown with it, Stay included. Verified: the example's `@code` is
+    `Shared/ExampleProductTree.cs` (a test keeps them the same); `ZP180_…` tests (Stay, another product, a
+    navigation since, the first follow waiting for the first page, the follower's edges), the Stay, navigation-since
+    and first-page ones seen failing without their part; in the browser Stay and Discard by the keyboard, links, Back,
+    a far product and "Show previous"; axe-core: no violations.
+  - **ZP-181 (proposed by Phase 10y-2) adopted and built (D411)**: `TreeLevelTarget.IndexOfAsync` public (`Around`
+    internal); Docs/AdminUI.md shows the example tree's query on a plugin's own `DbContext`, a context per call.
+    Verified: the docs' query is `Core.Tests/Shared/ExampleProductQuery.cs` (a test keeps them the same), run on
+    SQLite, SQL Server and PostgreSQL on a plugin table with names that tie (every product at its pages' position, an
+    archived one not in the level, four calls at once: seen failing with one context on SQL Server and PostgreSQL);
+    in the browser the 1,991st product in SQLite's own order.
+  - **ZA-560 (Low, found by the audit; older, D262 and Phase 10s)** a tree that matches the page shown against nodes
+    it loads followed only on its first draw, before them: the recycle bins after a full page load of a binned item,
+    a plugin's `GenericTree` given its nodes later. The bins follow again once their first load is in; `GenericTree`
+    matches nodes it is given later or refreshes. Verified: two `ZA560_…` tests, each seen failing on the original
+    file (the media bin has the content bin's code, read, not tested apart).
+  - **ZA-561 (Low, found by the audit; older)** both bins subscribed to `TreeState` and `AppState` after their first
+    await, so one disposed while it first loaded stayed subscribed and reloaded its level on every change: they
+    subscribe first. Verified: `ZA561_…`, seen failing on the original file.
+  - **ZA-562 (Low, found by the audit; older, Phase 10s tests)** two follower tests could pass without checking what
+    they name (a 50 ms wait for a follow; an "is logged" test with no logger): they wait for the follow and read the
+    log.
+  - The phase's own edges, fixed before the commit: the docs' query on one `DbContext` (Medium); the example's first
+    follow before its first page; the path helpers' contract; a canceled follow not logged; a weak disposal test.
+  - No proposals.
 
 - **Roadmap Phase 10ui-1 (2026-11-28, consistent fonts and UI: the foundation, D360–D366, the owner's request;
   `doublecheck` and `/audit changed` over 0ecb465b+wt on branch `phase-10ui-1`, beside 10y-2 and 10z-2; merged after 10z-2).** Release

@@ -690,7 +690,7 @@ public class TreeRevealTests
         var products = new ProductFixture(2000);
         await using var rendered = await products.RenderAsync();
 
-        await rendered.SetParameterAsync(nameof(ExampleProductTree.ShownId), products.Items[1500].Id);
+        await rendered.NavigateAsync(ProductFixture.PageOf(products.Items[1500].Id));
 
         var nodes = rendered.Nodes();
         Assert.Equal(products.Items[1500].Id, Assert.Single(nodes, n => n.Selected).Id);
@@ -735,9 +735,92 @@ public class TreeRevealTests
         await using var rendered = await products.RenderAsync(shown: products.Items[5].Id);
         Assert.Equal(products.Items[5].Id, Assert.Single(rendered.Nodes(), n => n.Selected).Id);
 
-        await rendered.SetParameterAsync(nameof(ExampleProductTree.ShownId), null);
+        await rendered.NavigateAsync("/admin/products");
 
         Assert.DoesNotContain(rendered.Nodes(), n => n.Selected);
+        Assert.Empty(rendered.Errors);
+    }
+
+    // The first follow runs once the tree is first drawn, while its first page may still be loading: it waits for that
+    // page, so a product within ten pages is shown in the pages up to it (D321), not in a page around it, whichever
+    // query a database answers first
+    [Fact]
+    public async Task ZP180_a_plugin_tree_first_drawn_on_a_product_past_show_more_waits_for_its_first_page()
+    {
+        var products = new ProductFixture(2000) { FirstPageLate = true };
+        await using var rendered = await products.RenderAsync(shown: products.Items[150].Id);
+
+        var nodes = rendered.Nodes();
+        Assert.Equal(products.Items[150].Id, Assert.Single(nodes, n => n.Selected).Id);
+        Assert.Equal(products.Items.Take(200).Select(p => (Guid?)p.Id), nodes.Where(n => n.Child).Select(n => n.Id));
+        Assert.StartsWith("Show 100 more", nodes[^1].Text, StringComparison.Ordinal);
+        Assert.Empty(rendered.Errors);
+    }
+
+    // ZP-180 (Roadmap D410): the plugin tree follows the page shown through the public TreeAddressFollower, so an
+    // editor who chose another product and kept the page ("Discard changes?", Stay) sees the product still open
+    // selected again, as in the built-in section trees
+    [Fact]
+    public async Task ZP180_a_plugin_tree_selects_the_product_still_shown_when_an_editor_stays_on_its_page()
+    {
+        var products = new ProductFixture(250);
+        await using var rendered = await products.RenderAsync(shown: products.Items[5].Id);
+        var navigation = rendered.Services.GetRequiredService<NavigationManager>();
+        var treeState = rendered.Services.GetRequiredService<TreeState>();
+        // The product page's unsaved-changes guard: it asks "Discard changes?", and the editor answers Stay
+        var stay = new TaskCompletionSource();
+        using var guard = navigation.RegisterLocationChangingHandler(async context =>
+        {
+            await stay.Task;
+            context.PreventNavigation();
+            treeState.NavigationKept();
+        });
+
+        // Another product chosen with the keyboard: the tree selects it while the question is asked
+        await rendered.KeyAsync("Home");
+        await rendered.KeyAsync("Enter");
+        Assert.Equal(products.Items[0].Id, Assert.Single(rendered.Nodes(), n => n.Selected).Id);
+        await rendered.InvokeAsync(stay.SetResult);
+
+        Assert.EndsWith(ProductFixture.PageOf(products.Items[5].Id), navigation.Uri, StringComparison.Ordinal);
+        Assert.Equal(products.Items[5].Id, Assert.Single(rendered.Nodes(), n => n.Selected).Id);
+        Assert.Empty(rendered.Errors);
+    }
+
+    [Fact]
+    public async Task ZP180_another_product_chosen_in_a_plugin_tree_opens_its_page_and_stays_selected()
+    {
+        var products = new ProductFixture(250);
+        await using var rendered = await products.RenderAsync(shown: products.Items[5].Id);
+        var navigation = rendered.Services.GetRequiredService<NavigationManager>();
+
+        await rendered.KeyAsync("Home");
+        await rendered.KeyAsync("Enter");
+
+        Assert.EndsWith(ProductFixture.PageOf(products.Items[0].Id), navigation.Uri, StringComparison.Ordinal);
+        Assert.Equal(products.Items[0].Id, Assert.Single(rendered.Nodes(), n => n.Selected).Id);
+        Assert.Empty(rendered.Errors);
+    }
+
+    // The follower's "still the latest" check, handed to RevealAsync: a product reached by a link while a far one is
+    // still loading its page is the one selected, and the far one's page does not replace the level
+    [Fact]
+    public async Task ZP180_a_navigation_since_wins_over_a_plugin_tree_still_loading_the_product_before()
+    {
+        var products = new ProductFixture(2000) { HoldSkip = 1450 };
+        await using var rendered = await products.RenderAsync(shown: products.Items[5].Id);
+
+        var far = rendered.NavigateAsync(ProductFixture.PageOf(products.Items[1500].Id));
+        await rendered.SettleAsync();
+        await rendered.NavigateAsync(ProductFixture.PageOf(products.Items[7].Id));
+        products.Held.SetResult();
+        await far;
+        // The tree drawn again (a key moves its focus) from its level as it is now: the far page was not put in it
+        await rendered.KeyAsync("Home");
+
+        var nodes = rendered.Nodes();
+        Assert.Equal(products.Items[7].Id, Assert.Single(nodes, n => n.Selected).Id);
+        Assert.Equal(products.Items.Take(100).Select(p => (Guid?)p.Id), nodes.Where(n => n.Child).Select(n => n.Id));
         Assert.Empty(rendered.Errors);
     }
 
@@ -818,6 +901,95 @@ public class TreeRevealTests
         return directory?.FullName ?? throw new InvalidOperationException("ZauberCMS.sln not found above the test output.");
     }
 
+    // ---- the recycle bins: they match the binned page shown against the items they have loaded ----
+
+    // ZA-560: the first draw's follow came before the bin's items when the database answered after the first render,
+    // so a full page load of a binned page left its node unselected; the bin follows the address again once they are in
+    [Fact]
+    public async Task ZA560_the_recycle_bin_selects_the_binned_page_shown_once_its_items_are_in()
+    {
+        var binned = new Content { Id = Guid.NewGuid(), Name = "Binned", ContentType = PageType, Deleted = true };
+        await using var rendered = await RenderTreeAsync<ZauberCMS.Components.Admin.ContentSection.Navigation.RecycleBinTree>(
+            services =>
+            {
+                AdminRenderer.AddActionsMenuServices(services);
+                services.AddSingleton(Fake<IContentService>.Create((method, args) => method.Name switch
+                {
+                    nameof(IContentService.GetContentTreeLevelAsync) => BinAsync((ContentTreeLevelParameters)args![0]!),
+                    _ => throw new InvalidOperationException($"{method.Name} was not expected")
+                }));
+            }, [binned.Id], address: $"{ZauberCMS.Core.Urls.AdminUpdateContent}/{binned.Id}");
+
+        Assert.Equal(binned.Id, Assert.Single(rendered.Nodes(), n => n.Selected).Id);
+        Assert.Empty(rendered.Errors);
+
+        // The database answers after the bin is first drawn
+        async Task<TreeLevel<Content>> BinAsync(ContentTreeLevelParameters parameters)
+        {
+            await Task.Yield();
+            return parameters.ParentId == null
+                ? new TreeLevel<Content> { Items = [binned], TotalItems = 1 }
+                : new TreeLevel<Content>();
+        }
+    }
+
+    // ZA-560: a GenericTree whose caller gives it its nodes after the first draw (loaded by the caller) matched the page
+    // shown only on the first draw and on navigations, so the node of the page open stayed unselected
+    [Fact]
+    public async Task ZA560_a_generic_tree_given_its_nodes_after_its_first_draw_selects_the_page_shown()
+    {
+        var page = new TreeStub { Name = "Products", Icon = "inventory_2", Url = "/admin/settings/products" };
+        await using var rendered = await RenderTreeAsync<GenericTree>(AdminRenderer.AddActionsMenuServices, [],
+            address: "/admin/settings/products");
+        Assert.Empty(rendered.Nodes());
+
+        await rendered.SetParameterAsync(nameof(GenericTree.InitialData), new List<TreeStub> { new() { Name = "Other", Url = "/admin/other" }, page });
+
+        Assert.Equal(page.Id, Assert.Single(rendered.Nodes(), n => n.Selected).Id);
+        Assert.Empty(rendered.Errors);
+    }
+
+    // ZA-561: the bin subscribed to content changes after its first load, so one disposed while that load ran (a quick
+    // switch of section) kept reloading its level on every content change for as long as the circuit lived
+    [Fact]
+    public async Task ZA561_a_recycle_bin_disposed_while_it_first_loads_does_not_reload_on_a_content_change()
+    {
+        var first = new TaskCompletionSource<TreeLevel<Content>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var asked = 0;
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IJSRuntime>(new RecordingJs());
+        services.AddSingleton<NavigationManager, LockableNavigationManager>();
+        AdminRenderer.AddImportedServices(services);
+        AdminRenderer.AddActionsMenuServices(services);
+        services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+        {
+            nameof(IContentService.GetContentTreeLevelAsync) =>
+                ++asked == 1 ? first.Task : Task.FromResult(new TreeLevel<Content>()),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        await using var provider = services.BuildServiceProvider();
+        var renderer = new InteractiveRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
+        _ = renderer.RenderAsync<ZauberCMS.Components.Admin.ContentSection.Navigation.RecycleBinTree>();
+        await renderer.Dispatcher.InvokeAsync(() => { });
+
+        // Disposed while its first load runs, which then ends
+        await renderer.DisposeAsync();
+        first.SetResult(new TreeLevel<Content>());
+        for (var i = 0; i < 10; i++)
+        {
+            await renderer.Dispatcher.InvokeAsync(() => { });
+        }
+
+        await provider.GetRequiredService<AppState>().NotifyContentChanged(null, "editor");
+        for (var i = 0; i < 10; i++)
+        {
+            await renderer.Dispatcher.InvokeAsync(() => { });
+        }
+
+        Assert.Equal(1, asked);
+    }
+
     // ---- ZA-472 (open, Radzen; Roadmap D341): what the arrow keys should do, seen failing on Radzen 13.3.0 ----
 
     // A tree drawn again (a save's reload, "Show previous", a page around an item) is a new RadzenTree, whose arrow
@@ -867,17 +1039,32 @@ public class TreeRevealTests
 
         public TaskCompletionSource Held { get; } = new();
 
+        /// <summary>The first page answers after the queries asked after it, as a database may (the others answer at
+        /// once).</summary>
+        public bool FirstPageLate { get; init; }
+
+        private bool _firstPageAnswered;
+
+        /// <summary>The address of a product's page, as the example tree's nodes open it.</summary>
+        public static string PageOf(Guid id) => $"/admin/products/{id}";
+
+        // The tree drawn on the page of the product shown, or on another page of the admin
         public Task<RenderedTree<ExampleProductTree>> RenderAsync(Guid? shown = null) =>
             RenderTreeAsync<ExampleProductTree>(services =>
                 {
                     AdminRenderer.AddActionsMenuServices(services);
                     services.AddSingleton(Fake<IProductTreeService>.Create((_, args) =>
                         PageAsync((int)args![0]!, (int)args[1]!, (Guid?)args[2])));
-                }, Items.Select(p => p.Id).ToHashSet(),
-                shown == null ? null : new Dictionary<string, object?> { [nameof(ExampleProductTree.ShownId)] = shown });
+                }, Items.Select(p => p.Id).ToHashSet(), address: shown == null ? null : PageOf(shown.Value));
 
         private async Task<ProductPage> PageAsync(int skip, int take, Guid? targetId)
         {
+            if (FirstPageLate && !_firstPageAnswered && skip == 0 && targetId == null)
+            {
+                _firstPageAnswered = true;
+                await Task.Yield();
+            }
+
             if (skip == HoldSkip && targetId == null)
             {
                 await Held.Task;
@@ -1018,7 +1205,8 @@ public class TreeRevealTests
 
     // A tree rendered interactively, its script recorded; the nodes of these ids are a level's children
     private static async Task<RenderedTree<TTree>> RenderTreeAsync<TTree>(Action<IServiceCollection> addServices,
-        HashSet<Guid> children, IDictionary<string, object?>? parameters = null) where TTree : IComponent
+        HashSet<Guid> children, IDictionary<string, object?>? parameters = null, string? address = null)
+        where TTree : IComponent
     {
         var js = new RecordingJs();
         var services = new ServiceCollection();
@@ -1028,6 +1216,12 @@ public class TreeRevealTests
         AdminRenderer.AddImportedServices(services);
         addServices(services);
         var provider = services.BuildServiceProvider();
+        if (address != null)
+        {
+            // The page the tree is drawn on (nothing follows the navigation yet)
+            await ((LockableNavigationManager)provider.GetRequiredService<NavigationManager>()).NavigateAsync(address);
+        }
+
         var renderer = new InteractiveRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
         var tree = await renderer.RenderAsync<TTree>(parameters);
         var rendered = new RenderedTree<TTree>(provider, renderer, tree, js, children);
@@ -1062,6 +1256,21 @@ public class TreeRevealTests
         }
 
         public Task SetValueAsync(object value) => SetParameterAsync("Value", value);
+
+        // Something the circuit does (an answer to a question it asked), on its dispatcher
+        public async Task InvokeAsync(Action action)
+        {
+            await renderer.Dispatcher.InvokeAsync(action);
+            await SettleAsync();
+        }
+
+        // A navigation in the circuit (a link, Back, the address bar), raised on its dispatcher as the browser's are
+        public async Task NavigateAsync(string address)
+        {
+            var navigation = (LockableNavigationManager)provider.GetRequiredService<NavigationManager>();
+            await renderer.Dispatcher.InvokeAsync(() => navigation.NavigateAsync(address));
+            await SettleAsync();
+        }
 
         public async Task SetParameterAsync(string name, object? value)
         {

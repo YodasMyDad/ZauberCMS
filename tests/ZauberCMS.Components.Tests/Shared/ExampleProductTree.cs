@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using ZauberCMS.Components.Trees;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Shared;
 using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Components.Tests.Shared;
@@ -21,15 +23,18 @@ public sealed record Product(Guid Id, string Name);
 public sealed record ProductPage(List<Product> Items, int Skip, int Total);
 
 /// <summary>
-/// The plugin tree of Docs/AdminUI.md "Tree data" (ZP-160, Roadmap D340): a level of products a page at a time on
-/// <c>BaseTree</c>, following the product shown. Its code is the docs' <c>@code</c> block as written there; its
-/// markup is the docs' <c>&lt;BaseTree&gt;</c> as a render tree, because this project does not compile Razor.
+/// The plugin tree of Docs/AdminUI.md "Tree data" (ZP-160, Roadmap D340; ZP-180, D410): a level of products a page at
+/// a time on <c>BaseTree</c>, following the product page shown, Stay included. Its code is the docs' <c>@code</c>
+/// block as written there; its markup is the docs' <c>&lt;BaseTree&gt;</c> as a render tree, because this project does
+/// not compile Razor.
 /// </summary>
-public sealed class ExampleProductTree : ComponentBase
+public sealed class ExampleProductTree : ComponentBase, IDisposable
 {
     [Inject] public IProductTreeService Products { get; set; } = null!;
     [Inject] public IStringLocalizer<ZauberText> L { get; set; } = null!;
     [Inject] public NavigationManager NavigationManager { get; set; } = null!;
+    [Inject] public TreeState TreeState { get; set; } = null!;
+    [Inject] public ILogger<ExampleProductTree> Logger { get; set; } = null!;
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -49,29 +54,50 @@ public sealed class ExampleProductTree : ComponentBase
 
     // ---- the docs' @code block ----
 
-    /// <summary>The product whose page is open (a section tree reads it from the address on every navigation).</summary>
-    [Parameter] public Guid? ShownId { get; set; }
+    private const string ProductPages = "/admin/products"; // a product's page is /admin/products/{id}
 
     private BaseTree<object>? _tree;
     private readonly List<object> _level = []; // the level the tree draws, changed in place by TreeLevelPages
     private object? _value;
+    private Guid? _shownId; // the product whose page is open
     private Guid? _scrollTo;
+    private TreeAddressFollower? _follower;
+    private Task _firstPage = Task.CompletedTask;
 
     protected override async Task OnInitializedAsync()
     {
-        var first = TreeLevelPages.Rows(await LoadAsync(new TreeLevelRequest(0, TreeLoadMore.PageSize)), parentId: null);
-        if (_level.Count == 0) // a product shown meanwhile may have loaded the level already
+        // The tree follows the page shown: on every navigation, and after one an editor kept ("Discard changes?", Stay).
+        // Made before the first await, so no navigation is missed while the first page loads
+        _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
+        _firstPage = LoadFirstPageAsync();
+        await _firstPage;
+    }
+
+    private async Task LoadFirstPageAsync() =>
+        _level.AddRange(TreeLevelPages.Rows(await LoadAsync(new TreeLevelRequest(0, TreeLoadMore.PageSize)), parentId: null));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _follower != null)
         {
-            _level.AddRange(first);
+            await _follower.FollowShownAsync(); // the page open when the tree is first drawn
+        }
+
+        if (_scrollTo is { } id && _tree != null)
+        {
+            _scrollTo = null;
+            await _tree.ScrollToItemAsync(id);
         }
     }
 
     // The product shown is loaded into the level when it is past "Show more", then selected and scrolled to
-    protected override async Task OnParametersSetAsync()
+    private async Task FollowAsync(string path, Func<bool> isCurrent)
     {
-        if (ShownId is not { } id)
+        _shownId = TreeAddressFollower.IdAfter(path, ProductPages);
+        if (_shownId is not { } id)
         {
             _value = null; // a page with no product: nothing selected
+            StateHasChanged();
             return;
         }
 
@@ -80,25 +106,16 @@ public sealed class ExampleProductTree : ComponentBase
             return;
         }
 
-        var change = await TreeLevelPages.RevealAsync<TreeStub>(_level, null, id, s => s.Id, LoadAsync,
-            isCurrent: () => ShownId == id);
-        if (ShownId != id)
+        await _firstPage; // the level's first page is in before the level is brought to the product
+        var change = await TreeLevelPages.RevealAsync<TreeStub>(_level, null, id, s => s.Id, LoadAsync, isCurrent);
+        if (!isCurrent())
         {
             return; // a navigation since wins
         }
 
-        await DrawAsync(change, keepInPlace: null);
         _value = _level.OfType<TreeStub>().FirstOrDefault(s => s.Id == id);
         _scrollTo = _value != null ? id : null;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_scrollTo is { } id && _tree != null)
-        {
-            _scrollTo = null;
-            await _tree.ScrollToItemAsync(id);
-        }
+        await DrawAsync(change, keepInPlace: null);
     }
 
     // The keyboard chooses a "Show more" or "Show previous" row by selecting it (Enter): its page is loaded
@@ -106,10 +123,10 @@ public sealed class ExampleProductTree : ComponentBase
     {
         if (_value is TreeLoadMore row)
         {
-            _value = _level.OfType<TreeStub>().FirstOrDefault(s => s.Id == ShownId);
+            _value = _level.OfType<TreeStub>().FirstOrDefault(s => s.Id == _shownId);
             await LoadMoreAsync(row);
         }
-        else if (_value is TreeStub product)
+        else if (_value is TreeStub product && product.Id != _shownId) // the product shown, chosen again: no change
         {
             NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(product.Url!));
         }
@@ -141,10 +158,12 @@ public sealed class ExampleProductTree : ComponentBase
         {
             Items = page.Items.Select(p => new TreeStub
             {
-                Id = p.Id, Name = p.Name, Icon = "inventory_2", Url = $"/admin/products/{p.Id}"
+                Id = p.Id, Name = p.Name, Icon = "inventory_2", Url = $"{ProductPages}/{p.Id}"
             }).ToList(),
             Skip = page.Skip,
             TotalItems = page.Total
         };
     }
+
+    public void Dispose() => _follower?.Dispose();
 }

@@ -127,7 +127,7 @@
     void OnChange()
     {
         // The page shown selected again: it is the one open
-        if (Selection is TreeStub again && _follower != null && TreeAddressFollower.IsPage(_follower.Shown, again.Url))
+        if (Selection is TreeStub again && _follower != null && TreeAddressFollower.IsPage(_follower.ShownPath, again.Url))
         {
             return;
         }
@@ -156,6 +156,11 @@
         {
             // Use the user-defined method to fetch data
             InitialData = await RefreshDataMethod.Invoke();
+            _matched = InitialData;
+            if (_follower != null)
+            {
+                SelectShown(_follower.ShownPath);
+            }
             
             // Notify state change
             StateHasChanged();
@@ -173,7 +178,25 @@
     // navigation ("Discard changes?", Stay): ZA-369. A node opens its page by its Url
     private TreeAddressFollower? _follower;
 
+    // Nodes given after the first draw (a caller that loads them): the page shown is matched again (ZA-560)
+    private IEnumerable<TreeStub>? _matched;
+
+    protected override void OnParametersSet()
+    {
+        if (_follower != null && !ReferenceEquals(InitialData, _matched))
+        {
+            _matched = InitialData;
+            SelectShown(_follower.ShownPath);
+        }
+    }
+
     private Task FollowAsync(string path, Func<bool> isCurrent)
+    {
+        SelectShown(path);
+        return Task.CompletedTask;
+    }
+
+    private void SelectShown(string path)
     {
         var shown = InitialData.FirstOrDefault(x => TreeAddressFollower.IsPage(path, x.Url));
         if (!ReferenceEquals(shown, Selection) && (shown != null || Selection is TreeStub))
@@ -186,8 +209,6 @@
 
             StateHasChanged();
         }
-
-        return Task.CompletedTask;
     }
 
 }

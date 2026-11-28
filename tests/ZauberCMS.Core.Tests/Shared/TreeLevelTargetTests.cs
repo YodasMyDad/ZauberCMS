@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
@@ -6,6 +8,7 @@ using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Media.Interfaces;
 using ZauberCMS.Core.Media.Models;
 using ZauberCMS.Core.Media.Parameters;
+using ZauberCMS.Core.Shared;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Tests.Infrastructure;
 using ContentItem = ZauberCMS.Core.Content.Models.Content;
@@ -241,7 +244,85 @@ public class TreeLevelTargetTests : IAsyncLifetime
         Assert.Equal(Enumerable.Range(0, 12), positions);
     }
 
+    // ZP-181 (Roadmap D411): a plugin's own EF Core query on its own table answers the tree's TargetId with the public
+    // TreeLevelTarget, so each product is at the position the query's pages give it, with names that tie (in all but
+    // case, or outright) left to the database's collation and GUID order
+    [Fact]
+    public async Task ZP181_a_plugin_query_finds_each_product_at_the_position_its_pages_give_it()
+    {
+        var factory = await CreateProductsFactoryAsync();
+        await using var db = await factory.CreateDbContextAsync(Ct);
+        var rows = Enumerable.Range(0, 60).Select(i => new PluginProduct
+        {
+            Name = (i % 4) switch { 0 => $"apple {i / 8}", 1 => $"Apple {i / 8}", 2 => "Pear", _ => $"fig {i % 3}" },
+            Archived = i % 10 == 9
+        }).ToList();
+        db.Products.AddRange(rows);
+        await db.SaveChangesAsync(Ct);
+        var query = new ExampleProductQuery(factory);
+
+        var pages = await query.GetPageAsync(0, 1000, null);
+        var positions = new List<int>();
+        foreach (var product in pages.Items)
+        {
+            var found = await query.GetPageAsync(0, 0, product.Id);
+            Assert.Equal([product.Id], found.Items.Select(p => p.Id));
+            Assert.Equal(54, found.Total);
+            positions.Add(found.Skip);
+            // The page of one at that position is the product, as "Show more" and a page around it read it
+            Assert.Equal(product.Id, Assert.Single((await query.GetPageAsync(found.Skip, 1, null)).Items).Id);
+        }
+
+        Assert.Equal(54, pages.Items.Count);
+        Assert.Equal(Enumerable.Range(0, 54), positions);
+        // An archived product is not in the level
+        var archived = await query.GetPageAsync(0, 0, rows[9].Id);
+        Assert.Equal((0, 0, 54), (archived.Items.Count, archived.Skip, archived.Total));
+        Assert.Equal(-1, await TreeLevelTarget.IndexOfAsync(db.Products.OrderBy(p => p.Name).ThenBy(p => p.Id)
+            .Where(p => !p.Archived).Select(p => p.Id), rows[9].Id, Ct));
+    }
+
+    // The example tree asks its query again before an answer is in (its first follow while the first page loads, "Show
+    // more" during a follow): the query takes a context per call, as a DbContext runs one query at a time
+    [Fact]
+    public async Task ZP181_the_plugin_query_answers_calls_made_at_once()
+    {
+        var factory = await CreateProductsFactoryAsync();
+        await using (var db = await factory.CreateDbContextAsync(Ct))
+        {
+            db.Products.AddRange(Enumerable.Range(0, 300).Select(i => new PluginProduct { Name = $"Product {i:000}" }));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var query = new ExampleProductQuery(factory);
+        var target = (await query.GetPageAsync(250, 1, null)).Items[0];
+
+        var answers = await Task.WhenAll(query.GetPageAsync(0, 100, null), query.GetPageAsync(0, 0, target.Id),
+            query.GetPageAsync(100, 100, null), query.GetPageAsync(200, 100, null));
+
+        Assert.Equal([100, 1, 100, 100], answers.Select(a => a.Items.Count));
+        Assert.Equal(250, answers[1].Skip);
+    }
+
     // ---- helpers ----
+
+    // A plugin's DbContext factory on the test site's database, with its table made there (a plugin makes its own
+    // with its own migrations)
+    private async Task<IDbContextFactory<ProductsDbContext>> CreateProductsFactoryAsync()
+    {
+        var connectionString = await _site.QueryDatabaseAsync(db => Task.FromResult(db.Database.GetConnectionString()!));
+        var options = new DbContextOptionsBuilder<ProductsDbContext>();
+        _ = DatabaseProvider switch
+        {
+            TestSite.PostgreSqlProvider => options.UseNpgsql(connectionString),
+            TestSite.SqlServerProvider => options.UseSqlServer(connectionString),
+            _ => options.UseSqlite(connectionString)
+        };
+        var factory = new PooledDbContextFactory<ProductsDbContext>(options.Options);
+        await using var products = await factory.CreateDbContextAsync(Ct);
+        await products.GetService<IRelationalDatabaseCreator>().CreateTablesAsync(Ct);
+        return factory;
+    }
 
     // Children added straight to the database, in sort order unless told otherwise (the save service would take a
     // second for each of hundreds)
@@ -290,4 +371,48 @@ public class TreeLevelTargetTestsOnPostgreSql : TreeLevelTargetTests
 public class TreeLevelTargetTestsOnSqlServer : TreeLevelTargetTests
 {
     protected override string DatabaseProvider => TestSite.SqlServerProvider;
+}
+
+/// <summary>ZP-181 (Roadmap D411): the position read's contract as a public helper, and the docs' example query.</summary>
+public class TreeLevelTargetContractTests
+{
+    [Fact]
+    public async Task ZP181_the_position_read_refuses_no_query_and_a_query_ef_core_does_not_run()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => TreeLevelTarget.IndexOfAsync(null!, Guid.NewGuid(), ct));
+        // An in-memory list is no level query: EF Core says so rather than the tree reading it on the circuit's thread
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            TreeLevelTarget.IndexOfAsync(new[] { Guid.NewGuid() }.AsQueryable(), Guid.NewGuid(), ct));
+    }
+
+    // The query in Docs/AdminUI.md "Tree data" is the code the tests above run on each database, line for line
+    [Fact]
+    public void ZP181_the_docs_query_is_the_tested_one()
+    {
+        var root = RepositoryRoot();
+        var docs = File.ReadAllLines(Path.Combine(root, "Docs", "AdminUI.md"));
+        var example = Array.FindIndex(docs, l => l.Contains("TreeLevelTarget.IndexOfAsync(ordered.Select(", StringComparison.Ordinal));
+        var start = Array.FindLastIndex(docs, example, l => l == "```csharp");
+        var end = Array.FindIndex(docs, example, l => l == "```");
+        var source = File.ReadAllLines(Path.Combine(root, "tests", "ZauberCMS.Core.Tests", "Shared", "ExampleProductQuery.cs"));
+        var from = Array.FindIndex(source, l => l.Contains("// ---- the docs' query ----", StringComparison.Ordinal));
+
+        Assert.True(example > 0 && start > 0 && end > example && from > 0);
+        Assert.Equal(source[(from + 2)..^1].Select(Unindent), docs[(start + 1)..end]);
+
+        static string Unindent(string line) => line.StartsWith("    ", StringComparison.Ordinal) ? line[4..] : line;
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "ZauberCMS.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("ZauberCMS.sln not found above the test output.");
+    }
 }

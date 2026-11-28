@@ -15,7 +15,8 @@ public readonly record struct TreeLevelRequest(int Skip, int Take)
     /// Where this item is in the level, in place of a page: the answer holds just the item, and its
     /// <see cref="TreeLevel{T}.Skip"/> is how many items come before it in the order the pages use, read from the
     /// level's own ordered query (Umbraco's tree "siblings" with no items before or after: <c>TargetId</c> with
-    /// <c>Before = After = 0</c> on <c>ContentTreeLevelParameters</c> and <c>MediaTreeLevelParameters</c>, D320). An
+    /// <c>Before = After = 0</c> on <c>ContentTreeLevelParameters</c> and <c>MediaTreeLevelParameters</c>, D320; a
+    /// plugin's EF Core query with <see cref="ZauberCMS.Core.Shared.TreeLevelTarget.IndexOfAsync"/>, D411). An
     /// item that is not in the level (moved, deleted, of a type the tree leaves out) gives no items.
     /// <see cref="Skip"/> and <see cref="Take"/> are 0 and are not used.
     /// </summary>

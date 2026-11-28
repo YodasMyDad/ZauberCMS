@@ -35,7 +35,7 @@
         _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
         AppState.OnUserChanged += HandleUsersChanged;
         await DataRefresh();
-        Selection = ShownBranch(_follower.Shown);
+        Selection = ShownBranch(_follower.ShownPath);
     }
 
     public void Dispose()
@@ -68,7 +68,7 @@
             // The new nodes: the one of the page shown again
             if (_follower != null)
             {
-                Selection = ShownBranch(_follower.Shown);
+                Selection = ShownBranch(_follower.ShownPath);
             }
 
             StateHasChanged();
@@ -134,7 +134,7 @@
         switch (Selection)
         {
             // The page shown selected again: it is the one open
-            case TreeBranch shown when _follower != null && TreeAddressFollower.IsPage(_follower.Shown, shown.Url):
+            case TreeBranch shown when _follower != null && TreeAddressFollower.IsPage(_follower.ShownPath, shown.Url):
                 break;
             case TreeBranch branch:
                 if (branch.Url != null) NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(branch.Url));

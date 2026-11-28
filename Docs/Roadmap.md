@@ -144,6 +144,10 @@
   (Critical) and ZA-511…ZA-517 found and fixed while building, ZA-518 found by its `/audit changed` and fixed, ZA-519
   recorded for Phase 12; 2026-11-28, on its own branch `phase-10ui-1` from `0ecb465b`, beside 10y-2 and 10z-2, merged
   after 10z-2; see "Phase 10ui-1").
+  **Phase 10y-3 done** (the address follower public, so a plugin's section tree follows the page shown and Stay,
+  ZP-180 adopted, D410; the level position read public for a plugin's own EF tree query, ZP-181 adopted, D411;
+  ZA-560â€¦ZA-562 found by its `/audit changed` and fixed; 2026-11-28, on its own branch `phase-10y-3` from `a6cddccf`,
+  beside 10z-2 and 10ui-1, merged after 10ui-1; see "Phase 10y-3").
   **Phase 10 is complete** (10–10l).
   **2 open findings** (0 Critical, 0 High, 1 Medium, 1 Low), assigned below to a phase (12: ZA-472, as Phase 10y
   recorded it and Phase 10y-2 kept it, D341, and ZA-519, as Phase 10ui-1 recorded it; ZA-390, as Phase 10q recorded
@@ -363,6 +367,8 @@
 | D364 | **The account pages (the default `IAccountLayout`, `Pages/BlankLayout`) are in the admin's look, with nothing from a CDN: Radzen's material theme (its tokens, its Roboto Flex font, its text boxes and buttons; the dark theme when the admin was last left dark in that browser, `ZauberAdminTheme`), `admin-type.css` and a small `account.css` (a card in the middle of the page that scrolls when it is taller than the window, a label above each box).** They loaded Bootstrap 5.3 from jsDelivr in the system's font (Segoe UI on Windows), with h3s and floating labels. Every account page is converted (Login, Register, Forgot and Reset password, Confirm email, Access denied, External login, and ZauberCMS's fallback views in the same layout: not found, missing view, and the new-site page, which assumed the whole window and was unreadable in the dark theme, ZA-518): an `h1.zauber-page-title`, `rz-textbox` inputs, `rz-button rz-primary` buttons, messages as `.zauber-alert` (`StatusMessage`, its kind said in words); External login is in the account layout now (it had none, ZA-516); the validation summary is a list inside an alert (ZA-515); the layout no longer cuts off a long page (ZA-517). A site's own `IAccountLayout` is its own; the pages' markup no longer carries Bootstrap's classes (release notes), and AdminUI.md gives the three stylesheets and the wrapper to link for the default look; a status message hides its kind by its own style, so it stays hidden without Radzen's theme. Umbraco's login screen is built on the back office's UI library (UUI), so it looks like the back office. Rejected: the tokens copied into `account.css` (they would drift from the theme a site sets); Bootstrap's class names kept beside the new ones (two systems on one element). (owner, 2026-11-28; Phase 10ui-1) | ZA-515…ZA-518 |
 | D365 | **The installer is in the admin's family, scale and colours, and serves the admin's font itself.** Its own design (a serif heading, `Segoe UI Variable`, a violet palette, sentence-case buttons) becomes Radzen material's: Roboto Flex, the heading at 24px/500 (one step above the page title, as a full-page screen), labels and help at 14px, Radzen's medium buttons (500, upper case), the admin header's colour on its rail and the primary for its accents, written into its inline stylesheet (`InstallerAssets`). The middleware runs before the static files and sends every other address to the installer, so it answers the font's own address (`/_content/Radzen.Blazor/fonts/RobotoFlex.woff2`, where the theme loads it from) from the site's web root while not installed (the one file it serves; `font-src 'self'` in its CSP); once installed the static files serve the same address, already cached. Without the file the page is in the system's sans-serif. The manual step's code boxes are reached by the keyboard to scroll (ZA-514). Umbraco's installer is built on UUI too. Rejected: a fallback stack only (Segoe UI on Windows, not the admin's font); passing the font's request on to the static files (authentication would run before a database exists, which the installer avoids on purpose); the 730 KB font inlined in every response. (owner, 2026-11-28; Phase 10ui-1) | ZA-514, D20 |
 | D366 | **A guard test keeps the convention, with a list of today's offences that only shrinks.** `TypographyGuardTests` scans the admin's `.razor` and `.razor.css` (Admin, Editors, Seo, Shared, ContextMenus, Trees, Modal; the account pages for the rules that fit) for an inline font style, a raw `<h1>`–`<h6>` (but the panel's own title), Radzen's `TextStyle.H*`/`DisplayH*`, a Tailwind type or colour utility (an arbitrary value too: `text-[13px]`, `bg-[#fff]`), a hard-coded colour (but a `var(--…, fallback)`'s) and a class that no stylesheet the page loads defines (wwwroot/css, but `admin.css` and `validation.css` for the account pages, which do not load them; the `.razor.css` files and `<style>` blocks, Radzen's theme from the restored package, a script's names; a short list of hook classes with their reasons); a `.razor.css`'s own font sizes are left to review (an icon glyph's size is legitimate there); and checks `App.razor` links `admin-type.css` and the account layout loads nothing from a CDN; each rule has a test that it can fail. The screens are converted by the next parts, so `TypographyKnownOffenders.txt` lists every offence today, one sorted `path:rule:snippet` line each, no line numbers (an edit above one does not move it): the test fails on an offence not in it and on a listed one that is gone. 212 at `0ecb465b`+10ui-1: Admin 116 (ContentSection 71, Dashboards 12, Shared 12, StructureSection 8, UsersSection 8, Layout 5), Editors 96; Seo, ContextMenus, Trees, Modal, Shared and the account pages none. Umbraco keeps its look by building every screen from UUI's elements; ZauberCMS's screens are Razor a scan can read, so the rule is a test, as D150's accessibility guards are. Rejected: converting every screen in one part (the parts beside it edit the same files); a list with line numbers (every edit would churn it). (Phase 10ui-1) | D150, D360 |
+| D410 | **The address follower is public, so a plugin's section tree follows the page shown as the built-in ones do, Stay included: `TreeAddressFollower` in `ZauberCMS.Components.Trees` (ZP-180 adopted).** A tree makes one in `OnInitialized` with a function, calls `FollowShownAsync` once it is first drawn and disposes it with itself; the function is given the address shown (relative to the site, the path base taken off, without its query and fragment) on every navigation and after an editor kept one ("Discard changes?", Stay, `TreeState.OnNavigationKept`), with whether that is still the latest, which `TreeLevelPages.RevealAsync` takes as its `isCurrent`. `IdAfter(path, prefixes)` reads an item's id from the address and `IsPage(path, url)` matches a node's `Url`. Tidied before it freezes: `Shown` is `ShownPath` (the address, as the function is given it); a follow still loading when the tree is disposed is told it is no longer the latest, and nothing is followed after `Dispose`; `IdAfter` takes a prefix with or without a slash at either end; the address is given unescaped, and `IsPage` takes a node's address escaped or not, with a slash at either end or none, and leaves its query and fragment out (a plugin's node `Url` with a space or a query matched nothing); a canceled follow is logged too, at the debug level, as the docs promise every failed follow is; the arguments are checked; every member has XML docs. A tree makes it before its first await, and a tree that matches nodes it loads after its first draw follows again once they are in (the recycle bins did not, ZA-560). It stays a sealed class each tree owns (two subscriptions and its own "latest" count), with a `Func<bool>` for "still the latest" as D340's helper has, not a token. Docs/AdminUI.md "Tree data": the plugin's product tree follows the product page shown with it, Stay included (its `@code` is `ExampleProductTree`, a test keeping them the same). Umbraco syncs a package's tree to the open workspace the same way: in Umbraco 13 a package's editor called the public `navigationService.syncTree`, and since Umbraco 14 the tree item context a package's tree item builds on marks the item of the open workspace active on each navigation. Rejected: leaving it internal (a plugin follows `NavigationManager.LocationChanged` and `TreeState.OnNavigationKept` itself, with its own address parsing, path base and race, against the pluggable principle); a scoped service (one per circuit, while each tree needs its own subscriptions and count); an event on `TreeState` with the address (every tree would parse the address and number its follows again); a `CancellationToken` in place of `isCurrent` (a token source per navigation to create and dispose, and `RevealAsync` takes `isCurrent`); following the address in the constructor (the tree is not drawn yet, so its node cannot be selected). (coordinator's decision, Umbraco parity, Phase 10y-3) | ZP-180, D262, D340 |
+| D411 | **The level position read is public, so a plugin's own EF Core tree query answers `TreeLevelRequest.TargetId` as the content and media levels do: `TreeLevelTarget.IndexOfAsync(orderedIds, targetId, cancellationToken)` in `ZauberCMS.Core.Shared` (ZP-181 adopted).** It reads the level's own ordered query of ids up to the item (D320), so ties of its order and each database's ordering (collation, NULLs, GUID order) are the pages' own, on SQLite, SQL Server and PostgreSQL; -1 when the item is not in the level. Tidied before it freezes: the parameter is `targetId`, the token is last with `= default` (Standards §11), a null query is refused, and a source EF Core does not run (a list in memory) is refused by EF's `AsAsyncEnumerable`, as its docs say; `Around` (the `Before`/`After` arithmetic of the content and media parameters, which `TreeLevelRequest` does not carry, D340) stays internal. Docs/AdminUI.md "Tree data": the example tree's query on a plugin's own `DbContext`, answering a page and a `TargetId` with it (`ExampleProductQuery`, run as written on all three databases with names that tie in all but case or outright, a test keeping the docs and it the same), with a context per call from `IDbContextFactory`: the tree asks again before an answer is in (its first follow, "Show more" meanwhile), and one context for the circuit refuses the second query on SQL Server and PostgreSQL (seen failing). Umbraco's paged tree data sources are public for package trees: its client's tree server data source base and the Management API's tree controller bases page by skip and take, and since Umbraco 16 answer the siblings around a target (`target`, `before`, `after`). Rejected: leaving it internal (a plugin would count the rows before the item by its keys, which disagrees with its pages on SQL Server and PostgreSQL, D320); a service method (it is a query helper over the plugin's own `DbContext`, not ZauberCMS's data); an overload on `IOrderedQueryable<T>` with an id selector (more frozen surface for one `Select`); a synchronous read of a non-EF source (the packaged code never runs a query synchronously, and a list in memory has its index already). (coordinator's decision, Umbraco parity, Phase 10y-3) | ZP-181, D320, D340 |
 
 ## Working rules for the rework
 
@@ -3993,6 +3999,93 @@ the screens, 10ui-3 checks everything. Recorded as D360–D366.
     font itself (`/_content/Radzen.Blazor/fonts/RobotoFlex.woff2`; its CSP adds `font-src 'self'`).
     `InstallerPageModel` gains `FontUrl`.
 
+#### Phase 10y-3 — the address follower and the level position public for a plugin's tree — DONE (2026-11-28)
+ZP-180 and ZP-181 (both from Phase 10y-2), built on branch `phase-10y-3` from `a6cddccf` (rework-2026 after 10y-2),
+beside 10z-2 (the content type editor) and 10ui-1 (the UI consistency foundation); adopted the Umbraco way, as ZP-160
+was (D340), and recorded as D410, D411. No schema change, no package change, no new UI or styling.
+- **ZP-180 adopted (D410).** `TreeAddressFollower` (`ZauberCMS.Components.Trees`) is public (one line in
+  `PublicTypes.txt`), so a plugin's section tree is given the address shown on every navigation and after an editor
+  kept one ("Discard changes?", Stay), with a "still the latest" check it hands to `TreeLevelPages.RevealAsync`.
+  Tidied before it freezes: `Shown` is `ShownPath`; the address is unescaped; `IdAfter` takes a prefix with or
+  without its slashes, escaped or not; `IsPage` takes a node's address escaped or not and leaves its query and
+  fragment out; a follow still loading when the tree is disposed is no longer the latest, and nothing is followed
+  after `Dispose`; a canceled follow is logged (debug); argument checks; XML docs. The built-in trees use the new name.
+  [AdminUI.md](AdminUI.md) "Tree data": the plugin's product tree now follows the product page shown with it, Stay
+  included (no `ShownId` parameter any more); its `@code` is still `ExampleProductTree` line for line, which makes
+  the follower before its first await and brings the level to the product only once its first page is in.
+- **ZP-181 adopted (D411).** `TreeLevelTarget.IndexOfAsync(orderedIds, targetId, cancellationToken)`
+  (`ZauberCMS.Core.Shared`) is public (one line in `PublicTypes.txt`; `Around` stays internal), so a plugin's own EF
+  Core query answers `TreeLevelRequest.TargetId` from its level's own ordered query on every database (D320).
+  AdminUI.md "Tree data" shows the example tree's `IProductTreeService` on a plugin's own `DbContext`, a context per
+  call from `IDbContextFactory` (the tree asks again before an answer is in); it is
+  `tests/ZauberCMS.Core.Tests/Shared/ExampleProductQuery.cs` line for line (a test keeps them the same) and runs on
+  SQLite, SQL Server and PostgreSQL against a plugin table of its own, with names that tie in all but case or outright.
+  `TreeLevelRequest.TargetId`'s docs point at it.
+- **`doublecheck` and `/audit changed`** over a6cddccf+wt (a fresh diff reviewer and a unit reviewer of the trees and
+  the level query, read-only; both found the Medium). Nothing Critical or High. The phase's own edges, fixed: the
+  docs' query held one `DbContext` while the example tree calls it concurrently by design (Medium: EF refuses the
+  second query on SQL Server and PostgreSQL; a test of four calls at once, seen failing on both, passes with a context
+  per call); the example's first follow could fill the level before its first page was in and show a page around a
+  product within ten pages (now it waits for that page; a test with the first page answering late, seen failing);
+  the path helpers' contract (an escaped address, a node `Url` with a query or a space never matched); a canceled
+  follow escaped the "a follow that throws is logged" promise. Older, found by the audit and fixed: **ZA-560** (Low,
+  older: D262, Phase 10s) a tree that matches the page shown against nodes it loads followed only on its first draw,
+  before them, so with a database that answers after the first render a full page load of a binned page left the
+  bin's node unselected, and a plugin's `GenericTree` given its nodes later never selected the page shown: both bins
+  follow again once their first load is in, `GenericTree` matches nodes it is given later or refreshes; **ZA-561**
+  (Low, older) both bins subscribed to `TreeState` and `AppState` after their first await, so a bin disposed while it
+  first loaded (a quick switch of section) kept reloading its level on every content or media change: they subscribe
+  first; **ZA-562** (Low, older: Phase 10s tests) two follower tests could pass without checking what they name (a
+  50 ms wait for a follow, an "is logged" test with no logger): they wait for the follow itself and read the log.
+- **Verification:** Release build 0 warnings; full suite 2455 (2453 pass, 2 skipped: the ZA-472 tests; 2432 before) on SQLite, PostgreSQL, SQL Server LocalDB and
+  Redis. New tests: Components `Admin/TreeFollowsPageTests` (a follow loading when the tree is disposed, prefixes
+  with or without their slashes, the argument checks, a canceled follow logged, the unescaped address and a node's
+  address escaped or with a query), `Shared/TreeRevealTests` (the plugin tree by navigation: Stay selects the
+  product still shown, another product opens and stays selected, a navigation since wins over a reveal still
+  loading, the first follow waits for the first page; ZA-560 for the bin and `GenericTree`, ZA-561), Core
+  `Shared/TreeLevelTargetTests` (the docs' query on each database: every product at the position its pages give it,
+  an archived one not in the level, four calls at once; the position read's argument and non-EF refusals; the docs'
+  query is the tested one). Seen failing without their fix: the Stay test (the follower's Stay subscription taken
+  out), the navigation-since test (`isCurrent` not handed on), the first-page test, the four calls at once (one
+  context, on PostgreSQL and SQL Server), ZA-560 (bin, original file; `GenericTree`, original file; the media bin has
+  the same code, read, not tested apart) and ZA-561 (original file). Dev site (port 5650, a scratch copy of
+  `app.db` through the installer), Playwright, keyboard: the docs' example compiled as written into the site as a
+  Settings nav with 2,000 products on its own SQLite `DbContext` (temporary files, not committed) and a product page
+  with the unsaved-changes guard: the products page (nothing selected), a link to the 151st (pages up to it, selected,
+  in view), an edit then another product by the keyboard ("Discard changes?": Stay by Tab and Enter, the 151st
+  selected again, the edit kept, the focus back on the tree; Discard by Enter, the other product opened and
+  selected), Back (the 151st selected), a link to the 1,991st (a page around it with "Show previous", selected at
+  its place in SQLite's order, the lower-case names last), Stay there, "Show previous" by the keyboard (in order,
+  still selected); Settings' own trees (the Languages node of the page shown does nothing on Enter, Dictionary opens
+  and is selected); axe-core on the sidebar with the plugin tree: no violations. After the audit's fixes the example
+  was compiled again from the docs and walked once more: a full page load on the 151st (its query answering after
+  30 ms: the pages up to it, selected) and Stay by the keyboard. Not walked: the bins' and `GenericTree`'s fixes (no
+  binned content on the scratch site; the tests above). Not run: the template smoke test (no csproj, package,
+  template or start-up change); a screen reader.
+- **For the merge:** shared files touched outside the new ones: `Trees/TreeAddressFollower.cs` (public, docs, the
+  edges above), `Trees/TreeLevelPages.cs` (a doc line), `Trees/GenericTree.razor` (ZA-560), the bins
+  `ContentSection/Navigation/RecycleBinTree.razor` and `MediaSection/Navigation/MediaRecycleBinTree.razor` (ZA-560,
+  ZA-561), the rename `Shown` to `ShownPath` in `SettingsLanguagesTree`, `CompositionsTree`, `ContentTypeSectionTree`,
+  `ElementTypesTree` and `UsersSectionTree`; `Core/Shared/TreeLevelTarget.cs`; `PublicTypes.txt` (two lines); tests:
+  `Admin/TreeFollowsPageTests.cs`, `Shared/TreeRevealTests.cs`, `Shared/ExampleProductTree.cs`, Core
+  `Shared/TreeLevelTargetTests.cs`, new `Shared/ExampleProductQuery.cs`; Docs: `AdminUI.md` ("Tree data", "State &
+  events"), this file (D410, D411 after D341, this section, a Status line, the open-questions line) and `.audit/`.
+- **At the merge** (onto 10ui-1, after 10z-2): no code conflict; `PublicTypes.txt` has `TreeAddressFollower` and
+  `TreeLevelTarget` beside 10ui-1's five page parts; AdminUI.md keeps 10ui-1's "Typography and page layout" and this
+  part's "Tree data" example. `TypographyGuardTests` pass with the known-offenders list unchanged at 212 (the bins'
+  and section trees' edits add or remove no offence); the async and grid guards pass. Tests: 2514 (2512 pass,
+  2 skipped: the ZA-472 tests).
+- **Release notes (D18):**
+  - New (additive): `TreeAddressFollower` is public in `ZauberCMS.Components.Trees`: a section tree of your own
+    selects the node of the page shown on every navigation and after "Discard changes?" is answered with Stay, as
+    the built-in trees do. `TreeLevelTarget.IndexOfAsync` is public in `ZauberCMS.Core.Shared`: your own EF Core
+    tree query finds where an item is in its level, the way the content and media trees do on every database.
+    Docs/AdminUI.md "Tree data" has an example of both.
+  - Fixed: the content and media recycle bins select the binned item shown after a full page load, and stop
+    listening for changes when they are closed while still loading (ZA-560, ZA-561); a `GenericTree` whose nodes you
+    give it after it is first drawn selects the page shown (ZA-560).
+  - Breaking: none (both types were internal).
+
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
 button), `label for` matching real ids, focus in side panels; 10g's and 10g-2's screens; with ZA-194, ZA-261…ZA-264
@@ -5125,9 +5218,8 @@ phase:
   upstream with the text and patch outline in "Phase 10y-2", and once a Radzen has the fix un-skip the two
   `TreeRevealTests.ZA472_…` tests and drop the caveat in [AdminUI.md](AdminUI.md) "Tree data". (ZP-160, the tree
   paging helper public, was adopted in Phase 10y-2, D340.)
-- From Phase 10y-2: two proposals for a plugin's own tree, **ZP-180** (the address follower public, so it follows a
-  navigation kept with Stay too) and **ZP-181** (the level position helper public, for its own query) (owner
-  decision: public surface).
+- From Phase 10y-2: nothing left (its proposals ZP-180, the address follower public, and ZP-181, the level position
+  read public, were adopted and built in Phase 10y-3, D410, D411).
 - From Phase 10ui-1: **ZA-519** (Medium) Radzen material's own colours fail WCAG AA contrast in places, in the admin
   and on the account pages: white on the dark theme's primary `#bb86fc` (2.65:1), white on success `#4caf50` (about
   2.8:1, every Save, both themes), text box edges under 3:1. Radzen ships WCAG variants of the theme

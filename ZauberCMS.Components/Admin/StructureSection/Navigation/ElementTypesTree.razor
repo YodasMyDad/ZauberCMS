@@ -84,7 +84,7 @@
     {
         // The type shown selected again: it is the one open
         if (_follower != null && Selection is ContentType again &&
-            TreeAddressFollower.IdAfter(_follower.Shown, Urls.AdminStructureUpdateContentType) == again.Id)
+            TreeAddressFollower.IdAfter(_follower.ShownPath, Urls.AdminStructureUpdateContentType) == again.Id)
         {
             return;
         }
