@@ -138,11 +138,18 @@
   **Phase 10z-2 done** (a move on the content type page writes only the sort orders it has to, as Umbraco's sorter, and
   a move undone is no change: ZP-170 adopted, D350; 2026-11-28, on its own branch `phase-10z-2` from `0ecb465b`,
   beside 10y-2, merged after 10y-2; see "Phase 10z-2").
+  **Phase 10ui-1 done** (consistent fonts and UI, the foundation, the owner's request of 2026-11-28: one type scale
+  (`admin-type.css`), the shared page parts, side panels in the dark theme, the account pages and the installer in the
+  admin's look, the convention and a guard test with a shrinking list of 212 offences for 10ui-2; D360–D366; ZA-510
+  (Critical) and ZA-511…ZA-517 found and fixed while building, ZA-518 found by its `/audit changed` and fixed, ZA-519
+  recorded for Phase 12; 2026-11-28, on its own branch `phase-10ui-1` from `0ecb465b`, beside 10y-2 and 10z-2, merged
+  after 10z-2; see "Phase 10ui-1").
   **Phase 10 is complete** (10–10l).
-  **1 open finding** (0 Critical, 0 High, 0 Medium, 1 Low), assigned below to a phase (12: ZA-472, as Phase 10y
-  recorded it and Phase 10y-2 kept it, D341; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as
-  Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351,
-  ZA-360 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
+  **2 open findings** (0 Critical, 0 High, 1 Medium, 1 Low), assigned below to a phase (12: ZA-472, as Phase 10y
+  recorded it and Phase 10y-2 kept it, D341, and ZA-519, as Phase 10ui-1 recorded it; ZA-390, as Phase 10q recorded
+  it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350,
+  ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and
+  ZA-417, as Phase 10s did, in Phase 10y).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -349,6 +356,13 @@
 | D340 | **The tree paging helper is public, so a plugin's own tree on `BaseTree` pages and follows the item shown as the content and media trees do: `TreeLevelPages` (`Rows`, `LoadPageAsync`, `RevealAsync`, `LevelsTo`), `TreeLevelRequest` and `TreeLevelChange` in `ZauberCMS.Components.Trees` (ZP-160 adopted).** Tidied before they freeze: `TreeLevelRequest` is the page (`Skip`, `Take`) with `TargetId` as an init property (where an item is: the answer holds just the item, its `Skip` the number before it), its `Before` and `After` dropped (the helper never set them; an init property can be added later without a break); the ten-page bound and the 50 before an item stay internal (behaviour, D321, not API); the methods check their arguments and every member has XML docs. The standard tree template marks a `TreeStub` or `TreeBranch` node with its `Id` (`data-zauber-tree-item`), so a tree of them scrolls with `BaseTree.ScrollToItemAsync`. Docs/AdminUI.md "Tree data" shows a plugin's product tree, its `@code` tested as written (`ExampleProductTree`; a test keeps the docs and it the same). A tree draws each level's own list, which the helper changes in place, never a copy (ZA-491). No `CancellationToken`: `isCurrent` stops a reveal a navigation has overtaken and `load` closes over the caller's token (Standards §11 asks a token of service interfaces; an overload can be added later without a break). Umbraco's back office gives package authors its tree building blocks: the tree repository and server data source base classes, which page by skip and take and, since Umbraco 16, around a target item, and the tree item context. Rejected: leaving it internal (a plugin copies the rows, splices and ten-page rule and falls behind when they change, against the pluggable principle); a base component for paged trees (a much larger frozen surface, and `ContentTree` and `MediaTree` differ in their levels, bins and flags, where a static helper serves any tree). (coordinator's decision, Umbraco parity, Phase 10y-2) | ZP-160, D320–D322, D53 |
 | D341 | **ZA-472 stays open for Radzen and moves with the Phase 12 package update, with no workaround.** Radzen.Blazor 13.4.0 (2026-11-27) is the latest on nuget.org, and `RadzenTree` and `RadzenTreeItem` (`.razor` and `.razor.cs`) are the same in 13.3.0, 13.4.0 and its master branch (last changed 2026-08-31; source compared), so no version fixes or exposes it. Radzen has no public way to set the focused node: its index is internal and moved only by its own keys (a click selects without moving it), and `OnInitialized` means to start it at the selected node but runs before any item has registered, so a new tree starts at its first node. A child's `Dispose` leaves it in the tree's keyboard list (only a root item is taken out). No supported pattern keeps that list right: items are keyed by their data, so a "Show more" row cannot become the first new item; a row kept would come before the new items in the keys' order; a new tree (`RebuildAsync`) is what starts the keys at the first node. Rejected: reflection on Radzen's index or list (D322: internals, unchecked across versions); our script pressing Radzen's keys for the editor (Home, then ArrowDown once per node: a server round trip and Radzen's scroll call each, racing the editor's own keys, a screen reader hearing every node passed); our script moving `aria-activedescendant` and the focus ring alone (Radzen's Enter and Space act on its own index, so Enter would open another node); taking over the tree's keys in our script (a fork of Radzen's keyboard handling); Radzen's type-ahead driven by our script (one server round trip per character, and names are not unique); keying the rows by a wrapper whose item moves from the "Show more" row to the first one loaded (it would end the dead stop only, not the rebuild's, and every tree's `Value`, `Expand` and `ItemContextMenu` would get the wrapper, breaking plugin trees on `ContentTree` and `MediaTree`). The upstream report and a patch outline are in "Phase 10y-2"; two tests describe the right behaviour, skipped until a Radzen has it (`TreeRevealTests.ZA472_…`, seen failing on 13.3.0). Umbraco's tree nodes are focusable elements its renderer updates in place, so the focus stays on its node. (coordinator's brief: a clean fix, else the report, Phase 10y-2) | ZA-472, D322, D205 |
 | D350 | **A move on the content type page writes only the sort orders it has to, as Umbraco's sorter: the moved row its previous neighbour's sort order + 1 (0 when it is first), then each of the type's own after it that ties with it or falls below it the one before's + 1, until a gap; a composition's never. A move undone is no change: a move that puts a tab's properties, or the tabs, back in the order they had gives the rows the moves wrote their numbers back.** Refines D300 and the moves of D330 (Up/Down in both views, a drag; `MergedSortOrder<T>`, internal): D300 gave the whole run of the type's own between two of a composition's rows new numbers, so a move and its reverse left numbers changed ("Discard changes?" on a page that looked as loaded) and one Up on a composition's own page numbered its tabs 1, 2, 3…, which moved them on every type that uses it. Where the type's own reach the next composition row's number (none is left between two of its rows) they share it and the type's own list orders them (D300's rule; only the places of those that share a number change). A typed sort order in Reorder writes its row only, as before. Opening a type and deleting a property number nothing (D300's renumbering at both, and ZA-455's rule for it, are gone): Umbraco does neither, and its gaps are where other types' rows sit. Undone: the page remembers its own rows' sort orders and places in their lists when it remembers what it loaded or saved (D260; `RememberedSortOrders`, internal, passed to Reorder as a cascading value so its public parameters stay as they were; tabs by their id, as Edit Tab puts its panel's copy in the tab's place), and each row a move writes with the number it had before the moves (a number set by hand since the last move, in any box, counting as its own). A move whose wanted order is the one the rows had before the moves gives the rows the moves wrote those numbers back (a number set by hand comes back, even after a move passed and bumped it); one whose wanted order is the loaded one gives them the loaded numbers (a number set by hand that had moved its row is undone with it); a row no move wrote keeps its number either way, and the type's own take back their places in the list, so the page sees no change. No case was found where a move undone cannot be given back (every row of 2–5 moved to every place and back, 400 random sequences of moves on shared tabs with ties, some after a number set by hand, undone in turn; the audit's thousands more, tabs and two compositions included); what stays a change is a real one: a number set by hand that still stands, a property added since, or one moved to another tab and back (Change tab gives it the tab's end). Umbraco's sorter (`content-type-design-editor.element.ts` for tabs, the same for groups and properties) sets the moved item to `prevSortOrder + 1` (`prevSortOrder` −1 when it is first, so 0) and then "Adjust everyone right after, meaning until there is a gap between the sortOrders" while `entry.sortOrder <= prevSortOrder`; it remembers nothing, so there a move and its reverse leaves the row it passed one higher. The remembering is ZauberCMS's, for D260's question. Rejected: a swap with the passed row (undoable without memory, but it writes the passed row across a gap); numbering the run (D300, what this replaces); the next row's number − 1 for a row moved first (negative numbers; Umbraco gives 0). (owner delegated to Umbraco parity; Phase 10z-2) | ZP-170, D300, D330, D260 |
+| D360 | **The admin has one type scale: one family and six roles, plain CSS on Radzen's tokens in `wwwroot/css/admin-type.css`, which `App.razor` links for the admin and the account layout loads.** The family is Radzen's Roboto Flex (`--rz-text-font-family`, through `--zauber-font-family`), set on `body` too, so a plugin page with a layout of its own has it (Radzen sets it only on a body with a `RadzenLayout` near the top). The roles, as tokens (`--zauber-type-*`) and classes: page title (`zauber-page-title`, 20px/500, Radzen's dialog title), box title (16px/600), group title (14px/600), label (14px/600), help (14px/400, secondary colour), meta (12px/400, Radzen's caption); with `zauber-code`, `zauber-icon-sm` and `zauber-icon-muted`. Nothing else sets a font size, weight or family; a site rethemes by setting `--rz-*` or `--zauber-*`. Umbraco's back office has one design system, UUI, whose type is a handful of tokens (`--uui-font-family`, `--uui-type-default-size`, `--uui-type-h1…h5-size`) that no component overrides. Rejected: Radzen's `TextStyle.H*` (Material display sizes that follow the window's width: H6 is 16–20px); Tailwind theme tokens (a plugin without the Tailwind build could not use them); a web font from a CDN (the installer and the account pages must not need the network). (owner, 2026-11-28: "consistent fonts and UI through everything"; Phase 10ui-1) | ZA-510…ZA-513 |
+| D361 | **Four shared parts give a page Umbraco's workspace shape, public in `ZauberCMS.Components.Shared` for plugins: `AdminPageHeader`, `AdminBox`, `AdminHeading` (with `AdminHeadingRole`) and `AdminFooterActions`.** `AdminPageHeader` (`Title` as the page's h1, or `TitleContent` such as a name box with the title for screen readers only; `Icon`, `Description`, `Actions` in the same row) is Umbraco's workspace header; `AdminBox` (a Radzen card with an h2 `Headline`, `HeadlineLevel`, `HeaderActions`) is `uui-box`; `AdminHeading` separates the look (`Role`: Page, Box, Group) from the tag (`Level` 1–6, by default 1, 2, 3), so the outline stays right (WCAG 1.3.1, D150) whatever size a heading needs; `AdminFooterActions` (`Breadcrumb`; `Save`: Success, the save icon, "Save"; `Cancel`: Base, text, "Cancel"; other buttons before them) is the workspace footer, one wording and style for every Save. They are minimal and frozen once released (rule 2); a parameter can be added later. Umbraco's `umb-workspace-header`, `uui-box`'s `headline` and `umb-workspace-footer` are why a plugin's workspace looks like a core one. Rejected: one page component that owns the whole page (a plugin page could not mix in its own parts); a Save per screen in its own words (22 Save, 11 "Store settings", a "Done" today); `Save` as a submit button (a form with `OnValidSubmit` would save twice: that form puts its submit button in the content). (Phase 10ui-1) | D360, D150 |
+| D362 | **A side panel is in the theme's dialog colours and its title is the dialog's `<h2>` in the page-title role; its groups are `AdminHeading` group headings (h3).** The vendored modal's panel had the package's white background under the dark theme's light text (ZA-510, every panel), and an unstyled `<h3>` (the browser's 18.7px/700), while Your account's part headings were Radzen H6s (20px, bigger than the title, h6 under h3; ZA-512). `.blazored-modal` takes `--rz-dialog-background-color`, `--rz-text-color`, `--rz-dialog-shadow`; the mask `--rz-dialog-mask-background-color` at half. The title is `<h2 class="bm-title zauber-page-title">` under the page's h1, still the dialog's `aria-labelledby` (D154). Umbraco's sidebar modals (`umb-body-layout`) have one headline style, and WAI-ARIA's dialog pattern names a dialog by an h2. Rejected: an h1 (a second h1 on the page); keeping the h3 (it skipped h2). (Phase 10ui-1) | ZA-510, ZA-512, D154 |
+| D363 | **The shared field pieces use the roles and the theme's colours: `PropertyInfo` (label, meta, help), `EditorRow` (the theme's border), `TailwindAlert` (the theme's danger, success, warning and info over the panel's background), and `TreeButton`, `PickerItem` and `ItemChooser` (the theme's muted icon, border and hover).** `PropertyInfo`'s name was an inline 14px/600 and its description an inline 14px `rz-label` that every copy repeated (13px, 12px elsewhere); `EditorRow`'s line was `#e3e3e3`; `TailwindAlert` used Tailwind's palette, which stayed pastel in the dark theme (ZA-511); a picker item's and a chooser's hover were light greys under the dark theme's light text (ZA-513). `TailwindAlert` keeps its name and public parameters (sites use it) and its visually hidden kind (D216), with its own markup on `.zauber-alert` classes. Umbraco's `umb-property-layout` shows a label in the default size and bold and a description in the default size and light, the same on every screen. Rejected: `RadzenAlert` underneath (its own icon, close button, role and sizes; the kind said in words would go). (Phase 10ui-1) | ZA-511, ZA-513, D216 |
+| D364 | **The account pages (the default `IAccountLayout`, `Pages/BlankLayout`) are in the admin's look, with nothing from a CDN: Radzen's material theme (its tokens, its Roboto Flex font, its text boxes and buttons; the dark theme when the admin was last left dark in that browser, `ZauberAdminTheme`), `admin-type.css` and a small `account.css` (a card in the middle of the page that scrolls when it is taller than the window, a label above each box).** They loaded Bootstrap 5.3 from jsDelivr in the system's font (Segoe UI on Windows), with h3s and floating labels. Every account page is converted (Login, Register, Forgot and Reset password, Confirm email, Access denied, External login, and ZauberCMS's fallback views in the same layout: not found, missing view, and the new-site page, which assumed the whole window and was unreadable in the dark theme, ZA-518): an `h1.zauber-page-title`, `rz-textbox` inputs, `rz-button rz-primary` buttons, messages as `.zauber-alert` (`StatusMessage`, its kind said in words); External login is in the account layout now (it had none, ZA-516); the validation summary is a list inside an alert (ZA-515); the layout no longer cuts off a long page (ZA-517). A site's own `IAccountLayout` is its own; the pages' markup no longer carries Bootstrap's classes (release notes), and AdminUI.md gives the three stylesheets and the wrapper to link for the default look; a status message hides its kind by its own style, so it stays hidden without Radzen's theme. Umbraco's login screen is built on the back office's UI library (UUI), so it looks like the back office. Rejected: the tokens copied into `account.css` (they would drift from the theme a site sets); Bootstrap's class names kept beside the new ones (two systems on one element). (owner, 2026-11-28; Phase 10ui-1) | ZA-515…ZA-518 |
+| D365 | **The installer is in the admin's family, scale and colours, and serves the admin's font itself.** Its own design (a serif heading, `Segoe UI Variable`, a violet palette, sentence-case buttons) becomes Radzen material's: Roboto Flex, the heading at 24px/500 (one step above the page title, as a full-page screen), labels and help at 14px, Radzen's medium buttons (500, upper case), the admin header's colour on its rail and the primary for its accents, written into its inline stylesheet (`InstallerAssets`). The middleware runs before the static files and sends every other address to the installer, so it answers the font's own address (`/_content/Radzen.Blazor/fonts/RobotoFlex.woff2`, where the theme loads it from) from the site's web root while not installed (the one file it serves; `font-src 'self'` in its CSP); once installed the static files serve the same address, already cached. Without the file the page is in the system's sans-serif. The manual step's code boxes are reached by the keyboard to scroll (ZA-514). Umbraco's installer is built on UUI too. Rejected: a fallback stack only (Segoe UI on Windows, not the admin's font); passing the font's request on to the static files (authentication would run before a database exists, which the installer avoids on purpose); the 730 KB font inlined in every response. (owner, 2026-11-28; Phase 10ui-1) | ZA-514, D20 |
+| D366 | **A guard test keeps the convention, with a list of today's offences that only shrinks.** `TypographyGuardTests` scans the admin's `.razor` and `.razor.css` (Admin, Editors, Seo, Shared, ContextMenus, Trees, Modal; the account pages for the rules that fit) for an inline font style, a raw `<h1>`–`<h6>` (but the panel's own title), Radzen's `TextStyle.H*`/`DisplayH*`, a Tailwind type or colour utility (an arbitrary value too: `text-[13px]`, `bg-[#fff]`), a hard-coded colour (but a `var(--…, fallback)`'s) and a class that no stylesheet the page loads defines (wwwroot/css, but `admin.css` and `validation.css` for the account pages, which do not load them; the `.razor.css` files and `<style>` blocks, Radzen's theme from the restored package, a script's names; a short list of hook classes with their reasons); a `.razor.css`'s own font sizes are left to review (an icon glyph's size is legitimate there); and checks `App.razor` links `admin-type.css` and the account layout loads nothing from a CDN; each rule has a test that it can fail. The screens are converted by the next parts, so `TypographyKnownOffenders.txt` lists every offence today, one sorted `path:rule:snippet` line each, no line numbers (an edit above one does not move it): the test fails on an offence not in it and on a listed one that is gone. 212 at `0ecb465b`+10ui-1: Admin 116 (ContentSection 71, Dashboards 12, Shared 12, StructureSection 8, UsersSection 8, Layout 5), Editors 96; Seo, ContextMenus, Trees, Modal, Shared and the account pages none. Umbraco keeps its look by building every screen from UUI's elements; ZauberCMS's screens are Razor a scan can read, so the rule is a test, as D150's accessibility guards are. Rejected: converting every screen in one part (the parts beside it edit the same files); a list with line numbers (every edit would churn it). (Phase 10ui-1) | D150, D360 |
 
 ## Working rules for the rework
 
@@ -3851,6 +3865,134 @@ Recorded as D350.
     property no longer numbers its properties again, so a composition's own page keeps the gaps other types'
     properties sit in. A move undone leaves nothing to save. No public API or stored format changes.
 
+#### Phase 10ui-1 — consistent fonts and UI: the foundation — DONE (2026-11-28)
+Built on branch `phase-10ui-1` from `0ecb465b` (rework-2026 after 10z), beside 10y-2 and 10z-2. The owner (2026-11-28,
+verbatim): "make sure we have consistent fonts. Because it looks like some of the pages you've added have weird fonts.
+Like headings and things like that. There's no consistency. We must have consistent fonts and UI through everything."
+A survey of every screen found one family in the admin but no type scale of its own (raw headings at browser defaults,
+Radzen's viewport-sized display styles, Tailwind sizes, inline numbers), side panels white in the dark theme, and the
+account pages and the installer in other families. 10ui-1 builds the foundation Umbraco's way (UUI); 10ui-2a…c convert
+the screens, 10ui-3 checks everything. Recorded as D360–D366.
+- **The type scale (D360):** `wwwroot/css/admin-type.css`, plain CSS on Radzen's tokens, linked in `App.razor`: Radzen's
+  Roboto Flex on `body`, six roles (page, box and group titles, label, help, meta) as `--zauber-type-*` tokens and
+  `zauber-*` classes, with `zauber-code`, `zauber-icon-sm`, `zauber-icon-muted`.
+- **The shared parts (D361):** `AdminPageHeader`, `AdminBox`, `AdminHeading` (+ `AdminHeadingRole`) and
+  `AdminFooterActions` in `Shared/`, public for plugins (five lines in the public types).
+- **Side panels (D362, ZA-510 Critical, ZA-512):** the vendored modal in the theme's dialog colours (it was white under the
+  dark theme's light text, every panel), its title the dialog's h2 in the page-title role.
+- **The field pieces (D363, ZA-511, ZA-513):** `PropertyInfo` (label, meta, help), `EditorRow` (the theme's border),
+  `TailwindAlert` (the theme's colours, name and parameters kept), `TreeButton`, `PickerItem`, `ItemChooser`.
+- **Account pages (D364, ZA-515…ZA-518):** `BlankLayout` drops the Bootstrap CDN for Radzen's theme (dark from the
+  admin's cookie), `admin-type.css` and `account.css`; every account page and fallback view converted.
+- **Installer (D365, ZA-514):** the admin's family, scale, colours and buttons; the font served by the middleware.
+- **The convention and the guard (D366):** `Docs/AdminUI.md` "Typography and page layout" (with a plugin's path and a
+  site's own account layout); `TypographyGuardTests` (six rules, the `App.razor`/`BlankLayout` check, a self-test per
+  rule) with `TypographyKnownOffenders.txt`: **212** offences listed at the end of 10ui-1, by folder: **Admin 116**
+  (ContentSection 71, Dashboards 12, Shared 12 — `PropertyEditor` and `PropertyValidationSettings`, StructureSection 8,
+  UsersSection 8, Layout 5) and **Editors 96**; Seo, ContextMenus, Trees, Modal, Shared and the account pages 0. By
+  rule: unknown class 67, Tailwind type or colour 62, inline font 38, hard-coded colour 35, raw heading 6, display text
+  style 4.
+- **Converted to prove the parts:** Global Settings (`AdminPageHeader`, the tabs in an `AdminBox`, `AdminFooterActions`);
+  the Copy and Move side panels (the instruction in the help role, the footer's Save); Your account and its admin
+  language (the parts' headings `AdminHeading` groups, h3 under the panel's h2; captions in the help role).
+- **Found and fixed while building** (all older than the phase but ZA-518):
+  - **ZA-510 (Critical, older)** every side panel was white in the dark theme under the theme's light text (about
+    1.3:1). Verified in the browser (Your account, Copy, Move, dark); the guard keeps `Modal/` free of hard-coded colours.
+  - **ZA-511 (Medium, older)** `TailwindAlert` stayed pastel in the dark theme (14 uses). Test:
+    `AdminTypographyComponentsTests.ZA511_…` (four kinds); the browser (the SEO checker, both themes).
+  - **ZA-512 (Low, older)** the panel title was a browser-default h3 (18.7px/700, h2 skipped), and Your account's part
+    headings Radzen H6s bigger than it (h6 under h3). Test: `UnsavedChangesTests.D362_…`; the guard.
+  - **ZA-513 (Low, older)** `EditorRow`'s line `#e3e3e3`, a picker item's and a chooser's hover light grey under the
+    dark theme's light text. Test: `ZA513_…`; the guard (Shared has no offence).
+  - **ZA-514 (Low, older)** the installer's manual step: its settings boxes scroll sideways and the keyboard could not
+    reach them (axe `scrollable-region-focusable`). Test: `InstallerMiddlewareTests.ZA514_…`.
+  - **ZA-515 (Low, older)** the account forms' `ValidationSummary role="alert"` gave the list the alert's role, so its
+    items were in no list (axe `listitem`). Test: `ZA515_…`; axe clean after.
+  - **ZA-516 (Low, older)** External login had no layout: its message was shown on a page with no styles. Test: `ZA516_…`.
+  - **ZA-517 (Low, older)** the account layout held the page at 100vh with overflow hidden: a page taller than the
+    window was cut off. Test: in the `App.razor`/`BlankLayout` guard; the browser (a 420px window scrolls).
+- **`doublecheck`, then `/audit changed`** (a fresh diff reviewer and an installer and account unit reviewer). Nothing
+  Critical or High. Found and fixed:
+  - **ZA-518 (Medium, this phase)** the new-site page (every address of a site with no content) assumed the whole
+    window and Bootstrap: in the account card its picture was squeezed and, in the dark theme, its white box carried the
+    theme's light text. It is the account card's logo, h1 and text now (its `.razor.css` removed); the guard scans it.
+  - The phase's own edges, fixed before the commit: a site's own account layout had no recipe (AdminUI.md gives the
+    three stylesheets and the wrapper) and a status message's hidden "Error:" needed Radzen's theme to stay hidden (its
+    own style now; test); the guard checked the account pages against `admin.css` and `validation.css`, which their
+    layout does not load, and missed Tailwind's arbitrary values (`text-[13px]`, `bg-[#fff]`); `AdminPageHeader`
+    rendered an empty h1 without a title; `AdminHeading`'s helpers were public (internal now: less to freeze); the
+    account boxes' invalid border gave way to Radzen's hover and focus borders (through Radzen's variables now); a
+    visitor leaving mid-way through the installer's font was logged as an error; the installer doc and the
+    middleware's summary said every other request was redirected. Tests for the cookie message's encoding and the
+    layout's theme choice.
+  - Recorded: **ZA-519 (Medium, older)** Radzen material's own colours fail WCAG AA contrast in places across the admin
+    and the account pages: white on the dark theme's primary `#bb86fc` (2.65:1, the account pages' button, the admin's
+    primary buttons), white on success `#4caf50` (about 2.8:1, every Save, both themes), text box edges under 3:1
+    (1.9:1 light, 2.2:1 dark). axe reports these "incomplete" (Radzen's ripple layer), not as violations. Radzen ships
+    WCAG variants of the theme (`material-wcag.css`, `material-dark-wcag.css`); choosing one changes every screen's
+    colours: Phase 12 (it fits 10ui-3; the coordinator reassigns).
+- **Verification:** Release build 0 warnings; full suite **2458** (all pass, none skipped; 2412 at `0ecb465b`) on
+  SQLite, PostgreSQL, SQL Server LocalDB and Redis; the localisation, accessibility, public-API and new typography
+  guards pass (five new public types in `PublicTypes.txt`). Template smoke test passes (the admin loads `admin-type.css`; the installer, the account and not-found pages served). Browser (the dev site on a
+  scratch copy of `app.db`, port 5600, Playwright, Chromium): the installer with no database (the database step at
+  1280, 1440 and 1920, SQL Server's fields, a refused test and a refused form, the manual step), and on the copy (the
+  set-up panes: administrator, site, starter content, review; installed): Roboto Flex loaded (served by the installer,
+  `font/woff2`), h1 24px/500, labels and help 14px; the account pages signed out in both themes (Login, Register,
+  Forgot and Reset password, Confirm email, Access denied, External login's error back on Login, the not-found page,
+  a refused log in): Radzen's theme (`material-dark-base.css` from the cookie), no request off the site, h1 20px/500,
+  labels 14px/600, the 1280/1440/1920 widths and a 420px-high window; the admin in both themes at 1280/1440/1920:
+  Global Settings (h1 20px/500 title colour, labels 14px/600, help 14px/400 `--rz-text-secondary-color`), Your account
+  (h2 20px/500, h3 groups 14px/600, the dark panel `#121212` with `#e0e0e0` text; a refused password change), Copy and
+  Move (from the page's Actions), the SEO checker's message boxes; the computed styles matched the tokens; axe-core
+  4.10.2 (WCAG 2.0/2.1 A, AA) found nothing on any of them after ZA-514 and ZA-515. Not run: the installer's message
+  step itself (its markup shares the steps' h1 and notices; a database that cannot be used stops the start before the
+  installer), a screen reader, Firefox or Safari, the new-site page in the browser after ZA-518 (read in the markup;
+  the guard scans it).
+- **For the merge (shared files outside the new ones):** `ZauberCMS/Components/App.razor` (one link), `Modal/BlazoredModalInstance.razor`
+  and `.razor.css`, `Shared/PropertyInfo.razor`, `EditorRow.razor`, `TailwindAlert.razor`, `TreeButton.razor`,
+  `PickerItem.razor`, `ItemChooser.razor.css`, `Pages/BlankLayout.razor`, `NotFound404.razor`, `MissingView.razor`,
+  `NewSite.razor` (its `.razor.css` deleted), every `Account/Pages/*.razor`, `Account/Shared/StatusMessage.razor` and
+  `ExternalLoginPicker.razor`, `Admin/SettingsSection/GlobalSettings.razor`, `Admin/Layout/CurrentUserPanel.razor`,
+  `Admin/UsersSection/YourAdminLanguage.razor`, `Admin/ContentSection/Dialogs/CopyContent.razor` and `MoveContent.razor`;
+  in Core the installer (`InstallerMiddleware.cs`, `InstallerAssets.cs`, `InstallerPage.razor`,
+  `InstallerManualStep.razor`, `InstallerPageModel.cs`); tests: `PublicTypes.txt` (five lines),
+  `StructureSettingsUsersAccountTests.cs`, `StatusMessageTests.cs`, `UnsavedChangesTests.cs` (one test),
+  `InstallerMiddlewareTests.cs`, `ZauberTextResourceTests.cs` (four stale font names out of the allow-list); docs
+  `AdminUI.md`, `Installer.md`, `Standards.md`, `AGENTS.md`. Not touched: `Trees/*` (10y-2), `ContentTypeEditor.razor`,
+  `ContentTypeReorder*`, `TabPropertyOrder.cs`, `ContentTypeTabs.cs`, `PropertyEditor.razor` (10z-2): their offences
+  are in the list (`ContentTypeReorder.razor` 3 raw headings, `ContentTypeEditor.razor` 5, `PropertyEditor.razor` 11),
+  so a merge that changes them may add or remove a line there: regenerate the affected lines with
+  `ZAUBER_TYPOGRAPHY_ACTUAL` and check each is an offence that was there before.
+- **At the merge** (onto 10z-2, after 10y-2): no code conflict (`TreeButton`, `PickerItem` and the modal beside 10y-2's
+  trees); `PublicTypes.txt` has the five page parts beside 10y-2's tree types and 10z's `ContentTypeReorder`.
+  `TypographyGuardTests` (all eleven, the rules' own tests included) pass on the merged tree with the list unchanged:
+  10y-2's and 10z-2's code adds no offence and removes none, so the list stays at 212 (Admin/ContentSection 71,
+  Editors/Dialogs 36, Editors/Components 26, Admin/Dashboards 12, Admin/Shared 12, Editors/ImageCropperProperty.razor.css
+  12, Admin/StructureSection 8, Admin/UsersSection 8, Editors/EditorNotesProperty 7, Admin/Layout 5, Editors/Settings
+  5, Editors/ColourThemePickerProperty 3, Editors/SeoProperty 2, five other editors 1 each; none in Trees, Seo,
+  ContextMenus or Modal). Tests: 2491 (2489 pass, 2 skipped: the ZA-472 tests).
+- **Release notes (D18):**
+  - New: one type scale for the admin, `_content/ZauberCMS.Components/css/admin-type.css` (Radzen's Roboto Flex and six
+    roles, `--zauber-*` tokens on Radzen's `--rz-*`), and public components for a page's parts:
+    `ZauberCMS.Components.Shared.AdminPageHeader`, `AdminBox`, `AdminHeading` (+ `AdminHeadingRole`) and
+    `AdminFooterActions`. A plugin page uses them and the `zauber-*` classes (Docs/AdminUI.md "Typography and page
+    layout").
+  - Fixed: side panels follow the dark theme (they were white under light text). The panel's title is now an `h2`
+    (it was an `h3`) in the page-title style; a plugin's CSS that targeted `.bm-title` as an `h3` updates its selector.
+  - Changed: `TailwindAlert` is drawn in the theme's colours with `zauber-alert` classes (it used Tailwind's palette
+    classes); its parameters are the same. `PropertyInfo`, `EditorRow`, `TreeButton` and `PickerItem` carry the new
+    classes instead of inline styles and Tailwind colours.
+  - **Breaking (markup):** the account pages (`/Account/*`) and the built-in not-found, missing-view and new-site views
+    no longer load Bootstrap from a CDN or use Bootstrap's classes: the default account layout (`BlankLayout`) loads
+    Radzen's theme, `admin-type.css` and the new `account.css`, and the pages use `rz-textbox`, `rz-button`,
+    `zauber-label`, `zauber-alert` and `zauber-account-*` classes, with each label above its box. A site with its own
+    `IAccountLayout` that styled the pages with Bootstrap links the three stylesheets and wraps its body as
+    Docs/AdminUI.md shows, or styles the new classes. `StatusMessage` renders `zauber-alert` boxes (it rendered
+    Bootstrap's `alert alert-*`). The External login page is now in the account layout.
+  - Changed: the installer is in the admin's font, sizes, colours and buttons; before the install it serves the admin's
+    font itself (`/_content/Radzen.Blazor/fonts/RobotoFlex.woff2`; its CSP adds `font-src 'self'`).
+    `InstallerPageModel` gains `FontUrl`.
+
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
 button), `label for` matching real ids, focus in side panels; 10g's and 10g-2's screens; with ZA-194, ZA-261…ZA-264
@@ -4986,6 +5128,11 @@ phase:
 - From Phase 10y-2: two proposals for a plugin's own tree, **ZP-180** (the address follower public, so it follows a
   navigation kept with Stay too) and **ZP-181** (the level position helper public, for its own query) (owner
   decision: public surface).
+- From Phase 10ui-1: **ZA-519** (Medium) Radzen material's own colours fail WCAG AA contrast in places, in the admin
+  and on the account pages: white on the dark theme's primary `#bb86fc` (2.65:1), white on success `#4caf50` (about
+  2.8:1, every Save, both themes), text box edges under 3:1. Radzen ships WCAG variants of the theme
+  (`material-wcag.css`, `material-dark-wcag.css`); choosing one changes every screen's colours, so it fits the 10ui
+  final check (10ui-3) or a decision of its own (D150). The coordinator reassigns.
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 

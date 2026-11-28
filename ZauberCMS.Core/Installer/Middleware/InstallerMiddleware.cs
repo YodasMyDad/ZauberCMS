@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,15 +25,16 @@ using ZauberCMS.Core.Settings;
 namespace ZauberCMS.Core.Installer.Middleware;
 
 /// <summary>
-/// The installer. While the site is not installed it answers <see cref="Path"/> itself and sends every other
-/// request there, so nothing else in the application runs without a database or an administrator. Once the site
+/// The installer. While the site is not installed it answers <see cref="Path"/> itself, and the admin's font
+/// (<see cref="InstallerAssets.FontPath"/>, from the web root), and sends every other request there, so nothing else in
+/// the application runs without a database or an administrator. Once the site
 /// is installed it does nothing at all: <see cref="Path"/> is an ordinary address again (a content page may use
 /// it) and the installer cannot be reached.
 /// <para>
 /// It sits in front of authentication on purpose. A site without a database cannot validate a sign-in cookie,
 /// and the installer is open to whoever gets there first (Roadmap D20), so there is nobody to authenticate.
 /// Forms carry an antiforgery token, posts are rate limited per address, and the pages are served with a
-/// Content-Security-Policy that allows only their own inline style and script.
+/// Content-Security-Policy that allows only their own inline style and script, and the font from the site.
 /// </para>
 /// </summary>
 internal class InstallerMiddleware(
@@ -77,6 +79,15 @@ internal class InstallerMiddleware(
         if (installState.IsInstalled || context.Features.Get<IExceptionHandlerFeature>() != null)
         {
             await next(context);
+            return;
+        }
+
+        // The installer's one file: the admin's font, so its pages are in the admin's type (Roadmap D365). Served here:
+        // the site's static files come after this middleware, behind the redirect to the installer
+        if (context.Request.Path.Equals(InstallerAssets.FontPath, StringComparison.OrdinalIgnoreCase) &&
+            (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)))
+        {
+            await ServeFontAsync(context);
             return;
         }
 
@@ -139,6 +150,34 @@ internal class InstallerMiddleware(
         }
 
         await HandleAsync(context, installService);
+    }
+
+    // From the site's web root, where the admin's theme finds it too (Radzen's static web asset); nothing else is read
+    private static async Task ServeFontAsync(HttpContext context)
+    {
+        var file = context.RequestServices.GetService<IWebHostEnvironment>()?.WebRootFileProvider
+            .GetFileInfo(InstallerAssets.FontPath.TrimStart('/'));
+        if (file is not { Exists: true, IsDirectory: false })
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        context.Response.ContentType = "font/woff2";
+        context.Response.ContentLength = file.Length;
+        context.Response.Headers.CacheControl = "public, max-age=86400";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        if (!HttpMethods.IsHead(context.Request.Method))
+        {
+            try
+            {
+                await context.Response.SendFileAsync(file, context.RequestAborted);
+            }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                // The visitor left mid-download, as the static files middleware allows: nothing to log
+            }
+        }
     }
 
     private static bool IsInstallerPath(PathString path) =>
@@ -447,6 +486,7 @@ internal class InstallerMiddleware(
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         model.Nonce = nonce;
         model.FormAction = context.Request.PathBase + Path;
+        model.FontUrl = context.Request.PathBase.Add(new PathString(InstallerAssets.FontPath)).ToUriComponent();
         model.Version ??= typeof(InstallerMiddleware).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0];
 
@@ -455,7 +495,7 @@ internal class InstallerMiddleware(
         response.Headers["Referrer-Policy"] = "no-referrer";
         response.Headers["X-Robots-Tag"] = "noindex, nofollow";
         response.Headers.ContentSecurityPolicy =
-            $"default-src 'none'; style-src 'nonce-{nonce}'; script-src 'nonce-{nonce}'; form-action 'self'; " +
+            $"default-src 'none'; style-src 'nonce-{nonce}'; script-src 'nonce-{nonce}'; font-src 'self'; form-action 'self'; " +
             "base-uri 'none'; frame-ancestors 'none'";
 
         if (model.Step is InstallerStep.Database or InstallerStep.Setup)

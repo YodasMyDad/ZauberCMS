@@ -23,7 +23,9 @@ else
                     <div class="bm-header">
                         @if (HasTitle)
                         {
-                            <h3 class="bm-title" id="@TitleId">@Title</h3>
+                            @* The panel's heading: an h2 under the page's h1, in the page-title role (admin-type.css,
+                               Roadmap D362); a group inside the panel is an AdminHeading Role="Group", an h3 *@
+                            <h2 class="bm-title zauber-page-title" id="@TitleId">@Title</h2>
                         }
                         @if (!HideCloseButton)
                         {

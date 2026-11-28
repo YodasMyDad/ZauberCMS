@@ -445,7 +445,8 @@ if (result is { Confirmed: true, Data: MyType value }) { … }
   with `L` the summary is the message type in the admin's language, "Localisation" below); a refused save:
   `ShowSaveRefused(validation, L, others)`, its one notification (D273, below).
 - Form layout: `<EditorRow>` with `<LeftColumn><PropertyInfo Name Alias Description/></LeftColumn><CentreColumn>…`
-  (`Shared/EditorRow.razor`, `Shared/PropertyInfo.razor`).
+  (`Shared/EditorRow.razor`, `Shared/PropertyInfo.razor`); Save and Cancel in `<AdminFooterActions>` ("Typography and
+  page layout" above).
 - A form's validation messages go under their fields, not in notifications: "Validation next to the field" below.
 
 ## Validation next to the field (Roadmap D230–D233)
@@ -621,11 +622,110 @@ have loaded. A page with no node here (the section's start, a
 
 ## Styling
 
-Radzen (material theme) + Tailwind compiled into `wwwroot/css/admin.css`. The header's light/dark toggle is kept in
+Radzen (material theme) + Tailwind compiled into `wwwroot/css/admin.css`, beside two plain stylesheets on Radzen's
+tokens that need no build: `validation.css` (messages under fields) and `admin-type.css` (the type scale and page
+layout, below). The header's light/dark toggle is kept in
 the cookie `ZauberAdminTheme` (Radzen's `CookieThemeService`, a year), and `App.razor` reads it before the page is
 drawn, so a full page load keeps the dark theme without a light first paint (ZA-319, D204; per browser). Tailwind purges by scanning `**/*.razor`:
 after adding classes run `npm run site-css` in `ZauberCMS.Components`. Plugin assemblies can only use classes already
-in the compiled CSS (or ship their own stylesheet).
+in the compiled CSS (or ship their own stylesheet). Use Tailwind for layout only (flex, grid, spacing, width): type
+and colour come from the roles below and the theme.
+
+## Typography and page layout (Roadmap D360–D366)
+
+The owner's rule (2026-11-28): consistent fonts and UI through everything, the admin, its side panels, the account
+pages and the installer. Umbraco's back office gets this from one design system (UUI: type tokens, one workspace
+header, boxes with headlines, one sidebar-modal headline, one property layout); ZauberCMS's is a small layer on
+Radzen's theme, so a plugin's page looks like a core page without trying.
+
+**One family, six roles.** `wwwroot/css/admin-type.css` (linked by `App.razor` for the admin, and by the account
+layout) defines them on Radzen's tokens. Nothing else sets a font size, weight or family. The family is Radzen's
+Roboto Flex (`--rz-text-font-family`, `--zauber-font-family`), on `body` too, so a plugin page with a layout of its
+own has it.
+
+| Role | Class (token) | Size / weight | For |
+| --- | --- | --- | --- |
+| Page title | `zauber-page-title` (`--zauber-type-page-title`) | 20px / 500, title colour | a page's h1, a side panel's title (Radzen's dialog title) |
+| Box title | `zauber-box-title` (`--zauber-type-box-title`) | 16px / 600 | a section of a page (`AdminBox`), a dashboard part |
+| Group title | `zauber-group-title` (`--zauber-type-group-title`) | 14px / 600 | a group of fields in a box or a side panel |
+| Label | `zauber-label` (`--zauber-type-label`) | 14px / 600 | a field's name (`PropertyInfo`) |
+| Help | `zauber-help` (`--zauber-type-help`) | 14px / 400, secondary colour | a field's description, a sentence that explains |
+| Meta | `zauber-meta` (`--zauber-type-meta`) | 12px / 400, secondary colour | an alias, "Last updated", a count |
+
+Also `zauber-code` (the one other family: code, a pattern, a path), `zauber-icon-sm` (a 20px icon beside text, in
+place of an inline size) and `zauber-icon-muted` (an icon quieter than its name). A site retheming the admin sets
+Radzen's `--rz-*` tokens or these `--zauber-*` ones.
+
+**The parts** (`ZauberCMS.Components.Shared`, public; Roadmap D361):
+
+- **A page** starts with `<AdminPageHeader Title="…" Icon="…" Description="…">` and its `Actions` (Create, Add, the
+  item's `EntityActionsMenu`) at the end of the same row: the title is the page's `<h1>` (Umbraco's workspace
+  header). An editor gives its name box as `TitleContent`; its `Title` is then the h1 for screen readers only.
+- **A section of a page** is an `<AdminBox Headline="…">` (a Radzen card; `HeaderActions` at the end of the
+  headline's row; `HeadlineLevel` when it sits deeper than under the page's h1). Umbraco's `uui-box`.
+- **A heading anywhere else** is `<AdminHeading Role="AdminHeadingRole.Group">`: the **role** is how it looks, the
+  **level** (`Level`, 1–6; by default a page 1, a box 2, a group 3) is its place in the outline (WCAG 1.3.1, D150).
+  Never a raw `<h1>`–`<h6>`, Radzen's `TextStyle.H1`–`H6` or `DisplayH*` (Material display sizes that follow the
+  window's width), a Tailwind `text-2xl font-bold` or a bold `div`.
+- **A side panel's** title is the title it is opened with (`OpenSidePanel("…")`): the dialog's `<h2 class="bm-title
+  zauber-page-title">` (D362), under the page's h1. Its groups are `AdminHeading Role="Group"` (h3). Never a heading of
+  page or box size inside a panel. The panel is in the theme's dialog colours (`--rz-dialog-background-color`), in
+  both themes.
+- **A field** is an `EditorRow` with a `PropertyInfo` (label, alias, description: the label, meta and help roles).
+- **Save and Cancel** go at the bottom in `<AdminFooterActions Save="…" Cancel="…">`: Save is `ButtonStyle.Success`
+  with the `save` icon and `general_save`, Cancel `ButtonStyle.Base` with `Variant.Text` and `general_cancel`; other
+  buttons go in its content, before them, and a `Breadcrumb` at the start (Umbraco's workspace footer). A form whose
+  Save is its submit button (`OnValidSubmit`) puts that button in the content instead: the footer's Save is a plain
+  button.
+- **A message** is a `TailwindAlert` (the name is kept; its colours are the theme's, `.zauber-alert`), or Radzen's
+  notifications.
+- **Colours** are the theme's: `--rz-*` tokens, Radzen's `rz-color-*` and `rz-background-color-*` classes, never
+  Tailwind's palette (`text-gray-500`, `bg-red-50`) or a hex, `rgb()` or named colour, so the dark theme works. A
+  `var(--rz-…, #fallback)` is allowed.
+- **Only class names that exist:** Radzen's utilities (`material-base.css`: `rz-p-2`, `rz-color-success`,
+  `rz-text-align-center`), the compiled Tailwind layout utilities, or `zauber-*`. Bootstrap names (`text-muted`,
+  `d-flex`) and invented `rz-*` ones do nothing here.
+
+**A plugin page** uses the same parts and classes: it references `ZauberCMS.Components`, gets `admin-type.css` with
+the admin's layout, and needs no Tailwind build. A plugin with a layout of its own links
+`_content/ZauberCMS.Components/css/admin-type.css` itself.
+
+**The account pages and the installer** follow the same look (D364, D365): the default account layout
+(`Pages/BlankLayout`) loads Radzen's theme (light, or dark when the admin was last left dark in that browser),
+`admin-type.css` and `account.css` (a card in the middle of the page, a label above each box, Radzen's text boxes
+and buttons), nothing from a CDN. ZauberCMS's own fallback views (`NotFound404`, `MissingView`, `NewSite`) use the
+same layout. The installer writes the same family, sizes and colours into its inline stylesheet and serves the font
+itself ([Installer.md](Installer.md)).
+
+**A site's own account layout** (`Zauber:Identity:AccountLayout`, an `IAccountLayout`) is its own: the account pages'
+markup has no Bootstrap classes since Phase 10ui-1 (`rz-textbox`, `rz-button rz-primary`, `zauber-label`,
+`zauber-alert`, `zauber-account-*`). To give them the default look, link the three stylesheets and wrap the body as
+`BlankLayout` does; both stylesheets set the page's `body` (font; `account.css` also its margin, background and
+colour), and most of `account.css` applies inside `.zauber-account`:
+
+```razor
+<HeadContent>
+    <link rel="stylesheet" href="@Assets["_content/Radzen.Blazor/css/material-base.css"]"/>
+    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin-type.css"]"/>
+    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/account.css"]"/>
+</HeadContent>
+<div class="zauber-account"><main class="zauber-account-card">@Body</main></div>
+```
+
+Or style those classes in the site's own stylesheet. A status message says its kind ("Error:") in words hidden by
+its own style, so it stays hidden without Radzen's theme.
+
+**The guard** (D366): `tests/ZauberCMS.Components.Tests/Admin/TypographyGuardTests` scans the admin's `.razor` and
+`.razor.css` files (`Admin`, `Editors`, `Seo`, `Shared`, `ContextMenus`, `Trees`, `Modal`; the account pages for the
+rules that fit them) for an inline font style, a raw heading, Radzen's `TextStyle.H*`/`DisplayH*`, a Tailwind type or
+colour utility, a hard-coded colour and a class nothing defines (in `wwwroot/css`, a `.razor.css`, a `.razor`'s
+`<style>`, Radzen's theme, or a name a script uses), and checks that `App.razor` links `admin-type.css` and the
+account layout loads nothing from a CDN. The screens are converted part by part (Phase 10ui-2), so today's offences
+are listed in `TypographyKnownOffenders.txt` beside it, one sorted `path:rule:snippet` line each: the test fails on an
+offence that is not listed and on a listed one that is gone, so the list only shrinks. Converting a screen deletes
+its lines; a new offence is fixed, never added. A class that styles nothing on purpose (a hook a script, a test or a
+site's stylesheet uses) goes in the test's short `HookClasses` list with its reason. Set `ZAUBER_TYPOGRAPHY_ACTUAL`
+to a file's path to have the test write what it finds there.
 
 ## Localisation (Roadmap D37, D90–D97, D170–D173)
 
@@ -919,7 +1019,8 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   text (a thumbnail beside its name) has `alt=""`.
 - **Side panel titles** name what they edit (ZP-022, D207): "Edit block: {name}", "Add block", "Settings: {property}",
   "Validation: {property}", "Add Tab", "Edit tab: {name}", "Culture & Domains: {page}", "Edit sitemap: {name}",
-  "Edit redirect: {from}"; give `OpenSidePanel` a title of the same kind.
+  "Edit redirect: {from}"; give `OpenSidePanel` a title of the same kind. The title is the panel's `<h2>` (D362), so a
+  heading inside the panel is an `AdminHeading` at level 3.
 - **Side panels keep the focus (D154).** `OpenSidePanel` (the vendored modal) moves the focus into the panel when it
   opens (the panel is a dialog named by its title), keeps Tab and Shift+Tab inside the top panel, closes the top
   panel on Escape as its close button does, and puts the focus back on what opened it when it closes. Escape is the

@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <meta name="robots" content="noindex, nofollow"/>
     <title>@(HasProblem ? L["installer_pageTitleProblem", Title] : L["installer_pageTitle", Title])</title>
-    <style nonce="@Model.Nonce">@((MarkupString)InstallerAssets.Css)</style>
+    <style nonce="@Model.Nonce">@((MarkupString)InstallerAssets.FontFace(Model.FontUrl))@((MarkupString)InstallerAssets.Css)</style>
 </head>
 <body>
 <aside class="rail">

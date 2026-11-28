@@ -2,30 +2,46 @@ namespace ZauberCMS.Core.Installer.Components;
 
 /// <summary>
 /// The installer's stylesheet and script. They are written into the page: the installer runs before the site has
-/// a database, so it must not depend on static files, a CDN or anything else being in place.
+/// a database, so it must not depend on static files, a CDN or anything else being in place. Its one file is the
+/// admin's font, which the installer serves itself (<see cref="FontPath"/>); without it the page is in the system's
+/// sans-serif.
 /// </summary>
 internal static class InstallerAssets
 {
+    /// <summary>
+    /// The admin's font (Radzen's Roboto Flex, which the admin's theme loads from this address), served by the installer
+    /// itself because it runs before the site's static files (Roadmap D365). Once the site is installed the static
+    /// files serve the same address.
+    /// </summary>
+    public const string FontPath = "/_content/Radzen.Blazor/fonts/RobotoFlex.woff2";
+
+    /// <summary>The <c>@font-face</c> for <see cref="FontPath"/> at <paramref name="fontUrl"/> (the path base and the path, URL-escaped).</summary>
+    public static string FontFace(string fontUrl) =>
+        "@font-face { font-family: \"Roboto\"; src: url(\"" + fontUrl + "\") format(\"woff2\"); " +
+        "font-weight: 100 1000; font-display: swap; }\n";
+
+    // The admin's look (Roadmap D365), written out here because the theme's stylesheet is a static file: Radzen
+    // material's colours (the header's and the primary), and admin-type.css's family and roles: the heading one
+    // step above a page's title, labels and help 14px, buttons as Radzen's (500, upper case).
     public const string Css = """
         :root {
-          --ink: #16132d;
-          --ink-soft: #2a2552;
-          --violet: #5a3fd4;
-          --violet-deep: #4630ad;
+          --ink: #2e2c8f;
+          --violet: #4340d2;
+          --violet-deep: #3633a8;
           --gold: #f2b84b;
           --paper: #ffffff;
-          --mist: #f5f3fc;
-          --line: #d6d1e8;
+          --mist: #ecebfa;
+          --line: #e0e0e0;
           /* The edge of a control is all that shows it is there: 3:1 against the page */
-          --edge: #857fa3;
-          --text: #1d1a33;
-          --muted: #5f5b78;
+          --edge: #757575;
+          --title: #212121;
+          --text: #424242;
+          --muted: #616161;
           --bad: #a8261f;
           --bad-wash: #fcecea;
           --good: #17694a;
           --good-wash: #e6f4ed;
-          --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-          --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+          --font: Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
         }
         *, *::before, *::after { box-sizing: border-box; }
         html { -webkit-text-size-adjust: 100%; }
@@ -34,7 +50,7 @@ internal static class InstallerAssets
           min-height: 100vh;
           display: grid;
           grid-template-columns: minmax(16rem, 21rem) 1fr;
-          font: 1rem/1.55 var(--sans);
+          font: 400 1rem/1.5 var(--font);
           color: var(--text);
           background: var(--paper);
         }
@@ -50,13 +66,13 @@ internal static class InstallerAssets
         }
         .brand { display: flex; align-items: center; gap: .8rem; }
         .brand svg { width: 3.4rem; height: auto; fill: #fff; flex: none; }
-        .brand span { font: 500 1.35rem/1 var(--serif); letter-spacing: .01em; }
+        .brand span { font: 500 1.25rem/1 var(--font); }
         .steps { list-style: none; margin: 3.5rem 0 0; padding: 0; }
         .steps li {
           position: relative;
           padding: 0 0 1.9rem 2.1rem;
           color: rgba(255, 255, 255, .58);
-          font-size: .98rem;
+          font-size: 1rem;
         }
         .steps li::before {
           content: "";
@@ -86,14 +102,14 @@ internal static class InstallerAssets
           background: var(--gold);
           clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
         }
-        .steps small { display: block; font-weight: 400; font-size: .82rem; color: rgba(255, 255, 255, .58); }
-        .rail-note { margin-top: auto; padding-top: 2.5rem; font-size: .82rem; line-height: 1.5; color: rgba(255, 255, 255, .6); }
+        .steps small { display: block; font-weight: 400; font-size: .75rem; color: rgba(255, 255, 255, .7); }
+        .rail-note { margin-top: auto; padding-top: 2.5rem; font-size: .875rem; line-height: 1.5; color: rgba(255, 255, 255, .7); }
         .rail-note p { margin: 0 0 .6rem; }
 
         /* The page */
         main { padding: clamp(2rem, 7vw, 5.5rem) clamp(1.25rem, 6vw, 5rem); }
         .sheet { max-width: 35rem; }
-        h1 { font: 500 clamp(1.75rem, 3.2vw, 2.35rem)/1.15 var(--serif); margin: 0 0 .75rem; letter-spacing: -.005em; }
+        h1 { font: 500 1.5rem/1.3 var(--font); color: var(--title); margin: 0 0 .75rem; }
         h1:focus { outline: none; }
         .lead { color: var(--muted); margin: 0 0 2rem; max-width: 32rem; }
         p { margin: 0 0 1rem; overflow-wrap: anywhere; }
@@ -101,18 +117,18 @@ internal static class InstallerAssets
         code { font: .88em ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--mist); border-radius: 4px; padding: .08em .3em; }
 
         .field { margin: 0 0 1.25rem; }
-        .field > label, .legend { display: block; font-weight: 600; font-size: .92rem; margin: 0 0 .35rem; }
-        .hint { display: block; color: var(--muted); font-size: .86rem; margin-top: .35rem; }
+        .field > label, .legend { display: block; font-weight: 600; font-size: .875rem; margin: 0 0 .35rem; }
+        .hint { display: block; color: var(--muted); font-size: .875rem; margin-top: .35rem; }
         input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
           width: 100%;
           font: inherit;
           color: inherit;
           background: var(--paper);
           border: 1px solid var(--edge);
-          border-radius: 6px;
+          border-radius: 4px;
           padding: .68rem .8rem;
         }
-        textarea { min-height: 5.5rem; resize: vertical; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .88rem; }
+        textarea { min-height: 5.5rem; resize: vertical; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .875rem; }
         input:hover, select:hover, textarea:hover { border-color: var(--violet); }
         :focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
         .pair { display: grid; grid-template-columns: 1fr 8rem; gap: 1rem; }
@@ -128,12 +144,12 @@ internal static class InstallerAssets
           display: block;
           height: 100%;
           border: 1px solid var(--edge);
-          border-radius: 8px;
+          border-radius: 4px;
           padding: .8rem .95rem;
-          font-size: .88rem;
+          font-size: .875rem;
           color: var(--muted);
         }
-        .choice b { display: block; color: var(--text); font-size: 1rem; margin-bottom: .15rem; }
+        .choice b { display: block; color: var(--title); font-size: 1rem; font-weight: 600; margin-bottom: .15rem; }
         .choice input:checked + span { border-color: var(--violet); box-shadow: inset 0 0 0 1px var(--violet); background: var(--mist); }
         .choice input:focus-visible + span { outline: 2px solid var(--violet); outline-offset: 2px; }
         @media (forced-colors: active) {
@@ -143,7 +159,7 @@ internal static class InstallerAssets
 
         .check { display: grid; grid-template-columns: auto 1fr; gap: .1rem .65rem; align-items: start; margin: 0 0 1.25rem; }
         .check input { width: 1.1rem; height: 1.1rem; margin: .22rem 0 0; accent-color: var(--violet); }
-        .check label { font-weight: 600; font-size: .95rem; }
+        .check label { font-weight: 600; font-size: .875rem; }
         .check .hint { grid-column: 2; margin-top: 0; }
 
         /* Which database fields show follows the choice above them, with or without script. A browser
@@ -166,10 +182,14 @@ internal static class InstallerAssets
         }
 
         .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 2rem; }
+        /* Radzen's medium button, as the admin's */
         button, .button {
-          font: 600 1rem/1.2 var(--sans);
-          border-radius: 6px;
-          padding: .78rem 1.3rem;
+          font: 500 .875rem/1.25rem var(--font);
+          letter-spacing: 1.25px;
+          text-transform: uppercase;
+          border-radius: 4px;
+          padding: .5rem 1rem;
+          min-height: 2.5rem;
           border: 1px solid var(--violet);
           background: var(--violet);
           color: #fff;
@@ -184,22 +204,22 @@ internal static class InstallerAssets
         button.plain:hover { color: var(--text); background: transparent; }
         button[aria-busy="true"] { opacity: .7; cursor: progress; }
 
-        .notice { border-radius: 8px; padding: .85rem 1rem; margin: 0 0 1.5rem; font-size: .95rem; border: 1px solid; }
+        .notice { border-radius: 4px; padding: .85rem 1rem; margin: 0 0 1.5rem; font-size: .875rem; border: 1px solid; }
         .notice ul { margin: 0; padding-left: 1.1rem; }
         .notice.bad { color: var(--bad); background: var(--bad-wash); border-color: #f2c4bf; }
         .notice.good { color: var(--good); background: var(--good-wash); border-color: #b9dfcb; }
 
         .review { margin: 0 0 1rem; border-top: 1px solid var(--line); }
         .review div { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
-        .review dt { color: var(--muted); font-size: .92rem; }
+        .review dt { color: var(--muted); font-size: .875rem; }
         .review dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
         pre {
           background: var(--ink);
           color: #f1eeff;
-          border-radius: 8px;
+          border-radius: 4px;
           padding: 1rem 1.1rem;
           overflow-x: auto;
-          font: .86rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+          font: .875rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
           margin: 0 0 1.25rem;
         }
 

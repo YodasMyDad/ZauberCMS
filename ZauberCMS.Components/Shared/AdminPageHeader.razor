@@ -1,0 +1,51 @@
+@* A page's header (Docs/AdminUI.md "Typography and page layout", Roadmap D361; Umbraco's workspace header): its icon,
+   its title as the page's h1 in the page-title role, a line under it, and the page's actions (Create, Actions, …) at
+   the end of the same row. An editor shows its name box in place of the title with TitleContent; the Title is then the
+   h1 for screen readers only. The page's Save and Cancel go in AdminFooterActions at the bottom. *@
+<div class="zauber-page-header">
+    @if (!string.IsNullOrEmpty(Icon))
+    {
+        <RadzenIcon Icon="@Icon" class="zauber-page-header-icon"/>
+    }
+    <div class="zauber-page-header-text">
+        @if (TitleContent != null)
+        {
+            @if (!string.IsNullOrEmpty(Title))
+            {
+                <AdminHeading Role="AdminHeadingRole.Page" Level="1" class="rz-sr-only">@Title</AdminHeading>
+            }
+            @TitleContent
+        }
+        else if (!string.IsNullOrEmpty(Title))
+        {
+            <AdminHeading Role="AdminHeadingRole.Page" Level="1">@Title</AdminHeading>
+        }
+        @if (!string.IsNullOrEmpty(Description))
+        {
+            <p class="zauber-help">@Description</p>
+        }
+    </div>
+    @if (Actions != null)
+    {
+        <div class="zauber-page-header-actions">
+            @Actions
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The page's title: its h1 (shown unless <see cref="TitleContent"/> takes its place).</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>What is shown in the title's place, such as an editor's name box; the <see cref="Title"/> is then read by screen readers only.</summary>
+    [Parameter] public RenderFragment? TitleContent { get; set; }
+
+    /// <summary>A Material icon's name, shown before the title.</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>A sentence under the title, in the help role.</summary>
+    [Parameter] public string? Description { get; set; }
+
+    /// <summary>The page's actions, at the end of the row: Create, Add, the item's Actions menu.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

@@ -1,6 +1,7 @@
 ﻿@using ZauberCMS.Core.Content.Parameters
 
-<h5>@(L["content_chooseWhereToCopy", Content.Name ?? string.Empty])</h5>
+@* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362) *@
+<p class="zauber-help">@(L["content_chooseWhereToCopy", Content.Name ?? string.Empty])</p>
 
 <EditorRow>
     <CentreColumn>
@@ -17,9 +18,7 @@
     </CentreColumn>
 </EditorRow>
 
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-</RadzenStack>
+<AdminFooterActions Save="Save"/>
 
 
 @code {

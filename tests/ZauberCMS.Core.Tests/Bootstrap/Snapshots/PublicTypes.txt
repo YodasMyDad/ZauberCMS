@@ -265,7 +265,12 @@ ZauberCMS.Components: ZauberCMS.Components.Seo.RenderSeoTags
 ZauberCMS.Components: ZauberCMS.Components.Seo.SeoChecker
 ZauberCMS.Components: ZauberCMS.Components.Seo.SeoRedirects
 ZauberCMS.Components: ZauberCMS.Components.Seo.SeoSitemaps
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminBox
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminErrorBoundary
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminFooterActions
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminHeading
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminHeadingRole
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminPageHeader
 ZauberCMS.Components: ZauberCMS.Components.Shared.BootstrapPagination
 ZauberCMS.Components: ZauberCMS.Components.Shared.DictionaryEditor`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.EditorRow

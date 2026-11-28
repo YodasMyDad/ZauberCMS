@@ -21,12 +21,13 @@ else
 {
     <RadzenStack Gap="1.5rem">
         <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-        <RadzenText TextStyle="TextStyle.Body2">
+        @* Each part's heading is a group's: an h3 under the panel's h2, smaller than the panel's title (Roadmap D362) *@
+        <p class="zauber-help">
             @L["layout_rolesSetByAdmin"]
-        </RadzenText>
+        </p>
 
         <section aria-labelledby="current-user-name">
-            <RadzenText TextStyle="TextStyle.H6" id="current-user-name">@L["general_name"]</RadzenText>
+            <AdminHeading Role="AdminHeadingRole.Group" id="current-user-name">@L["general_name"]</AdminHeading>
             @* Each part is a form: Enter in its boxes sends it, and browsers see the password boxes as a form *@
             <form @onsubmit="@SaveNameAsync" @onsubmit:preventDefault>
             <RadzenStack Gap="0.5rem">
@@ -43,9 +44,9 @@ else
         </section>
 
         <section aria-labelledby="current-user-email">
-            <RadzenText TextStyle="TextStyle.H6" id="current-user-email">@L["layout_emailAddress"]</RadzenText>
+            <AdminHeading Role="AdminHeadingRole.Group" id="current-user-email">@L["layout_emailAddress"]</AdminHeading>
             <RadzenStack Gap="0.5rem">
-                <RadzenText TextStyle="TextStyle.Body2">@SignInWith(_user.Email)</RadzenText>
+                <p class="zauber-help">@SignInWith(_user.Email)</p>
                 @if (_hasPassword)
                 {
                     <form @onsubmit="@RequestEmailChangeAsync" @onsubmit:preventDefault>
@@ -57,9 +58,9 @@ else
                     <RadzenPassword @bind-Value="@_emailPassword" Name="EmailCurrentPassword" Placeholder="@L["layout_yourCurrentPassword"]" aria-label="@L["layout_currentPasswordForEmail"]" AutoCompleteType="AutoCompleteType.CurrentPassword" Style="width: 100%;"
                                     @attributes="@_emailValidation.InputAttributes("EmailCurrentPassword", CurrentPasswordField)"/>
                     <FieldMessage Validation="@_emailValidation" For="EmailCurrentPassword" Field="@CurrentPasswordField"/>
-                    <RadzenText TextStyle="TextStyle.Caption" id="current-user-email-caption">
+                    <p class="zauber-help" id="current-user-email-caption">
                         @L["layout_emailChangeCaption"]
-                    </RadzenText>
+                    </p>
                     @ShowMessage(_emailMessage)
                     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
                         <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="send" Text="@L["layout_sendLink"]" Disabled="@_busy"/>
@@ -69,15 +70,15 @@ else
                 }
                 else
                 {
-                    <RadzenText TextStyle="TextStyle.Caption">
+                    <p class="zauber-help">
                         @L["layout_emailChangeByAdmin"]
-                    </RadzenText>
+                    </p>
                 }
             </RadzenStack>
         </section>
 
         <section aria-labelledby="current-user-password">
-            <RadzenText TextStyle="TextStyle.H6" id="current-user-password">@L["general_password"]</RadzenText>
+            <AdminHeading Role="AdminHeadingRole.Group" id="current-user-password">@L["general_password"]</AdminHeading>
             <RadzenStack Gap="0.5rem">
                 @if (_hasPassword)
                 {
@@ -95,9 +96,9 @@ else
                     <RadzenPassword @bind-Value="@_confirmPassword" Name="ConfirmPassword" Placeholder="@L["layout_newPasswordAgain"]" aria-label="@L["layout_newPasswordAgain"]" AutoCompleteType="AutoCompleteType.NewPassword" Style="width: 100%;"
                                     @attributes="@_passwordValidation.InputAttributes("ConfirmPassword", ConfirmPasswordField)"/>
                     <FieldMessage Validation="@_passwordValidation" For="ConfirmPassword" Field="@ConfirmPasswordField"/>
-                    <RadzenText TextStyle="TextStyle.Caption" id="current-user-password-caption">
+                    <p class="zauber-help" id="current-user-password-caption">
                         @L["layout_passwordChangeCaption"]
-                    </RadzenText>
+                    </p>
                     @ShowMessage(_passwordMessage)
                     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
                         <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="key" Text="@L["layout_changePassword"]" Disabled="@_busy"/>
@@ -107,9 +108,9 @@ else
                 }
                 else
                 {
-                    <RadzenText TextStyle="TextStyle.Caption">
+                    <p class="zauber-help">
                         @L["layout_noPasswordCaption"]
-                    </RadzenText>
+                    </p>
                 }
             </RadzenStack>
         </section>

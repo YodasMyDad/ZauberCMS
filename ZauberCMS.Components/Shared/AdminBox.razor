@@ -1,0 +1,39 @@
+@* A box on an admin page (Docs/AdminUI.md "Typography and page layout", Roadmap D361; Umbraco's uui-box): a Radzen
+   card whose headline is an AdminHeading in the box role, with the box's own actions at the end of the headline's
+   row. Use it for each section of a page, a dashboard's parts, a group a fieldset's legend headed. Attributes it does
+   not declare (class, style, id, …) go to the card. *@
+<RadzenCard @attributes="AdditionalAttributes" class="@CardClass">
+    @if (!string.IsNullOrEmpty(Headline) || HeaderActions != null)
+    {
+        <div class="zauber-box-header">
+            @if (!string.IsNullOrEmpty(Headline))
+            {
+                <AdminHeading Role="AdminHeadingRole.Box" Level="@HeadlineLevel">@Headline</AdminHeading>
+            }
+            @HeaderActions
+        </div>
+    }
+    @ChildContent
+</RadzenCard>
+
+@code {
+    /// <summary>The box's headline, in the box role.</summary>
+    [Parameter] public string? Headline { get; set; }
+
+    /// <summary>The headline's level, 1 to 6, from the headings above it; null for 2, under the page's title.</summary>
+    [Parameter] public int? HeadlineLevel { get; set; }
+
+    /// <summary>The box's own actions, at the end of the headline's row.</summary>
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+
+    /// <summary>What is in the box.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Other attributes, given to the card; a <c>class</c> is added to the box's.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CardClass => AdditionalAttributes != null && AdditionalAttributes.TryGetValue("class", out var extra) &&
+                                extra?.ToString() is { Length: > 0 } extraClass
+        ? "zauber-box " + extraClass
+        : "zauber-box";
+}

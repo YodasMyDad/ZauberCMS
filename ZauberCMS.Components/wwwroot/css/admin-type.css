@@ -1,0 +1,238 @@
+/* The admin's type scale and page layout (Docs/AdminUI.md "Typography and page layout", Roadmap D360-D363).
+   Plain CSS on Radzen's theme tokens, beside admin.css and validation.css, so a plugin's page gets it without the
+   Tailwind build; the account pages (BlankLayout) load it too. One family (Radzen's Roboto Flex, through
+   --rz-text-font-family) and six text roles; nothing else in the admin sets a font size, weight or family. A site
+   rethemes the admin by setting Radzen's --rz-* tokens or these --zauber-* ones. Like Umbraco's UUI type tokens. */
+:root {
+    --zauber-font-family: var(--rz-text-font-family, Roboto, system-ui, sans-serif);
+    --zauber-title-color: var(--rz-text-title-color);
+    --zauber-text-color: var(--rz-text-color);
+    --zauber-help-color: var(--rz-text-secondary-color);
+
+    /* A page's title and a side panel's (Radzen's dialog title): 20px */
+    --zauber-type-page-title: 500 1.25rem/1.4 var(--zauber-font-family);
+    /* A box on a page (a section of it, a dashboard part, a fieldset): 16px */
+    --zauber-type-box-title: 600 1rem/1.5 var(--zauber-font-family);
+    /* A group of fields inside a box or a side panel: 14px */
+    --zauber-type-group-title: 600 0.875rem/1.5 var(--zauber-font-family);
+    /* A field's name (PropertyInfo): 14px */
+    --zauber-type-label: 600 0.875rem/1.5 var(--zauber-font-family);
+    /* A field's description, a sentence that explains: 14px */
+    --zauber-type-help: 400 0.875rem/1.5 var(--zauber-font-family);
+    /* An alias, "Last updated", a count: Radzen's caption, 12px */
+    --zauber-type-meta: 400 0.75rem/1.4 var(--zauber-font-family);
+}
+
+/* Radzen sets its font only on a body with a RadzenLayout near the top: a plugin's page with a layout of its own
+   gets the same family */
+body {
+    font-family: var(--zauber-font-family);
+}
+
+/* The roles. A heading's tag is its place in the outline and its class is how it looks (AdminHeading): a side panel's
+   h2 can look like a page's title */
+.zauber-page-title,
+.zauber-box-title,
+.zauber-group-title {
+    color: var(--zauber-title-color);
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.zauber-page-title {
+    font: var(--zauber-type-page-title);
+    margin: 0;
+}
+
+.zauber-box-title {
+    font: var(--zauber-type-box-title);
+    margin: 0;
+}
+
+.zauber-group-title {
+    font: var(--zauber-type-group-title);
+    margin: 1rem 0 0.5rem;
+}
+
+.zauber-group-title:first-child {
+    margin-top: 0;
+}
+
+.zauber-label {
+    font: var(--zauber-type-label);
+    color: var(--zauber-text-color);
+    letter-spacing: normal;
+}
+
+.zauber-help {
+    font: var(--zauber-type-help);
+    color: var(--zauber-help-color);
+    letter-spacing: normal;
+    margin: 0;
+}
+
+.zauber-meta {
+    font: var(--zauber-type-meta);
+    color: var(--zauber-help-color);
+    letter-spacing: 0.4px;
+    margin: 0;
+}
+
+/* Code, a pattern, a path: the one other family */
+.zauber-code {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+    font-size: 0.875em;
+}
+
+/* A Material icon beside text (in place of an inline font-size on RadzenIcon) */
+.zauber-icon-sm {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+}
+
+/* AdminPageHeader: a page's icon, title, description and actions in one row (Umbraco's workspace header) */
+.zauber-page-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0 0 1rem;
+    min-height: 2.5rem;
+}
+
+.zauber-page-header-icon {
+    color: var(--zauber-help-color);
+    flex: none;
+}
+
+.zauber-page-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.zauber-page-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+}
+
+/* AdminBox: a card with a headline (Umbraco's uui-box) */
+.zauber-box + .zauber-box {
+    margin-top: 1rem;
+}
+
+.zauber-box-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0 0 0.75rem;
+}
+
+/* AdminFooterActions: the breadcrumb at the start, Cancel and Save at the end (Umbraco's workspace footer) */
+.zauber-footer-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 1rem;
+}
+
+.zauber-footer-actions-start {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.zauber-footer-actions-end {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+}
+
+/* EditorRow: the line between a form's fields, in the theme's border colour */
+.zauber-editor-row {
+    border-bottom: var(--rz-border-base-300);
+}
+
+/* TailwindAlert: a message in the theme's colours, as validation.css's summary is (the light and the dark theme) */
+.zauber-alert {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--rz-border-radius, 4px);
+    border-inline-start: 4px solid var(--zauber-alert-color);
+    background: color-mix(in srgb, var(--zauber-alert-color) 12%, var(--rz-base-background-color));
+    color: var(--zauber-text-color);
+    --zauber-alert-color: var(--rz-base-500);
+}
+
+.zauber-alert-error {
+    --zauber-alert-color: var(--rz-danger);
+}
+
+.zauber-alert-success {
+    --zauber-alert-color: var(--rz-success);
+}
+
+.zauber-alert-warning {
+    --zauber-alert-color: var(--rz-warning);
+}
+
+.zauber-alert-info {
+    --zauber-alert-color: var(--rz-info);
+}
+
+.zauber-alert-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--zauber-alert-color);
+}
+
+.zauber-alert-body {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.zauber-alert-title {
+    font: var(--zauber-type-label);
+}
+
+.zauber-alert-text {
+    font: var(--zauber-type-help);
+    color: var(--zauber-text-color);
+}
+
+.zauber-alert-list {
+    font: var(--zauber-type-help);
+    margin: 0.5rem 0 0;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+}
+
+/* An icon beside a name, quieter than the name (TreeButton) */
+.zauber-icon-muted {
+    font-weight: 300;
+    color: var(--zauber-help-color);
+}
+
+/* PickerItem: a chosen item's box, with the theme's border and hover (a drop-down item's) */
+.zauber-picker-item-box {
+    border: var(--rz-border-base-300);
+    border-radius: var(--rz-border-radius, 4px);
+}
+
+.zauber-picker-item-box:hover {
+    background-color: var(--rz-dropdown-item-hover-background-color);
+}

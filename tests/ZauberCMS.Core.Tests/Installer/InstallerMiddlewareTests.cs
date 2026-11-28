@@ -1,14 +1,20 @@
 using System.Text;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ZauberCMS.Core.Installer;
+using ZauberCMS.Core.Installer.Components;
 using ZauberCMS.Core.Installer.Middleware;
+using ZauberCMS.Core.Installer.Models;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Tests.Infrastructure;
 
@@ -41,13 +47,14 @@ public class InstallerMiddlewareTests : IAsyncLifetime
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private async Task<(HttpContext Context, string Body)> SendAsync(string method, string path,
-        Dictionary<string, string>? form = null, string? cookie = null, string? address = "203.0.113.7")
+        Dictionary<string, string>? form = null, string? cookie = null, string? address = "203.0.113.7", string? pathBase = null)
     {
         using var scope = _site.CreateScope();
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
         context.Request.Method = method;
         context.Request.Scheme = "https";
         context.Request.Host = new HostString("site.test");
+        context.Request.PathBase = pathBase;
         context.Request.Path = path;
         context.Connection.RemoteIpAddress = address == null ? null : System.Net.IPAddress.Parse(address);
         context.Response.Body = new MemoryStream();
@@ -139,6 +146,106 @@ public class InstallerMiddlewareTests : IAsyncLifetime
         Assert.Contains($"<script nonce=\"{nonce}\">", body);
         var (second, _) = await SendAsync("GET", "/install");
         Assert.DoesNotContain(nonce, second.Response.Headers.ContentSecurityPolicy.ToString());
+    }
+
+    [Fact]
+    public async Task D365_the_installer_page_is_in_the_admin_s_font_which_its_policy_lets_it_load_from_the_site()
+    {
+        var (context, body) = await SendAsync("GET", "/install", pathBase: "/site");
+
+        Assert.Contains("font-src 'self'", context.Response.Headers.ContentSecurityPolicy.ToString());
+        // Radzen's Roboto Flex, at the address the admin's theme loads it from, below the path base
+        Assert.Contains("@font-face { font-family: \"Roboto\"; src: url(\"/site/_content/Radzen.Blazor/fonts/RobotoFlex.woff2\")", body);
+        Assert.Contains("--font: Roboto,", body);
+        Assert.DoesNotContain("Palatino", body);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public async Task ZA514_the_manual_step_s_settings_are_in_boxes_the_keyboard_can_scroll(bool fileWritten, int boxes)
+    {
+        await using var renderer = new HtmlRenderer(_site.Services, _site.Services.GetRequiredService<ILoggerFactory>());
+        var model = new InstallerPageModel
+        {
+            Step = InstallerStep.ManualConfiguration,
+            ManualConfiguration = new DatabaseSetupResult
+            {
+                ManualConfigurationRequired = true, SettingsFileWritten = fileWritten, DatabaseProvider = "Sqlite",
+                ConnectionString = "DataSource=" + new string('x', 200) + ".db"
+            }
+        };
+
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+            (await renderer.RenderComponentAsync<InstallerManualStep>(ParameterView.FromDictionary(
+                new Dictionary<string, object?> { [nameof(InstallerManualStep.Model)] = model }))).ToHtmlString());
+
+        // A long line scrolls the box sideways: a box the keyboard cannot reach cannot be scrolled with it (WCAG 2.1.1)
+        Assert.Equal(boxes, System.Text.RegularExpressions.Regex.Count(html, "<pre tabindex=\"0\">"));
+        Assert.DoesNotContain("<pre>", html);
+    }
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("HEAD")]
+    public async Task D365_before_the_install_the_installer_serves_the_admin_s_font_itself(string method)
+    {
+        var webRoot = Directory.CreateTempSubdirectory("zauber-installer-font-");
+        try
+        {
+            var fonts = Directory.CreateDirectory(Path.Combine(webRoot.FullName, "_content", "Radzen.Blazor", "fonts"));
+            await File.WriteAllBytesAsync(Path.Combine(fonts.FullName, "RobotoFlex.woff2"), [1, 2, 3], Ct);
+            using var files = new PhysicalFileProvider(webRoot.FullName);
+
+            var (context, body) = await SendFontRequestAsync(method, files);
+
+            Assert.False(_nextCalled);
+            Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+            Assert.Equal("font/woff2", context.Response.ContentType);
+            Assert.Equal(3, context.Response.ContentLength);
+            byte[] expected = method == "GET" ? [1, 2, 3] : [];
+            Assert.Equal(expected, body);
+        }
+        finally
+        {
+            webRoot.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task D365_without_the_font_file_the_installer_answers_not_found_and_nothing_else_runs()
+    {
+        var (context, body) = await SendFontRequestAsync("GET", new NullFileProvider());
+
+        Assert.False(_nextCalled);
+        Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
+        Assert.Empty(body);
+    }
+
+    // The font's request, with only the web root to read it from: the installer needs nothing else for it
+    private async Task<(HttpContext Context, byte[] Body)> SendFontRequestAsync(string method, IFileProvider webRoot)
+    {
+        await using var services = new ServiceCollection()
+            .AddSingleton<IWebHostEnvironment>(new WebRootOnly(webRoot))
+            .BuildServiceProvider();
+        var context = new DefaultHttpContext { RequestServices = services };
+        context.Request.Method = method;
+        context.Request.Path = "/_content/Radzen.Blazor/fonts/RobotoFlex.woff2";
+        var body = new MemoryStream();
+        context.Response.Body = body;
+        _nextCalled = false;
+        await _middleware.InvokeAsync(context);
+        return (context, body.ToArray());
+    }
+
+    private sealed class WebRootOnly(IFileProvider webRoot) : IWebHostEnvironment
+    {
+        public IFileProvider WebRootFileProvider { get; set; } = webRoot;
+        public string WebRootPath { get; set; } = string.Empty;
+        public string ApplicationName { get; set; } = "Tests";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string ContentRootPath { get; set; } = string.Empty;
+        public string EnvironmentName { get; set; } = "Development";
     }
 
     [Fact]

@@ -9,17 +9,21 @@
     overflow-x: hidden;
     overflow-y: auto;
     outline: 0;
-    background-color: rgba(0,0,0,0.5);
+    /* ZauberCMS: the theme's dialog mask (Radzen's), half see-through, in the light and the dark theme */
+    background-color: color-mix(in srgb, var(--rz-dialog-mask-background-color, black) 50%, transparent);
 }
 
+/* ZauberCMS (Roadmap D362): the panel in the theme's dialog colours, as Radzen's dialogs are; the package's white
+   background stayed white in the dark theme under the theme's light text (ZA-510) */
 .blazored-modal {
     display: flex;
     flex-direction: column;
-    background-color: #fff;
-    border-radius: 4px;
-    border: 1px solid #fff;
+    background-color: var(--rz-dialog-background-color, var(--rz-base-background-color));
+    color: var(--rz-text-color);
+    border-radius: var(--rz-border-radius, 4px);
+    border: 0;
     padding: 1.5rem;
-    box-shadow: 0 2px 2px rgba(0,0,0,.25);
+    box-shadow: var(--rz-dialog-shadow);
     margin: 1.75rem;
 }
 
@@ -58,22 +62,30 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    padding: 0 0 2rem 0;
+    padding: 0 0 1.5rem 0;
 }
 
+/* The title's look is the page-title role's (zauber-page-title, admin-type.css) */
 .bm-title {
-    margin-bottom: 0;
+    margin: 0;
 }
 
 .bm-close {
     padding: 1rem;
     margin: -1rem -1rem -1rem auto;
     background-color: transparent;
+    color: inherit;
     border: 0;
+    border-radius: var(--rz-border-radius, 4px);
     -webkit-appearance: none;
     cursor: pointer;
     font-size: 1.5rem;
-    font-weight: bold;
+    line-height: 1;
+}
+
+.bm-close:focus-visible {
+    outline: 2px solid var(--rz-primary);
+    outline-offset: -2px;
 }
 
 .position-topleft .blazored-modal {
@@ -174,7 +186,7 @@
 }
 
 .bm-error-title {
-    font-weight: 600;
+    font: var(--zauber-type-label);
     margin-bottom: 0.5rem;
 }
 

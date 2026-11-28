@@ -79,15 +79,22 @@ result is the same whichever one runs:
 `InstallerMiddleware` (after forwarded headers and HTTPS redirect, **before authentication**):
 
 - Installed → passes everything through. `/install` is then an ordinary address (content or 404).
-- Not installed → answers `/install` itself; any other GET is redirected there, any other method gets 503.
-  Nothing else in the pipeline runs (a site's own endpoints and static files included), so nothing needs a
-  database or a signed-in user.
+- Not installed → answers `/install` itself, and a GET or HEAD of the admin's font
+  (`/_content/Radzen.Blazor/fonts/RobotoFlex.woff2`, read from the web root; D365); any other GET is redirected to
+  `/install`, any other method gets 503. Nothing else in the pipeline runs (a site's own endpoints and static files
+  included), so nothing needs a database or a signed-in user.
 - While not installed it looks for the flag in the database on every installer request and every few seconds
   otherwise, so a second server notices that the first one finished.
 
 The pages are Razor components rendered to a string with `HtmlRenderer` (`Installer/Components/`), not routable
 pages: no router, no layout, no static files, no interactivity. Style and script are inline and allowed by a
-per-response CSP nonce. Forms carry an antiforgery token; POSTs are limited to 20 per address per 5 minutes.
+per-response CSP nonce (and the font by `font-src 'self'`). Forms carry an antiforgery token; POSTs are limited to 20 per address per 5 minutes.
+They are in the admin's type and look (Roadmap D365, owner 2026-11-28: "consistent fonts and UI through
+everything"): the admin's family, Radzen's Roboto Flex, at the address its theme loads it from
+(`/_content/Radzen.Blazor/fonts/RobotoFlex.woff2`), which the middleware serves itself from the site's web root
+before the install (the one file it serves; `font-src 'self'` in its CSP; without the file the system's sans-serif
+is used); the heading one step above the admin's page title, labels and help at the admin's 14px, Radzen's
+buttons, and Radzen material's colours written into the inline stylesheet (`InstallerAssets`).
 The components and `InstallerPageModel` are public only because Razor components are; they are not an
 extension point. Their text, and the installer's messages (`InstallService`, `DatabaseSetupParameters`), are
 ZauberCMS's text (area `Installer`, `ZauberCMS.Core/Resources/ZauberText/Installer.resx`; Roadmap D95, D121), in
@@ -236,7 +243,8 @@ The widget component is rendered inside the static form above the submit button;
 
 ## Rules for changes here
 
-- The installer must keep working with **no database, no static files and no network**: no CDN assets, no
+- The installer must keep working with **no database, no static files and no network**: no CDN assets (the font is
+  the one file it serves itself, and the page works without it), no
   `IZauberDbContext` before the database step has succeeded, no service that reads the signed-in user before the
   administrator exists.
 - Never add a way back from installed to not installed, and never promote an account because a link was opened.

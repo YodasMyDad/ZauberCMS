@@ -13,18 +13,16 @@
    admin's router sends one (Roadmap D67). Before, there was no page here and the visitor got the not-found page. *@
 <LayoutView Layout="LayoutType">
     <PageTitle>@L["account_accessDenied"]</PageTitle>
-    <div style="width: 100%; max-width: 700px;">
-        <h1>@L["account_accessDenied"]</h1>
-        <p>@L["account_accessDeniedDetail"]</p>
-        <ul>
-            @if (_hasAdminSection)
-            {
-                <li><a href="@NavigationManager.ToSiteUrl(Urls.AdminBaseUrl)" data-enhance-nav="false">@L["account_goToAdmin"]</a></li>
-            }
-            <li><a href="@LoginUrl" data-enhance-nav="false">@L["account_signInWithAnotherAccount"]</a></li>
-            <li><a href="@NavigationManager.ToSiteUrl("/")">@L["account_goToHomePage"]</a></li>
-        </ul>
-    </div>
+    <h1 class="zauber-page-title">@L["account_accessDenied"]</h1>
+    <p>@L["account_accessDeniedDetail"]</p>
+    <ul class="zauber-account-links">
+        @if (_hasAdminSection)
+        {
+            <li><a href="@NavigationManager.ToSiteUrl(Urls.AdminBaseUrl)" data-enhance-nav="false">@L["account_goToAdmin"]</a></li>
+        }
+        <li><a href="@LoginUrl" data-enhance-nav="false">@L["account_signInWithAnotherAccount"]</a></li>
+        <li><a href="@NavigationManager.ToSiteUrl("/")">@L["account_goToHomePage"]</a></li>
+    </ul>
 </LayoutView>
 
 @code {

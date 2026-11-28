@@ -46,10 +46,10 @@ public class StructureSettingsUsersAccountTests
                 }
             });
 
-        Assert.Contains("class=\"alert alert-success\" role=\"status\"", html, StringComparison.Ordinal);
-        Assert.Contains("class=\"alert alert-danger\" role=\"alert\"", html, StringComparison.Ordinal);
-        Assert.Contains("class=\"alert alert-warning\" role=\"alert\"", html, StringComparison.Ordinal);
-        Assert.Contains("class=\"alert alert-info\" role=\"status\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"zauber-alert zauber-alert-success\" role=\"status\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"zauber-alert zauber-alert-error\" role=\"alert\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"zauber-alert zauber-alert-warning\" role=\"alert\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"zauber-alert zauber-alert-info\" role=\"status\"", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -68,6 +68,35 @@ public class StructureSettingsUsersAccountTests
         Assert.True(dismiss.Success, "The error message's close control is not a button");
         Assert.Contains("aria-label=\"Close\"", dismiss.Value, StringComparison.Ordinal);
         Assert.DoesNotContain("<span class=\"dismiss\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ZA516_every_account_page_is_shown_in_the_site_s_account_layout()
+    {
+        // ExternalLogin had none: its message was shown on a page with no styles at all
+        var pages = Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Account", "Pages");
+        var outside = Directory.EnumerateFiles(pages, "*.razor")
+            .Where(file => !File.ReadAllText(file).Contains("<LayoutView Layout=", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.True(outside.Count == 0, "Not in the account layout: " + string.Join(", ", outside));
+    }
+
+    [Fact]
+    public void ZA515_a_form_s_validation_summary_is_a_list_inside_an_alert_not_a_list_turned_into_one()
+    {
+        // role="alert" on ValidationSummary went to its <ul>: the list lost its role and its items were in no list
+        var account = Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Account");
+        var summaries = Directory.EnumerateFiles(account, "*.razor", SearchOption.AllDirectories)
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), "<ValidationSummary[^>]*>").Select(m => (File: Path.GetFileName(file), Tag: m.Value)))
+            .ToList();
+
+        Assert.NotEmpty(summaries);
+        Assert.All(summaries, s => Assert.DoesNotContain("role=", s.Tag, StringComparison.Ordinal));
+        Assert.All(summaries.Select(s => s.File).Distinct(), file =>
+            Assert.Contains("<div role=\"alert\"><ValidationSummary/></div>",
+                File.ReadAllText(Directory.EnumerateFiles(account, file, SearchOption.AllDirectories).Single()), StringComparison.Ordinal));
     }
 
     [Fact]
@@ -147,11 +176,10 @@ public class RegistrationOffLayoutTests
         var html = await RenderRegisterAsync(typeof(NotFound404).FullName);
 
         // NotFound404, in its own layout (BlankLayout); the site's account layout is not there
-        Assert.Contains("class=\"text-center\"", html, StringComparison.Ordinal);
-        Assert.Contains("<h3>Whooops", html, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"zauber-page-title\">Whooops", html, StringComparison.Ordinal);
         Assert.Contains("id=\"blazor-error-ui\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain(SiteAccountLayout.Marker, html, StringComparison.Ordinal);
-        Assert.DoesNotContain("<h3>Page not found</h3>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Page not found</h1>", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -160,7 +188,7 @@ public class RegistrationOffLayoutTests
         var html = await RenderRegisterAsync(null);
 
         Assert.Contains(SiteAccountLayout.Marker, html, StringComparison.Ordinal);
-        Assert.Contains("<h3>Page not found</h3>", html, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"zauber-page-title\">Page not found</h1>", html, StringComparison.Ordinal);
     }
 
     private static async Task<string> RenderRegisterAsync(string? notFoundComponent)

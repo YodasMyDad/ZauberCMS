@@ -23,6 +23,21 @@ namespace ZauberCMS.Components.Tests.Shared;
 public class UnsavedChangesTests
 {
     [Fact]
+    public async Task D362_a_panel_s_title_is_its_dialog_s_h2_in_the_page_title_role()
+    {
+        // Under the page's h1, the panel's groups h3s (AdminHeading Group); it was a browser-default h3 (ZA-512)
+        await using var site = await Site.CreateAsync(answer: false);
+        await site.OpenPanelAsync(hasChanges: false);
+
+        var title = Assert.Single(site.Renderer.Elements(), e => e["class"]?.Contains("bm-title", StringComparison.Ordinal) == true);
+        Assert.Equal("h2", title.Name);
+        Assert.Equal("bm-title zauber-page-title", title["class"]);
+        Assert.Equal("Edit block: Hero", title.Text);
+        var dialog = Assert.Single(site.Renderer.Elements(), e => e["role"] == "dialog");
+        Assert.Equal(title["id"], dialog["aria-labelledby"]);
+    }
+
+    [Fact]
     public async Task ZA317_closing_a_panel_with_unsaved_changes_asks_and_stay_keeps_it_open()
     {
         await using var site = await Site.CreateAsync(answer: false);

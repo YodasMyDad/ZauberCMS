@@ -13,12 +13,13 @@ from this source ([ReadMe.md](ReadMe.md)).
 
 | Surface | Render mode | UI |
 | --- | --- | --- |
-| Front-end site (`IContentView`) | static SSR; per-component `@rendermode` opt-in | consumer's choice — **never Radzen** |
+| Front-end site (`IContentView`) | static SSR; per-component `@rendermode` opt-in | consumer's choice — **never Radzen** (only ZauberCMS's own fallback views, `NotFound404`, `MissingView`, `NewSite`, are in the account layout and its look) |
 | Admin `/admin` | `InteractiveServer`, not prerendered, always a full page load | Radzen.Blazor + Blazored.Modal (vendored source in `ZauberCMS.Components/Modal/`, not a package; nested side panels) (+ Tailwind for admin CSS) |
-| Account pages (`/Account/*`, in Components) | static SSR | layout via `IAccountLayout` |
+| Account pages (`/Account/*`, in Components) | static SSR | layout via `IAccountLayout`; the default (`BlankLayout`) is the admin's look: Radzen's theme + `admin-type.css` + `account.css`, no Bootstrap |
 
 `ZauberCMS/Components/App.razor` picks the render mode: `/admin` (or no `HttpContext`) → InteractiveServer without
-prerendering, else SSR. Admin parts that run code they do not own sit in an `AdminErrorBoundary` (Roadmap D32).
+prerendering, else SSR. One type scale everywhere (admin, side panels, account pages, installer): the roles and parts in
+[Docs/AdminUI.md](Docs/AdminUI.md) "Typography and page layout" (D360–D366), kept by `TypographyGuardTests`. Admin parts that run code they do not own sit in an `AdminErrorBoundary` (Roadmap D32).
 Adding interactive code to an SSR view silently does nothing.
 
 ## Core principle: pluggable and updatable (owner, 2026-11-25)

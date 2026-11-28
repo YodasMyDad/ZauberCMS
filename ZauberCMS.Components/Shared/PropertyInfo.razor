@@ -1,20 +1,22 @@
 ﻿@* The name, alias and description of a field (Docs/AdminUI.md "Accessibility", Roadmap D152). Give For the Name of
    the Radzen input the row holds (Name="globalSettingsSiteName"): the name becomes the input's <label for>, so a
    screen reader announces it and clicking it focuses the input. Radzen's drop-downs, numerics and lists need a name
-   of their own as well (AdminUI.md says which). DescriptionId gives the description an id for aria-describedby. *@
+   of their own as well (AdminUI.md says which). DescriptionId gives the description an id for aria-describedby.
+   The name, alias and description are the label, meta and help roles (admin-type.css, "Typography and page layout",
+   Roadmap D363), as Umbraco's property layout's label and description are. *@
 @if (!Name.IsNullOrWhiteSpace())
 {
-    <RadzenLabel Style="font-weight: 600;font-size: 14px;" Text="@Name" Component="@For" id="@LabelId"/>
+    <RadzenLabel class="zauber-label" Text="@Name" Component="@For" id="@LabelId"/>
 }
 @if (!Alias.IsNullOrWhiteSpace())
 {
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0">
-        <RadzenIcon Icon="lock_outline" IconStyle="IconStyle.Light"/> <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0;">@Alias</RadzenText>
+        <RadzenIcon Icon="lock_outline" IconStyle="IconStyle.Light"/> <span class="zauber-meta">@Alias</span>
     </RadzenStack>
 }
 @if (!Description.IsNullOrWhiteSpace())
 {
-    <span class="rz-label" style="font-size: 14px;" id="@DescriptionId">@Description</span>
+    <span class="zauber-help" id="@DescriptionId">@Description</span>
 }
 
 @code {

@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-1 (2026-11-28, on its own branch `phase-10ui-1` from 0ecb465b, `doublecheck` and `/audit changed` over 0ecb465b+wt, beside 10y-2 and 10z-2, merged after 10z-2): Build PASS · Warnings: 0 · Tests: 2491 (2489 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2458 on its own branch, 2445 before) · Template smoke test passes · a fresh diff reviewer, an installer and account unit reviewer, the builder's browser walk (Playwright, both themes, three widths, every installer step but the message step, axe-core): D360–D366 (consistent fonts and UI: the foundation, the owner's request); ZA-510 (Critical), ZA-511 (Medium), ZA-512…ZA-517 (Low), all older, found and fixed while building; ZA-518 (Medium) found by the audit and fixed; ZA-519 (Medium, older) recorded for Phase 12; the phase's own edges fixed before the commit. Used: ZA-510…ZA-519, D360…D366 (ZP-200…ZP-209, D367…D369 unused, skipped, not to be filled)
 After Roadmap Phase 10z-2 (2026-11-28, on its own branch `phase-10z-2` from 0ecb465b, `doublecheck` and `/audit changed` over 0ecb465b+wt, beside 10y-2, merged after 10y-2): Build PASS · Warnings: 0 · Tests: 2445 (2443 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2425 on its own branch, 2432 before) · Template smoke test passes (at the merge) · ZP-170 built (D350); nothing older found; the phase's own edges fixed before the commit. Used: D350 (ZA-500…ZA-509, ZP-190…ZP-199, D351…D359 unused, skipped, not to be filled)
 After Roadmap Phase 10y-2 (2026-11-28, on branch `phase-10y-2` from 7efed56b, `doublecheck` and `/audit changed` over 7efed56b+wt, beside 10z, merged after 10z): Build PASS · Warnings: 0 · Tests: 2432 (2430 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2414 on its own branch, 2412 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees (read-only, each then verifying the other's fixed finding), the builder's browser walk (Playwright, keyboard, axe-core; the docs' example compiled into the dev site): ZP-160 adopted and built (D340); ZA-472 kept for Radzen with the upstream report (D341); ZA-490…ZA-492 (Low, older) found by the audit and fixed; ZP-180, ZP-181 proposed. Used: ZA-490…ZA-492, ZP-180, ZP-181, D340, D341 (ZA-493…ZA-499, ZP-182…ZP-189, D342…D349 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-500, ZP-190, D350 once 10z lands)
 After Roadmap Phase 10z (2026-11-28, on its own branch `phase-10z` from a22b41aa, `doublecheck` and `/audit changed` over a22b41aa+wt, beside 10x and 10y, merged after 10y): Build PASS · Warnings: 0 · Tests: 2412 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2358 on its own branch, 2394 before) · Template smoke test passes (at the merge) · ZP-140, ZP-141 built (D330, D331); ZA-480 found and fixed while building; ZA-481…ZA-484, ZA-486 (Low) and ZA-485 (Medium) found by the audit and fixed, all older; ZP-170 proposed. Used: ZA-480…ZA-486, ZP-170 (ZA-487…ZA-489, ZP-171…ZP-179, D332…D339 unused, skipped, not to be filled)
@@ -67,6 +68,47 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-1 (2026-11-28, consistent fonts and UI: the foundation, D360–D366, the owner's request;
+  `doublecheck` and `/audit changed` over 0ecb465b+wt on branch `phase-10ui-1`, beside 10y-2 and 10z-2; merged after 10z-2).** Release
+  notes and the full account in the Roadmap's "Phase 10ui-1". The orchestrator as agent K and the browser round
+  (Playwright, both themes, 1280/1440/1920, axe-core 4.10.2) on a scratch copy of the sample database and on a site
+  with no database, a fresh diff reviewer, an installer and account unit reviewer. After the fixes: Build PASS ·
+  Warnings: 0 · Tests: 2458 (all pass, none skipped; 2412 at 0ecb465b), SQL Server (LocalDB), PostgreSQL and Redis ·
+  template smoke test passes.
+  At the merge: 2491 (2489 pass, 2 skipped: the ZA-472 tests) on the same four; template smoke test passes; the typography guard passes on the merged tree with its
+  list unchanged at 212 (10y-2 and 10z-2 add no offence).
+  - **ZA-510 (Critical, older)** every side panel (the vendored modal) kept the package's white background under the
+    dark theme's light text, about 1.3:1: in the theme's dialog colours now (`--rz-dialog-background-color`,
+    `--rz-text-color`, its shadow and mask). Verified in the browser (Your account, Copy, Move in the dark theme:
+    `#121212` with `#e0e0e0`); the typography guard keeps `Modal/` free of hard-coded colours.
+  - **ZA-511 (Medium, older)** `TailwindAlert` used Tailwind's palette, pastel in the dark theme: the theme's danger,
+    success, warning and info over the panel's background (`.zauber-alert`), its parameters and hidden kind kept.
+    Test: `AdminTypographyComponentsTests.ZA511_…`; the SEO checker's boxes in both themes.
+  - **ZA-512 (Low, older)** a panel's title was a browser-default h3 (18.7px/700, under the page's h1), and Your
+    account's headings Radzen H6s, bigger than the title: the title an h2 in the page-title role, the parts
+    `AdminHeading` groups (h3). Test: `UnsavedChangesTests.D362_…`; the outline in the browser.
+  - **ZA-513 (Low, older)** `EditorRow`'s line `#e3e3e3`, `PickerItem`'s Tailwind border and hover, `ItemChooser`'s
+    `--rz-base-100` hover (light grey under the dark theme's light text): the theme's border and hover tokens. Test:
+    `ZA513_…`; the guard (Shared has no offence).
+  - **ZA-514 (Low, older)** the installer's manual step: its settings boxes scroll sideways and the keyboard could not
+    reach them (axe `scrollable-region-focusable`): `tabindex="0"`. Test: `InstallerMiddlewareTests.ZA514_…` (both
+    variants).
+  - **ZA-515 (Low, older)** `ValidationSummary role="alert"` on the account forms gave the list the alert's role, its
+    items in no list (axe `listitem`): the alert round the list. Test: `ZA515_…`; axe clean on a refused log in.
+  - **ZA-516 (Low, older)** External login had no layout: its message on a page with no styles. In the account layout
+    now. Test: `ZA516_every_account_page_is_shown_in_the_site_s_account_layout`.
+  - **ZA-517 (Low, older)** the account layout held the page at 100vh with overflow hidden, cutting off a page taller
+    than the window: it scrolls. Test: in `App_links_admin_type_css_and_the_account_layout_loads_nothing_from_a_cdn`;
+    the browser (a 420px window).
+  - **ZA-518 (Medium, found by the audit, this phase)** the new-site page assumed the whole window and Bootstrap:
+    squeezed in the account card and unreadable in the dark theme. The card's logo, h1 and text now; the guard scans it.
+  - The phase's own edges (the audit): a site's own account layout's recipe (AdminUI.md), the status message's hidden
+    kind by its own style (test), the guard's account definitions and Tailwind's arbitrary values (self-tests), an
+    empty h1 without a title, `AdminHeading`'s helpers internal, the invalid border through Radzen's variables, a font
+    download cut short not logged as an error, the installer doc; tests for the cookie message's encoding and the
+    layout's theme choice.
+  - Recorded: **ZA-519 (Medium)** Radzen material's contrast (Phase 12).
 
 - **Roadmap Phase 10z-2 (2026-11-28, a move keeps every sort order it does not have to change, D350; `doublecheck` and
   `/audit changed` over 0ecb465b+wt on branch `phase-10z-2`, beside 10y-2; merged after 10y-2).** Release notes and the full account in

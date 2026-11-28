@@ -59,11 +59,11 @@ public class StatusMessageTests
     }
 
     [Theory]
-    [InlineData("Erreur%20du%20fournisseur", "Error", "alert-danger")] // a translation: the type decides
-    [InlineData("Unable%20to%20login", "Error", "alert-danger")]
-    [InlineData("Error%20loading", null, "alert-danger")] // written without a type: the template's rule
-    [InlineData("Saved", null, "alert-success")]
-    [InlineData("Saved", "Warning", "alert-warning")]
+    [InlineData("Erreur%20du%20fournisseur", "Error", "zauber-alert-error")] // a translation: the type decides
+    [InlineData("Unable%20to%20login", "Error", "zauber-alert-error")]
+    [InlineData("Error%20loading", null, "zauber-alert-error")] // written without a type: the template's rule
+    [InlineData("Saved", null, "zauber-alert-success")]
+    [InlineData("Saved", "Warning", "zauber-alert-warning")]
     public async Task The_message_from_the_cookie_is_shown_as_its_type(string message, string? type, string expected)
     {
         var context = new DefaultHttpContext();
@@ -92,8 +92,34 @@ public class StatusMessageTests
             [nameof(StatusMessage.MessageType)] = ResultMessageType.Error
         });
 
-        Assert.Contains("alert-danger", html, StringComparison.Ordinal);
+        Assert.Contains("zauber-alert-error", html, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task The_message_from_the_cookie_is_text_and_its_kind_is_hidden_without_radzen_s_theme()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers.Cookie = $"{IdentityRedirectManager.StatusCookieName}={Uri.EscapeDataString("<b>Bold</b> & co")}; " +
+                                         $"{IdentityRedirectManager.StatusTypeCookieName}=Error";
+
+        var html = await RenderAsync(context, new Dictionary<string, object>());
+
+        // Encoded once: shown as the text it is, never as markup
+        Assert.Contains("&lt;b&gt;Bold&lt;/b&gt; &amp; co", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<b>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("&amp;lt;", html, StringComparison.Ordinal);
+        // "Error:" for screen readers, hidden by its own style: a site's own account layout may not load Radzen's theme
+        Assert.Contains("<span style=\"position: absolute; width: 1px; height: 1px;", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("material-dark", "_content/Radzen.Blazor/css/material-dark-base.css")]
+    [InlineData("material", "_content/Radzen.Blazor/css/material-base.css")]
+    [InlineData(null, "_content/Radzen.Blazor/css/material-base.css")]
+    [InlineData("software-dark", "_content/Radzen.Blazor/css/material-base.css")]
+    [InlineData("../../evil", "_content/Radzen.Blazor/css/material-base.css")]
+    public void The_account_layout_is_in_the_admin_s_theme_dark_only_when_the_admin_was_left_dark(string? cookie, string expected) =>
+        Assert.Equal(expected, ZauberCMS.Components.Pages.BlankLayout.ThemeStylesheetFor(cookie));
 
     private static Task<string> RenderAsync(HttpContext context, Dictionary<string, object> parameters) =>
         AdminRenderer.RenderAsync<WithHttpContext>(

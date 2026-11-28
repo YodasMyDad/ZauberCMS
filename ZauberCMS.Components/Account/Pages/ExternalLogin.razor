@@ -13,9 +13,12 @@
 @attribute [ExcludeFromInteractiveRouting]
 @attribute [EnableRateLimiting(ZauberCMS.Core.ZauberSetup.LoginRateLimitPolicy)]
 
-<PageTitle>@L["account_register"]</PageTitle>
+@* In the account layout, as the other account pages: it had none, so its message was shown on a page with no styles *@
+<LayoutView Layout="LayoutType">
+    <PageTitle>@L["account_register"]</PageTitle>
 
-<StatusMessage Message="@_message" MessageType="ResultMessageType.Error" />
+    <StatusMessage Message="@_message" MessageType="ResultMessageType.Error" />
+</LayoutView>
 
 @code {
     [Inject] public IdentityRedirectManager RedirectManager { get; set; } = null!;
@@ -29,6 +32,7 @@
 
     private string? _message;
     private ExternalLoginInfo _externalLoginInfo = null!;
+    private Type? LayoutType { get; set; }
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = null!;
@@ -46,6 +50,9 @@
 
     protected override async Task OnInitializedAsync()
     {
+        LayoutType = ExtensionManager.GetImplementations<IAccountLayout>(true)
+            .GetValueOrDefault(Settings.Value.Identity.AccountLayout ?? string.Empty);
+
         if (RemoteError is not null)
         {
             RedirectManager.RedirectToWithStatus("Account/Login", L["account_externalProviderError", RemoteError], ResultMessageType.Error, HttpContext);

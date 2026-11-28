@@ -31,48 +31,48 @@
         }
         else
         {
-            <h3>@L["account_pageNotFound"]</h3>
+            <h1 class="zauber-page-title">@L["account_pageNotFound"]</h1>
         }
     }
     else
     {
         <PageTitle>@L["account_register"]</PageTitle>
 
-        <div style="width: 100%; max-width: 700px;">
-            <StatusMessage ResultMessages="@ResultMessages"/>
-            @if (AuthState?.User.Identity?.IsAuthenticated != true)
-            {
-                <EditForm Model="RegisterUserCommand" asp-route-returnUrl="@ReturnUrl" method="post" OnValidSubmit="RegisterUser" FormName="register" style="width: 100%;">
-                    <DataAnnotationsValidator/>
-                    <h3>@L["account_createAccount"]</h3>
-                    <ValidationSummary class="text-danger" role="alert"/>
-                    <div class="form-floating mb-3">
-                        <InputText id="username" @bind-Value="RegisterUserCommand!.Username" class="form-control" autocomplete="nickname" aria-required="true" placeholder="@L["general_username"]"/>
-                        <label for="username">@L["general_username"]</label>
-                        <ValidationMessage For="() => RegisterUserCommand.Username" class="text-danger"/>
+        @* The admin's look, without Bootstrap (account.css, Roadmap D364): a label above each box *@
+        <StatusMessage ResultMessages="@ResultMessages"/>
+        @if (AuthState?.User.Identity?.IsAuthenticated != true)
+        {
+            <EditForm Model="RegisterUserCommand" asp-route-returnUrl="@ReturnUrl" method="post" OnValidSubmit="RegisterUser" FormName="register" class="zauber-account-form">
+                <DataAnnotationsValidator/>
+                <h1 class="zauber-page-title">@L["account_createAccount"]</h1>
+                @* The alert round the list: on the list itself it took the list's role, so its items were in no list (ZA-515) *@
+                <div role="alert"><ValidationSummary/></div>
+                <div class="zauber-account-field">
+                    <label for="username" class="zauber-label">@L["general_username"]</label>
+                    <InputText id="username" @bind-Value="RegisterUserCommand!.Username" class="rz-textbox" autocomplete="nickname" aria-required="true"/>
+                    <ValidationMessage For="() => RegisterUserCommand.Username"/>
+                </div>
+                <div class="zauber-account-field">
+                    <label for="email" class="zauber-label">@L["general_email"]</label>
+                    <InputText id="email" @bind-Value="RegisterUserCommand.Email" type="email" class="rz-textbox" autocomplete="username" aria-required="true" placeholder="name@example.com"/>
+                    <ValidationMessage For="() => RegisterUserCommand.Email"/>
+                </div>
+                <div class="zauber-account-field">
+                    <label for="password" class="zauber-label">@L["general_password"]</label>
+                    <InputText id="password" type="password" @bind-Value="RegisterUserCommand.Password" class="rz-textbox" autocomplete="new-password" aria-required="true"/>
+                    <ValidationMessage For="() => RegisterUserCommand.Password"/>
+                </div>
+                <FormProtectionFields Token="@FormToken"/>
+                @if (CaptchaProvider != null)
+                {
+                    <div>
+                        <DynamicComponent Type="CaptchaProvider.Component"/>
                     </div>
-                    <div class="form-floating mb-3">
-                        <InputText id="email" @bind-Value="RegisterUserCommand.Email" type="email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com"/>
-                        <label for="email">@L["general_email"]</label>
-                        <ValidationMessage For="() => RegisterUserCommand.Email" class="text-danger"/>
-                    </div>
-                    <div class="form-floating mb-3">
-                        <InputText id="password" type="password" @bind-Value="RegisterUserCommand.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="@L["general_password"]"/>
-                        <label for="password">@L["general_password"]</label>
-                        <ValidationMessage For="() => RegisterUserCommand.Password" class="text-danger"/>
-                    </div>
-                    <FormProtectionFields Token="@FormToken"/>
-                    @if (CaptchaProvider != null)
-                    {
-                        <div class="mb-3">
-                            <DynamicComponent Type="CaptchaProvider.Component"/>
-                        </div>
-                    }
-                    <button type="submit" class="w-100 btn btn-lg btn-primary">@L["account_register"]</button>
-                </EditForm>
-                <ExternalLoginPicker/>
-            }
-        </div>
+                }
+                <button type="submit" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default zauber-account-submit">@L["account_register"]</button>
+            </EditForm>
+            <ExternalLoginPicker/>
+        }
     }
 </LayoutView>
 

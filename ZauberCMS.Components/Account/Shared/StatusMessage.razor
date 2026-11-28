@@ -5,44 +5,28 @@
 @inject IHtmlSanitizerService SanitizerService
 @if (!string.IsNullOrEmpty(DisplayMessage))
 {
-    var statusMessageClass = DisplayType switch
-    {
-        ResultMessageType.Error => "danger",
-        ResultMessageType.Warning => "warning",
-        ResultMessageType.Info => "info",
-        _ => "success"
-    };
-    <div class="alert alert-@statusMessageClass" role="@RoleOf(DisplayType)">
-        @DisplayMessage
-    </div>
+    @Show(DisplayType, (MarkupString)System.Net.WebUtility.HtmlEncode(DisplayMessage))
 }
 
-@* A message that it worked (success, info) is a status, one that it did not (error, warning) an alert (Roadmap D152) *@
+@* A message that it worked (success, info) is a status, one that it did not (error, warning) an alert (Roadmap D152).
+   The admin's message box (TailwindAlert's classes, admin-type.css; Roadmap D364), its kind said in words first *@
 @if (ResultMessages.Any())
 {
     foreach (var successMessage in ResultMessages.SuccessMessages())
     {
-        <div class="alert alert-success" role="status">
-            @SanitizerService.SanitizeToMarkup(successMessage.Message)
-        </div>
+        @Show(ResultMessageType.Success, SanitizerService.SanitizeToMarkup(successMessage.Message))
     }
     foreach (var errorMessage in ResultMessages.ErrorMessages())
     {
-        <div class="alert alert-danger" role="alert">
-            @SanitizerService.SanitizeToMarkup(errorMessage.Message)
-        </div>
+        @Show(ResultMessageType.Error, SanitizerService.SanitizeToMarkup(errorMessage.Message))
     }
     foreach (var errorMessage in ResultMessages.WarningMessages())
     {
-        <div class="alert alert-warning" role="alert">
-            @SanitizerService.SanitizeToMarkup(errorMessage.Message)
-        </div>
+        @Show(ResultMessageType.Warning, SanitizerService.SanitizeToMarkup(errorMessage.Message))
     }
     foreach (var errorMessage in ResultMessages.InfoMessages())
     {
-        <div class="alert alert-info" role="status">
-            @SanitizerService.SanitizeToMarkup(errorMessage.Message)
-        </div>
+        @Show(ResultMessageType.Info, SanitizerService.SanitizeToMarkup(errorMessage.Message))
     }
 }
 
@@ -63,6 +47,34 @@
 
     private static string RoleOf(ResultMessageType type) =>
         type is ResultMessageType.Error or ResultMessageType.Warning ? "alert" : "status";
+
+    private const string VisuallyHidden =
+        "position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0";
+
+    private static string KindClass(ResultMessageType type) => type switch
+    {
+        ResultMessageType.Error => "zauber-alert-error",
+        ResultMessageType.Warning => "zauber-alert-warning",
+        ResultMessageType.Info => "zauber-alert-info",
+        _ => "zauber-alert-success"
+    };
+
+    private string KindText(ResultMessageType type) => type switch
+    {
+        ResultMessageType.Error => L["shared_alertError"].Value,
+        ResultMessageType.Warning => L["shared_alertWarning"].Value,
+        ResultMessageType.Info => L["shared_alertInformation"].Value,
+        _ => L["shared_alertSuccess"].Value
+    };
+
+    private RenderFragment Show(ResultMessageType type, MarkupString message) =>
+        @<div class="zauber-alert @KindClass(type)" role="@RoleOf(type)">
+            <div class="zauber-alert-body">
+                @* The space keeps the kind and the message two words for a screen reader. Hidden by its own style: a
+                   site's own account layout may not load Radzen's theme, whose rz-sr-only would leave it showing *@
+                <span style="@VisuallyHidden">@KindText(type)&nbsp;</span>@message
+            </div>
+        </div>;
 
     private ResultMessageType DisplayType =>
         (Message != null ? MessageType : _typeFromCookie) ??

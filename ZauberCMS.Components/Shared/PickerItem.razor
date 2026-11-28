@@ -1,4 +1,4 @@
-﻿<div class="pickeritem notextselection flex items-center justify-between my-0.5 w-full">
+﻿<div class="notextselection flex items-center justify-between my-0.5 w-full">
     @if (ShowDragIcon)
     {
         <div class="pr-1 flex items-center justify-center cursor-grab @DragIconCssSelector" aria-hidden="true">
@@ -6,7 +6,7 @@
         </div>
     }
 
-    <div class="flex flex-1 items-center justify-between border border-gray-200 border-solid p-2 rounded hover:bg-slate-50 @BoxClasses">
+    <div class="flex flex-1 items-center justify-between p-2 zauber-picker-item-box @BoxClasses">
         @if (!HideLeftSection)
         {
             <div class="pr-3 flex items-center">

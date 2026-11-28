@@ -23,8 +23,9 @@
     border-bottom: 1px solid var(--rz-base-300);
 }
 
+/* The theme's hover, as a drop-down's item: base-100 was a light grey under the dark theme's light text */
 .zauber-item-chooser-item:hover {
-    background-color: var(--rz-base-100);
+    background-color: var(--rz-dropdown-item-hover-background-color, var(--rz-base-100));
 }
 
 .zauber-item-chooser-text {

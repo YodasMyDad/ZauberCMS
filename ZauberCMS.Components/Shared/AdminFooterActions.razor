@@ -1,0 +1,46 @@
+@* The bottom row of an admin page, a box or a side panel (Docs/AdminUI.md "Typography and page layout", Roadmap D361;
+   Umbraco's workspace footer): the breadcrumb at the start, the actions at the end. Given Save, it shows the one
+   Save button (Success, the save icon, "Save"); given Cancel, a Cancel before it (Base, text). Other buttons go in
+   ChildContent, before them. In a form whose Save is its submit button (an EditForm's OnValidSubmit), put that button
+   in ChildContent instead of giving Save: a Save here is a plain button, so the form is not sent twice. *@
+<div class="zauber-footer-actions">
+    @if (Breadcrumb != null)
+    {
+        <div class="zauber-footer-actions-start">
+            @Breadcrumb
+        </div>
+    }
+    <div class="zauber-footer-actions-end">
+        @ChildContent
+        @if (Cancel.HasDelegate)
+        {
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_cancel"]"
+                          Click="@Cancel" Disabled="@IsBusy"/>
+        }
+        @if (Save.HasDelegate)
+        {
+            <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"
+                          Click="@Save" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The breadcrumb (where the item is), at the start of the row.</summary>
+    [Parameter] public RenderFragment? Breadcrumb { get; set; }
+
+    /// <summary>Other buttons, at the end of the row before Cancel and Save.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>When set, the Save button is shown and runs it.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> Save { get; set; }
+
+    /// <summary>When set, the Cancel button is shown and runs it (a side panel's <c>RequestCloseAsync</c>).</summary>
+    [Parameter] public EventCallback<MouseEventArgs> Cancel { get; set; }
+
+    /// <summary>While true, Save shows that it is busy and both buttons are disabled.</summary>
+    [Parameter] public bool IsBusy { get; set; }
+
+    /// <summary>True to disable Save, such as while nothing has changed.</summary>
+    [Parameter] public bool SaveDisabled { get; set; }
+}

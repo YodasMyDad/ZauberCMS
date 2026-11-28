@@ -12,12 +12,12 @@
     <section aria-labelledby="current-user-language">
         @* "Discard changes?" before a language picked and not saved is dropped (ZP-040) *@
         <UnsavedChangesGuard HasChanges="@(() => _picker?.HasChanged == true)"/>
-        <RadzenText TextStyle="TextStyle.H6" id="current-user-language">@L["users_adminLanguage"]</RadzenText>
+        <AdminHeading Role="AdminHeadingRole.Group" id="current-user-language">@L["users_adminLanguage"]</AdminHeading>
         <RadzenStack Gap="0.5rem">
             <AdminLanguagePicker @ref="_picker" User="@_user" Name="CurrentUserAdminLanguage" ShowLabel="false"
                                  DescribedBy="current-user-language-caption" Disabled="@_busy"
                                  OnChange="@(() => _error = null)"/>
-            <RadzenText TextStyle="TextStyle.Caption" id="current-user-language-caption">@L["users_adminLanguageCaption"]</RadzenText>
+            <p class="zauber-help" id="current-user-language-caption">@L["users_adminLanguageCaption"]</p>
             @if (_error != null)
             {
                 <div role="alert">

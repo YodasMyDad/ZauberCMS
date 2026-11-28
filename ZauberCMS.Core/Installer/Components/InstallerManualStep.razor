@@ -9,17 +9,18 @@
         @InstallerMarkup.WithCode(L["installer_manualOverridden"], "appsettings.json", "Zauber:DatabaseProvider",
             "Zauber:ConnectionString", "Zauber__DatabaseProvider", "Zauber__ConnectionString")
     </p>
-    <pre>@Snippet</pre>
+    @* A long line scrolls: the keyboard reaches the box to scroll it (WCAG 2.1.1, ZA-514) *@
+    <pre tabindex="0">@Snippet</pre>
 }
 else
 {
     <p>@L["installer_manualSettings"]</p>
 
     <p>@InstallerMarkup.WithCode(L["installer_manualInFile"], "appsettings.json")</p>
-    <pre>@Snippet</pre>
+    <pre tabindex="0">@Snippet</pre>
 
     <p>@L["installer_manualAsVariables"]</p>
-    <pre>Zauber__DatabaseProvider=@Model.ManualConfiguration?.DatabaseProvider
+    <pre tabindex="0">Zauber__DatabaseProvider=@Model.ManualConfiguration?.DatabaseProvider
 Zauber__ConnectionString=@Model.ManualConfiguration?.ConnectionString</pre>
 }
 

@@ -3,10 +3,8 @@
 
 <PageTitle>@L["account_missingView"]</PageTitle>
 
-<div class="text-center">
-    <h3>@L["account_missingView"]</h3>
-    <p>@(L["account_missingViewDetail", Content?.Name ?? string.Empty])</p>
-</div>
+<h1 class="zauber-page-title">@L["account_missingView"]</h1>
+<p>@(L["account_missingViewDetail", Content?.Name ?? string.Empty])</p>
 
 @code {
     [Parameter] public Content? Content { get; set; }

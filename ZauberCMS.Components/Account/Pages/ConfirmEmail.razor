@@ -13,10 +13,9 @@
 
 <LayoutView Layout="LayoutType">
     <PageTitle>@L["account_confirmEmail"]</PageTitle>
-    <div style="width: 100%; max-width: 700px;">
-        <StatusMessage ResultMessages="@ResultMessages"/>
-        <p><a href="@NavigationManager.ToSiteUrl(Urls.Account.Login)">@L["account_goToLoginPage"]</a></p>
-    </div>
+    <h1 class="zauber-page-title">@L["account_confirmEmail"]</h1>
+    <StatusMessage ResultMessages="@ResultMessages"/>
+    <p><a href="@NavigationManager.ToSiteUrl(Urls.Account.Login)">@L["account_goToLoginPage"]</a></p>
 </LayoutView>
 
 @code {

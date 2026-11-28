@@ -17,6 +17,9 @@ public sealed class InstallerPageModel
 
     public string AntiforgeryToken { get; set; } = string.Empty;
 
+    /// <summary>The address of the admin's font, which the installer serves (with the path base, URL-escaped).</summary>
+    public string FontUrl { get; set; } = "/_content/Radzen.Blazor/fonts/RobotoFlex.woff2";
+
     /// <summary>The Content-Security-Policy nonce of this response, for the inline style and script.</summary>
     public string Nonce { get; set; } = string.Empty;
 

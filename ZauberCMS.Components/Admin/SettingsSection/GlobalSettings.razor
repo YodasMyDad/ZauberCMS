@@ -6,7 +6,9 @@
 
 <PageTitle>@L["settings_globalSettings"]</PageTitle>
 
-<RadzenPanel Class="rz-mx-auto">
+@* Umbraco's workspace: the header, the tabs in a box, Save at the bottom (Docs/AdminUI.md "Typography and page layout") *@
+<AdminPageHeader Title="@L["settings_globalSettings"]" Icon="settings"/>
+<AdminBox>
 
     <FormErrorSummary Validation="@_validation"/>
     <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
@@ -68,9 +70,9 @@
                             }
                             @if (_configuredApiKeyNames.Count > 0)
                             {
-                                <RadzenText TextStyle="TextStyle.Caption">
+                                <p class="zauber-help">
                                     @(L["settings_apiKeysInConfiguration", string.Join(", ", _configuredApiKeyNames)])
-                                </RadzenText>
+                                </p>
                             }
                         </RadzenStack>
                         <FieldMessage Validation="@_validation" For="globalSettingsApiKeys" Field="@ApiKeysField"/>
@@ -150,10 +152,8 @@
             </RadzenTabsItem>
         </Tabs>
     </RadzenTabs>
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center">
-        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-    </RadzenStack>
-</RadzenPanel>
+    <AdminFooterActions Save="Save"/>
+</AdminBox>
 
 @code {
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
