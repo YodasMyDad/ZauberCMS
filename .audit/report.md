@@ -1,8 +1,9 @@
 # ZauberCMS Audit Report
 
-Last full run: 5668365 (2026-11-25, full) · Last changed run: ecc42d80+wt (2026-11-28, Roadmap Phase 10t: validation follow-ups, branch `phase-10t`, beside 10r, 10s and 10u) · Mode: fix
+Last full run: 5668365 (2026-11-25, full) · Last changed run: 2f7cca4+wt (2026-11-28, Roadmap Phase 10v: image sizes recorded before 10r, branch `phase-10v`, beside 10s, 10t, 10u) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: ZA-430 (findings; ZA-350…ZA-399 held by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-420…ZA-429 by 10t; a part not yet merged keeps the range it holds) · ZP-120 (proposals; ZP-090…ZP-099 held by 10r, ZP-110…ZP-119 by 10t) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-420…ZA-429 (Phase 10t) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-110…ZP-119 (Phase 10t, none used)
+Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10s (ZA-410…ZA-419, ZP-100…ZP-109, D260…D269), 10u (ZA-430…ZA-439, ZP-120…ZP-129, D280…D289) and 10w (ZA-450…ZA-459, ZP-140…ZP-149, D300…D309); next free once all land: ZA-460, ZP-150, D310 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-420…ZA-429 by 10t, ZA-440…ZA-449 by 10v; ZP-090…ZP-099 by 10r, ZP-110…ZP-119 by 10t, ZP-130…ZP-139 by 10v) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-420…ZA-429 (Phase 10t), ZA-440, ZA-441 (Phase 10v) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-442…ZA-449 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-130…ZP-139 (Phase 10v, none used)
+After Roadmap Phase 10v (2026-11-28, on its own branch `phase-10v` from 2f7cca4, `doublecheck` and `/audit changed` over 2f7cca4+wt, beside 10s, 10t and 10u, merged after 10t): Build PASS · Warnings: 0 · Tests: 2194 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2128 on its own branch, 2160 before) · Template smoke test passes · ZA-405 fixed (D290, D291); ZA-440 (Low, older: 10r's codec read a stream that cannot seek whole) found by the audit and ZA-441 (Low, older: the installer's settings write on Windows refused while another process holds the file; `DatabaseSetupTests` failed once, passed on the re-run) by the full test run, both fixed; the check's own edges the reviewers found fixed before the commit. Used: ZA-440, ZA-441 (ZA-442…ZA-449 and ZP-130…ZP-139 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-460, ZP-150, D310 once 10s, 10u and 10w land)
 After Roadmap Phase 10t (2026-11-28, on its own branch `phase-10t` from ecc42d80, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10u, merged after 10r): Build PASS · Warnings: 0 · Tests: 2160 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2105 on its own branch, 2094 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Core and a Components unit reviewer, a browser walk in three rounds (Playwright, keyboard, axe-core): ZP-070…ZP-072 adopted and built (D270–D274); ZA-383 reproduced (a test seen failing) and fixed (D275); ZA-420…ZA-422 (Low) found and fixed while building; ZA-423, ZA-425, ZA-426, ZA-427 (Medium) and ZA-424, ZA-428 (Low) found by the audit and fixed; ZA-429 (Low) recorded (Phase 12). Used: ZA-420…ZA-429; ZP-110…ZP-119 unused (skipped, not to be filled)
 After Roadmap Phase 10r (2026-11-28, on its own branch `phase-10r` from 176f0f7, `doublecheck` and `/audit changed` over 176f0f7+wt, in parallel with 10m, 10n, 10p, merged after 10p, 10n and 10m): Build PASS · Warnings: 0 · Tests: 2094 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1956 on its own branch, 2039 before) · Template smoke test passes · a doublecheck reviewer and an audit reviewer (read-only), the builder's browser walk (keyboard, axe-core, signed and unsigned addresses): ZA-390 fixed (D250); ZP-080 (D251–D254) and ZP-081 (D255, D256) adopted and built; ZA-400, ZA-401 found and fixed while building; ZA-402, ZA-403 (Medium) and ZA-404, ZA-406…ZA-409 (Low) found by the review and audit and fixed; ZA-405 (Low) recorded for Phase 12; ZP-090…ZP-099 unused (skipped, not to be filled). Next free IDs: ZA-410, ZP-100
 After Roadmap Phase 10m (2026-11-28, on its own branch `phase-10m`, `/audit changed` over 16d98f3+wt, beside 10n–10q, merged after 10o, 10q, 10p and 10n): Build PASS · Warnings: 0 · Tests: 2039 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1849 on its own branch, 1781 before) · Template smoke test passes · a diff reviewer and two unit reviewers, the orchestrator's scripted browser walk: ZA-311, ZA-316, ZA-317, ZA-319, ZA-333 fixed and ZP-022, ZP-024, ZP-026 built (D200–D209); ZA-372 (Medium) and ZA-378 (Low), handed over by Phase 10o, fixed; the audit's findings fixed; ZA-350, ZA-351 recorded (Low, Phase 12); ZP-040, ZP-041 proposed. Used: ZA-350, ZA-351 (ZA-352…ZA-359 unused, skipped, not to be filled); ZP-040, ZP-041 (ZP-042…ZP-049 unused). Next free IDs: ZA-400, ZP-090
@@ -36,12 +37,12 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 
 ## Summary
 
-| Severity | Open | New this run (Phase 10t and its audit) | Fixed this run (Phase 10t and its audit) |
+| Severity | Open | New this run (Phase 10v and its audit) | Fixed this run (Phase 10v and its audit) |
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
-| Medium | 0 | 4 (ZA-423, ZA-425, ZA-426, ZA-427) | 4 (ZA-423, ZA-425, ZA-426, ZA-427) |
-| Low | 8 | 6 (ZA-420…ZA-422, ZA-424, ZA-428, ZA-429) | 6 (ZA-383 from 10p, ZA-420…ZA-422, ZA-424, ZA-428) |
+| Medium | 0 | 0 | 0 |
+| Low | 7 | 2 (ZA-440, ZA-441) | 3 (ZA-405, ZA-440, ZA-441) |
 
 Proposals: two open, ZP-040 and ZP-041 (Phase 10m: the unsaved-changes question in the other editors, dictionary
 keys looked up in any case). ZP-070…ZP-072 (Phase 10p) adopted and built in Phase 10t (D270–D274). ZP-080 and ZP-081
@@ -73,8 +74,8 @@ suppressed warnings 35 → 18; every hit on an added line is moved code or a sup
 
 **Work order and owner decisions: [Docs/Roadmap.md](../Docs/Roadmap.md).** Every open finding is assigned there to
 a phase (12: ZA-350, ZA-351, as Phase 10m recorded them, ZA-360, ZA-361, ZA-369, as Phase 10n did, ZA-387,
-as Phase 10p did, ZA-405, as Phase 10r did, and ZA-429, as Phase 10t did; ZA-390, as Phase 10q recorded it, was fixed
-in Phase 10r, and ZA-383, as Phase 10p did, in Phase 10t); there is no Backlog
+as Phase 10p did, and ZA-429, as Phase 10t did; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as
+Phase 10p did, in Phase 10t, and ZA-405, as Phase 10r did, in Phase 10v); there is no Backlog
 (owner, 2026-11-27).
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
@@ -102,14 +103,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   unsaved-changes guard, which asks; Stay leaves a form whose item is gone and cannot be saved.
 - Fix: leave without asking when the item is gone (the form's guard told its item went, or a navigation the guard
   lets through). `UpdateMedia.razor` carries Phase 10o's Actions menu.
-
-### ZA-405 [Low/High] Media uploaded before Phase 10r keep an unturned width and height
-- Where: `Media.Width`/`Height` of items uploaded before D250; `Editors/Dialogs/InsertMedia.razor` (writes them into `<img>`), the media page's Info tab · Category: B · Since: 2026-11-28 (Phase 10r audit, older) · Roadmap: 12
-- Issue / Trigger: a photo stored on its side with an EXIF orientation of 5 to 8, uploaded before Phase 10r, has its
-  stored (unturned) width and height recorded: 1200 × 800 for a photo shown 800 × 1200, so rich text gets an `<img>`
-  of the wrong shape. New uploads record the size as shown (D250).
-- Fix: a one-off step (a `GlobalData` flag) that probes each JPEG, PNG and WebP item through the resizer's codec and
-  stores the size as shown. Test: an item stored with the unturned size reads as shown after the step.
 
 ### ZA-360 [Low/High] The focus falls to the page when a chooser in a side panel is answered
 - Where: `Admin/ContentSection/ContentEditor.razor` (the chooser `ListContentTypes` is swapped for the editor in the same panel) · Category: E · Since: 2026-11-28 (found by Phase 10n's browser walk) · Roadmap: 12
@@ -188,6 +181,15 @@ ZP-001 (every back-office user edits their own profile and password) was built i
 Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` run; the next one fills this section.
 
 ## Fixed this run / Resolved since last run
+
+Roadmap Phase 10v (its `doublecheck` and `/audit changed`, 2026-11-28, 2f7cca4+wt on branch `phase-10v`, beside 10s,
+10t and 10u; merged after 10t); details in [history.md](history.md) and the Roadmap's "Phase 10v":
+- ZA-405 fixed (D290, D291): the image sizes recorded before 10r checked once, in the background, by the daily
+  clean-up (`MediaSizeCheck`, the `GlobalData` row `ZauberMediaSizesChecked`); `IStorageProvider.OpenFileAsync`.
+- ZA-440 (Low, older) found by the audit and fixed: the orientation-aware codec reads a stream that cannot seek no
+  further than `MaxSourceBytes`.
+- ZA-441 (Low, older) found by the full test run and fixed: the installer's settings write on Windows tries again
+  while another process holds `appsettings.json` open.
 
 Roadmap Phase 10t and its `/audit changed` (2026-11-28, ecc42d80+wt on branch `phase-10t`, beside 10r, 10s and 10u; merged after 10r); details in
 [history.md](history.md) and the Roadmap's "Phase 10t":

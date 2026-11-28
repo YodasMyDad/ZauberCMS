@@ -102,7 +102,8 @@ asks for, so a site translates the installer with an `Installer.<culture>.resx` 
    connection string (`DatabaseSetupParameters.BuildConnectionString`, built by the provider's own builder).
    "Test the connection" changes nothing that stays. "Set up the database" (`IInstallService.SetUpDatabaseAsync`):
    test → run the migrations on a context of its own → write the two keys into `appsettings.json` in the content
-   root (`AppSettingsWriter`: other keys kept, atomic replace, the file's permissions kept) →
+   root (`AppSettingsWriter`: other keys kept, atomic replace, the file's permissions kept; on Windows a file another
+   process holds open is tried again for about a second, ZA-441) →
    `IConfigurationRoot.Reload()` → seed data.
    - **No restart.** The DbContexts read the connection string from configuration, and the provider is resolved
      per scope (private `ZauberSetup.ActiveContextType`). A site that starts without a database registers all

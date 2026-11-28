@@ -157,7 +157,9 @@ engine), so a site's or plugin's controller can use the antiforgery attributes (
   servers (`ICacheInvalidationBus`); nothing cached goes to Redis. → [Docs/Services.md](Docs/Services.md) "Cache"
 - Background jobs: the daily clean-up and the sitemap generator, each switched by `Zauber:Jobs:DailyCleanup` /
   `SitemapGenerator` (on by default; a web farm runs the clean-up on one server, D61). A new hosted job gets a
-  switch there. → [Docs/Services.md](Docs/Services.md) "Background jobs"
+  switch there. A one-off data fix after an update that reads files or takes long runs from the daily clean-up, not
+  in the start, once per site by a `GlobalData` row (D290: the image sizes, `MediaSizeCheck`).
+  → [Docs/Services.md](Docs/Services.md) "Background jobs"
 - Events: singleton `AppState` with `WeakEventManager` (`OnXChanged/Saved/Deleted` for Content, ContentType, User,
   Media). Handlers fire on the publisher's thread in every circuit → marshal with `InvokeAsync`.
 - Identity tables are `Zauber*`-prefixed; migrations history table `ZauberMigrations`. Keys are sequential GUIDs.

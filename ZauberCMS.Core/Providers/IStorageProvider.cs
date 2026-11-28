@@ -27,5 +27,18 @@ public interface IStorageProvider
     /// <param name="browserFile"></param>
     /// <param name="onlyImages"></param>
     public Task<HandlerResult<Media.Models.Media>> CanUseFile(IBrowserFile browserFile, bool onlyImages = false);
-    
+
+    /// <summary>
+    /// Opens a stored file for reading, by the media item's <c>Url</c>; <c>null</c> when there is no such file. The
+    /// caller disposes the stream. ZauberCMS reads files back only in the one-off check of the image sizes recorded
+    /// before they were read as shown (ZA-405, Roadmap D290). A provider that cannot read its files back keeps this
+    /// default, which throws <see cref="NotSupportedException"/>; that check then leaves the items and tries again
+    /// each day.
+    /// </summary>
+    /// <param name="url">The media item's <c>Url</c>, as <see cref="SaveFile"/> set it.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <exception cref="NotSupportedException">The provider cannot read its files back.</exception>
+    public Task<Stream?> OpenFileAsync(string url, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException($"{GetType().FullName} cannot read its files back (IStorageProvider.OpenFileAsync).");
+
 }

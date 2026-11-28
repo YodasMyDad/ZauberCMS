@@ -7,14 +7,16 @@ using ZauberCMS.Core.Audit.Parameters;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Installer;
+using ZauberCMS.Core.Media;
 using ZauberCMS.Core.Settings;
 
 namespace ZauberCMS.Core.Jobs;
 
 /// <summary>
-/// The daily clean-up: old audit rows, orphaned related-content links and old page versions. The first run is a few
-/// minutes after start-up, then once a day. A shutdown stops a run that is under way (ZA-111). It does not start on
-/// a server where <c>Zauber:Jobs:DailyCleanup</c> is false (Roadmap D61).
+/// The daily clean-up: old audit rows, orphaned related-content links and old page versions; then the one-off data
+/// steps after an update (<see cref="MediaSizeCheck"/>, Roadmap D290). The first run is a few minutes after start-up,
+/// then once a day. A shutdown stops a run that is under way (ZA-111). It does not start on a server where
+/// <c>Zauber:Jobs:DailyCleanup</c> is false (Roadmap D61).
 /// </summary>
 internal class DailyJob(IServiceProvider serviceProvider, IOptions<ZauberSettings> settings, ILogger<DailyJob> logger)
     : BackgroundService
@@ -49,16 +51,37 @@ internal class DailyJob(IServiceProvider serviceProvider, IOptions<ZauberSetting
         }
     }
 
-    private async Task RunAsync(CancellationToken cancellationToken)
+    internal async Task RunAsync(CancellationToken cancellationToken)
+    {
+        if (!serviceProvider.GetRequiredService<InstallState>().IsDatabaseConfigured)
+        {
+            // The installer has not been given a database yet; the next run is tomorrow
+            return;
+        }
+
+        await CleanUpAsync(cancellationToken);
+
+        // The one-off data steps after an update run here, on the one server of a farm that runs the clean-up
+        // (D61), in the background: the image sizes recorded before they were read as shown (ZA-405, Roadmap D290).
+        // Done once per site; a run stopped part-way carries on at the next one.
+        try
+        {
+            await ActivatorUtilities.CreateInstance<MediaSizeCheck>(serviceProvider).RunAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "The check of the images' width and height stopped; the next daily run carries on");
+        }
+    }
+
+    private async Task CleanUpAsync(CancellationToken cancellationToken)
     {
         try
         {
-            if (!serviceProvider.GetRequiredService<InstallState>().IsDatabaseConfigured)
-            {
-                // The installer has not been given a database yet; the next run is tomorrow
-                return;
-            }
-
             using var scope = serviceProvider.CreateScope();
             var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
             var contentService = scope.ServiceProvider.GetRequiredService<IContentService>();

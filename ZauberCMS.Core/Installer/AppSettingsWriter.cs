@@ -28,7 +28,8 @@ internal static class AppSettingsWriter
     /// Sets <c>Zauber:DatabaseProvider</c> and <c>Zauber:ConnectionString</c> in the file at <paramref name="path"/>,
     /// creating the file when it is missing. Returns the reason when the file cannot be read as JSON or written.
     /// </summary>
-    public static AppSettingsWriteResult Write(string path, string databaseProvider, string connectionString)
+    public static async Task<AppSettingsWriteResult> WriteAsync(string path, string databaseProvider,
+        string connectionString, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -36,7 +37,7 @@ internal static class AppSettingsWriter
             JsonObject root;
             if (File.Exists(path))
             {
-                var bytes = File.ReadAllBytes(path);
+                var bytes = await File.ReadAllBytesAsync(path, cancellationToken);
                 hasBom = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble);
                 var text = Encoding.UTF8.GetString(hasBom ? bytes.AsSpan(Encoding.UTF8.Preamble.Length) : bytes);
                 if (string.IsNullOrWhiteSpace(text))
@@ -62,7 +63,8 @@ internal static class AppSettingsWriter
 
             var json = root.ToJsonString(WriteOptions) + Environment.NewLine;
             var output = new UTF8Encoding(encoderShouldEmitUTF8Identifier: hasBom);
-            WriteAtomically(path, output.GetPreamble().Concat(output.GetBytes(json)).ToArray());
+            await WriteAtomicallyAsync(path, output.GetPreamble().Concat(output.GetBytes(json)).ToArray(),
+                cancellationToken);
             return new AppSettingsWriteResult(true, null);
         }
         // ArgumentException: a file that has the same key twice cannot be edited as a JSON object
@@ -111,19 +113,25 @@ internal static class AppSettingsWriter
     private static string? FindKey(JsonObject node, string key) =>
         node.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>How often the original is tried again while another process holds it (ZA-441).</summary>
+    internal const int ReplaceAttempts = 5;
+
+    /// <summary>The wait before each new try.</summary>
+    internal static readonly TimeSpan ReplaceRetryDelay = TimeSpan.FromMilliseconds(200);
+
     // The configuration system reloads the file as soon as it changes. A reader must never see half of it, so
     // the new content goes to a temporary file that then replaces the original in one step.
-    private static void WriteAtomically(string path, byte[] content)
+    private static async Task WriteAtomicallyAsync(string path, byte[] content, CancellationToken cancellationToken)
     {
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllBytes(temp, content);
+            await File.WriteAllBytesAsync(temp, content, cancellationToken);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // The folder refuses new files but the file itself may still be writable
-            File.WriteAllBytes(path, content);
+            await File.WriteAllBytesAsync(path, content, cancellationToken);
             return;
         }
 
@@ -137,8 +145,20 @@ internal static class AppSettingsWriter
             }
             else if (OperatingSystem.IsWindows())
             {
-                // Keeps the original's access control list
-                File.Replace(temp, path, destinationBackupFileName: null);
+                // Keeps the original's access control list. Windows refuses while another process has the original
+                // open (the configuration's file watcher reading it, a virus scanner): a short wait, and again (ZA-441)
+                for (var attempt = 1; ; attempt++)
+                {
+                    try
+                    {
+                        File.Replace(temp, path, destinationBackupFileName: null);
+                        break;
+                    }
+                    catch (IOException) when (attempt < ReplaceAttempts && File.Exists(temp))
+                    {
+                        await Task.Delay(ReplaceRetryDelay, cancellationToken);
+                    }
+                }
             }
             else
             {

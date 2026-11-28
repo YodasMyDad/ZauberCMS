@@ -118,6 +118,29 @@ public class DiskStorageProvider(
     }
 
     /// <inheritdoc />
+    /// <remarks>Only a file under the web root; any other address, or a file that is not there, gives <c>null</c>.</remarks>
+    public Task<Stream?> OpenFileAsync(string url, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (url.IsNullOrWhiteSpace() || !TryResolveUnderWebRoot(url, out var fullFilePath) || !File.Exists(fullFilePath))
+        {
+            return Task.FromResult<Stream?>(null);
+        }
+
+        try
+        {
+            return Task.FromResult<Stream?>(new FileStream(fullFilePath, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete, 81920, useAsync: true));
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or NotSupportedException)
+        {
+            // Removed in the meantime, or a name no file can have (a NotSupportedException from this provider must
+            // not read as the interface's "cannot read its files back")
+            return Task.FromResult<Stream?>(null);
+        }
+    }
+
+    /// <inheritdoc />
     public Task<bool> DeleteFile(string? url)
     {
         return Task.Run(() =>

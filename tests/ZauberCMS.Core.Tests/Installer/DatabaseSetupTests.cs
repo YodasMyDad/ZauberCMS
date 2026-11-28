@@ -332,7 +332,7 @@ public class DatabaseSetupTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_settings_writer_keeps_the_rest_of_the_file_and_its_byte_order_mark()
+    public async Task The_settings_writer_keeps_the_rest_of_the_file_and_its_byte_order_mark()
     {
         var bom = Encoding.UTF8.GetPreamble();
         var original = """
@@ -344,7 +344,7 @@ public class DatabaseSetupTests : IAsyncLifetime
                        """;
         File.WriteAllBytes(SettingsFile, [.. bom, .. Encoding.UTF8.GetBytes(original)]);
 
-        var result = AppSettingsWriter.Write(SettingsFile, "PostgreSql", "Host=db;Password=it's+a=secret");
+        var result = await AppSettingsWriter.WriteAsync(SettingsFile, "PostgreSql", "Host=db;Password=it's+a=secret", Ct);
 
         Assert.True(result.Success, result.Error);
         var bytes = File.ReadAllBytes(SettingsFile);
@@ -364,12 +364,12 @@ public class DatabaseSetupTests : IAsyncLifetime
     // "Zauber:Key" at the top of the file is legal for the JSON configuration provider. Adding a nested
     // "Zauber" object next to it would be the same key twice, which the provider refuses to load.
     [Fact]
-    public void The_settings_writer_updates_flat_keys_where_they_are()
+    public async Task The_settings_writer_updates_flat_keys_where_they_are()
     {
         File.WriteAllText(SettingsFile,
             """{ "Zauber:ConnectionString": "", "zauber:databaseprovider": "", "Zauber": { "SiteUrl": "https://example.test" } }""");
 
-        Assert.True(AppSettingsWriter.Write(SettingsFile, "Sqlite", "Data Source=app.db").Success);
+        Assert.True((await AppSettingsWriter.WriteAsync(SettingsFile, "Sqlite", "Data Source=app.db", Ct)).Success);
 
         using var written = JsonDocument.Parse(File.ReadAllText(SettingsFile));
         Assert.Equal("Data Source=app.db", written.RootElement.GetProperty("Zauber:ConnectionString").GetString());
@@ -385,18 +385,41 @@ public class DatabaseSetupTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_settings_writer_creates_a_missing_file_and_refuses_one_that_is_not_json()
+    public async Task The_settings_writer_creates_a_missing_file_and_refuses_one_that_is_not_json()
     {
-        Assert.True(AppSettingsWriter.Write(SettingsFile, "Sqlite", "Data Source=app.db").Success);
+        Assert.True((await AppSettingsWriter.WriteAsync(SettingsFile, "Sqlite", "Data Source=app.db", Ct)).Success);
         using (var created = JsonDocument.Parse(File.ReadAllText(SettingsFile)))
         {
             Assert.Equal("Sqlite", created.RootElement.GetProperty("Zauber").GetProperty("DatabaseProvider").GetString());
         }
 
         File.WriteAllText(SettingsFile, "this is not json");
-        var refused = AppSettingsWriter.Write(SettingsFile, "Sqlite", "Data Source=app.db");
+        var refused = await AppSettingsWriter.WriteAsync(SettingsFile, "Sqlite", "Data Source=app.db", Ct);
 
         Assert.False(refused.Success);
         Assert.Equal("this is not json", File.ReadAllText(SettingsFile));
+    }
+
+    // ZA-441: on Windows the file is replaced in one step, which fails while another process has it open without
+    // letting it go (the configuration's file watcher reading it, a virus scanner, as this suite once met): the
+    // writer waits a moment and tries again
+    [Fact]
+    public async Task ZA441_the_settings_writer_waits_for_a_file_another_process_has_open()
+    {
+        File.WriteAllText(SettingsFile, "{}");
+        var held = new FileStream(SettingsFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var release = Task.Run(async () =>
+        {
+            await Task.Delay(AppSettingsWriter.ReplaceRetryDelay * 2, Ct);
+            await held.DisposeAsync();
+        }, Ct);
+
+        var result = await AppSettingsWriter.WriteAsync(SettingsFile, "Sqlite", "Data Source=app.db", Ct);
+        await release;
+
+        Assert.True(result.Success, result.Error);
+        using var written = JsonDocument.Parse(File.ReadAllText(SettingsFile));
+        Assert.Equal("Sqlite", written.RootElement.GetProperty("Zauber").GetProperty("DatabaseProvider").GetString());
+        Assert.Empty(Directory.GetFiles(_contentRoot, "*.tmp"));
     }
 }

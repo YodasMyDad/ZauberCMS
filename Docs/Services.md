@@ -329,13 +329,31 @@ start-up and does nothing else.
 
 | Key | Job | What it does |
 | --- | --- | --- |
-| `Zauber:Jobs:DailyCleanup` | `DailyJob` (Core) | First run five minutes after start-up, then daily: audit rows older than 90 days, orphaned related-content links, page versions beyond `ContentVersionsToKeep`. Writes to the shared database. |
+| `Zauber:Jobs:DailyCleanup` | `DailyJob` (Core) | First run five minutes after start-up, then daily: audit rows older than 90 days, orphaned related-content links, page versions beyond `ContentVersionsToKeep`; then the one-off steps after an update (below). Writes to the shared database. |
 | `Zauber:Jobs:SitemapGenerator` | `SitemapGeneratorService` (Components) | At start-up, then every six hours: writes each sitemap set up in the admin to an XML file in this server's web root. |
 
 Several servers on one database: keep `DailyCleanup` on one server and turn it off on the others (like Umbraco's
 scheduled jobs, which run on its "scheduling publisher" server only). Keep `SitemapGenerator` on wherever the
 sitemap file is served from: on each server, or on one when the web root is shared. The Redis cache-clear listener
 (`ICacheInvalidationBus`) is not a job and runs on every server. Both jobs do nothing while the site has no database.
+
+**One-off steps after an update (D290).** A data fix that has to read files, or may take long, is not done in the
+start (the migrations and `ISeedData` run there, before the site serves): the daily clean-up runs it, in the
+background, on the server that runs the clean-up. Each records its progress in a `GlobalData` row and is done once
+per site; a run stopped by a shutdown carries on at the next one. Today there is one:
+
+- **Image sizes (`MediaSizeCheck`, ZA-405).** Images uploaded before D250 recorded the size they are stored at, so a
+  photo stored on its side (EXIF orientation 5 to 8) has its width and height the wrong way round. Each JPEG, PNG and
+  WebP item, recycled ones included, is opened through the storage provider (`IStorageProvider.OpenFileAsync`) and
+  probed with the resizer's codec (`OrientingImageCodec`, the size as shown); an item whose size differs is saved
+  with the probed one, 100 at a time through `SaveChangesAndLog` (the media save hooks run; a refused batch is saved
+  row by row, so a row a hook refuses costs only itself; an item given a new file in the meantime keeps the new
+  file's size). A missing or unreadable file, or one slower than two minutes, is logged at Warning and left. The row
+  `ZauberMediaSizesChecked` holds the progress and counts (checked, corrected, not read, not saved) and, once done,
+  `CompletedOn`; delete it to run the check again. With no storage provider, or one that cannot read its files back
+  (it keeps `OpenFileAsync`'s default, which throws `NotSupportedException`), the check waits: one warning, the
+  reason in the row, the items left, and it tries again each day.
+  Rich text written before keeps the `width` and `height` it was given: insert the image again to change them.
 
 ## AppState events
 

@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10v (2026-11-28, on its own branch `phase-10v` from 2f7cca4, `doublecheck` and `/audit changed` over 2f7cca4+wt, beside 10s, 10t and 10u, merged after 10t): Build PASS · Warnings: 0 · Tests: 2194 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2128 on its own branch, 2160 before) · Template smoke test passes · ZA-405 fixed (D290, D291); ZA-440 (Low) found by the audit and ZA-441 (Low) by the full test run, both fixed. ZA-442…ZA-449, ZP-130…ZP-139 unused (skipped, not to be filled)
 After Roadmap Phase 10t (2026-11-28, on its own branch `phase-10t` from ecc42d80, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10u, merged after 10r): Build PASS · Warnings: 0 · Tests: 2160 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2105 on its own branch, 2094 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Core and a Components unit reviewer, a browser walk in three rounds (Playwright, keyboard, axe-core): ZP-070…ZP-072 adopted and built (D270–D274); ZA-383 reproduced (a test seen failing) and fixed (D275); ZA-420…ZA-422 (Low) found and fixed while building; ZA-423, ZA-425, ZA-426, ZA-427 (Medium) and ZA-424, ZA-428 (Low) found by the audit and fixed; ZA-429 (Low) recorded (Phase 12). Used: ZA-420…ZA-429; ZP-110…ZP-119 unused (skipped, not to be filled)
 After Roadmap Phase 10r (2026-11-28, on its own branch `phase-10r` from 176f0f7, `doublecheck` and `/audit changed` over 176f0f7+wt, in parallel with 10m, 10n, 10p, merged after 10p, 10n and 10m): Build PASS · Warnings: 0 · Tests: 2094 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1956 on its own branch, 2039 before) · Template smoke test passes · ZA-390 fixed; ZP-080, ZP-081 built (D250–D256); ZA-400…ZA-404, ZA-406…ZA-409 found and fixed; ZA-405 recorded (Phase 12). Next free IDs: ZA-410, ZP-100
 After Roadmap Phase 10m (2026-11-28, on branch `phase-10m`, `/audit changed` over 16d98f3+wt, beside 10n–10q, merged after 10o, 10q, 10p and 10n): Build PASS · Warnings: 0 · Tests: 2039 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1849 on its own branch, 1781 before) · Template smoke test passes · ZA-311, ZA-316, ZA-317, ZA-319, ZA-333 fixed, ZP-022, ZP-024, ZP-026 built (D200–D209); ZA-372, ZA-378 (from Phase 10o) fixed; a diff reviewer and two unit reviewers: their findings fixed; ZA-350, ZA-351 recorded (Phase 12); ZP-040, ZP-041 proposed. Used: ZA-350, ZA-351 (ZA-352…ZA-359 unused, skipped, not to be filled), ZP-040, ZP-041 (ZP-042…ZP-049 unused). Next free IDs: ZA-400, ZP-090
@@ -58,6 +59,29 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10v (2026-11-28, the image sizes recorded before 10r checked once; ZA-405, D290, D291;
+  `doublecheck` and `/audit changed` over 2f7cca4+wt on branch `phase-10v`, beside 10s, 10t and 10u; merged after 10t).** Release
+  notes and the full account in the Roadmap's "Phase 10v". After the fixes: Release build 0 warnings; full suite
+  2128 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes.
+  At the merge: 2194 (all pass, none skipped) on the same four; template smoke test passes.
+  - **ZA-405 (Low, Phase 10r audit, older) — fixed (D290, D291).** `MediaSizeCheck`, run by `DailyJob` after its
+    clean-up on the server that runs it: each JPEG, PNG and WebP item, recycled ones included, opened through the new
+    `IStorageProvider.OpenFileAsync` and probed with the resizer's codec; a size that differs is saved, 100 at a time
+    through `SaveChangesAndLog` with the progress in the `GlobalData` row `ZauberMediaSizesChecked`; missing and
+    unreadable files logged and left; done once per site, a stopped run carries on. Tests: `MediaSizeCheckTests` (on
+    SQLite, PostgreSQL and SQL Server) and `MediaSizeCheckStorageTests`. Dev site: two sideways JPEGs (one recycled)
+    recorded 1900 × 1501 read 1501 × 1900 after the daily job's first run, a missing one was logged and left; the
+    site served from the start. The reviewers' points on the check itself (a refused row costing its batch, waiting
+    for a provider that cannot read back, one file's `NotSupportedException`, a cancelled save, a hanging file, a
+    query in the address, a new file of the same recorded size) were fixed before the commit, with tests.
+  - **ZA-440 (Low, audit, older) — fixed.** `OrientingImageCodec` copied a stream that cannot seek into memory whole
+    before `MaxSourceBytes` was checked; the copy stops at the limit. Tests: `OrientingImageCodecStreamTests`.
+  - **ZA-441 (Low, full test run, older) — fixed.** `DatabaseSetupTests` failed once ("Unable to remove the file to
+    be replaced") and passed on the re-run: on Windows `File.Replace` is refused while another process holds
+    `appsettings.json` open, so the installer asked for the settings by hand. `AppSettingsWriter.WriteAsync` tries
+    again five times, 200 ms apart. Test: `DatabaseSetupTests.ZA441_…` (the file held open and let go; checked by
+    hand first that `File.Replace` is refused while it is held).
 
 - **Roadmap Phase 10t (2026-11-28, validation follow-ups, D270–D275; `/audit changed` over ecc42d80+wt on branch
   `phase-10t`, beside 10r, 10s and 10u; merged after 10r).** Release notes and the full account in the Roadmap's "Phase 10t". The

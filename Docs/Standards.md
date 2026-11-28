@@ -167,7 +167,9 @@ removed line is a breaking change for the release notes.
   are POST + antiforgery.
 - Output: never render user/content HTML via `MarkupString` without `IHtmlSanitizerService`.
 - Uploads: extension allow-list + content check (`UploadContentCheck`) + the size limit (`GlobalSettings.MaxUploadFileSizeInBytes`); never trust client paths.
-  SVG is off by default; when allowed it is stored through `SvgSanitizer`. A new `IStorageProvider` must do both.
+  SVG is off by default; when allowed it is stored through `SvgSanitizer`. A new `IStorageProvider` must do both,
+  and implements `OpenFileAsync` (a stored file by its `Url`, `null` when missing, nothing outside its store) so the
+  one-off checks after an update can read its files back ([Services.md](Services.md) "Background jobs", D290).
 - Grid filter/sort strings go through `GridQueryGuard`, never straight into `Where(string)` / `OrderBy(string)`.
 - Redirects: local URLs only (`returnUrl` validated); SEO redirect targets pass `RedirectTarget.IsValid`.
 - Content URLs: compare and store through `ContentUrl.Normalize`; build links with `ContentUrl.SiteRelative`

@@ -39,7 +39,7 @@ internal sealed class OrientingImageCodec(IImageCodec inner, IOptions<ImageResiz
     public async Task<(int Width, int Height, string ContentType)> ProbeAsync(Stream input,
         CancellationToken ct = default)
     {
-        var (stream, owned) = await SeekableAsync(input, ct);
+        var (stream, owned) = await SeekableAsync(input, options.Value.MaxSourceBytes, ct);
         try
         {
             CheckLength(stream);
@@ -60,7 +60,7 @@ internal sealed class OrientingImageCodec(IImageCodec inner, IOptions<ImageResiz
     public async Task<(Stream Output, string ContentType, int OutW, int OutH)> ResizeAsync(Stream input,
         string? originalContentType, ResizeOptions resizeOptions, CancellationToken ct = default)
     {
-        var (stream, owned) = await SeekableAsync(input, ct);
+        var (stream, owned) = await SeekableAsync(input, options.Value.MaxSourceBytes, ct);
         try
         {
             // Before the header is read: SkiaSharp reads a whole WebP to find its orientation (ZA-404)
@@ -184,9 +184,11 @@ internal sealed class OrientingImageCodec(IImageCodec inner, IOptions<ImageResiz
         origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom
             or SKEncodedOrigin.LeftBottom;
 
-    // The resizer passes a file and an upload a buffered copy, both seekable; anything else is read into memory first
-    private static async Task<(Stream Stream, bool Owned)> SeekableAsync(Stream input, CancellationToken ct) =>
-        input.CanSeek ? (input, false) : (await CopyAsync(input, 0, ct), true);
+    // The resizer passes a file and an upload a buffered copy, both seekable; anything else (a remote store's
+    // stream, ZA-440) is read into memory first, no further than ImageResize's MaxSourceBytes
+    private static async Task<(Stream Stream, bool Owned)> SeekableAsync(Stream input, long maxBytes,
+        CancellationToken ct) =>
+        input.CanSeek ? (input, false) : (await CopyAsync(input, maxBytes, ct), true);
 
     private static async Task<MemoryStream> CopyAsync(Stream input, long maxBytes, CancellationToken ct)
     {

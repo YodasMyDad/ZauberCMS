@@ -199,7 +199,7 @@ public class InstallService(
                 return result;
             }
 
-            var written = AppSettingsWriter.Write(SettingsFile, provider, connectionString);
+            var written = await AppSettingsWriter.WriteAsync(SettingsFile, provider, connectionString, cancellationToken);
             if (!written.Success)
             {
                 logger.LogWarning("The installer could not write {File}: {Reason}", SettingsFile, written.Error);

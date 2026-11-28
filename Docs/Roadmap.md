@@ -106,11 +106,14 @@
   reasons under their row, ZP-072; a property added on a composition's tab keeps a tab of its own, ZA-383; D270–D275;
   ZA-420…ZA-422 found and fixed while building, ZA-423…ZA-428 found by its `/audit changed` and fixed, ZA-429 recorded
   for Phase 12; 2026-11-28, on its own branch `phase-10t`, beside 10r, 10s and 10u, merged after 10r; see "Phase 10t").
+  **Phase 10v done** (the image sizes recorded before 10r checked once, in the background, by the daily clean-up:
+  ZA-405, D290; `IStorageProvider.OpenFileAsync`, D291; ZA-440 and ZA-441 found by its `/audit changed` and full test
+  run and fixed; 2026-11-28, on its own branch `phase-10v` from `2f7cca4`, beside 10s, 10t and 10u, merged after 10t; see "Phase 10v").
   **Phase 10 is complete** (10–10l).
-  **8 open findings** (0 Critical, 0 High, 0 Medium, 8 Low), each one assigned below to a phase (12: ZA-350,
-  ZA-351, as Phase 10m recorded them, ZA-360, ZA-361, ZA-369, as Phase 10n did, ZA-387, as Phase 10p did, ZA-405,
-  as Phase 10r did, and ZA-429, as Phase 10t did; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, and
-  ZA-383, as Phase 10p did, in Phase 10t).
+  **7 open findings** (0 Critical, 0 High, 0 Medium, 7 Low), each one assigned below to a phase (12: ZA-350,
+  ZA-351, as Phase 10m recorded them, ZA-360, ZA-361, ZA-369, as Phase 10n did, ZA-387, as Phase 10p did, and
+  ZA-429, as Phase 10t did; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in
+  Phase 10t, and ZA-405, as Phase 10r did, in Phase 10v).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -291,6 +294,8 @@
 | D273 | **A refused save shows one notification, "Not saved", beside the marked fields and the form's summary, on every admin form: how many fields need correcting and the reasons no field shows (`NotificationServiceExtensions.ShowSaveRefused`).** `ValidateService.CanSave(item, validation)` shows it when a validator refuses the item, each form when its service or its own check refuses the save; `CanSave(item)` shows its messages in that one notification (one per message before); a notification's lines are kept (`white-space: pre-line` in `validation.css`). "Your account" says what happened in its own status lines (its saves never notify), so it uses `ValidateAsync` and has no notification. Umbraco 8–13's `formHelper` shows one "Validation" notification ("Validation errors must be fixed before the item can be saved") beside the marked properties. Rejected: a summary named after the item ("{0} Error"; a validator's refusal and the service's showed different ones), one notification per message (the content page could show several). (Phase 10t) | ZP-071, D232 |
 | D274 | **A domain is checked when it is saved, and Culture and domains shows each refused domain's reasons under its row; the SEO service's redirect refusals name their field too.** `SaveDomainAsync` refuses no domain, one no request could match (a host name or IP address, a port 1–65535 and a path if given, no spaces), one longer than its column, one another domain row has (the same address as requests match it: scheme, case, slashes, a trailing dot and punycode or not ignored), keyed `Url`, and no or an unknown language, keyed `LanguageId`; the panel keys them `Domains[{id}].Url`/`.LanguageId` and saves only the rows that are new or changed (a stored row from before these checks does not block it), says when the page's language was saved but a domain was not, and lets a new row be removed before it is saved. Redirects: `ToUrl` (not a valid target, or one that would loop) and `FromUrl`, and the redirect panel saves itself, so a refused redirect keeps its panel open (ZA-420). Umbraco's "Culture and hostnames" refuses an invalid hostname and one already assigned, under the row. (Phase 10t) | ZP-072, D230 |
 | D275 | **A property added on (or moved to) a tab that came with a composition belongs to the type being edited, on a tab of the same name of the type's own, made at its save where the composition's tab is.** The page editor merges the two by alias, as it merges any tab of the same name; Umbraco's document type editor makes a local group beside an inherited one in the same way. A tab renamed in the type editor takes its properties with it, and Cancel leaves its name (ZA-425); Up/Down order a type's own properties on a shared tab among themselves (moving one past a composition's: ZA-429). (Phase 10t) | ZA-383 |
+| D290 | **The image sizes recorded before D250 are checked once per site, in the background, by the daily clean-up on the one server that runs it; a `GlobalData` row records the progress and that it is done.** `MediaSizeCheck` (internal) runs after the clean-up in `DailyJob` (five minutes after start-up, then daily): each JPEG, PNG and WebP item, recycled ones included (they can be restored), is opened through the storage provider (D291) and probed with the resizer's codec (`OrientingImageCodec`, the size as shown); an item whose recorded width and height differ gets the probed ones. Batches of 100 by id, each saved with the progress through one `SaveChangesAndLog` (the media save hooks see the rows), so a run a shutdown stops carries on after the last batch saved; a refused batch is saved again row by row with the cursor where it was, so one row a hook refuses (one veto stops a whole save, D28) is counted as not saved and costs no other, and nothing saved at all (the database) stops the run, which the next one repeats; an item whose address, file size or recorded size changed since it was read is left (a new file's size is right, D250). A missing or unreadable file, or one that takes over two minutes to open and probe, is logged at Warning and left; the rest are checked. The row `ZauberMediaSizesChecked` holds the cursor, the counts and `CompletedOn`; deleting it runs the check again (an item it corrected reads the same). A blank `Zauber:Plugins:StorageProvider`, or a provider that cannot read its files back (`NotSupportedException` and no file of the run given back), makes it wait: the reason is logged once and kept in the row, the items are left, and each daily run tries again, so a provider that gains `OpenFileAsync` later gets its images checked. Umbraco records a data fix after an upgrade as a migration in its migration plan (`UmbracoPlan`, a package's `PackageMigrationPlan`), its state in the `umbracoKeyValue` table, run once at the upgrade (unattended at start-up, or from the upgrade screen) before the site serves, each completed step's state saved so a partial run carries on; work that follows the steps, such as rebuilding the caches, runs once they are done; and it runs scheduled work only on its scheduling-publisher server. Its `ImageSharpDimensionExtractor` records the size as shown (width and height swapped for EXIF orientations 5 to 8), as D250 does. ZauberCMS's migrations are EF schema migrations and its `ISeedData` runs synchronously in the start: a pass that reads every image file, from a remote store perhaps, would hold the start as long as the library takes, so it keeps Umbraco's "once, by a key-value row, carried on after a partial run" and runs after the start, on the server D61's switch already picks in place of Umbraco's server role. Rejected: an EF migration (no file access, three providers, holds the start); an `ISeedData` (in the start, synchronous); a new `Zauber:Jobs` switch (on by default, so every server of a farm that keeps the clean-up on one would run it at the update; D61's rule that a new hosted job gets a switch stands: this is a step of the existing job, not a job); a claim row or lock so only one server can run it (`GlobalData.Alias` is not unique, a schema change for a one-off; two servers running it write the same values); probing at every read; rewriting the `width` and `height` of `<img>` already in rich text (what editors wrote; inserting the image again does it). (owner delegated to Umbraco parity, Phase 10v, ZA-405) | ZA-405, D250, D61 |
+| D291 | **`IStorageProvider.OpenFileAsync(url, cancellationToken)` reads a stored file back; a default interface member, so every provider written before keeps compiling.** It gives the file by the media item's `Url` (the caller disposes it), or `null` when there is none; the default throws `NotSupportedException` ("this provider cannot read its files back"), on which the media size check (D290) leaves the items and waits, trying again each day. `DiskStorageProvider` opens only a file under the web root (the path rules its delete uses: `../`, a rooted path or another address gives `null`), shared for reading so an upload or delete is not blocked. Umbraco's media file system (`IFileSystem`, `MediaFileManager`) has `OpenFile(path)` beside its add and delete, and every provider (disk, Azure Blob) implements it. Rejected: reading the web root in the check (a remote provider's files would never be checked, and a plugin could not take part); an absolute address fetched over HTTP (a server request to an address held in data); a required member (a break for every provider, D18). (owner delegated to Umbraco parity, Phase 10v, ZA-405) | ZA-405, D290 |
 
 ## Working rules for the rework
 
@@ -2976,6 +2981,68 @@ Umbraco's way in Phase 10p (D234); ZP-071, ZP-072 and ZA-383 needed nothing. Rec
     (a translation drops them); the Culture and domains panel's title is `contextMenus_cultureAndDomainsOf` or
     `contextMenus_cultureOf`, the redirect panel's `seo_editRedirectOf`.
 
+#### Phase 10v — image sizes recorded before 10r, checked once — DONE (2026-11-28)
+ZA-405 (recorded by 10r), built on branch `phase-10v` from `2f7cca4` (10r merged), beside 10s, 10t and 10u (from
+`ecc42d8`); decided the Umbraco way and recorded as D290, D291. No schema change, no UI change.
+- **The one-off check (ZA-405, D290).** `Media/MediaSizeCheck.cs` (internal), run by `DailyJob` after its clean-up
+  (five minutes after start-up, then daily, on the server where `Zauber:Jobs:DailyCleanup` is on): every JPEG, PNG
+  and WebP item, recycled ones included, opened through the storage provider and probed with the resizer's codec
+  (`IImageResizerService.GetCodec()`, D250's `OrientingImageCodec`); a recorded size that differs is replaced, 100
+  items at a time through `SaveChangesAndLog` with the progress in the `GlobalData` row `ZauberMediaSizesChecked`
+  (cursor, counts, `CompletedOn`). A missing or unreadable file is logged and left; a stopped run carries on; a
+  refused batch is saved row by row; a done check does not run again (delete the row to run it again); with no
+  storage provider, or one that cannot read its files back, it waits and tries again daily.
+- **Reading a file back (D291).** `IStorageProvider.OpenFileAsync(url, cancellationToken)`, a default interface
+  member that throws `NotSupportedException`; `DiskStorageProvider` opens a file under the web root only.
+- **`doublecheck` and `/audit changed`** over the phase (a fresh diff reviewer and a unit reviewer, both read-only).
+  Found and fixed:
+  - **ZA-440 (Low, older, 10r's codec)** the orientation-aware codec copied a stream that cannot seek (a remote
+    store's) into memory whole before ImageResize's `MaxSourceBytes` was checked: the copy stops at the limit now.
+    Test: `OrientingImageCodecStreamTests.ZA440_…`.
+  - **ZA-441 (Low, older, the installer)** found by the full test run (`DatabaseSetupTests` failed once, passed on
+    the re-run): on Windows the installer's `appsettings.json` write (`File.Replace`) is refused while another
+    process holds the file open (the configuration's file watcher, a virus scanner), and the installer then asked
+    for the settings by hand. `AppSettingsWriter.WriteAsync` (async now) tries again five times, 200 ms apart. Test:
+    `DatabaseSetupTests.ZA441_…` (the file held open, let go after 400 ms).
+  - The check's own edges, before the commit: one refused row cost its whole batch (now saved row by row); a
+    provider that cannot read its files back, or none, ended the check for good (now it waits and tries daily); a
+    `NotSupportedException` for one file ended it (now that file's, once another was given back); a cancelled save
+    read as refused; a file that hangs held the job (two minutes a file); an address with a query missed the
+    extension test; an item given a new file of the same recorded size was matched by size only (the file size too).
+- **Verification:** Release build 0 warnings; full suite 2128 (all pass, none skipped; 2094 before) on SQLite,
+  PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes (its installer writes the settings through
+  the new `WriteAsync`). New tests: Core
+  `Media/MediaSizeCheckTests` (on all three databases: a sideways JPEG, a recycled one and a WebP with no size read
+  as shown, an upright PNG, a GIF and a PDF left; the flag stops a second run, deleting it runs again; a missing and
+  a broken file left and the rest checked; more than one batch; a stopped run carries on after its cursor; the save
+  hooks see the rows and a refusal finishes with the sizes left; `DailyJob` runs it; the disk provider opens nothing
+  outside the web root; one refused row costs only itself), `MediaSizeCheckStorageTests` (a provider that cannot
+  read its files back and a site without one wait; a provider failing for one file, `IOException` or
+  `NotSupportedException`; an item given a new file while it is read) and `OrientingImageCodecStreamTests` (ZA-440).
+  Dev site (port 5520, a scratch copy of `app.db`; JPEGs given EXIF orientation 6 recorded 1900 × 1501, one
+  recycled, one missing, one upright): the site served at once; the daily job's first run, five minutes later,
+  stored 1501 × 1900 for the two turned ones, left the missing and the upright one, logged the missing file, and
+  wrote the row (checked 4, corrected 2, not read 1). No admin screen changed, so no browser walk.
+- **For the merge:** shared files touched outside the new ones: `Jobs/DailyJob.cs` (`RunAsync` internal and split
+  into the clean-up and the one-off step), `Providers/IStorageProvider.cs` (one member), `Providers/DiskStorageProvider.cs`
+  (`OpenFileAsync`), `Settings/ZauberSettings.cs` (a doc comment on `DailyCleanup`), `Media/OrientingImageCodec.cs`
+  (`SeekableAsync`'s limit), `Installer/AppSettingsWriter.cs` (`WriteAsync`, the retry) and its call in
+  `Installer/Services/InstallService.cs`; tests: `ZauberTextResourceTests.cs` (one `NotText` line),
+  `Installer/DatabaseSetupTests.cs` (the writer's tests async, one test); Docs: `Services.md` ("Background jobs"),
+  `Standards.md` (§7, the storage provider line), `Installer.md` (the settings write), AGENTS.md (the
+  background-jobs bullet), this file (D290, D291 after D256, this section, a Status line, the open-findings count,
+  Phase 12's ZA-405 line) and `.audit/`.
+- **Release notes (D18):**
+  - Images uploaded before this version have their width and height checked once, in the background, by the daily
+    clean-up (on the server where `Zauber:Jobs:DailyCleanup` is on, five minutes after start-up): a photo stored on
+    its side now records the size it is shown at, so the rich-text image dialog and the media page are right. A
+    missing file is logged and left. Rich text written before keeps the `width` and `height` it was given.
+  - New: `IStorageProvider.OpenFileAsync` (a default member, so existing providers compile); a provider of your own
+    implements it so its images are checked too (until it does, the check waits and tries again each day).
+  - The installer's settings write on Windows waits a moment for a file another process holds open, instead of
+    asking for the settings by hand.
+  - Breaking: none.
+
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
 button), `label for` matching real ids, focus in side panels; 10g's and 10g-2's screens; with ZA-194, ZA-261…ZA-264
@@ -4100,11 +4167,8 @@ phase:
   **ZA-369** (a section tree follows the page shown; a page save does not add a history entry).
 - From Phase 10p and its audit: **ZA-387**: the content, media and language save paths' synchronous EF queries made
   async. (ZA-383 and the proposals ZP-070…ZP-072 were done in Phase 10t, D270–D275.)
-- From Phase 10r: **ZA-405**, media uploaded before Phase 10r keep the width and height they were stored with, which
-  for a photo with an EXIF orientation of 5 to 8 are the stored (unturned) ones; the rich-text image dialog writes
-  them into `<img>` and the media page shows them. Fix: a one-off step (a `GlobalData` flag, as the installer's) that
-  probes each JPEG, PNG and WebP item through the resizer's codec and stores the size as shown. (ZA-390, as Phase 10q
-  recorded it here, was fixed in Phase 10r, D250.)
+- From Phase 10r: ZA-405 (media uploaded before Phase 10r keep an unturned width and height) was fixed in Phase 10v
+  (D290, D291); ZA-390, as Phase 10q recorded it here, in Phase 10r (D250).
 - From Phase 10t's audit: **ZA-429** (Low): on a tab a document type shares with a composition (D275), Up/Down move
   the type's own property only among its own: decide how its order interleaves with the composition's (Umbraco sorts
   a merged group's properties together) and let it be placed between theirs.

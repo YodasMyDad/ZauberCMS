@@ -126,7 +126,8 @@ public class JobsSettings
     /// <summary>
     /// The daily clean-up: audit rows older than 90 days, orphaned related-content links, and page
     /// versions beyond <see cref="ZauberSettings.ContentVersionsToKeep"/>. It writes to the shared database, so one
-    /// server of a web farm is enough.
+    /// server of a web farm is enough. That server also runs the one-off data steps after an update (Roadmap D290),
+    /// so keep it on for one server.
     /// </summary>
     public bool DailyCleanup { get; set; } = true;
 
