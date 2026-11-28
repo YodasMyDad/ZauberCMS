@@ -26,12 +26,12 @@
 
         <Columns>
             <RadzenDataGridColumn Property="Key" Title="@L["general_key"]"/>
-            <RadzenDataGridColumn Property="Id" Title="@L["settings_values"]">
+            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["settings_values"]">
                 <Template Context="data">
                     @data.Texts.Count
                 </Template>
             </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Id" Title="@L["general_delete"]">
+            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]">
                 <Template Context="data">
                     <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]" Click="@(() => Delete(data.Id))"/>
                 </Template>

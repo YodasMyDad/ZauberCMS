@@ -76,7 +76,8 @@ the three contexts.
   length over 4,000 is no limit on SQL Server (EF makes the column `nvarchar(max)`). A column with an index of its own
   holds less than its length: at most 850 on SQL Server (a 1,700-byte index key; a 1,000-character `Name` fails there
   at 851) and 2,688 bytes of UTF-8 on PostgreSQL (a 2,704-byte B-tree entry: 1,000 Chinese characters fail). Index a
-  long text column only when it is searched by its whole value.
+  long text column only when it is searched by its whole value: a dictionary text (`LanguageText.Value`, 1,000) has
+  no index, as Umbraco's has none, so its 1,000 characters hold on all three (Roadmap D310).
 - Case-sensitivity of `=`/`LIKE` differs (SQL Server CI collation, PostgreSQL case-sensitive, SQLite ASCII-only NOCASE).
 - Verify schema and query changes on all three: the test suite runs the content, data-grid, media and user tests and
   `ProviderQueryTests` on a real PostgreSQL (Docker) and, with `ZAUBER_TEST_SQLSERVER` set, on SQL Server

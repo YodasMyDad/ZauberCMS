@@ -121,6 +121,9 @@
   **Phase 10w done** (a tab shared with a composition ordered as one, Up/Down past the composition's properties,
   ZA-429, D300; its `/audit changed`: ZA-450…ZA-459 found and fixed, ZP-140, ZP-141 proposed; 2026-11-28, on its own
   branch `phase-10w` from `20d926e2`, beside 10s, 10u and 10v, merged after 10s; see "Phase 10w").
+  **Phase 10x done** (a dictionary text without its index: its 1,000 characters on every database, ZP-120 adopted in
+  part, D310; ZA-460 found by its browser walk and ZA-461 by its `/audit changed`, both fixed; 2026-11-28, on its own
+  branch `phase-10x` from `539758f0`, beside 10w and 10y, merged after 10w; see "Phase 10x").
   **Phase 10 is complete** (10–10l).
   **1 open finding** (0 Critical, 0 High, 0 Medium, 1 Low), assigned below to a phase (12: ZA-417, as Phase 10s
   recorded it; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t,
@@ -323,6 +326,7 @@
 | D290 | **The image sizes recorded before D250 are checked once per site, in the background, by the daily clean-up on the one server that runs it; a `GlobalData` row records the progress and that it is done.** `MediaSizeCheck` (internal) runs after the clean-up in `DailyJob` (five minutes after start-up, then daily): each JPEG, PNG and WebP item, recycled ones included (they can be restored), is opened through the storage provider (D291) and probed with the resizer's codec (`OrientingImageCodec`, the size as shown); an item whose recorded width and height differ gets the probed ones. Batches of 100 by id, each saved with the progress through one `SaveChangesAndLog` (the media save hooks see the rows), so a run a shutdown stops carries on after the last batch saved; a refused batch is saved again row by row with the cursor where it was, so one row a hook refuses (one veto stops a whole save, D28) is counted as not saved and costs no other, and nothing saved at all (the database) stops the run, which the next one repeats; an item whose address, file size or recorded size changed since it was read is left (a new file's size is right, D250). A missing or unreadable file, or one that takes over two minutes to open and probe, is logged at Warning and left; the rest are checked. The row `ZauberMediaSizesChecked` holds the cursor, the counts and `CompletedOn`; deleting it runs the check again (an item it corrected reads the same). A blank `Zauber:Plugins:StorageProvider`, or a provider that cannot read its files back (`NotSupportedException` and no file of the run given back), makes it wait: the reason is logged once and kept in the row, the items are left, and each daily run tries again, so a provider that gains `OpenFileAsync` later gets its images checked. Umbraco records a data fix after an upgrade as a migration in its migration plan (`UmbracoPlan`, a package's `PackageMigrationPlan`), its state in the `umbracoKeyValue` table, run once at the upgrade (unattended at start-up, or from the upgrade screen) before the site serves, each completed step's state saved so a partial run carries on; work that follows the steps, such as rebuilding the caches, runs once they are done; and it runs scheduled work only on its scheduling-publisher server. Its `ImageSharpDimensionExtractor` records the size as shown (width and height swapped for EXIF orientations 5 to 8), as D250 does. ZauberCMS's migrations are EF schema migrations and its `ISeedData` runs synchronously in the start: a pass that reads every image file, from a remote store perhaps, would hold the start as long as the library takes, so it keeps Umbraco's "once, by a key-value row, carried on after a partial run" and runs after the start, on the server D61's switch already picks in place of Umbraco's server role. Rejected: an EF migration (no file access, three providers, holds the start); an `ISeedData` (in the start, synchronous); a new `Zauber:Jobs` switch (on by default, so every server of a farm that keeps the clean-up on one would run it at the update; D61's rule that a new hosted job gets a switch stands: this is a step of the existing job, not a job); a claim row or lock so only one server can run it (`GlobalData.Alias` is not unique, a schema change for a one-off; two servers running it write the same values); probing at every read; rewriting the `width` and `height` of `<img>` already in rich text (what editors wrote; inserting the image again does it). (owner delegated to Umbraco parity, Phase 10v, ZA-405) | ZA-405, D250, D61 |
 | D291 | **`IStorageProvider.OpenFileAsync(url, cancellationToken)` reads a stored file back; a default interface member, so every provider written before keeps compiling.** It gives the file by the media item's `Url` (the caller disposes it), or `null` when there is none; the default throws `NotSupportedException` ("this provider cannot read its files back"), on which the media size check (D290) leaves the items and waits, trying again each day. `DiskStorageProvider` opens only a file under the web root (the path rules its delete uses: `../`, a rooted path or another address gives `null`), shared for reading so an upload or delete is not blocked. Umbraco's media file system (`IFileSystem`, `MediaFileManager`) has `OpenFile(path)` beside its add and delete, and every provider (disk, Azure Blob) implements it. Rejected: reading the web root in the check (a remote provider's files would never be checked, and a plugin could not take part); an absolute address fetched over HTTP (a server request to an address held in data); a required member (a break for every provider, D18). (owner delegated to Umbraco parity, Phase 10v, ZA-405) | ZA-405, D290 |
 | D300 | **A tab a content type shares with a composition is ordered as one: by sort order; at an equal one the type's own properties first, then each composition's in the order the type lists its compositions (`CompositionIds`), each in its own list's order. Up/Down move the type's own property past the composition's, writing only the type's own sort orders; the composition's are the composition's.** `TabPropertyOrder` (Components, internal) is the one rule the content type page and the content page use. A move gives the run of own properties between two composition neighbours a and b the numbers a+1… up to b (an equal number sorts first), 1, 2… before the first and a+1… after the last; where there are more own properties than numbers they share b and the type's own list holds them in the order wanted. A run whose numbers already rise between its neighbours keeps them, so a composition's page that opens or deletes a property leaves the gaps the types' properties sit in (ZA-455). Nothing can be put between two of the composition's that share a number: a move passes both. First or last: nothing moves. A new property, and one moved to another tab, goes at the tab's end. The pressed Up/Down keeps the focus and a polite status region says where the row went ("Intro moved to position 2 of 5"), on the role page too (D150). Umbraco orders a merged group's local and inherited properties together by sort order and writes only the local ones: 8–13's `contentTypeHelper.updatePropertiesSortOrder` numbers each local property by its place in the merged group, skipping the inherited ones (two locals between two inherited properties came back in another place after a reload, which a shared number with the list order avoids); the new back office's sorter gives a moved property its previous neighbour's sort order + 1. Its content editor takes the groups local first, then the compositions in the type's order, and sorts the properties by sort order, which is this tie rule. Rejected: writing the composition's sort orders from the type (they are the composition's, and every other type that uses it would move), and a sort order per type and composition pair (a schema change for what the numbers already hold). (owner delegated to Umbraco parity; Phase 10w) | ZA-429, D275 |
+| D310 | **A dictionary text has no index and keeps its 1,000 characters: `IX_LanguageText_Value` is dropped (migration `DropLanguageTextValueIndex` on the three providers), so a 1,000-character text is saved on SQL Server, PostgreSQL and SQLite, and a longer one is refused with D281's message under its language's box ("LanguageText.Value is 1,001 characters long; it can be at most 1,000.").** The index held a text to 850 characters on SQL Server (its 1,700-byte key) and 2,688 bytes of UTF-8 on PostgreSQL (896 random Chinese characters), and served no lookup: the front end reads a language's texts into its cached dictionary (`GetCachedAllLanguageDictionariesAsync`) and finds a key there (D280); no query filters or orders texts by their value (the dictionary grid sorts and filters items by their key, its other columns neither since ZA-461). D281's check takes its index limits from the model, so without the index the column's length is the limit, with no code change. The editor shows no limit or counter, as Umbraco's does not (its dictionary workspace's `uui-textarea` has no `maxlength`; main branch read 2026-11-28): the refusal under the box is the warning. The migration's Down recreates the index, which a database holding a longer text cannot take. Rejected: ZP-120's text without a length (`nvarchar(max)`/`text`), since Umbraco keeps 1,000 and a text past that belongs in content. Umbraco's `LanguageTextDto.Value` is `[Length(1000)]` with no index on it (its one index is on the language and the item). (owner delegated to Umbraco parity, Phase 10x) | ZP-120, D280, D281 |
 
 ## Working rules for the rework
 
@@ -3253,7 +3257,8 @@ the part is fixed, and a small Low elsewhere too.
 - **Release notes (D18):**
   - A save of any entity through `SaveChangesAndLog` with a value longer than its column is refused with a message
     naming the field, on every provider: SQLite, which stored it, now refuses it as SQL Server and PostgreSQL did;
-    on SQL Server a column with its own index (a name, a URL, an alias, a dictionary text) takes at most 850
+    on SQL Server a column with its own index (a name, a URL, an alias; a dictionary text has none since Phase 10x,
+    D310) takes at most 850
     characters and on PostgreSQL 2,688 bytes of UTF-8, refused with that number instead of a database error.
   - Migration `WidenRoleIconAndTypeLists`: `ZauberRoles.Icon` 20 → 100; `ZauberContentTypes`'
     `AllowedChildContentTypes`, `AvailableContentViews`, `CompositionIds` and `Tabs` without a length (SQL Server and
@@ -3409,6 +3414,70 @@ Built on branch `phase-10w` from `20d926e2` (Phases 10r and 10t merged), beside 
   - Changed: a composition's properties are read-only on a document type's page (edits there were dropped), and an
     unnamed one no longer refuses the type's save; a copied content type gets new tab and property ids.
   - New: `IconButton.FocusAsync()`.
+
+#### Phase 10x — a dictionary text without its index — DONE (2026-11-28)
+ZP-120 (proposed by 10u's audit), adopted in part and built on branch `phase-10x` from `539758f0` (10m–10v merged),
+beside 10w and 10y; decided the Umbraco way and recorded as D310. One schema change (three migrations), no new
+setting, no public API change.
+- **The index dropped, the length kept (ZP-120, D310).** `LanguageTextDbMapping` no longer indexes
+  `LanguageText.Value`; migration `DropLanguageTextValueIndex` (SQL Server, SQLite, PostgreSQL, made by
+  `migrations.ps1`; Up drops `IX_LanguageText_Value`, Down recreates it). The column stays 1,000 characters, as
+  Umbraco's `LanguageTextDto.Value` is (`[Length(1000)]`, no index). D281's check takes its index limits from the
+  model, so with no code change a text now holds its full 1,000 characters on SQL Server (850 before) and PostgreSQL
+  (2,688 bytes of UTF-8 before, 896 Chinese characters), and 1,001 is refused on all three with the message under its
+  language's box: "LanguageText.Value is 1,001 characters long; it can be at most 1,000." Nothing looked a text up
+  by its value: the front end reads a language's texts into its cached dictionary and finds the key there (D280).
+  The dictionary editor shows no limit or counter, as Umbraco's does not; the refusal under the box is the warning.
+  ZP-120's other half, a text without a length, is not built (Umbraco keeps 1,000).
+- **Found and fixed on the way:**
+  - **ZA-460 (Low, older, 10p's `FieldMessage`)** found in the browser walk: the message under a dictionary language's
+    box was cut off at the cell's edge ("…it can be at mos"), because a Radzen grid's `td` is `nowrap` with its
+    overflow hidden. `.zauber-field-message` wraps (`validation.css`: `white-space: normal; overflow-wrap:
+    anywhere`), in any cell. Verified in the browser: the message wraps onto two lines inside the cell (its
+    `scrollWidth` equals its width).
+  - **ZA-461 (Low, older)** found by the audit's diff reviewer: the dictionary grid's "Values" column and the Delete
+    or Actions columns of the dictionary, languages, content list view, Culture and domains and redirects grids are
+    bound to `Id` with a template, so their sort and filter worked on the hidden Guid (sorting "Values" ordered the
+    items by id). They are neither sortable nor filterable now. Test: `GridColumnGuardTests` (a scan of every shipped
+    `.razor` file; seen failing with one column put back). Verified in the browser: the three grids' headers.
+- **`doublecheck` and `/audit changed`** over the phase (a fresh diff and unit reviewer, read-only, and the builder's
+  browser walk): nothing Critical, High or Medium; ZA-461 and a missing release-notes line (written below) found,
+  ZA-460 found by the walk. The reviewer confirmed that no code filters, orders or joins on a text's value, that
+  each migration only drops and recreates the index, that no other column's limit changed, and Umbraco's DTO.
+- **Verification:** Release build 0 warnings; full suite 2324 (all pass, none skipped; 2314 before) on SQLite,
+  PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes (its site migrates through the new migration).
+  New tests: Core `LanguageDictionaryTests.ZP120_…` on all three databases (a 1,000-character text, ASCII and random
+  Chinese, saved and found by its key in any case and the language's ISO code in another case; 1,001 refused with
+  D281's message at 1,000, keyed to the language's box), seen failing with the index put back in the model (SQL
+  Server: "at most 850" for both texts and the 1,001 message; PostgreSQL: "at most 896" for the Chinese one). CI does
+  not set `ZAUBER_TEST_SQLSERVER`, so there the PostgreSQL case is the one that catches the index coming back.
+  Components `GridColumnGuardTests` (ZA-461). Dev site (port 5540, a scratch copy of the sample database with an
+  administrator): the migration ran at start-up and the table kept its primary key and its two foreign-key indexes;
+  the dictionary panel with 1,001 random Chinese characters refused the save with the message under the English box,
+  `aria-invalid` and the focus on it, the panel open; Ctrl+End and Backspace to 1,000, Save closed the panel and the
+  item was listed; reopened, the text was the same 1,000 characters; axe-core (WCAG 2.1 AA) on the panel: nothing; no
+  console errors. The dictionary, languages and redirects grids: Key, Name and the other data columns sortable and
+  filterable, the Id-bound ones not; Key sorted by keyboard. Not run in a browser: SQL Server and PostgreSQL (the
+  tests cover them); the content list view and Culture and domains grids (the guard test covers their markup).
+- **For the merge:** shared files touched outside the new ones: `Languages/Mapping/LanguageTextDbMapping.cs` (the
+  index line), the three model snapshots (three lines each), `wwwroot/css/validation.css` (two lines),
+  `LanguageDictionaries.razor`, `Languages.razor`, `ContentListView.razor`, `Dialogs/CultureDomains.razor`,
+  `Seo/SeoRedirects.razor` (one attribute pair on one column each); tests: `Languages/LanguageDictionaryTests.cs`
+  (two tests appended); Docs: `Data.md` (lengths), this file (D310 after D291, this section, a Status line, 10u's
+  release-notes line, Phase 12's 10u line) and `.audit/`.
+- **At the merge** (onto 10w, after 10s, 10u and 10v): no code conflict; no model drift on the three contexts
+  (`has-pending-model-changes`); `GridColumnGuardTests` (every shipped `.razor` file, 10w's included) and
+  `AsyncQueryGuardTests` pass. Tests: 2350 (all pass, none skipped).
+- **Release notes (D18):**
+  - Migration `DropLanguageTextValueIndex`: the index `IX_LanguageText_Value` on `ZauberLanguageTexts.Value` is
+    dropped (SQL Server, SQLite, PostgreSQL). A dictionary text now holds its full 1,000 characters on SQL Server
+    (850 before) and PostgreSQL (fewer before for non-Latin text); a longer one is refused as before, with the limit
+    1,000 on every database. Rolling the migration back recreates the index, which fails on SQL Server or PostgreSQL
+    once a text longer than the index takes is stored.
+  - A message under a field wraps inside a table cell instead of being cut off.
+  - The Id-bound columns of the admin's grids (a dictionary item's values count, the Delete and Actions columns) can
+    no longer be sorted or filtered; they sorted and filtered by the item's id.
+  - Breaking: none.
 
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
@@ -4535,8 +4604,8 @@ phase:
   selected by the tree that follows the page (D262): `ContentTree`/`MediaTree` load a level's pages up to a given item
   once Radzen has expanded it, then the section tree selects it.
 - (ZA-429, as Phase 10t's audit recorded it here, was fixed in Phase 10w, D300.)
-- From Phase 10u, a proposal: **ZP-120** a dictionary text without a length (drop `IX_LanguageText_Value`; a
-  migration).
+- From Phase 10u: nothing left (its proposal ZP-120, a dictionary text without a length, was adopted in part in
+  Phase 10x, D310: the index on the text dropped, its 1,000 characters kept).
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 

@@ -139,6 +139,48 @@ public class LanguageDictionaryTests : IAsyncLifetime
         Assert.Equal("capital", (await AllKeysAsync())["en-GB"].Get("HEADER.TITLE"));
     }
 
+    // ZP-120 (D310): the text has no index of its own, as Umbraco's has none, so its column's 1,000 characters hold on
+    // every database. The index held it to 850 on SQL Server and 2,688 bytes of UTF-8 on PostgreSQL (896 Chinese
+    // characters); a save there was refused (D281), and failed in the database before that.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ZP120_a_dictionary_text_of_1000_characters_is_saved_and_found_by_its_key_in_any_case(bool chinese)
+    {
+        var language = await LanguageAsync("en-GB");
+        // Random, so PostgreSQL cannot compress them below its index entry
+        var random = new Random(120);
+        var text = chinese
+            ? new string([.. Enumerable.Range(0, 1000).Select(_ => (char)random.Next(0x4E00, 0x9FA5))])
+            : new string([.. Enumerable.Range(0, 1000).Select(_ => (char)random.Next('a', 'z' + 1))]);
+        var item = new LanguageDictionary { Key = "Footer.Legal" };
+        item.Texts.Add(new LanguageText { LanguageDictionaryId = item.Id, LanguageId = language.Id, Value = text });
+
+        var saved = await SaveAsync(item);
+
+        Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+        Assert.Equal(text, await _site.QueryDatabaseAsync(db => db.LanguageTexts.Select(x => x.Value).SingleAsync(Ct)));
+        Assert.Equal(text, (await AllKeysAsync())["en-gb"].Get("footer.LEGAL"));
+    }
+
+    [Fact]
+    public async Task ZP120_a_dictionary_text_of_1001_characters_is_refused_at_1000_on_every_database()
+    {
+        var language = await LanguageAsync("en-GB");
+        var item = new LanguageDictionary { Key = "Footer.Legal" };
+        item.Texts.Add(new LanguageText
+            { LanguageDictionaryId = item.Id, LanguageId = language.Id, Value = new string('t', 1001) });
+
+        var saved = await SaveAsync(item);
+
+        Assert.False(saved.Success);
+        // The D281 message under its language's box, with the column's length on SQL Server too (it said 850)
+        Assert.Contains(saved.Messages, m => m.MessageType == ResultMessageType.Error &&
+                                             m.Message == "LanguageText.Value is 1,001 characters long; it can be at most 1,000." &&
+                                             m.Field == ZauberCMS.Core.Shared.Validation.ValidationFields.DictionaryText(language.Id));
+        Assert.False(await _site.QueryDatabaseAsync(db => db.LanguageDictionaries.AnyAsync(Ct)));
+    }
+
     private async Task<Language> LanguageAsync(string culture)
     {
         using var scope = _site.CreateScope();

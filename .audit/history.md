@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10x (2026-11-28, on its own branch `phase-10x` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10y, merged after 10w): Build PASS · Warnings: 0 · Tests: 2350 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2324 on its own branch, 2340 before) · Template smoke test passes · a fresh diff and unit reviewer, the builder's browser walk (keyboard, axe-core): ZP-120 adopted in part and built (D310); ZA-460 and ZA-461 (Low, older) found and fixed. Used: ZA-460, ZA-461 (ZA-462…ZA-469 and ZP-150…ZP-159 unused, skipped, not to be filled)
 After Roadmap Phase 10w (2026-11-28, on its own branch `phase-10w` from 20d926e2, `doublecheck` and `/audit changed` over 20d926e2+wt, beside 10s, 10u and 10v, merged after 10s): Build PASS · Warnings: 0 · Tests: 2340 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2185 on its own branch, 2314 before) · Template smoke test passes (at the merge) · ZA-429 fixed (D300); ZA-450…ZA-459 found and fixed (four Medium, older; six Low); ZP-140, ZP-141 proposed
 After Roadmap Phase 10s (2026-11-28, on branch `phase-10s`, `/audit changed` over ecc42d80+wt, in parallel with 10r, 10t and 10u, merged after 10u): Build PASS · Warnings: 0 · Tests: 2314 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2074 on its own branch, 2279 before) · Template smoke test passes · ZP-040 adopted and built (D260, D261); ZA-351, ZA-360, ZA-369 fixed (D261–D263); ZA-410 found and fixed while building; a fresh diff reviewer and a unit reviewer: ZA-411…ZA-415 and the phase's edges fixed; ZA-417 recorded (Low, Phase 12). Used: ZA-410…ZA-417 (ZA-418, ZA-419 unused, skipped, not to be filled); ZP-100…ZP-109 unused (skipped, not to be filled)
 After Roadmap Phase 10u (2026-11-28, on branch `phase-10u`, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10t, merged after 10v): Build PASS · Warnings: 0 · Tests: 2279 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2124 on its own branch, 2194 before) · Template smoke test passes · ZA-350, ZA-361, ZA-387 fixed, ZP-041 built (D280–D289); ZA-430…ZA-432 found and fixed while building; a diff reviewer, a Core and a Components unit reviewer, the builder's browser walk: ZA-433 (High), ZA-435…ZA-438 (Medium), ZA-434, ZA-439 (Low) found and fixed; ZP-120 proposed (ZP-121…ZP-129 unused, skipped, not to be filled). Next free IDs: ZA-400, ZP-090
@@ -62,6 +63,29 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10x (2026-11-28, a dictionary text without its index, D310; `doublecheck` and `/audit changed` over
+  539758f0+wt on branch `phase-10x`, beside 10w and 10y; merged after 10w).** Release notes and the full account in the Roadmap's
+  "Phase 10x". A fresh diff and unit reviewer (read-only); the builder's scripted browser walk (a headless Chromium
+  of its own, port 5540, a scratch copy of the sample database with an administrator). Nothing Critical, High or
+  Medium. Build PASS · Warnings: 0 · Tests: 2324 (all pass, none skipped; 2314 before), SQL Server (LocalDB),
+  PostgreSQL and Redis · Template smoke test passes.
+  At the merge: 2350 (all pass, none skipped) on the same four; template smoke test passes; no model drift; the grid and async guards pass over
+  10w's code.
+  - **ZP-120 adopted in part and built (D310)**, Umbraco's way: `IX_LanguageText_Value` dropped (migration
+    `DropLanguageTextValueIndex` on the three providers), `LanguageText.Value` kept at 1,000 characters as Umbraco's
+    `LanguageTextDto.Value` is; the text without a length is not built. D281's check now allows the full 1,000 on
+    SQL Server (850 before) and PostgreSQL (896 Chinese characters before), and refuses 1,001 with the limit 1,000
+    on all three. Verified: `LanguageDictionaryTests.ZP120_…` on SQLite, PostgreSQL and SQL Server (seen failing with
+    the index back in the model); the dev site's migration dropped the index; in the browser 1,001 characters were
+    refused under the English box with the focus on it, 1,000 saved and reopened unchanged, axe-core found nothing.
+  - **ZA-460 (Low, older, found by the browser walk)** the message under a field in a Radzen grid cell (the
+    dictionary panel's language boxes) was cut off, the cell being `nowrap` with its overflow hidden: the message
+    wraps (`validation.css`). Verified in the browser (the message on two lines inside the cell).
+  - **ZA-461 (Low, older, found by the diff reviewer)** the admin grids' columns bound to `Id` with a template (the
+    dictionary's values count, the Delete and Actions columns of five grids) sorted and filtered by the hidden id:
+    neither sortable nor filterable now. Verified: `GridColumnGuardTests` (seen failing with one column put back); in
+    the browser the dictionary, languages and redirects grids' headers.
 
 - **Roadmap Phase 10w (2026-11-28, a tab shared with a composition ordered as one, D300; `/audit changed` over
   20d926e2+wt on branch `phase-10w`, beside 10s, 10u and 10v; merged after 10s).** Release notes and the full account in the Roadmap's

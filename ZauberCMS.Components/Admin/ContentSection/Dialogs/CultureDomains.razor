@@ -70,7 +70,7 @@
                             @data.DateCreated.Humanize()
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn Property="Id" Title="@L["general_delete"]" Width="90px" TextAlign="TextAlign.Center">
+                    <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="90px" TextAlign="TextAlign.Center">
                         <Template Context="data">
                             <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
                                           aria-label="@L["content_deleteDomain", DeleteTarget(data)]" Click="@(() => Delete(data))"

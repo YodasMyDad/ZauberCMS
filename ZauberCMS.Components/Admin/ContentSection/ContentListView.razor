@@ -52,7 +52,7 @@
                                 Style="width: 25px; height: 25px;"/>
             </Template>
         </RadzenDataGridColumn>
-        <RadzenDataGridColumn Property="Id" Title="@L["general_actions"]">
+        <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_actions"]">
             <Template Context="data">
                 @* Moves the page to the recycle bin once asked, as the tree's Delete does (ZA-262); the name says which
                    row (D151) and starts with the button's text *@

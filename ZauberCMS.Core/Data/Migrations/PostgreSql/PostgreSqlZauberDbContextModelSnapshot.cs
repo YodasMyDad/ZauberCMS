@@ -536,9 +536,6 @@ namespace ZauberCMS.Core.Data.Migrations.PostgreSql
 
                     b.HasIndex("LanguageId");
 
-                    b.HasIndex("Value")
-                        .HasDatabaseName("IX_LanguageText_Value");
-
                     b.ToTable("ZauberLanguageTexts", (string)null);
                 });
 

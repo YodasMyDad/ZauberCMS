@@ -1,8 +1,9 @@
 # ZauberCMS Audit Report
 
-Last full run: 5668365 (2026-11-25, full) · Last changed run: 20d926e2+wt (2026-11-28, Roadmap Phase 10w: a tab shared with a composition, branch `phase-10w`, beside 10s, 10u and 10v) · Mode: fix
+Last full run: 5668365 (2026-11-25, full) · Last changed run: 539758f0+wt (2026-11-28, Roadmap Phase 10x: a dictionary text without its index, branch `phase-10x`, beside 10w and 10y) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10x (ZA-460…ZA-469, ZP-150…ZP-159, D310…D319), 10y (ZA-470…ZA-479, ZP-160…ZP-169, D320…D329) and 10z (ZA-480…ZA-489, ZP-170…ZP-179, D330…D339); next free once all land: ZA-490, ZP-180, D340 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u), ZP-140, ZP-141 (Phase 10w); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w)
+Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10y (ZA-470…ZA-479, ZP-160…ZP-169, D320…D329) and 10z (ZA-480…ZA-489, ZP-170…ZP-179, D330…D339); next free once all land: ZA-490, ZP-180, D340 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used)
+After Roadmap Phase 10x (2026-11-28, on its own branch `phase-10x` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10y, merged after 10w): Build PASS · Warnings: 0 · Tests: 2350 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2324 on its own branch, 2340 before) · Template smoke test passes · a fresh diff and unit reviewer, the builder's browser walk (keyboard, axe-core): ZP-120 adopted in part and built (D310: the index on a dictionary text dropped, three migrations, its 1,000 characters kept); ZA-460 (Low, older) found by the walk and ZA-461 (Low, older) by the reviewer, both fixed; no proposals. Used: ZA-460, ZA-461 (ZA-462…ZA-469 and ZP-150…ZP-159 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-490, ZP-180, D340 once 10y and 10z land)
 After Roadmap Phase 10w (2026-11-28, on its own branch `phase-10w` from 20d926e2, `doublecheck` and `/audit changed` over 20d926e2+wt, beside 10s, 10u and 10v, merged after 10s): Build PASS · Warnings: 0 · Tests: 2340 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2185 on its own branch, 2314 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Components unit reviewer, the orchestrator's browser round (Playwright, keyboard, axe-core): ZA-429 (Low, from 10t) reproduced (eight tests seen failing) and fixed (D300); ZA-451…ZA-454 (Medium, older) and ZA-450, ZA-455…ZA-459 (Low) found by the audit and fixed; ZP-140, ZP-141 proposed. Used: ZA-450…ZA-459, ZP-140, ZP-141; ZP-142…ZP-149 unused (skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-490, ZP-180, D340 once 10x, 10y and 10z land)
 After Roadmap Phase 10s (2026-11-28, on its own branch `phase-10s`, `/audit changed` over ecc42d80+wt, in parallel with 10r, 10t and 10u, merged after 10u): Build PASS · Warnings: 0 · Tests: 2314 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2074 on its own branch, 2279 before) · Template smoke test passes · a fresh diff reviewer and a unit reviewer, the builder's scripted browser walks: ZP-040 adopted and built (D260, D261), ZA-351, ZA-360, ZA-369 fixed (D261–D263); ZA-410 (Medium, older) found and fixed while building; ZA-411, ZA-412, ZA-415 (Medium) and ZA-413, ZA-414 (Low) found by the audit and fixed with the phase's edges; ZA-417 (Low) recorded for Phase 12; no proposals. Used: ZA-410…ZA-417 (ZA-418, ZA-419 unused, skipped, not to be filled); ZP-100…ZP-109 unused (skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-480, ZP-170, D330 once 10w, 10x and 10y land)
 After Roadmap Phase 10u (2026-11-28, on its own branch `phase-10u`, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10t, merged after 10v): Build PASS · Warnings: 0 · Tests: 2279 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2124 on its own branch, 2194 before) · Template smoke test passes · a diff reviewer, a Core and a Components unit reviewer, the builder's browser walk (keyboard, axe-core): ZA-350, ZA-361, ZA-387 fixed and ZP-041 adopted and built (D280–D289); ZA-430 (Low), ZA-431 (Medium), ZA-432 (Low) found and fixed while building; ZA-433 (High), ZA-435…ZA-438 (Medium) and ZA-434, ZA-439 (Low) found by the audit and fixed; ZP-120 proposed. Used: ZA-430…ZA-439, ZP-120 (ZP-121…ZP-129 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-460, ZP-150, D310 once 10s and 10w land)
@@ -40,18 +41,18 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 
 ## Summary
 
-| Severity | Open | New this run (Phase 10w and its audit) | Fixed this run (Phase 10w and its audit) |
+| Severity | Open | New this run (Phase 10x and its audit) | Fixed this run (Phase 10x and its audit) |
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
-| Medium | 0 | 4 (ZA-451…ZA-454) | 4 (ZA-451…ZA-454) |
-| Low | 1 | 6 (ZA-450, ZA-455…ZA-459) | 7 (ZA-429 from 10t, ZA-450, ZA-455…ZA-459) |
+| Medium | 0 | 0 | 0 |
+| Low | 1 | 2 (ZA-460, ZA-461) | 2 (ZA-460, ZA-461) |
 
-Proposals: three open, ZP-140 and ZP-141 (Phase 10w: a Reorder mode on the content type page, the composition order
-shown) and ZP-120 (Phase 10u: a dictionary text without a length). ZP-040 (the unsaved-changes question in the other
-editors) adopted and built in Phase 10s (D260, D261). ZP-041 adopted and built in Phase 10u (D280). ZP-070…ZP-072
-(Phase 10p) adopted and built in Phase 10t (D270–D274). ZP-080 and ZP-081 (crops on the Media Picker, signed image
-addresses) adopted and built in Phase 10r (D251–D256).
+Proposals: two open, ZP-140 and ZP-141 (Phase 10w: a Reorder mode on the content type page, the composition order
+shown). ZP-120 (Phase 10u: a dictionary text without a length) adopted in part and built in Phase 10x (D310). ZP-040
+(the unsaved-changes question in the other editors) adopted and built in Phase 10s (D260, D261). ZP-041 adopted and
+built in Phase 10u (D280). ZP-070…ZP-072 (Phase 10p) adopted and built in Phase 10t (D270–D274). ZP-080 and ZP-081
+(crops on the Media Picker, signed image addresses) adopted and built in Phase 10r (D251–D256).
 ZP-022, ZP-024 and ZP-026 adopted and built in Phase 10m (D207–D209), ZP-025 at the owner's word in Phase 10n
 (D212–D215), ZP-023 in Phase 10p (D230–D234), ZP-020 in Phase 10q (D240–D244), ZP-021 in Phase 10o (D220–D224).
 ZP-010 adopted
@@ -98,14 +99,7 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 
 ## Improvement proposals
 
-### ZP-120 [Low/Small] A dictionary text without a length
-- Section: Settings (dictionary) · Lens: H · Since: 2026-11-28 (Phase 10u audit) · Roadmap: 12 · Needs: nothing (a migration)
-- Today: `LanguageText.Value` is 1,000 characters and has an index of its own, so a text holds at most 850 on SQL
-  Server (its index key) and 2,688 bytes of UTF-8 on PostgreSQL; since D281 a longer one is refused with a message
-  under its language's box (it failed with a database error before).
-- Proposal: drop `IX_LanguageText_Value` (nothing looks a text up by its whole value) and make the column `nvarchar(max)`/
-  `text` (three migrations), so a dictionary item can hold a paragraph (a legal notice, a cookie banner). Why: a
-  site's dictionary holds paragraphs too, and the index on the whole text serves no lookup.
+None open.
 
 ### ZP-140 [Medium/Medium] A "Reorder" mode for a content type's properties and tabs
 - Section: Structure (content types) · Lens: H · Since: 2026-11-28 (Phase 10w audit) · Needs: design
@@ -123,6 +117,8 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Proposal: the type's compositions listed in that order under the box, with Up/Down to change it. Why: the order
   is now a rule an editor can see and set.
 
+ZP-120 (a dictionary text without a length) was adopted in part, Umbraco's way (the index on the text dropped,
+its 1,000 characters kept, as Umbraco's `LanguageTextDto` has them), and built in Phase 10x (D310).
 ZP-040 (ask "Discard changes?" in the other editors too) was adopted and built in Phase 10s (D260, D261).
 ZP-041 (dictionary keys looked up in any case) was adopted (Umbraco parity, needing nothing) and built in Phase
 10u (D280).
@@ -154,6 +150,13 @@ ZP-001 (every back-office user edits their own profile and password) was built i
 Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` run; the next one fills this section.
 
 ## Fixed this run / Resolved since last run
+
+Roadmap Phase 10x and its `/audit changed` (2026-11-28, 539758f0+wt on branch `phase-10x`, beside 10w and 10y; merged after 10w); details
+in [history.md](history.md) and the Roadmap's "Phase 10x":
+- ZP-120 adopted in part and built (D310): `IX_LanguageText_Value` dropped (migration `DropLanguageTextValueIndex`),
+  so a dictionary text holds its 1,000 characters on SQL Server (850 before) and PostgreSQL; 1,001 refused at 1,000.
+- Low: ZA-460 a message under a field in a grid cell was cut off (found by the browser walk); ZA-461 the admin grids'
+  Id-bound columns sorted and filtered by the hidden id (found by the diff reviewer).
 
 Roadmap Phase 10w and its `/audit changed` (2026-11-28, 20d926e2+wt on branch `phase-10w`, beside 10s, 10u and 10v; merged after 10s); details
 in [history.md](history.md) and the Roadmap's "Phase 10w":
@@ -409,6 +412,13 @@ This run (Phase 11 changed run, 2026-11-27); details and how each was verified i
 | Template smoke test | `tests/template-smoke.ps1` since Phase 11c, in CI's build job; passes |
 
 ## Coverage
+
+- Phase 10x changed run (2026-11-28, 539758f0+wt): K by the orchestrator (build, the full suite on the four providers,
+  the template smoke test, migration parity: `DropLanguageTextValueIndex` on all three with their snapshots; no
+  shipped C# line added but a mapping comment); the whole diff and the changed files' callers (the dictionary's
+  service, grid and front-end lookup, `ColumnLengths`, every `FieldMessage`) by a fresh reviewer; the browser walk
+  was the builder's (scripted headless Chromium, keyboard, axe-core). Not covered: a screen reader; R1 (the
+  front-end path did not change).
 
 - Phase 10w changed run (2026-11-28, 20d926e2+wt): the orchestrator as agent K (the Release build, the full suite on
   the four providers, pattern counts on the added lines: one filtered, commented `catch` in `IconButton.FocusAsync`,
