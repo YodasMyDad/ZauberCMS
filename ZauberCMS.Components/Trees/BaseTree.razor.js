@@ -112,6 +112,102 @@ export function focusTreeIfLost(host, onlyIfItHadTheFocus) {
     setTimeout(check, 0);
 }
 
+// ZA-417: the tree scrolls to the node of the page shown, as far as needed, once it is drawn. The levels above it load
+// one after another as Radzen opens them, so it looks again for a while; a newer request for the same tree wins. The
+// node is found by its item's id, which the content and media templates put on it (data-zauber-tree-item).
+const scrolls = new WeakMap();
+
+function nodeOf(host, id) {
+    const marker = host.querySelector(`[data-zauber-tree-item="${CSS.escape(id)}"]`);
+    return marker && (marker.closest('[role="treeitem"]') || marker);
+}
+
+export function scrollToItem(host, id) {
+    if (!host || !id) {
+        return;
+    }
+
+    const request = {};
+    scrolls.set(host, request);
+    const started = performance.now();
+    const look = () => {
+        if (scrolls.get(host) !== request || !host.isConnected) {
+            return;
+        }
+
+        const node = nodeOf(host, id);
+        if (node) {
+            scrolls.delete(host);
+            node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            return;
+        }
+
+        if (performance.now() - started < 5000) {
+            setTimeout(look, 50);
+        }
+    };
+    look();
+}
+
+// ZA-417: a tree drawn again after a "Show previous" page keeps the node that was first shown where it was on the
+// screen, as the page above it grows; the new tree's script places it once that node is drawn again.
+const places = new WeakMap();
+
+function scrollerOf(element) {
+    for (let e = element.parentElement; e; e = e.parentElement) {
+        const overflow = getComputedStyle(e).overflowY;
+        if ((overflow === 'auto' || overflow === 'scroll') && e.scrollHeight > e.clientHeight) {
+            return e;
+        }
+    }
+
+    return document.scrollingElement;
+}
+
+function topOf(scroller) {
+    return scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+}
+
+export function rememberPlace(host, id) {
+    const node = host && id ? nodeOf(host, id) : null;
+    if (!node) {
+        places.delete(host);
+        return;
+    }
+
+    const scroller = scrollerOf(node);
+    places.set(host, { id, scroller, offset: node.getBoundingClientRect().top - topOf(scroller) });
+}
+
+export function restorePlace(host) {
+    const place = host ? places.get(host) : null;
+    places.delete(host);
+    if (!place) {
+        return;
+    }
+
+    const started = performance.now();
+    let found = 0;
+    const look = () => {
+        if (!host.isConnected || !place.scroller.isConnected) {
+            return;
+        }
+
+        const node = nodeOf(host, place.id);
+        if (node) {
+            place.scroller.scrollTop += node.getBoundingClientRect().top - topOf(place.scroller) - place.offset;
+            found = found || performance.now();
+        }
+
+        // The levels above it may still be opening: it is kept in place for a moment
+        const now = performance.now();
+        if (found ? now - found < 600 : now - started < 3000) {
+            setTimeout(look, 50);
+        }
+    };
+    look();
+}
+
 export function attach(host) {
     if (!host || listeners.has(host)) {
         return;

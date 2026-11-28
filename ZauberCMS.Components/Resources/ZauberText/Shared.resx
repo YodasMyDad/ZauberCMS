@@ -363,4 +363,8 @@
     <value>Property</value>
     <comment>Content type and role pages: {0} of shared_propertyMoved for a property without a name yet</comment>
   </data>
+  <data name="shared_treeShowPrevious_other" xml:space="preserve">
+    <value>Show {0} previous ({1})</value>
+    <comment>The first row of a tree node or media folder shown from an item far down its list (Roadmap D321): loads the items before those shown. Plural form (English has one for every count), by the page it loads. {0} = how many it loads; {1} = how many come before those shown (shared_treeNotShown)</comment>
+  </data>
 </root>

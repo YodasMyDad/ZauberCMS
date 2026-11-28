@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10y (2026-11-28, on branch `phase-10y` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10x, merged after 10x): Build PASS · Warnings: 0 · Tests: 2394 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2358 on its own branch, 2350 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees and the query (read-only), the builder's browser walk (Playwright, keyboard, axe-core): ZA-417 fixed (D320–D322); ZA-470, ZA-471 (Low, older) found and fixed while building; ZA-473 (Medium, older) found by the audit and fixed, with the phase's own edges; ZA-472 (Low, Radzen) recorded for Phase 12; ZP-160 proposed. Used: ZA-470…ZA-473, ZP-160 (ZA-474…ZA-479, ZP-161…ZP-169 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-500, ZP-190, D350 once 10z and 10y-2 land)
 After Roadmap Phase 10x (2026-11-28, on its own branch `phase-10x` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10y, merged after 10w): Build PASS · Warnings: 0 · Tests: 2350 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2324 on its own branch, 2340 before) · Template smoke test passes · a fresh diff and unit reviewer, the builder's browser walk (keyboard, axe-core): ZP-120 adopted in part and built (D310); ZA-460 and ZA-461 (Low, older) found and fixed. Used: ZA-460, ZA-461 (ZA-462…ZA-469 and ZP-150…ZP-159 unused, skipped, not to be filled)
 After Roadmap Phase 10w (2026-11-28, on its own branch `phase-10w` from 20d926e2, `doublecheck` and `/audit changed` over 20d926e2+wt, beside 10s, 10u and 10v, merged after 10s): Build PASS · Warnings: 0 · Tests: 2340 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2185 on its own branch, 2314 before) · Template smoke test passes (at the merge) · ZA-429 fixed (D300); ZA-450…ZA-459 found and fixed (four Medium, older; six Low); ZP-140, ZP-141 proposed
 After Roadmap Phase 10s (2026-11-28, on branch `phase-10s`, `/audit changed` over ecc42d80+wt, in parallel with 10r, 10t and 10u, merged after 10u): Build PASS · Warnings: 0 · Tests: 2314 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2074 on its own branch, 2279 before) · Template smoke test passes · ZP-040 adopted and built (D260, D261); ZA-351, ZA-360, ZA-369 fixed (D261–D263); ZA-410 found and fixed while building; a fresh diff reviewer and a unit reviewer: ZA-411…ZA-415 and the phase's edges fixed; ZA-417 recorded (Low, Phase 12). Used: ZA-410…ZA-417 (ZA-418, ZA-419 unused, skipped, not to be filled); ZP-100…ZP-109 unused (skipped, not to be filled)
@@ -63,6 +64,44 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10y (2026-11-28, a tree item past "Show more" loaded, selected and scrolled to, D320–D322;
+  `doublecheck` and `/audit changed` over 539758f0+wt on branch `phase-10y`, beside 10w and 10x; merged after 10x).** Release notes and
+  the full account in the Roadmap's "Phase 10y". A fresh diff reviewer and a unit reviewer of the trees and the
+  query (read-only); the builder's browser walks (a headless Chromium of its own, port 5550, a scratch copy of
+  `app.db` with a 160-page and a 1,300-page level, pages under the 151st, a 160-item media folder). Nothing Critical
+  or High. After the fixes: Build PASS · Warnings: 0 · Tests: 2358 (all pass, none skipped; 2314 before),
+  SQL Server (LocalDB), PostgreSQL and Redis.
+  At the merge: 2394 (all pass, none skipped) on the same four; template smoke test passes; the tree thumbnail stays 10r's signed one; the async and
+  grid guards pass over this part's code.
+  - **ZA-417 (Low, recorded by Phase 10s)** an item past its level's "Show more" (the 101st child) was opened to but
+    not selected: the level query gives the page around an item (`TargetId`, `Before`, `After`, D320), and
+    `ContentTree`/`MediaTree` bring each level on the way to their `Value` to its node (the pages up to it within ten
+    pages, else a page around it with "Show previous"), select it and scroll to it (D321), drawing a new tree when
+    items go before drawn ones (D322). Verified: `TreeLevelTargetTests` (SQLite, PostgreSQL, SQL Server),
+    `TreeRevealTests`; in the browser the 151st page by its address, Back, a link and Forward, the 1,201st of 1,300
+    (a page around it, "Show previous" by mouse and keyboard, "Show more"), a page under the 151st, the 151st media
+    item, selected and in view; axe-core: no violations.
+  - **ZA-470 (Low, found while building; older, D262's follow)** a page under a list view opened the list view in the
+    tree, which then showed its pages: a list view is never opened. Verified: `TreeRevealTests.ZA470_…` (seen failing
+    without the fix); in the browser the blog's post left the blog closed and nothing selected.
+  - **ZA-471 (Low, found while building; older, ZA-161's row)** "Show more" chosen with the keyboard left the page
+    shown unhighlighted (Radzen unselected its node, and the value put back did not reach it): `BaseTree` draws once
+    without the value, then with it. Verified: `TreeRevealTests.ZA471_…` (seen failing without the fix); in the
+    browser End, ArrowUp, Enter on "Show 60 more" kept Archive 0005 selected.
+  - **ZA-473 (Medium, found by the audit; older, since Phase 10s's follow)** a root page with pages always had
+    Radzen's `Expanded`, so once the editor closed it with its arrow the follow could not open it again for a page
+    under it, and reopened its pages were out of the arrow keys' reach: a root page closed stays closed until opened
+    or the page shown is under it. Verified: `TreeRevealTests.ZA473_…` (seen failing without the fix); in the browser
+    Website closed by its arrow, a link to a page under it opened and selected it; reopened by its arrow, Home and
+    ArrowDown reached its first page.
+  - The audit's findings on the phase's own code, fixed before the commit: an item whose ancestor is past its level's
+    "Show more" (each level of the `Path` brought to its node; `TreeRevealTests.ZA417_a_page_whose_parent_…`, seen
+    failing without it), an older reveal replacing a newer one's level (`isCurrent`), a node at 50–99 reached from far
+    away given a part-way page, the position searched twice, a level loaded across a reload kept over it
+    (`TreeRevealTests.ZA417_a_level_read_before_a_reload_…`, seen failing without it), a level kept after its node was
+    closed (dropped on close, as before), the docs' internal constant and the readers' early close.
+  - **Recorded:** ZA-472 (Low, Phase 12, Radzen's keyboard list). **Proposed:** ZP-160 (the paging helper public).
 
 - **Roadmap Phase 10x (2026-11-28, a dictionary text without its index, D310; `doublecheck` and `/audit changed` over
   539758f0+wt on branch `phase-10x`, beside 10w and 10y; merged after 10w).** Release notes and the full account in the Roadmap's

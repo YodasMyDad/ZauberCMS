@@ -161,6 +161,24 @@ button (`TreeExtensions.Create…TreeTemplate(this, LoadMoreAsync, L)`: the loca
 node keeps its highlight (ZA-161); a tree still handles the row being selected, which the keyboard can do. `HasChildren` and
 `ShouldBeExpanded` are called while rendering: they must read memory (each tree keeps the flags it loaded), never
 query.
+An item past its level's "Show more" (ZA-417, Roadmap D320–D322): `ContentTree` and `MediaTree` bring each level on
+the way to the item they show (their `Value`, which a section tree sets to the page shown; its `Path` gives the levels
+above it) to the node in it, as the level opens or at once when it is open: the pages up to the node's when that is
+at most ten pages (as "Show more" would load them), else a page of 100 around it (the first page for a node on it)
+with a "Show previous" row above (a `TreeLoadMore` with `Previous`, which loads the 100 before; its text is
+`L.ShowMoreText(more)` too); then the item is selected and the tree scrolls to it. A navigation since wins over a
+reveal still loading. The level query does it: `TargetId` with `Before` and `After` on `ContentTreeLevelParameters` /
+`MediaTreeLevelParameters` is the page around an item (Umbraco's tree "siblings"), the result's `Skip` the number
+before it; the item's position is read from the level's ids in its own order (all of them on SQL Server and
+PostgreSQL, whose readers finish a result closed early). A level is kept while its node is open; closed, it is
+dropped and loaded again when opened, and a content or media change (this server's `AppState`) reloads the tree.
+Items put before ones Radzen has drawn are drawn again as a new tree, `BaseTree.RebuildAsync()` (the node shown first
+before a "Show previous" stays where it was on the screen): Radzen keeps a level's items in the order it first drew
+them, which the arrow keys and `aria-posinset` follow; the new tree's arrow keys start at its first node (ZA-472).
+A root page with pages opens by itself until the editor closes it (ZA-473). `BaseTree.ScrollToItemAsync(id)` scrolls
+to a node marked with `TreeExtensions.TreeItemAttribute` (`data-zauber-tree-item`, the content and media templates
+mark theirs); a plugin's tree on `ContentTree` or `MediaTree` that binds `Value` gets all of it, one with its own
+template marks its nodes.
 `ContentTypeTree` loads the whole type tree once (`OnlyElementTypes` / `OnlyCompositions` pick the kind). Tree nodes
 carry no property values: a context menu that needs them loads the item by id. A level that mixes item types sets
 `Text = TreeExtensions.TreeNodeText(L)`, not `TextProperty` (Radzen reads it as the first item's type).
@@ -421,7 +439,7 @@ person changes it: one that rewrites its value as it loads makes the page ask be
 have loaded. A page with no node here (the section's start, a
   new item, an item in a recycle bin) leaves nothing selected and the other trees keep theirs. The node of the page
   shown does nothing when clicked again; a tree in a dialog (the Move panel's) leaves the section's selection alone.
-  An item past a level's "Show more" is opened to but not selected until that page of the level is shown (ZA-417). `Trees/TreeAddressFollower.cs` (internal) gives a tree the address, below
+  An item past a level's "Show more" is loaded into its level, selected and scrolled to (ZA-417, D321; "Tree data" above). `Trees/TreeAddressFollower.cs` (internal) gives a tree the address, below
   the path base and without its query; a plugin's tree that opens pages follows `NavigationManager.LocationChanged`
   and `TreeState.OnNavigationKept` the same way, or is a `GenericTree` of nodes with a `Url`. A save of a page does not
   add a history entry: a new page's address replaces the create form's (`replace: true`, as Umbraco's workspace

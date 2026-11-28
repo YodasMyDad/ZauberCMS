@@ -5,11 +5,12 @@
 @using ZauberCMS.Core.Media.Models
 @implements IDisposable
 
-<BaseTree T="object"
+<BaseTree @ref="_tree" T="object"
           AriaLabel="@(AriaLabel ?? L["general_media"])"
           Data="@_roots"
           TreeAlias="@Constants.Sections.Trees.MediaTree"
           Expand="@OnExpandHandler"
+          Collapse="@OnCollapseHandler"
           Change="@OnChangeHandler"
           @bind-Value="@Value"
           HasChildren="@(e => HasChildren(e))"
@@ -51,6 +52,16 @@
     // them, a filtered picker writes different values for the same folder) and nothing would load them again
     private readonly HashSet<Guid> _withChildren = [];
 
+    // The item the tree shows (its Value) is brought into its folder's level when it is past the level's "Show
+    // more", once per level (ZA-417, Roadmap D321), and the tree scrolls to it
+    private BaseTree<object>? _tree;
+    private readonly Dictionary<List<object>, Guid> _revealedIn = new(ReferenceEqualityComparer.Instance);
+    private Guid? _scrolledTo;
+    private bool _scrollPending;
+
+    // Bumped by every reload: a level that finishes loading after one was read before it, and is not kept
+    private int _version;
+
     private bool OwnsData => !Data.Any();
 
     protected override void OnInitialized()
@@ -87,6 +98,29 @@
             _withChildren.UnionWith(level.IdsWithChildren);
             _roots = given.Cast<object>().ToList();
         }
+
+        // Scrolled to once for each item shown (a page with none in between shows it again; a "Show more" row the
+        // keyboard chose is not one)
+        if (Value == null)
+        {
+            _scrolledTo = null;
+        }
+        else if (Value is Media shown && shown.Id != _scrolledTo)
+        {
+            _scrolledTo = shown.Id;
+            _scrollPending = true;
+        }
+
+        await RevealValueAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrollPending && _tree != null && Value is Media shown)
+        {
+            _scrollPending = false;
+            await _tree.ScrollToItemAsync(shown.Id);
+        }
     }
 
     private Task HandleMediaChanged(Media? media, string username) => InvokeAsync(RefreshData);
@@ -94,8 +128,10 @@
     /// <summary>Reloads the tree's own top level (a tree given its top level by its caller is refreshed by it).</summary>
     public async Task RefreshData()
     {
+        _version++;
         _withChildren.Clear();
         _children.Clear();
+        _revealedIn.Clear();
         if (OwnsData)
         {
             await LoadRootsAsync();
@@ -112,17 +148,40 @@
 
     private async Task LoadRootsAsync()
     {
+        _version++;
         _children.Clear();
-        _roots = await LoadLevelAsync(null, 0);
+        _revealedIn.Clear();
+        _roots = await LoadFirstAsync(null);
     }
 
-    /// <summary>A page of <paramref name="parentId"/>'s children (null: the top level), with a "Show more" row
-    /// after it when there are more.</summary>
-    private async Task<List<object>> LoadLevelAsync(Guid? parentId, int skip)
+    /// <summary>The first page of <paramref name="parentId"/>'s children (null: the top level), with a "Show more"
+    /// row after it when there are more; brought to the item the tree shows (or the folder on the way to it) when
+    /// that is in this level past the page (ZA-417), before the level is drawn.</summary>
+    private async Task<List<object>> LoadFirstAsync(Guid? parentId)
+    {
+        var rows = TreeLevelPages.Rows(await LoadAsync(parentId, new TreeLevelRequest(0, TreeLoadMore.PageSize)), parentId);
+        // The item shown, or the node on the way to it, when it is in this level
+        if (Value is Media target &&
+            TreeLevelPages.LevelsTo(target.Id, target.ParentId, target.Path).Where(l => l.ParentId == parentId)
+                .Select(l => (Guid?)l.Id).FirstOrDefault() is { } node)
+        {
+            _revealedIn[rows] = node;
+            if (await RevealAsync(rows, parentId, node, target.Id) != TreeLevelChange.None)
+            {
+                _scrollPending = true;
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>A page of <paramref name="parentId"/>'s children, keeping their folders' "has children" flags.</summary>
+    private async Task<TreeLevel<Media>> LoadAsync(Guid? parentId, TreeLevelRequest request)
     {
         var level = await MediaService.GetMediaTreeLevelAsync(new MediaTreeLevelParameters
         {
-            ParentId = parentId, Skip = skip, MediaTypes = MediaTypes
+            ParentId = parentId, Skip = request.Skip, Take = request.Take, MediaTypes = MediaTypes,
+            TargetId = request.TargetId, Before = request.Before, After = request.After
         });
         foreach (var item in level.Items)
         {
@@ -130,13 +189,63 @@
         }
 
         _withChildren.UnionWith(level.IdsWithChildren);
-        var items = level.Items.Cast<object>().ToList();
-        if (TreeLoadMore.After(level, parentId) is { } more)
+        return level;
+    }
+
+    // A level brought to a node (the item shown or one above it) while that item is still the one shown: a
+    // navigation since wins over a reveal still loading
+    private Task<TreeLevelChange> RevealAsync(List<object> rows, Guid? parentId, Guid node, Guid shownId) =>
+        TreeLevelPages.RevealAsync<Media>(rows, parentId, node, m => m.Id, request => LoadAsync(parentId, request),
+            () => Value is Media shown && shown.Id == shownId);
+
+    private List<object>? LevelRows(Guid? parentId) =>
+        parentId == null ? (OwnsData ? _roots : null) : _children.GetValueOrDefault(parentId.Value);
+
+    // The item the tree shows, in a level drawn without it or without the node on the way to it (past its "Show
+    // more"): each such level is brought to it, once (ZA-417, Roadmap D321). A level not loaded yet is brought to it
+    // as it loads (LoadFirstAsync).
+    private async Task RevealValueAsync()
+    {
+        if (Value is not Media target)
         {
-            items.Add(more);
+            return;
         }
 
-        return items;
+        var changed = false;
+        var reordered = false;
+        foreach (var (parentId, node) in TreeLevelPages.LevelsTo(target.Id, target.ParentId, target.Path).ToList())
+        {
+            var rows = LevelRows(parentId);
+            if (rows == null || (_revealedIn.TryGetValue(rows, out var done) && done == node))
+            {
+                continue;
+            }
+
+            _revealedIn[rows] = node;
+            var change = await RevealAsync(rows, parentId, node, target.Id);
+            if (change == TreeLevelChange.None || !ReferenceEquals(LevelRows(parentId), rows))
+            {
+                // Nothing to show, or the tree was reloaded meanwhile
+                continue;
+            }
+
+            if (parentId == null)
+            {
+                // A new list, so the tree sees the change in its top level
+                _roots = [.. rows];
+            }
+
+            changed = true;
+            reordered |= change == TreeLevelChange.Reordered;
+        }
+
+        if (reordered && _tree != null)
+        {
+            // Radzen keeps the order it first drew its items in: drawn again, the items put before are before
+            await _tree.RebuildAsync();
+        }
+
+        _scrollPending |= changed;
     }
 
     private async Task OnExpandHandler(TreeExpandEventArgs args)
@@ -149,8 +258,19 @@
 
         if (args.Value is Media media)
         {
-            var children = await LoadLevelAsync(media.Id, 0);
-            _children[media.Id] = children;
+            // A level is kept while its folder is open, so the tree drawn again (after a "Show previous", ZA-417)
+            // opens it as it was; closed, it is loaded again when opened, and a change to media reloads the tree
+            if (!_children.TryGetValue(media.Id, out var children))
+            {
+                // A level that finishes loading after a reload was read before it, and is not kept
+                var version = _version;
+                children = await LoadFirstAsync(media.Id);
+                if (version == _version)
+                {
+                    _children[media.Id] = children;
+                }
+            }
+
             args.Children!.Data = children;
             args.Children.Text = TreeExtensions.TreeNodeText(L);
             args.Children.Template = TreeExtensions.CreateMediaTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L);
@@ -159,6 +279,35 @@
             args.Children.Expanded = ShouldBeExpanded;
 
             TreeState.NodeExpanded(media.Id);
+
+            // A navigation while this level loaded: the item shown since (ZA-417)
+            await RevealValueAsync();
+        }
+    }
+
+    private Task OnCollapseHandler(TreeEventArgs args)
+    {
+        if (args.Value is Media media)
+        {
+            TreeState.NodeCollapsed(media.Id);
+            DropLevel(media.Id);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // A closed node's level and those below it: opened again, they are loaded again (D322)
+    private void DropLevel(Guid id)
+    {
+        if (!_children.Remove(id, out var rows))
+        {
+            return;
+        }
+
+        _revealedIn.Remove(rows);
+        foreach (var child in rows.OfType<Media>())
+        {
+            DropLevel(child.Id);
         }
     }
 
@@ -182,24 +331,30 @@
 
     private async Task LoadMoreAsync(TreeLoadMore more)
     {
-        var list = more.ParentId == null ? _roots : _children.GetValueOrDefault(more.ParentId.Value);
-        if (list == null)
+        var rows = more.ParentId == null ? _roots : _children.GetValueOrDefault(more.ParentId.Value);
+        if (rows == null)
         {
             return;
         }
 
-        var next = await LoadLevelAsync(more.ParentId, more.Skip);
-        if (!list.Remove(more))
+        // "Show more" or "Show previous"; nothing when the row is gone (chosen again while it loaded, or the level
+        // was reloaded meanwhile). After "Show previous" the item that was first stays where it is on the screen
+        var first = more.Previous ? rows.OfType<Media>().FirstOrDefault()?.Id : null;
+        var change = await TreeLevelPages.LoadPageAsync<Media>(rows, more, request => LoadAsync(more.ParentId, request));
+        if (change == TreeLevelChange.None)
         {
-            // Already loaded (clicked again while loading), or the level was reloaded meanwhile
             return;
         }
 
-        list.AddRange(next);
-        if (more.ParentId == null)
+        if (more.ParentId == null && ReferenceEquals(_roots, rows))
         {
             // A new list, so the tree sees the change in its top level
-            _roots = [.. _roots];
+            _roots = [.. rows];
+        }
+
+        if (change == TreeLevelChange.Reordered && _tree != null)
+        {
+            await _tree.RebuildAsync(first);
         }
 
         StateHasChanged();

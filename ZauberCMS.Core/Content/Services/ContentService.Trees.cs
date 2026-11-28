@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data;
+using ZauberCMS.Core.Shared;
 using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Core.Content.Services;
@@ -47,15 +48,29 @@ public partial class ContentService
             ? query.OrderByDescending(c => c.DateUpdated).ThenBy(c => c.Id)
             : query.OrderBy(c => c.SortOrder).ThenBy(c => c.DateCreated).ThenBy(c => c.Id);
 
+        var (skip, take) = (parameters.Skip, parameters.Take);
+        if (parameters.TargetId is { } targetId && parameters.Ids == null)
+        {
+            // The page around an item, as Umbraco's tree "siblings" gives it (Roadmap D320): its position in this
+            // order, so ties and each database's ordering are the page's own
+            var index = await TreeLevelTarget.IndexOfAsync(ordered.Select(c => c.Id), targetId, cancellationToken);
+            if (index < 0)
+            {
+                return new TreeLevel<Models.Content> { TotalItems = await query.CountAsync(cancellationToken) };
+            }
+
+            (skip, take) = TreeLevelTarget.Around(index, parameters.Before, parameters.After);
+        }
+
         // What a node shows (name, icon, state, the padlock) and what the context menus read, without the property
         // values and children every node used to load (ZA-068)
         var items = await ordered
-            .Skip(parameters.Skip).Take(parameters.Take)
+            .Skip(skip).Take(take)
             .Include(c => c.ContentType)
             .Include(c => c.ContentRoles)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
-        var total = parameters.Skip == 0 && items.Count < parameters.Take
+        var total = skip == 0 && items.Count < take
             ? items.Count
             : await query.CountAsync(cancellationToken);
 
@@ -71,7 +86,7 @@ public partial class ContentService
             Items = items,
             IdsWithChildren = withChildren.ToHashSet(),
             TotalItems = total,
-            Skip = parameters.Skip
+            Skip = skip
         };
     }
 }

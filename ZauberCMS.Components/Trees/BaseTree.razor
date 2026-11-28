@@ -19,7 +19,8 @@
             Expand="@OnExpandHandler" 
             Change="@OnChangeHandler"
             Collapse="@OnCollapseHandler"
-            @bind-Value="@Value"
+            @bind-Value:get="@(_hideSelection ? null : Value)"
+            @bind-Value:set="@(value => Value = value)"
             ItemContextMenu="@OnItemContextMenuHandler">
     @* Selected by the item's id, not by the object: a save reloads the tree with new objects, and the item that was
        open stays selected (ZA-318) *@
@@ -108,6 +109,13 @@
         // The value the caller holds: what a change is compared with
         _chosenValue = Value;
 
+        if (_reselect && !IsLoadMoreRow(Value))
+        {
+            // The caller put its value back after a "Show more" row chosen with the keyboard (ZA-471)
+            _reselect = false;
+            _hideSelection = Value != null;
+        }
+
         if (ReferenceEquals(Data, _shownData))
         {
             return;
@@ -129,11 +137,31 @@
     {
         if (!firstRender)
         {
+            if (_hideSelection)
+            {
+                // Drawn without the value: now with it again (ZA-471)
+                _hideSelection = false;
+                StateHasChanged();
+            }
+
             if (_rebuilt)
             {
                 // The tree that had the focus was replaced: the new one gets it
                 _rebuilt = false;
                 await FocusTreeIfLostAsync(onlyIfItHadTheFocus: true);
+            }
+
+            if (_restorePlace && _keyboard != null && !_disposed)
+            {
+                _restorePlace = false;
+                try
+                {
+                    await _keyboard.InvokeVoidAsync("restorePlace", _host);
+                }
+                catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+                {
+                    // The browser is gone: there is nothing to scroll
+                }
             }
 
             return;
@@ -151,11 +179,76 @@
 
             _keyboard = keyboard;
             await _keyboard.InvokeVoidAsync("attach", _host);
+            await ScrollAsAskedAsync();
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
         {
             // The browser is gone, or the script could not load: the tree still works with the mouse and Radzen's keys
             Logger.LogDebug(ex, "The tree's context-menu keys were not attached");
+        }
+    }
+
+    /// <summary>
+    /// Draws the tree again from its data, as a new Radzen tree. A tree calls it after putting items before ones
+    /// already drawn (a "Show previous" page, a page around an item, ZA-417): Radzen keeps the items of a level in
+    /// the order it first drew them, which the arrow keys follow and a screen reader counts ("3 of 100"), so it would
+    /// have the new ones after the others. Each open node is opened again: its tree gives it its loaded children.
+    /// </summary>
+    /// <param name="keepInPlace">An item whose node stays where it is on the screen (the first one shown before a
+    /// "Show previous" page): the new tree is scrolled so, once it is drawn.</param>
+    public async Task RebuildAsync(Guid? keepInPlace = null)
+    {
+        if (keepInPlace is { } id && _keyboard != null && !_disposed)
+        {
+            try
+            {
+                await _keyboard.InvokeVoidAsync("rememberPlace", _host, id.ToString("D"));
+                _restorePlace = true;
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                // The browser is gone: there is no place to keep
+            }
+        }
+
+        _treeKey++;
+        _rebuilt = true;
+        StateHasChanged();
+    }
+
+    // A place kept across a rebuild, put back once the new tree is drawn
+    private bool _restorePlace;
+
+    /// <summary>
+    /// Scrolls the tree, as far as needed, to the node of the item with this id once it is drawn (its level may still
+    /// be loading), as the content and media trees do for the page shown (ZA-417). The node is found by the
+    /// <c>data-zauber-tree-item</c> attribute the built-in content and media templates give it; a tree with a
+    /// template of its own marks its nodes the same way.
+    /// </summary>
+    public async Task ScrollToItemAsync(Guid id)
+    {
+        _scrollTo = id;
+        await ScrollAsAskedAsync();
+    }
+
+    // The script is loaded after the first render: a scroll asked before it waits for it
+    private Guid? _scrollTo;
+
+    private async Task ScrollAsAskedAsync()
+    {
+        if (_scrollTo is not { } id || _keyboard is null || _disposed)
+        {
+            return;
+        }
+
+        _scrollTo = null;
+        try
+        {
+            await _keyboard.InvokeVoidAsync("scrollToItem", _host, id.ToString("D"));
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone: there is nothing to scroll
         }
     }
 
@@ -220,6 +313,11 @@
 
     private async Task OnChangeHandler()
     {
+        // The keyboard chooses a "Show more" row by selecting it (Enter), and Radzen unselects the node that was selected.
+        // The tree puts its value back, which that node does not see (its Selected stays true): it is drawn once without
+        // the value, then with it, so Radzen selects it again (ZA-471)
+        _reselect = IsLoadMoreRow(Value);
+
         // Radzen selects a new node for the item already chosen (IsSelected: the tree's first render, a reload's copy)
         // and raises Change for it, which is not a choice: passing it on would open that item again, even while
         // another page is open (ZA-318). A click on the node already selected raises nothing (Radzen's SelectItem)
@@ -259,7 +357,11 @@
     }
 
     // The item the tree's value is, by reference or, for a tree item, by its type and id
-    private bool IsSelected(object item) => Value != null && (ReferenceEquals(item, Value) || IsSameItem(item, Value));
+    private bool IsSelected(object item) =>
+        !_hideSelection && Value != null && (ReferenceEquals(item, Value) || IsSameItem(item, Value));
+
+    private bool _reselect;
+    private bool _hideSelection;
 
     // Two branches with one id are two nodes when they open different pages (a role under Users lists its users, the
     // same role under Roles edits it)

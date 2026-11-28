@@ -4,12 +4,13 @@
 @using ZauberCMS.Core.Shared.Models
 @implements IDisposable
 
-<BaseTree
+<BaseTree @ref="_tree"
     T="object"
     AriaLabel="@(AriaLabel ?? L["general_content"])"
     Data="@_roots"
     TreeAlias="@Alias"
     Expand="@OnExpandHandler"
+    Collapse="@OnCollapseHandler"
     Change="@OnChangeHandler"
     @bind-Value="@Value"
     HasChildren="@(e => HasChildren(e))"
@@ -49,6 +50,20 @@
     // them, a filtered picker writes different values for the same folder) and nothing would load them again
     private readonly HashSet<Guid> _withChildren = [];
 
+    // The page the tree shows (its Value) is brought into its level when it is past the level's "Show more", once per
+    // level (ZA-417, Roadmap D321), and the tree scrolls to it
+    private BaseTree<object>? _tree;
+    private readonly Dictionary<List<object>, Guid> _revealedIn = new(ReferenceEqualityComparer.Instance);
+    private Guid? _scrolledTo;
+    private bool _scrollPending;
+
+    // Bumped by every reload: a level that finishes loading after one was read before it, and is not kept
+    private int _version;
+
+    // The root pages the editor closed: they open by themselves no more, until opened or the page shown is under one
+    // (ZA-473)
+    private readonly HashSet<Guid> _rootsClosed = [];
+
     private bool OwnsData => !Data.Any();
 
     protected override void OnInitialized()
@@ -85,13 +100,38 @@
             _withChildren.UnionWith(level.IdsWithChildren);
             _roots = given.Cast<object>().ToList();
         }
+
+        // Scrolled to once for each item shown (a page with none in between shows it again; a "Show more" row the
+        // keyboard chose is not one)
+        if (Value == null)
+        {
+            _scrolledTo = null;
+        }
+        else if (Value is Content shown && shown.Id != _scrolledTo)
+        {
+            _scrolledTo = shown.Id;
+            _scrollPending = true;
+        }
+
+        await RevealValueAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrollPending && _tree != null && Value is Content shown)
+        {
+            _scrollPending = false;
+            await _tree.ScrollToItemAsync(shown.Id);
+        }
     }
 
     /// <summary>Reloads the tree's own top level (a tree given its top level by its caller is refreshed by it).</summary>
     public async Task RefreshAsync()
     {
+        _version++;
         _withChildren.Clear();
         _children.Clear();
+        _revealedIn.Clear();
         if (OwnsData)
         {
             await LoadRootsAsync();
@@ -108,17 +148,40 @@
 
     private async Task LoadRootsAsync()
     {
+        _version++;
         _children.Clear();
-        _roots = await LoadLevelAsync(null, 0);
+        _revealedIn.Clear();
+        _roots = await LoadFirstAsync(null);
     }
 
-    /// <summary>A page of <paramref name="parentId"/>'s children (null: the root pages), with a "Show more" row
-    /// after it when there are more.</summary>
-    private async Task<List<object>> LoadLevelAsync(Guid? parentId, int skip)
+    /// <summary>The first page of <paramref name="parentId"/>'s children (null: the root pages), with a "Show more"
+    /// row after it when there are more; brought to the page the tree shows (or the node on the way to it) when that
+    /// is in this level past the page (ZA-417), before the level is drawn.</summary>
+    private async Task<List<object>> LoadFirstAsync(Guid? parentId)
+    {
+        var rows = TreeLevelPages.Rows(await LoadAsync(parentId, new TreeLevelRequest(0, TreeLoadMore.PageSize)), parentId);
+        // The page shown, or the node on the way to it, when it is in this level
+        if (Value is Content target &&
+            TreeLevelPages.LevelsTo(target.Id, target.ParentId, target.Path).Where(l => l.ParentId == parentId)
+                .Select(l => (Guid?)l.Id).FirstOrDefault() is { } node)
+        {
+            _revealedIn[rows] = node;
+            if (await RevealAsync(rows, parentId, node, target.Id) != TreeLevelChange.None)
+            {
+                _scrollPending = true;
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>A page of <paramref name="parentId"/>'s children, keeping their "has children" flags.</summary>
+    private async Task<TreeLevel<Content>> LoadAsync(Guid? parentId, TreeLevelRequest request)
     {
         var level = await ContentService.GetContentTreeLevelAsync(new ContentTreeLevelParameters
         {
-            ParentId = parentId, Skip = skip
+            ParentId = parentId, Skip = request.Skip, Take = request.Take,
+            TargetId = request.TargetId, Before = request.Before, After = request.After
         });
         foreach (var item in level.Items)
         {
@@ -126,13 +189,63 @@
         }
 
         _withChildren.UnionWith(level.IdsWithChildren);
-        var items = level.Items.Cast<object>().ToList();
-        if (TreeLoadMore.After(level, parentId) is { } more)
+        return level;
+    }
+
+    // A level brought to a node (the page shown or one above it) while that page is still the one shown: a
+    // navigation since wins over a reveal still loading
+    private Task<TreeLevelChange> RevealAsync(List<object> rows, Guid? parentId, Guid node, Guid shownId) =>
+        TreeLevelPages.RevealAsync<Content>(rows, parentId, node, c => c.Id, request => LoadAsync(parentId, request),
+            () => Value is Content shown && shown.Id == shownId);
+
+    private List<object>? LevelRows(Guid? parentId) =>
+        parentId == null ? (OwnsData ? _roots : null) : _children.GetValueOrDefault(parentId.Value);
+
+    // The page the tree shows, in a level drawn without it or without the node on the way to it (past its "Show
+    // more"): each such level is brought to it, once (ZA-417, Roadmap D321). A level not loaded yet is brought to it
+    // as it loads (LoadFirstAsync).
+    private async Task RevealValueAsync()
+    {
+        if (Value is not Content target)
         {
-            items.Add(more);
+            return;
         }
 
-        return items;
+        var changed = false;
+        var reordered = false;
+        foreach (var (parentId, node) in TreeLevelPages.LevelsTo(target.Id, target.ParentId, target.Path).ToList())
+        {
+            var rows = LevelRows(parentId);
+            if (rows == null || (_revealedIn.TryGetValue(rows, out var done) && done == node))
+            {
+                continue;
+            }
+
+            _revealedIn[rows] = node;
+            var change = await RevealAsync(rows, parentId, node, target.Id);
+            if (change == TreeLevelChange.None || !ReferenceEquals(LevelRows(parentId), rows))
+            {
+                // Nothing to show, or the tree was reloaded meanwhile
+                continue;
+            }
+
+            if (parentId == null)
+            {
+                // A new list, so the tree sees the change in its top level
+                _roots = [.. rows];
+            }
+
+            changed = true;
+            reordered |= change == TreeLevelChange.Reordered;
+        }
+
+        if (reordered && _tree != null)
+        {
+            // Radzen keeps the order it first drew its items in: drawn again, the items put before are before
+            await _tree.RebuildAsync();
+        }
+
+        _scrollPending |= changed;
     }
 
     private Task HandleContentChanged(Content? content, string username) => InvokeAsync(RefreshAsync);
@@ -147,8 +260,20 @@
 
         if (args.Value is Content content)
         {
-            var children = await LoadLevelAsync(content.Id, 0);
-            _children[content.Id] = children;
+            _rootsClosed.Remove(content.Id);
+            // A level is kept while its node is open, so the tree drawn again (after a "Show previous", ZA-417)
+            // opens it as it was; closed, it is loaded again when opened, and a change to content reloads the tree
+            if (!_children.TryGetValue(content.Id, out var children))
+            {
+                // A level that finishes loading after a reload was read before it, and is not kept
+                var version = _version;
+                children = await LoadFirstAsync(content.Id);
+                if (version == _version)
+                {
+                    _children[content.Id] = children;
+                }
+            }
+
             args.Children!.Data = children;
             args.Children.Text = TreeExtensions.TreeNodeText(L);
             args.Children.Template = TreeExtensions.CreateContentTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L);
@@ -157,6 +282,40 @@
             args.Children.Expanded = ShouldBeExpanded;
 
             TreeState.NodeExpanded(content.Id);
+
+            // A navigation while this level loaded: the page shown since (ZA-417)
+            await RevealValueAsync();
+        }
+    }
+
+    private Task OnCollapseHandler(TreeEventArgs args)
+    {
+        if (args.Value is Content content)
+        {
+            TreeState.NodeCollapsed(content.Id);
+            if (content.ParentId == null)
+            {
+                _rootsClosed.Add(content.Id);
+            }
+
+            DropLevel(content.Id);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // A closed node's level and those below it: opened again, they are loaded again (D322)
+    private void DropLevel(Guid id)
+    {
+        if (!_children.Remove(id, out var rows))
+        {
+            return;
+        }
+
+        _revealedIn.Remove(rows);
+        foreach (var child in rows.OfType<Content>())
+        {
+            DropLevel(child.Id);
         }
     }
 
@@ -180,24 +339,30 @@
 
     private async Task LoadMoreAsync(TreeLoadMore more)
     {
-        var list = more.ParentId == null ? _roots : _children.GetValueOrDefault(more.ParentId.Value);
-        if (list == null)
+        var rows = more.ParentId == null ? _roots : _children.GetValueOrDefault(more.ParentId.Value);
+        if (rows == null)
         {
             return;
         }
 
-        var next = await LoadLevelAsync(more.ParentId, more.Skip);
-        if (!list.Remove(more))
+        // "Show more" or "Show previous"; nothing when the row is gone (chosen again while it loaded, or the level
+        // was reloaded meanwhile). After "Show previous" the item that was first stays where it is on the screen
+        var first = more.Previous ? rows.OfType<Content>().FirstOrDefault()?.Id : null;
+        var change = await TreeLevelPages.LoadPageAsync<Content>(rows, more, request => LoadAsync(more.ParentId, request));
+        if (change == TreeLevelChange.None)
         {
-            // Already loaded (clicked again while loading), or the level was reloaded meanwhile
             return;
         }
 
-        list.AddRange(next);
-        if (more.ParentId == null)
+        if (more.ParentId == null && ReferenceEquals(_roots, rows))
         {
             // A new list, so the tree sees the change in its top level
-            _roots = [.. _roots];
+            _roots = [.. rows];
+        }
+
+        if (change == TreeLevelChange.Reordered && _tree != null)
+        {
+            await _tree.RebuildAsync(first);
         }
 
         StateHasChanged();
@@ -209,9 +374,14 @@
 
     private bool ShouldBeExpanded(object data)
     {
-        if (data is Content content)
+        // A list view's pages are in its list, not the tree: it is not opened when the page shown is one of them, as
+        // the follow opens the levels above it (ZA-470)
+        if (data is Content content && content.ContentType?.EnableListView != true)
         {
-            return (HasChildren(content) && content.ParentId == null) || TreeState.IsNodeExpanded(content.Id);
+            // A root page with pages opens by itself until the editor closes it; then it follows TreeState like the
+            // others, so the follow opens it again for a page under it (ZA-473)
+            return (HasChildren(content) && content.ParentId == null && !_rootsClosed.Contains(content.Id)) ||
+                   TreeState.IsNodeExpanded(content.Id);
         }
 
         return false;

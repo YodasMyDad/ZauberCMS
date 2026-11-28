@@ -124,11 +124,15 @@
   **Phase 10x done** (a dictionary text without its index: its 1,000 characters on every database, ZP-120 adopted in
   part, D310; ZA-460 found by its browser walk and ZA-461 by its `/audit changed`, both fixed; 2026-11-28, on its own
   branch `phase-10x` from `539758f0`, beside 10w and 10y, merged after 10w; see "Phase 10x").
+  **Phase 10y done** (an item past its level's "Show more" loaded into the tree, selected and scrolled to, also below
+  an ancestor past its own: ZA-417, D320–D322; ZA-470 and ZA-471 found and fixed while building, ZA-473 found by its
+  `/audit changed` and fixed, ZA-472 recorded for Phase 12, ZP-160 proposed; 2026-11-28, on its own branch
+  `phase-10y` from `539758f0`, beside 10w and 10x, merged after 10x; see "Phase 10y").
   **Phase 10 is complete** (10–10l).
-  **1 open finding** (0 Critical, 0 High, 0 Medium, 1 Low), assigned below to a phase (12: ZA-417, as Phase 10s
+  **1 open finding** (0 Critical, 0 High, 0 Medium, 1 Low), assigned below to a phase (12: ZA-472, as Phase 10y
   recorded it; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t,
   ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase
-  10s, and ZA-429, as Phase 10t did, in Phase 10w).
+  10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -327,6 +331,9 @@
 | D291 | **`IStorageProvider.OpenFileAsync(url, cancellationToken)` reads a stored file back; a default interface member, so every provider written before keeps compiling.** It gives the file by the media item's `Url` (the caller disposes it), or `null` when there is none; the default throws `NotSupportedException` ("this provider cannot read its files back"), on which the media size check (D290) leaves the items and waits, trying again each day. `DiskStorageProvider` opens only a file under the web root (the path rules its delete uses: `../`, a rooted path or another address gives `null`), shared for reading so an upload or delete is not blocked. Umbraco's media file system (`IFileSystem`, `MediaFileManager`) has `OpenFile(path)` beside its add and delete, and every provider (disk, Azure Blob) implements it. Rejected: reading the web root in the check (a remote provider's files would never be checked, and a plugin could not take part); an absolute address fetched over HTTP (a server request to an address held in data); a required member (a break for every provider, D18). (owner delegated to Umbraco parity, Phase 10v, ZA-405) | ZA-405, D290 |
 | D300 | **A tab a content type shares with a composition is ordered as one: by sort order; at an equal one the type's own properties first, then each composition's in the order the type lists its compositions (`CompositionIds`), each in its own list's order. Up/Down move the type's own property past the composition's, writing only the type's own sort orders; the composition's are the composition's.** `TabPropertyOrder` (Components, internal) is the one rule the content type page and the content page use. A move gives the run of own properties between two composition neighbours a and b the numbers a+1… up to b (an equal number sorts first), 1, 2… before the first and a+1… after the last; where there are more own properties than numbers they share b and the type's own list holds them in the order wanted. A run whose numbers already rise between its neighbours keeps them, so a composition's page that opens or deletes a property leaves the gaps the types' properties sit in (ZA-455). Nothing can be put between two of the composition's that share a number: a move passes both. First or last: nothing moves. A new property, and one moved to another tab, goes at the tab's end. The pressed Up/Down keeps the focus and a polite status region says where the row went ("Intro moved to position 2 of 5"), on the role page too (D150). Umbraco orders a merged group's local and inherited properties together by sort order and writes only the local ones: 8–13's `contentTypeHelper.updatePropertiesSortOrder` numbers each local property by its place in the merged group, skipping the inherited ones (two locals between two inherited properties came back in another place after a reload, which a shared number with the list order avoids); the new back office's sorter gives a moved property its previous neighbour's sort order + 1. Its content editor takes the groups local first, then the compositions in the type's order, and sorts the properties by sort order, which is this tie rule. Rejected: writing the composition's sort orders from the type (they are the composition's, and every other type that uses it would move), and a sort order per type and composition pair (a schema change for what the numbers already hold). (owner delegated to Umbraco parity; Phase 10w) | ZA-429, D275 |
 | D310 | **A dictionary text has no index and keeps its 1,000 characters: `IX_LanguageText_Value` is dropped (migration `DropLanguageTextValueIndex` on the three providers), so a 1,000-character text is saved on SQL Server, PostgreSQL and SQLite, and a longer one is refused with D281's message under its language's box ("LanguageText.Value is 1,001 characters long; it can be at most 1,000.").** The index held a text to 850 characters on SQL Server (its 1,700-byte key) and 2,688 bytes of UTF-8 on PostgreSQL (896 random Chinese characters), and served no lookup: the front end reads a language's texts into its cached dictionary (`GetCachedAllLanguageDictionariesAsync`) and finds a key there (D280); no query filters or orders texts by their value (the dictionary grid sorts and filters items by their key, its other columns neither since ZA-461). D281's check takes its index limits from the model, so without the index the column's length is the limit, with no code change. The editor shows no limit or counter, as Umbraco's does not (its dictionary workspace's `uui-textarea` has no `maxlength`; main branch read 2026-11-28): the refusal under the box is the warning. The migration's Down recreates the index, which a database holding a longer text cannot take. Rejected: ZP-120's text without a length (`nvarchar(max)`/`text`), since Umbraco keeps 1,000 and a text past that belongs in content. Umbraco's `LanguageTextDto.Value` is `[Length(1000)]` with no index on it (its one index is on the language and the item). (owner delegated to Umbraco parity, Phase 10x) | ZP-120, D280, D281 |
+| D320 | **A tree level's query gives the page around an item, as Umbraco's tree "siblings" does: `TargetId` with `Before` and `After` on `ContentTreeLevelParameters` and `MediaTreeLevelParameters`.** The level is the one the other parameters name (a node's children, the root pages or the top-level media, the top of a recycle bin or what is in it below a binned item, the media types asked for); the page runs from `Before` items before the item (fewer at the start of the level) to `After` after it, in the tree's order; the result's `Skip` is how many come before the page (Umbraco's `totalBefore`; `TotalItems - Skip - Items.Count` is its `totalAfter`), so `Before = After = 0` gives the item's position. An item not in the level (moved, binned, of a type left out) gives no items; `Skip` and `Take` are not used, and with `Ids` the target is not used. The position is read from the level's own query, its ids in the order its pages are read (one column; SQLite stops at the item, SQL Server's and PostgreSQL's readers read the rest of the result as they close), so ties of the order (pages: sort order, then creation time, then id; media: name, then id; the top of a bin: time binned, newest first, then id) and each database's ordering (collation, names that are NULL, GUID order) are the pages' own. Umbraco 16's Management API has `GET /tree/document/siblings` (and media's) with `target`, `before` and `after`, answering `totalBefore` and `totalAfter`. Rejected: counting the rows that sort before the item by its keys (each provider orders NULL names and GUIDs its own way, so the count would not match the pages); `ROW_NUMBER()` in raw SQL (raw SQL only when unavoidable, Standards §4); a new service method (three parameters on the level's query are additive and serve a plugin's tree the same way). (owner delegated to Umbraco parity, Phase 10y, ZA-417) | ZA-417, D26 |
+| D321 | **The content and media trees bring each level on the way to the item they show to the node in it when that node is past the level's "Show more": the pages up to the node's when that is at most ten pages (1,000 items), else a page of 100 around it (50 before; the first page for a node on it) with a "Show previous" row above and "Show more" below; then the item is selected and the tree scrolls to it.** The item is the tree's `Value`, which the section trees set to the page shown (D262), and its `Path` gives the levels above it (a page under the 150th of 300 categories: the categories' level is brought to that category, then its own level to the page). A level that opens loads its first page and, when its node is further on, the rest as above before it is drawn; a level already drawn is brought to it at once; a navigation since wins over a reveal still loading. "Show previous" (`TreeLoadMore.Previous`, "Show 100 previous (1150 not shown)", `shared_treeShowPrevious`) loads the 100 before what is shown; a node before a page around another is reached by the pages down to it, within the same ten pages. The scroll is the browser's `scrollIntoView({ block: 'nearest' })` on the node (marked `data-zauber-tree-item` by the content and media templates; `BaseTree.ScrollToItemAsync`), once for each item shown, so a node in view does not move and only the tree's own scroll area moves. A plugin's tree on `ContentTree` or `MediaTree` that binds `Value` gets all of it; a picker, which binds no `Value`, is as before. Umbraco 16's tree shows an item deep in a large level with its siblings around it (D320) instead of loading every item before it. Rejected: always loading up to the item (a folder of 10,000 would draw 10,000 nodes); always a page around it (the usual case, an item a few pages in, would hide the items before it behind a row); a "Show previous" that loads everything before (the same 10,000). (owner delegated to Umbraco parity, Phase 10y, ZA-417) | ZA-417, D26, D262 |
+| D322 | **Items put before ones Radzen has drawn ("Show previous", a page around an item) are drawn as a new tree (`BaseTree.RebuildAsync`), the node shown first before a "Show previous" staying where it was on the screen; a level is kept while its node is open.** Radzen keeps a level's items in the order it first drew them and adds later ones after them, and its arrow keys and `aria-posinset` ("3 of 100") follow that order; it also keeps removed nodes in its list for the arrow keys, so a level cannot be redrawn in place. The new tree opens each open node again, and `ContentTree`/`MediaTree` give it the level they hold (no query; the pages loaded with "Show more" or "Show previous" kept); a node closed is dropped with the levels below it and loaded again when opened, as before, and a content or media change reloads the tree; a level that finishes loading after a reload is not kept (it was read before it). Items added after the others ("Show more", the pages up to an item) are drawn in place as before. The focus goes back to the new tree when the old one had it (ZA-318), its arrow keys starting at its first node (Radzen gives no way to set that node: ZA-472). Umbraco's tree is drawn by the browser from its list, where items put before others are simply before them; Radzen needs the new tree. Rejected: putting the items before in place (the arrow keys and `aria-posinset` would have them after the others); reloading the level as the new tree opens it (the "Show previous" pages would be lost); keeping a level after its node is closed (a closed and opened node no longer showed changes no `AppState` event brought, from another server for one); setting Radzen's focused node by reflection (its internals, unchecked across versions). (owner delegated to Umbraco parity, Phase 10y, ZA-417) | ZA-417, ZA-318, D216 |
 
 ## Working rules for the rework
 
@@ -3477,6 +3484,93 @@ setting, no public API change.
   - A message under a field wraps inside a table cell instead of being cut off.
   - The Id-bound columns of the admin's grids (a dictionary item's values count, the Delete and Actions columns) can
     no longer be sorted or filtered; they sorted and filtered by the item's id.
+
+#### Phase 10y — a tree item past "Show more" loaded, selected and scrolled to — DONE (2026-11-28)
+ZA-417 (recorded by 10s), built on branch `phase-10y` from `539758f0` (10m–10v merged), beside 10w and 10x; decided
+the Umbraco way and recorded as D320–D322. No schema change.
+- **The level query (ZA-417, D320).** `ContentTreeLevelParameters` and `MediaTreeLevelParameters` gain `TargetId`,
+  `Before` and `After`: the page around an item in the level the other parameters name (live or recycle bin, the
+  media types asked for), as Umbraco's tree "siblings" endpoint; the result's `Skip` is how many come before it. The
+  position comes from the level's own ordered query (`Core/Shared/TreeLevelTarget.cs`, internal), so ties and each
+  database's ordering are the pages'.
+- **The trees (ZA-417, D321).** `ContentTree` and `MediaTree` bring each level on the way to their `Value` (the page
+  shown, by its `Path`) to the node in it: the pages up to it within ten pages, else a page of 100 around it with a
+  "Show previous" row (`TreeLoadMore.Previous`, `shared_treeShowPrevious`); then select it and scroll to it
+  (`BaseTree.ScrollToItemAsync`, the `data-zauber-tree-item` marker the content and media templates put on a node,
+  `TreeExtensions.TreeItemAttribute`). The rows, splices and the reveal are `Trees/TreeLevelPages.cs` (internal). A
+  navigation since wins over a reveal still loading.
+- **Drawn again in order (D322).** Items put before drawn ones are drawn as a new tree (`BaseTree.RebuildAsync`,
+  keeping the first node shown in place on the screen after "Show previous"), because Radzen keeps a level's items in
+  the order it first drew them for the arrow keys and `aria-posinset`; a level is kept while its node is open (the new
+  tree opens it as it was), dropped when it is closed, and not kept when it finished loading after a reload.
+- **Found while building and fixed:** **ZA-470** (Low, older: D262's follow) a page under a list view (a blog's post)
+  opened the list view in the tree, which then showed its pages: a list view is never opened. **ZA-471** (Low,
+  older: ZA-161's row) "Show more" chosen with the keyboard (Enter on the row) left the page shown unhighlighted,
+  Radzen having unselected its node: `BaseTree` draws once without the value, then with it.
+- **`doublecheck` and `/audit changed`** over 539758f0+wt (a fresh diff reviewer and a unit reviewer of the trees and
+  the query, both read-only; the builder's browser walks). Nothing Critical or High. Fixed: **ZA-473** (Medium, older:
+  since 10s's follow) a root page with pages always had Radzen's `Expanded`, so once the editor closed it with its
+  arrow the follow could not open it again for a page under it, and reopened its pages were out of the arrow keys'
+  reach: a root page closed stays closed until opened, or until the page shown is under it, and follows `TreeState`
+  like the others. And the phase's own edges: an item whose ancestor is past its level's "Show more" was not reached
+  (each level of the `Path` is brought to its node); an older reveal could finish last and replace a newer one's
+  level; a node at 50–99 reached from far away got a part-way page with "Show previous" (the first page now); the
+  position was searched twice for a page around an item (once now); a level loaded across a reload was kept over it;
+  a level kept after its node was closed no longer showed changes no `AppState` event brought (dropped on close, as
+  before); the docs named an internal constant and did not say how the readers finish. **Recorded: ZA-472** (Low,
+  Phase 12, Radzen): a tree drawn again starts its arrow keys at its first node, and a removed "Show more" row stays
+  a dead stop for them in a child level (Radzen has no way to set the focused node, and a child's `Dispose` leaves it
+  in the keyboard list). **Proposed: ZP-160** (make `TreeLevelPages` public for a plugin's own tree; owner decision,
+  public surface).
+- **Verification:** Release build 0 warnings; full suite 2358 (all pass, none skipped; 2314 before) on SQLite,
+  PostgreSQL, SQL Server LocalDB and Redis. New tests: Core `Shared/TreeLevelTargetTests` (on all three databases:
+  the 101st child at its position and the page around it as the tree's pages have it; the page stops at the level's
+  ends; ties of sort order and creation time give each item the pages' position; binned pages and blocks not counted,
+  a binned page found in the bin; another level gives nothing, the root pages are a level, `Ids` is not paged; media
+  in name order with names alike, the type filter and a binned item; the media bin's newest-first top). Components
+  `Shared/TreeRevealTests` (the rows: up to the item's page, the ten-page bound both sides, a page around a far item
+  between "Show previous" and "Show more" read with one search, both rows paging on, down to an item before a page
+  around another, the first page for a node on it (5, 75, 99), a reveal for an item no longer shown changes nothing,
+  the levels of a `Path`, nothing loaded for an item shown or elsewhere, a row gone loads nothing; the trees: the
+  101st child selected as its level opens and after it was drawn (and scrolled to), a page far down shown in order
+  with "Show previous" (`aria-posinset`, the new tree, the place kept), the media tree's 101st item, a page whose
+  parent is past its level's "Show more", a level read before a reload not kept, ZA-470, ZA-471, ZA-473); each
+  regression test was seen failing with its fix taken out. Dev site (port 5550, a scratch copy of `app.db` with a
+  160-page and a 1,300-page level, three pages under the 151st, a 160-item media folder), Playwright: the 151st page by
+  its address, Back, a link and Forward selected and in view (the sidebar scrolled, the page not); the 1,201st of
+  1,300 by its address and by a link from a drawn level: a page around it with "Show 100 previous (1150 not shown)",
+  `aria-posinset` 52 of 102; "Show previous" by mouse (the first node kept at the same place on the screen) and by the
+  keyboard (in order; the arrow keys then start at the first node, ZA-472); "Show more" after it; Back to the 6th: the
+  first page; the 151st media item; a page under the 151st page; the blog's post (the list view stays closed);
+  Website closed by its arrow then a link under it (opened, selected), reopened by the arrow and reached by the keys;
+  "Show more" by the keyboard keeps the page selected; axe-core on the content tree with "Show previous" and on the
+  media tree: no violations.
+- **For the merge:** shared files touched outside the new ones: `Trees/BaseTree.razor` (`RebuildAsync`,
+  `ScrollToItemAsync`, the ZA-471 re-select, the RadzenTree value through `@bind-Value:get/set`), `BaseTree.razor.js`
+  (`scrollToItem`, `rememberPlace`, `restorePlace`), `Trees/ContentTree.razor`, `Trees/MediaTree.razor`,
+  `Core/Extensions/TreeExtensions.cs` (`ShowMoreText` for "Show previous", the marker, the row's icon),
+  `Resources/ZauberText/Shared.resx` (one key appended); Core: the two `*TreeLevelParameters` (three properties
+  each), `ContentService.Trees.cs`, `MediaService.GetMediaTreeLevelAsync`, `TreeLoadMore.cs` (`Previous`, `Before`),
+  the two interfaces' doc comments; Docs: `AdminUI.md` ("Tree data", the follow bullet), this file (D320–D322 after
+  D291, this section, a Status line, the open-findings count, Phase 12's lines) and `.audit/`.
+- **At the merge** (onto 10x, after 10w): `TreeExtensions` keeps 10r's signed `MediaThumbnail`; `Shared.resx` keeps
+  10w's keys and these; `AsyncQueryGuardTests` and `GridColumnGuardTests` pass over this part's code. Tests: 2394
+  (all pass, none skipped).
+- **Release notes (D18):**
+  - The content and media trees show the page or media item open even when it is past its level's "Show more" (the
+    101st page, or a page under the 150th category): the level loads up to it (at most ten pages), else a page of 100
+    around it with "Show previous" above; the tree selects it and scrolls to it.
+  - New (additive): `TargetId`, `Before` and `After` on `ContentTreeLevelParameters` and `MediaTreeLevelParameters`
+    (the page around an item); `TreeLoadMore.Previous` and `TreeLoadMore.Before(level, parentId)`;
+    `BaseTree.RebuildAsync(keepInPlace)` and `BaseTree.ScrollToItemAsync(id)`; `TreeExtensions.TreeItemAttribute` (the
+    content and media templates put `data-zauber-tree-item` on each node). A tree of your own built on `ContentTree`
+    or `MediaTree` that binds `Value` gets the behaviour; a replaced content or media service that ignores
+    `TargetId` leaves the trees as they were.
+  - A tree node closed and opened again loads its pages again, as before; the pages loaded with "Show more" are kept
+    while it stays open. A root page the editor closes stays closed when the tree reloads, and opens again for a page
+    under it (ZA-473). A list view no longer opens in the tree for a page in its list (ZA-470). "Show more" chosen with
+    the keyboard keeps the page's node selected (ZA-471).
+  - New text key `shared_treeShowPrevious_other` ("Show {0} previous ({1})"): a translation adds it.
   - Breaking: none.
 
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
@@ -4600,12 +4694,15 @@ phase:
   D270–D275; ZA-387 in Phase 10u, with ZA-350 and ZA-361, D280–D289).
 - From Phase 10r: ZA-405 (media uploaded before Phase 10r keep an unturned width and height) was fixed in Phase 10v
   (D290, D291); ZA-390, as Phase 10q recorded it here, in Phase 10r (D250).
-- From Phase 10s: **ZA-417** (Low) an item past its level's "Show more" (the 101st child) is opened to but not
-  selected by the tree that follows the page (D262): `ContentTree`/`MediaTree` load a level's pages up to a given item
-  once Radzen has expanded it, then the section tree selects it.
+- From Phase 10s: nothing left (ZA-417, an item past its level's "Show more", was fixed in Phase 10y, D320–D322).
 - (ZA-429, as Phase 10t's audit recorded it here, was fixed in Phase 10w, D300.)
 - From Phase 10u: nothing left (its proposal ZP-120, a dictionary text without a length, was adopted in part in
   Phase 10x, D310: the index on the text dropped, its 1,000 characters kept).
+- From Phase 10y: **ZA-472** (Low) with the Radzen move: a tree drawn again (after "Show previous", a page around an
+  item, a save's reload) starts its arrow keys at its first node, and a removed "Show more" row stays a dead stop for
+  them in a child level; ask Radzen for a way to set the focused node and to drop a disposed child from its keyboard
+  list, or keep a level's rows without disposing (D322). A proposal: **ZP-160** make `TreeLevelPages` public so a
+  plugin's own tree pages and follows like the content and media trees (owner decision: public surface).
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 

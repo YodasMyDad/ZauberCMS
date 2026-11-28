@@ -26,7 +26,8 @@ public interface IMediaService
 
     /// <summary>
     /// A page of an admin media tree node (a folder's children, or the top level), by name, with which folders have
-    /// children (Roadmap D26). The live media, or the recycle bin with <c>InRecycleBin</c>.
+    /// children (Roadmap D26). The live media, or the recycle bin with <c>InRecycleBin</c>. With <c>TargetId</c>, the
+    /// page around that item (Roadmap D320, Umbraco's tree "siblings").
     /// </summary>
     Task<TreeLevel<Models.Media>> GetMediaTreeLevelAsync(MediaTreeLevelParameters parameters, CancellationToken cancellationToken = default);
     Task<Dictionary<string, Guid>> GetRestrictedMediaUrlsAsync(GetRestrictedMediaUrlsParameters parameters, CancellationToken cancellationToken = default);

@@ -54,7 +54,8 @@ public interface IContentService
     /// <summary>
     /// A page of an admin content tree node (a page's children, or the root pages), in sort order, without property
     /// values or children, with which of them have children (Roadmap D26). Blocks are left out; recycled pages are
-    /// listed only with <c>InRecycleBin</c>, and then only they are.
+    /// listed only with <c>InRecycleBin</c>, and then only they are. With <c>TargetId</c>, the page around that item
+    /// (Roadmap D320, Umbraco's tree "siblings").
     /// </summary>
     Task<TreeLevel<Models.Content>> GetContentTreeLevelAsync(ContentTreeLevelParameters parameters, CancellationToken cancellationToken = default);
     Task<DataGridResult<Models.Content>> GetDataGridContentAsync(DataGridContentParameters parameters, CancellationToken cancellationToken = default);

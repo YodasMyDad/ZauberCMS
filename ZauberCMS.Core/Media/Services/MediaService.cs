@@ -714,10 +714,24 @@ public class MediaService(
         var ordered = inBin && parameters.ParentId == null && parameters.Ids == null
             ? query.OrderByDescending(m => m.DateUpdated).ThenBy(m => m.Id)
             : query.OrderBy(m => m.Name).ThenBy(m => m.Id);
+        var (skip, take) = (parameters.Skip, parameters.Take);
+        if (parameters.TargetId is { } targetId && parameters.Ids == null)
+        {
+            // The page around an item, as Umbraco's tree "siblings" gives it (Roadmap D320): its position in this
+            // order, so names that sort alike and each database's ordering are the page's own
+            var index = await TreeLevelTarget.IndexOfAsync(ordered.Select(m => m.Id), targetId, cancellationToken);
+            if (index < 0)
+            {
+                return new TreeLevel<Models.Media> { TotalItems = await query.CountAsync(cancellationToken) };
+            }
+
+            (skip, take) = TreeLevelTarget.Around(index, parameters.Before, parameters.After);
+        }
+
         var items = await ordered
-            .Skip(parameters.Skip).Take(parameters.Take)
+            .Skip(skip).Take(take)
             .ToListAsync(cancellationToken);
-        var total = parameters.Skip == 0 && items.Count < parameters.Take
+        var total = skip == 0 && items.Count < take
             ? items.Count
             : await query.CountAsync(cancellationToken);
 
@@ -735,7 +749,7 @@ public class MediaService(
             Items = items,
             IdsWithChildren = withChildren.ToHashSet(),
             TotalItems = total,
-            Skip = parameters.Skip
+            Skip = skip
         };
     }
 

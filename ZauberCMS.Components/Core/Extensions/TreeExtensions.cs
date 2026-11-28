@@ -31,11 +31,22 @@ public static class TreeExtensions
 
     /// <summary>
     /// The text of a "Show more" row, "Show 100 more (250 not shown)", in the admin's language (ZA-270): a plural
-    /// sentence by the next page's count, with the count not shown as a counted phrase of its own (D170, D172).
+    /// sentence by the next page's count, with the count not shown as a counted phrase of its own (D170, D172). A
+    /// "Show previous" row (<see cref="TreeLoadMore.Previous"/>, ZA-417) says "Show 100 previous (250 not shown)".
     /// </summary>
-    public static string ShowMoreText(this IStringLocalizer<ZauberText> text, TreeLoadMore more) =>
-        text.Plural("shared_treeShowMore", more.NextCount,
-            text.Plural("shared_treeNotShown", more.NotShownCount).Value).Value;
+    public static string ShowMoreText(this IStringLocalizer<ZauberText> text, TreeLoadMore more)
+    {
+        var notShown = text.Plural("shared_treeNotShown", more.NotShownCount).Value;
+        return more.Previous
+            ? text.Plural("shared_treeShowPrevious", more.NextCount, notShown).Value
+            : text.Plural("shared_treeShowMore", more.NextCount, notShown).Value;
+    }
+
+    /// <summary>
+    /// The attribute that marks a node with its item's id, so the tree can scroll to it (<c>BaseTree.ScrollToItemAsync</c>,
+    /// ZA-417); a tree's own template puts it on an element of the node.
+    /// </summary>
+    public const string TreeItemAttribute = "data-zauber-tree-item";
 
     public static RenderFragment<T> CreateStandardTreeTemplate<T>() where T : class => StandardTreeTemplate<T>(null, null);
 
@@ -146,14 +157,16 @@ public static class TreeExtensions
                 builder.OpenElement(3, "span"); // using span as the container for the text
                 builder.AddAttribute(4, "style",
                     $"{(opacity == "1" ? "" : "font-style: italic; ")}display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;");
-                builder.AddContent(5, content.Name); // the text
+                // The tree scrolls to the page shown by it (ZA-417)
+                builder.AddAttribute(5, TreeItemAttribute, content.Id.ToString("D"));
+                builder.AddContent(6, content.Name); // the text
                 // The state in words too, for a screen reader (the italics are seen only, ZA-439): a page in the
                 // recycle bin is in the bin's own tree
                 if (text != null && !content.Deleted && (hasDraft || !content.Published))
                 {
-                    builder.OpenElement(6, "span");
-                    builder.AddAttribute(7, "class", "rz-sr-only");
-                    builder.AddContent(8, content.Published
+                    builder.OpenElement(7, "span");
+                    builder.AddAttribute(8, "class", "rz-sr-only");
+                    builder.AddContent(9, content.Published
                         ? text["trees_pageHasUnpublishedChanges"].Value
                         : text["trees_pageUnpublished"].Value);
                     builder.CloseElement();
@@ -164,11 +177,18 @@ public static class TreeExtensions
         };
     }
 
-    /// <summary>A node's text in a span of its own: the tree item's accessible name is read from it.</summary>
-    private static void AddText(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder, string? text)
+    /// <summary>A node's text in a span of its own: the tree item's accessible name is read from it. With an item's id,
+    /// the span marks the node with it (<see cref="TreeItemAttribute"/>).</summary>
+    private static void AddText(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder, string? text,
+        Guid? itemId = null)
     {
         builder.OpenElement(20, "span");
-        builder.AddContent(21, text);
+        if (itemId != null)
+        {
+            builder.AddAttribute(21, TreeItemAttribute, itemId.Value.ToString("D"));
+        }
+
+        builder.AddContent(22, text);
         builder.CloseElement();
     }
 
@@ -199,7 +219,7 @@ public static class TreeExtensions
                     () => loadMore.LoadMore(more)));
             builder.AddEventStopPropagationAttribute(6, "onclick", true);
             builder.OpenComponent<RadzenIcon>(7);
-            builder.AddAttribute(8, "Icon", "expand_more");
+            builder.AddAttribute(8, "Icon", more.Previous ? "expand_less" : "expand_more");
             builder.AddAttribute(9, "style", "font-weight: 300;");
             builder.CloseComponent();
             builder.AddContent(10, loadMore.Text.ShowMoreText(more));
@@ -208,7 +228,7 @@ public static class TreeExtensions
         }
 
         builder.OpenComponent<RadzenIcon>(11);
-        builder.AddAttribute(12, "Icon", "expand_more");
+        builder.AddAttribute(12, "Icon", more.Previous ? "expand_less" : "expand_more");
         builder.AddAttribute(13, "style", "font-weight: 300; color: var(--rz-primary);");
         builder.CloseComponent();
         builder.OpenElement(14, "span");
@@ -300,7 +320,7 @@ public static class TreeExtensions
                     builder.CloseComponent();
                 }
 
-                AddText(builder, media.Name);
+                AddText(builder, media.Name, media.Id);
             }
         };
     }
