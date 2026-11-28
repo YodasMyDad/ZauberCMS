@@ -188,13 +188,15 @@
     <value>Move this content and its children to the recycle bin?</value>
   </data>
   <data name="contextMenus_moveFolderToRecycleBinConfirm" xml:space="preserve">
-    <value>Move this folder and everything in it to the recycle bin?</value>
+    <value>Move {0} and everything in it to the recycle bin?</value>
+    <comment>{0} = the folder's name</comment>
   </data>
   <data name="contextMenus_moveMedia" xml:space="preserve">
     <value>Move Media</value>
   </data>
   <data name="contextMenus_moveMediaToRecycleBinConfirm" xml:space="preserve">
-    <value>Move this media to the recycle bin?</value>
+    <value>Move {0} to the recycle bin?</value>
+    <comment>{0} = the media item's name</comment>
   </data>
   <data name="contextMenus_moveToRecycleBin" xml:space="preserve">
     <value>Move to recycle bin</value>

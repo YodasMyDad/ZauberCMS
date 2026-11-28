@@ -3,6 +3,39 @@
 // contextmenu handler (Radzen's ItemContextMenu, which opens ZauberCMS's menus) is reached by giving it the event.
 const listeners = new WeakMap();
 
+// Radzen's tree wraps an open node's children in <div class="rz-expander" role="presentation" aria-hidden="false">.
+// A global ARIA attribute on a presentational element makes the browser keep it, so the tree has a child that is
+// neither a group nor a tree item (axe: aria-required-children, ZA-311). aria-hidden="false" is the attribute's
+// default and says nothing, so it is taken off; "true" (a closed node's children) stays. Radzen 13.4 renders the same.
+const defaultAriaHidden = '.rz-expander[role="presentation"][aria-hidden="false"]';
+
+function dropDefaultAriaHidden(element) {
+    if (!(element instanceof Element)) {
+        return;
+    }
+
+    if (element.matches(defaultAriaHidden)) {
+        element.removeAttribute('aria-hidden');
+    }
+
+    element.querySelectorAll(defaultAriaHidden).forEach(expander => expander.removeAttribute('aria-hidden'));
+}
+
+function watchExpanders(host) {
+    dropDefaultAriaHidden(host);
+    const observer = new MutationObserver(records => {
+        for (const record of records) {
+            if (record.type === 'attributes') {
+                dropDefaultAriaHidden(record.target);
+            } else {
+                record.addedNodes.forEach(dropDefaultAriaHidden);
+            }
+        }
+    });
+    observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-hidden'] });
+    return observer;
+}
+
 function openForFocusedNode(tree) {
     const id = tree.getAttribute('aria-activedescendant');
     const node = (id && document.getElementById(id)) || tree.querySelector('.rz-treenode-content.rz-state-focused');
@@ -100,7 +133,7 @@ export function attach(host) {
 
     host.addEventListener('keydown', keydown);
     host.addEventListener('contextmenu', contextmenu);
-    listeners.set(host, { keydown, contextmenu });
+    listeners.set(host, { keydown, contextmenu, observer: watchExpanders(host) });
 }
 
 export function detach(host) {
@@ -108,6 +141,7 @@ export function detach(host) {
     if (registered) {
         host.removeEventListener('keydown', registered.keydown);
         host.removeEventListener('contextmenu', registered.contextmenu);
+        registered.observer.disconnect();
         listeners.delete(host);
     }
 }

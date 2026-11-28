@@ -233,6 +233,9 @@ if (result is { Confirmed: true, Data: MyType value }) { … }
   `BlazoredModal.CloseAsync(ModalResult.Ok(value))` / `BlazoredModal.CloseAsync(ModalResult.Cancel())`. Put dialogs in a `Dialogs/` folder.
   The modal is the vendored Blazored.Modal source in `ZauberCMS.Components/Modal/` (not a NuGet package; namespaces
   `Blazored.Modal*`): panels nest, and fixes go there.
+- Closing: the panel's close button, Escape and a click beside it call `BlazoredModal.RequestCloseAsync()`, which
+  asks "Discard changes?" first when an `UnsavedChangesGuard` in the panel has changes (below); a panel's own Cancel
+  button calls it too. `CloseAsync`/`CancelAsync` close without asking (a save, or code that is done).
 - Yes/no: Radzen `DialogService.Confirm(...)`.
 - Notifications: `NotificationService.ShowSuccessNotification/ShowErrorNotification/ShowWarningNotification/
   ShowNotifications(handlerResult.Messages, L)` (`ZauberCMS.Components/Core/Extensions/NotificationServiceExtensions.cs`;
@@ -323,6 +326,33 @@ the summary, so nothing is lost.
 - Forms on `EditForm` with Blazor's `DataAnnotationsValidator` or `<FluentValidationValidator/>` and
   `<ValidationMessage>` (the account pages, the navigation item dialog) keep working as they are.
 
+## Unsaved changes (ZA-317, Roadmap D201, D202)
+
+An editor that holds changes until a Save puts `<UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>`
+(`Shared/UnsavedChangesGuard.razor`) inside its markup, next to its fields. `HasChanges` is a `Func<bool>` asked each
+time something would drop the changes: return whether the values differ from the ones loaded or saved (compare
+them; don't count events, so a value set back is no change). The guard then asks "Discard changes?" ("Discard
+changes" / "Stay") before:
+
+- a navigation inside the admin (a tree item, a link, Back): `NavigationLock`; Stay keeps the page, and the trees
+  select its node again (`TreeState.OnNavigationKept`, which a plugin's tree can follow too). A navigation to the
+  address already shown (a save that reloads its page) does not ask;
+- a reload, closing the tab or an address outside the admin: the browser's own question;
+- closing its side panel (the close button, Escape, a click beside it, `RequestCloseAsync`).
+
+A text field typed in and not yet left counts as a change (a field sends its value when it is left), so typing
+followed straight by Back or a reload asks too (`UnsavedChangesGuard.razor.js`, which also asks the browser's
+question; a page load right after "Discard changes" is not asked about twice). Escape in a field being typed in
+still belongs to the field (D154): Tab to a button, or use the close button. `ContentEditor` (a page and a block
+panel: its values and the block edits in its scope) and the media form use it; a plugin's editor uses it the same
+way. When the page is changed elsewhere while it has unsaved changes (a tree action such as Move, another person's
+save), the editor shows what is stored now with the unsaved changes kept on top and says so when something stored
+changed: a save then keeps the rest (the move) and replaces the fields you changed (ZA-372, D202); with no changes it
+reloads quietly. Clear Changes and restoring a version ask "Discard changes?" first (`ContentVersions`'
+`ConfirmRestoreAsync`). The question is `IUnsavedChangesPrompt` (scoped, replaceable: register your own after `AddZauberCms`); guards
+asking for one navigation share its one question. A property editor reports a value through `ValueChanged` when the
+person changes it: one that rewrites its value as it loads makes the page ask before it is left (Editors.md).
+
 ## State & events
 
 - `AppState` (singleton, weak refs): subscribe in `OnInitialized` with a method group, unsubscribe in `Dispose`.
@@ -333,7 +363,9 @@ the summary, so nothing is lost.
 
 ## Styling
 
-Radzen (material theme) + Tailwind compiled into `wwwroot/css/admin.css`. Tailwind purges by scanning `**/*.razor`:
+Radzen (material theme) + Tailwind compiled into `wwwroot/css/admin.css`. The header's light/dark toggle is kept in
+the cookie `ZauberAdminTheme` (Radzen's `CookieThemeService`, a year), and `App.razor` reads it before the page is
+drawn, so a full page load keeps the dark theme without a light first paint (ZA-319, D204; per browser). Tailwind purges by scanning `**/*.razor`:
 after adding classes run `npm run site-css` in `ZauberCMS.Components`. Plugin assemblies can only use classes already
 in the compiled CSS (or ship their own stylesheet).
 
@@ -623,20 +655,28 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   the button. A side panel an item opens gives it back there when it closes (D154); after an action whose confirm or
   reload left the focus on the page, `EntityActionsMenu` puts it on the button again (the page's new one when the
   action reloaded the part of the page that held it).
-- **Pages and images**: every routable page has a `<PageTitle>`; an image says what it shows (`alt`), and one next
-  to the same text (a thumbnail beside its name) has `alt=""`.
+- **Pages and images**: every routable page has a `<PageTitle>`; a page that edits an item names it, "{name} -
+  {section}" ("Home - Content", "red.png - Media", "Blog Post - Structure", "Editors - Users"; ZP-024, D208), with
+  the page's own title while it loads or creates one; an image says what it shows (`alt`), and one next to the same
+  text (a thumbnail beside its name) has `alt=""`.
+- **Side panel titles** name what they edit (ZP-022, D207): "Edit block: {name}", "Add block", "Settings: {property}",
+  "Add Tab", "Edit tab: {name}"; give `OpenSidePanel` a title of the same kind.
 - **Side panels keep the focus (D154).** `OpenSidePanel` (the vendored modal) moves the focus into the panel when it
   opens (the panel is a dialog named by its title), keeps Tab and Shift+Tab inside the top panel, closes the top
   panel on Escape as its close button does, and puts the focus back on what opened it when it closes. Escape is the
   control's first: an open drop-down, date picker or menu closes; a field being typed in (a text box, text area,
-  editable text, a code or rich-text editor) keeps it, so typing is never dropped by one key (the panel cannot tell
-  unsaved typing, ZA-317); a panel that hides its close button is not closed by Escape. A panel needs nothing for this; one that wants the focus on its
+  editable text, a code or rich-text editor) keeps it, so typing is never dropped by one key (most panels have no
+  unsaved-changes guard to ask first, D201); a panel that hides its close button is not closed by Escape. Closing a
+  panel whose editor has an `UnsavedChangesGuard` with changes asks "Discard changes?" first ("Unsaved changes"
+  above). A panel needs nothing for this; one that wants the focus on its
   first field calls `FocusAsync()` on it in `OnAfterRenderAsync(firstRender)`.
 - **Trees (D155).** Each tree is named (`BaseTree`'s `AriaLabel`; the built-in trees name themselves, and a tree in a
   nav group that has no name of its own takes the group's heading, which `SectionTrees` cascades). Radzen moves
   through a tree with the arrow keys, Enter or Space chooses a node; the **Menu key or Shift+F10** opens the focused
   node's context menu (where a right-click opens it), which Radzen's menu runs with the arrow keys, Enter and Escape.
-  A tree built on `BaseTree` gets this, a plugin's `ITreeContextMenu` too.
+  A tree built on `BaseTree` gets this, a plugin's `ITreeContextMenu` too. `BaseTree.razor.js` also takes Radzen's
+  `aria-hidden="false"` (the attribute's default) off the presentational wrapper of an open node's children, which
+  axe reported as a tree child that is neither a group nor a tree item (ZA-311, D205).
 - **The focus never falls to the page (D216, ZA-318).** After a context-menu item has run (its menu and any confirm
   it opened are gone), a tree whose focus was lost takes it back; a side panel the item opened keeps it (D154). A
   tree whose top level is rebuilt with new items (a save reloads it) is a new `RadzenTree` (Radzen kept the removed
@@ -658,6 +698,12 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
 - **Select-all boxes (D216).** A `RadzenListBox` with `Multiple` shows a select-all check box whose focusable part
   Radzen 13 leaves unnamed (it puts `SelectAllText` on a hidden input): give it
   `SelectAllText="@L["shared_selectAll"]"`, and the admin's script names the box with it.
+- **Choosers** (pick one of a list: Add Property, the element types): `ItemChooser<TItem>` (`Shared`), a search box
+  over a list of buttons. Typing only filters (anywhere in the name, ignoring case; the count is said as it
+  changes); a click, Enter or Space on an item chooses it (ZA-316, D200). Not a `RadzenListBox`, whose type-ahead and
+  arrow keys raise `Change` and would choose while the person is still typing.
+- **Colour pickers**: `RadzenColorPicker` with `ShowArrow="false"`: its arrow is a button inside the picker's own
+  `role="button"` (nested-interactive); the swatch opens it with a click, Enter or Space (ZA-311).
 - **Forms**: fields that are sent together (a password change) are in a `<form>` (`EditForm`, or a `<form>` whose
   submit button is `ButtonType.Submit`), so Enter sends them, and password boxes carry `autocomplete`
   (`current-password`, `new-password`). A message after an action is `role="status"` (it worked) or `role="alert"`

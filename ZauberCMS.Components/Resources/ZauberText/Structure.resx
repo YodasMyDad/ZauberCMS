@@ -194,8 +194,8 @@
     <comment>Change tab side panel: screen-reader label of the list of tabs</comment>
   </data>
   <data name="structure_selectProperty" xml:space="preserve">
-    <value>select property</value>
-    <comment>Add property side panel: screen-reader label of the list of property editors</comment>
+    <value>Search property editors</value>
+    <comment>Add property side panel: screen-reader label of the search box over the property editors</comment>
   </data>
   <data name="structure_systemTab" xml:space="preserve">
     <value>System</value>
@@ -214,8 +214,16 @@
     <comment>Tab side panel: screen-reader label of the sort order box</comment>
   </data>
   <data name="structure_updateTab" xml:space="preserve">
-    <value>Update Tab</value>
-    <comment>Content type editor: title of the tab side panel (adding or editing a tab)</comment>
+    <value>Edit tab: {0}</value>
+    <comment>Content type page: side panel title for editing a tab. {0} = the tab's name</comment>
+  </data>
+  <data name="structure_propertySettings" xml:space="preserve">
+    <value>Settings: {0}</value>
+    <comment>Content type page: side panel title of a property's editor settings. {0} = the property's name</comment>
+  </data>
+  <data name="structure_pageTitle" xml:space="preserve">
+    <value>{0} - Structure</value>
+    <comment>Browser tab title of the content type page. {0} = the content type's name</comment>
   </data>
   <data name="structure_tabNameRequired" xml:space="preserve">
     <value>Enter a name for the tab</value>

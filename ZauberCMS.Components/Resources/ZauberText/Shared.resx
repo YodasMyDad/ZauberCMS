@@ -247,4 +247,32 @@
     <value>Select all</value>
     <comment>Accessible name of the check box that selects every item of a list box (Radzen's SelectAllText)</comment>
   </data>
+  <data name="shared_chooserNoMatches" xml:space="preserve">
+    <value>Nothing matches the search.</value>
+    <comment>A chooser's search (Add Property, element types): said when no item matches what was typed</comment>
+  </data>
+  <data name="shared_chooserMatches_one" xml:space="preserve">
+    <value>One item matches.</value>
+    <comment>Plural form (one item left in a chooser as the search is typed). {0} = the number of items. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
+  </data>
+  <data name="shared_chooserMatches_other" xml:space="preserve">
+    <value>{0} items match.</value>
+    <comment>Plural form. {0} = the number of items left in a chooser as the search is typed</comment>
+  </data>
+  <data name="shared_discardChangesTitle" xml:space="preserve">
+    <value>Discard changes?</value>
+    <comment>Title of the question asked before an editor's unsaved changes are dropped (leaving the page, closing a side panel)</comment>
+  </data>
+  <data name="shared_discardChangesMessage" xml:space="preserve">
+    <value>You have unsaved changes. If you leave now, they will be lost.</value>
+    <comment>The question asked before an editor's unsaved changes are dropped</comment>
+  </data>
+  <data name="shared_discardChanges" xml:space="preserve">
+    <value>Discard changes</value>
+    <comment>Button of the unsaved-changes question: leave and drop the changes</comment>
+  </data>
+  <data name="shared_stay" xml:space="preserve">
+    <value>Stay</value>
+    <comment>Button of the unsaved-changes question: stay and keep the changes</comment>
+  </data>
 </root>

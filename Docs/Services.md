@@ -347,7 +347,8 @@ forms, so it is in ZauberCMS.Components with its Core namespace, Roadmap D51) an
 combined `ValidateResult` and shows nothing. FluentValidation's `IValidator<T>` runs where a form asks for it (an
 `EditForm` with `<FluentValidationValidator/>`, or `FormValidation.Add(validator.Validate(model))`), not in
 `ValidateService` (D233). Services do not call it — put invariants that must hold for every caller in the service
-itself.
+itself. For example `SaveLanguageDictionaryAsync` refuses a key another dictionary item has, in any case
+(`languages_dictionaryKeyExists`, keyed to `Key`; ZA-319, Roadmap D203), whoever calls it.
 
 **A message about one field (D230).** An `IValidate<T>` writes `result.AddFieldError(field, text["…"])` for a
 field and `result.AddError(text["…"])` (or `ErrorMessages.Add`, as validators always have) for the item as a whole;

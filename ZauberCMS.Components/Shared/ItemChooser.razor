@@ -1,0 +1,103 @@
+@typeparam TItem
+@* A list to choose one item from: a search box over a list of buttons (ZA-316). Typing in the search box only
+   filters the list; an item is chosen by clicking its button, or by Enter or Space on it, never by typing, as
+   Umbraco's pickers do. Used by the Add Property and element-type choosers; a plugin can use it for its own. *@
+<div class="zauber-item-chooser">
+    <input type="search" class="rz-textbox zauber-item-chooser-search" value="@_search" @oninput="OnSearch"
+           aria-label="@SearchLabel" placeholder="@L["general_search"]" aria-controls="@ListId" autocomplete="off"/>
+
+    @{ var visible = Filter(Items, Text, _search); }
+    @* Said when the list changes as the search is typed: how many are left, or that nothing matches *@
+    <p class="zauber-item-chooser-status" role="status">
+        @if (_search.Trim().Length > 0)
+        {
+            @(visible.Count == 0 ? L["shared_chooserNoMatches"] : L.Plural("shared_chooserMatches", visible.Count))
+        }
+    </p>
+
+    <ul id="@ListId" class="zauber-item-chooser-list" aria-label="@(ListLabel ?? SearchLabel)">
+        @for (var i = 0; i < visible.Count; i++)
+        {
+            var item = visible[i];
+            var description = Description?.Invoke(item);
+            var descriptionId = string.IsNullOrWhiteSpace(description) ? null : $"{ListId}-d{i}";
+            var icon = Icon?.Invoke(item);
+            <li @key="item">
+                <button type="button" class="zauber-plain-button zauber-item-chooser-item"
+                        aria-describedby="@descriptionId" @onclick="() => ChooseAsync(item)">
+                    @if (!string.IsNullOrWhiteSpace(icon))
+                    {
+                        <RadzenIcon Icon="@icon" class="zauber-item-chooser-icon"/>
+                    }
+                    <span class="zauber-item-chooser-text">
+                        <span class="zauber-item-chooser-name">@Text(item)</span>
+                        @if (descriptionId != null)
+                        {
+                            <span class="zauber-item-chooser-description" id="@descriptionId">@description</span>
+                        }
+                    </span>
+                </button>
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    /// <summary>The items to choose from, in the order shown.</summary>
+    [Parameter, EditorRequired] public IEnumerable<TItem> Items { get; set; } = [];
+
+    /// <summary>An item's name: shown, and what the search matches (anywhere in it, ignoring case).</summary>
+    [Parameter, EditorRequired] public Func<TItem, string?> Text { get; set; } = _ => null;
+
+    /// <summary>A line under the name, read after it by a screen reader.</summary>
+    [Parameter] public Func<TItem, string?>? Description { get; set; }
+
+    /// <summary>A Material icon's name shown before the name.</summary>
+    [Parameter] public Func<TItem, string?>? Icon { get; set; }
+
+    /// <summary>Raised when an item is chosen (a click, or Enter or Space on it).</summary>
+    [Parameter] public EventCallback<TItem> OnChoose { get; set; }
+
+    /// <summary>The search box's name for a screen reader ("Search property editors"); written with L["…"].</summary>
+    [Parameter, EditorRequired] public string SearchLabel { get; set; } = string.Empty;
+
+    /// <summary>The list's name; the search box's when not set.</summary>
+    [Parameter] public string? ListLabel { get; set; }
+
+    private readonly string _id = $"zauberChooser{Guid.NewGuid():N}";
+    private string _search = string.Empty;
+    private bool _choosing;
+
+    private string ListId => _id;
+
+    /// <summary>The items whose <paramref name="text"/> contains <paramref name="search"/>, ignoring case and the
+    /// spaces round it; every item for an empty search.</summary>
+    public static IReadOnlyList<TItem> Filter(IEnumerable<TItem> items, Func<TItem, string?> text, string? search)
+    {
+        var term = search?.Trim() ?? string.Empty;
+        return term.Length == 0
+            ? items.ToList()
+            : items.Where(item => text(item)?.Contains(term, StringComparison.CurrentCultureIgnoreCase) == true).ToList();
+    }
+
+    private void OnSearch(ChangeEventArgs e) => _search = e.Value?.ToString() ?? string.Empty;
+
+    private async Task ChooseAsync(TItem item)
+    {
+        // A double click chooses once: the first one usually closes the panel
+        if (_choosing)
+        {
+            return;
+        }
+
+        _choosing = true;
+        try
+        {
+            await OnChoose.InvokeAsync(item);
+        }
+        finally
+        {
+            _choosing = false;
+        }
+    }
+}

@@ -32,4 +32,8 @@
     <value>Language not found</value>
     <comment>Updating a language that is no longer there</comment>
   </data>
+  <data name="languages_dictionaryKeyExists" xml:space="preserve">
+    <value>A dictionary item with the key {0} already exists</value>
+    <comment>Saving a dictionary item whose key another one has (in any case). {0} = the key</comment>
+  </data>
 </root>

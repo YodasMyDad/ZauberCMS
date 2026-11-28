@@ -19,14 +19,49 @@
     private object? Selection { get; set; }
     private ContentTree? ContentTree { get; set; }
 
+    // The node of the page shown: a navigation an editor keeps ("Discard changes?", Stay) selects it again (ZA-317)
+    private object? _shown;
+    private object? _going;
+    private string? _address;
+
     protected override void OnInitialized()
     {
         TreeState.OnTreeValueChanged += TreeStateOnOnTreeValueChanged;
+        TreeState.OnNavigationKept += OnNavigationKept;
+        NavigationManager.LocationChanged += OnLocationChanged;
+        _address = NavigationManager.Uri;
     }
 
     public void Dispose()
     {
         TreeState.OnTreeValueChanged -= TreeStateOnOnTreeValueChanged;
+        TreeState.OnNavigationKept -= OnNavigationKept;
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+
+    // The node of the page shown is known only when this tree went there; a navigation elsewhere forgets it, one to
+    // the same address (a save that reloads its page) keeps it
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        var sameAddress = string.Equals(e.Location, _address, StringComparison.Ordinal);
+        _address = e.Location;
+        if (_going != null || !sameAddress)
+        {
+            _shown = _going;
+        }
+
+        _going = null;
+    }
+
+    private void OnNavigationKept()
+    {
+        _going = null;
+        if (!ReferenceEquals(Selection, _shown))
+        {
+            Selection = _shown;
+            TreeState.TreeValue = _shown;
+            StateHasChanged(); // raised in this circuit, by its guard
+        }
     }
 
     /// <summary>
@@ -44,9 +79,16 @@
 
     private void OnChange()
     {
+        // Selected again after a kept navigation: that page is the one shown
+        if (_shown != null && ReferenceEquals(Selection, _shown))
+        {
+            return;
+        }
+
         TreeState.TreeValue = Selection;
         if (Selection is Content content)
         {
+            _going = Selection;
             NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{content.Id}"));
             StateHasChanged();
         }

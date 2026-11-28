@@ -12,6 +12,15 @@ public class TreeState
 
     public event Action<object?>? OnTreeValueChanged;
 
+    /// <summary>
+    /// A navigation did not happen: an editor's "Discard changes?" was answered with Stay (ZA-317). A tree that
+    /// selected the node it was going to selects the node of the page still shown again.
+    /// </summary>
+    public event Action? OnNavigationKept;
+
+    /// <summary>Raises <see cref="OnNavigationKept"/>; called by the unsaved-changes guard when it keeps a navigation.</summary>
+    public void NavigationKept() => OnNavigationKept?.Invoke();
+
     private object? _treeValue;
 
     public object? TreeValue

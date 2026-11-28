@@ -262,6 +262,29 @@ public class LanguageService(
 
         if (parameters.LanguageDictionary != null)
         {
+            // A key names one item: a second one with the same key, in any case, would leave the site using whichever
+            // it met first (ZA-319). Umbraco refuses a duplicate dictionary key in the same way
+            var key = parameters.LanguageDictionary.Key?.Trim();
+            if (!string.IsNullOrEmpty(key))
+            {
+                // Compared here, not in SQL: SQLite's LOWER() folds ASCII only, and a stored key may have spaces round
+                // it. The keys are short and a dictionary save is rare
+                parameters.LanguageDictionary.Key = key;
+                var dictionaryId = parameters.LanguageDictionary.Id;
+                var keys = await dbContext.LanguageDictionaries.AsNoTracking()
+                    .Where(x => x.Id != dictionaryId)
+                    .Select(x => x.Key)
+                    .ToListAsync(cancellationToken);
+                var taken = keys.Any(k => string.Equals(k?.Trim(), key, StringComparison.OrdinalIgnoreCase));
+                if (taken)
+                {
+                    handlerResult.Success = false;
+                    handlerResult.AddMessage(text["languages_dictionaryKeyExists", key], ResultMessageType.Error,
+                        nameof(LanguageDictionary.Key));
+                    return handlerResult;
+                }
+            }
+
             var langTexts = parameters.LanguageDictionary.Texts;
 
             parameters.LanguageDictionary.Texts = [];

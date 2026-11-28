@@ -52,6 +52,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.Dashboards.MainMediaDashboard
 ZauberCMS.Components: ZauberCMS.Components.Admin.Dashboards.MainStructureDashboard
 ZauberCMS.Components: ZauberCMS.Components.Admin.Dashboards.StructureInfoDashboard
 ZauberCMS.Components: ZauberCMS.Components.Admin.DynamicContentProperty
+ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.AdminTheme
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.CurrentUserPanel
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.ProfileMenuItem
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.SectionDashboards
@@ -266,7 +267,9 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.FieldMessage
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormErrorSummary
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormProtectionFields
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormValidation
+ZauberCMS.Components: ZauberCMS.Components.Shared.IUnsavedChangesPrompt
 ZauberCMS.Components: ZauberCMS.Components.Shared.IconButton
+ZauberCMS.Components: ZauberCMS.Components.Shared.ItemChooser`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.ListEditor`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.PageScript
 ZauberCMS.Components: ZauberCMS.Components.Shared.PickerItem
@@ -275,6 +278,8 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.SortableList`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.TagEditor
 ZauberCMS.Components: ZauberCMS.Components.Shared.TailwindAlert
 ZauberCMS.Components: ZauberCMS.Components.Shared.TreeButton
+ZauberCMS.Components: ZauberCMS.Components.Shared.UnsavedChangesGuard
+ZauberCMS.Components: ZauberCMS.Components.Shared.UnsavedChangesPrompt
 ZauberCMS.Components: ZauberCMS.Components.Shared.ZauberLogo
 ZauberCMS.Components: ZauberCMS.Components.SharedResource
 ZauberCMS.Components: ZauberCMS.Components.Trees.BaseTree`1

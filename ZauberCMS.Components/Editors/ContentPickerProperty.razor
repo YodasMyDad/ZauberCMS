@@ -13,7 +13,13 @@
 </SortableList>
 
 <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" class="rz-pt-3" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Start">
-    <RadzenButton Variant="Variant.Text" Click="@(() => AddContent())">@L["editors_addContent"]</RadzenButton>
+    @* A single picker replaces its item; a full one says why it adds nothing more (ZP-026) *@
+    <RadzenButton Variant="Variant.Text" Click="@(() => AddContent())" Disabled="@IsFull"
+                  aria-describedby="@(IsFull ? _fullId : null)">@(Replaces ? L["editors_replaceContent"] : L["editors_addContent"])</RadzenButton>
+    @if (IsFull)
+    {
+        <RadzenText TextStyle="TextStyle.Caption" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</RadzenText>
+    }
 </RadzenStack>
 
 @code {
@@ -52,6 +58,9 @@
     private List<Content> ContentItems { get; set; } = [];
     private IModalReference? Modal { get; set; }
     private ContentPickerSettings SettingsModel { get; set; } = new();
+    private readonly string _fullId = $"contentPickerFull{Guid.NewGuid():N}";
+    private bool Replaces => PickerLimit.Replaces(SettingsModel.MaxAllowed) && ContentItems.Count > 0;
+    private bool IsFull => PickerLimit.IsFull(SettingsModel.MaxAllowed, ContentItems.Count);
     
     protected override async Task OnInitializedAsync()
     {
@@ -101,10 +110,10 @@
 
     private async Task OnValueChangedHandler(object value)
     {
-        if (SettingsModel.MaxAllowed != null && ContentItems.Count >= SettingsModel.MaxAllowed)
+        if (!PickerLimit.CanAdd(SettingsModel.MaxAllowed, ContentItems.Count))
         {
             Modal?.Close();
-            NotificationService.ShowErrorNotification(L["editors_pickMax", SettingsModel.MaxAllowed]);
+            NotificationService.ShowErrorNotification(L["editors_pickMax", SettingsModel.MaxAllowed ?? 0]);
             return;
         }
 
@@ -126,6 +135,11 @@
                     NotificationService.ShowErrorNotification(L["editors_pickRootContentOnly"]);
                     return;
                 }
+            }
+
+            if (PickerLimit.Replaces(SettingsModel.MaxAllowed))
+            {
+                ContentItems.Clear();
             }
 
             ContentItems.Add(content);

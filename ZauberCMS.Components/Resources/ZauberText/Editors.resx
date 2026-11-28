@@ -246,8 +246,8 @@
     <value>Dropdown list using manual or custom data, for multiple select items</value>
   </data>
   <data name="editors_editBlock" xml:space="preserve">
-    <value>Edit Content Block</value>
-    <comment>The side panel's title</comment>
+    <value>Edit block: {0}</value>
+    <comment>The block's side panel title. {0} = the block's name</comment>
   </data>
   <data name="editors_editItem" xml:space="preserve">
     <value>Edit {0}</value>
@@ -1084,5 +1084,21 @@
   <data name="editors_blockAdded" xml:space="preserve">
     <value>{0} added at position {1} of {2}</value>
     <comment>Read by screen readers after a block is added; {0} = the block's label or name, {1} = its position, {2} = how many blocks the list has</comment>
+  </data>
+  <data name="editors_addBlock" xml:space="preserve">
+    <value>Add block</value>
+    <comment>The side panel title when a new block is added</comment>
+  </data>
+  <data name="editors_replaceMedia" xml:space="preserve">
+    <value>Replace Media</value>
+    <comment>Media picker of one item that holds one: picking another replaces it</comment>
+  </data>
+  <data name="editors_replaceContent" xml:space="preserve">
+    <value>Replace Content</value>
+    <comment>Content picker of one item that holds one: picking another replaces it</comment>
+  </data>
+  <data name="editors_pickerFull_other" xml:space="preserve">
+    <value>You can pick up to {0} items: remove one to pick another.</value>
+    <comment>Plural form. {0} = the most items the picker holds (always 2 or more). Shown under the disabled add button of a full content or media picker</comment>
   </data>
 </root>

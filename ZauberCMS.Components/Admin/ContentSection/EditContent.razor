@@ -8,7 +8,8 @@
 @layout SectionLayout
 @implements IDisposable
 
-<PageTitle>@L["content_createAndUpdateContent"]</PageTitle>
+@* The browser title names the page being edited (ZP-024) *@
+<PageTitle>@(_title is { Length: > 0 } name ? L["content_pageTitle", name] : L["content_createAndUpdateContent"])</PageTitle>
 
 <RadzenPanel Class="rz-mx-auto">
     @if (ShowListView)
@@ -31,6 +32,9 @@
 
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     private Content? Content { get; set; }
+
+    // The name in the browser's title: the stored one, kept up to date when the page is saved (renamed)
+    private string? _title;
     private bool ShowListView { get; set; }
 
     protected override void OnInitialized()
@@ -38,7 +42,18 @@
         Layout?.SetSection(Constants.Sections.ContentSection);
         AppState.OnContentDeleted += HandleContentDeleted;
         AppState.OnContentChanged += HandleContentChanged;
+        AppState.OnContentSaved += HandleContentSaved;
     }
+
+    private Task HandleContentSaved(Content? content, string username) => InvokeAsync(() =>
+    {
+        if (content != null && content.Id == ContentId && content.Name != _title)
+        {
+            _title = content.Name;
+            StateHasChanged();
+        }
+    });
+
 
     protected override async Task OnParametersSetAsync()
     {
@@ -47,12 +62,14 @@
             // Have to get the content to see which view to show
             Content = await ContentService.GetContentAsync(new GetContentParameters { Id = ContentId, IncludeUnpublished = true, IncludeDeleted = true });
             ShowListView = Content?.ContentType?.EnableListView ?? false;
+            _title = Content?.Name;
         }
         else
         {
             // Reset when creating new content
             Content = null;
             ShowListView = false;
+            _title = null;
         }
     }
 
@@ -116,5 +133,6 @@
     {
         AppState.OnContentDeleted -= HandleContentDeleted;
         AppState.OnContentChanged -= HandleContentChanged;
+        AppState.OnContentSaved -= HandleContentSaved;
     }
 }

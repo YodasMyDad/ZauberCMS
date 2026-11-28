@@ -2,6 +2,7 @@
 @using System.Globalization
 @using ZauberCMS.Core.Plugins
 @using ZauberCMS.Core.Membership.Middleware
+@using ZauberCMS.Components.Admin.Layout
 <!DOCTYPE html>
 <html lang="@CurrentLanguage">
 <head>
@@ -59,7 +60,8 @@
 
     private string BaseHref => (HttpContext?.Request.PathBase ?? PathString.Empty).ToUriComponent() + "/";
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
-    
+    [Inject] private Radzen.ThemeService ThemeService { get; set; } = null!;
+
     private List<string> PageScripts { get; set; } = [];
     private List<string> PageStyles { get; set; } = [];
     
@@ -72,6 +74,13 @@
         if (!IsAdmin)
         {
             return;
+        }
+
+        // The theme the admin's appearance toggle last chose, before RadzenTheme writes its stylesheet: a full page
+        // load keeps a dark admin dark, without a light first paint (ZA-319)
+        if (AdminTheme.FromCookie(HttpContext?.Request.Cookies[AdminTheme.CookieName]) is { } theme)
+        {
+            ThemeService.SetTheme(theme, triggerChange: false);
         }
 
         _editorAssets ??= ReadEditorAssets();

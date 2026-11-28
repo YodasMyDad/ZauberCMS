@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Radzen;
+using ZauberCMS.Components.Admin.Layout;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Core.Media.Services;
 using ZauberCMS.Core.Plugins.Interfaces;
 using ZauberCMS.Core.Shared.Services;
@@ -25,5 +27,14 @@ internal sealed class AdminUiStartup : IStartupPlugin
         services.AddBlazoredModal();
         services.AddScoped(typeof(ValidateService<>));
         services.AddScoped<MediaValidationService>();
+        // "Discard changes?" before unsaved changes are dropped (ZA-317); a site may ask its own way
+        services.TryAddScoped<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
+        // The admin's light or dark theme is kept in a cookie, so a full page load keeps it (ZA-319)
+        services.AddRadzenCookieThemeService(options =>
+        {
+            options.Name = AdminTheme.CookieName;
+            options.Duration = TimeSpan.FromDays(365);
+            options.SameSite = CookieSameSiteMode.Lax;
+        });
     }
 }

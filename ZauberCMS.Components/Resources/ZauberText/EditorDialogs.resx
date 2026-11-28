@@ -125,8 +125,8 @@
     <comment>Placeholder of the icon picker's search box</comment>
   </data>
   <data name="editorDialogs_selectContentType" xml:space="preserve">
-    <value>select content type</value>
-    <comment>Accessible label of the content type list</comment>
+    <value>Search content types</value>
+    <comment>Accessible label of the search box over the content types to choose from</comment>
   </data>
   <data name="editorDialogs_selectedContent" xml:space="preserve">
     <value>Selected:</value>

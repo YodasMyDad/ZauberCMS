@@ -32,9 +32,11 @@ public class DeleteMediaContextMenu(
         ContextMenuService contextMenuService, IModalService modalService)
     {
         var media = (Media)args.Value!;
+        // The question names what goes (ZA-319)
+        var name = media.Name ?? string.Empty;
         var message = media.MediaType == MediaType.Folder
-            ? text["contextMenus_moveFolderToRecycleBinConfirm"].Value
-            : text["contextMenus_moveMediaToRecycleBinConfirm"].Value;
+            ? text["contextMenus_moveFolderToRecycleBinConfirm", name].Value
+            : text["contextMenus_moveMediaToRecycleBinConfirm", name].Value;
         var delete = await dialogService.Confirm(message, text["contextMenus_deleteMedia"], new ConfirmOptions { OkButtonText = text["general_yes"], CancelButtonText = text["general_no"] });
 
         if (delete == true)

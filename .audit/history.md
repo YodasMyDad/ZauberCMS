@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10m (2026-11-28, on branch `phase-10m`, `/audit changed` over 16d98f3+wt, beside 10n–10q, merged after 10o, 10q, 10p and 10n): Build PASS · Warnings: 0 · Tests: 2039 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1849 on its own branch, 1781 before) · Template smoke test passes · ZA-311, ZA-316, ZA-317, ZA-319, ZA-333 fixed, ZP-022, ZP-024, ZP-026 built (D200–D209); ZA-372, ZA-378 (from Phase 10o) fixed; a diff reviewer and two unit reviewers: their findings fixed; ZA-350, ZA-351 recorded (Phase 12); ZP-040, ZP-041 proposed. Used: ZA-350, ZA-351 (ZA-352…ZA-359 unused, skipped, not to be filled), ZP-040, ZP-041 (ZP-042…ZP-049 unused). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10n (2026-11-28, on branch `phase-10n`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10o, 10p and 10q, merged after 10o, 10q and 10p): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1971 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1819 on its own branch) · Template smoke test passes · a fresh diff reviewer, two unit reviewers (Core, Components), a browser walk: ZA-318 fixed, ZP-025 adopted and built (D210–D216); ZA-362…ZA-368 found by the audit and fixed; ZA-360, ZA-361, ZA-369 recorded (Low, Phase 12); ZP-050…ZP-059 unused (skipped, not to be filled). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10p (2026-11-28, on its own branch `phase-10p`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10o and 10q, merged after 10o and 10q): Build PASS · Warnings: 0 · Tests: 1933 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1812 on its own branch) · Template smoke test passes · agent K, a diff reviewer, two unit reviewers; a browser walk (Playwright, axe-core) in two rounds: ZP-023 adopted and built (D230–D234); ZA-380, ZA-381 (Low) and ZA-382 (Medium) found and fixed while building; ZA-384, ZA-385 (Medium) and ZA-386 (Low) found by the audit and fixed; ZA-383 and ZA-387 (Low) recorded (Phase 12); ZP-070…ZP-072 proposed. Used: ZA-380…ZA-387 (ZA-388, ZA-389 unused, skipped, not to be filled), ZP-070…ZP-072 (ZP-073…ZP-079 unused, skipped, not to be filled). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10q (2026-11-28, on its own branch `phase-10q`, `/audit changed` over 16d98f3+wt, in parallel with 10m–10p, merged after 10o): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1901 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1872 on its own branch) · Template smoke test passes · commit-back step test 55 checks pass · a diff reviewer and a unit reviewer, the builder's browser walk (keyboard, axe-core, the front end): ZP-020 built (D240–D244); ZA-390 (Medium) found while building and recorded for Phase 12; ZA-391 (High, older: restricted media through `..%5C`), ZA-394, ZA-395 (Medium) and ZA-392, ZA-393, ZA-396, ZA-397 (Low) found by the audit and fixed; ZP-080, ZP-081 proposed; ZA-398, ZA-399 unused (skipped, not to be filled). Next free IDs: ZA-400, ZP-090 (ZA-350…ZA-399 held by the five parts of this round; 10q used ZA-390…ZA-397, ZP-080, ZP-081)
@@ -55,6 +56,49 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10m (2026-11-28, admin UX fixes, D200–D209; `/audit changed` over 16d98f3+wt on branch
+  `phase-10m`).** Release notes and the full account in the Roadmap's "Phase 10m". A fresh diff reviewer, two unit
+  reviewers (Components; Core, start-up and tests), the orchestrator's scripted browser walk on a scratch site
+  (headless Chromium of its own: the shared browser was in use by 10n–10q). Nothing Critical or High. After the
+  fixes: Build PASS · Warnings: 0 · Tests: 1849 (all pass, none skipped; 1781 before), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes. Merged after Phases 10o, 10q, 10p and 10n (conflicts in the docs, four `.resx` files, `PublicTypes.txt`, `ContentEditor.razor`, `EditContent.razor` and `SaveLanguageDictionary.razor`, both sides kept; the duplicate dictionary key keyed to `Key`, shown under its box): 2039 (all pass, none skipped) on the same four; template smoke test passes.
+  - **ZA-316 (Medium)** the Add Property and element-type choosers added the first match as a letter was typed in
+    their search (Radzen's list box chose on its type-ahead): `ItemChooser`, a search box over buttons; typing only
+    filters (D200). Verified: `ItemChooserTests` (a typed letter filters and chooses nothing, raised through a small
+    `InteractiveRenderer`); in the browser "N" then "Numeric" kept the panel open, Tab + Enter added the editor.
+  - **ZA-317 (Medium)** no question before unsaved changes were dropped: `UnsavedChangesGuard`,
+    `IUnsavedChangesPrompt`/`UnsavedChangesPrompt`, `BlazoredModalInstance.RequestCloseAsync`, the content editor's
+    and media form's change tracking (D201, D202). Verified: `UnsavedChangesTests`, `ContentChangeTrackerTests`; in
+    the browser a tree click, Back, a reload, typing without leaving the field, a panel's close button, Escape, a
+    click beside it and Cancel asked; a save, an unchanged editor and Escape in a field did not.
+  - **ZA-372 (Medium, recorded by Phase 10o)** a tree action or another person's save reloaded the open page and
+    dropped its unsaved edits: they are kept on top of what is stored, said when something stored changed; Clear
+    Changes and a restore ask first (D202). Verified: `ContentChangeTrackerTests.ZA372_…`; in the browser a Copy kept
+    the edited name, two browsers kept A's name over B's heading and A's save stored both, a restore asked.
+  - **ZA-378 (Low, recorded by Phase 10o)** the content tree's Delete raised the change event a second time.
+    Verified: `DeleteContentMenuTests` (one event; two before).
+  - **ZA-319 (Low)** the media root's empty "More create options" menu (a plain button now), duplicate dictionary
+    keys (refused in any case, D203), the dark theme forgotten on a full load (a cookie read before the page is
+    drawn, D204), media delete questions that did not name the item. Verified: `AdminDefectsTests`,
+    `LanguageDictionaryTests` on SQLite, PostgreSQL and SQL Server; in the browser the theme survived a reload with
+    the dark stylesheet in the served page.
+  - **ZA-311 (Low)** Radzen's tree expander (`aria-hidden="false"` on a presentational wrapper) and the colour
+    picker's nested arrow button: worked round (`BaseTree.razor.js`, `ShowArrow="false"`; D205). Verified: axe in
+    the browser, no `aria-required-children` and no `nested-interactive`; Enter opens the picker.
+  - **ZA-333 (Low, needs repro)** reproduced: a single-file publish of the dev site with a French text file failed to
+    build (IL3000) and, built anyway, listed no French; the satellites are probed for an assembly without a
+    `Location` (D206). Verified: the same publish before and after (Français listed after), `SingleFileCulturesTests`.
+  - **ZP-022, ZP-024, ZP-026** adopted and built (D207–D209): panel titles and browser titles name the item; a
+    single picker replaces, a full one says so. Verified in the browser; `PickerLimitTests`.
+  - Found by the review and audit and fixed: the trees' remembered node went stale after a navigation elsewhere
+    (Medium) and a save forgot it; the dictionary check missed keys beyond ASCII on SQLite and keys with spaces; a
+    second (browser) question after "Discard changes" and a page load; the default prompt was internal; "Nothing
+    matches" before typing; a picker maximum of 0; a search box counted as typing; a refused dictionary save closed
+    its panel (Medium); Clear Changes and a restore laid unsaved edits over their result (Medium); the guard compared
+    a relative address with the absolute one; the media form counted as changed while it loaded; the content page's
+    title after a rename; tests for the shared question, the no-file branch and a key stored with spaces.
+  - Recorded: ZA-350 (Low, Phase 12) Radzen's HTML editor toolbar and profile menu markup; ZA-351 (Low, Phase 12)
+    binning the media item open in its editor asks "Discard changes?". Proposed: ZP-040, ZP-041.
 
 - **Roadmap Phase 10n (2026-11-28, the Block List by keyboard and block labels per element type; ZA-318, ZP-025,
   D210–D216; `/audit changed` over 16d98f3+wt on branch `phase-10n`).** Release notes and the full account in the

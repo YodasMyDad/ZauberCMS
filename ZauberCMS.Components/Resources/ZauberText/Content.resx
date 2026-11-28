@@ -47,10 +47,11 @@
   </data>
   <data name="content_changedElsewhere" xml:space="preserve">
     <value>{0} was changed elsewhere</value>
-    <comment>{0} = the page name; notification summary when someone else saved the page being edited</comment>
+    <comment>{0} = the page name; notification summary when the page being edited was saved, moved, restored or cleared elsewhere (a tree action, another person) while it had unsaved changes</comment>
   </data>
   <data name="content_changedElsewhereDetail" xml:space="preserve">
-    <value>It was reloaded. Block changes you had not saved were not kept.</value>
+    <value>It shows what is stored now, with your unsaved changes kept on top: saving them replaces what was changed elsewhere in the same fields.</value>
+    <comment>Notification detail under content_changedElsewhere</comment>
   </data>
   <data name="content_chooseWhereToCopy" xml:space="preserve">
     <value>Choose where to copy {0} to in the tree structure below</value>
@@ -105,8 +106,8 @@
     <value>The views available to render this content in the front end</value>
   </data>
   <data name="content_createAndUpdateContent" xml:space="preserve">
-    <value>Create &amp; Update Content</value>
-    <comment>Browser tab title of the content editor page</comment>
+    <value>Create content</value>
+    <comment>Browser tab title of the content editor page while a page is created (or loads)</comment>
   </data>
   <data name="content_createContent" xml:space="preserve">
     <value>Create Content</value>
@@ -382,5 +383,9 @@
   <data name="content_pageDeletedBy" xml:space="preserve">
     <value>{0} was deleted by {1}</value>
     <comment>Notification when another user deleted the open page for good and the admin opens its parent instead. {0} = the page name; {1} = the other user's name</comment>
+  </data>
+  <data name="content_pageTitle" xml:space="preserve">
+    <value>{0} - Content</value>
+    <comment>Browser tab title of the content editor page. {0} = the page's name</comment>
   </data>
 </root>

@@ -17,7 +17,13 @@
 </SortableList>
 
 <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" class="rz-pt-3" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Start">
-    <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Text">@L["editors_addMedia"]</RadzenButton>
+    @* A single picker replaces its item; a full one says why it adds nothing more (ZP-026) *@
+    <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Text" Disabled="@IsFull"
+                  aria-describedby="@(IsFull ? _fullId : null)">@(Replaces ? L["editors_replaceMedia"] : L["editors_addMedia"])</RadzenButton>
+    @if (IsFull)
+    {
+        <RadzenText TextStyle="TextStyle.Caption" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</RadzenText>
+    }
 </RadzenStack>
 
 @code {
@@ -57,6 +63,9 @@
     private List<Media> MediaItems { get; set; } = [];
     private IModalReference? Modal { get; set; }
     private MediaPickerSettings SettingsModel { get; set; } = new();
+    private readonly string _fullId = $"mediaPickerFull{Guid.NewGuid():N}";
+    private bool Replaces => PickerLimit.Replaces(SettingsModel.MaxAllowed) && MediaItems.Count > 0;
+    private bool IsFull => PickerLimit.IsFull(SettingsModel.MaxAllowed, MediaItems.Count);
 
     protected override async Task OnInitializedAsync()
     {
@@ -105,10 +114,10 @@
 
     private async Task OnValueChangedHandler(object value)
     {
-        if (SettingsModel.MaxAllowed != null && MediaItems.Count >= SettingsModel.MaxAllowed)
+        if (!PickerLimit.CanAdd(SettingsModel.MaxAllowed, MediaItems.Count))
         {
             Modal?.Close();
-            NotificationService.ShowErrorNotification(L["editors_pickMax", SettingsModel.MaxAllowed]);
+            NotificationService.ShowErrorNotification(L["editors_pickMax", SettingsModel.MaxAllowed ?? 0]);
             return;
         }
 
@@ -121,6 +130,11 @@
                     NotificationService.ShowErrorNotification(L["editors_mediaTypeNotAllowed"]);
                     return;
                 }
+            }
+
+            if (PickerLimit.Replaces(SettingsModel.MaxAllowed))
+            {
+                MediaItems.Clear();
             }
 
             MediaItems.Add(media);

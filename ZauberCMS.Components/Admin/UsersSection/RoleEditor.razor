@@ -16,7 +16,8 @@
 
 @layout SectionLayout
 
-<PageTitle>@L["users_updateRole"]</PageTitle>
+@* The browser title names the role being edited (ZP-024) *@
+<PageTitle>@(Role?.Name is { Length: > 0 } name ? L["users_rolePageTitle", name] : L["users_updateRole"])</PageTitle>
 
 @if (Access is { Allowed: false })
 {
@@ -413,7 +414,7 @@ if (Role != null)
 
     private async Task Settings(PropertyType property)
     {
-        var dialog = DialogService.OpenSidePanel<ContentTypePropertySettingsEditor>(L["shared_editSettings"],
+        var dialog = DialogService.OpenSidePanel<ContentTypePropertySettingsEditor>(string.IsNullOrWhiteSpace(property.Name) ? L["shared_editSettings"] : L["users_propertySettings", property.Name],
             new Dictionary<string, object>
             {
                 { nameof(ContentTypePropertySettingsEditor.PropertyType), property }
@@ -550,7 +551,7 @@ if (Role != null)
 
     private async Task AddEditTab(Tab? tab)
     {
-        var dialog = DialogService.OpenSidePanel<AddTab>(L["users_updateTab"],
+        var dialog = DialogService.OpenSidePanel<AddTab>(tab == null ? L["users_addTab"] : L["users_updateTab", tab.Name ?? string.Empty],
             new Dictionary<string, object>
             {
                 { nameof(AddTab.Tab), tab! },

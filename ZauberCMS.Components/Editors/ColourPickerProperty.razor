@@ -2,7 +2,9 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
 @* Named by the property on a page, by the editor's name in a settings screen: Radzen gives the picker no name *@
-<RadzenColorPicker @bind-Value="@Value" ShowHSV="@ShowHsv" ShowRGBA="@ShowRgba" ShowColors="@ShowColors" ShowButton="@ShowButton" Change="@OnChange"
+@* No arrow button: it is a button inside the picker's own role="button" (axe: nested-interactive, ZA-311); the
+   swatch opens the picker by click, Enter or Space *@
+<RadzenColorPicker @bind-Value="@Value" ShowHSV="@ShowHsv" ShowRGBA="@ShowRgba" ShowColors="@ShowColors" ShowButton="@ShowButton" Change="@OnChange" ShowArrow="false"
                    aria-label="@Host.InputName(L["editors_colourPicker"])"/>
 
 @code {

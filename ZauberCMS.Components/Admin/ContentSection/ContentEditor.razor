@@ -34,6 +34,8 @@ else
         @* Validation next to the field (Roadmap D232): messages under the fields, a count on each tab, a summary *@
         <CascadingValue Value="@_validation" IsFixed="true">
         <FormErrorSummary/>
+            @* "Discard changes?" before this page or block panel drops its edits (ZA-317) *@
+            <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
 
             <RadzenRow class="rz-pb-2">
                 <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
@@ -222,7 +224,7 @@ else
                         </RadzenTabsItem>
 
                         <RadzenTabsItem Text="@L["content_versions"]">
-                            <ContentVersions ContentId="@WorkingCopy.Id" />
+                            <ContentVersions ContentId="@WorkingCopy.Id" ConfirmRestoreAsync="@DiscardChangesFirstAsync"/>
                         </RadzenTabsItem>
                     }
                 </Tabs>
@@ -481,6 +483,7 @@ else
         }
 
         Loading = false;
+        RememberSavedValues();
     }
     
     private void InitializeContentViews()
@@ -684,11 +687,17 @@ else
 
             await SyncProperties(WorkingCopy!, ContentType);
             InitializeContentViews();
+            RememberSavedValues();
         }
     }
 
     private async Task ClearUnpublishedChanges()
     {
+        if (!await DiscardChangesFirstAsync())
+        {
+            return;
+        }
+
         var removeUnpublishedContent = await ContentService.ClearUnpublishedContentAsync(new ClearUnpublishedContentParameters { ContentId = WorkingCopy!.Id });
         if (removeUnpublishedContent.Success)
         {
@@ -704,8 +713,9 @@ else
 
     private async Task Cancel()
     {
-        // A block editor's edits are in its scope, which the editor that opened it rolls back
-        await ContentEditorModal.CloseAsync(ModalResult.Cancel());
+        // A block editor's edits are in its scope, which the editor that opened it rolls back; asks first when
+        // there are changes (ZA-317)
+        await ContentEditorModal.RequestCloseAsync();
     }
 
     // Raised on the thread of whoever saved, in every circuit
@@ -718,21 +728,31 @@ else
         // save is refused by the concurrency check)
         if (ContentId != null && content?.Id == ContentId)
         {
-            // Someone else saved, restored or cleared this page: the editor shows what is stored now, so block edits
-            // not yet saved here are dropped. Say so rather than lose them quietly. (Our own save resets the scope
-            // before it notifies.)
-            if (RootScope.Drafts.Count > 0)
+            // Saved, moved, restored or cleared elsewhere (a tree action, another person): the editor shows what is
+            // stored now. Unsaved edits, block edits included, are kept on top of it, and a change elsewhere is said
+            // (ZA-372); only an editor without changes reloads quietly. (Our own save remembers its values first.)
+            var edited = HasUnsavedChanges() ? WorkingCopy : null;
+            var drafts = RootScope;
+            await RefreshContent(afterChange: true);
+            if (edited == null)
             {
-                NotificationService.Notify(new NotificationMessage
+                RememberSavedValues();
+            }
+            else if (WorkingCopy != null && !ReferenceEquals(edited, WorkingCopy))
+            {
+                RootScope = drafts;
+                if (_savedValues.Rebase(edited, WorkingCopy))
                 {
-                    Severity = NotificationSeverity.Warning,
-                    Summary = L["content_changedElsewhere", WorkingCopy?.Name ?? string.Empty],
-                    Detail = L["content_changedElsewhereDetail"],
-                    Duration = 10000
-                });
+                    NotificationService.Notify(new NotificationMessage
+                    {
+                        Severity = NotificationSeverity.Warning,
+                        Summary = L["content_changedElsewhere", WorkingCopy.Name ?? string.Empty],
+                        Detail = L["content_changedElsewhereDetail"],
+                        Duration = 10000
+                    });
+                }
             }
 
-            await RefreshContent(afterChange: true);
             StateHasChanged();
         }
     });
@@ -831,6 +851,7 @@ else
 
         // Saved: these edits are stored now (and the reload below starts a new scope anyway)
         RootScope = ContentEditScope.CreateRoot();
+        RememberSavedValues();
 
         // Once, for the page; this editor reloads from it, so its state matches what is stored (ZA-039)
         await AppState.NotifyContentSaved(WorkingCopy, AuthState.User.GetUserName()!);
@@ -901,6 +922,42 @@ else
         _validation.Clear();
 
         return workingCopy;
+    }
+
+    // What the editor last loaded or saved, for the unsaved-changes question (ZA-317)
+    private readonly ContentChangeTracker _savedValues = new();
+
+    private void RememberSavedValues()
+    {
+        if (WorkingCopy != null)
+        {
+            _savedValues.Remember(WorkingCopy);
+        }
+    }
+
+    // Changed values, or block edits waiting in this editor's scope
+    private bool HasUnsavedChanges() =>
+        !Loading && (_savedValues.HasChanges(WorkingCopy) || CurrentScope.Drafts.Count > 0);
+
+    [Inject] private IUnsavedChangesPrompt UnsavedChangesPrompt { get; set; } = null!;
+
+    // Clear Changes and restoring a version replace what this editor shows: unsaved changes are asked about first
+    // and, once discarded, the reload that follows shows what is stored (ZA-372)
+    private async Task<bool> DiscardChangesFirstAsync()
+    {
+        if (!HasUnsavedChanges())
+        {
+            return true;
+        }
+
+        if (!await UnsavedChangesPrompt.ConfirmDiscardAsync())
+        {
+            return false;
+        }
+
+        RootScope = ContentEditScope.CreateRoot();
+        RememberSavedValues();
+        return true;
     }
 
     public void Dispose()

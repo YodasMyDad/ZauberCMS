@@ -23,7 +23,8 @@
 
 @layout SectionLayout
 
-<PageTitle>@L["structure_createContentType"]</PageTitle>
+@* The browser title names the content type being edited (ZP-024) *@
+<PageTitle>@(ContentType.Name is { Length: > 0 } name ? L["structure_pageTitle", name] : L["structure_createContentType"])</PageTitle>
 
 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center"
              Gap="5" Style="margin-top: -5px; padding-top: 0; padding-bottom: 10px;">
@@ -755,7 +756,7 @@
 
     private async Task Settings(PropertyType property)
     {
-        var dialog = ModalService.OpenSidePanel<ContentTypePropertySettingsEditor>(L["shared_editSettings"],
+        var dialog = ModalService.OpenSidePanel<ContentTypePropertySettingsEditor>(string.IsNullOrWhiteSpace(property.Name) ? L["shared_editSettings"] : L["structure_propertySettings", property.Name],
             new Dictionary<string, object> { { nameof(ContentTypePropertySettingsEditor.PropertyType), property } });
         var result = await dialog.Result;
         if (result is { Confirmed: true, Data: string settings })
@@ -919,7 +920,7 @@
 
     private async Task AddEditTab(Tab? tab)
     {
-        var dialog = ModalService.OpenSidePanel<AddTab>(L["structure_updateTab"],
+        var dialog = ModalService.OpenSidePanel<AddTab>(tab == null ? L["structure_addTab"] : L["structure_updateTab", tab.Name ?? string.Empty],
             new Dictionary<string, object>
             {
                 { nameof(AddTab.Tab), tab! },

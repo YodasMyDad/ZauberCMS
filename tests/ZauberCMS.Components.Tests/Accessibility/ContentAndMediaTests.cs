@@ -10,6 +10,8 @@ using ZauberCMS.Components.Tests.Shared;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Media.Interfaces;
+using ZauberCMS.Core.Media.Models;
 using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Shared.Models;
@@ -120,7 +122,17 @@ public class ContentAndMediaTests
     [Fact]
     public async Task Both_parts_of_the_create_media_split_button_have_a_name()
     {
-        var html = await AdminRenderer.RenderAsync<CreateMediaButtons>(services => services.AddRadzenComponents());
+        // In a folder, where the split part offers "Create File" (at the root it is a plain button, ZA-319)
+        var folder = new Media { Id = Guid.NewGuid(), Name = "Pictures", MediaType = MediaType.Folder };
+        var html = await AdminRenderer.RenderAsync<CreateMediaButtons>(services =>
+        {
+            services.AddRadzenComponents();
+            services.AddSingleton(Fake<IMediaService>.Create((method, _) => method.Name switch
+            {
+                nameof(IMediaService.GetMediaAsync) => Task.FromResult<Media?>(folder),
+                _ => throw new InvalidOperationException($"{method.Name} was not expected")
+            }));
+        }, new Dictionary<string, object?> { [nameof(CreateMediaButtons.ParentId)] = (Guid?)folder.Id });
 
         Assert.Contains("aria-label=\"Create Folder\"", html);
         Assert.Contains("aria-label=\"More create options\"", html);

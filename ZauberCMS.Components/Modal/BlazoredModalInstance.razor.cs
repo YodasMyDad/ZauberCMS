@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using System.Diagnostics.CodeAnalysis;
+using ZauberCMS.Components.Shared;
 
 namespace Blazored.Modal;
 
@@ -65,9 +66,48 @@ public partial class BlazoredModalInstance : IDisposable
 
     private string TitleId => $"bm-title-{Id:N}";
 
-    /// <summary>Escape in the top panel: closes it as its close button does (Roadmap D154).</summary>
+    /// <summary>Escape in the top panel: closes it as its close button does (Roadmap D154), asking first when it has
+    /// unsaved changes (ZA-317).</summary>
     [JSInvokable]
-    public Task CloseFromEscapeAsync() => CancelAsync();
+    public Task CloseFromEscapeAsync() => RequestCloseAsync();
+
+    // The editors in this panel that can tell whether they hold unsaved changes (ZA-317)
+    private readonly List<UnsavedChangesGuard> _unsavedChangesGuards = [];
+
+    internal void AddUnsavedChangesGuard(UnsavedChangesGuard guard)
+    {
+        if (!_unsavedChangesGuards.Contains(guard))
+        {
+            _unsavedChangesGuards.Add(guard);
+        }
+    }
+
+    internal void RemoveUnsavedChangesGuard(UnsavedChangesGuard guard) => _unsavedChangesGuards.Remove(guard);
+
+    /// <summary>
+    /// Someone asked to close the panel: its close button, Escape, a click beside it, or a Cancel button of the
+    /// panel's own. When an <see cref="UnsavedChangesGuard"/> in it has unsaved changes, asks "Discard changes?"
+    /// first (ZA-317). Closes the panel with a cancelled result and returns true, or returns false when they stay.
+    /// <see cref="CancelAsync()"/> and <see cref="CloseAsync()"/> close without asking (a save, or code that is done).
+    /// </summary>
+    public async Task<bool> RequestCloseAsync()
+    {
+        foreach (var guard in _unsavedChangesGuards.ToList())
+        {
+            if (await guard.HasUnsavedChangesAsync())
+            {
+                if (!await guard.ConfirmDiscardAsync())
+                {
+                    return false;
+                }
+
+                break;
+            }
+        }
+
+        await CancelAsync();
+        return true;
+    }
 
     /// <summary>
     /// Sets the title for the modal being displayed
@@ -342,8 +382,8 @@ public partial class BlazoredModalInstance : IDisposable
 
         if (_listenToBackgroundClicks)
         {
-            await CancelAsync();
             _listenToBackgroundClicks = false;
+            await RequestCloseAsync();
         }
     }
 

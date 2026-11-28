@@ -161,8 +161,8 @@
     <comment>User page: button that opens the roles dialog</comment>
   </data>
   <data name="users_updateTab" xml:space="preserve">
-    <value>Update Tab</value>
-    <comment>Role page: side panel title for adding or editing a tab</comment>
+    <value>Edit tab: {0}</value>
+    <comment>Role page: side panel title for editing a tab. {0} = the tab's name</comment>
   </data>
   <data name="users_updateUsersRoles" xml:space="preserve">
     <value>Update User's Roles</value>
@@ -199,5 +199,17 @@
   <data name="users_enterNewPassword" xml:space="preserve">
     <value>Enter the new password</value>
     <comment>Change password panel: shown under the box when it is empty</comment>
+  </data>
+  <data name="users_propertySettings" xml:space="preserve">
+    <value>Settings: {0}</value>
+    <comment>Role page: side panel title of a property's editor settings. {0} = the property's name</comment>
+  </data>
+  <data name="users_rolePageTitle" xml:space="preserve">
+    <value>{0} - Users</value>
+    <comment>Browser tab title of the role page. {0} = the role's name</comment>
+  </data>
+  <data name="users_userPageTitle" xml:space="preserve">
+    <value>{0} - Users</value>
+    <comment>Browser tab title of the user page. {0} = the user's name</comment>
   </data>
 </root>

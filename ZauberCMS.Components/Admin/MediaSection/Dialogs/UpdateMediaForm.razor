@@ -3,6 +3,13 @@
 @using ZauberCMS.Core.Media.Parameters
 @using ZauberCMS.Core.Shared.Services
 
+@* "Discard changes?" before this page or panel drops its edits (ZA-317) *@
+<UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+@if (Panel == null && IsUpdate && Media.Name is { Length: > 0 } name)
+{
+    @* On the media page, the browser title names the item (ZP-024); a panel leaves the page's title alone *@
+    <PageTitle>@L["media_pageTitle", name]</PageTitle>
+}
 <RadzenTabs @bind-SelectedIndex="@SelectedIndex">
     <Tabs>
         <RadzenTabsItem Text="@(IsUpdate ? L["general_update"] : L["general_create"])">
@@ -173,6 +180,7 @@
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public ValidateService<Media> ValidateService { get; set; } = null!;
     [CascadingParameter] public IModalService? ModalService { get; set; }
+    [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
 
     [Parameter] public EventCallback<Media> ValueChanged { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
@@ -196,12 +204,35 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        // Loaded once per item: a parent's render hands the same parameters in again, and loading then would drop
+        // what is being edited (and make it look saved, ZA-317)
+        if (_loaded && _loadedFor == MediaId)
+        {
+            return;
+        }
+
+        _loaded = true;
+        _loadedFor = MediaId;
         if (MediaId != null)
         {
             IsUpdate = true;
             Media = (await MediaService.GetMediaAsync(new GetMediaParameters { Id = MediaId }))!;
         }
+
+        _savedValues = SavedValues();
     }
+
+    private bool _loaded;
+    private Guid? _loadedFor;
+
+    // What the form last loaded or saved, for the unsaved-changes question (ZA-317)
+    private (string Name, string AltTag, string Url, bool RequiresAuthentication)? _savedValues;
+
+    private (string Name, string AltTag, string Url, bool RequiresAuthentication) SavedValues() =>
+        (Media.Name ?? string.Empty, Media.AltTag ?? string.Empty, Media.Url ?? string.Empty, Media.RequiresAuthentication);
+
+    // Nothing to lose until the form has loaded what it edits
+    private bool HasUnsavedChanges() => _savedValues is { } saved && (NewFile != null || SavedValues() != saved);
 
     private void OnChange(InputFileChangeEventArgs e)
     {
@@ -245,6 +276,8 @@
             var result = await MediaService.SaveMediaAsync(saveCommand);
             if (result.Success)
             {
+                NewFile = null;
+                _savedValues = SavedValues();
                 NotificationService.ShowSuccessNotification(L["media_saved"]);
                 if (ValueChanged.HasDelegate)
                 {

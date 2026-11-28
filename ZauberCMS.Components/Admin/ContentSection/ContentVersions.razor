@@ -134,6 +134,12 @@ else
 @code {
     [Parameter] public Guid ContentId { get; set; }
 
+    /// <summary>
+    /// Asked before a version is restored: false keeps the editor as it is (its unsaved changes, ZA-372). The content
+    /// editor passes its "Discard changes?" question.
+    /// </summary>
+    [Parameter] public Func<Task<bool>>? ConfirmRestoreAsync { get; set; }
+
     [Inject] public IContentVersioningService ContentVersioningService { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public AppState AppState { get; set; } = null!;
@@ -221,6 +227,11 @@ else
 
     private async Task RestoreToVersion(Guid versionId)
     {
+        if (ConfirmRestoreAsync != null && !await ConfirmRestoreAsync())
+        {
+            return;
+        }
+
         try
         {
             var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();

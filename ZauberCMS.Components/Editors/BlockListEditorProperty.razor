@@ -490,7 +490,7 @@
         ModalResult result;
         try
         {
-            result = await ModalService.OpenSidePanel<ContentEditor>(L["editors_editBlock"], contentParams).Result;
+            result = await ModalService.OpenSidePanel<ContentEditor>(contentToEdit != null ? L["editors_editBlock", contentToEdit.Name ?? string.Empty] : L["editors_addBlock"], contentParams).Result;
         }
         catch
         {

@@ -83,4 +83,8 @@
     <value>Width</value>
     <comment>An image's width</comment>
   </data>
+  <data name="media_pageTitle" xml:space="preserve">
+    <value>{0} - Media</value>
+    <comment>Browser tab title of a media item's page or a folder's listing. {0} = the item's name</comment>
+  </data>
 </root>

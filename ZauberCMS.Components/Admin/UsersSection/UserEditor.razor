@@ -15,7 +15,8 @@
 
 @attribute [Route($"{Urls.AdminUsersEdit}/{{UserId:guid}}")]
 
-<PageTitle>@L["users_editUser"]</PageTitle>
+@* The browser title names the user being edited (ZP-024) *@
+<PageTitle>@(User?.Name is { Length: > 0 } name ? L["users_userPageTitle", name] : L["users_editUser"])</PageTitle>
 
 @if (Access is { Allowed: true })
 {

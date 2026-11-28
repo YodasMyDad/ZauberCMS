@@ -108,7 +108,7 @@ removed line is a breaking change for the release notes.
 - Lists: `@key` on repeated components; `Virtualize` for large sets. Don't call `StateHasChanged` in loops.
 - Don't put logic in markup; keep components thin and push work into services. No EF in components.
 - Admin UI: Radzen components + the shared building blocks (`EditorRow`, `PropertyInfo`, `TreeButton`, `IconButton`,
-  `OpenSidePanel`, notification extensions). See [AdminUI.md](AdminUI.md). The admin, the installer and the account
+  `ItemChooser`, `UnsavedChangesGuard`, `OpenSidePanel`, notification extensions). See [AdminUI.md](AdminUI.md). The admin, the installer and the account
   pages meet WCAG 2.1 AA (Roadmap D150): every control is named and reached with the keyboard, as
   [AdminUI.md](AdminUI.md) "Accessibility" says; `AccessibilityGuardTests` checks icon buttons and click handlers.
 - Text a person reads (admin, installer, account pages, Core messages shown to them) is never a literal: it is

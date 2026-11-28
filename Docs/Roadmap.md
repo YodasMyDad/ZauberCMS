@@ -91,10 +91,15 @@
   **Phase 10n done** (the Block List by keyboard and block labels per element type, D210–D216; ZA-318 fixed, ZP-025
   adopted and built; ZA-362…ZA-368 found by its `/audit changed` and fixed, ZA-360, ZA-361 and ZA-369 recorded for Phase 12;
   2026-11-28, on its own branch `phase-10n`, in parallel with 10m, 10o, 10p and 10q, merged after 10o, 10q and 10p; see "Phase 10n").
+  **Phase 10m done** (admin UX fixes: the choosers choose on a click, "Discard changes?" before unsaved changes are
+  dropped, a page changed elsewhere keeps its unsaved edits, panel and page titles name the item, a full picker, the
+  small defects, Radzen's markup worked round, a single-file publish's languages; D200–D209, ZA-311, ZA-316, ZA-317,
+  ZA-319, ZA-333, ZP-022, ZP-024, ZP-026, and ZA-372, ZA-378 from Phase 10o; ZA-350, ZA-351 recorded for Phase 12,
+  ZP-040, ZP-041 proposed; 2026-11-28, on its own branch `phase-10m`, beside 10n–10q, merged after 10o, 10q, 10p and 10n; see "Phase 10m").
   **Phase 10 is complete** (10–10l).
-  **13 open findings** (0 Critical, 0 High, 4 Medium, 9 Low), each one assigned below to a phase (12: ZA-311,
-  ZA-316, ZA-317, ZA-319, as Phase 10i recorded them, ZA-333, as Phase 10k did, ZA-360, ZA-361, ZA-369, as Phase
-  10n did, ZA-372, ZA-378, as Phase 10o did, ZA-383, ZA-387, as Phase 10p did, and ZA-390, as Phase 10q did).
+  **8 open findings** (0 Critical, 0 High, 1 Medium, 7 Low), each one assigned below to a phase (12: ZA-350,
+  ZA-351, as Phase 10m recorded them, ZA-360, ZA-361, ZA-369, as Phase 10n did, ZA-383, ZA-387, as Phase 10p did,
+  and ZA-390, as Phase 10q did).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -230,6 +235,16 @@
 | D185 | **A plugin or language pack does nothing for its language to be offered but ship its `ZauberText` translations (D90); the list and the choice are replaceable.** A language pack's satellite (`fr/MyPack.resources.dll`) in an assembly the site passes to `AddZauberCms` adds French to every user's list at the next start; a plugin's admin pages and components run in the user's language as every admin page does (their `IStringLocalizer<ZauberText>`, or a plain `IStringLocalizer<T>` of their own, follows `CultureInfo.CurrentUICulture`). A site registers its own `IAdminLanguageService` after `AddZauberCms` for another list or another place to keep the choice, and reads or sets a user's choice in code with `AdminCulture.GetAdminLanguage`/`SetAdminLanguage` (an import of users). Umbraco packages add `lang/*.xml` files and the language appears in the users' list. (owner delegated to Umbraco parity, Phase 10k) | D90, D180 |
 | D190 | **A text file's plural form of a category its language does not have is read as before and logged as never shown: one warning per form, when the file is read.** A key that ends in `_zero`, `_one`, `_two`, `_few` or `_many` is a form (D170 reserves the suffixes); when `AssemblyTextLayer` reads a culture's files of one assembly, a form whose category is not among the language's is logged with its key, the resource (`MySite.ZauberText.ContextMenus.fr.resources`), the assembly, the culture and the forms the language has, in the catalog's category (`ZauberCMS.Core.Localization.ZauberTextCatalog`), as D162's warning. The files with no culture are English (D170), so they are checked by English's forms. A table is read once per start (a `Lazy` per table, ZA-340), so each form is logged once, not per lookup; nothing is checked when the category's warnings are off. CLDR's file is therefore read at the first text file with forms (ZauberCMS's English has `_one`s), not at the first count as D171 had it: one 25 KB file, once. The forms come from the registered rules: `IPluralRules.GetCategories(culture)` (new, a default interface member returning every category, so rules of a site's own that do not say warn about nothing; `CldrPluralRules` returns CLDR's); rules whose `GetCategories` throws leave the file read and unchecked, with a warning. ZauberCMS's own files are refused such a form by the guard (D94) when the tests run; this is the same check for a site's, a plugin's and a language pack's files. Rejected: stopping the start (a translation's slip must not take a site down; D48 keeps a stop for what fails at first use), checking at each `Plural` call (logged only when such a count comes up, and once per key and count), CLDR's categories whatever rules are registered (wrong warnings for a site that changed a language), and a required interface member (every site's rules would have to list categories to keep compiling). Umbraco's language files write a count as a function (D170), so a wrong branch there is a code review matter and there is nothing to follow. (owner delegated to Umbraco parity, 2026-11-28, Phase 10l, ZP-032) | D162, D170, D171 |
 | D191 | **The role-delete refusal names what the role restricts: a sentence for pages only (`membership_roleRestrictsPages`, by the pages), media only (`membership_roleRestrictsMedia`, by the media items) and both (`membership_roleRestrictsContent`, by the two together, with D172's counted phrases), chosen by which count is 0.** "Editors restricts 1 page and 0 media items" becomes "Editors restricts one page to its members; …". The both-sentence's count is always 2 or more, so its English has `_other` only (D172); its `_one` is removed (never shown), and its placeholders are unchanged. The choice is by a count of 0, not by `count == 1` (the guard's rule, D170): a form is still the language's rule. Umbraco's delete dialogs name what is affected (the items that refer to the one being deleted), not what is not. (owner delegated to Umbraco parity, 2026-11-28, Phase 10l, ZP-033) | D172, ZA-202 |
+| D200 | **A chooser (pick one of a list) is a search box over a list of buttons: typing only filters, an item is chosen by a click, or Enter or Space on it.** `ItemChooser<TItem>` (`ZauberCMS.Components.Shared`, public, a line in the public types) takes the items, their name, description and icon and an `OnChoose`; the search matches anywhere in the name, ignoring case, and a status line says how many are left. The Add Property panel (Structure and the role page) and the element-type list of a new block use it. Umbraco's property-editor picker and block catalogue filter as you type and choose on a click. Rejected: keeping `RadzenListBox` and ignoring its `Change` while typing (its type-ahead and arrow keys raise `Change`, so the keyboard would still choose the first item it reaches). (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZA-316 |
+| D201 | **"Discard changes?" before an editor's unsaved changes are dropped: leaving its page, closing its side panel, and (the browser's own question) a reload or a closed tab.** `UnsavedChangesGuard` (`Shared`, public) sits in the editor with `HasChanges` (a `Func<bool>` asked at the moment): a `NavigationLock` asks before a navigation inside the admin (Stay prevents it, and `TreeState.OnNavigationKept`, new, lets the trees select the page still shown again) and switches on the browser's question while there are changes; a navigation to the address already shown does not ask; a text field typed in and not yet left counts (its value is sent when it is left: a small script tells). In a side panel it registers with the panel: the close button, Escape and a click beside it go through `BlazoredModalInstance.RequestCloseAsync()` (public, new), which a panel's own Cancel calls too; `CloseAsync`/`CancelAsync` close without asking. The question is `IUnsavedChangesPrompt` (scoped, replaceable; the default is Radzen's confirm with "Discard changes" and "Stay"); guards asking for one navigation (a page and a panel over it) share one question. Escape in a field being typed in stays the field's (D154). Umbraco asks "Discard changes?" with "Discard changes" and "Stay" before leaving a workspace with changes or closing a modal that has them, and the browser asks on a reload. Rejected: Escape closing from a text box again (most panels, a plugin's included, have no guard and would lose typing without a question). (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZA-317, D154 |
+| D202 | **An editor has changes when its values differ from the ones it loaded or last saved.** The content editor (a page, and a block in its panel) compares its name, the System tab's fields, a block's Published switch and every property's value (`ContentChangeTracker`, internal; a value set back is no change, no value and an empty one are the same, a property the type gained with no value is none) and counts the block edits waiting in its scope (`ContentEditScope.Drafts`); the media form compares its name, alt text, file and protection and a chosen file. A save, a reload of the item and choosing a new item's type start again from the values then. The media form loads its item once per item, not at every parameter set, so its edits are not reloaded away. A property editor raises `ValueChanged` when the person changes the value: one that rewrites its value as it loads makes the page ask (Editors.md). **When the page is changed elsewhere while it has unsaved changes** (a tree action: Move, Sort, Culture and domains, Public access, Copy; another person's save), the editor shows what is stored now with its unsaved changes on top (`ContentChangeTracker.Rebase`: the fields it changed, the block edits in its scope) and says so when something stored changed; its save keeps what was done elsewhere to the rest (a move: the stored position and concurrency token are taken) and replaces the fields both changed, which the notice says (ZA-372). With no changes it reloads quietly, as before. Clear Changes and restoring a version are done to this editor, so they ask "Discard changes?" first and then reload. Umbraco compares the current values with the persisted ones in the same way, keeps an open workspace's edits when the document changes elsewhere, and its last save wins. (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZA-317, ZA-372 |
+| D203 | **A dictionary key names one item: the save refuses a key another item has, in any case.** `SaveLanguageDictionaryAsync` checks before it writes, comparing the other items' keys in memory (ignoring case beyond ASCII, which SQLite's `LOWER` does not, and spaces round a key stored before), so every caller is held to it, not only the admin's validator; the item saves again under its own key, and the key is saved without spaces round it. The panel stays open with what was typed when the key is refused. No unique index: a site that already has two items with one key must not have a migration fail; one of them is renamed (until then neither saves). Umbraco refuses a duplicate dictionary key (a duplicate-key status from its dictionary service). (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZA-319 |
+| D204 | **The admin's light or dark theme is kept in a cookie and applied before the page is drawn.** Radzen's `CookieThemeService` (`AddRadzenCookieThemeService`, cookie `ZauberAdminTheme`, a year, `SameSite=Lax`, path `/`) writes the toggle's choice and is started in `SectionLayout`; `App.razor` reads the cookie on an admin request and sets the theme before `RadzenTheme` writes its stylesheet, so the dark admin has no light first paint. Only one of Radzen's theme names is used (`AdminTheme.FromCookie`, public). It is per browser, as the toggle was; Umbraco keeps its back-office theme in the browser too. (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZA-319 |
+| D205 | **Radzen's markup that axe reports is worked round from ZauberCMS's side where Radzen gives a way.** The colour pickers take `ShowArrow="false"` (the arrow is a button inside the picker's `role="button"`; the swatch opens it by click, Enter or Space). The trees' open-node wrapper (`<div class="rz-expander" role="presentation" aria-hidden="false">`, which no parameter reaches) loses its `aria-hidden="false"`, the attribute's default, in `BaseTree.razor.js`, which already serves every tree (D155). Radzen 13.4 (the latest, also .NET 10) renders the same, so no package change; the tree's markup is one to report to Radzen. Umbraco's back office has no third-party tree to work round. (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZA-311 |
+| D206 | **An assembly without a file of its own (a single-file publish bundles the assemblies and their satellites) has its admin languages found by asking the runtime for each culture's satellite.** `AssemblyTextLayer.SatelliteCultures` reads the folders beside an assembly as before and, when `Location` is empty, probes `GetSatelliteAssembly` for each culture .NET knows (once per server). Reproduced: a single-file publish of the dev site with a French `ZauberText` file listed only the default and English; it lists Français now. The single-file analyser's warning on `Location` (which stopped a single-file publish of the dev site building) is suppressed with that reason. Umbraco reads its language files from disk or embedded resources, so it has nothing like it. (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZA-333, D181 |
+| D207 | **A side panel's title names what it edits.** "Edit block: {name}" and "Add block" (the Block List), "Settings: {property}" ("Edit Settings" for a property not named yet), "Add Tab" and "Edit tab: {name}" (Structure and the role page); the other panels already did ("Edit {page}", "Choose Media"). A screen reader hears the title when a panel opens (D154), and two stacked panels no longer share a name. Umbraco's side panels and modals name the item in their headline. (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZP-022 |
+| D208 | **A page that edits an item names it in the browser's title: "{name} - {section}".** Content ("Home - Content"), media items and folders ("red.png - Media"), content types ("Blog Post - Structure"), users and roles ("Editors - Users"); the page's former title while it loads or creates one. The media form sets it only on its page, never in a panel. Umbraco's back office titles a workspace with the item's name and its section. (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZP-024 |
+| D209 | **At its most items a picker of one item replaces it, and a picker of more says it is full.** A content or media picker whose maximum is 1 offers "Replace Content"/"Replace Media" once it holds one, and the new pick replaces it; one whose maximum is more disables its add button at the maximum, with the caption "You can pick up to {n} items: remove one to pick another" tied to it by `aria-describedby` (`PickerLimit`, internal). A pick past the maximum that comes another way is still refused. Umbraco's single-item pickers replace their item, and a full multi-item picker offers no add. (owner delegated to Umbraco parity, 2026-11-28, Phase 10m) | ZP-026 |
 | D210 | **The Block List is sorted and added to with the keyboard: a "Move … up" and "Move … down" button on each block, and a button above each block that adds one there.** The drop zone between blocks is a `<button>` ("Add a block before {label}") that shows its + when the keyboard reaches it as when the mouse does, and is still where a dragged block is dropped; the first block cannot move up and the last cannot move down. After a move the focus stays on the pressed button, on the block in its new place (the other move button at an end of the list); after a delete it goes to the block that took the deleted one's place, else the one before it, else "Add New Block"; a visually hidden status region says what happened ("… moved to position 2 of 5", "… added at position 3 of 4", "… removed"). Dragging still sorts with the mouse. Umbraco's Block List has an inline "add" button between blocks that is a real, focusable button (`uui-button-inline-create`); a reorder the keyboard can do is what WCAG 2.1.1 asks, given here by buttons rather than a keyboard drag mode, which would take the arrow keys from the page and Radzen. The guard test's exemption for the drop zone is removed. (owner delegated to Umbraco parity, 2026-11-28, Phase 10n) | ZA-318 |
 | D211 | **Each block is a group named by its label, and every button of a block says which block it is for; an unpublished block says so in words.** The label (D212, else the block's name, else "Block two") is shown above the block's preview and names its `role="group"`; Edit, Delete and the move buttons are "Edit {label}", "Delete {label}", "Move {label} up"; an unpublished block shows "Unpublished" beside its label (it was told by colour and an unnamed icon only), and its Edit button is described by it. `BlockListItem` gains `Label`, `Count`, `OnMoveUp` and `OnMoveDown` (additive). Umbraco names each block in its list by its label and marks an unpublished one with a tag. (owner delegated to Umbraco parity, 2026-11-28, Phase 10n) | ZA-318, ZP-025 |
 | D212 | **A block's label template is a setting of its element type (`ContentType.BlockLabel`, a nullable column, migration `AddContentTypeBlockLabel` on the three providers), set in Structure > the element type > System tab > "Block label".** It is copied by `MapTo` (so a save and a copy of the type keep it), carried by an export, and an import of a package made before it (no `BlockLabel`) keeps the type's own; an empty one in a package clears it. Umbraco keeps the label on the block type in the Block List data type; ZauberCMS has no shared data types (each property has its own editor settings), so the element type is the one place every list that uses it shares. Rejected: a label per element type in each block list's settings (no migration, but set again on every property that lists the type), and a JSON field of the type (it has none; the column is typed and exported as the other settings are). (owner, 2026-11-28: build ZP-025 Umbraco-style; place decided here) | ZP-025 |
@@ -2112,6 +2127,155 @@ from `65af181`, beside 10i and 10j; decided the Umbraco way and recorded as D180
     `UserManager.UpdateSecurityStampAsync`. The save keeps a pending address change as stored (ZA-331), and returns
     the failure when a save hook refuses the profile values (ZA-332; it reported success).
 
+#### Phase 10m — admin UX fixes — DONE (2026-11-28)
+The Phase 10i audit's admin UX findings, three of its proposals and two findings Phase 10o handed over (ZA-372,
+ZA-378), decided the Umbraco way (D200–D209). Built on branch `phase-10m` from `16d98f3`, beside 10n–10q.
+- **ZA-316 (Medium), D200.** Typing in the Add Property or element-type chooser's search added the first match
+  (Radzen's list box chose on its type-ahead). `ItemChooser<TItem>` (`Shared`, new, public): a search box over a list
+  of buttons; typing filters (anywhere in the name), a status line says how many match, a click or Enter/Space on an
+  item chooses it. `ListContentTypeProperties` and `ListContentTypes` (its list mode) use it; their search boxes are
+  "Search property editors" / "Search content types".
+- **ZA-317 (Medium), D201, D202.** No question before unsaved changes were dropped. `UnsavedChangesGuard` (`Shared`,
+  new, public: a `NavigationLock` for navigations inside the admin, its script for the browser's question and for a
+  field typed in and not yet left), `IUnsavedChangesPrompt` / `UnsavedChangesPrompt` (new, public, scoped,
+  replaceable; Radzen's confirm "Discard changes?" / "Discard changes" / "Stay", one question shared by the guards
+  that ask together), `BlazoredModalInstance.RequestCloseAsync()` (new: the close button, Escape and a click beside
+  the panel use it; so does the block panel's Cancel), `TreeState.OnNavigationKept` (new: the content and media trees
+  select the page still shown after Stay). `ContentEditor` remembers what it loaded and saved
+  (`ContentChangeTracker`, internal) and counts its scope's block edits; `UpdateMediaForm` compares its fields and
+  loads its item once per item. Escape in a text field still belongs to the field (D154).
+- **ZA-372 (Medium, from Phase 10o), D202.** A tree action (Copy, Move, Sort, Culture and domains, Public access) or
+  another person's save reloaded the open page and dropped its unsaved edits (field edits without a word). With
+  unsaved changes the editor now shows what is stored with its changes on top (`ContentChangeTracker.Rebase`), keeps
+  its block edits, and says so when something stored changed; a save keeps the move and replaces the fields both
+  changed. Clear Changes and restoring a version ask "Discard changes?" first (`ContentVersions.ConfirmRestoreAsync`,
+  new parameter) and then reload.
+- **ZA-378 (Low, from Phase 10o).** The content tree's Delete raised the change event after the service had, so every
+  tree in every admin reloaded twice per recycle: the menu raises none (`DeleteContentContextMenu` loses its
+  `IMembershipService` and `AppState` constructor parameters).
+- **ZA-319 (Low), D203, D204.** "Create Folder" at the media root is a plain button (its split part opened an empty
+  menu); `SaveLanguageDictionaryAsync` refuses a key another item has, in any case and with spaces round it
+  (`languages_dictionaryKeyExists`), saves keys trimmed, and the dictionary panel stays open when refused; the dark
+  theme is kept in the `ZauberAdminTheme` cookie (Radzen's `CookieThemeService`, started in `SectionLayout`) and
+  `App.razor` applies it before the page is drawn (`AdminTheme`, new, public); the media delete questions name the
+  item ("Move red.png to the recycle bin?"). The block list's delete question is 10n's (ZA-318).
+- **ZA-311 (Low), D205.** The colour pickers take `ShowArrow="false"` (no nested button); `BaseTree.razor.js` takes
+  `aria-hidden="false"` off the open nodes' presentational wrapper. Radzen 13.4 (the newest, .NET 10 too) renders
+  the same markup, so the package stays.
+- **ZA-333 (Low), D206.** Reproduced: a single-file publish of the dev site (a temporary French `ZauberText` file)
+  failed to build (the single-file analyser's IL3000 on `Assembly.Location`, warnings being errors); built with
+  warnings allowed it bundled `fr/ZauberCMS.Web.resources.dll` into the executable and the user page's admin
+  languages were the default and English only. `AssemblyTextLayer.SatelliteCultures` probes the runtime for an
+  assembly without a `Location` (890 cultures, 20–40 ms per assembly, once per process); the same publish now builds
+  and lists Français.
+- **ZP-022, D207** (panel titles), **ZP-024, D208** (browser titles; the content page's follows a rename), **ZP-026,
+  D209** (a single picker replaces, a full one says so, a maximum of 0 is none; `PickerLimit`, internal) adopted and
+  built.
+- **Seen in the browser while building and fixed before the commit** (the new code's own): after Stay the tree kept
+  the node clicked selected, and selecting the page's node again went to its own address and asked a second time
+  (`TreeState.OnNavigationKept`; a navigation to the address shown does not ask); a property not named yet had the
+  settings title "Settings:" (now "Edit Settings").
+- **`doublecheck` and `/audit changed`** over the phase (a fresh diff reviewer, then two unit reviewers: Components;
+  Core, start-up and tests; the orchestrator's scripted browser walk). Nothing Critical or High. Fixed: the trees'
+  remembered node went stale after a navigation elsewhere (Medium); the dictionary check missed keys beyond ASCII on
+  SQLite and keys with spaces round them; the browser asked a second time after "Discard changes" and a page load
+  (the guard's script asks the browser's question now, not `NavigationLock`'s); the default prompt was internal (now
+  public, Standards §1); "Nothing matches" showed before anything was typed; a picker maximum of 0 disabled the
+  picker; a search box counted as typing; a refused dictionary save closed its panel and dropped what was typed
+  (Medium, new with D203); Clear Changes and a restore laid the unsaved edits over their result, Clear Changes leaving
+  new blocks' ids behind (Medium); the guard compared a relative address with the absolute one; a save forgot the
+  tree's node; the media form counted as changed while it loaded; the content page's title kept the old name after a
+  rename; the tests of the shared question, the no-file branch and a key stored with spaces. **Recorded:** ZA-350
+  (Low, Phase 12) Radzen's own markup still flagged by axe outside the trees and colour pickers (its HTML editor's
+  toolbar: unnamed disabled buttons and colour pickers; the profile menu's `role="presentation"` with a `tabindex`);
+  ZA-351 (Low, Phase 12) binning the media item open in its editor asks "Discard changes?" as its page leaves, and
+  Stay leaves a form that cannot save. Proposals ZP-040 (the question in the content type, user, role and settings
+  editors too) and ZP-041 (dictionary keys looked up in any case). Not changed: a field changed both here and
+  elsewhere is replaced by this editor's save after the notice (D202, last save wins as in Umbraco); an open block
+  panel's edit is still not kept when its page, with no other changes, is reloaded by a change elsewhere (its save
+  says so, BlockListEditor.md §6).
+- **Tests:** `ItemChooserTests`, `UnsavedChangesTests` (panel close, Escape, Stay, Discard, a save, a page
+  navigation, one question for a page and a panel, the address shown, the default prompt's shared question),
+  `ContentChangeTrackerTests` (incl. ZA-372's rebase), `PickerLimitTests`, `AdminDefectsTests`,
+  `LanguageDictionaryTests` (SQLite, PostgreSQL, SQL Server), `SingleFileCulturesTests`, `DeleteContentMenuTests`
+  (ZA-378: one change event); a small `InteractiveRenderer` in the component tests raises events (clicks, typing).
+- **Verification:** Release build 0 warnings; full suite 1849 (all pass, none skipped; 1781 before) on SQLite,
+  PostgreSQL, SQL Server LocalDB and Redis; the localisation and accessibility guards pass; `PublicApiTests`
+  snapshot gains five public types; the template smoke test passes; pattern counts on the added lines: no
+  sync-over-async, `async void`, markup, raw SQL, local time or regex in product code; every new subscription is
+  removed in `Dispose`; one suppression (`IL3000`, with its reason) and one in a test (`BL0006`, the test renderer).
+- **Browser** (dev site on port 5420 on a scratch copy of `app.db`, the installer run there; an isolated headless
+  Chromium driven by scripts, the shared browser being in use by the other parts): Add Property, typing "N" then
+  "Numeric" kept the panel open (13, then 1 match, said in the status), Tab + Enter added the editor; the block
+  chooser the same; a page with a changed field asked before a tree click and Back, Stay kept the edits and the
+  tree's selection, Discard left without saving, a reload got the browser's question, typing without leaving the
+  field then Back asked; a block panel asked on its close button, Escape (from a button), a click beside it and its
+  Cancel, not on Escape in its text field nor when unchanged, and Stay put the focus back on the close button; a
+  block saved into the page made leaving the page ask; the media form asked, a save cleared it; a tree Copy kept the
+  edited name with no notice; with two browsers, A's unsaved name survived B's save of the heading, A was told, and
+  A's save stored both; restoring a version with an unsaved edit asked and Stay kept it; titles "About - Content",
+  "Home page - Content" right after a rename, "red.png - Media", "Pictures - Media", "Blog Post - Structure",
+  "Editors - Users", "Admin10m - Users"; panel titles "Edit block: Block three", "Add block", "Edit Settings"
+  (unnamed), "Add Tab", "Edit tab: Content"; the media root showed one "Create Folder" button, a folder the split
+  button; delete questions named "blue.png" and "Pictures"; the dark theme survived a reload (the served page linked
+  `material-dark-base.css`, the toggle pressed) and light again wrote `material`; a media picker of one showed
+  "Replace Media" and replaced red with blue, one of two disabled "Add Media" at two with its caption; axe: no
+  `aria-required-children` on the trees, no `nested-interactive` on the colour picker, none on the choosers. The
+  single-file publish, before and after. Not verified in a browser: the role page's panels (the same code as
+  Structure's), Clear Changes (no draft in the sample), a screen reader.
+- **For the merge:** shared files edited beyond this part's own: `ContentEditor.razor` (the guard line inside the
+  `EditForm`, `ConfirmRestoreAsync` on `ContentVersions`, Cancel, Clear Changes' first lines, `HandleContentChanged`'s
+  body, `RememberSavedValues` calls, members at the end), `ContentVersions.razor` (a parameter, three lines in
+  `RestoreToVersion`), `EditContent.razor` (title, the saved-event subscription), `UpdateMediaForm.razor` (the guard,
+  the page title, the load-once check and the saved values; `UpdateMedia.razor` untouched),
+  `BlockListEditorProperty.razor` (the title argument of `OpenSidePanel` only), `ContentTypeEditor.razor` and
+  `RoleEditor.razor` (page title, two panel-title arguments), `UserEditor.razor`, `Folder.razor` (page titles),
+  `SaveLanguageDictionary.razor` (`Save`), `DeleteContentContextMenu.cs`, `BlazoredModalInstance.razor(.cs)`,
+  `SectionLayout.razor` (one inject), `App.razor`, `AdminUiStartup.cs`, `ContentSectionTree.razor`,
+  `MediaSectionTree.razor`, `TreeState.cs`, `BaseTree.razor.js`, the pickers, `ColourPickerProperty.razor`,
+  `EditorNotePropertySettings.razor`, `DeleteMediaContextMenu.cs`, `CreateMediaButtons.razor`, `LanguageService.cs`,
+  `ZauberTextCatalog.Cultures.cs`; `.resx` keys appended at the end of Shared, Editors, Structure, Users, Content,
+  Media and Core's Languages, values changed in place for `editors_editBlock`, `structure_updateTab`,
+  `users_updateTab`, `content_createAndUpdateContent`, `content_changedElsewhere(Detail)`, the two media delete
+  questions and the two chooser search labels; `PublicTypes.txt` gains five lines; the test
+  `ContentAndMediaTests.Both_parts_of_the_create_media_split_button_have_a_name` renders inside a folder.
+- **Merged after Phases 10o, 10q, 10p and 10n** (cherry-picked onto `rework-2026`): conflicts in the docs, four
+  `.resx` files and `PublicTypes.txt` (both sides kept), and in `ContentEditor.razor`, `EditContent.razor` and
+  `SaveLanguageDictionary.razor`. The content editor has 10p's field messages and summary and 10m's
+  `UnsavedChangesGuard` in its form; a change elsewhere keeps the unsaved edits (ZA-372) and reloads with 10o's
+  `afterChange` (no "unable to load" for a page deleted for good, ZA-373). `EditContent` keeps 10o's delete and
+  change handlers and 10m's title on save, all three unsubscribed. The duplicate dictionary key (ZA-319) is keyed
+  to `Key` (D230), so the panel shows it under the Key box through 10p's path (the test checks the field). The
+  Actions menu's Delete is the tree's `DeleteContentContextMenu`, so it raises the change event once too (ZA-378).
+  The bookkeeping counts all five parts: 8 open findings, seven open proposals, next free IDs ZA-400 and ZP-090.
+  Release build 0 warnings; full suite 2039 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server
+  LocalDB and Redis; template smoke test passes. In the browser (a scratch copy of the sample database): the About page is titled "About - Content", has the Actions menu, shows the name's message, the summary and the focus after a save with the name cleared, and asks "Discard changes?" when another page is clicked in the tree.
+- **Release notes (D18):**
+  - The admin asks "Discard changes?" before an edited page, media item or block panel is left or closed, and the
+    browser asks on a reload. New public API: `UnsavedChangesGuard` (put it in a plugin's editor),
+    `IUnsavedChangesPrompt` and `UnsavedChangesPrompt` (replaceable), `BlazoredModalInstance.RequestCloseAsync()`,
+    `TreeState.OnNavigationKept` / `NavigationKept()`, `ContentVersions.ConfirmRestoreAsync`. A panel's close button,
+    Escape and a click beside it now go through `RequestCloseAsync`.
+  - A page changed elsewhere while it has unsaved edits keeps them, on top of what is stored, instead of reloading
+    them away; Clear Changes and restoring a version ask first.
+  - Breaking: `DeleteContentContextMenu`'s constructor no longer takes `IMembershipService` and `AppState` (a
+    subclass passes the remaining four); the menu no longer raises `NotifyContentChanged` (the service raises the
+    content events once).
+  - New: `ItemChooser<TItem>` (the Add Property and element-type choosers no longer choose while you type),
+    `AdminTheme` (the dark theme is kept in the `ZauberAdminTheme` cookie).
+  - A dictionary key another item already has, in any case or with spaces round it, is refused by
+    `SaveLanguageDictionaryAsync`, and keys are saved trimmed. A site that already has two items with one key renames
+    one before either saves again.
+  - A content or media picker whose maximum is 1 replaces its item; a full one disables its add button; a maximum of
+    0 is no limit.
+  - Side panel and browser titles name the item. Text changed: `editors_editBlock` ("Edit block: {0}"),
+    `structure_updateTab` / `users_updateTab` ("Edit tab: {0}"), `content_createAndUpdateContent` ("Create content"),
+    `contextMenus_moveFolderToRecycleBinConfirm` / `contextMenus_moveMediaToRecycleBinConfirm` (now name the item,
+    `{0}`), `content_changedElsewhereDetail`, `structure_selectProperty` / `editorDialogs_selectContentType` (the
+    search boxes' names): a translation of these keys should take the new `{0}` and wording.
+  - A single-file publish lists the admin languages of its translations, and a project that references ZauberCMS's
+    source can publish single-file with warnings as errors.
+
 #### Phase 10n — Block List: keyboard access and block labels — DONE (2026-11-28)
 ZA-318 (the Phase 10i audit's accessibility leftovers, all of it) and ZP-025 (block labels; the owner, asked
 directly, chose to build it Umbraco-style). Built on branch `phase-10n` from `16d98f3`, beside 10m, 10o, 10p and 10q;
@@ -3662,29 +3826,20 @@ The Phase 11 audit's four leftovers (ZA-191, ZA-192, ZA-195, ZA-196) were done i
 (ZA-214 and ZA-215, from the Phase 10g audit, were done in Phase 10g-2.)
 ZA-217, ZA-219 (from Phase 10g-2) and ZA-235 (from the Phase 11h audit) were done in Phase 11i (D100–D102).
 ZA-251 and ZA-252 (from Phase 11i) were done in Phase 11j (D140–D143).
-(ZA-264, from Phase 10h-2, moved to Phase 10i.) The only Phase 10 or 11 findings left in this phase are the five
-Phase 10i recorded, the one Phase 10k did, the two Phase 10o did and the one Phase 10q did:
-- From Phase 10i: **ZA-311**, Radzen's tree marks its expander `role="presentation" aria-hidden="false"` (axe:
-  `aria-required-children`, critical, on every tree with an open node; the browser's accessibility tree is right).
-  When the packages move, run axe on the admin's trees again (Docs/AdminUI.md "Accessibility", "Checking") and
-  report it to Radzen if it is still there; ZauberCMS does not patch Radzen's markup. (With it, the colour picker's
-  nested button.)
-- From the Phase 10i audit: **ZA-316** (the Add Property and block-type choosers commit on Radzen's type-ahead:
-  commit on a click or Enter), **ZA-317** (a question before unsaved changes are dropped, decided Umbraco's way:
-  "Discard changes?" on leaving an edited page or panel; then Escape may close from a text box again, D154),
-  (ZA-318 was done in Phase 10n), **ZA-319** (the empty media create menu, duplicate dictionary keys, the dark theme remembered, delete
-  questions naming the item).
+(ZA-264, from Phase 10h-2, moved to Phase 10i.) ZA-311, ZA-316, ZA-317, ZA-319 (from Phase 10i and its audit) and
+ZA-333 (from the Phase 10k audit) were done in Phase 10m (D200–D209), with ZA-372 and ZA-378 (from Phase 10o);
+ZA-318 (from the Phase 10i audit) in Phase 10n (D210, D211, D216). The only Phase 10 or 11 findings left in this
+phase:
+- From Phase 10m: **ZA-350** (Low) Radzen's own markup still flagged by axe outside the trees and colour pickers
+  (D205): its HTML editor's toolbar (unnamed disabled buttons, unnamed colour pickers) and the profile menu
+  (`role="presentation"` with a `tabindex`). When the packages move, run axe again and report what is left to
+  Radzen, with the trees' expander (worked round in `BaseTree.razor.js`).
+- From Phase 10m: **ZA-351** (Low) binning the media item open in its editor (from the tree, or by another person)
+  sends its page away through the unsaved-changes question, and Stay leaves a form that cannot save: leave without
+  asking when the item is gone (`UpdateMedia.HandleMediaDeleted`, with Phase 10o's Actions menu in that file).
 - From Phase 10n: **ZA-360** (the focus after a chooser in a side panel is answered: on the editor's first field),
   **ZA-361** (an imported content type longer than its columns: refused with a message, not a database error),
   **ZA-369** (a section tree follows the page shown; a page save does not add a history entry).
-- From the Phase 10k audit: **ZA-333** (needs a repro): a single-file publish has no culture folders beside the
-  executable, so `ZauberTextCatalog.Cultures` finds no translation and the admin-language list shows only the default
-  and English; reproduce with `PublishSingleFile`, and if so probe the satellites the runtime can load instead of the
-  folders (D181).
-- From Phase 10o: **ZA-372** (an action that notifies a change of the open page, from the tree or the page's
-  Actions, reloads the content editor and drops its unsaved field edits without a question; it needs ZA-317's "has
-  changes" state), **ZA-378** (the content tree's Delete raises the change event a second time after the service's;
-  removing it drops two constructor parameters of a public type, D18).
 - From Phase 10p and its audit: **ZA-383** (needs a repro): a property added on a tab that came with a composition
   moves to another tab when the type is saved; **ZA-387**: the content, media and language save paths' synchronous EF
   queries made async. Proposals for the owner from 10p: ZP-070 (a pattern check per property), ZP-071, ZP-072.
@@ -3723,6 +3878,7 @@ Owner instructions for this phase (2026-11-25):
     workspace "Actions"): answered (owner, 2026-11-28, "build it Umbraco-style"), built in Phase 10o (D220–D224).
   - ZP-020 (an image cropper, crops as data; from Phase 10i): answered (owner, 2026-11-28, build it Umbraco-style),
     built in Phase 10q (D240–D244).
-  - ZP-022, ZP-024, ZP-026 (panel titles, page titles, a full picker): smaller; recommended as one UX part after
-    Phase 12. ZP-023 (validation by the field) was built in Phase 10p (D230–D234), ZP-025 (block labels) in Phase
-    10n (D212–D215).
+  - ZP-022, ZP-024, ZP-026 (panel titles, page titles, a full picker) were built in Phase 10m (D207–D209), ZP-023
+    (validation by the field) in Phase 10p (D230–D234), ZP-025 (block labels) in Phase 10n (D212–D215).
+- From Phase 10m, proposals for the owner: ZP-040 (the unsaved-changes question in the other editors), ZP-041
+  (dictionary keys looked up in any case).

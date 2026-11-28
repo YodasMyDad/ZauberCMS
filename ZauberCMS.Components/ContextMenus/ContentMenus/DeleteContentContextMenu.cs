@@ -8,12 +8,11 @@ using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
-using ZauberCMS.Core.Membership.Interfaces;
-using ZauberCMS.Core.Shared;
 
 namespace ZauberCMS.Components.ContextMenus.ContentMenus;
 
-public class DeleteContentContextMenu(IContentService contentService, IMembershipService membershipService, DialogService confirmService, NotificationService notificationService, AppState appState, IStringLocalizer<ZauberText> text) : ITreeContextMenu
+/// <summary>Moves a page (with everything below it) to the recycle bin.</summary>
+public class DeleteContentContextMenu(IContentService contentService, DialogService confirmService, NotificationService notificationService, IStringLocalizer<ZauberText> text) : ITreeContextMenu
 {
     public List<string> Sections => [Constants.Sections.ContentSection];
     public List<string> TreeAlias { get; } = [];
@@ -32,7 +31,6 @@ public class DeleteContentContextMenu(IContentService contentService, IMembershi
     {
         var content = (Content)args.Value!;
         var dbContent = await contentService.GetContentAsync(new GetContentParameters { Id = content.Id, IncludeChildren = true, IncludeUnpublished = true, Cached = false});
-        var currentUser = await membershipService.GetCurrentUser();
         // Confirm dialogue, say if there are children, and confirm then delete all
         var hasChildren = dbContent!.Children.Count != 0;
         var message = hasChildren
@@ -46,10 +44,8 @@ public class DeleteContentContextMenu(IContentService contentService, IMembershi
                 Severity = result.Success ? NotificationSeverity.Success : NotificationSeverity.Error, 
                 Summary = result.Success ? text["general_success"] : text["general_error"], 
                 Detail = result.Messages.MessagesAsString(), Duration = 4000 });
-            if (result.Success)
-            {
-                await appState.NotifyContentChanged(dbContent, currentUser?.Name ?? "Unknown");
-            }
+            // The service raises the content events (ZA-378: this menu raised the change a second time, so every tree
+            // in every admin reloaded twice)
         }
     }
 

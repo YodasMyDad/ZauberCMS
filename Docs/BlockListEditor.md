@@ -131,7 +131,7 @@ preview shows the unsaved level below before anything is saved, cancel at level 
 | 8 | Every block list of an item is saved | root replaced pending changes (F2, ZA-035) | one draft map, every value walked |
 | 9 | The newest edit of a block wins | update dropped when pending as added (F3, ZA-036) | scope overwrite |
 | 10 | Blazor-owned nodes never live in a shadow root; site CSS never reaches the admin | nodes moved into shadow root, global `<link>`s (F13, ZA-043, ZA-010) | static previews |
-| 11 | Notifications name the content and run on the owning circuit | `NotifyContentDeleted(null)` refreshed every editor (F9, ZA-040) | delete and version restore name the item; an editor reloads only for its own item (on `InvokeAsync`) and warns when that drops unsaved block edits; a panel whose page was reloaded says its edit was not kept |
+| 11 | Notifications name the content and run on the owning circuit | `NotifyContentDeleted(null)` refreshed every editor (F9, ZA-040) | delete and version restore name the item; an editor reloads only for its own item (on `InvokeAsync`); one with unsaved edits, block edits included, keeps them on top of what is stored and says so (ZA-372); a panel whose page was reloaded says its edit was not kept |
 | — | Edits in a stacked panel survive re-renders | `OnParametersSetAsync` rebuilt the working copy (F12, ZA-042) | load once per parameters |
 | — | No re-entrant bubbling | changes merged 2^(depth−1) times (F10, ZA-041) | no callbacks |
 

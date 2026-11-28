@@ -43,6 +43,10 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   the save writes the item's tag links from the published value (the built-in `ZauberCMS.Tags` editor does this;
   [Services.md](Services.md) "Deletes", Tags).
 - `[CascadingParameter] IModalService? ModalService` for dialogs (`ModalService.OpenSidePanel<T>(…)`, then `await modal.Result`).
+- **Unsaved changes** ([AdminUI.md](AdminUI.md) "Unsaved changes", ZA-317): the page asks "Discard changes?" when a
+  value differs from the one it loaded. Raise `ValueChanged` when the person changes the value, not as the editor
+  loads: an editor that rewrites its value on load (to tidy its format) makes the page ask before it is left, as
+  Umbraco's does. Reporting the same value again is no change.
 - **Accessibility** ([AdminUI.md](AdminUI.md) "Accessibility", Roadmap D150–D152): the page wraps the editor in a
   group named by the property. An editor whose control is a single input names it with the property's name:
   `[CascadingParameter] public DynamicContentProperty? Host { get; set; }` and `aria-label="@Host?.PropertyName"`
@@ -66,7 +70,10 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   write with `ids.ToPickerValue()`, read with `value.ToPickerIds()` (`Core/Extensions/PickerValueExtensions.cs`),
   which also reads a bare id from before D30. Query the items with `AmountPerPage = ids.Count` (the default is 10)
   and put them back in order with `InPickerOrder`; queries return their own order. Save after a drag, not only after
-  an add or remove. `GetContentItems` / `GetMediaItems` / `GetUsers` do this for views.
+  an add or remove. `GetContentItems` / `GetMediaItems` / `GetUsers` do this for views. At its most items
+  (`MaxAllowed`) a picker of one item replaces it ("Replace Media", "Replace Content"), and a picker of more disables
+  its add button with a caption tied to it by `aria-describedby` ("You can pick up to 3 items: remove one to pick
+  another"; `PickerLimit`, ZP-026, D209), as Umbraco's pickers do.
 - **API keys** are stored by name, never by value (ZA-214, Roadmap D73): the API Key Picker and TinyMCE's settings
   keep the key's name, and the value is read on the server where it is used, with
   `IApiKeyService.GetPickedApiKeyAsync(value)` (a value stored before v5 is the key itself and comes back as it is;

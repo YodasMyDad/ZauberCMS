@@ -113,27 +113,10 @@
 }
 else
 {
-    <RadzenListBox FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                   FilterOperator="StringFilterOperator.StartsWith"
-                   AllowFiltering="true"
-                   @bind-Value="@SelectedContentTypeId"
-                   Data="@ContentTypes"
-                   TextProperty="Name"
-                   ValueProperty="Id"
-                   Style="width: 100%; height: 100%;"
-                   aria-label="@L["editorDialogs_selectContentType"]"
-                   Change="@OnPropertySelected">
-        <Template>
-            <div class="flex space-x-2 cursor-pointer">
-                @if ((context as ContentType)?.Icon != null)
-                {
-                    <RadzenIcon Icon="@((context as ContentType)?.Icon)"/>
-                }
-                <div>@((context as ContentType)?.Name)</div>
-            </div>
-            <div class="text-sm">@((context as ContentType)?.Description)</div>
-        </Template>
-    </RadzenListBox>
+    @* Typing in the search only filters; a click or Enter on a content type chooses it (ZA-316) *@
+    <ItemChooser TItem="ContentType" Items="@ContentTypes" Text="@(t => t.Name)" Description="@(t => t.Description)"
+                 Icon="@(t => t.Icon)" SearchLabel="@L["editorDialogs_selectContentType"]"
+                 OnChoose="@(t => SelectContentType(t.Id))"/>
 }
 
 @code {
@@ -209,15 +192,10 @@ else
         ElementTypeFolders = elementTypeFolders.Items;
     }
 
-    private void OnPropertySelected()
-    {
-        ContentTypeSelected.InvokeAsync(SelectedContentTypeId);
-    }
-
-    private void SelectContentType(Guid contentTypeId)
+    private Task SelectContentType(Guid contentTypeId)
     {
         SelectedContentTypeId = contentTypeId;
-        ContentTypeSelected.InvokeAsync(contentTypeId);
+        return ContentTypeSelected.InvokeAsync(contentTypeId);
     }
 
 }
