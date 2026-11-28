@@ -25,6 +25,9 @@ public class RefreshContentContextMenu(
     public List<string> Sections => [Constants.Sections.ContentSection];
     public List<string> TreeAlias { get; } = [];
 
+    // It reloads the tree's nodes, which a page does not show: not in the page's Actions menu (Roadmap D221)
+    public bool ShowInActionsMenu => false;
+
     public string Text(TreeItemContextMenuEventArgs args) => text["general_refresh"];
 
     public string Icon(TreeItemContextMenuEventArgs args) => "frame_reload";

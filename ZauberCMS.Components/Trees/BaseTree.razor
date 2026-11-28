@@ -71,42 +71,20 @@
     private IJSObjectReference? _keyboard;
     private bool _disposed;
 
-    private Dictionary<int, ITreeContextMenu> ContextMenus { get; set; } = new();
+    private IReadOnlyList<ITreeContextMenu> ContextMenus { get; set; } = [];
+
+    // The context menus are built from it as discovery builds them (constructor injection)
+    [Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
-        // A context menu item with [Authorize] shows only to users who pass it (Roadmap D67)
+        // The section's items and the tree's, those with [Authorize] only for users who pass it (Roadmap D67); the
+        // same source as the Actions menu of the item's page (EntityActionsMenu, D220)
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        var menuItems = new Dictionary<string, ITreeContextMenu>();
-        foreach (var (key, menuItem) in ExtensionManager.GetInstances<ITreeContextMenu>(true))
-        {
-            if (await ZauberCMS.Components.Admin.Shared.AdminExtensionAccess.MayUseAsync(menuItem.GetType(), user,
-                    AuthorizationService, AuthorizationPolicyProvider))
-            {
-                menuItems[key] = menuItem;
-            }
-        }
-
-        var filteredMenuItems = new List<KeyValuePair<string, ITreeContextMenu>>();
-
-        if (!DisableSectionOnlyContextMenu)
-        {
-            filteredMenuItems.AddRange(menuItems
-                .Where(x => x.Value.Sections.Contains(TreeState.CurrentSection ?? ""))
-                .OrderBy(x => x.Value.SortOrder)
-                .ToList());
-        }
-        
-        filteredMenuItems.AddRange(menuItems
-            .Where(x => x.Value.TreeAlias.Contains(TreeAlias))
-            .OrderBy(x => x.Value.SortOrder)
-            .ToList());
-
-        for (var i = 0; i < filteredMenuItems.Count; i++)
-        {
-            var treeContextMenu = filteredMenuItems[i];
-            ContextMenus.Add(i, treeContextMenu.Value);
-        }
+        var usable = await TreeContextMenuSource.GetUsableAsync(ExtensionManager, ServiceProvider, Logger, user,
+            AuthorizationService, AuthorizationPolicyProvider);
+        ContextMenus = TreeContextMenuSource.Select(usable,
+            DisableSectionOnlyContextMenu ? null : TreeState.CurrentSection ?? "", TreeAlias, actionsMenu: false);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -207,56 +185,27 @@
             }
             else
             {
-                if (ContextMenus.Any())
+                if (ContextMenus.Count > 0)
                 {
-                    ContextMenuService.Open(args,
-                        MenuItems(args), e => _ = MenuAction(args, e, NavigationManager, ContextMenuService, ModalService));
-            
+                    var menus = ContextMenus;
+                    ContextMenuService.Open(args, TreeContextMenuSource.Items(menus, args),
+                        e => _ = MenuAction(menus, args, e));
                 }
-            }   
+            }
         }
     }
 
     private static bool IsLoadMoreRow(object? value) =>
         value is TreeLoadMore || (value is TreeBranch branch && branch.BranchType == typeof(TreeLoadMore));
 
-    private List<ContextMenuItem> MenuItems(TreeItemContextMenuEventArgs args)
+    private async Task MenuAction(IReadOnlyList<ITreeContextMenu> menus, TreeItemContextMenuEventArgs args,
+        MenuItemEventArgs e)
     {
-        var menu = new List<ContextMenuItem>();
-        
-        foreach (var kvp in ContextMenus)
+        // A failure is logged and shown there (ZA-081)
+        if (await TreeContextMenuSource.RunAsync(menus, args, e, NavigationManager, ContextMenuService, ModalService,
+                NotificationService, Logger, L))
         {
-            if (kvp.Value.CanShowContextMenu(args))
-            {
-                menu.Add(new ContextMenuItem{ Text = kvp.Value.Text(args), Value = kvp.Key, Icon = kvp.Value.Icon(args), IconColor = kvp.Value.IconColor(args) });        
-            }
-        }
-
-        return menu;
-    }
-
-    private async Task MenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService, IModalService modalService)
-    {
-        if (e.Value is not int value)
-        {
-            return;
-        }
-
-        if (ContextMenus.TryGetValue(value, out var contextMenu))
-        {
-            // The menu is opened with a callback that cannot be awaited, so a failure here would otherwise be
-            // lost: no log entry and nothing on screen (ZA-081).
-            try
-            {
-                await contextMenu.ContextMenuAction(args, e, navigationManager, contextMenuService, modalService);
-                StateHasChanged();
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Context menu action {ContextMenu} failed", contextMenu.GetType().FullName);
-                contextMenuService.Close();
-                NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
-            }
+            StateHasChanged();
         }
     }
 }

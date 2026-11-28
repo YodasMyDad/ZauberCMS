@@ -76,9 +76,13 @@
   **Phase 10k done** (each back-office user's admin language, ZP-010 adopted at the owner's word, D180–D185; ZA-330
   found and fixed while building; ZA-331, ZA-332, ZA-334, ZA-335 found by its `/audit changed` and fixed, ZA-333
   recorded for Phase 12; 2026-11-28, on its own branch `phase-10k`, merged after 10i; see "Phase 10k").
+  **Phase 10o done** (an "Actions" menu on the content and media pages with the tree's context menus, ZP-021 built
+  at the owner's word, D220–D224; ZA-370 found and fixed while building, ZA-372 recorded for Phase 12; its `/audit
+  changed`: ZA-373…ZA-377 and ZA-379 found and fixed, ZA-378 recorded for Phase 12; 2026-11-28, on its own branch
+  `phase-10o`; see "Phase 10o").
   **Phase 10 is complete** (10–10l).
-  **6 open findings** (0 Critical, 0 High, 3 Medium, 3 Low), each one assigned below to a phase (12: ZA-311,
-  ZA-316…ZA-319, as Phase 10i recorded them, and ZA-333, as Phase 10k did).
+  **8 open findings** (0 Critical, 0 High, 4 Medium, 4 Low), each one assigned below to a phase (12: ZA-311,
+  ZA-316…ZA-319, as Phase 10i recorded them, ZA-333, as Phase 10k did, and ZA-372, ZA-378, as Phase 10o did).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -214,6 +218,11 @@
 | D185 | **A plugin or language pack does nothing for its language to be offered but ship its `ZauberText` translations (D90); the list and the choice are replaceable.** A language pack's satellite (`fr/MyPack.resources.dll`) in an assembly the site passes to `AddZauberCms` adds French to every user's list at the next start; a plugin's admin pages and components run in the user's language as every admin page does (their `IStringLocalizer<ZauberText>`, or a plain `IStringLocalizer<T>` of their own, follows `CultureInfo.CurrentUICulture`). A site registers its own `IAdminLanguageService` after `AddZauberCms` for another list or another place to keep the choice, and reads or sets a user's choice in code with `AdminCulture.GetAdminLanguage`/`SetAdminLanguage` (an import of users). Umbraco packages add `lang/*.xml` files and the language appears in the users' list. (owner delegated to Umbraco parity, Phase 10k) | D90, D180 |
 | D190 | **A text file's plural form of a category its language does not have is read as before and logged as never shown: one warning per form, when the file is read.** A key that ends in `_zero`, `_one`, `_two`, `_few` or `_many` is a form (D170 reserves the suffixes); when `AssemblyTextLayer` reads a culture's files of one assembly, a form whose category is not among the language's is logged with its key, the resource (`MySite.ZauberText.ContextMenus.fr.resources`), the assembly, the culture and the forms the language has, in the catalog's category (`ZauberCMS.Core.Localization.ZauberTextCatalog`), as D162's warning. The files with no culture are English (D170), so they are checked by English's forms. A table is read once per start (a `Lazy` per table, ZA-340), so each form is logged once, not per lookup; nothing is checked when the category's warnings are off. CLDR's file is therefore read at the first text file with forms (ZauberCMS's English has `_one`s), not at the first count as D171 had it: one 25 KB file, once. The forms come from the registered rules: `IPluralRules.GetCategories(culture)` (new, a default interface member returning every category, so rules of a site's own that do not say warn about nothing; `CldrPluralRules` returns CLDR's); rules whose `GetCategories` throws leave the file read and unchecked, with a warning. ZauberCMS's own files are refused such a form by the guard (D94) when the tests run; this is the same check for a site's, a plugin's and a language pack's files. Rejected: stopping the start (a translation's slip must not take a site down; D48 keeps a stop for what fails at first use), checking at each `Plural` call (logged only when such a count comes up, and once per key and count), CLDR's categories whatever rules are registered (wrong warnings for a site that changed a language), and a required interface member (every site's rules would have to list categories to keep compiling). Umbraco's language files write a count as a function (D170), so a wrong branch there is a code review matter and there is nothing to follow. (owner delegated to Umbraco parity, 2026-11-28, Phase 10l, ZP-032) | D162, D170, D171 |
 | D191 | **The role-delete refusal names what the role restricts: a sentence for pages only (`membership_roleRestrictsPages`, by the pages), media only (`membership_roleRestrictsMedia`, by the media items) and both (`membership_roleRestrictsContent`, by the two together, with D172's counted phrases), chosen by which count is 0.** "Editors restricts 1 page and 0 media items" becomes "Editors restricts one page to its members; …". The both-sentence's count is always 2 or more, so its English has `_other` only (D172); its `_one` is removed (never shown), and its placeholders are unchanged. The choice is by a count of 0, not by `count == 1` (the guard's rule, D170): a form is still the language's rule. Umbraco's delete dialogs name what is affected (the items that refer to the one being deleted), not what is not. (owner delegated to Umbraco parity, 2026-11-28, Phase 10l, ZP-033) | D172, ZA-202 |
+| D220 | **The content and media pages have an "Actions" menu with the tree's context menus for their item, and the tree and the page take them from one place.** The button is in the page's header (`Admin/Shared/EntityActionsMenu.razor`): the content editor (right of the "Last updated" line under the name), the list view (beside "Edit"), the media item and the media folder (beside "Create Folder"); not in a side panel (a block, the list view's "Edit") and not for an item not saved yet. Its items are the discovered `ITreeContextMenu`s, through `TreeContextMenuSource` (internal), which `BaseTree` now uses too: the items the user may use (a type with `[Authorize]` only for those who pass it, D67), the section's then those listing the item's tree (`ContentTree`, `MediaTree`), each group by `SortOrder` and each item once (a tree listed an item for both twice), an item whose constructor or access check throws left out and logged once (ZA-374: it took the tree, and now every page, with it), `CanShowContextMenu` asked for the item, and the action run with the same handling (logged, "Action failed", ZA-081), so a plugin's item is in both places with nothing registered (rule 3). A plugin page for its own item uses the component with `Item`, `TreeAlias` and `Section`. Umbraco registers an entity action once for its entity type and lists it in the tree's "…" menu and in the workspace's "Actions" menu (Umbraco 14+'s workspace entity action menu; Umbraco 8–13's editor "Actions" menu was the tree's menu for the node). Rejected: a second interface for page actions (a plugin would write each item twice; Umbraco has one), a button per action in the header (it fills the header; Umbraco has one menu). (owner, 2026-11-28: asked directly, "build ZP-021 Umbraco-style"; Phase 10o) | ZP-021, D67, D155 |
+| D221 | **An item says whether it is in the page's menu with `ITreeContextMenu.ShowInActionsMenu`, a default interface member that is true; the built-in Refresh items are the only ones that set it false.** Additive (D18): every existing item, a plugin's included, is in both places without a change, and a test pins which built-ins opt out. C# maps a default member on the class that lists the interface, so items that share a base class put `public virtual bool ShowInActionsMenu => true;` on the base and override it (ZA-379). Refresh clears the tree's cached nodes and reloads them, which a page does not show. Umbraco has no switch (an entity action is listed wherever its entity type's actions are, and its conditions decide); ZauberCMS's `CanShowContextMenu` cannot tell where it is asked from, so a property says it. Rejected: a method with the item (`CanShowInActionsMenu(args)`: `CanShowContextMenu` already decides per item, and nothing built in needs it per item), an attribute (a property is found and documented with the interface). (Phase 10o) | D220, D18 |
+| D222 | **The menu acts on the stored item, read when the menu opens, as its tree gives it; never on the page's unsaved copy.** A live page or media item is read from the store (unpublished and binned items included, not cached) and given as `args.Value` with the section's and its tree's items; a page in the content recycle bin, which the bin's tree opens, is given as the bin's `TreeBranch` with the bin's items only (Restore, Delete), as the bin's tree has them (a section's item never acts on a binned item); a binned media item likewise with the media bin's. So a Move or Culture saves the stored page, not the edits on screen. Radzen builds `TreeItemContextMenuEventArgs` for its tree's nodes only (`Value` and `Text` have internal setters): `TreeContextMenuSource.ArgsFor` sets them by reflection, in one place, with a test that fails if Radzen changes them; the interface keeps its signature (changing it would break every plugin's item, D18). Umbraco's entity actions get the entity's unique id and act on the server's copy, not the workspace's unsaved values, and a trashed item's workspace offers Restore and Delete. (Phase 10o) | D220, D3 |
+| D223 | **After an action the page shows what is stored; a page whose item went to the recycle bin or was deleted, from its Actions or the tree, goes to its parent's page while the parent is live, else to the section.** The content page (`EditContent`, the editor and the list view) now listens for deletes (it showed the binned page, without Save), a media item's page and a folder's page went to the Media section; all three use `EntityPages` (internal). A page in the bin stays when another item goes to the bin, a page above it included (ZA-376: the pages binned together share one stamp). A delete made by another user says so as the page leaves ("{page} was moved to the recycle bin by {user}", ZA-375): the event reaches every editor's page, and a page that changes under someone needs a word. A permanent delete no longer reloads the admin (ZA-373). The list view loads its list again when its page or a child changes (ZA-377). A change other than a delete reloads the content editor as before (its breadcrumb shows a Move's new place), which drops unsaved edits as a change from the tree does (ZA-372, recorded); the media page's save keeps the stored folder and sort order, so it no longer undoes a Move or Sort made after it was opened (ZA-370). Umbraco 8–13's delete dialogs send the open editor to the parent when the deleted item is the one being edited (to the section's start for a root item). (Phase 10o) | D220, ZA-370, ZA-372, ZA-373, ZA-375, ZA-376, ZA-377 |
+| D224 | **The button is a WAI-ARIA menu button, and the menu is Radzen's context menu, as the tree's is.** "Actions" with a caret (the visible text is the name, WCAG 2.5.3), `aria-haspopup="menu"`, `aria-expanded` while its menu shows (from `ContextMenuService`'s open and close, which every menu of the circuit shares); Enter, Space and the arrow keys down and up open the menu below the button (a key's click has no position, so the button's is read), with its first item focused; Radzen runs it with the arrows, Enter and Escape, and Escape gives the focus back to the button. A side panel an item opens gives the focus back to the button (D154); after an action whose confirm closed or whose reload rebuilt the page round the button, the focus goes to the button (the page's new one) instead of the page. Umbraco's workspace action menu is a button with a popover menu, reached and run with the keyboard. Rejected: Radzen's `RadzenMenu` (a menubar of one item is not a menu button), a split button (there is no main action). (Phase 10o) | D150, D154, D155 |
 
 ## Working rules for the rework
 
@@ -2074,6 +2083,125 @@ from `65af181`, beside 10i and 10j; decided the Umbraco way and recorded as D180
     `UserManager.UpdateSecurityStampAsync`. The save keeps a pending address change as stored (ZA-331), and returns
     the failure when a save hook refuses the profile values (ZA-332; it reported success).
 
+#### Phase 10o — an Actions menu on the content and media pages — DONE (2026-11-28)
+ZP-021 adopted: the owner, asked directly, answered "build it Umbraco-style". Built on branch `phase-10o` from
+`16d98f3`, beside 10m, 10n, 10p and 10q; decided the Umbraco way and recorded as D220–D224.
+- **The menu (D220).** `Admin/Shared/EntityActionsMenu.razor` (+ `.razor.js`), public (a component): "Actions" in
+  the header of the content editor (right of "Last updated"), the content list view (beside "Edit"), the media item
+  page and the media folder page (beside "Create Folder"); parameters `ContentId`, `MediaId`, or `Item` +
+  `TreeAlias` + `Section` for a plugin's page; other attributes go on the element round the button. Not in a side
+  panel, not for an unsaved item. The items come from `ContextMenus/TreeContextMenuSource.cs` (internal), which
+  `BaseTree` now uses too: access (D67), the section's then the tree's items by `SortOrder`, each once,
+  `CanShowContextMenu`, the run with ZA-081's handling.
+- **Opting out (D221).** `ITreeContextMenu.ShowInActionsMenu` (default interface member, true); the built-in
+  `RefreshContentContextMenu` and `RefreshMediaContextMenu` set it false.
+- **The stored item (D222).** Read when the menu opens (uncached, unpublished and binned included); a page in the
+  content bin is the bin's `TreeBranch` with the bin's items (Restore, Delete); `TreeContextMenuSource.ArgsFor` builds
+  Radzen's arguments (reflection on their internal setters, pinned by a test).
+- **After an action (D223).** `Admin/Shared/EntityPages.cs` (internal): `EditContent` now leaves for the parent's
+  page (live) or the Content section when its page goes to the bin or is deleted (it showed the binned page);
+  `UpdateMedia` and `Folder` for the parent folder's page (they went to the Media section). A page in the bin stays
+  when another item is binned, a page above it included. A delete by another user says so as the page leaves
+  (`content_pageBinnedBy`, `content_pageDeletedBy`); a delete elsewhere costs an open page no read
+  (`EntityPages.DeleteConcerns`, with `EditContent` keeping its page's path current on its own changes). The list
+  view loads its list again when its page or a child changes.
+- **Keyboard and screen reader (D224).** A menu button (`aria-haspopup="menu"`, `aria-expanded`); Enter, Space,
+  ArrowDown and ArrowUp open Radzen's context menu below the button with its first item focused; Escape gives the
+  focus back; after an action the focus goes back to the button (the page's new one after a reload). Two keys
+  appended to `Shared.resx` (`shared_actionsItemNotFound`, `shared_noActions`).
+- **Found and fixed while building:**
+  - **ZA-370 (Medium, older)** the media page's save wrote back the folder and sort order the page was loaded
+    with (`SaveMediaAsync` maps the whole item), so a Move or Sort made after the page was opened, from the tree or
+    now from the page's own Actions, was undone silently by the next save. The form takes the stored folder and sort
+    order before it saves (`UpdateMediaForm.KeepStoredPlaceAsync`); it edits neither. Test: `ZA370_…`; browser: moved
+    a folder from its page's Actions, renamed it on the same page and saved: it stayed in its new folder.
+- **Dropped:** ZA-371, taken while building for "the media folder page does not follow deletes"; it does
+  (`AppState.NotifyMediaDeleted` raises the change event too), so the delete subscription added for it was taken out
+  again (it ran the page's handler twice).
+- **Recorded:** **ZA-372 (Medium, older, Phase 12)** an action that notifies a change of the open page (Copy, Move,
+  Sort, Culture and domains, Public access; from the tree or the page's Actions) reloads the content editor and
+  drops its unsaved field edits without a question (block edits get a warning); it needs the "has changes" state of
+  ZA-317 (Phase 10m).
+- **`/audit changed`** over the phase (a fresh diff reviewer, a unit reviewer for U10, U11, U14; `doublecheck`
+  first). Nothing Critical or High. Found and fixed (each test seen failing with its fix taken out):
+  - **ZA-373 (Medium, older)** the recycle bin's Delete (permanent) force-reloaded `/admin`: from a binned page's
+    Actions it landed on the section's start instead of the parent (D223), and from the bin's tree it reloaded
+    whatever page was open, dropping its edits; the content editor also showed "Unable to load content" for its page
+    deleted for good. The reload is gone (the trees refresh from the delete event, the page leaves by itself) and the
+    editor's reload after a change says nothing when its page is gone. Test: `ZA373_…`; browser: a binned page's
+    Delete opened its parent with no reload and only "Success".
+  - **ZA-374 (Medium)** `TreeContextMenuSource` built every discovered item with no guard: a plugin's item whose
+    constructor needs a service the site did not register, or whose `[Authorize]` names a policy nobody added, broke
+    every content and media page (the Actions menu sits in the page body), not only the tree. Each item is built and
+    checked on its own (`ActivatorUtilities` from the scope, as discovery builds them); one that throws is left out
+    and logged once per server (a warning naming the type). Test: `TreeContextMenuDiscoveryTests.ZA374_…`.
+  - **ZA-375 (Medium)** a delete by another user (of the page, or a page above it) took the page to its parent with
+    no word, the event reaching every editor's page: a warning names the page and the user (`content_pageBinnedBy`,
+    `content_pageDeletedBy`). Test: `ZA375_…` (the decision); not seen in a browser (needs a second user).
+  - **ZA-376 (Low)** a page open from the bin left when a page above it was binned later: the pages binned together
+    share one `DateUpdated` (Restore's stamp), now required for the ancestor case (to the millisecond: PostgreSQL keeps
+    microseconds). Test: `ZA376_…`.
+  - **ZA-377 (Low)** the list view did not show what its own Actions changed (a Sort, a Copy into it, a child moved in):
+    it loads its list again on a change of its page or a child (`ContentListView.ListChangedBy`), and `EditContent`
+    reloads the header's page on its own changes. Test: `ZA377_…`; browser: a page moved into a list view's page from
+    the tree appeared in the open list.
+  - **ZA-379 (Low)** the phase's edges: `ShowInActionsMenu` is mapped on the class that lists the interface (a derived
+    class's property was ignored; the interface's doc and AdminUI.md say so); the menu's script could be imported twice
+    while it loaded (one import task now); every content delete made every open content page read its page (only a
+    delete of the page or a page above it does, `DeleteConcerns`); the tests now check that the parent pages are read
+    without binned items. Tests: `ZA379_…`, the D223 test.
+  - **Recorded:** **ZA-378 (Low, older, Phase 12)** the content tree's Delete raises the change event a second time
+    after the service's (media's was fixed as ZA-013); removing it drops two constructor parameters of a public type.
+  - ZA-318 (2) is now met for the page's Actions (the focus comes back to the button after a confirm); it stays open
+    for the trees' context menus.
+- **Verification:** Release build 0 warnings; full suite 1810 (all pass, none skipped; 1781 before) on SQLite, PostgreSQL, SQL Server LocalDB and Redis. New tests:
+  `tests/ZauberCMS.Components.Tests/Admin/EntityActionsMenuTests.cs` (the selection and order, the opt-out and
+  which built-ins opt out, the built-in items a live page, a binned page and a media folder get against the tree's,
+  the run and its failure, the stored item for content, the bin, media and a plugin's item, where a page goes after
+  a delete and when it leaves, the audit's fixes, ZA-370, the button's markup) and `TreeContextMenuDiscoveryTests`
+  (ZA-374); the list view's render test gains the menu's services.
+  Browser (dev site on a scratch copy of `app.db`, port 5440): the content page's button (top right, under the name);
+  Enter and ArrowDown open the menu with Create focused, the arrows move, Escape closes it with the focus back on the
+  button and `aria-expanded` false; Move from the keyboard opened its panel, the move saved, the breadcrumb showed the
+  new place and the focus came back to the (rebuilt) button; Delete's confirm answered No left the focus on the
+  button, Yes binned the page and opened its parent; the binned page (from the bin's tree) offered Restore and Delete
+  only, and Restore brought it back with Save; a page binned from the tree took the open page to its parent, and a
+  binned page stayed open when another page was binned; the list view's button beside "Edit", none in its "Edit"
+  panel; the media folder's menu (Create Folder, Move, Upload Media, Sort, Delete), Move and Delete from a media
+  item and a folder page (to the parent folder), ZA-370 as above, a folder's list without the item binned from the
+  tree; after the audit, ZA-373 and ZA-377 as above. Not verified in a browser: a user other than an administrator
+  (the items and the access check are the tree's, D67), a second user's delete (ZA-375), a plugin page using `Item`,
+  the dark theme, a screen reader itself (the accessibility tree was checked: a button with `aria-haspopup` and
+  `aria-expanded`, Radzen's `menu` and `menuitem`s).
+- **For the merge (10m edits the same pages):** `ContentEditor.razor` gains two lines after the "Last updated"
+  `RadzenStack`, before `</RadzenRow>`; `ContentListView.razor` wraps its "Edit" button in a `div` with the menu;
+  `UpdateMedia.razor` gains two lines before `CreateMediaButtons` and its `HandleMediaDeleted` body goes to the parent
+  (`EntityPages`); `Folder.razor` gains two lines before "Edit" and the parent in `HandleMediaChanged`;
+  `EditContent.razor` gains two `@using`s, `@implements IDisposable`, two injections, two lines in `OnInitialized`
+  and two handlers and `Dispose` at the end; `ContentEditor.razor`'s `RefreshContent` gains an `afterChange` flag
+  (its `HandleContentChanged` passes it); `ContentListView.razor` gains `@implements IDisposable` and a handler at the
+  end of `@code`; `FinalDeleteContentContextMenu.cs` loses its reload; `UpdateMediaForm.razor`
+  gains a call at the top of `Save()` and a method at the end; `BaseTree.razor`'s menu code is replaced by
+  `TreeContextMenuSource`; `ITreeContextMenu.cs` and the two Refresh items gain `ShowInActionsMenu`; `Shared.resx`
+  two keys and `Content.resx` two keys at the end; the test helper `AdminRenderer` gains `AddActionsMenuServices` and
+  `CreateServices`. When
+  10m's unsaved-changes guard is in, a delete from the Actions menu navigates away through it (the page's item is in
+  the bin by then, so the question is moot there); see ZA-372.
+- **Release notes (D18):**
+  - The content and media pages have an "Actions" menu with the tree's context menu items for the page's item
+    (Create, Copy, Move, Sort, Culture and domains, Public access, SEO checker, Delete; for media Create folder,
+    Upload, Move, Sort, Delete; Restore and Delete for a page in the recycle bin). A plugin's `ITreeContextMenu`
+    item appears there too; one that should stay in the tree only adds `public bool ShowInActionsMenu => false;`.
+  - New: `ITreeContextMenu.ShowInActionsMenu` (a default interface member, so existing items compile unchanged),
+    the `EntityActionsMenu` component (a plugin page can show the same menu for its own item).
+  - Behaviour: a content or media page whose item goes to the recycle bin (from the tree too) now opens the parent's
+    page (the media pages went to the Media section, a content page stayed on the binned page), and says so when
+    another user's delete took it; a permanent delete from the content recycle bin no longer reloads the admin
+    (ZA-373); the list view follows changes to its page and children; a tree no longer lists an item that names both
+    the section and the tree twice; a tree context menu item that cannot be built or whose `[Authorize]` check throws
+    is left out and logged instead of breaking the tree (ZA-374); saving the media page keeps the item's current
+    folder and sort order (ZA-370).
+
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
 button), `label for` matching real ids, focus in side panels; 10g's and 10g-2's screens; with ZA-194, ZA-261…ZA-264
@@ -3228,6 +3356,6 @@ Owner instructions for this phase (2026-11-25):
   - Answered: the installer keeps writing `appsettings.json` (D40); its pages stay fixed (D39, ZA-151 declined).
 - From the Phase 10i audit (2026-11-28), proposals for the owner (full text in `.audit/report.md`):
   - **ZP-021** an Actions menu on the content and media pages with the tree's context-menu items (as Umbraco's
-    workspace "Actions"): recommended, in Phase 12 or the next feature phase; it makes every action reachable by Tab.
+    workspace "Actions"): answered (owner, 2026-11-28, "build it Umbraco-style"), built in Phase 10o (D220–D224).
   - ZP-020 (an image cropper, crops as data), ZP-022…ZP-026 (panel titles, validation by the field, page titles,
     block labels, a full picker): smaller; recommended as one UX part after Phase 12.

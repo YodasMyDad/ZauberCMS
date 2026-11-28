@@ -85,6 +85,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection.Navigation.Sett
 ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection.SettingsIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection._Imports
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.Dialogs.ChangeAlias
+ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.EntityActionsMenu
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.SortChilden`1
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeEditor

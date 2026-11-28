@@ -3,6 +3,7 @@
 Last full run: 5668365 (2026-11-25, full) · Last changed run: 65af181+wt (2026-11-28, Roadmap Phase 10k: each back-office user's admin language, branch `phase-10k`, merged after Phase 10i) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
 Next free IDs: ZA-350 (findings) · ZP-034 (proposals) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029
+After Roadmap Phase 10o (2026-11-28, on its own branch `phase-10o`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10p, 10q): Build PASS · Warnings: 0 · Tests: 1810 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · a diff reviewer and a unit reviewer, the orchestrator's browser walk: ZP-021 built (D220–D224); ZA-370 found and fixed while building, ZA-371 dropped (not a defect); ZA-373…ZA-377, ZA-379 found by the audit and fixed (3 Medium, 3 Low); ZA-372 (Medium) and ZA-378 (Low) recorded for Phase 12. Used: ZA-370…ZA-379 (Phase 10o's range; ZA-371 dropped); no proposals (ZP-060…ZP-069 unused, skipped, not to be filled)
 After Roadmap Phase 10k (2026-11-28, on its own branch `phase-10k`, `/audit changed` over 65af181+wt, merged after 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1781 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1669 on its own branch) · Template smoke test passes · a diff reviewer and two unit reviewers, the orchestrator's browser walk: ZP-010 built (D180–D185); ZA-330 (Medium) found and fixed while building; ZA-331 (Medium), ZA-332, ZA-334, ZA-335 (Low) found by the audit and fixed; ZA-333 (Low, needs repro) recorded for Phase 12. Used: ZA-330…ZA-335 (ZA-336…ZA-339 unused, skipped, not to be filled). **Phase 10 complete** (10–10l). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10i (2026-11-28, on its own branch `phase-10i`, merged after 10l): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1732 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1631 on its own branch) · Template smoke test passes · commit-back step test passes · `doublecheck` self-review and `/audit changed` over the phase (a diff reviewer and a product agent with the keyboard and axe, after two `doublecheck` reviewers); browser keyboard walk and axe-core on 16 screens. ZA-128, ZA-194, ZA-261…ZA-264, ZA-270 fixed (WCAG 2.1 AA, D150–D156; ZA-270's text in plural forms at the merge, D170); ZA-310 and ZA-312 found and fixed while building (Low); ZA-311 recorded (Low, Phase 12, Radzen's markup); ZP-020 proposed; the audit's ZA-313 (High), ZA-314, ZA-315 (Medium) fixed and ZA-316…ZA-318 (Medium), ZA-319 (Low) recorded (Phase 12), ZP-021…ZP-026 proposed; ZP-027…ZP-029 unused (skipped, not to be filled). **Phase 10 complete** (10–10l; 10k, each back-office user's admin language, an extra part the owner asked for, in progress). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10l (2026-11-28, on its own branch `phase-10l`, in parallel with 10i and 10k): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1682 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-032 (a warning for a translation's plural form its language does not have, D190) and ZP-033 (the role-delete refusal names what the role restricts, D191) adopted and built · ZA-340 found and fixed while building (Low); ZA-341…ZA-349 unused (skipped, not to be filled); `doublecheck` self-review. Next free IDs: ZA-350, ZP-034
@@ -125,16 +126,25 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   would be the default and English only (the text itself still loads). Reproduce with `PublishSingleFile`; if so,
   probe the satellites the runtime can load for that case.
 
-## Improvement proposals
+### ZA-372 [Medium/High] An action from the tree or a page's Actions reloads the content editor and drops its unsaved edits
+- Where: `Admin/ContentSection/ContentEditor.razor` (`HandleContentChanged`), the `ITreeContextMenu` actions that raise `NotifyContentChanged` for the page (Copy, Move, Sort, Culture and domains, Public access) · Category: G · Since: 2026-11-28 (older; found by Phase 10o, which puts the actions on the page) · Roadmap: 12
+- Issue / Trigger: edit a page's name, then Actions > Copy (or Move, …): the action notifies a change of the page, the
+  editor reloads what is stored and the edit is gone without a question (block edits get a warning; field edits do
+  not). From the tree it was the same, but a page's own Actions menu makes it the usual way. Copy does not change
+  the page at all.
+- Fix: with the "has changes" state ZA-317 brings (Phase 10m), the editor keeps its edits when the change leaves the
+  stored values it shows alone (a Move, Sort or Copy changes no field: take the new place and `DateUpdated` only), or
+  asks before an action that would drop them, as Umbraco asks before discarding a workspace's changes.
 
-### ZP-021 [High/Medium] An Actions menu on the content and media pages
-- Section: Content, Media · Lens: H · Since: 2026-11-28 · Needs: design
-- Today: Move, Copy, Delete, Sort, Culture and domains and Public access are only in the tree's context menu (right
-  click, or the Menu key / Shift+F10, which a keyboard user has to know); the page offers Save and Publish only.
-- Proposal: an "Actions" menu button on `ContentEditor` and `UpdateMedia` listing the `ITreeContextMenu` items whose
-  `CanShowContextMenu` allows the item (the same discovery, so a plugin's items appear too).
-- Why: reachable by Tab and found by everyone; Umbraco shows entity actions in the tree and in the workspace's
-  "Actions" menu (Umbraco's documentation: "Entity Actions").
+### ZA-378 [Low/High] The content tree's Delete raises the change event twice
+- Where: `ContextMenus/ContentMenus/DeleteContentContextMenu.cs:51`; the service's `NotifyContentDeleted` (`ZauberCMS.Core/Content/Services/ContentService.Delete.cs:81`) already raises `NotifyContentChanged` · Category: C · Since: 2026-11-28 (older; found by the Phase 10o audit) · Roadmap: 12
+- Issue / Trigger: every Delete to the recycle bin, from the tree or a page's Actions, reloads every content tree and
+  bin tree in every admin circuit twice, and the open editor reloads the binned page twice (media's was fixed as
+  ZA-013). Fix: drop the menu's `NotifyContentChanged`, as `DeleteMediaContextMenu` did; it leaves the menu's
+  `IMembershipService` and `AppState` constructor parameters unused, so they go too (a public type's constructor:
+  release notes, D18). Test: a run against a counting `OnContentChanged` subscriber sees one change.
+
+## Improvement proposals
 
 ### ZP-022 [Medium/Small] Side panel titles name what they edit
 - Section: Content (blocks), Structure, Users · Lens: G · Since: 2026-11-28 · Needs: nothing
@@ -175,6 +185,8 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Why: Umbraco's Image Cropper keeps crops and a focal point as data on the property and renders them through
   ImageSharp; editors expect it (Umbraco's documentation: the built-in property editors, "Image Cropper").
 
+ZP-021 (an Actions menu on the content and media pages with the tree's context menus) was adopted at the owner's word
+("build it Umbraco-style", 2026-11-28) and built in Phase 10o (D220–D224).
 ZP-010 (each back-office user chooses the admin's language) was adopted at the owner's word ("Build it, Umbraco-style",
 2026-11-28) and built in Phase 10k (D180–D185).
 ZP-032 (a warning when a translation has a plural form its language does not have) and ZP-033 (the role-delete
@@ -188,6 +200,15 @@ ZP-001 (every back-office user edits their own profile and password) was built i
 Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` run; the next one fills this section.
 
 ## Fixed this run / Resolved since last run
+
+Roadmap Phase 10o and its `/audit changed` (2026-11-28, 16d98f3+wt on branch `phase-10o`, in parallel with 10m, 10n,
+10p, 10q); details in [history.md](history.md) and the Roadmap's "Phase 10o":
+- ZP-021 built (D220–D224): an "Actions" menu on the content and media pages with the tree's context menus.
+- Medium: ZA-370 the media page's save undid a Move or Sort made after it was opened (found while building);
+  ZA-373 the bin's permanent Delete reloaded the admin; ZA-374 a plugin tree context menu that cannot be built broke
+  every content and media page; ZA-375 another user's delete took the page away with no word.
+- Low: ZA-376 a page open from the bin left when a page above it was binned later; ZA-377 the list view did not
+  follow its own Actions; ZA-379 the phase's edges. Dropped: ZA-371. Recorded: ZA-372 (Medium), ZA-378 (Low).
 
 This run (Roadmap Phase 10k and its `/audit changed`, 2026-11-28, 65af181+wt on branch `phase-10k`, merged after Phase 10i); details in
 [history.md](history.md) and the Roadmap's "Phase 10k":

@@ -46,6 +46,8 @@ else
                         </RadzenText>
                     }
                 </RadzenStack>
+                @* The page's Actions: the tree's context menus for this page (Roadmap D220); not in a side panel *@
+                <EntityActionsMenu ContentId="@(ContentEditorModal == null ? ContentId : null)" class="rz-ms-auto"/>
             </RadzenRow>
 
             <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))">
@@ -471,7 +473,7 @@ else
         }).ToList() ?? [];
     }
 
-    private async Task RefreshContent()
+    private async Task RefreshContent(bool afterChange = false)
     {
         if (ContentId != null)
         {
@@ -480,8 +482,13 @@ else
             if (Content == null)
             {
                 // Lookup failed (deleted/missing id); avoid NRE on the ContentTypeId deref below
-                // and surface a friendly notification instead of crashing the editor.
-                NotificationService.ShowErrorNotification(L["content_unableToLoadContent"]);
+                // and surface a friendly notification instead of crashing the editor. Not after a change: the page
+                // was deleted for good, and the page round the editor opens its parent (Roadmap D223, ZA-373)
+                if (!afterChange)
+                {
+                    NotificationService.ShowErrorNotification(L["content_unableToLoadContent"]);
+                }
+
                 return;
             }
             ContentType = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = Content.ContentTypeId });
@@ -702,7 +709,7 @@ else
                 });
             }
 
-            await RefreshContent();
+            await RefreshContent(afterChange: true);
             StateHasChanged();
         }
     });

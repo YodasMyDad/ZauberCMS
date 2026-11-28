@@ -14,4 +14,14 @@ public interface ITreeContextMenu
     bool CanShowContextMenu(TreeItemContextMenuEventArgs args);
     Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService, IModalService modalService);
     int SortOrder { get; }
+
+    /// <summary>
+    /// Whether the item is also in the "Actions" menu of the page that shows the tree's item (the content and media
+    /// pages, <c>EntityActionsMenu</c>), where <see cref="CanShowContextMenu"/> is asked with the stored item as
+    /// <c>args.Value</c>, as the tree has it. True unless the item only makes sense in the tree (the built-in Refresh,
+    /// which reloads the tree's nodes). Roadmap D221; Docs/AdminUI.md "The Actions menu on a page". Declare it on the
+    /// class that lists <c>ITreeContextMenu</c> (C# maps a default member there): items that share a base class get
+    /// <c>public virtual bool ShowInActionsMenu => true;</c> on the base, and override it.
+    /// </summary>
+    bool ShowInActionsMenu => true;
 }

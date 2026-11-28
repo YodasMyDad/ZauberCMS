@@ -146,7 +146,7 @@ Umbraco's user groups, first step: which roles may open each section. Start node
 | Sidebar group | `ISectionNavGroup` (Heading, Alias, SortOrder, SectionAlias) | `ContentNavGroup.cs` (its `Actions` is obsolete and never read: group actions are `ISectionNavGroupAction`s) |
 | Sidebar item/tree | component `@implements ISectionNav` (SortOrder, SectionNavGroupAlias, **Dispose**) | `Admin/SettingsSection/Navigation/SettingsTree.razor` |
 | Group "…" menu action | `ISectionNavGroupAction` (`ContextMenuAction(...)`; call `contextMenuService.Close()` first) | `ContextMenus/SectionNavGroups/CreateContentNavMenu.cs` |
-| Tree right-click item | `ITreeContextMenu` — shown when `Sections` contains the current section or `TreeAlias` matches; gate with `CanShowContextMenu` | `ContextMenus/ContentMenus/CopyContentContextMenu.cs` |
+| Tree right-click item | `ITreeContextMenu` — shown when `Sections` contains the current section or `TreeAlias` matches; gate with `CanShowContextMenu`; also in the item page's "Actions" menu (below) unless `ShowInActionsMenu` is false | `ContextMenus/ContentMenus/CopyContentContextMenu.cs` |
 | Dashboard tab | component `@implements ISectionDashboard` (TabName, SortOrder, SectionAlias) | `Admin/Dashboards/LatestUsersDashboard.razor` |
 
 Tree aliases: `Constants.Sections.Trees`. Trees are built on `Trees/BaseTree.razor` / `GenericTree` / `ContentTree` /
@@ -175,6 +175,31 @@ adds `Constants.Sections.Trees.MediaRecycleBinTree` to its `TreeAlias`; the item
 `TreeStub` with `Constants.Guids.MediaRecycleBinRootId`). In the content bin the item is a `TreeBranch` (its `Id` is
 the page's; root: `TreeStub` with `Constants.Guids.RecycleBinRootId`), at any depth; the "Show more" row is a
 `TreeLoadMore`. The built-in actions are in `ContextMenus/MediaRecycleBinMenus/` and `ContextMenus/RecycleBinMenus/`.
+
+**The Actions menu on a page (Roadmap D220–D224, Umbraco's workspace "Actions").** The content page (the editor and
+the list view) and the media pages (an item and a folder) have an "Actions" button in their header,
+`Admin/Shared/EntityActionsMenu.razor`, with the same `ITreeContextMenu` items as the item's tree, from the same
+place (`ContextMenus/TreeContextMenuSource`, which `BaseTree` uses too): the discovered items the user may use (an
+item whose type carries `[Authorize]` only for those who pass it, D67), the section's items then those listing the
+tree (`ContentTree`, `MediaTree`), each in its `SortOrder`, `CanShowContextMenu` asked for the item, the action run
+with the same error handling (logged, "Action failed" shown). A plugin's item is in both places with nothing
+registered. An item that only makes sense in the tree sets `public bool ShowInActionsMenu => false;` (a default
+interface member, true: the built-in Refresh items are the only ones that set it), on the class that lists
+`ITreeContextMenu`: C# maps a default member there, so items sharing a base class put
+`public virtual bool ShowInActionsMenu => true;` on the base and override it. An item whose constructor or
+`[Authorize]` check throws is left out of the trees and the menus and logged once (ZA-374). The item the actions get
+(`args.Value`) is the stored one, read when the menu opens, as the tree gives it: a live `Content` or `Media`; a page
+in the content recycle bin (opened from the bin's tree) as the bin's `TreeBranch`, with the bin's items only
+(Restore, Delete), as the bin's tree has them; never the page's unsaved copy, so an action changes what is stored.
+`args.ClientX`/`ClientY` are where the menu opens. After an action the page shows what is stored: the content
+editor reloads on the change (its breadcrumb shows a page's new place after a Move), the list view reloads its
+list when its page or a child changes, and a content or media page whose item went to the recycle bin or was
+deleted, from its Actions or the tree, goes to its parent's page while the parent is live, else to the section
+(`EntityPages`); a content page another user's delete took away says so (ZA-375). A permanent delete no longer
+reloads the admin (ZA-373). Not offered: in a side panel (a block, the list view's "Edit"),
+and on a page for an item not saved yet. A plugin page for its own item adds
+`<EntityActionsMenu Item="@item" TreeAlias="MyTree" Section="MySection"/>` (the item as its tree gives it; the
+section defaults to the current one) and gets the same menu.
 
 ## Errors in the admin (D32)
 
@@ -508,6 +533,13 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   `[CascadingParameter] public DynamicContentProperty? Host { get; set; }` and `aria-label="@Host?.PropertyName"`.
 - **Split buttons** (`RadzenSplitButton`) name both parts: `ButtonAriaLabel` for the main part and `OpenAriaLabel`
   for the arrow ("More save options"); Radzen's own are "Button" and "Open".
+- **Menu buttons** (a page's "Actions", D224, WAI-ARIA's menu button pattern): `aria-haspopup="menu"` and
+  `aria-expanded` while its menu shows; Enter, Space and the arrow keys down and up open the menu (Radzen's context
+  menu, opened below the button through `ContextMenuService`, focused on its first item; a key's click has no
+  position, so the button's is read); the arrows, Enter and Escape run the menu, and Escape gives the focus back to
+  the button. A side panel an item opens gives it back there when it closes (D154); after an action whose confirm or
+  reload left the focus on the page, `EntityActionsMenu` puts it on the button again (the page's new one when the
+  action reloaded the part of the page that held it).
 - **Pages and images**: every routable page has a `<PageTitle>`; an image says what it shows (`alt`), and one next
   to the same text (a thumbnail beside its name) has `alt=""`.
 - **Side panels keep the focus (D154).** `OpenSidePanel` (the vendored modal) moves the focus into the panel when it

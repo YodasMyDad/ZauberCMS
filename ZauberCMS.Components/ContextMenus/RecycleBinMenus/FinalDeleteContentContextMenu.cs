@@ -49,11 +49,9 @@ public class FinalDeleteContentContextMenu(IContentService contentService, Dialo
                 Severity = result.Success ? NotificationSeverity.Success : NotificationSeverity.Error, 
                 Summary = result.Success ? text["general_success"] : text["general_error"], 
                 Detail = result.Messages.MessagesAsString(), Duration = 4000 });
-            if (result.Success)
-            {
-                // Hard reload as could be in the edit screen
-                navigationManager.NavigateTo(navigationManager.ToSiteUrl(Urls.AdminBaseUrl), forceLoad: true); 
-            }
+            // No reload of the admin (it reloaded /admin, dropping the edits of whatever page was open, ZA-373): the
+            // service's delete event refreshes the trees, and the page that showed this item goes to its parent
+            // (Roadmap D223)
         }
     }
 

@@ -1,9 +1,12 @@
 ﻿@using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Shared
+@using Microsoft.AspNetCore.Components.Authorization
 @attribute [Route(Urls.AdminCreateContent)]
 @attribute [Route($"{Urls.AdminCreateContent}/{{ParentId:guid}}")]
 @attribute [Route($"{Urls.AdminUpdateContent}/{{ContentId:guid}}")]
 @layout SectionLayout
+@implements IDisposable
 
 <PageTitle>@L["content_createAndUpdateContent"]</PageTitle>
 
@@ -21,6 +24,7 @@
 @code {
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
 
     [Parameter] public Guid? ContentId { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
@@ -32,6 +36,8 @@
     protected override void OnInitialized()
     {
         Layout?.SetSection(Constants.Sections.ContentSection);
+        AppState.OnContentDeleted += HandleContentDeleted;
+        AppState.OnContentChanged += HandleContentChanged;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -55,4 +61,60 @@
         return $"{contentId?.ToString() ?? "null"}_{parentId?.ToString() ?? "null"}";
     }
 
+    // The page leaves when its item went to the recycle bin or was deleted, from its Actions or the tree: for its
+    // parent while that is live (Roadmap D223, as Umbraco's delete sends the open editor to the parent)
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+
+    private Task HandleContentDeleted(Content? deleted, string username) => InvokeAsync(async () =>
+    {
+        // Every delete anywhere reaches every open page: only one that can concern this page reads it again
+        if (ContentId is not { } id || !EntityPages.DeleteConcerns(id, Content?.Path, deleted))
+        {
+            return;
+        }
+
+        var now = await ContentService.GetContentAsync(new GetContentParameters
+            { Id = id, IncludeUnpublished = true, IncludeDeleted = true });
+        if (ContentId != id || !EntityPages.ContentPageLeaves(id, now, deleted))
+        {
+            return;
+        }
+
+        // Someone else's delete: say why the page went (ZA-375)
+        var me = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.GetUserName();
+        var name = now?.Name ?? Content?.Name ?? string.Empty;
+        if (EntityPages.ByAnotherUser(username, me))
+        {
+            NotificationService.ShowWarningNotification(now == null
+                ? L["content_pageDeletedBy", name, username]
+                : L["content_pageBinnedBy", name, username], duration: 10000);
+        }
+
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(
+            await EntityPages.ContentPageAfterDeleteAsync(ContentService, now?.ParentId ?? Content?.ParentId)));
+    });
+
+    // The page as stored, for the list view's header and the path the delete handler checks (a Move changes it)
+    private Task HandleContentChanged(Content? changed, string username) => InvokeAsync(async () =>
+    {
+        if (ContentId is not { } id || changed?.Id != id)
+        {
+            return;
+        }
+
+        var now = await ContentService.GetContentAsync(new GetContentParameters
+            { Id = id, IncludeUnpublished = true, IncludeDeleted = true });
+        if (ContentId == id && now != null)
+        {
+            Content = now;
+            StateHasChanged();
+        }
+    });
+
+    public void Dispose()
+    {
+        AppState.OnContentDeleted -= HandleContentDeleted;
+        AppState.OnContentChanged -= HandleContentChanged;
+    }
 }

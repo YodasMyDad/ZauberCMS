@@ -2,6 +2,7 @@
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Components.Admin.ContentSection
 @using Humanizer
+@implements IDisposable
 
 <!-- Header -->
 <div class="rz-mb-4 rz-p-3 border-b border-gray-200">
@@ -14,7 +15,11 @@
                 @(L["content_lastUpdatedWhen", Content?.DateUpdated.Humanize() ?? string.Empty])
             </RadzenText>
         </div>
-        <RadzenButton Variant="Variant.Filled" Icon="edit" Text="@(L["content_editItem", Content?.Name ?? string.Empty])" Click="OpenContentEditor" />
+        <div class="flex items-center gap-2">
+            @* The page's Actions: the tree's context menus for this page (Roadmap D220) *@
+            <EntityActionsMenu ContentId="@ContentId"/>
+            <RadzenButton Variant="Variant.Filled" Icon="edit" Text="@(L["content_editItem", Content?.Name ?? string.Empty])" Click="OpenContentEditor" />
+        </div>
     </div>
 </div>
 
@@ -202,6 +207,28 @@
 
         return await content.DeleteContentAsync(new DeleteContentParameters { ContentId = page.Id, MoveToRecycleBin = true });
     }
+
+    // The page's own Actions (a Sort of its children, a Copy into it, a child moved or binned) and the tree change what
+    // the list shows: it loads again (Roadmap D223, ZA-377)
+    [Inject] public ZauberCMS.Core.Shared.AppState AppState { get; set; } = null!;
+
+    protected override void OnInitialized() => AppState.OnContentChanged += HandleContentChanged;
+
+    private Task HandleContentChanged(Content? changed, string username) => InvokeAsync(async () =>
+    {
+        if (ListChangedBy(ContentId, changed))
+        {
+            await LoadAllUserData(new LoadDataArgs { Top = AmountPerPage });
+            StateHasChanged();
+        }
+    });
+
+    /// <summary>Whether a change of <paramref name="changed"/> (null: many items, a bin emptied) can change the list of
+    /// <paramref name="pageId"/>'s children: it is the page (its children sorted) or one of its children.</summary>
+    internal static bool ListChangedBy(Guid? pageId, Content? changed) =>
+        pageId != null && (changed == null || changed.Id == pageId || changed.ParentId == pageId);
+
+    public void Dispose() => AppState.OnContentChanged -= HandleContentChanged;
 
     /// <summary>
     /// What the list view asks before a row's page goes to the recycle bin (ZA-262): the tree's question, naming the

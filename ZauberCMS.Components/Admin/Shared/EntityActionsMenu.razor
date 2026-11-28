@@ -1,0 +1,328 @@
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.ContextMenus
+@using ZauberCMS.Core
+@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Media.Parameters
+@using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Shared
+@using ZauberCMS.Core.Shared.Interfaces
+@using ZauberCMS.Core.Shared.Models
+@implements IAsyncDisposable
+
+@* The page's "Actions" (Roadmap D220-D224, Umbraco's workspace entity actions): the tree context menus of the item
+   the page shows, from the same discovery and with the same checks as its tree, run on the stored item. A menu
+   button: Enter, Space and the arrow keys open it, Radzen's menu runs with the arrows, Enter and Escape, and Escape
+   gives the focus back to the button. *@
+@if (HasItem)
+{
+    <span @attributes="AdditionalAttributes">
+        <RadzenButton @ref="_button" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Click="@OpenAsync"
+                      aria-haspopup="menu" aria-expanded="@(_expanded ? "true" : "false")" data-zauber-actions="">
+            @L["general_actions"]
+            <RadzenIcon Icon="@(_expanded ? "expand_less" : "expand_more")"/>
+        </RadzenButton>
+    </span>
+}
+
+@code {
+    /// <summary>A content page's item: its menu is the Content tree's for a live page, the recycle bin's for a page in
+    /// the bin.</summary>
+    [Parameter] public Guid? ContentId { get; set; }
+
+    /// <summary>A media page's item (a file or a folder): its menu is the Media tree's.</summary>
+    [Parameter] public Guid? MediaId { get; set; }
+
+    /// <summary>
+    /// A plugin page's own item, as its tree gives it to its context menus (their <c>args.Value</c>), when neither
+    /// <see cref="ContentId"/> nor <see cref="MediaId"/> is set; with <see cref="TreeAlias"/> (the items that list that
+    /// tree) and <see cref="Section"/> (the section's items; the current section by default). Read again each time
+    /// the menu opens, so pass the item as it is stored.
+    /// </summary>
+    [Parameter] public object? Item { get; set; }
+
+    /// <summary>With <see cref="Item"/>: the alias of the tree that shows it.</summary>
+    [Parameter] public string? TreeAlias { get; set; }
+
+    /// <summary>With <see cref="Item"/>: the section whose items are offered; the current section when not set.</summary>
+    [Parameter] public string? Section { get; set; }
+
+    /// <summary>Attributes for the element round the button (a <c>class</c> that places it in the page's header).</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    [CascadingParameter] public IModalService ModalService { get; set; } = null!;
+
+    [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
+    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public TreeState TreeState { get; set; } = null!;
+    [Inject] public ILogger<EntityActionsMenu> Logger { get; set; } = null!;
+    [Inject] public IAuthorizationService AuthorizationService { get; set; } = null!;
+    [Inject] public IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+
+    // The context menus are built from it as discovery builds them (constructor injection)
+    [Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
+
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/Shared/EntityActionsMenu.razor.js";
+
+    private RadzenButton? _button;
+    private Task<IJSObjectReference>? _keysImport;
+    private IJSObjectReference? _keys;
+    private string? _attachedTo;
+    private IReadOnlyList<ITreeContextMenu> _usable = [];
+    private MouseEventArgs? _openedWith;
+    private bool _expanded;
+    private bool _opening;
+    private bool _disposed;
+
+    private bool HasItem => ContentId != null || MediaId != null || Item != null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // One context menu host serves every menu of the circuit: the button is expanded while it shows this one
+        ContextMenuService.OnOpen += HandleMenuOpened;
+        ContextMenuService.OnClose += HandleMenuClosed;
+
+        // The tree's items, those with [Authorize] only for users who pass it (Roadmap D67)
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        _usable = await TreeContextMenuSource.GetUsableAsync(ExtensionManager, ServiceProvider, Logger, user,
+            AuthorizationService, AuthorizationPolicyProvider);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Once per button: it is rendered again (a new element) when the page's item comes and goes
+        if (_button is not { } button || button.Element.Id == null || button.Element.Id == _attachedTo)
+        {
+            return;
+        }
+
+        try
+        {
+            // One import, however many renders come while it loads
+            _keysImport ??= JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath).AsTask();
+            var keys = await _keysImport;
+            if (_disposed)
+            {
+                await DisposeModuleAsync(keys);
+                return;
+            }
+
+            _keys = keys;
+            await keys.InvokeVoidAsync("attach", button.Element);
+            _attachedTo = button.Element.Id;
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone, or the script could not load: the button still opens the menu with Enter, Space
+            // and the mouse, at the click
+            _keysImport = null;
+            Logger.LogDebug(ex, "The Actions menu's keys were not attached");
+        }
+    }
+
+    private async Task OpenAsync(MouseEventArgs click)
+    {
+        if (_opening)
+        {
+            // Pressed again while the item loads
+            return;
+        }
+
+        _opening = true;
+        try
+        {
+            // The stored item, read now: an action changes what is stored, never the page's unsaved copy (D222)
+            var target = await ResolveTargetAsync(ContentId, MediaId, Item, TreeAlias, Section ?? TreeState.CurrentSection,
+                ContentService, MediaService);
+            if (target == null)
+            {
+                NotificationService.ShowErrorNotification(L["shared_actionsItemNotFound"]);
+                return;
+            }
+
+            var menus = TreeContextMenuSource.Select(_usable, target.Section, target.TreeAlias, actionsMenu: true);
+            var at = await AnchorAsync();
+            var args = TreeContextMenuSource.ArgsFor(target.Item, target.Name, at?.X ?? click.ClientX,
+                at?.Y ?? click.ClientY);
+            var items = TreeContextMenuSource.Items(menus, args);
+            if (items.Count == 0)
+            {
+                NotificationService.ShowNotification(L["shared_noActions"], NotificationSeverity.Info);
+                return;
+            }
+
+            _openedWith = args;
+            ContextMenuService.Open(args, items, e => _ = RunAsync(menus, args, e));
+        }
+        catch (Exception ex)
+        {
+            // A plugin's item that throws while the menu is built (its text, its CanShowContextMenu), or the item
+            // that could not be read: the page stays
+            Logger.LogError(ex, "The Actions menu could not be opened");
+            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+        }
+        finally
+        {
+            _opening = false;
+        }
+    }
+
+    private async Task RunAsync(IReadOnlyList<ITreeContextMenu> menus, TreeItemContextMenuEventArgs args,
+        MenuItemEventArgs e)
+    {
+        // A failure is logged and shown there (ZA-081). What changed the item is shown by the page: it reloads on
+        // the change, or leaves for the parent when the item went to the recycle bin (D223)
+        await TreeContextMenuSource.RunAsync(menus, args, e, NavigationManager, ContextMenuService, ModalService,
+            NotificationService, Logger, L);
+        if (!_disposed)
+        {
+            StateHasChanged();
+        }
+
+        await FocusAfterActionAsync();
+    }
+
+    // The focus back on the Actions button when it fell to the page (a confirm or a notification closed), or on the
+    // page's new one when the action reloaded the page round it (a page's editor builds its form again on a reload)
+    private async Task FocusAfterActionAsync()
+    {
+        IJSObjectReference? module = null;
+        try
+        {
+            module = _keys ?? await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            await module.InvokeVoidAsync("focusIfLost", _disposed ? null : _button?.Element);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "The focus was not put back on the Actions button");
+        }
+        finally
+        {
+            if (module != null && module != _keys)
+            {
+                await DisposeModuleAsync(module);
+            }
+        }
+    }
+
+    /// <summary>
+    /// What the menu acts on, read from the store (D222): a content page's item as the Content tree gives it (the
+    /// section's items and the Content tree's), a page in the recycle bin as the bin's tree gives it (a
+    /// <see cref="TreeBranch"/>, with the bin's items only, as the bin's tree has them: a section's item never acts
+    /// on an item in the bin), a media item likewise with the Media trees, and a plugin's item as it is given. Null
+    /// when the item is not there.
+    /// </summary>
+    internal static async Task<EntityActionsTarget?> ResolveTargetAsync(Guid? contentId, Guid? mediaId, object? item,
+        string? treeAlias, string? section, IContentService contentService, IMediaService mediaService)
+    {
+        if (contentId is { } id)
+        {
+            var content = await contentService.GetContentAsync(new GetContentParameters
+                { Id = id, IncludeUnpublished = true, IncludeDeleted = true });
+            if (content == null)
+            {
+                return null;
+            }
+
+            return content.Deleted
+                ? new EntityActionsTarget(new TreeBranch
+                {
+                    Id = content.Id,
+                    Name = content.Name,
+                    Icon = content.ContentType?.Icon,
+                    Url = $"{Urls.AdminUpdateContent}/{content.Id}",
+                    BranchType = typeof(Content)
+                }, content.Name, null, Constants.Sections.Trees.RecycleBinTree)
+                : new EntityActionsTarget(content, content.Name, Constants.Sections.ContentSection,
+                    Constants.Sections.Trees.ContentTree);
+        }
+
+        if (mediaId is { } mediaItemId)
+        {
+            var media = await mediaService.GetMediaAsync(new GetMediaParameters { Id = mediaItemId, IncludeDeleted = true });
+            if (media == null)
+            {
+                return null;
+            }
+
+            return media.Deleted
+                ? new EntityActionsTarget(media, media.Name, null, Constants.Sections.Trees.MediaRecycleBinTree)
+                : new EntityActionsTarget(media, media.Name, Constants.Sections.MediaSection,
+                    Constants.Sections.Trees.MediaTree);
+        }
+
+        return item == null
+            ? null
+            : new EntityActionsTarget(item, (item as ITreeItem)?.Name, section,
+                treeAlias ?? Constants.Sections.Trees.BaseTree);
+    }
+
+    private async Task<(int X, int Y)?> AnchorAsync()
+    {
+        if (_keys == null || _button == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var at = await _keys.InvokeAsync<Anchor?>("anchor", _button.Element);
+            return at == null ? null : (at.X, at.Y);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "The Actions button's position was not read");
+            return null;
+        }
+    }
+
+    private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options) =>
+        SetExpanded(ReferenceEquals(args, _openedWith));
+
+    private void HandleMenuClosed() => SetExpanded(false);
+
+    private void SetExpanded(bool expanded)
+    {
+        if (_expanded == expanded || _disposed)
+        {
+            return;
+        }
+
+        _expanded = expanded;
+        // Raised by whichever menu of the circuit opened or closed; the render is this button's only
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        ContextMenuService.OnOpen -= HandleMenuOpened;
+        ContextMenuService.OnClose -= HandleMenuClosed;
+        // The key listener goes with the button's element
+        var keys = _keys;
+        _keys = null;
+        if (keys != null)
+        {
+            await DisposeModuleAsync(keys);
+        }
+    }
+
+    private static async Task DisposeModuleAsync(IJSObjectReference module)
+    {
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone with the page: nothing is left to dispose there
+        }
+    }
+
+    private sealed record Anchor(int X, int Y);
+}

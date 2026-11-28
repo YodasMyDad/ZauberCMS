@@ -216,6 +216,13 @@
     {
         if (await ValidateService.CanSave(Media!))
         {
+            if (IsUpdate)
+            {
+                // The form edits the item, not where it is: a Move or Sort since it was loaded (the page's Actions,
+                // the tree) is kept, not undone by the form's older copy (ZA-370)
+                await KeepStoredPlaceAsync(MediaService, Media);
+            }
+
             var saveCommand = new SaveMediaParameters
             {
                 ParentFolderId = ParentId,
@@ -239,4 +246,15 @@
         }
     }
 
+    /// <summary>Gives <paramref name="media"/> its stored folder and sort order (ZA-370): the form does not edit them,
+    /// and its copy can be older than a Move or Sort, which saving it would undo.</summary>
+    internal static async Task KeepStoredPlaceAsync(IMediaService mediaService, Media media)
+    {
+        var stored = await mediaService.GetMediaAsync(new GetMediaParameters { Id = media.Id, IncludeDeleted = true });
+        if (stored != null)
+        {
+            media.ParentId = stored.ParentId;
+            media.SortOrder = stored.SortOrder;
+        }
+    }
 }

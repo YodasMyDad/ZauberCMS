@@ -93,6 +93,8 @@ public class ContentAndMediaTests
         var html = await AdminRenderer.RenderAsync<ContentListView>(services =>
         {
             services.AddRadzenComponents();
+            // The page's Actions menu in its header (Roadmap D220)
+            AdminRenderer.AddActionsMenuServices(services);
             services.AddSingleton(Fake<IModalService>.Create((method, _) =>
                 throw new InvalidOperationException($"{method.Name} was not expected")));
             services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch

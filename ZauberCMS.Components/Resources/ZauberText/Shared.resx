@@ -167,4 +167,12 @@
     <value>Value Required</value>
     <comment>Property editor: switch label</comment>
   </data>
+  <data name="shared_actionsItemNotFound" xml:space="preserve">
+    <value>This item could not be loaded. It may have been deleted.</value>
+    <comment>A content or media page's Actions menu (its button "Actions"): the page's item is no longer stored</comment>
+  </data>
+  <data name="shared_noActions" xml:space="preserve">
+    <value>There are no actions for this item.</value>
+    <comment>A content or media page's Actions menu: none of its actions applies to the page's item</comment>
+  </data>
 </root>

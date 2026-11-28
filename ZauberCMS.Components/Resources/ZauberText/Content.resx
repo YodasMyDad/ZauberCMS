@@ -375,4 +375,12 @@
     <value>Scheduled</value>
     <comment>A version's status</comment>
   </data>
+  <data name="content_pageBinnedBy" xml:space="preserve">
+    <value>{0} was moved to the recycle bin by {1}</value>
+    <comment>Notification when another user sent the open page (or a page above it) to the recycle bin and the admin opens its parent instead. {0} = the page name; {1} = the other user's name</comment>
+  </data>
+  <data name="content_pageDeletedBy" xml:space="preserve">
+    <value>{0} was deleted by {1}</value>
+    <comment>Notification when another user deleted the open page for good and the admin opens its parent instead. {0} = the page name; {1} = the other user's name</comment>
+  </data>
 </root>

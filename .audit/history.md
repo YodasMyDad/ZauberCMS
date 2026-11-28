@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10o (2026-11-28, on its own branch `phase-10o`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10p, 10q): Build PASS · Warnings: 0 · Tests: 1810 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · a diff reviewer and a unit reviewer, the orchestrator's browser walk: ZP-021 built (D220–D224); ZA-370 found and fixed while building, ZA-371 dropped; ZA-373…ZA-377, ZA-379 found by the audit and fixed; ZA-372, ZA-378 recorded (Phase 12)
 After Roadmap Phase 10k (2026-11-28, on its own branch `phase-10k`, `/audit changed` over 65af181+wt, merged after 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1781 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1669 on its own branch) · Template smoke test passes · a diff reviewer and two unit reviewers, the orchestrator's browser walk: ZP-010 built (D180–D185); ZA-330 (Medium) found and fixed while building; ZA-331 (Medium), ZA-332, ZA-334, ZA-335 (Low) found by the audit and fixed; ZA-333 (Low, needs repro) recorded for Phase 12. Used: ZA-330…ZA-335 (ZA-336…ZA-339 unused, skipped, not to be filled). **Phase 10 complete** (10–10l). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10i (2026-11-28, on branch `phase-10i`, merged after 10l): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1732 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1631 on its own branch) · Template smoke test passes · commit-back step test passes · ZA-128, ZA-194, ZA-261…ZA-264, ZA-270 fixed (D150–D156; ZA-270's text in plural forms at the merge, D170); ZA-310, ZA-312 found and fixed while building; ZA-311 recorded (Phase 12); ZP-020 proposed; `/audit changed` a diff reviewer and a product agent with the keyboard and axe, after two `doublecheck` reviewers: ZA-313 (High), ZA-314, ZA-315 (Medium) found and fixed; ZA-316…ZA-318 (Medium), ZA-319 (Low) recorded for Phase 12; ZP-021…ZP-026 proposed; ZP-027…ZP-029 unused. Phase 10 complete (10–10l; 10k, each back-office user's admin language, in progress). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10l (2026-11-28, on branch `phase-10l`, in parallel with 10i and 10k): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1682 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-032, ZP-033 adopted and built (D190, D191) · ZA-340 found and fixed while building (Low); ZA-341…ZA-349 unused (skipped, not to be filled); `doublecheck` self-review. Next free IDs: ZA-350, ZP-034
@@ -51,6 +52,40 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10o (2026-11-28, an Actions menu on the content and media pages; ZP-021 adopted at the owner's
+  word, D220–D224; on branch `phase-10o` from 16d98f3, beside 10m, 10n, 10p and 10q).** Release notes and the full
+  account in the Roadmap's "Phase 10o". `doublecheck`, then `/audit changed` over 16d98f3+wt (a fresh diff
+  reviewer, a unit reviewer for U10, U11, U14; the orchestrator's browser walk). Nothing Critical or High. After the
+  fixes: Release build 0 warnings; full suite 1810 (all pass, none skipped; 1781 before) on SQLite, PostgreSQL, SQL Server LocalDB and Redis;
+  each fix's test seen failing with its fix taken out.
+  - **ZP-021 — built.** "Actions" in the header of the content editor, the list view, the media item and folder
+    pages, with the tree's `ITreeContextMenu` items for the stored item, from one source with the tree
+    (`TreeContextMenuSource`); `ShowInActionsMenu` to opt out; the page goes to the parent when its item is binned.
+    Tests: `EntityActionsMenuTests`, `TreeContextMenuDiscoveryTests`. Browser: as the Roadmap says, keyboard
+    included.
+  - **ZA-373 (Medium, audit, older) — fixed.** The bin's permanent Delete force-reloaded `/admin` (a binned page's
+    own Delete missed its parent; from the bin's tree it dropped the open page's edits), and the editor showed
+    "Unable to load content" for its page deleted for good. Test: `ZA373_…`; browser: parent opened, no reload.
+  - **ZA-374 (Medium, audit) — fixed.** A plugin tree context menu whose constructor or `[Authorize]` check throws
+    broke every content and media page (the Actions menu) and the tree: each item is built and checked on its own,
+    left out and logged once. Test: `TreeContextMenuDiscoveryTests.ZA374_…`.
+  - **ZA-375 (Medium, audit) — fixed.** Another user's delete took the page away with no word: a warning names the
+    page and the user. Test: `ZA375_…` (the decision); not seen in a browser.
+  - **ZA-376 (Low, audit) — fixed.** A page open from the bin left when a page above it was binned later: the group's
+    shared `DateUpdated` stamp is required. Test: `ZA376_…`.
+  - **ZA-377 (Low, audit) — fixed.** The list view did not show what its own Actions changed: it reloads on a change
+    of its page or a child. Test: `ZA377_…`; browser: a page moved in appeared.
+  - **ZA-379 (Low, audit) — fixed.** Edges: `ShowInActionsMenu` on a derived class (docs), a double script import, a
+    page read on every delete anywhere (`DeleteConcerns`), tests that did not check the parent reads leave binned
+    items out. Tests: `ZA379_…`, the D223 test.
+  - Recorded: ZA-378 (Low, Phase 12), the content Delete's second change event (needs a public constructor change).
+  - **ZA-370 (Medium, found while building, older) — fixed.** The media page's save wrote back the folder and sort
+    order it was loaded with, undoing a Move or Sort made meanwhile (the tree, the page's Actions). The form takes
+    the stored ones before saving. Test: `ZA370_…`; browser: moved and renamed on the same page, it stayed moved.
+  - **ZA-371 — dropped.** Taken while building for "the media folder page does not follow deletes"; it does
+    (`AppState.NotifyMediaDeleted` raises the change event too), so the subscription added for it was taken out.
+  - Recorded: ZA-372 (Medium, Phase 12), the content editor's reload after an action drops unsaved edits.
 
 - **Roadmap Phase 10k (2026-11-28, each back-office user's admin language; ZP-010 adopted at the owner's word,
   D180–D185; `/audit changed` over 65af181+wt on branch `phase-10k`).** Release notes and the full account in the

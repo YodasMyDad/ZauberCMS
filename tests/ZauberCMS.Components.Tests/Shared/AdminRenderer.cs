@@ -1,9 +1,12 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using Radzen;
 using ZauberCMS.Components.Shared;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Data.Interfaces;
@@ -12,7 +15,10 @@ using ZauberCMS.Core.Languages.Interfaces;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Media.Interfaces;
 using ZauberCMS.Core.Membership.Interfaces;
+using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Seo.Interfaces;
+using ZauberCMS.Core.Shared;
+using ZauberCMS.Core.Shared.Services;
 using ZauberCMS.Core.Tags.Interfaces;
 
 namespace ZauberCMS.Components.Tests.Shared;
@@ -63,6 +69,50 @@ internal static class AdminRenderer
         {
             services.AddSingleton(type, AdminErrorBoundaryTests.Unused.Create(type));
         }
+    }
+
+    /// <summary>
+    /// What a page's Actions menu (<c>EntityActionsMenu</c>, on the content and media pages, Roadmap D220) and the
+    /// built-in tree context menus are given besides: discovery, the admin state, a signed-in administrator and the
+    /// authorisation services; Radzen's services too (<c>AddRadzenComponents</c>), unless a test added them.
+    /// </summary>
+    public static void AddActionsMenuServices(IServiceCollection services)
+    {
+        if (services.All(s => s.ServiceType != typeof(Radzen.ContextMenuService)))
+        {
+            services.AddRadzenComponents();
+        }
+
+        services.AddSingleton<ExtensionManager>();
+        services.AddSingleton<TreeState>();
+        services.AddSingleton<AppState>();
+        services.AddSingleton(Fake<ICacheService>.Create((method, _) =>
+            throw new InvalidOperationException($"{method.Name} was not expected")));
+        services.AddSingleton<AuthenticationStateProvider>(new SignedInAdministrator());
+        services.AddAuthorizationCore();
+    }
+
+    /// <summary>A service provider with what every component is given (<see cref="RenderAsync{TComponent}"/>'s) and
+    /// what the test adds, for building components' collaborators outside a render.</summary>
+    public static ServiceProvider CreateServices(Action<IServiceCollection> addServices)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IJSRuntime, NoJsRuntime>();
+        services.AddSingleton<NavigationManager, AdminNavigationManager>();
+        AddImportedServices(services);
+        addServices(services);
+        return services.BuildServiceProvider();
+    }
+
+    private sealed class SignedInAdministrator : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
+            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.Name, "admin"),
+                new Claim(ClaimTypes.Role, ZauberCMS.Core.Constants.Roles.AdminRoleName)
+            ], "Test"))));
     }
 
     private sealed class RecordingErrorBoundaryLogger(List<Exception> caught) : IErrorBoundaryLogger
