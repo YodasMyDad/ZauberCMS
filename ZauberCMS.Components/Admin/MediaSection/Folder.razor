@@ -57,7 +57,7 @@
                 @if (_more != null)
                 {
                     @* A page at a time (Roadmap D26): the list used to stop at 200 items *@
-                    <RadzenButton Text="@_more.Name" Icon="expand_more" Variant="Variant.Text"
+                    <RadzenButton Text="@L.ShowMoreText(_more)" Icon="expand_more" Variant="Variant.Text"
                                   ButtonStyle="ButtonStyle.Primary" Click="@LoadMoreAsync" class="rz-mt-2"/>
                 }
             </RadzenTabsItem>

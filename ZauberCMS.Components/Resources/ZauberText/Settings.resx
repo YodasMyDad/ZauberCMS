@@ -138,6 +138,10 @@
     <value>The text key used to get the language values</value>
     <comment>Dictionary item side panel: description of the Key field</comment>
   </data>
+  <data name="settings_dictionaryValueFor" xml:space="preserve">
+    <value>Value for {0}</value>
+    <comment>Dictionary item side panel: screen-reader label of a language's value box. {0} = the language's name</comment>
+  </data>
   <data name="settings_dictionaryValuesCaption" xml:space="preserve">
     <value>Set the value for each language below</value>
     <comment>Dictionary item side panel</comment>
@@ -192,13 +196,9 @@
     <value>New API key value</value>
     <comment>Global settings, API keys: screen-reader label of the new key's value box</comment>
   </data>
-  <data name="settings_removeApiKey" xml:space="preserve">
-    <value>Remove the key</value>
-    <comment>Global settings, API keys: tooltip of a key's remove button</comment>
-  </data>
   <data name="settings_removeApiKeyLabel" xml:space="preserve">
     <value>Remove the API key {0}</value>
-    <comment>Global settings, API keys: screen-reader label of a key's remove button. {0} = the key's name</comment>
+    <comment>Global settings, API keys: screen-reader label and tooltip of a key's remove button. {0} = the key's name</comment>
   </data>
   <data name="settings_saveError" xml:space="preserve">
     <value>There was an error</value>

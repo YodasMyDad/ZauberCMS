@@ -6,7 +6,7 @@
 @if (SettingsModel.MaxAmount > 0)
 {
     <div>
-        <RadzenText TextStyle="TextStyle.Caption">@L["editors_maxAllowed", SettingsModel.MaxAmount]</RadzenText>
+        <RadzenText TextStyle="TextStyle.Caption" id="@_hintId">@L["editors_maxAllowed", SettingsModel.MaxAmount]</RadzenText>
     </div>
 }
 <RadzenDropDown @ref="DropDown"
@@ -16,6 +16,8 @@
                 TextProperty="Name"
                 ValueProperty="Value"
                 Multiple="true" AllowClear="true" Placeholder="@L["editors_selectItems"]" Chips="true" Style="width: 100%;"
+                aria-label="@Host.InputName(L["editors_selectItems"])"
+                aria-describedby="@(SettingsModel.MaxAmount > 0 ? _hintId : null)"
                 @attributes="GetAdditionalAttributes()" />
 
 @code {
@@ -34,6 +36,9 @@
     private string? _name;
     private string? _description;
 
+    /// <summary>The page's host of this editor: its property name names the input.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
+
     public string Name { get => _name ?? _text["editors_dropdownList"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.DropdownList";
     public string Icon { get; set; } = "arrow_drop_down";
@@ -44,6 +49,7 @@
     public bool FullWidth { get; set; }
     
     private RadzenDropDown<IEnumerable<string>>? DropDown { get; set; }
+    private readonly string _hintId = $"editorHint{Guid.NewGuid():N}";
     
     private IEnumerable<KeyValuePair<string, object?>> GetAdditionalAttributes()
     {

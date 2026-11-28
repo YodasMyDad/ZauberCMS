@@ -24,6 +24,9 @@
     [Parameter] public Content? Content { get; set; }
     
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the input.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
     
     private readonly IStringLocalizer<ZauberText> _text;
 
@@ -65,6 +68,12 @@
         SettingsModel = Settings.FromJson<TinyMcePropertySettingsModel>();
         EditorConf.Add("menubar", SettingsModel.ShowMenuBar ? string.Join(" ", SettingsModel.SelectedMenuBar) : "false");
         EditorConf.Add("toolbar", string.Join(" ", SettingsModel.SelectedToolBar));
+        // The editing area is named by the property (Docs/AdminUI.md "Accessibility"); else TinyMCE's own name
+        if (Host.InputName() is { } propertyName)
+        {
+            // Add, as the other options: an indexer with a literal reads as a text key to the guard (D94)
+            EditorConf.Add("iframe_aria_text", propertyName);
+        }
         // The settings hold the key's name (ZA-214, D73), or the key itself when saved before v5. TinyMCE's cloud
         // key goes to the browser in the script's address: it is meant to be public, limited to the site's domains.
         ApiKey = await ApiKeyService.GetPickedApiKeyAsync(SettingsModel.SelectedApiKey);

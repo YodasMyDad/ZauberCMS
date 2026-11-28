@@ -1,14 +1,16 @@
-﻿@using ZauberCMS.Core.Settings.Interfaces
+﻿@using ZauberCMS.Components.Editors.Models
+@using ZauberCMS.Core.Settings.Interfaces
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 @* Stores the chosen key's name, never its value (ZA-214, Roadmap D73): the value is read on the server where it is
    used (IApiKeyService.GetPickedApiKeyAsync), so whoever edits the page, its drafts and versions, or the editor's
    settings never sees it. *@
 
 <RadzenDropDown TValue="string" Value="@_selectedName" Data="@_names" Change="@(args => OnValueChanged(args))"
-                AllowClear="true" Placeholder="@L["editors_apiKeyPickerPlaceholder"]" Style="width: 100%;" aria-label="@L["editors_apiKeyPickerLabel"]"/>
+                AllowClear="true" Placeholder="@L["editors_apiKeyPickerPlaceholder"]" Style="width: 100%;"
+                aria-label="@Host.InputName(L["editors_apiKeyPickerLabel"])" aria-describedby="@(_unknownValue ? _hintId : null)"/>
 @if (_unknownValue)
 {
-    <RadzenText TextStyle="TextStyle.Caption" class="rz-mt-1">
+    <RadzenText TextStyle="TextStyle.Caption" class="rz-mt-1" id="@_hintId">
         @L["editors_apiKeyPickerUnknownKey"]
     </RadzenText>
 }
@@ -40,6 +42,9 @@
     [Parameter] public string? Settings { get; set; }
     [Parameter] public Content? Content { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the input.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
     [Inject] public IApiKeyService ApiKeyService { get; set; } = null!;
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];
@@ -48,6 +53,7 @@
     private IReadOnlyList<string> _names = [];
     private string? _selectedName;
     private bool _unknownValue;
+    private readonly string _hintId = $"editorHint{Guid.NewGuid():N}";
 
     protected override async Task OnInitializedAsync()
     {

@@ -14,10 +14,13 @@
 @using ZauberCMS.Core.Security.Models
 @using ZauberCMS.Core.Settings
 @using ZauberCMS.Core.Shared.Models
+@using ZauberCMS.Core.Shared.Services
 @attribute [ExcludeFromInteractiveRouting]
 @attribute [EnableRateLimiting(ZauberSetup.RegisterRateLimitPolicy)]
 
-<LayoutView Layout="LayoutType">
+@* The site's not-found view is shown in its own layout, as EntryPage shows it; the form, and the plain fallback, in the
+   account layout (ZA-194) *@
+<LayoutView Layout="PageLayoutType">
     @if (!RegistrationOpen)
     {
         @* Registration is turned off (GlobalSettings.AllowRegistration): this address does not exist *@
@@ -84,6 +87,7 @@
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public IFormProtectionService FormProtection { get; set; } = null!;
     [Inject] public ProviderService ProviderService { get; set; } = null!;
+    [Inject] private LayoutResolverService LayoutResolver { get; set; } = null!;
     [Inject] public ILogger<Register> Logger { get; set; } = null!;
 
     private List<ResultMessage> ResultMessages { get; set; } = [];
@@ -91,6 +95,9 @@
     private AuthenticationState? AuthState { get; set; }
     private bool RegistrationOpen { get; set; }
     private Type? NotFoundType { get; set; }
+    // The not-found view's own layout (its LayoutAttribute), as EntryPage renders it; set only with NotFoundType
+    private Type? NotFoundLayoutType { get; set; }
+    private Type PageLayoutType => NotFoundLayoutType ?? LayoutType;
     private ICaptchaProvider? CaptchaProvider { get; set; }
     private string? FormToken { get; set; }
 
@@ -112,6 +119,7 @@
             if (notFound != null && ExtensionManager.GetImplementations<IContentView>(true).TryGetValue(notFound, out var view))
             {
                 NotFoundType = view;
+                NotFoundLayoutType = LayoutResolver.GetLayoutType(view);
             }
 
             return;

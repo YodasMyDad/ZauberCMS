@@ -124,6 +124,10 @@
     <value>The new password and the new password again are not the same.</value>
     <comment>Your account panel: the new password and its confirmation differ</comment>
   </data>
+  <data name="layout_profileMenu" xml:space="preserve">
+    <value>Your account menu</value>
+    <comment>Accessible name of the menu button (the avatar) at the top right of the admin</comment>
+  </data>
   <data name="layout_propertyEditorBoundary" xml:space="preserve">
     <value>The {0} editor</value>
     <comment>Error boundary name of a property editor, shown as "The {0} editor could not be shown". {0} = the property's alias</comment>
@@ -139,6 +143,10 @@
   <data name="layout_saveName" xml:space="preserve">
     <value>Save name</value>
     <comment>Your account panel: button</comment>
+  </data>
+  <data name="layout_sections" xml:space="preserve">
+    <value>Sections</value>
+    <comment>Accessible name of the row of section links at the top of the admin</comment>
   </data>
   <data name="layout_sectionsFailed" xml:space="preserve">
     <value>The sections could not be shown: try again</value>
@@ -159,6 +167,10 @@
   <data name="layout_thisPage" xml:space="preserve">
     <value>This page</value>
     <comment>Error boundary name of the admin's page, shown as "This page could not be shown"</comment>
+  </data>
+  <data name="layout_toggleNavigation" xml:space="preserve">
+    <value>Show or hide the navigation</value>
+    <comment>Accessible name of the menu button at the top left of the admin</comment>
   </data>
   <data name="layout_unhandledError" xml:space="preserve">
     <value>An unhandled error has occurred.</value>

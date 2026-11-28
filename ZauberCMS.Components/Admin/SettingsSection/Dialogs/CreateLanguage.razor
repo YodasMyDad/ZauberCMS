@@ -4,17 +4,19 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["settings_createLanguage"]" />
+        <PropertyInfo Name="@L["settings_createLanguage"]" For="createLanguageCulture"/>
     </LeftColumn>
     <CentreColumn>
+        @* Named by the row's label (Roadmap D152); not "LanguageList", which the culture-and-domains panel uses *@
         <RadzenDropDown
-            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
-            FilterOperator="StringFilterOperator.StartsWith" 
+            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+            FilterOperator="StringFilterOperator.StartsWith"
             AllowFiltering="true"
-            TextProperty="@nameof(CultureInfo.EnglishName)" 
-            ValueProperty="@nameof(CultureInfo.Name)" 
-            Data="@Languages" 
-            Style="width: 100%;" Name="LanguageList"
+            TextProperty="@nameof(CultureInfo.EnglishName)"
+            ValueProperty="@nameof(CultureInfo.Name)"
+            Data="@Languages"
+            Style="width: 100%;" Name="createLanguageCulture"
+            aria-label="@L["settings_createLanguage"]"
             @bind-Value="@Selected"/>
     </CentreColumn>
 </EditorRow>
@@ -30,6 +32,8 @@
     [Parameter] public Language? Language { get; set; }
     
     private bool IsUpdate { get; set; }
+    // Opened to create one: the Language made here is not saved yet, and keeps no id for the save (ZA-313)
+    private bool _isNew;
     private List<CultureInfo> Languages { get; set; } = [];
     private string? Selected { get; set; }
     
@@ -38,8 +42,9 @@
         if (Language == null)
         {
             Language = new Language();
+            _isNew = true;
         }
-        else if (!IsUpdate)
+        else if (!IsUpdate && !_isNew)
         {
             // Once: a side panel sets its parameters again on every render, which undid the editor's choice (ZA-127)
             IsUpdate = true;
@@ -62,11 +67,8 @@
     private async Task Save()
     {
         // Is this an update, and if so, have they changed the language
-        var language = await LanguageService.SaveLanguageAsync(new SaveLanguageParameters
-        {
-            CultureInfo = Languages.FirstOrDefault(x => x.Name == Selected), 
-            Id = Language?.Id
-        });
+        var language = await LanguageService.SaveLanguageAsync(
+            SaveParameters(_isNew ? null : Language, Languages.FirstOrDefault(x => x.Name == Selected)));
         if (!language.Success)
         {
             // Said here, and the panel stays open to choose again: it closed and the reason was never shown (ZA-282)
@@ -76,4 +78,11 @@
 
         await BlazoredModal.CloseAsync(ModalResult.Ok(language));
     }
+
+    /// <summary>
+    /// What the panel saves: a new language has no id, so the service creates it; one being edited keeps its id. A
+    /// new language's id was sent, which the service took as an edit of a language it could not find (ZA-313).
+    /// </summary>
+    internal static SaveLanguageParameters SaveParameters(Language? editing, CultureInfo? culture) =>
+        new() { CultureInfo = culture, Id = editing?.Id };
 }

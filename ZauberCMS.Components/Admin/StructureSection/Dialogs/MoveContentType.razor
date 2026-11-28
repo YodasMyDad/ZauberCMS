@@ -1,26 +1,29 @@
 ﻿@using ZauberCMS.Components.Admin.StructureSection.Navigation
-<div>@(L["structure_chooseWhereToMove", Item.Name ?? string.Empty])</div>
+<div id="moveContentTypeInstruction">@(L["structure_chooseWhereToMove", Item.Name ?? string.Empty])</div>
 
 <EditorRow>
     <CentreColumn>
-        @if (IsElementType)
-        {
-            <ElementTypesTree
-                ValueChanged="OnValueChangedHandler"
-                DisableContextMenu="@(true)"/>
-        }
-        else if (IsComposition)
-        {
-            <CompositionsTree
-                ValueChanged="OnValueChangedHandler"
-                DisableContextMenu="@(true)"/>
-        }
-        else
-        {
-            <ContentTypeTree
-                ValueChanged="OnValueChangedHandler"
-                DisableContextMenu="@(true)"/>   
-        }
+        @* The tree is the group the instruction names (Roadmap D152, D155) *@
+        <div role="group" aria-labelledby="moveContentTypeInstruction">
+            @if (IsElementType)
+            {
+                <ElementTypesTree
+                    ValueChanged="OnValueChangedHandler"
+                    DisableContextMenu="@(true)"/>
+            }
+            else if (IsComposition)
+            {
+                <CompositionsTree
+                    ValueChanged="OnValueChangedHandler"
+                    DisableContextMenu="@(true)"/>
+            }
+            else
+            {
+                <ContentTypeTree
+                    ValueChanged="OnValueChangedHandler"
+                    DisableContextMenu="@(true)"/>
+            }
+        </div>
     </CentreColumn>
 </EditorRow>
 

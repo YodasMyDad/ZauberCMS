@@ -10,6 +10,7 @@
 <div>
     <BaseTree
         TreeAlias="@Constants.Sections.Trees.RecycleBinTree"
+        AriaLabel="@L["content_recycleBin"]"
         T="TreeStub"
         Data="@TreeItems"
         Expand="@OnExpandHandler"
@@ -18,7 +19,7 @@
         HasChildren="@(e => HasChildren(e))"
         ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
         DisableSectionOnlyContextMenu="@(true)"
-        Template="@(TreeExtensions.CreateStandardTreeTemplate<object>(this, LoadMoreAsync))">
+        Template="@(TreeExtensions.CreateStandardTreeTemplate<object>(this, LoadMoreAsync, L))">
     </BaseTree>
 </div>
 
@@ -157,8 +158,8 @@
         }
 
         args.Children!.Data = children;
-        args.Children.Text = TreeExtensions.TreeNodeText;
-        args.Children.Template = TreeExtensions.CreateStandardTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync);
+        args.Children.Text = TreeExtensions.TreeNodeText(L);
+        args.Children.Template = TreeExtensions.CreateStandardTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L);
         args.Children.HasChildren = HasChildren;
         // Items that were open stay open when the bin reloads
         args.Children.Expanded = ShouldBeExpanded;

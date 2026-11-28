@@ -176,12 +176,8 @@ public partial class ZauberTextResourceTests
     private static readonly HashSet<string> NotText =
     [
         // 10h-1
-        "ZauberCMS.Components/Admin/Shared/ExtendedDataEditor.razor: remove", // a Material icon's name
 
         // 10h-2
-        // debug output to the console
-        "ZauberCMS.Components/Admin/MediaSection/Dialogs/EditImage.razor: Crop Box (Container): Left={CropLeft}, Top={CropTop}, Width={CropWidth}, Height={CropHeight}",
-        "ZauberCMS.Components/Admin/MediaSection/Dialogs/EditImage.razor: Crop Box (Original): Left={ScaledLeft}, Top={ScaledTop}, Width={ScaledWidth}, Height={ScaledHeight}",
         // an example address
         "ZauberCMS.Components/Editors/Dialogs/ContentLinkDialog.razor: https://example.com",
         // stored: a new content type's default tab name (shown through content_systemTab)
@@ -237,8 +233,6 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Core/Installer/Components/InstallerAssets.cs: Cascadia Mono",
         // The public constant keeps the English; the form shows shared_validatorFailed
         "ZauberCMS.Core/Shared/Validation/EditContextFluentValidationExtensions.cs: Validation could not run. Try again, or contact your administrator.",
-        // ZA-270 (Phase 10i): the trees' "Show more" row is built in a Core model the trees read without L
-        "ZauberCMS.Core/Shared/Models/TreeLoadMore.cs: Show {Math.Min(PageSize, TotalItems - Skip)} more ({TotalItems - Skip} not shown)",
 
         // 10h-4
         "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: @shown.Text", // a localised message, shown

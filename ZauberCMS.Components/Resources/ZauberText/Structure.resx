@@ -24,10 +24,6 @@
     <value>You need to add a tab</value>
     <comment>Content type editor: Add Property pressed while the type has no tab of its own</comment>
   </data>
-  <data name="structure_allowAtRootLabel" xml:space="preserve">
-    <value>Allow at root</value>
-    <comment>Content type editor: screen-reader label of the Allowed At Tree Root switch</comment>
-  </data>
   <data name="structure_allowedAtRoot" xml:space="preserve">
     <value>Allowed At Tree Root</value>
     <comment>Content type editor, System tab: setting name</comment>

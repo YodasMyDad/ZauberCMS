@@ -13,17 +13,21 @@ else
         @onclick="StopListeningToBackgroundClick">
 
         <FocusTrap @ref="FocusTrap" IsActive="ActivateFocusTrap">
-            <div class="@ModalClass" role="dialog" aria-modal="true" @onmouseup:stopPropagation="true" @onmousedown:stopPropagation="true">
+            @* A dialog named by its title; it takes the focus when it opens (tabindex -1: not a Tab stop) (D154) *@
+            <div class="@ModalClass" role="dialog" aria-modal="true" tabindex="-1" data-zauber-panel
+                 aria-labelledby="@(HasTitle && !HideHeader ? TitleId : null)"
+                 aria-label="@(HasTitle && HideHeader ? Title : null)" @ref="_dialogReference"
+                 @onmouseup:stopPropagation="true" @onmousedown:stopPropagation="true">
                 @if (!HideHeader)
                 {
                     <div class="bm-header">
-                        @if (!string.IsNullOrWhiteSpace(Title))
+                        @if (HasTitle)
                         {
-                            <h3 class="bm-title">@Title</h3>
+                            <h3 class="bm-title" id="@TitleId">@Title</h3>
                         }
                         @if (!HideCloseButton)
                         {
-                            <button type="button" class="bm-close" aria-label="@L["general_close"]" @onclick="() => CancelAsync()" @attributes="@_closeBtnAttributes">
+                            <button type="button" class="bm-close" aria-label="@L["general_close"]" @onclick="() => CancelAsync()">
                                 <span>&times;</span>
                             </button>
                         }

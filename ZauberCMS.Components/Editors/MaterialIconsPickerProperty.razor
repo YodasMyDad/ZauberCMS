@@ -2,10 +2,11 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
 <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
-    <RadzenButton Click="@(() => PickIcon())" Icon="add"  />
+    <IconButton Click="@(() => PickIcon())" Icon="add" Label="@L["general_chooseIcon"]"/>
     @if (!Value.IsNullOrWhiteSpace())
     {
-        <RadzenIcon Icon="@Value" style="font-size: 3rem !important;"/>
+        @* The chosen icon, said by its name: Radzen hides icons from screen readers *@
+        <span role="img" aria-label="@Value"><RadzenIcon Icon="@Value" style="font-size: 3rem !important;"/></span>
     }
 </RadzenStack>
 

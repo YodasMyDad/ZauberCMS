@@ -10,23 +10,28 @@
     var sectionNavs = navItems as ISectionNav[] ?? navItems.ToArray();
     if (sectionNavs.Any())
     {
-        <div class="rz-pb-2">
+        @* Each group is named by its heading; a tree in it without a name of its own takes the heading (D155) *@
+        var headingId = BaseTreeNames.NavGroupHeadingId(nav.Value.Alias);
+        <div class="rz-pb-2" role="group" aria-labelledby="@headingId">
             <div class="px-4 pt-3 pb-1 flex h-14 justify-between items-center">
-                <div class="font-semibold">@nav.Value.Heading</div>
+                <div class="font-semibold" id="@headingId">@nav.Value.Heading</div>
                 @if (ContextMenuSections.ContainsKey(nav.Value.Alias))
                 {
                     <div>
-                        <RadzenButton Icon="more_horiz" ButtonStyle="ButtonStyle.Dark" Variant="Variant.Text"
-                                      Size="ButtonSize.Medium"
-                                      Click="@(args => ShowContextMenuWithItems(args, nav.Value.Alias))"/>
-                    </div>   
+                        <IconButton Icon="more_horiz" Label="@L["general_actionsFor", nav.Value.Heading]"
+                                    ButtonStyle="ButtonStyle.Dark" Variant="Variant.Text" Size="ButtonSize.Medium"
+                                    aria-haspopup="menu"
+                                    Click="@(args => ShowContextMenuWithItems(args, nav.Value.Alias))"/>
+                    </div>
                 }
             </div>
 
-            @foreach (var navItem in sectionNavs)
-            {
-                <DynamicComponent Type="@navItem.GetType()"/>
-            }
+            <CascadingValue Name="@BaseTreeNames.NavGroupHeading" Value="@nav.Value.Heading">
+                @foreach (var navItem in sectionNavs)
+                {
+                    <DynamicComponent Type="@navItem.GetType()"/>
+                }
+            </CascadingValue>
         </div>
     }
 }

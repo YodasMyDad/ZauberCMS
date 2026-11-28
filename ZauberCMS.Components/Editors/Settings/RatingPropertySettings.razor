@@ -3,10 +3,10 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_ratingStars"]" Description="@L["editors_ratingStarsInfo"]"/>
+        <PropertyInfo Name="@L["editors_ratingStars"]" Description="@L["editors_ratingStarsInfo"]" For="ratingSettingsAmountOfStars"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.AmountOfStars" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_ratingStars"].Value } })"/>
+        <RadzenNumeric @bind-Value="@Settings.AmountOfStars" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_ratingStars"].Value } })" Name="ratingSettingsAmountOfStars"/>
     </CentreColumn>
 </EditorRow>
 

@@ -3,28 +3,30 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_redirectDomainDescription"]"/>
+        <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_redirectDomainDescription"]" For="redirectDomain"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenDropDown TValue="Guid" @bind-Value="@SelectedDomainId" Data="@Domains" TextProperty="Text" ValueProperty="Id" Style="width: 100%;" />
+        @* Named here: Radzen names a drop-down without one by its chosen value, the domain's id (ZA-261) *@
+        <RadzenDropDown TValue="Guid" @bind-Value="@SelectedDomainId" Data="@Domains" TextProperty="Text" ValueProperty="Id" Style="width: 100%;"
+                        Name="redirectDomain" aria-label="@L["seo_domain"]" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["seo_fromUrl"]" Description="@L["seo_fromUrlDescription"]" />
+        <PropertyInfo Name="@L["seo_fromUrl"]" Description="@L["seo_fromUrlDescription"]" For="redirectFromUrl" />
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Redirect.FromUrl" Style="width: 100%" />
+        <RadzenTextBox @bind-Value="@Redirect.FromUrl" Style="width: 100%" Name="redirectFromUrl" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["seo_regularExpression"]" Description="@L["seo_regularExpressionDescription"]" />
+        <PropertyInfo Name="@L["seo_regularExpression"]" Description="@L["seo_regularExpressionDescription"]" For="redirectIsRegex" />
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@IsRegex" />
+        <RadzenSwitch @bind-Value="@IsRegex" Name="redirectIsRegex" />
         @if (IsRegex)
         {
             <div class="rz-mt-2">
@@ -36,19 +38,19 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["seo_toUrl"]" Description="@L["seo_toUrlDescription"]" />
+        <PropertyInfo Name="@L["seo_toUrl"]" Description="@L["seo_toUrlDescription"]" For="redirectToUrl" />
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Redirect.ToUrl" Style="width: 100%" />
+        <RadzenTextBox @bind-Value="@Redirect.ToUrl" Style="width: 100%" Name="redirectToUrl" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["seo_permanentRedirect"]" Description="@L["seo_permanentRedirectDescription"]" />
+        <PropertyInfo Name="@L["seo_permanentRedirect"]" Description="@L["seo_permanentRedirectDescription"]" For="redirectIsPermanent" />
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Redirect.IsPermanent" />
+        <RadzenSwitch @bind-Value="@Redirect.IsPermanent" Name="redirectIsPermanent" />
     </CentreColumn>
 </EditorRow>
 

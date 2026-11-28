@@ -2,9 +2,9 @@
 
 <div>
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="">
-        <RadzenTextBox @bind-Value="_newKey" Placeholder="@L["general_key"]" Style="width: 100%"/>
-        <RadzenTextBox @bind-Value="_newValue" Placeholder="@L["general_value"]" Style="width: 100%"/>
-        <RadzenButton Click="@AddItem" Icon="add" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+        <RadzenTextBox @bind-Value="_newKey" Placeholder="@L["general_key"]" aria-label="@L["shared_newKey"]" Style="width: 100%"/>
+        <RadzenTextBox @bind-Value="_newValue" Placeholder="@L["general_value"]" aria-label="@L["shared_newValue"]" Style="width: 100%"/>
+        <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
     </RadzenStack>
 
     <div class="pt-3 grid gap-2 grid-cols-1">
@@ -13,7 +13,7 @@
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" @key="item.Key">
                 <RadzenTextBox Value="@item.Key" ValueChanged="@(newKey => OnKeyChanged(newKey, item.Key))" class="w-full" aria-label="@L["general_key"]"/>
                 <RadzenTextBox Value="@item.Value" ValueChanged="@(newValue => OnValueChanged(newValue, item.Key))" class="w-full" aria-label="@L["general_value"]"/>
-                <RadzenButton Click="@(() => RemoveItem(item.Key))" Icon="remove" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+                <IconButton Click="@(() => RemoveItem(item.Key))" Icon="remove" Label="@L["general_removeNamed", item.Key]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
             </RadzenStack>
         }
     </div>

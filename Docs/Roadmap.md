@@ -69,9 +69,16 @@
   **Phase 10l done** (a warning for a translation's plural form its language does not have, D190, ZP-032; the
   role-delete refusal names what the role restricts, D191, ZP-033; ZA-340 found and fixed while building;
   2026-11-28, on its own branch `phase-10l`, in parallel with 10i and 10k).
-  **7 open findings** (0 Critical, 0 High, 0 Medium, 7 Low), each one assigned below to a phase (10i).
+  **Phase 10i done** (the accessibility pass, WCAG 2.1 AA, D150–D156; ZA-128, ZA-194, ZA-261…ZA-264, ZA-270 fixed;
+  ZA-310 and ZA-312 found and fixed while building, ZA-311 recorded for Phase 12; ZP-020 proposed; its `/audit
+  changed`: ZA-313…ZA-315 found and fixed, ZA-316…ZA-319 recorded for Phase 12, ZP-021…ZP-026 proposed; 2026-11-28,
+  on its own branch `phase-10i`, merged after 10l; see "Phase 10i"). **Phase 10 is complete** (10–10l), except
+  **Phase 10k** (each back-office user's admin language, ZP-010: an extra part the owner asked for on 2026-11-28),
+  still in progress in its own worktree.
+  **5 open findings** (0 Critical, 0 High, 3 Medium, 2 Low), each one assigned below to a phase (12: ZA-311,
+  ZA-316…ZA-319, as Phase 10i recorded them).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
-  whose theme fits. **Next: 10i** (in progress in its own worktree),
+  whose theme fits. **Next: 10k** (in progress in its own worktree),
   then Phase 12 (design questions inside a phase are decided Umbraco's way and recorded, as the owner delegated).
 - Findings come from reading code + a real build/package scan; items marked "needs repro" must be reproduced before
   or while fixing. Since Phase 6 the tests run on PostgreSQL and Redis too (Docker).
@@ -183,6 +190,13 @@
 | D141 | **Rich text: a link to a page (`<a data-contentid>`, whose href the link dialog's Content tab writes and the editor keeps as the page's site path) is rendered below the path base by the default sanitiser; the stored HTML is not changed, and an address an editor typed is rendered as typed.** `DefaultHtmlSanitizerService` (a new constructor, the one DI builds) takes the path base of the request, or in a circuit and a block preview the base address of its navigation manager; a scope with neither (a job) renders the site path. Umbraco does the same: a link to content is stored as `{localLink:…}` and resolved when it is rendered through the URL provider (virtual path included), and typed addresses are left alone (its `~/` resolution, `ResolveUrlsFromTextString`, is off by default). A site with its own sanitiser does it itself (FrontEnd.md). Rejected: every `/…` in rich text (a link that had the path base written in, to work around this, would get it twice), rewriting stored content when the site moves, and looking each page up again when it is rendered (a query per link; the editor already keeps the href in step). (owner delegated to Umbraco parity, 2026-11-28, Phase 11j) | ZA-251 |
 | D142 | **An SEO redirect's target on this site (`/new-page`) is a site path: it is sent below the path base (`/site/new-page`), as the From URL has always been matched below it; a full address is sent as it is.** `RedirectMiddleware` matched `FromUrl` against `Request.Path` and compared the target with it in that form already, so only the `Location` changes. Umbraco's redirect tracking keeps the page and sends the visitor to the address its URL provider builds, virtual path included. A target with the path base written into it, to work around this, now gets it twice: release notes. (owner delegated to Umbraco parity, 2026-11-28, Phase 11j) | ZA-251, D34 |
 | D143 | **Under a path base, of two cookies with one name the request reads the first the browser sends, which is the site's own; at the host's root nothing changes, and the cookie names stay.** Reproduced: ASP.NET Core 10 reads the last cookie of a repeated name (`Cookie: a=site; a=stale` gives `stale`), and Chromium sends the cookies of the longer path first (RFC 6265 §5.4), so under `/site` the site's sign-in and antiforgery cookies, which ASP.NET Core writes at the path base, lost to same-named ones at `/` from a site at the host's root or from this site before it moved: the sign-in did not hold and a form post was refused (400; the login page's in the Phase 11i browser check, a test's form here). `PathBaseCookiesMiddleware` (internal, right after the forwarded headers) gives a request with a path base a cookie feature that keeps the first of each name, parsed by the framework's own parser; the header stays as sent. At the root the site's cookies are at `/`, the shortest path, sent last, so the framework's rule is the right one there. The rule assumes the site's cookie is the one at the longest path: a site that writes its cookie above its path base (`Cookie.Path = "/"`), or two cookies that differ only by Domain, are read in the browser's order (ZA-295, FrontEnd.md). A cookies feature a site set before `AddZauberCms<T>` is kept, which is the way back to the framework's rule (ZA-294). Umbraco gives its back-office cookie a name of its own, a setting (`Umbraco:CMS:Security:AuthCookieName`, default `UMB_UCONTEXT`), and leaves members on Identity's default cookie, so two Umbraco sites on one host need a name each and a stale same-named cookie still wins there. Rejected: renaming ZauberCMS's cookies (it signs every site's users out on the update, and two ZauberCMS sites on one host would still share the names), a name with the path base in it (signs everyone out when the site moves), a Zauber setting for the names (ASP.NET Core's options already do it: `ConfigureApplicationCookie`, `AddAntiforgery`; FrontEnd.md), and rewriting the Cookie header (a proxy or a site's own code would see a different header). (owner delegated to Umbraco parity, 2026-11-28, Phase 11j) | ZA-252, ZA-290 |
+| D150 | **The admin, the installer and the shipped account pages meet WCAG 2.1 AA.** Every control is reached and used with the keyboard, says what it is and what it is called, and shows where the focus is; every page has a title and a language. Radzen's own keyboard and screen-reader support is used where it exists (trees, menus, the context menu, tabs, grids, drop-downs, its dialogs), and ZauberCMS's building blocks carry the rest, so plugins built on them get it (Docs/AdminUI.md "Accessibility"). Two guard tests keep the rules that a source scan can check (an icon-only button has a name; only buttons and links take a click). The front end is the site's own (its views), not part of this. Umbraco's back office targets WCAG 2.1 AA and its UI library is built for keyboard and screen-reader use. (owner delegated to Umbraco parity, 2026-11-28, Phase 10i) | ZA-128 |
+| D151 | **An icon-only button is an `IconButton` with a `Label`, or a `RadzenButton` with `aria-label` and `title`.** `IconButton` (`ZauberCMS.Components.Shared`, public: a new line in the public types) requires the label (`EditorRequired`: leaving it out is warning RZ2012, an error in ZauberCMS's own build) and gives it to the button as its accessible name and tooltip; it takes RadzenButton's style parameters and passes other attributes on. The label says what the button does to what ("Remove Home", "Actions for Content"). Umbraco's `uui-button` takes a `label` that is its accessible name for the same reason. Rejected: a tooltip (`title`) alone, which is a weak name and not shown to the keyboard. | ZA-128 |
+| D152 | **Inputs are named by their visible label through `PropertyInfo For` and the input's `Name`; Radzen's inputs that do not take a label's name get `aria-label`; a property editor is a group named by its property.** `PropertyInfo` gains `For`, `LabelId` and `DescriptionId`; the name is the input's `<label for>`. Radzen 13 names a drop-down by its chosen text, and a numeric, check box list and radio list by their `Name`, so those get `aria-label`/`AriaLabel` or a named group (AdminUI.md lists which). `DynamicContentProperty` gains `PropertyName`: the editor is wrapped in `role="group"` with that name, and a built-in editor with one input names it with the property's name (`[CascadingParameter] DynamicContentProperty`). Umbraco's property layout labels each editor with the property's name in the same way. | ZA-128, ZA-261 |
+| D153 | **What can be clicked is a button or a link, never a `div` with a click handler.** Rows, cards, swatches and the icon choosers are `<button type="button">`, `TreeButton` is an `<a href>` with a `Url` and a `<button>` with `OnClick`, and the profile menu uses Radzen's own `RadzenProfileMenuItem`s, which its arrow keys reach (`ProfileMenuItem` is obsolete). The class `zauber-plain-button` (no weight of its own, so Radzen's and the utility classes win) keeps the look and adds a focus ring. Mouse-only helpers that have a keyboard way beside them stay: the panel's backdrop (Escape, the close button), the block list's drop zones (the Add button), dragging to sort. Umbraco's back office uses buttons and links (`uui-button`, `uui-menu-item`) for everything it makes clickable. | ZA-128 |
+| D154 | **A side panel keeps the focus: it takes it when it opens, Tab stays in the top panel, Escape closes it, and the focus goes back to what opened it.** The vendored modal's dialog is named by its title (`aria-labelledby`) and focused itself when it opens (async content may not be there yet); `BlazoredModal.razor.js` cycles Tab inside the top panel, closes it on Escape as its close button does (not when the panel hides its close button, and not when Escape belongs to the control: an open drop-down or menu, a field being typed in, a code or rich-text editor, so that one key never drops typing while the admin has no unsaved-changes question, ZA-317), and gives the focus back to the element that had it before the panel opened (for a panel opened from a menu, the element that had it before the menu; the panel below when that is gone). The close button is a Tab stop again. Umbraco's modals and side panels (`umb-modal`, the infinite editor) do the same. | ZA-128 |
+| D155 | **Trees are named, and the Menu key or Shift+F10 opens the focused node's context menu.** `BaseTree` gains `AriaLabel`; the built-in trees name themselves ("Content", "Media", "Content types", …) and a tree in a nav group without a name takes the group's heading (cascaded by `SectionTrees`, whose groups are named by their headings); a nav group's "…" is "Actions for {group}". Radzen already moves through a tree with the arrow keys and runs its context menu with the arrows, Enter and Escape; the key that opens the menu is dispatched to the focused node by `BaseTree.razor.js`, so every `ITreeContextMenu` is reached. Umbraco gives each tree item an actions ("…") button; ZauberCMS keeps Radzen's single-Tab-stop tree and uses the platform's keys, which a tree item's own button inside Radzen's tree would break. | ZA-128 |
+| D156 | **The unreachable media image editor is removed; crops stay a matter for an image-cropper editor that stores them as data.** `EditImage` (a mouse-only crop box that saved nothing and wrote its numbers to the console) and the commented-out button that opened it are removed, with their 15 texts; it is a public type, so the removal is in the release notes (D18). No type name of it is stored. Umbraco never edits the stored file: its Image Cropper keeps crops and a focal point as the property's data and the image is resized when it is served, which ZauberCMS already does with its resize query strings; such an editor is proposed as ZP-020. (owner delegated to Umbraco parity, 2026-11-28, Phase 10i) | ZA-264, ZP-020 |
 | D160 | **A sentence with a count is two keys, as English needs: `…One` for a count of one and the key itself for any other count, chosen in code.** "Permanently delete all 1 items" and "1 items deleted" read wrong, and a translator of one key could not fix them. Each key is a literal at the indexer (`count == 1 ? L["…One"] : L["…", count]`), so the guard sees both; a translator writes both, as for the media-usage sentences that already had `…One` keys. Texts written "item(s)" stay one key. Plural forms for languages with more than two (Polish, Russian, Arabic) need a rule per language and are proposed as ZP-030. Umbraco's back office writes a count as a function in its language file (`(count) => count === 1 ? … : …`), which `.resx` cannot hold; the two keys are its nearest equivalent. (owner delegated to Umbraco parity, Phase 10h audit, ZA-305) **Replaced by D170–D172 (Phase 10j): the two keys are the `_one` and `_other` forms.** | D91, ZP-030, D170 |
 | D161 | **The request cultures are the site's languages as they are now, not as they were at the start.** `UseRequestLocalization` (the account pages, the fallback pages, the sign-out page: D95) chose among the languages read once at start-up, so a language added in Settings > Languages, or by the installer on a site that started without a database, was not a request culture until a restart. `SiteLanguagesRequestCultureProvider` (internal, first of the providers) keeps the supported cultures the admin language and the site's languages from the languages' cached query (cleared with the `Language` prefix when one is saved, on every server with Redis), so a request costs one cache lookup; it chooses no culture itself, and a culture a request asks for that is not a site language is never added. Umbraco does the same: `DynamicRequestCultureProviderBase` adds the cultures its providers find to `SupportedCultures` at request time, under a lock. (owner delegated to Umbraco parity, Phase 10h audit, ZA-307) | D95 |
 | D162 | **A `ZauberText` file named for a culture .NET does not know is not used, and a warning names it.** The SDK builds `General.dk.resx` (Danish is `da`) or `General.en-UK.resx` into the assembly itself, not a satellite, so the catalog read it as a file with no culture and its text replaced the English in every language. A resource whose last part is a culture tag (an area starts with a capital, D91) is skipped at the step with no culture; AdminUI.md "Localisation" step 2 says to use a culture .NET knows. .NET's `ResourceManager` never reads such a file either; Umbraco's language files are named by culture code (`da.xml`, `en-us.xml`), and the name is what makes a file a language's, never a fallback for all of them. (owner delegated to Umbraco parity, Phase 10h audit, ZA-300) | D90 |
@@ -1956,27 +1970,160 @@ with 10i and 10k. ZP-032 (D190) and ZP-033 (D191).
     `membership_roleRestrictsContent_one` (10j's key, never in a release) writes `membership_roleRestrictsPages_*` or
     `membership_roleRestrictsMedia_*` instead.
 
-### Phase 10i — Accessibility pass
-ZA-128 (Low). Labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
-button), `label for` matching real ids, focus in side panels. Last of the Phase 10 parts, so it covers 10g's screens
-and uses 10h's localised text.
-- From the Phase 11 audit: **ZA-194**, with registration off the registration page shows the not-found view inside
-  the account layout, not the not-found view's own layout. (ZA-197, the vendored modal's subscriptions, was fixed in
-  Phase 10g-2.)
-- From Phase 10h-2: **ZA-261** (the redirect panel's Domain list is announced by the selected id, and the page
-  checker's address box has no label), **ZA-262** (a list view's Delete moves the page to the recycle bin without
-  asking), **ZA-263** (the SEO property's Open Graph image picker accepts any media, a folder too).
-- From Phase 10h-2, moved from Phase 12 (owner, 2026-11-28: every Phase 10/11 finding is done in those phases):
-  **ZA-264** (`EditImage.razor`, the media image editor, cannot be opened, its button being commented out in
-  `UpdateMediaForm`, and writes its crop boxes to the console: finish it or remove it). Decide it Umbraco's way:
-  Umbraco never edits the stored file, crops are data.
-- From the Phase 10h audit, in **ZA-128**'s roll-up: the sign-out page's `<html>` has no `lang`; six icon-only
-  buttons without a label (`NavigationItemEditor` ×2, `DictionaryEditor`, `ListEditor`, `TagEditor`,
-  `PickerItem`); `label for` without matching ids on `ForgotPassword` and `ResetPassword` too.
-- From Phase 10h-3: **ZA-270**, the trees' "Show more" row (`TreeLoadMore.Name`) is English: the trees read it
-  without `L`; give the row its text where the trees render it (it is a tree button, already 10i's: Core's
-  `TreeLoadMore` builds it and `TreeExtensions`' static templates render it for the trees of Trees, Content and
-  Media). (ZA-271, Identity's own messages in English, was fixed in Phase 10h-4 by D131.)
+### Phase 10i — Accessibility pass — DONE (2026-11-28)
+ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
+button), `label for` matching real ids, focus in side panels; 10g's and 10g-2's screens; with ZA-194, ZA-261…ZA-264
+and ZA-270. With it **Phase 10 is complete** (10–10l; 10k, each back-office user's admin language, is an extra part
+the owner asked for on 2026-11-28, in progress). Made on its own branch (`phase-10i`, from b50f841) beside the Phase
+10h audit, Phase 11j, 10j and 10l, and merged after them (below). Decisions D150–D156, the bar WCAG 2.1 AA as Umbraco's back office
+(D150); the conventions are in [AdminUI.md](AdminUI.md) "Accessibility", for plugin authors too.
+- **Icon-only buttons (ZA-128, D151).** New `Shared/IconButton.razor` (`Label` required: the `aria-label` and the
+  tooltip). Every icon-only button of the admin, the editors and the account pages is named: the shared list, tag,
+  dictionary and picker editors ("Remove {0}"), the property rows of a content type, the nav groups' "…" ("Actions
+  for {group}"), the pickers, the block list, the navigation editor, the settings screens, the SEO screens, the
+  Global Settings API keys; the split buttons name both parts (`ButtonAriaLabel`, `OpenAriaLabel`); the blank
+  layout's error box closes with a named button.
+- **Clickable divs (ZA-128, D153).** `TreeButton` is a link (`Url`) or a button (`OnClick`); the profile menu uses
+  Radzen's `RadzenProfileMenuItem`s with the menu's `Click`, which its arrow keys reach (`ProfileMenuItem` obsolete,
+  made a button); the icon choosers (content type, role, editor note settings), the content type cards, the colour
+  swatches, the editor note, the dashboard's unpublished count, a property's alias and the list settings' "Clear"
+  are buttons. CSS `zauber-plain-button`, `zauber-tree-button`, `zauber-focus-ring` in Tailwind's components layer
+  (`:where`, so Radzen's and the utility classes win); `admin.css` rebuilt.
+- **Labels (ZA-128, D152).** `PropertyInfo` gains `For`, `LabelId`, `DescriptionId`; the settings screens, the
+  content and media forms, the dialogs, Global Settings, the content type page, the language and dictionary dialogs
+  and the SEO screens link each label to its input, and give Radzen's drop-downs, numerics, lists and colour pickers
+  `aria-label`/`AriaLabel` or a named group. `DynamicContentProperty.PropertyName` (from `ContentEditor` and
+  `UserEditor`) makes each property editor a group named by the property; the built-in single-input editors name
+  their input with it (`Editors/Models/EditorAccessibility.cs`, internal). The account pages' `label for` points at
+  the inputs' ids (Login, ForgotPassword, ResetPassword: the ids were missing), the login's email box is
+  `autocomplete="username"`, status messages are `role="status"`/`role="alert"`. **The role page** (10g): the
+  Sections box is a `fieldset` named by its legend and described by its help and by the caption that explains the
+  disabled sections. **Your account** (10g-2): its three parts are forms (Enter sends; password managers see a
+  username field), the captions describe the boxes they explain, the messages keep their roles.
+- **Side panels (ZA-128, D154).** The vendored modal: the dialog is named by its title and takes the focus when it
+  opens; `BlazoredModal.razor.js` keeps Tab inside the top panel, closes it on Escape (not when Escape is the
+  control's: an open drop-down or menu, a field being typed in, a code or rich-text editor (ZA-314); not when the
+  panel hides its close button) and
+  puts the focus back on what opened it (for a panel opened from a menu, the element focused before the menu; the
+  panel below when that is gone). The close button is a Tab stop again (it was taken out of the order on the first
+  render); the focus trap's empty edges stay as a fallback and no longer take the focus.
+- **Trees (ZA-128, D155).** `BaseTree.AriaLabel`; the built-in trees name themselves, a tree in a nav group takes
+  the group's heading, and the nav groups are groups named by their headings. The Menu key or Shift+F10 opens the
+  focused node's context menu (`Trees/BaseTree.razor.js` gives Radzen's node the event). Tree text sits in a span of
+  its own (the recycle bin's node had no name), a media thumbnail beside its name has `alt=""`.
+- **The admin's frame.** The section links are a `nav` ("Sections") and the current one is `aria-current="page"`;
+  the sidebar toggle and the account menu have names of their own; the logo is hidden from screen readers; the
+  navigation-width divider says its value as soon as it is rendered (axe: a focusable separator needs
+  `aria-valuenow`); the users list has a page title; the sign-out page has `lang` (the request's culture).
+- **ZA-194 — fixed.** With registration off the registration page renders the not-found view in the view's own
+  layout (`LayoutResolverService`), as `EntryPage` does; with no not-found view the heading stays in the account
+  layout; the 404 is unchanged. Tests `ZA194_with_registration_off_the_not_found_view_is_shown_in_its_own_layout_not_the_account_layout`,
+  `With_registration_off_and_no_not_found_view_the_plain_heading_stays_in_the_account_layout`.
+- **ZA-261 — fixed.** The redirect panel's Domain list is named "Domain" (every field of the panel is labelled);
+  the page checker's address box is named "Page address", with a hint as its placeholder. Tests `ZA261_…` (2).
+- **ZA-262 — fixed.** A list view row's button says "Move to recycle bin" (named "Move to recycle bin: {page}") and
+  asks first, as the tree's Delete does (with the pages below it when there are any); the row's own click no longer
+  opens the page under the question (found in the browser: the click went on to the row). Tests `ZA262_…` (3: the
+  question, the row's name, and a theory that the page is moved only on yes).
+- **ZA-263 — fixed.** The SEO property's Open Graph picker takes one image and no other media
+  (`AllowedMediaTypes = [MediaType.Image]`, `MaxAllowed = 1`); the picker refuses anything else when it is chosen.
+  Test `ZA263_the_open_graph_image_picker_takes_one_image_and_no_other_media`.
+- **ZA-264 — fixed (D156).** `EditImage` removed with its commented-out button, its `EditImage()` and its 15 texts;
+  an image-cropper editor with crops as data is ZP-020.
+- **ZA-270 — fixed.** The "Show more" row's text is the plural sentence `shared_treeShowMore` ("Show {0} more
+  ({1})", by the next page's count, with `shared_treeNotShown` "{0} not shown" as its counted phrase: D170, D172, at
+  the merge), through `TreeExtensions.ShowMoreText(L, more)`: the trees' templates take the localiser
+  (`Create{Standard,Content,Media}TreeTemplate<T>(receiver, loadMore, text)`), `TreeNodeText(L)` gives a level's
+  text, the media folder's button uses it. `TreeLoadMore.Name` is gone (`NextCount`, `NotShownCount`); the guard's
+  `NotText` line for `TreeLoadMore.cs` is removed; the parameterless templates gain overloads that take the
+  localiser, for a tree that loads the row when it is selected. Tests `ZA270_…` (3).
+- **Found while building and fixed:** **ZA-310** (Low) `Admin/Shared/ExtendedDataEditor.razor`, a public component
+  that nothing used, whose boxes changed nothing and whose remove button did nothing (and had no name): removed.
+  **ZA-312** (Low) the SEO property's change frequency and priority did not report a change, so a page saved after
+  changing only one of them kept the old value: both report it (checked in the browser).
+- **Recorded for Phase 12:** **ZA-311** (Low) Radzen's tree writes its expander as `role="presentation"
+  aria-hidden="false"`, which axe reports as a critical `aria-required-children` on every tree with an open node;
+  the browser's accessibility tree is right (groups of tree items), so it is Radzen's markup, not a ZauberCMS defect:
+  check again with the next Radzen version (Phase 12 updates the packages) and report it upstream.
+- **`/audit changed` over the phase** (a diff reviewer given the diff and the docs, and a product agent walking the
+  changed screens with the keyboard and axe, after the two `doublecheck` reviewers whose findings were fixed: the
+  drop-downs, numerics and switches that still took Radzen's own names, `aria-describedby` on a switch's input, the
+  dialog's name with its header hidden, a right-click on a tree's empty space, Radzen's popups moved to the body,
+  the parameterless tree templates, the panel's opener sent before its render, the list view's keys):
+  - **ZA-313 (High, older: since a679705) — fixed.** Create Language always failed with "Language not found": the
+    panel gave a new language a made-up id, which the service took as an edit of a language it could not find. It
+    sends none for a new one (`CreateLanguage.SaveParameters`). Test `ZA313_…`; in the browser Welsh was added.
+  - **ZA-314 (Medium, new in 10i) — fixed.** Escape in Radzen's HTML editor (the rich-text property, the editor-note
+    settings) or any editable text closed the side panel and dropped its edits; with ZA-317 in mind Escape is also
+    left to a field being typed in (D154 as written). Checked in the browser (editable text, a text box, a button).
+  - **ZA-315 (Medium) — fixed.** In the dark theme the property names and aliases on the content type and role
+    pages were 1.25:1 and 1.61:1 (fixed black and gray-700): the theme's colours now. Test `ZA315_…`; axe in the
+    dark theme no longer reports them.
+  - The phase's own leftovers corrected: `general_moreActions` and `zauber-focus-ring` (unused) removed, the
+    modal's dead `OnModalClosed` and `FocusTrap.SetFocus` removed, two orphaned guard comments removed, Editors.md's
+    editor contract given the accessibility rule, D151's "does not build" made exact (warning RZ2012; an error in
+    ZauberCMS's own build).
+  - **Recorded for Phase 12:** ZA-316 (Medium: typing in the Add Property or block-type chooser adds the first
+    match), ZA-317 (Medium: no question before unsaved changes are dropped), ZA-318 (Medium: the accessibility
+    leftovers, first the block list by keyboard), ZA-319 (Low: small admin defects); ZA-311 widened to Radzen's
+    colour picker. Proposals ZP-021…ZP-026 (an Actions menu on the pages, panel titles, validation by the field,
+    page titles, block labels, a full picker).
+- **Tests**: `tests/ZauberCMS.Components.Tests/Accessibility/` (`AccessibilityGuardTests`: every icon-only button in
+  the shipped .razor files has a name, only buttons and links take a click, with a test of the scan itself;
+  `SharedAccessibilityTests`, `EditorsAndSeoTests`, `ContentAndMediaTests`, `StructureSettingsUsersAccountTests`).
+  Full suite 1631 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis.
+- **Browser check** (the dev site from the worktree on a scratch copy of `app.db`, `http://127.0.0.1:5380`, after
+  the installer; keyboard only where it says so; Playwright's accessibility snapshot for the names; axe-core 4.10
+  injected from cdnjs, WCAG 2.0/2.1 A and AA rules): Tab through the header (sidebar toggle, the five sections in
+  "Sections", the theme toggle, "Your account menu"), the sidebar ("Actions for Content", tree "Content", tree
+  "Recycle Bin", the divider) and the page; in the content tree ArrowDown to Home, the Menu key and Shift+F10 open
+  its context menu (8 items), the arrows move in it, Escape closes it and the focus is back on the tree; Copy from it
+  opens the side panel: the focus is on the dialog "Copy Content", Tab and Shift+Tab stay in it (close, tree,
+  switch, button), Escape closes it and the focus goes back to the tree; the account menu opens with Enter, "Your
+  account" with Enter opens the panel (three forms), Enter in the name box saves it (`role="status"`), Escape in the
+  box keeps the panel and Escape on its button closes it, the focus back on the account menu; with a drop-down open
+  in "Domains & Culture" the first Escape closes the list and the second the panel; Escape in editable text keeps
+  the panel (ZA-314); Create Language adds a language (ZA-313); the role page's Sections fieldset is described by its help and
+  caption; a list view's "Move to recycle bin" with Enter asks (focus in the question), Escape keeps the page; with
+  registration off `/Account/Register` is the site's own 404 page, as an unknown address is; the sign-out page says
+  `lang="en-US"`. axe, serious and critical: none on Content, a content page, Media, Settings, Global Settings,
+  Structure, a content type, Users, the role page, the users list (after its title), the Copy panel, the login,
+  registration (off), forgot-password, home and 404 pages, apart from ZA-311 (Radzen's tree). **Not verified:** a
+  real screen reader (NVDA, JAWS, VoiceOver: the accessibility tree and axe stand in for it); every dialog and editor
+  one by one (the guard tests, the component tests and the sweep cover them; the panels share the modal); the
+  installer (the site was installed early in the run; it was built with labels in Phase 7); Escape inside TinyMCE and
+  the code editor (kept by the rule, not tried); colour contrast beyond axe's check of the screens above; the block
+  list editor by keyboard.
+- **Merged onto Phases 11j, the 10h audit, 10j and 10l** (made from b50f841). 10j's plural rules apply to 10i's text:
+  the "Show more" row (ZA-270), 10i's one count sentence, is `L.Plural` by the next page's count with the count not
+  shown as a counted phrase (`shared_treeShowMore_other`, `shared_treeNotShown_other`; English has one form for every
+  count), in `TreeExtensions.ShowMoreText`, so the five trees' rows and the media folder's button follow it; the
+  ZA-270 tests read the forms, and the English one has a count of one too. The SEO property's length warnings keep
+  10j's `L.Plural` inside 10i's live region. 10i's other new keys have no count; their placeholders match the
+  arguments (the 10h audit's check). `TreeButton`'s link was already `ToSiteUrl` (D101), so 11j's source scans pass.
+  The 10h audit's additions to ZA-128 (the sign-out page's `lang`, six icon buttons, two pages' `label for`) were
+  built by 10i. Full suite after the merge 1732 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server
+  LocalDB and Redis (1631 on its own branch); Release build 0 warnings; template smoke test and
+  `tests/commit-back-test.sh` pass.
+- **Release notes (D18):**
+  - The admin is usable with the keyboard and a screen reader (WCAG 2.1 AA, D150): named icon buttons, labelled
+    fields, buttons and links instead of clickable boxes, trees that open their context menu with the Menu key or
+    Shift+F10, side panels that take the focus, close on Escape and give the focus back. Plugin authors: AdminUI.md
+    "Accessibility" (`IconButton`, `PropertyInfo For`, `DynamicContentProperty.PropertyName`, `BaseTree.AriaLabel`).
+  - New: `IconButton`; `PropertyInfo.For`/`LabelId`/`DescriptionId`; `DynamicContentProperty.PropertyName`;
+    `BaseTree.AriaLabel` and `AriaLabel` on `ContentTree`, `MediaTree`, `ContentTypeTree`, `GenericTree`, `UsersTree`;
+    `TreeExtensions.ShowMoreText`, `TreeExtensions.TreeNodeText(IStringLocalizer<ZauberText>)`,
+    `TreeExtensions.Create{Standard,Content,Media}TreeTemplate<T>(IStringLocalizer<ZauberText>)`,
+    `TreeLoadMore.NextCount`/`NotShownCount`.
+  - Escape closes the top side panel as its close button does (a panel without a close button is not closed by it).
+  - A list view's Delete is now "Move to recycle bin" and asks first. The SEO property's Open Graph image takes an
+    image only. Changing only the SEO change frequency or priority is saved.
+  - `ProfileMenuItem` is obsolete (use Radzen's `RadzenProfileMenuItem`).
+  - Breaking: `EditImage` (the media image editor nothing opened) and `ExtendedDataEditor` (unused, did nothing) are
+    removed; `TreeLoadMore.Name` is removed (`TreeExtensions.ShowMoreText`); the `Create{Standard,Content,Media}TreeTemplate<T>(object, Func<TreeLoadMore, Task>)`
+    overloads take the localiser as a third parameter, and a tree that shows `TreeLoadMore` rows with a parameterless
+    template gets the row without text until it passes the localiser (`Create…TreeTemplate<T>(L)`); `PropertyInfo`'s
+    description is a `span`, not a `label`.
 
 ### Phase 11 — Engineering baseline, API clean-up, v5 — DONE 2026-11-27
 ZA-089, ZA-087, ZA-094, ZA-090, ZA-091, ZA-092, ZA-164 (Medium); ZA-109, ZA-118, ZA-119, ZA-120, ZA-121, ZA-123,
@@ -2931,7 +3078,20 @@ The Phase 11 audit's four leftovers (ZA-191, ZA-192, ZA-195, ZA-196) were done i
 (ZA-214 and ZA-215, from the Phase 10g audit, were done in Phase 10g-2.)
 ZA-217, ZA-219 (from Phase 10g-2) and ZA-235 (from the Phase 11h audit) were done in Phase 11i (D100–D102).
 ZA-251 and ZA-252 (from Phase 11i) were done in Phase 11j (D140–D143).
-(ZA-264, from Phase 10h-2, moved to Phase 10i.) No Phase 10 or 11 finding is left in this phase.
+(ZA-264, from Phase 10h-2, moved to Phase 10i.) The only Phase 10 or 11 findings left in this phase are the five
+Phase 10i recorded here:
+- From Phase 10i: **ZA-311**, Radzen's tree marks its expander `role="presentation" aria-hidden="false"` (axe:
+  `aria-required-children`, critical, on every tree with an open node; the browser's accessibility tree is right).
+  When the packages move, run axe on the admin's trees again (Docs/AdminUI.md "Accessibility", "Checking") and
+  report it to Radzen if it is still there; ZauberCMS does not patch Radzen's markup. (With it, the colour picker's
+  nested button.)
+- From the Phase 10i audit: **ZA-316** (the Add Property and block-type choosers commit on Radzen's type-ahead:
+  commit on a click or Enter), **ZA-317** (a question before unsaved changes are dropped, decided Umbraco's way:
+  "Discard changes?" on leaving an edited page or panel; then Escape may close from a text box again, D154),
+  **ZA-318** (the accessibility leftovers: the block list by keyboard first, then the focus after a removal, names
+  per row and block, pickers tied to their field, alert kinds, Radzen's select-all, the stale tree node, the dark
+  info card), **ZA-319** (the empty media create menu, duplicate dictionary keys, the dark theme remembered, delete
+  questions naming the item).
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 
@@ -2958,3 +3118,8 @@ Owner instructions for this phase (2026-11-25):
     check `AllowRegistration` (the built-in page and the external sign-in do, so a site's own form keeps working, as
     Umbraco's member service does not check either).
   - Answered: the installer keeps writing `appsettings.json` (D40); its pages stay fixed (D39, ZA-151 declined).
+- From the Phase 10i audit (2026-11-28), proposals for the owner (full text in `.audit/report.md`):
+  - **ZP-021** an Actions menu on the content and media pages with the tree's context-menu items (as Umbraco's
+    workspace "Actions"): recommended, in Phase 12 or the next feature phase; it makes every action reachable by Tab.
+  - ZP-020 (an image cropper, crops as data), ZP-022…ZP-026 (panel titles, validation by the field, page titles,
+    block labels, a full picker): smaller; recommended as one UX part after Phase 12.

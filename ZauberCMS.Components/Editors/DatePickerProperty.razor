@@ -3,7 +3,9 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
+@* One input: named by the property (Docs/AdminUI.md "Accessibility"); Radzen puts InputAttributes on the text box *@
 <RadzenDatePicker Value="@DateValue" ValueChanged="@((DateTime? value) => SaveDate(value))"
+                  InputAttributes="@(new Dictionary<string, object> { { "aria-label", Host.InputName(L["editors_datePicker"])! } })"
                   @attributes="GetAdditionalAttributes()" />
 
 @code {
@@ -33,6 +35,9 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the input.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];
     public bool FullWidth { get; set; }

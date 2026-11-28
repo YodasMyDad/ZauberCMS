@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -99,8 +100,10 @@ public class AuthController(
         var autoSubmit = IsFromThisSite(Request);
         // In the request's culture (Roadmap D95); encoded, since a translation is text, not markup
         var signOut = enc.Encode(text["account_signOut"].Value);
+        // The page's language, so a screen reader reads it in the right voice (WCAG 3.1.1, Roadmap D150)
+        var language = enc.Encode(CultureInfo.CurrentUICulture.Name is { Length: > 0 } name ? name : "en");
         var html =
-            "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\">" +
+            $"<!doctype html><html lang=\"{language}\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\">" +
             $"<title>{signOut}</title></head><body>" +
             $"<form id=\"zauber-logout\" method=\"post\" action=\"{enc.Encode(SitePath(Urls.ApiLogout))}\">" +
             $"<input type=\"hidden\" name=\"{enc.Encode(tokens.FormFieldName)}\" value=\"{enc.Encode(tokens.RequestToken!)}\" />" +

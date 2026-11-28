@@ -3,9 +3,13 @@
 @* One editor that throws shows its error here instead of ending the circuit; the page's other editors and its
    unsaved values stay (ZA-097, D32). Its own value is kept as last reported, so saving does not lose it. *@
 <AdminErrorBoundary Name="@(string.IsNullOrWhiteSpace(PropertyAlias) ? L["layout_editorBoundary"] : L["layout_propertyEditorBoundary", PropertyAlias])">
-    <CascadingValue Value="this">
-        <DynamicComponent Type="@ComponentType" Parameters="@GetParameters()"/>
-    </CascadingValue>
+    @* The editor's controls are one group named by the property's name (Roadmap D152); an editor whose control is a
+       single input names it too: [CascadingParameter] DynamicContentProperty, aria-label="@Host?.PropertyName" *@
+    <div role="group" aria-label="@(string.IsNullOrWhiteSpace(PropertyName) ? null : PropertyName)">
+        <CascadingValue Value="this">
+            <DynamicComponent Type="@ComponentType" Parameters="@GetParameters()"/>
+        </CascadingValue>
+    </div>
 </AdminErrorBoundary>
 
 @code {
@@ -22,6 +26,12 @@
 #pragma warning restore CS0618
 
     [Parameter] public string? PropertyAlias { get; set; }
+
+    /// <summary>
+    /// The property's name as editors show it: the accessible name of the editor's group, and of an editor's single
+    /// input (Docs/AdminUI.md "Accessibility").
+    /// </summary>
+    [Parameter] public string? PropertyName { get; set; }
 
     private Dictionary<string, object> GetParameters()
     {

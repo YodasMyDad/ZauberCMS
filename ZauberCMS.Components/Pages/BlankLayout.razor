@@ -16,7 +16,9 @@
     <div id="blazor-error-ui" style="display: none" data-nosnippet>
         @L["account_unhandledError"]
         <a href="." class="reload">@L["account_reload"]</a>
-        <span class="dismiss">🗙</span>
+        @* A button, so the keyboard reaches it; Blazor's script closes the message from its "dismiss" class *@
+        <button type="button" class="dismiss" aria-label="@L["general_close"]" title="@L["general_close"]"
+                style="background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer;">🗙</button>
     </div>
 </div>
 

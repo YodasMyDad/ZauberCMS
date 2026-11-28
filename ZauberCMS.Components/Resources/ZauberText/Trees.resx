@@ -16,4 +16,16 @@
     <value>The action could not be completed. The error has been logged.</value>
     <comment>A context menu action that threw</comment>
   </data>
+  <data name="trees_compositions" xml:space="preserve">
+    <value>Compositions</value>
+    <comment>Accessible name of the tree of compositions</comment>
+  </data>
+  <data name="trees_contentTypes" xml:space="preserve">
+    <value>Content types</value>
+    <comment>Accessible name of the tree of content types</comment>
+  </data>
+  <data name="trees_elementTypes" xml:space="preserve">
+    <value>Element types</value>
+    <comment>Accessible name of the tree of element types</comment>
+  </data>
 </root>

@@ -31,9 +31,12 @@
 
 <div @ref="FileDropContainer" class="file-drop-zone @HoverClass" @ondragenter="OnDragEnter" @ondragleave="OnDragLeave" @ondragover="OnDragEnter">
     <div class="text-center">
-        <label for="file-upload" style="cursor: pointer; position: relative; font-weight: 600; text-decoration: underline; padding: 30px 40px;">
+        @* The label holds the input (its for named no element), so clicking round the input opens the file chooser;
+           the input is named for screen readers (Docs/AdminUI.md "Accessibility") *@
+        <label style="cursor: pointer; position: relative; font-weight: 600; text-decoration: underline; padding: 30px 40px;">
             @* Disabled while files are read or saved: a new pick makes the browser's earlier files unreadable (ZA-100) *@
-            <InputFile OnChange="@OnChange" @ref="InputFile" disabled="@_busy" multiple="@(MaxAllowedFiles > 1 ? "multiple" : null)" />
+            <InputFile OnChange="@OnChange" @ref="InputFile" disabled="@_busy" multiple="@(MaxAllowedFiles > 1 ? "multiple" : null)"
+                       aria-label="@L["editors_chooseFiles"]" />
         </label>
     </div>
 </div>

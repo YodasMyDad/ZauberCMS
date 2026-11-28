@@ -72,6 +72,10 @@
     <value>Compare</value>
     <comment>Button in the version history</comment>
   </data>
+  <data name="content_compareVersion" xml:space="preserve">
+    <value>Compare version {0} with the current version</value>
+    <comment>{0} = the version number; the name screen readers say for the Compare button in the version history</comment>
+  </data>
   <data name="content_compareWithCurrent" xml:space="preserve">
     <value>Compare this version with current</value>
     <comment>Tooltip of the Compare button</comment>
@@ -119,9 +123,9 @@
   <data name="content_dateCreated" xml:space="preserve">
     <value>Date Created</value>
   </data>
-  <data name="content_deleted" xml:space="preserve">
-    <value>Deleted</value>
-    <comment>Notification after a page in the list view is moved to the recycle bin</comment>
+  <data name="content_deleteDomain" xml:space="preserve">
+    <value>Delete domain {0}</value>
+    <comment>{0} = the domain, e.g. example.com (empty for a new row); the name screen readers say for a row's Delete button in the Culture and domains dialog</comment>
   </data>
   <data name="content_domain" xml:space="preserve">
     <value>Domain</value>
@@ -193,9 +197,29 @@
   <data name="content_loadingVersions" xml:space="preserve">
     <value>Loading versions...</value>
   </data>
+  <data name="content_movedToRecycleBin" xml:space="preserve">
+    <value>Moved to the recycle bin</value>
+    <comment>Notification after a page in the list view is moved to the recycle bin</comment>
+  </data>
+  <data name="content_moveNamedToRecycleBin" xml:space="preserve">
+    <value>Move to recycle bin: {0}</value>
+    <comment>{0} = the page name; the name screen readers say for a list view row's Move to recycle bin button (starts with the button's text)</comment>
+  </data>
+  <data name="content_moveToRecycleBin" xml:space="preserve">
+    <value>Move to recycle bin</value>
+    <comment>List view: a row's button, and the title of the question it asks</comment>
+  </data>
+  <data name="content_moveToRecycleBinConfirm" xml:space="preserve">
+    <value>Move {0} to the recycle bin?</value>
+    <comment>{0} = the page name; asked before a list view row's page goes to the recycle bin</comment>
+  </data>
   <data name="content_moveToRoot" xml:space="preserve">
     <value>Move To Root</value>
     <comment>Move dialog: make the page a root page</comment>
+  </data>
+  <data name="content_moveWithChildrenToRecycleBinConfirm" xml:space="preserve">
+    <value>Move {0} and its children to the recycle bin?</value>
+    <comment>{0} = the page name; asked before a list view row's page, which has pages below it, goes to the recycle bin</comment>
   </data>
   <data name="content_nameLabel" xml:space="preserve">
     <value>Name:</value>
@@ -249,6 +273,10 @@
     <value>Restore content to this version</value>
     <comment>Tooltip of the Restore button in the version history</comment>
   </data>
+  <data name="content_restoreVersion" xml:space="preserve">
+    <value>Restore version {0}</value>
+    <comment>{0} = the version number; the name screen readers say for the Restore button in the version history</comment>
+  </data>
   <data name="content_restoreVersionError" xml:space="preserve">
     <value>An error occurred while restoring the version.</value>
   </data>
@@ -263,6 +291,10 @@
   <data name="content_saveOnly" xml:space="preserve">
     <value>Save Only</value>
     <comment>Content editor: saves without publishing</comment>
+  </data>
+  <data name="content_saveOptions" xml:space="preserve">
+    <value>More save options</value>
+    <comment>Content editor: the name screen readers say for the arrow of the Save &amp; Publish button, which opens Save Only</comment>
   </data>
   <data name="content_selectedRolesLabel" xml:space="preserve">
     <value>Selected Roles:</value>
@@ -319,6 +351,10 @@
   <data name="content_versionRestoredDetail" xml:space="preserve">
     <value>Content has been restored to the selected version.</value>
   </data>
+  <data name="content_versions" xml:space="preserve">
+    <value>Versions</value>
+    <comment>Content editor tab</comment>
+  </data>
   <data name="content_versionStatusArchived" xml:space="preserve">
     <value>Archived</value>
     <comment>A version's status</comment>
@@ -338,9 +374,5 @@
   <data name="content_versionStatusScheduled" xml:space="preserve">
     <value>Scheduled</value>
     <comment>A version's status</comment>
-  </data>
-  <data name="content_versions" xml:space="preserve">
-    <value>Versions</value>
-    <comment>Content editor tab</comment>
   </data>
 </root>

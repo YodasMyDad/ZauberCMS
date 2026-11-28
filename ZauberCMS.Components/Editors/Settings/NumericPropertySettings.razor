@@ -3,55 +3,55 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericMin"]" Description="@L["editors_numericMinInfo"]"/>
+        <PropertyInfo Name="@L["editors_numericMin"]" Description="@L["editors_numericMinInfo"]" For="numericSettingsMin"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.Min" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMin"].Value } })"/>
+        <RadzenNumeric @bind-Value="@Settings.Min" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMin"].Value } })" Name="numericSettingsMin"/>
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericMax"]" Description="@L["editors_numericMaxInfo"]"/>
+        <PropertyInfo Name="@L["editors_numericMax"]" Description="@L["editors_numericMaxInfo"]" For="numericSettingsMax"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.Max" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMax"].Value } })"/>
+        <RadzenNumeric @bind-Value="@Settings.Max" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMax"].Value } })" Name="numericSettingsMax"/>
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericStep"]" Description="@L["editors_numericStepInfo"]"/>
+        <PropertyInfo Name="@L["editors_numericStep"]" Description="@L["editors_numericStepInfo"]" For="numericSettingsStep"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Step" Style="width: 100%;" />
+        <RadzenTextBox @bind-Value="@Settings.Step" Style="width: 100%;" Name="numericSettingsStep" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericPlaceholder"]" Description="@L["editors_numericPlaceholderInfo"]"/>
+        <PropertyInfo Name="@L["editors_numericPlaceholder"]" Description="@L["editors_numericPlaceholderInfo"]" For="numericSettingsPlaceholder"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Placeholder" Style="width: 100%;" />
+        <RadzenTextBox @bind-Value="@Settings.Placeholder" Style="width: 100%;" Name="numericSettingsPlaceholder" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericFormat"]" Description="@L["editors_numericFormatInfo"]"/>
+        <PropertyInfo Name="@L["editors_numericFormat"]" Description="@L["editors_numericFormatInfo"]" For="numericSettingsFormat"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Format" Style="width: 100%;" />
+        <RadzenTextBox @bind-Value="@Settings.Format" Style="width: 100%;" Name="numericSettingsFormat" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericAlignRight"]" Description="@L["editors_numericAlignRightInfo"]"/>
+        <PropertyInfo Name="@L["editors_numericAlignRight"]" Description="@L["editors_numericAlignRightInfo"]" For="numericSettingsAlignRight"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AlignRight" />
+        <RadzenSwitch @bind-Value="@Settings.AlignRight" Name="numericSettingsAlignRight" />
     </CentreColumn>
 </EditorRow>
 

@@ -1,7 +1,9 @@
 ﻿@* A side-panel dialog, not a page: it had a route ("/ChangeTab/{id}") outside /admin (ZA-213) *@
 @using ZauberCMS.Core.Shared.Models
 
+@* aria-label names the list itself (Radzen gives it to the listbox); InputAttributes go to its filter box *@
 <RadzenListBox @bind-Value="@SelectedTabId"
+               aria-label="@(L["structure_selectNewTab"].Value)"
                Data="@Tabs"
                TextProperty="Name"
                ValueProperty="Id"

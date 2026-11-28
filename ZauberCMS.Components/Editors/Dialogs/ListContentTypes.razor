@@ -15,14 +15,15 @@
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
                         @foreach (var contentType in childItems)
                         {
-                            <div class="relative sm:col-span-2 cursor-pointer"
+                            <button type="button" class="zauber-plain-button relative sm:col-span-2 w-full" aria-label="@contentType.Name"
+                                 aria-describedby="@DescriptionIdOf(contentType)"
                                  @onclick="@(() => SelectContentType(contentType.Id))">
                                 <div class="absolute inset-px rounded-lg"></div>
                                 <div
                                     class="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)]">
                                     @if (CoverImages.TryGetValue(contentType.Id, out var coverImage))
                                     {
-                                        <img class="h-48 object-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="@contentType.Name">
+                                        <img class="h-48 object-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
                                     }
                                     else if (contentType.Icon != null)
                                     {
@@ -32,12 +33,12 @@
                                     }
                                     <div class="p-10 pt-4">
                                         <p class="mt-2 text-2xl font-medium tracking-tight text-gray-950 text-center">@contentType.Name</p>
-                                        <p class="mt-2 max-w-lg text-sm/6 text-gray-600 text-center">@contentType.Description</p>
+                                        <p class="mt-2 max-w-lg text-sm/6 text-gray-600 text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
                                     </div>
                                 </div>
                                 <div
                                     class="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5"></div>
-                            </div>
+                            </button>
                         }
                     </div>   
                 }
@@ -50,14 +51,15 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
                     @foreach (var contentType in otherContentTypes)
                     {
-                        <div class="relative sm:col-span-2 cursor-pointer"
+                        <button type="button" class="zauber-plain-button relative sm:col-span-2 w-full" aria-label="@contentType.Name"
+                             aria-describedby="@DescriptionIdOf(contentType)"
                              @onclick="@(() => SelectContentType(contentType.Id))">
                             <div class="absolute inset-px rounded-lg"></div>
                             <div
                                 class="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)]">
                                 @if (CoverImages.TryGetValue(contentType.Id, out var coverImage))
                                 {
-                                    <img class="h-48 object-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="@contentType.Name">
+                                    <img class="h-48 object-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
                                 }
                                 else if (contentType.Icon != null)
                                 {
@@ -67,11 +69,11 @@
                                 }
                                 <div class="p-10 pt-4">
                                     <p class="mt-2 text-2xl font-medium tracking-tight text-gray-950 text-center">@contentType.Name</p>
-                                    <p class="mt-2 max-w-lg text-sm/6 text-gray-600 text-center">@contentType.Description</p>
+                                    <p class="mt-2 max-w-lg text-sm/6 text-gray-600 text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
                                 </div>
                             </div>
                             <div class="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5"></div>
-                        </div>
+                        </button>
                     }
                 </div>
             }
@@ -81,14 +83,15 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
                 @foreach (var contentType in ContentTypes)
                 {
-                    <div class="relative sm:col-span-2 cursor-pointer"
+                    <button type="button" class="zauber-plain-button relative sm:col-span-2 w-full" aria-label="@contentType.Name"
+                         aria-describedby="@DescriptionIdOf(contentType)"
                          @onclick="@(() => SelectContentType(contentType.Id))">
                         <div class="absolute inset-px rounded-lg"></div>
                         <div
                             class="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)]">
                             @if (CoverImages.TryGetValue(contentType.Id, out var coverImage))
                             {
-                                <img class="h-48 object-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="@contentType.Name">
+                                <img class="h-48 object-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
                             }
                             else if (contentType.Icon != null)
                             {
@@ -98,11 +101,11 @@
                             }
                             <div class="p-10 pt-4">
                                 <p class="mt-2 text-2xl font-medium tracking-tight text-gray-950 text-center">@contentType.Name</p>
-                                <p class="mt-2 max-w-lg text-sm/6 text-gray-600 text-center">@contentType.Description</p>
+                                <p class="mt-2 max-w-lg text-sm/6 text-gray-600 text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
                             </div>
                         </div>
                         <div class="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5"></div>
-                    </div>
+                    </button>
                 }
             </div>
         }
@@ -118,7 +121,7 @@ else
                    TextProperty="Name"
                    ValueProperty="Id"
                    Style="width: 100%; height: 100%;"
-                   InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editorDialogs_selectContentType"].Value } })"
+                   aria-label="@L["editorDialogs_selectContentType"]"
                    Change="@OnPropertySelected">
         <Template>
             <div class="flex space-x-2 cursor-pointer">
@@ -148,6 +151,13 @@ else
 
     private Guid SelectedContentTypeId { get; set; }
     private Dictionary<Guid, Media> CoverImages { get; set; } = new();
+
+    // Each card is a button named by its content type, its description read after the name (Docs/AdminUI.md
+    // "Accessibility"); one card per content type, so the id is unique in the panel
+    private static string DescriptionId(ContentType contentType) => $"contentTypeDescription{contentType.Id:N}";
+
+    private static string? DescriptionIdOf(ContentType contentType) =>
+        contentType.Description.IsNullOrWhiteSpace() ? null : DescriptionId(contentType);
 
 
     protected override async Task OnInitializedAsync()

@@ -1,9 +1,12 @@
-﻿<li class="rz-navigation-item">
+﻿@* No longer used by ZauberCMS: Radzen's own RadzenProfileMenuItem (Value, and the menu's Click) is reached by the
+   menu's arrow keys. This one is a button, so the keyboard can at least Tab to it (ZA-128, Roadmap D153). *@
+@attribute [Obsolete("Use Radzen's RadzenProfileMenuItem with a Value and the RadzenProfileMenu's Click: the menu's keyboard reaches its own items only. This component is removed in a later major version.")]
+<li class="rz-navigation-item" role="none">
     <div class="rz-navigation-item-wrapper">
-        <div class="rz-navigation-item-link" @onclick="HandleClick">
-            <i class="rzi rz-navigation-item-icon">@Icon</i>
+        <button type="button" role="menuitem" class="rz-navigation-item-link zauber-plain-button" @onclick="HandleClick">
+            <i class="rzi rz-navigation-item-icon" aria-hidden="true">@Icon</i>
             <span class="rz-navigation-item-text">@Name</span>
-        </div>
+        </button>
     </div>
 </li>
 

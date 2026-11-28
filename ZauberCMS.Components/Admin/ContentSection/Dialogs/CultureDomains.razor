@@ -4,7 +4,7 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["general_language"]" Description="@L["content_languageDescription"]"/>
+        <PropertyInfo Name="@L["general_language"]" Description="@L["content_languageDescription"]" For="LanguageList"/>
     </LeftColumn>
     <CentreColumn>
         <RadzenDropDown
@@ -14,6 +14,7 @@
             AllowClear="true"
             Style="width: 100%;"
             Name="LanguageList"
+            aria-label="@L["general_language"]"
             @bind-Value="@Content.LanguageId"/>
     </CentreColumn>
 </EditorRow>
@@ -22,7 +23,8 @@
 {
     <EditorRow>
         <CentreColumn>
-            <RadzenText TextStyle="TextStyle.Caption">@L["content_domainNamesHelp"]</RadzenText>
+            <RadzenText TextStyle="TextStyle.Caption" id="cultureDomainsHelp">@L["content_domainNamesHelp"]</RadzenText>
+            @* A row's fields are named by aria-label (one per row), and the domain box is described by the help *@
             <RadzenDataGrid @ref="Grid" AllowFiltering="false"
                             AllowPaging="false"
                             PageSize="@(500)"
@@ -30,7 +32,8 @@
                 <Columns>
                     <RadzenDataGridColumn Property="Url" Title="@L["content_domain"]">
                         <Template Context="data">
-                            <RadzenTextBox @bind-Value="@data.Url" Style="width: 100%;"/>
+                            <RadzenTextBox @bind-Value="@data.Url" Style="width: 100%;" aria-label="@L["content_domain"]"
+                                           aria-describedby="cultureDomainsHelp"/>
                         </Template>
                     </RadzenDataGridColumn>
                     <RadzenDataGridColumn Property="LanguageId" Title="@L["general_language"]">
@@ -41,6 +44,7 @@
                                 ValueProperty="@nameof(Language.Id)"
                                 Data="@Languages"
                                 Style="width: 100%;"
+                                aria-label="@L["general_language"]"
                                 @bind-Value="@data.LanguageId"/>
                         </Template>
                     </RadzenDataGridColumn>
@@ -51,7 +55,8 @@
                     </RadzenDataGridColumn>
                     <RadzenDataGridColumn Property="Id" Title="@L["general_delete"]" Width="90px" TextAlign="TextAlign.Center">
                         <Template Context="data">
-                            <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]" Click="@(() => Delete(data.Id))"/>
+                            <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                                          aria-label="@L["content_deleteDomain", data.Url ?? string.Empty]" Click="@(() => Delete(data.Id))"/>
                         </Template>
                     </RadzenDataGridColumn>
                 </Columns>

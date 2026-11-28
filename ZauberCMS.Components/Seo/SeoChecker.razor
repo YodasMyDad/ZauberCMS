@@ -6,7 +6,9 @@
 @implements IDisposable
 
 <RadzenStack Orientation="Orientation.Horizontal" Gap="0.7em">
-    <RadzenTextBox Style="width:26rem;" Placeholder="@(FullUrl)" @bind-Value="@_url" />
+    @* Named for screen readers (ZA-261); the placeholder is only a hint: the page's address, or how to write one *@
+    <RadzenTextBox Style="width:26rem;" Placeholder="@(FullUrl ?? L["seo_pageAddressHint"])" @bind-Value="@_url"
+                   aria-label="@L["seo_pageAddress"]" />
     <RadzenButton Variant="Variant.Filled" Size="ButtonSize.Small" Text="@L["seo_runChecks"]" Disabled="@ShowLoader"
                   Click="@(() => RunSeoChecks())"/>
     @if (ShowLoader)
@@ -20,7 +22,7 @@
 
 @if (!string.IsNullOrEmpty(ErrorMessage))
 {
-    <div class="mt-2">
+    <div class="mt-2" role="alert">
         <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Error" Title="@L["seo_checksTitle"]" DefaultMessage="@ErrorMessage" />
     </div>
 }

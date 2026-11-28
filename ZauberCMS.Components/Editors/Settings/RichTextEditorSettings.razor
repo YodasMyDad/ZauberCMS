@@ -3,190 +3,190 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteUndo"]" Description="@L["editors_rteUndoInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteUndo"]" Description="@L["editors_rteUndoInfo"]" For="rteSettingsAllowUndo"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowUndo" InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_rteShowUndo"].Value }})" />
+        <RadzenSwitch @bind-Value="@Settings.AllowUndo" InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_rteShowUndo"].Value }})" Name="rteSettingsAllowUndo" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteRedo"]" Description="@L["editors_rteRedoInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteRedo"]" Description="@L["editors_rteRedoInfo"]" For="rteSettingsAllowRedo"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowRedo" InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_rteShowRedo"].Value }})" />
+        <RadzenSwitch @bind-Value="@Settings.AllowRedo" InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_rteShowRedo"].Value }})" Name="rteSettingsAllowRedo" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteBold"]" Description="@L["editors_rteBoldInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteBold"]" Description="@L["editors_rteBoldInfo"]" For="rteSettingsAllowBold"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowBold" />
+        <RadzenSwitch @bind-Value="@Settings.AllowBold" Name="rteSettingsAllowBold" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteItalic"]" Description="@L["editors_rteItalicInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteItalic"]" Description="@L["editors_rteItalicInfo"]" For="rteSettingsAllowItalic"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowItalic" />
+        <RadzenSwitch @bind-Value="@Settings.AllowItalic" Name="rteSettingsAllowItalic" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteUnderline"]" Description="@L["editors_rteUnderlineInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteUnderline"]" Description="@L["editors_rteUnderlineInfo"]" For="rteSettingsAllowUnderline"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowUnderline" />
+        <RadzenSwitch @bind-Value="@Settings.AllowUnderline" Name="rteSettingsAllowUnderline" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteStrikethrough"]" Description="@L["editors_rteStrikethroughInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteStrikethrough"]" Description="@L["editors_rteStrikethroughInfo"]" For="rteSettingsAllowStrikeThrough"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowStrikeThrough" />
+        <RadzenSwitch @bind-Value="@Settings.AllowStrikeThrough" Name="rteSettingsAllowStrikeThrough" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteAlignLeft"]" Description="@L["editors_rteAlignLeftInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteAlignLeft"]" Description="@L["editors_rteAlignLeftInfo"]" For="rteSettingsAllowAlignLeft"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowAlignLeft" />
+        <RadzenSwitch @bind-Value="@Settings.AllowAlignLeft" Name="rteSettingsAllowAlignLeft" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteAlignCenter"]" Description="@L["editors_rteAlignCenterInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteAlignCenter"]" Description="@L["editors_rteAlignCenterInfo"]" For="rteSettingsAllowAlignCenter"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowAlignCenter" />
+        <RadzenSwitch @bind-Value="@Settings.AllowAlignCenter" Name="rteSettingsAllowAlignCenter" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteAlignRight"]" Description="@L["editors_rteAlignRightInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteAlignRight"]" Description="@L["editors_rteAlignRightInfo"]" For="rteSettingsAllowAlignRight"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowAlignRight" />
+        <RadzenSwitch @bind-Value="@Settings.AllowAlignRight" Name="rteSettingsAllowAlignRight" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteJustify"]" Description="@L["editors_rteJustifyInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteJustify"]" Description="@L["editors_rteJustifyInfo"]" For="rteSettingsAllowJustify"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowJustify" />
+        <RadzenSwitch @bind-Value="@Settings.AllowJustify" Name="rteSettingsAllowJustify" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteIndent"]" Description="@L["editors_rteIndentInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteIndent"]" Description="@L["editors_rteIndentInfo"]" For="rteSettingsAllowIndent"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowIndent" />
+        <RadzenSwitch @bind-Value="@Settings.AllowIndent" Name="rteSettingsAllowIndent" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteOutdent"]" Description="@L["editors_rteOutdentInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteOutdent"]" Description="@L["editors_rteOutdentInfo"]" For="rteSettingsAllowOutdent"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowOutdent" />
+        <RadzenSwitch @bind-Value="@Settings.AllowOutdent" Name="rteSettingsAllowOutdent" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteUnorderedList"]" Description="@L["editors_rteUnorderedListInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteUnorderedList"]" Description="@L["editors_rteUnorderedListInfo"]" For="rteSettingsAllowUnorderedList"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowUnorderedList" />
+        <RadzenSwitch @bind-Value="@Settings.AllowUnorderedList" Name="rteSettingsAllowUnorderedList" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteOrderedList"]" Description="@L["editors_rteOrderedListInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteOrderedList"]" Description="@L["editors_rteOrderedListInfo"]" For="rteSettingsAllowOrderedList"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowOrderedList" />
+        <RadzenSwitch @bind-Value="@Settings.AllowOrderedList" Name="rteSettingsAllowOrderedList" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteFontColor"]" Description="@L["editors_rteFontColorInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteFontColor"]" Description="@L["editors_rteFontColorInfo"]" For="rteSettingsAllowColor"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowColor" />
+        <RadzenSwitch @bind-Value="@Settings.AllowColor" Name="rteSettingsAllowColor" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteBackgroundColor"]" Description="@L["editors_rteBackgroundColorInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteBackgroundColor"]" Description="@L["editors_rteBackgroundColorInfo"]" For="rteSettingsAllowBackground"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowBackground" />
+        <RadzenSwitch @bind-Value="@Settings.AllowBackground" Name="rteSettingsAllowBackground" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteRemoveFormat"]" Description="@L["editors_rteRemoveFormatInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteRemoveFormat"]" Description="@L["editors_rteRemoveFormatInfo"]" For="rteSettingsAllowRemoveFormat"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowRemoveFormat" />
+        <RadzenSwitch @bind-Value="@Settings.AllowRemoveFormat" Name="rteSettingsAllowRemoveFormat" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteSubscript"]" Description="@L["editors_rteSubscriptInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteSubscript"]" Description="@L["editors_rteSubscriptInfo"]" For="rteSettingsAllowSubscript"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowSubscript" />
+        <RadzenSwitch @bind-Value="@Settings.AllowSubscript" Name="rteSettingsAllowSubscript" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteSuperscript"]" Description="@L["editors_rteSuperscriptInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteSuperscript"]" Description="@L["editors_rteSuperscriptInfo"]" For="rteSettingsAllowSuperscript"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowSuperscript" />
+        <RadzenSwitch @bind-Value="@Settings.AllowSuperscript" Name="rteSettingsAllowSuperscript" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteLink"]" Description="@L["editors_rteLinkInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteLink"]" Description="@L["editors_rteLinkInfo"]" For="rteSettingsAllowLink"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowLink" />
+        <RadzenSwitch @bind-Value="@Settings.AllowLink" Name="rteSettingsAllowLink" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteUnlink"]" Description="@L["editors_rteUnlinkInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteUnlink"]" Description="@L["editors_rteUnlinkInfo"]" For="rteSettingsAllowUnlink"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowUnlink" />
+        <RadzenSwitch @bind-Value="@Settings.AllowUnlink" Name="rteSettingsAllowUnlink" />
     </CentreColumn>
 </EditorRow>
 
@@ -201,37 +201,37 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteFontName"]" Description="@L["editors_rteFontNameInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteFontName"]" Description="@L["editors_rteFontNameInfo"]" For="rteSettingsAllowFontName"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowFontName" />
+        <RadzenSwitch @bind-Value="@Settings.AllowFontName" Name="rteSettingsAllowFontName" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteFontSize"]" Description="@L["editors_rteFontSizeInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteFontSize"]" Description="@L["editors_rteFontSizeInfo"]" For="rteSettingsAllowFontSize"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowFontSize" />
+        <RadzenSwitch @bind-Value="@Settings.AllowFontSize" Name="rteSettingsAllowFontSize" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteFormatBlock"]" Description="@L["editors_rteFormatBlockInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteFormatBlock"]" Description="@L["editors_rteFormatBlockInfo"]" For="rteSettingsAllowFormatBlock"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowFormatBlock" />
+        <RadzenSwitch @bind-Value="@Settings.AllowFormatBlock" Name="rteSettingsAllowFormatBlock" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rteSourceEdit"]" Description="@L["editors_rteSourceEditInfo"]"/>
+        <PropertyInfo Name="@L["editors_rteSourceEdit"]" Description="@L["editors_rteSourceEditInfo"]" For="rteSettingsAllowSourceEdit"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowSourceEdit" />
+        <RadzenSwitch @bind-Value="@Settings.AllowSourceEdit" Name="rteSettingsAllowSourceEdit" />
     </CentreColumn>
 </EditorRow>
 

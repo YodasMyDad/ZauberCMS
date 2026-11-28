@@ -3,28 +3,28 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_mapLatitude"]" Description="@L["editors_mapLatitudeInfo"]"/>
+        <PropertyInfo Name="@L["editors_mapLatitude"]" Description="@L["editors_mapLatitudeInfo"]" For="mapSettingsDefaultLat"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.DefaultLat" Style="width: 100%;" />
+        <RadzenNumeric @bind-Value="@Settings.DefaultLat" Style="width: 100%;" Name="mapSettingsDefaultLat" AriaLabel="@L["editors_mapLatitude"]" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_mapLongitude"]" Description="@L["editors_mapLongitudeInfo"]"/>
+        <PropertyInfo Name="@L["editors_mapLongitude"]" Description="@L["editors_mapLongitudeInfo"]" For="mapSettingsDefaultLng"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.DefaultLng" Style="width: 100%;" />
+        <RadzenNumeric @bind-Value="@Settings.DefaultLng" Style="width: 100%;" Name="mapSettingsDefaultLng" AriaLabel="@L["editors_mapLongitude"]" />
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_mapZoom"]" Description="@L["editors_mapZoomInfo"]"/>
+        <PropertyInfo Name="@L["editors_mapZoom"]" Description="@L["editors_mapZoomInfo"]" For="mapSettingsZoomLevel"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.ZoomLevel" Style="width: 100%;" Min="0" Max="20" Step="1"/>
+        <RadzenNumeric @bind-Value="@Settings.ZoomLevel" Style="width: 100%;" Min="0" Max="20" Step="1" Name="mapSettingsZoomLevel" AriaLabel="@L["editors_mapZoom"]"/>
     </CentreColumn>
 </EditorRow>
 

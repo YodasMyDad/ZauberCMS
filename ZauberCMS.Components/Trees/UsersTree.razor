@@ -4,6 +4,7 @@
 
 <BaseTree
     T="TreeStub"
+    AriaLabel="@(AriaLabel ?? L["general_users"])"
     Data="@Data"
     TreeAlias="@Constants.Sections.Trees.UsersTree"
     Expand="@OnExpandHandler"
@@ -15,6 +16,9 @@
 </BaseTree>
 
 @code {
+    /// <summary>The tree's accessible name, in the admin's language; without one the tree names itself (Docs/AdminUI.md "Accessibility").</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
     [Parameter] public IEnumerable<TreeStub> Data { get; set; } = [];
     [Parameter] public EventCallback<TreeExpandEventArgs> OnExpand { get; set; }
     [Parameter] public EventCallback OnChange { get; set; }

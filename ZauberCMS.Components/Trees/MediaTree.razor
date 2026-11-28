@@ -6,6 +6,7 @@
 @implements IDisposable
 
 <BaseTree T="object"
+          AriaLabel="@(AriaLabel ?? L["general_media"])"
           Data="@_roots"
           TreeAlias="@Constants.Sections.Trees.MediaTree"
           Expand="@OnExpandHandler"
@@ -15,10 +16,13 @@
           ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
           DisableContextMenu="DisableContextMenu"
           DisableSectionOnlyContextMenu="DisableSectionOnlyContextMenu"
-          Template="@(TreeExtensions.CreateMediaTreeTemplate<object>(this, LoadMoreAsync))">
+          Template="@(TreeExtensions.CreateMediaTreeTemplate<object>(this, LoadMoreAsync, L))">
 </BaseTree>
 
 @code {
+    /// <summary>The tree's accessible name, in the admin's language; without one the tree names itself (Docs/AdminUI.md "Accessibility").</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public TreeState TreeState { get; set; } = null!;
 
@@ -148,8 +152,8 @@
             var children = await LoadLevelAsync(media.Id, 0);
             _children[media.Id] = children;
             args.Children!.Data = children;
-            args.Children.Text = TreeExtensions.TreeNodeText;
-            args.Children.Template = TreeExtensions.CreateMediaTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync);
+            args.Children.Text = TreeExtensions.TreeNodeText(L);
+            args.Children.Template = TreeExtensions.CreateMediaTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L);
             args.Children.HasChildren = HasChildren;
             // Nodes that were open stay open when the tree reloads
             args.Children.Expanded = ShouldBeExpanded;

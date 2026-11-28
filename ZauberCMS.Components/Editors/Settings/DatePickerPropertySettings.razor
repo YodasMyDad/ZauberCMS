@@ -3,7 +3,7 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_dateMin"]" Description="@L["editors_dateMinInfo"]"/>
+        <PropertyInfo Name="@L["editors_dateMin"]" Description="@L["editors_dateMinInfo"]" For="MinDatePicker"/>
     </LeftColumn>
     <CentreColumn>
         <RadzenDatePicker @bind-Value="@Settings.MinDate" Name="MinDatePicker" />
@@ -12,7 +12,7 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_dateMax"]" Description="@L["editors_dateMaxInfo"]"/>
+        <PropertyInfo Name="@L["editors_dateMax"]" Description="@L["editors_dateMaxInfo"]" For="MaxDatePicker"/>
     </LeftColumn>
     <CentreColumn>
         <RadzenDatePicker @bind-Value="@Settings.MaxDate" Name="MaxDatePicker" />
@@ -21,19 +21,19 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_dateTimeOnly"]" Description="@L["editors_dateTimeOnlyInfo"]"/>
+        <PropertyInfo Name="@L["editors_dateTimeOnly"]" Description="@L["editors_dateTimeOnlyInfo"]" For="dateSettingsShowTimeOnly"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.ShowTimeOnly"/>
+        <RadzenSwitch @bind-Value="@Settings.ShowTimeOnly" Name="dateSettingsShowTimeOnly"/>
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_dateInline"]" Description="@L["editors_dateInlineInfo"]"/>
+        <PropertyInfo Name="@L["editors_dateInline"]" Description="@L["editors_dateInlineInfo"]" For="dateSettingsInlineCalendar"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.InlineCalendar"/>
+        <RadzenSwitch @bind-Value="@Settings.InlineCalendar" Name="dateSettingsInlineCalendar"/>
     </CentreColumn>
 </EditorRow>
 

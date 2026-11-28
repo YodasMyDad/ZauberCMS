@@ -24,6 +24,10 @@
     <value>Change Alias</value>
     <comment>Property editor: the side panel's title and its field label</comment>
   </data>
+  <data name="shared_changeAliasOf" xml:space="preserve">
+    <value>Change the alias {0}</value>
+    <comment>Accessible name of a property's alias, which opens the alias dialog; {0} = the alias</comment>
+  </data>
   <data name="shared_changeAliasWarning" xml:space="preserve">
     <value>Changing the alias can break the front end of your site!</value>
   </data>
@@ -107,6 +111,18 @@
     <value>Move up</value>
     <comment>Property editor: button title</comment>
   </data>
+  <data name="shared_newKey" xml:space="preserve">
+    <value>New key</value>
+    <comment>Accessible name of the box where a new key is typed before it is added to a list of keys and values</comment>
+  </data>
+  <data name="shared_newTag" xml:space="preserve">
+    <value>New tag</value>
+    <comment>Accessible name of the box where a new tag is typed before it is added</comment>
+  </data>
+  <data name="shared_newValue" xml:space="preserve">
+    <value>New value</value>
+    <comment>Accessible name of the box where a new value is typed before it is added to a list</comment>
+  </data>
   <data name="shared_pageFailed" xml:space="preserve">
     <value>This part of the page could not be shown</value>
     <comment>Error boundary: title when the part has no name</comment>
@@ -123,13 +139,29 @@
     <value>{0} could not be shown</value>
     <comment>Error boundary: title. {0} = what failed, e.g. "The Title editor"</comment>
   </data>
+  <data name="shared_propertyDescription" xml:space="preserve">
+    <value>Description</value>
+    <comment>Accessible name of a property's description box on the content type page</comment>
+  </data>
   <data name="shared_propertyName" xml:space="preserve">
     <value>Property name</value>
     <comment>Property editor: label of the name box</comment>
   </data>
+  <data name="shared_propertySortOrder" xml:space="preserve">
+    <value>Sort order</value>
+    <comment>Accessible name of a property's sort order box on a composition</comment>
+  </data>
   <data name="shared_tagName" xml:space="preserve">
     <value>Tag name</value>
     <comment>Tag editor: label of a tag's box</comment>
+  </data>
+  <data name="shared_treeNotShown_other" xml:space="preserve">
+    <value>{0} not shown</value>
+    <comment>How many children of a tree node or media folder are not shown yet, as shared_treeShowMore shows it. Plural form (English has one for every count). {0} = how many</comment>
+  </data>
+  <data name="shared_treeShowMore_other" xml:space="preserve">
+    <value>Show {0} more ({1})</value>
+    <comment>The last row of a tree node or media folder shown a page at a time. Plural form (English has one for every count), by the next page. {0} = how many the next page shows; {1} = how many are not shown yet (shared_treeNotShown)</comment>
   </data>
   <data name="shared_valueRequired" xml:space="preserve">
     <value>Value Required</value>

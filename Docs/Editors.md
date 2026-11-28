@@ -43,6 +43,11 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   the save writes the item's tag links from the published value (the built-in `ZauberCMS.Tags` editor does this;
   [Services.md](Services.md) "Deletes", Tags).
 - `[CascadingParameter] IModalService? ModalService` for dialogs (`ModalService.OpenSidePanel<T>(…)`, then `await modal.Result`).
+- **Accessibility** ([AdminUI.md](AdminUI.md) "Accessibility", Roadmap D150–D152): the page wraps the editor in a
+  group named by the property. An editor whose control is a single input names it with the property's name:
+  `[CascadingParameter] public DynamicContentProperty? Host { get; set; }` and `aria-label="@Host?.PropertyName"`
+  (null outside a page); an editor with several controls names each by its job (`L["myPlugin_…"]`). Icon-only
+  buttons are `<IconButton Icon="…" Label="@L["…"]"/>`; nothing but a button or a link takes a click.
 - `Content` is **null** when the editor renders for User/Role properties — handle it.
 - `SettingsComponent = null` → admin shows "No settings available".
 - `Scripts`/`Styles` are emitted on every `/admin` page; use `_content/{AssemblyName}/…` paths.

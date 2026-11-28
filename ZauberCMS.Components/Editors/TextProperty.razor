@@ -2,14 +2,16 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
+@* One input: named by the property (Docs/AdminUI.md "Accessibility"), the length limit is its description *@
 <RadzenTextBox @ref="TextBoxReference" Value="@Value" 
                ValueChanged="@((string value) => ValueChanged.InvokeAsync(value))"
-               ValueExpression="@(() => Value)" class="form-control w-full" @attributes="GetAdditionalAttributes()" />
+               ValueExpression="@(() => Value)" class="form-control w-full" aria-label="@Host.InputName()"
+               aria-describedby="@(SettingsModel.MaxLength != null ? _hintId : null)" @attributes="GetAdditionalAttributes()" />
 
 @if (SettingsModel.MaxLength != null)
 {
     <div>
-        <RadzenText TextStyle="TextStyle.Caption">@L["editors_maxLength", SettingsModel.MaxLength]</RadzenText>
+        <RadzenText TextStyle="TextStyle.Caption" id="@_hintId">@L["editors_maxLength", SettingsModel.MaxLength]</RadzenText>
     </div>
 }
 
@@ -21,6 +23,9 @@
     [Parameter] public Content? Content { get; set; }
     [Parameter] public string? PropertyAlias { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the input.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];
     public bool FullWidth { get; set; }
@@ -47,6 +52,7 @@
 
     private TextContentSettingsModel SettingsModel { get; set; } = new();
     private RadzenTextBox? TextBoxReference { get; set; }
+    private readonly string _hintId = $"editorHint{Guid.NewGuid():N}";
 
     protected override void OnInitialized()
     {

@@ -19,16 +19,16 @@
 {
     <EditorRow>
         <LeftColumn>
-            <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_sitemapDomainDescription"]" />
+            <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_sitemapDomainDescription"]" For="sitemapDomain" />
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox @bind-Value="@SeoSitemap!.Domain" Style="width: 100%;" />
+            <RadzenTextBox @bind-Value="@SeoSitemap!.Domain" Style="width: 100%;" Name="sitemapDomain" />
         </CentreColumn>
     </EditorRow>
     
     <EditorRow>
         <LeftColumn>
-            <PropertyInfo Name="@L["general_name"]" Description="@L["seo_sitemapNameDescription"]" />
+            <PropertyInfo Name="@L["general_name"]" Description="@L["seo_sitemapNameDescription"]" For="Name" />
         </LeftColumn>
         <CentreColumn>
             <RadzenTextBox Name="Name" @bind-Value="@SeoSitemap!.Name" Style="width: 100%;" />
@@ -50,7 +50,7 @@
                            Multiple="true"
                            AllowClear="true"
                            Placeholder="@L["seo_selectContentTypes"]" Style="width: 100%; height: 250px"
-                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["seo_selectContentTypes"].Value } })"/>
+                           aria-label="@L["seo_contentTypes"]"/>
         </CentreColumn>
     </EditorRow>
     

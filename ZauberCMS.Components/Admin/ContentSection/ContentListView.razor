@@ -1,4 +1,5 @@
 ﻿@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Components.Admin.ContentSection
 @using Humanizer
 
@@ -41,12 +42,22 @@
         </RadzenDataGridColumn>
         <RadzenDataGridColumn Property="LastUpdatedBy" Title="@L["general_updatedBy"]">
             <Template Context="data">
-                <RadzenGravatar Email="@data.LastUpdatedBy?.Email" Style="width: 25px; height: 25px;"/>
+                @* The picture is all the column shows: its alt is the user's name *@
+                <RadzenGravatar Email="@data.LastUpdatedBy?.Email" AlternateText="@(data.LastUpdatedBy?.Name ?? string.Empty)"
+                                Style="width: 25px; height: 25px;"/>
             </Template>
         </RadzenDataGridColumn>
-        <RadzenDataGridColumn Property="Id" Title="@L["general_delete"]">
+        <RadzenDataGridColumn Property="Id" Title="@L["general_actions"]">
             <Template Context="data">
-                <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]" Click="@(() => Delete(data.Id))"/>
+                @* Moves the page to the recycle bin once asked, as the tree's Delete does (ZA-262); the name says which
+                   row (D151) and starts with the button's text *@
+                @* The click and its keys stop here: the row's own click (and the grid's Enter) opens the page, which would
+                   leave the question unanswered *@
+                <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                    <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["content_moveToRecycleBin"]"
+                                  aria-label="@L["content_moveNamedToRecycleBin", data.Name ?? string.Empty]"
+                                  Click="@(() => MoveToRecycleBin(data))"/>
+                </span>
             </Template>
         </RadzenDataGridColumn>
     </Columns>
@@ -56,6 +67,7 @@
 
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public IModalService ModalService { get; set; } = null!;
+    [Inject] public DialogService ConfirmService { get; set; } = null!;
 
     [Parameter] public Guid? ContentId { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
@@ -73,13 +85,21 @@
         return $"{contentId?.ToString() ?? "null"}_{parentId?.ToString() ?? "null"}";
     }
     
-    private async Task Delete(Guid id)
+    // A row's page goes to the recycle bin only once the editor says yes, as from the tree's Delete (ZA-262)
+    private async Task MoveToRecycleBin(Content page)
     {
-        var result = await ContentService.DeleteContentAsync(new DeleteContentParameters { ContentId = id, MoveToRecycleBin = true});
+        var result = await MoveToRecycleBinAsync(ContentService, L, page, (question, title) =>
+            ConfirmService.Confirm(question, title,
+                new ConfirmOptions { OkButtonText = L["general_yes"], CancelButtonText = L["general_no"] }));
+        if (result == null)
+        {
+            return;
+        }
+
         if (result.Success)
         {
             await LoadAllUserData(new LoadDataArgs { Top = AmountPerPage });
-            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["content_deleted"], Duration = 4000 });
+            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["content_movedToRecycleBin"], Duration = 4000 });
         }
         else
         {
@@ -165,4 +185,32 @@
             NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{selectedRow.Id}"), RefreshPage);
         }
     }
+
+    /// <summary>
+    /// A row's "Move to recycle bin" (ZA-262): asks with <paramref name="ask"/> (the question, its title) and moves the
+    /// page to the recycle bin only when the answer is yes; null when it was not moved.
+    /// </summary>
+    internal static async Task<HandlerResult<Content>?> MoveToRecycleBinAsync(IContentService content,
+        IStringLocalizer<ZauberText> text, Content page, Func<string, string, Task<bool?>> ask)
+    {
+        var hasChildren = await content.HasChildContentAsync(new HasChildContentParameters { ParentId = page.Id, Cached = false });
+        var (question, title) = RecycleBinQuestion(text, page.Name, hasChildren);
+        if (await ask(question, title) != true)
+        {
+            return null;
+        }
+
+        return await content.DeleteContentAsync(new DeleteContentParameters { ContentId = page.Id, MoveToRecycleBin = true });
+    }
+
+    /// <summary>
+    /// What the list view asks before a row's page goes to the recycle bin (ZA-262): the tree's question, naming the
+    /// page, and whether the pages below it go too.
+    /// </summary>
+    internal static (string Question, string Title) RecycleBinQuestion(IStringLocalizer<ZauberText> text, string? pageName,
+        bool hasChildren) =>
+        (hasChildren
+            ? text["content_moveWithChildrenToRecycleBinConfirm", pageName ?? string.Empty].Value
+            : text["content_moveToRecycleBinConfirm", pageName ?? string.Empty].Value,
+            text["content_moveToRecycleBin"].Value);
 }

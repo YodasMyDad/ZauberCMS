@@ -1,7 +1,10 @@
 ﻿@using ZauberCMS.Core.Media.Parameters
 @using ZauberCMS.Core.Media.Models
+@* Radzen names the main part "Button" and the arrow "Open" unless told (D151) *@
 <RadzenSplitButton Click=@(args => OnClick(args, "CreateMedia"))
-                   Text="@L["media_createFolder"]">
+                   Text="@L["media_createFolder"]"
+                   ButtonAriaLabel="@L["media_createFolder"]"
+                   OpenAriaLabel="@L["media_createOptions"]">
     <ChildContent>
         @if (Media is { MediaType: MediaType.Folder })
         {

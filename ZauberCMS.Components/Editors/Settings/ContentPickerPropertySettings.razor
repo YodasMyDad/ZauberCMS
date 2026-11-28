@@ -4,28 +4,31 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]"/>
+        <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]" For="contentPickerSettingsMaxAllowed"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.MaxAllowed" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })"/>
+        <RadzenNumeric @bind-Value="@Settings.MaxAllowed" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })" Name="contentPickerSettingsMaxAllowed"/>
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_contentTypes"]" Description="@L["editors_contentTypesInfo"]"/>
+        <PropertyInfo Name="@L["editors_contentTypes"]" Description="@L["editors_contentTypesInfo"]" LabelId="contentPickerSettingsContentTypesLabel"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenCheckBoxList Orientation="Orientation.Vertical" Data="@Data" @bind-Value="@Settings.AllowedContentTypes" TValue="Guid" TextProperty="Name" ValueProperty="Id"/>
+        @* The list is a group named by the row's name: Radzen names a checkbox list by its Name only *@
+        <div role="group" aria-labelledby="contentPickerSettingsContentTypesLabel">
+            <RadzenCheckBoxList Orientation="Orientation.Vertical" Data="@Data" @bind-Value="@Settings.AllowedContentTypes" TValue="Guid" TextProperty="Name" ValueProperty="Id"/>
+        </div>
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_rootContentOnly"]" Description="@L["editors_rootContentOnlyInfo"]"/>
+        <PropertyInfo Name="@L["editors_rootContentOnly"]" Description="@L["editors_rootContentOnlyInfo"]" For="contentPickerSettingsOnlyRootContent"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.OnlyRootContent" />
+        <RadzenSwitch @bind-Value="@Settings.OnlyRootContent" Name="contentPickerSettingsOnlyRootContent" />
     </CentreColumn>
 </EditorRow>
 

@@ -117,6 +117,10 @@
     <value>Choose Content</value>
     <comment>The side panel's title</comment>
   </data>
+  <data name="editors_chooseFiles" xml:space="preserve">
+    <value>Choose files to upload</value>
+    <comment>Accessible name of the file input in the media upload editor</comment>
+  </data>
   <data name="editors_chooseIcon" xml:space="preserve">
     <value>Choose Icon</value>
     <comment>The side panel's title</comment>
@@ -306,6 +310,10 @@
   <data name="editors_listDataSource" xml:space="preserve">
     <value>Datasource</value>
   </data>
+  <data name="editors_listItemsSource" xml:space="preserve">
+    <value>Where the items come from</value>
+    <comment>Accessible name of the Manual Data / Datasource switch in the list editors' settings</comment>
+  </data>
   <data name="editors_listManager" xml:space="preserve">
     <value>Simple List Manager</value>
   </data>
@@ -416,6 +424,10 @@
     <value>Navigation Item</value>
     <comment>The side panel's title</comment>
   </data>
+  <data name="editors_navigationItems" xml:space="preserve">
+    <value>Navigation items</value>
+    <comment>Accessible name of the navigation editor's tree</comment>
+  </data>
   <data name="editors_navigationTree" xml:space="preserve">
     <value>Navigation Tree</value>
   </data>
@@ -499,6 +511,9 @@
     <value>You can only pick {0}</value>
     <comment>{0} = the most items that can be picked</comment>
   </data>
+  <data name="editors_pickRootContentOnly" xml:space="preserve">
+    <value>You can only pick content at the root of the tree</value>
+  </data>
   <data name="editors_previewFailed" xml:space="preserve">
     <value>{0}: the preview could not be shown</value>
     <comment>{0} = the block's name</comment>
@@ -526,9 +541,6 @@
   </data>
   <data name="editors_ratingStarsInfo" xml:space="preserve">
     <value>The amount of stars to display</value>
-  </data>
-  <data name="editors_pickRootContentOnly" xml:space="preserve">
-    <value>You can only pick content at the root of the tree</value>
   </data>
   <data name="editors_rootContentOnly" xml:space="preserve">
     <value>Root Content Only</value>
@@ -626,14 +638,6 @@
   <data name="editors_rteOutdentInfo" xml:space="preserve">
     <value>Outdent selected text</value>
   </data>
-  <data name="editors_rteShowRedo" xml:space="preserve">
-    <value>Show redo button</value>
-    <comment>The redo switch, read by screen readers</comment>
-  </data>
-  <data name="editors_rteShowUndo" xml:space="preserve">
-    <value>Show undo button</value>
-    <comment>The undo switch, read by screen readers</comment>
-  </data>
   <data name="editors_rteRedo" xml:space="preserve">
     <value>Redo</value>
   </data>
@@ -645,6 +649,14 @@
   </data>
   <data name="editors_rteRemoveFormatInfo" xml:space="preserve">
     <value>Clear formatting from selected text</value>
+  </data>
+  <data name="editors_rteShowRedo" xml:space="preserve">
+    <value>Show redo button</value>
+    <comment>The redo switch, read by screen readers</comment>
+  </data>
+  <data name="editors_rteShowUndo" xml:space="preserve">
+    <value>Show undo button</value>
+    <comment>The undo switch, read by screen readers</comment>
   </data>
   <data name="editors_rteSourceEdit" xml:space="preserve">
     <value>Source Edit</value>

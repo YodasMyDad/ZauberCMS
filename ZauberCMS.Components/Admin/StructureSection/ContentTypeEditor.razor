@@ -46,13 +46,12 @@
                          AlignItems="AlignItems.Center" class="w-full" Gap="2">
                 @if (!ContentType.IsFolder)
                 {
-                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center"
-                                 AlignItems="AlignItems.Center"
-                                 Style="width: 40px; height: 40px; border: 1px #ccc solid; cursor: pointer;"
-                                 @onclick="@(SelectIcon)">
+                    <button type="button" class="zauber-plain-button"
+                            style="display: flex; justify-content: center; align-items: center; flex-shrink: 0; width: 40px; height: 40px; border: 1px #ccc solid;"
+                            aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
                         <RadzenIcon Icon="@(ContentType.Icon.IsNullOrWhiteSpace() ? "add" : ContentType.Icon)"
                                     style="font-weight: 300; color: dimgray;"/>
-                    </RadzenStack>
+                    </button>
                 }
                 <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@ContentType.Name"
                                ValueChanged="@((string name) =>
@@ -91,21 +90,26 @@
                                 <EditorRow>
                                     <LeftColumn>
                                         <PropertyInfo Name="@L["structure_allowedAtRoot"]"
-                                                      Description="@L["structure_allowedAtRootDescription"]"/>
+                                                      Description="@L["structure_allowedAtRootDescription"]"
+                                                      For="contentTypeAllowAtRoot" DescriptionId="contentTypeAllowAtRootDescription"/>
                                     </LeftColumn>
                                     <CentreColumn>
-                                        <RadzenSwitch @bind-Value="@ContentType.AllowAtRoot"
-                                                      InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_allowAtRootLabel"].Value } })"/>
+                                        <RadzenSwitch Name="contentTypeAllowAtRoot" @bind-Value="@ContentType.AllowAtRoot"
+                                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeAllowAtRootDescription" })"/>
                                     </CentreColumn>
                                 </EditorRow>
                                 
                                 <EditorRow>
                                     <LeftColumn>
                                         <PropertyInfo Name="@L["structure_allowedViews"]"
-                                                      Description="@L["structure_allowedViewsDescription"]"/>
+                                                      Description="@L["structure_allowedViewsDescription"]"
+                                                      LabelId="contentTypeAllowedViewsLabel" DescriptionId="contentTypeAllowedViewsDescription"/>
                                     </LeftColumn>
                                     <CentreColumn>
+                                        @* The list is named by the row's name (aria-labelledby); InputAttributes name its filter box *@
                                         <RadzenListBox @bind-Value="@ContentType.AvailableContentViews"
+                                                       aria-labelledby="contentTypeAllowedViewsLabel"
+                                                       aria-describedby="contentTypeAllowedViewsDescription"
                                                        Data="@ContentViews"
                                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                                                        FilterOperator="StringFilterOperator.StartsWith"
@@ -123,10 +127,13 @@
                                 <EditorRow>
                                     <LeftColumn>
                                         <PropertyInfo Name="@L["structure_allowedChildContentTypes"]"
-                                                      Description="@L["structure_allowedChildContentTypesDescription"]"/>
+                                                      Description="@L["structure_allowedChildContentTypesDescription"]"
+                                                      LabelId="contentTypeAllowedChildTypesLabel" DescriptionId="contentTypeAllowedChildTypesDescription"/>
                                     </LeftColumn>
                                     <CentreColumn>
                                         <RadzenListBox @bind-Value="@ContentType.AllowedChildContentTypes"
+                                                       aria-labelledby="contentTypeAllowedChildTypesLabel"
+                                                       aria-describedby="contentTypeAllowedChildTypesDescription"
                                                        Data="@ContentTypes"
                                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                                                        FilterOperator="StringFilterOperator.StartsWith"
@@ -147,10 +154,12 @@
                                 <EditorRow>
                                     <LeftColumn>
                                         <PropertyInfo Name="@L["structure_compositions"]"
-                                                      Description="@L["structure_compositionsDescription"]" />
+                                                      Description="@L["structure_compositionsDescription"]"
+                                                      LabelId="contentTypeCompositionsLabel" DescriptionId="contentTypeCompositionsDescription"/>
                                     </LeftColumn>
                                     <CentreColumn>
-                                        <RadzenListBox 
+                                        <RadzenListBox aria-labelledby="contentTypeCompositionsLabel"
+                                                       aria-describedby="contentTypeCompositionsDescription"
                                                        Data="@Compositions"
                                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                                                        FilterOperator="StringFilterOperator.StartsWith"
@@ -173,11 +182,12 @@
                                 <EditorRow>
                                     <LeftColumn>
                                         <PropertyInfo Name="@L["structure_isElementType"]"
-                                                      Description="@L["structure_isElementTypeDescription"]"/>
+                                                      Description="@L["structure_isElementTypeDescription"]"
+                                                      For="contentTypeIsElementType" DescriptionId="contentTypeIsElementTypeDescription"/>
                                     </LeftColumn>
                                     <CentreColumn>
-                                        <RadzenSwitch @bind-Value="@ContentType.IsElementType"
-                                                      InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_isElementType"].Value } })"/>
+                                        <RadzenSwitch Name="contentTypeIsElementType" @bind-Value="@ContentType.IsElementType"
+                                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeIsElementTypeDescription" })"/>
                                     </CentreColumn>
                                 </EditorRow>
                             }
@@ -187,13 +197,17 @@
                                 <EditorRow>
                                     <LeftColumn>
                                         <PropertyInfo Name="@L["structure_elementTypePreviewImage"]"
-                                                      Description="@L["structure_elementTypePreviewImageDescription"]"/>
+                                                      Description="@L["structure_elementTypePreviewImageDescription"]"
+                                                      LabelId="contentTypePreviewImageLabel" DescriptionId="contentTypePreviewImageDescription"/>
                                     </LeftColumn>
                                     <CentreColumn>
-                                        <MediaPickerProperty
-                                            Value="@ContentType.MediaIdAsString"
-                                            Settings="@(JsonSerializer.Serialize(new MediaPickerSettings { MaxAllowed = 1 }))"
-                                            ValueChanged="@(e => ContentType.MediaIdAsString = e)"/>
+                                        @* The picker's buttons are one group named by the row, as DynamicContentProperty does for a page's editors *@
+                                        <div role="group" aria-labelledby="contentTypePreviewImageLabel" aria-describedby="contentTypePreviewImageDescription">
+                                            <MediaPickerProperty
+                                                Value="@ContentType.MediaIdAsString"
+                                                Settings="@(JsonSerializer.Serialize(new MediaPickerSettings { MaxAllowed = 1 }))"
+                                                ValueChanged="@(e => ContentType.MediaIdAsString = e)"/>
+                                        </div>
                                     </CentreColumn>
                                 </EditorRow>
                             }
@@ -217,10 +231,12 @@
                                 <EditorRow>
                                     <LeftColumn>
                                         <PropertyInfo Name="@L["structure_enableListView"]"
-                                                      Description="@L["structure_enableListViewDescription"]"/>
+                                                      Description="@L["structure_enableListViewDescription"]"
+                                                      For="contentTypeEnableListView" DescriptionId="contentTypeEnableListViewDescription"/>
                                     </LeftColumn>
                                     <CentreColumn>
-                                        <RadzenSwitch Name="EnableListView" @bind-Value="@ContentType.EnableListView"/>
+                                        <RadzenSwitch Name="contentTypeEnableListView" @bind-Value="@ContentType.EnableListView"
+                                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeEnableListViewDescription" })"/>
                                     </CentreColumn>
                                 </EditorRow>
                             }

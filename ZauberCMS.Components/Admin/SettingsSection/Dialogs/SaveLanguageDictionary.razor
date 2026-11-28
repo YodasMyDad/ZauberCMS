@@ -4,10 +4,12 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["general_key"]" Description="@L["settings_dictionaryKeyDescription"]"/>
+        <PropertyInfo Name="@L["general_key"]" Description="@L["settings_dictionaryKeyDescription"]"
+                      For="languageDictionaryKey" DescriptionId="languageDictionaryKeyDescription"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@LanguageDictionary.Key" Style="width: 100%;"/>
+        <RadzenTextBox Name="languageDictionaryKey" @bind-Value="@LanguageDictionary.Key" Style="width: 100%;"
+                       aria-describedby="languageDictionaryKeyDescription"/>
     </CentreColumn>
 </EditorRow>
 
@@ -46,7 +48,8 @@
                             </td>
                             <td>
                                 <span class="rz-cell-data">
-                                    <RadzenTextArea oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';" @bind-Value="@lang.Value.Value" Style="width: 100%" />
+                                    <RadzenTextArea oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';" @bind-Value="@lang.Value.Value" Style="width: 100%"
+                                                    aria-label="@(L["settings_dictionaryValueFor", lang.Key.LanguageCultureName ?? string.Empty].Value)"/>
                                 </span>
                             </td>
                         </tr>   

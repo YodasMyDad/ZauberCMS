@@ -3,10 +3,10 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_tagsAllowEditing"]" Description="@L["editors_tagsAllowEditingInfo"]"/>
+        <PropertyInfo Name="@L["editors_tagsAllowEditing"]" Description="@L["editors_tagsAllowEditingInfo"]" For="tagSettingsAllowTagEditing"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowTagEditing" InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_tagsAllowEditing"].Value }})" />
+        <RadzenSwitch @bind-Value="@Settings.AllowTagEditing" InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_tagsAllowEditing"].Value }})" Name="tagSettingsAllowTagEditing" />
     </CentreColumn>
 </EditorRow>
 

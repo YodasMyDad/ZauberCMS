@@ -102,6 +102,14 @@
     <value>Regex</value>
     <comment>The From Url is a regular expression</comment>
   </data>
+  <data name="seo_pageAddress" xml:space="preserve">
+    <value>Page address</value>
+    <comment>Accessible name of the address box in the SEO page checker</comment>
+  </data>
+  <data name="seo_pageAddressHint" xml:space="preserve">
+    <value>The full address, starting with https://</value>
+    <comment>Placeholder of the SEO page checker's address box when no page is open</comment>
+  </data>
   <data name="seo_pageCheckerTitle" xml:space="preserve">
     <value>SEO Page Checker</value>
     <comment>Browser tab title</comment>
@@ -119,16 +127,16 @@
   <data name="seo_redirectDomainDescription" xml:space="preserve">
     <value>Optional domain to restrict the redirect to</value>
   </data>
+  <data name="seo_redirects" xml:space="preserve">
+    <value>SEO Redirects</value>
+    <comment>Browser tab title and tree item</comment>
+  </data>
   <data name="seo_redirectSaved" xml:space="preserve">
     <value>Redirect Saved</value>
   </data>
   <data name="seo_redirectType" xml:space="preserve">
     <value>Redirect Type</value>
     <comment>Redirect list column: 301 or 302</comment>
-  </data>
-  <data name="seo_redirects" xml:space="preserve">
-    <value>SEO Redirects</value>
-    <comment>Browser tab title and tree item</comment>
   </data>
   <data name="seo_regexCaseIgnored" xml:space="preserve">
     <value>Letter case is ignored.</value>

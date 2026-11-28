@@ -6,8 +6,13 @@
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Shared.Models
 @typeparam T
+@implements IAsyncDisposable
 
+@* The tree is named (AriaLabel); Radzen moves through it with the arrow keys and Enter chooses a node. The Menu key
+   or Shift+F10 opens the focused node's context menu, as a right-click does (Roadmap D155) *@
+<div @ref="_host" class="zauber-tree">
 <RadzenTree @ref="Tree" 
+            AriaLabel="@(AriaLabel ?? NavGroupHeading)"
             Data="@Data" 
             Expand="@OnExpandHandler" 
             Change="@OnChangeHandler"
@@ -16,7 +21,7 @@
             ItemContextMenu="@OnItemContextMenuHandler">
     <RadzenTreeLevel Expanded="@ShouldBeExpanded" 
                      HasChildren="@(e => HasChildren(e))"
-                     Text="@TreeExtensions.TreeNodeText">
+                     Text="@TreeExtensions.TreeNodeText(L)">
         <Template>
             @if (Template != null)
             {
@@ -25,6 +30,7 @@
         </Template>
     </RadzenTreeLevel>
 </RadzenTree>
+</div>
 
 @code {
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
@@ -43,6 +49,12 @@
     [Parameter] public bool DisableContextMenu { get; set; }
     [Parameter] public bool DisableSectionOnlyContextMenu { get; set; }
 
+    /// <summary>The tree's accessible name ("Content", "Media"), in the admin's language (Docs/AdminUI.md "Accessibility").</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>The heading of the nav group the tree is in: its name when it has none of its own.</summary>
+    [CascadingParameter(Name = BaseTreeNames.NavGroupHeading)] public string? NavGroupHeading { get; set; }
+
     [Inject] public TreeState TreeState { get; set; } = null!;
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
@@ -52,7 +64,12 @@
     [Inject] public Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
     [Inject] public Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+
     private RadzenTree Tree { get; set; } = null!;
+    private ElementReference _host;
+    private IJSObjectReference? _keyboard;
+    private bool _disposed;
 
     private Dictionary<int, ITreeContextMenu> ContextMenus { get; set; } = new();
 
@@ -90,6 +107,54 @@
             var treeContextMenu = filteredMenuItems[i];
             ContextMenus.Add(i, treeContextMenu.Value);
         }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            var keyboard = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
+                "./_content/ZauberCMS.Components/Trees/BaseTree.razor.js");
+            if (_disposed)
+            {
+                await keyboard.DisposeAsync();
+                return;
+            }
+
+            _keyboard = keyboard;
+            await _keyboard.InvokeVoidAsync("attach", _host);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone, or the script could not load: the tree still works with the mouse and Radzen's keys
+            Logger.LogDebug(ex, "The tree's context-menu keys were not attached");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_keyboard is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _keyboard.InvokeVoidAsync("detach", _host);
+            await _keyboard.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone with the tree: nothing is left to detach
+        }
+
+        _keyboard = null;
     }
 
     private async Task OnExpandHandler(TreeExpandEventArgs args)

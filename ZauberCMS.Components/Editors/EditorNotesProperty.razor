@@ -19,12 +19,16 @@
     }
     else
     {
-    <div class="p-2 rz-background-color-primary-lighter rounded cursor-pointer" style="@(SettingsModel.BackgroundColor)" @onclick="OpenNotes">
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem">
-            <RadzenText TextStyle="TextStyle.Body2" Style="margin: 0; padding: 0;">@SettingsModel.Title</RadzenText>
-            <RadzenIcon Icon="@SettingsModel.Icon" Style="line-height: 22px; height: 22px; font-size: 22px; color: #403f3f;" />
-        </RadzenStack>
-    </div>
+    @* A button that opens the note in a side panel, named by the note's title (Docs/AdminUI.md "Accessibility") *@
+    <button type="button" class="zauber-plain-button w-full" aria-haspopup="dialog" @onclick="OpenNotes"
+            aria-label="@(SettingsModel.Title.IsNullOrWhiteSpace() ? L["editors_editorNotes"].Value : null)">
+        <div class="p-2 rz-background-color-primary-lighter rounded" style="@(SettingsModel.BackgroundColor)">
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem">
+                <RadzenText TextStyle="TextStyle.Body2" Style="margin: 0; padding: 0;">@SettingsModel.Title</RadzenText>
+                <RadzenIcon Icon="@SettingsModel.Icon" Style="line-height: 22px; height: 22px; font-size: 22px; color: #403f3f;" />
+            </RadzenStack>
+        </div>
+    </button>
     }
 </div>
 

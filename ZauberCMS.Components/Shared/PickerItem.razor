@@ -1,7 +1,7 @@
 ﻿<div class="pickeritem notextselection flex items-center justify-between my-0.5 w-full">
     @if (ShowDragIcon)
     {
-        <div class="pr-1 flex items-center justify-center cursor-grab @DragIconCssSelector">
+        <div class="pr-1 flex items-center justify-center cursor-grab @DragIconCssSelector" aria-hidden="true">
             <RadzenIcon Icon="drag_indicator"/>
         </div>
     }
@@ -12,7 +12,8 @@
             <div class="pr-3 flex items-center">
                 @if (HasImage)
                 {
-                    <img src="@($"{Image}?{DefaultImageSize}")" alt="@Text"/>
+                    @* The name follows as text: the thumbnail adds nothing to it for a screen reader *@
+                    <img src="@($"{Image}?{DefaultImageSize}")" alt=""/>
                 }
                 else if (HasIcon)
                 {
@@ -26,7 +27,7 @@
         @if (Close.HasDelegate)
         {
             <div class="pl-3">
-                <RadzenButton Click="Close" Size="ButtonSize.Small" Icon="close" class="rz-border-radius-10" />
+                <IconButton Click="@Close" Size="ButtonSize.Small" Icon="close" Label="@L["general_removeNamed", Text ?? string.Empty]" class="rz-border-radius-10"/>
             </div>
         }
     </div>

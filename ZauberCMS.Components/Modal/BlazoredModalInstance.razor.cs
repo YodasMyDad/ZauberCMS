@@ -1,5 +1,6 @@
 ﻿using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Blazored.Modal;
@@ -29,12 +30,10 @@ public partial class BlazoredModalInstance : IDisposable
 
     [SuppressMessage("Style", "IDE0044:Add readonly modifier", Justification = "This is assigned in Razor code and isn't currently picked up by the tooling.")]
     private ElementReference _modalReference;
-    private bool _setFocus;
+    private ElementReference _dialogReference;
+    private DotNetObjectReference<BlazoredModalInstance>? _selfReference;
     private bool _disableNextRender;
     private bool _listenToBackgroundClicks;
-
-    // Temporarily add a tabindex of -1 to the close button so it doesn't get selected as the first element by activateFocusTrap
-    private readonly Dictionary<string, object> _closeBtnAttributes = new() { { "tabindex", "-1" } };
 
     protected override bool ShouldRender()
     {
@@ -50,27 +49,25 @@ public partial class BlazoredModalInstance : IDisposable
     protected override void OnInitialized() 
         => ConfigureInstance();
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        // The focus moves into the panel, Tab stays in it and Escape closes it; when it closes the focus goes back
+        // to what opened it (Roadmap D154, in BlazoredModal.razor.js). A custom layout draws its own panel.
+        if (firstRender && !UseCustomLayout)
         {
-            _closeBtnAttributes.Clear();
-            StateHasChanged();
+            _selfReference = DotNetObjectReference.Create(this);
+            await Parent.PanelOpenedAsync(Id, _dialogReference, _selfReference,
+                closeOnEscape: !HideHeader && !HideCloseButton, trapFocus: ActivateFocusTrap);
         }
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_setFocus)
-        {
-            if (FocusTrap is not null
-                && ActivateFocusTrap)
-            {
-                await FocusTrap.SetFocus();
-            }
-            _setFocus = false;
-        }
-    }
+    private bool HasTitle => !string.IsNullOrWhiteSpace(Title);
+
+    private string TitleId => $"bm-title-{Id:N}";
+
+    /// <summary>Escape in the top panel: closes it as its close button does (Roadmap D154).</summary>
+    [JSInvokable]
+    public Task CloseFromEscapeAsync() => CancelAsync();
 
     /// <summary>
     /// Sets the title for the modal being displayed
@@ -137,11 +134,7 @@ public partial class BlazoredModalInstance : IDisposable
         OverlayCustomClass = SetOverlayCustomClass();
         ActivateFocusTrap = SetActivateFocusTrap();
         OverlayAnimationClass = SetAnimationClass();
-        Parent.OnModalClosed += AttemptFocus;
     }
-
-    private void AttemptFocus() 
-        => _setFocus = true;
 
     private bool SetUseCustomLayout()
     {
@@ -362,7 +355,7 @@ public partial class BlazoredModalInstance : IDisposable
 
     void IDisposable.Dispose()
     {
-        Parent.OnModalClosed -= AttemptFocus;
+        _selfReference?.Dispose();
         GC.SuppressFinalize(this);
     }
 }

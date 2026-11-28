@@ -2,11 +2,17 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
+@* Each colour is a button named by its value and pressed when it is the chosen one (Docs/AdminUI.md "Accessibility");
+   the swatch inside keeps the look, the margin is inline because the plain button resets it *@
 <div class="flex flex-wrap">
     @foreach (var colour in SettingsModel.HexColours)
     {
-        var selectedHover = Value?.Equals(colour, StringComparison.OrdinalIgnoreCase) == true ? "ring-2 ring-green-600 ring-offset-1" : "border-solid border-4 border-gray-300 hover:border-gray-500";
-        <div class="w-16 h-16 rounded cursor-pointer m-3 @(selectedHover)" @onclick="@(() => Changed(colour))" style="background-color: @(colour);"></div>
+        var selected = Value?.Equals(colour, StringComparison.OrdinalIgnoreCase) == true;
+        var selectedHover = selected ? "ring-2 ring-green-600 ring-offset-1" : "border-solid border-4 border-gray-300 hover:border-gray-500";
+        <button type="button" class="zauber-plain-button" style="margin: 0.75rem;" aria-label="@colour"
+                aria-pressed="@(selected ? "true" : "false")" @onclick="@(() => Changed(colour))">
+            <span class="block w-16 h-16 rounded @(selectedHover)" style="background-color: @(colour);"></span>
+        </button>
     }
 </div>
 

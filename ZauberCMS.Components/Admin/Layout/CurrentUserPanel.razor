@@ -26,13 +26,16 @@ else
 
         <section aria-labelledby="current-user-name">
             <RadzenText TextStyle="TextStyle.H6" id="current-user-name">@L["general_name"]</RadzenText>
+            @* Each part is a form: Enter in its boxes sends it, and browsers see the password boxes as a form *@
+            <form @onsubmit="@SaveNameAsync" @onsubmit:preventDefault>
             <RadzenStack Gap="0.5rem">
-                <RadzenTextBox @bind-Value="@_name" Name="CurrentUserName" aria-label="@L["general_name"]" MaxLength="150" Style="width: 100%;"/>
+                <RadzenTextBox @bind-Value="@_name" Name="CurrentUserName" aria-label="@L["general_name"]" MaxLength="150" autocomplete="name" Style="width: 100%;"/>
                 @ShowMessage(_nameMessage)
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
-                    <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["layout_saveName"]" Disabled="@_busy" Click="@SaveNameAsync"/>
+                    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["layout_saveName"]" Disabled="@_busy"/>
                 </RadzenStack>
             </RadzenStack>
+            </form>
         </section>
 
         <section aria-labelledby="current-user-email">
@@ -41,15 +44,19 @@ else
                 <RadzenText TextStyle="TextStyle.Body2">@SignInWith(_user.Email)</RadzenText>
                 @if (_hasPassword)
                 {
-                    <RadzenTextBox @bind-Value="@_newEmail" Name="NewEmail" Placeholder="@L["layout_newEmailAddress"]" aria-label="@L["layout_newEmailAddress"]" autocomplete="email" Style="width: 100%;"/>
+                    <form @onsubmit="@RequestEmailChangeAsync" @onsubmit:preventDefault>
+                    <RadzenStack Gap="0.5rem">
+                    <RadzenTextBox @bind-Value="@_newEmail" Name="NewEmail" Placeholder="@L["layout_newEmailAddress"]" aria-label="@L["layout_newEmailAddress"]" autocomplete="email" aria-describedby="current-user-email-caption" Style="width: 100%;"/>
                     <RadzenPassword @bind-Value="@_emailPassword" Name="EmailCurrentPassword" Placeholder="@L["layout_yourCurrentPassword"]" aria-label="@L["layout_currentPasswordForEmail"]" AutoCompleteType="AutoCompleteType.CurrentPassword" Style="width: 100%;"/>
-                    <RadzenText TextStyle="TextStyle.Caption">
+                    <RadzenText TextStyle="TextStyle.Caption" id="current-user-email-caption">
                         @L["layout_emailChangeCaption"]
                     </RadzenText>
                     @ShowMessage(_emailMessage)
                     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
-                        <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="send" Text="@L["layout_sendLink"]" Disabled="@_busy" Click="@RequestEmailChangeAsync"/>
+                        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="send" Text="@L["layout_sendLink"]" Disabled="@_busy"/>
                     </RadzenStack>
+                    </RadzenStack>
+                    </form>
                 }
                 else
                 {
@@ -65,16 +72,22 @@ else
             <RadzenStack Gap="0.5rem">
                 @if (_hasPassword)
                 {
+                    <form @onsubmit="@ChangePasswordAsync" @onsubmit:preventDefault>
+                    <RadzenStack Gap="0.5rem">
+                    @* The account the password managers file the new password under *@
+                    <input type="email" autocomplete="username" value="@_user.Email" readonly hidden aria-hidden="true" tabindex="-1"/>
                     <RadzenPassword @bind-Value="@_currentPassword" Name="CurrentPassword" Placeholder="@L["layout_currentPassword"]" aria-label="@L["layout_currentPassword"]" AutoCompleteType="AutoCompleteType.CurrentPassword" Style="width: 100%;"/>
-                    <RadzenPassword @bind-Value="@_newPassword" Name="NewPassword" Placeholder="@L["layout_newPassword"]" aria-label="@L["layout_newPassword"]" AutoCompleteType="AutoCompleteType.NewPassword" Style="width: 100%;"/>
+                    <RadzenPassword @bind-Value="@_newPassword" Name="NewPassword" Placeholder="@L["layout_newPassword"]" aria-label="@L["layout_newPassword"]" aria-describedby="current-user-password-caption" AutoCompleteType="AutoCompleteType.NewPassword" Style="width: 100%;"/>
                     <RadzenPassword @bind-Value="@_confirmPassword" Name="ConfirmPassword" Placeholder="@L["layout_newPasswordAgain"]" aria-label="@L["layout_newPasswordAgain"]" AutoCompleteType="AutoCompleteType.NewPassword" Style="width: 100%;"/>
-                    <RadzenText TextStyle="TextStyle.Caption">
+                    <RadzenText TextStyle="TextStyle.Caption" id="current-user-password-caption">
                         @L["layout_passwordChangeCaption"]
                     </RadzenText>
                     @ShowMessage(_passwordMessage)
                     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
-                        <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="key" Text="@L["layout_changePassword"]" Disabled="@_busy" Click="@ChangePasswordAsync"/>
+                        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="key" Text="@L["layout_changePassword"]" Disabled="@_busy"/>
                     </RadzenStack>
+                    </RadzenStack>
+                    </form>
                 }
                 else
                 {

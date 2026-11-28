@@ -85,6 +85,7 @@ else
                                                                 Content="@WorkingCopy"
                                                                 Value="@contentValue.Value"
                                                                 PropertyAlias="@contentValue.Alias"
+                                                                PropertyName="@property.Name"
                                                                 ValueChanged="@(value => UpdateProperty(contentValue.ContentTypePropertyId, value))"/>
                                                         </CentreColumn>
                                                     </EditorRow>
@@ -112,14 +113,19 @@ else
 
                             <EditorRow>
                                 <LeftColumn>
+                                    @* The System tab's fields are named by their rows (D152); only a page editor
+                                       shows this tab, and one page editor is open at a time *@
                                     <PropertyInfo Name="@L["content_contentView"]"
-                                                  Description="@L["content_contentViewDescription"]"/>
+                                                  Description="@L["content_contentViewDescription"]"
+                                                  For="contentEditorView"/>
                                 </LeftColumn>
                                 <CentreColumn>
                                     <RadzenDropDown @bind-Value="@WorkingCopy.ViewComponent"
                                                     Data="@ContentViews"
                                                     TextProperty="Name"
                                                     ValueProperty="FullName"
+                                                    Name="contentEditorView"
+                                                    aria-label="@L["content_contentView"]"
                                                     Style="width: 100%; max-width: 400px;"/>
                                 </CentreColumn>
                             </EditorRow>
@@ -127,7 +133,7 @@ else
                             <EditorRow>
                                 <LeftColumn>
                                     <PropertyInfo Name="@L["general_url"]"
-                                                  Description="@L["content_urlDescription"]"/>
+                                                  Description="@L["content_urlDescription"]" For="Url"/>
                                 </LeftColumn>
                                 <CentreColumn>
                                     <RadzenTextBox Style="width: 100%;" Name="Url" @bind-Value="@WorkingCopyUrl"/>
@@ -137,7 +143,8 @@ else
                             <EditorRow>
                                 <LeftColumn>
                                     <PropertyInfo Name="@L["content_hideFromNavigation"]"
-                                                  Description="@L["content_hideFromNavigationDescription"]"/>
+                                                  Description="@L["content_hideFromNavigationDescription"]"
+                                                  For="HideFromNavigation"/>
                                 </LeftColumn>
                                 <CentreColumn>
                                     <RadzenSwitch Name="HideFromNavigation" @bind-Value="@WorkingCopy.HideFromNavigation"/>
@@ -147,19 +154,23 @@ else
                             <EditorRow>
                                 <LeftColumn>
                                     <PropertyInfo Name="@L["content_internalRedirect"]"
-                                                  Description="@L["content_internalRedirectDescription"]"/>
+                                                  Description="@L["content_internalRedirectDescription"]"
+                                                  LabelId="contentEditorInternalRedirectLabel"/>
                                 </LeftColumn>
                                 <CentreColumn>
-                                    <ContentPickerProperty
-                                        Value="@WorkingCopy.InternalRedirectIdAsString"
-                                        Settings="@(JsonSerializer.Serialize(new ContentPickerSettings { MaxAllowed = 1 }))"
-                                        ValueChanged="@(e => WorkingCopy.InternalRedirectIdAsString = e)"/>
+                                    @* A picker has several controls: they are one group, named by the row *@
+                                    <div role="group" aria-labelledby="contentEditorInternalRedirectLabel">
+                                        <ContentPickerProperty
+                                            Value="@WorkingCopy.InternalRedirectIdAsString"
+                                            Settings="@(JsonSerializer.Serialize(new ContentPickerSettings { MaxAllowed = 1 }))"
+                                            ValueChanged="@(e => WorkingCopy.InternalRedirectIdAsString = e)"/>
+                                    </div>
                                 </CentreColumn>
                             </EditorRow>
 
                             <EditorRow>
                                 <LeftColumn>
-                                    <PropertyInfo Name="@L["content_dateCreated"]"/>
+                                    <PropertyInfo Name="@L["content_dateCreated"]" For="ContentDateCreated"/>
                                 </LeftColumn>
                                 <CentreColumn>
                                     <RadzenDatePicker @bind-Value="@WorkingCopy.DateCreated" Name="ContentDateCreated"
@@ -184,7 +195,8 @@ else
                                     </LeftColumn>
                                     <CentreColumn>
                                         <div class="flex justify-start items-center space-x-2">
-                                            <RadzenGravatar Email="@LastUpdatedBy?.Email"/>
+                                            @* The name is next to it *@
+                                            <RadzenGravatar Email="@LastUpdatedBy?.Email" AlternateText=""/>
                                             <span>@(LastUpdatedBy?.Name)</span>
                                         </div>
                                     </CentreColumn>
@@ -221,7 +233,10 @@ else
                     {
                             <div class="flex items-center justify-center gap-2">
                                 <div class="text-sm">@L["content_published"]</div>
-                                <RadzenSwitch @bind-Value="@WorkingCopy!.Published" />
+                                @* Named by aria-label: block editors stack, so a Name would repeat on the page *@
+                                @* The switch's input takes the name (InputAttributes): its outer element is not focused *@
+                                <RadzenSwitch @bind-Value="@WorkingCopy!.Published"
+                                              InputAttributes="@(new Dictionary<string, object> { ["aria-label"] = L["content_published"].Value })"/>
                             </div>
                             <div class="flex items-center justify-center gap-2">
                                 <RadzenButton Click="@Cancel" Text="@L["general_cancel"]" />
@@ -242,8 +257,11 @@ else
                             {
                                 <RadzenButton Click=@(args => Save(null, true)) Text="@L["content_unpublish"]"/>
                             }
+                            @* Radzen names the main part "Button" and the arrow "Open" unless told (D151) *@
                             <RadzenSplitButton Click=@(args => Save(args, false)) Icon="save"
-                                               ButtonStyle="ButtonStyle.Success" Text="@L["content_saveAndPublish"]">
+                                               ButtonStyle="ButtonStyle.Success" Text="@L["content_saveAndPublish"]"
+                                               ButtonAriaLabel="@L["content_saveAndPublish"]"
+                                               OpenAriaLabel="@L["content_saveOptions"]">
                                 <ChildContent>
                                     <RadzenSplitButtonItem Text="@L["content_saveOnly"]" Value="1"/>
                                 </ChildContent>

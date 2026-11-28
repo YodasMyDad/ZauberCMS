@@ -18,6 +18,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public Content? Content { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the input.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
     
     [AllowNull]
     private StandaloneCodeEditor _editor = null!;
@@ -68,7 +71,9 @@
             GlyphMargin = true,
             Value = Code,
             Language = SettingsModel.Language,
-            Theme = "vs"
+            Theme = "vs",
+            // The editor's text area is named by the property (Docs/AdminUI.md "Accessibility")
+            AriaLabel = Host.InputName(L["editors_codeEditor"])
         };
     }
     

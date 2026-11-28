@@ -145,13 +145,14 @@ Tree aliases: `Constants.Sections.Trees`. Trees are built on `Trees/BaseTree.raz
 Tree data (Phase 10, D26): `ContentTree` and `MediaTree` load and refresh themselves (leave `Data` empty) a page of a
 node at a time through `IContentService.GetContentTreeLevelAsync` / `IMediaService.GetMediaTreeLevelAsync`, which
 also say which items have children; the rest of a node is a `TreeLoadMore` row ("Show 100 more"). The row is a
-button (`TreeExtensions.Create…TreeTemplate(this, LoadMoreAsync)`) whose click never selects it, so the selected
+button (`TreeExtensions.Create…TreeTemplate(this, LoadMoreAsync, L)`: the localiser gives its text,
+`L.ShowMoreText(more)`, in the admin's language, ZA-270; a level's `Text` is `TreeExtensions.TreeNodeText(L)`) whose click never selects it, so the selected
 node keeps its highlight (ZA-161); a tree still handles the row being selected, which the keyboard can do. `HasChildren` and
 `ShouldBeExpanded` are called while rendering: they must read memory (each tree keeps the flags it loaded), never
 query.
 `ContentTypeTree` loads the whole type tree once (`OnlyElementTypes` / `OnlyCompositions` pick the kind). Tree nodes
 carry no property values: a context menu that needs them loads the item by id. A level that mixes item types sets
-`Text = TreeExtensions.TreeNodeText`, not `TextProperty` (Radzen reads it as the first item's type).
+`Text = TreeExtensions.TreeNodeText(L)`, not `TextProperty` (Radzen reads it as the first item's type).
 
 Recycle bins: Content has `RecycleBinTree`, Media has `MediaRecycleBinTree` (`Admin/MediaSection/Navigation/`).
 Both load through the same tree-level methods with `InRecycleBin = true` (ZA-156): the top of the bin (items whose
@@ -442,6 +443,64 @@ CLDR's own samples), the forms' lookup and the warning for a site's form its lan
 ZauberCMS's own files when the tests run, the warning a site's and a plugin's when they are read). A component test that renders with its own
 `ServiceCollection` registers the text too (every component has `L`): `AdminRenderer.AddImportedServices` in
 `tests/ZauberCMS.Components.Tests/Shared` does it, with the Core services `_Imports.razor` injects.
+
+## Accessibility (Roadmap D150–D156)
+
+The admin, the installer and the account pages aim at **WCAG 2.1 AA**, as Umbraco's back office does (D150): every
+control is reached and used with the keyboard, says what it is and what it is called to a screen reader, and shows
+where the focus is. Radzen's own keyboard and screen-reader support is used where it exists (trees, menus, the
+context menu, tabs, grids, drop-downs, Radzen's dialogs); the rules below cover what ZauberCMS and plugins build
+round it. All the text they add (`aria-label`, `title`, captions) is localised like any other (`L["…"]`).
+
+- **Icon-only buttons have a name (D151).** Use `<IconButton Icon="delete" Label="@L["general_delete"]" Click="…"/>`
+  (`Shared/IconButton.razor`): the label is the button's `aria-label` and its tooltip. It takes RadzenButton's
+  `ButtonStyle`, `Variant`, `Size`, `Shade`, `ButtonType`, `Disabled`, `IsBusy`; other attributes (`class`, `style`)
+  go to the button. A `RadzenButton` with `Text` needs nothing more; one with only an `Icon`, or a `<button>` with
+  only an icon, carries `aria-label` and `title` itself. Say what the button does to what ("Remove Home", "Actions for
+  Content"), not the icon's name. Radzen hides its icons from screen readers, so an icon button without a label has
+  no name at all. A guard test (`AccessibilityGuardTests`) fails on an icon-only button without a name.
+- **Clickable things are buttons or links (D153).** Never `<div @onclick>`: a `<button type="button">` (it does
+  something) or an `<a href>` (it goes somewhere) is reached with Tab and pressed with Enter (and Space for a
+  button). The class `zauber-plain-button` makes either look like the content it holds (rows, cards, swatches); it
+  shows a focus ring when the keyboard reaches it. `TreeButton` is a link when it has a `Url` and a button when it
+  has `OnClick`. The guard test fails on `@onclick` on a `div`, `span`, `li`, `td`, `tr`, `i` or `img`.
+- **Every input has a name (D152).** In an `EditorRow`, give the input a `Name` that is unique on the page (a side
+  panel opens over the page: prefix it with the screen, `Name="globalSettingsSiteName"`) and the row's
+  `<PropertyInfo Name="…" For="globalSettingsSiteName"/>`: the name becomes the input's `<label for>`, and clicking
+  it focuses the input. That names a text box, text area, password box, switch, check box and date picker. Radzen
+  13 needs more for the others: a **drop-down** is named by its chosen text unless it gets `aria-label` (the label's
+  `for` reaches only its hidden input); a **numeric** takes its `Name` as its name unless it gets `AriaLabel`; a
+  **check box list** or **radio list** does the same with `Name`, so leave `Name` off and put it in
+  `<div role="group" aria-labelledby="…">` (or a `<fieldset>` with a `<legend>`); a **colour picker** and a **list
+  box** take `aria-label`. `PropertyInfo`'s `DescriptionId` gives the description an id for the input's
+  `aria-describedby`, and a caption that explains a disabled or limited control is tied to it the same way (the role
+  page's sections). An input without a visible label (a search box, a value in a list) gets
+  `aria-label="@L["…"]"`; a placeholder is not a name. A property editor is named by the page: `ContentEditor` and
+  `UserEditor` pass the property's name to `DynamicContentProperty` (`PropertyName`), which wraps the editor in a
+  group of that name; an editor whose control is a single input names it too, with
+  `[CascadingParameter] public DynamicContentProperty? Host { get; set; }` and `aria-label="@Host?.PropertyName"`.
+- **Split buttons** (`RadzenSplitButton`) name both parts: `ButtonAriaLabel` for the main part and `OpenAriaLabel`
+  for the arrow ("More save options"); Radzen's own are "Button" and "Open".
+- **Pages and images**: every routable page has a `<PageTitle>`; an image says what it shows (`alt`), and one next
+  to the same text (a thumbnail beside its name) has `alt=""`.
+- **Side panels keep the focus (D154).** `OpenSidePanel` (the vendored modal) moves the focus into the panel when it
+  opens (the panel is a dialog named by its title), keeps Tab and Shift+Tab inside the top panel, closes the top
+  panel on Escape as its close button does, and puts the focus back on what opened it when it closes. Escape is the
+  control's first: an open drop-down, date picker or menu closes; a field being typed in (a text box, text area,
+  editable text, a code or rich-text editor) keeps it, so typing is never dropped by one key (the panel cannot tell
+  unsaved typing, ZA-317); a panel that hides its close button is not closed by Escape. A panel needs nothing for this; one that wants the focus on its
+  first field calls `FocusAsync()` on it in `OnAfterRenderAsync(firstRender)`.
+- **Trees (D155).** Each tree is named (`BaseTree`'s `AriaLabel`; the built-in trees name themselves, and a tree in a
+  nav group that has no name of its own takes the group's heading, which `SectionTrees` cascades). Radzen moves
+  through a tree with the arrow keys, Enter or Space chooses a node; the **Menu key or Shift+F10** opens the focused
+  node's context menu (where a right-click opens it), which Radzen's menu runs with the arrow keys, Enter and Escape.
+  A tree built on `BaseTree` gets this, a plugin's `ITreeContextMenu` too.
+- **Forms**: fields that are sent together (a password change) are in a `<form>` (`EditForm`, or a `<form>` whose
+  submit button is `ButtonType.Submit`), so Enter sends them, and password boxes carry `autocomplete`
+  (`current-password`, `new-password`). A message after an action is `role="status"` (it worked) or `role="alert"`
+  (it did not); Radzen's notifications already are.
+- **Checking**: keyboard only (Tab, Shift+Tab, Enter, Space, the arrows, Escape) and the browser's accessibility tree
+  (Playwright's snapshot); axe-core finds most of the rest.
 
 ## Rules
 

@@ -1,11 +1,15 @@
 ﻿@using ZauberCMS.Core.Shared.Models
-<RadzenStack Orientation="Orientation.Vertical" Gap="1rem" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center">
-    <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["structure_tabName"]" @bind-Value="@Tab!.Name" Disabled="@(!IsComposition && Tab?.IsCompositionTab == true)" aria-label="@L["structure_tabName"]"/>
-    <RadzenNumeric Style="width: 100%;" TValue="int" @bind-Value="@Tab!.SortOrder" Disabled="@(!IsComposition && Tab?.IsCompositionTab == true)" aria-label="@L["structure_tabSortOrder"]" />
-</RadzenStack>
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-</RadzenStack>
+@* A form, so Enter in a box saves as the button does (Docs/AdminUI.md "Accessibility": Forms) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
+    <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center">
+        <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["structure_tabName"]" @bind-Value="@Tab!.Name" Disabled="@(!IsComposition && Tab?.IsCompositionTab == true)" aria-label="@L["structure_tabName"]"/>
+        @* RadzenNumeric's own AriaLabel names its input; an aria-label attribute would go to its wrapper *@
+        <RadzenNumeric Style="width: 100%;" TValue="int" @bind-Value="@Tab!.SortOrder" Disabled="@(!IsComposition && Tab?.IsCompositionTab == true)" AriaLabel="@L["structure_tabSortOrder"]" />
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
+        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
+    </RadzenStack>
+</form>
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
     [Parameter] public Tab? Tab { get; set; }

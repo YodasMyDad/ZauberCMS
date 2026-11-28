@@ -21,7 +21,8 @@
                AllowClear="true"
                Change="@(args => Changed(args))"
                Placeholder="@L["general_search"]" 
-               Style="width: 100%; max-height: 400px" />
+               Style="width: 100%; max-height: 400px"
+               aria-label="@Host.InputName(L["editors_selectItems"])" />
                     
 @code {
     
@@ -38,6 +39,9 @@
     // Settable, as before v5 (a subclass or a site may rename the editor); unset, ZauberCMS's text
     private string? _name;
     private string? _description;
+
+    /// <summary>The page's host of this editor: its property name names the input.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
 
     public string Name { get => _name ?? _text["editors_checkboxList"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.CheckboxList";

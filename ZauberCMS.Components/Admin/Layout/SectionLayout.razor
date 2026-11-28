@@ -36,10 +36,12 @@
             <RadzenHeader class="rz-background-color-primary-darker flex justify-between items-center">
                 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="5"
                              Style="height: 100%;">
-                    <RadzenSidebarToggle Click="@(() => ToggleSideBar())"/>
+                    <RadzenSidebarToggle Click="@(() => ToggleSideBar())" ToggleAriaLabel="@L["layout_toggleNavigation"]"/>
                     @*<RadzenIcon Icon="automation"/>*@
                     <ZauberCMS.Components.Shared.ZauberLogo Styles="height: 24px; colour: #fff; fill: #fff;" />
-                    <SectionLinks CurrentSection="@(SectionAlias)"/>
+                    <nav aria-label="@L["layout_sections"]">
+                        <SectionLinks CurrentSection="@(SectionAlias)"/>
+                    </nav>
                 </RadzenStack>
                 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="5"
                              Style="height: 100%;">

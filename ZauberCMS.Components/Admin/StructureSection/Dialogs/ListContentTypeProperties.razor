@@ -1,7 +1,9 @@
 ﻿@using ZauberCMS.Core.Content.Interfaces
 @using ZauberCMS.Core.Plugins
 
-<RadzenListBox FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+@* aria-label names the list itself (Radzen gives it to the listbox); InputAttributes name its filter box *@
+<RadzenListBox aria-label="@(L["structure_selectProperty"].Value)"
+               FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                FilterOperator="StringFilterOperator.StartsWith"
                AllowFiltering="true"
                @bind-Value="@SelectedProperty"

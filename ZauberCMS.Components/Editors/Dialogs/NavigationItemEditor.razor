@@ -4,7 +4,7 @@
     <DataAnnotationsValidator/>
     <EditorRow>
         <LeftColumn>
-            <PropertyInfo Name="@L["general_name"]" Description="@L["editorDialogs_navigationItemNameDescription"]"/>
+            <PropertyInfo Name="@L["general_name"]" Description="@L["editorDialogs_navigationItemNameDescription"]" For="navigationItemName"/>
         </LeftColumn>
         <CentreColumn>
             @if (NavigationItem?.ContentId != null)
@@ -12,14 +12,16 @@
                 <div class="text-xs font-extralight text-slate-300">@L["editorDialogs_navigationItemId", NavigationItem.Id]</div>
             }
             <div class="flex justify-between items-center">
-                <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="w-full" aria-label="@L["general_name"]"/>
+                <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="w-full" Name="navigationItemName"/>
                 @if (NavigationItem?.ContentId != null)
                 {
-                    <RadzenButton Icon="remove_circle_outline" Variant="Variant.Text" Click="RemoveContent" class="ml-1"/>
+                    <IconButton Icon="remove_circle_outline" Variant="Variant.Text" Click="RemoveContent" class="ml-1"
+                                Label="@L["editorDialogs_removeLinkedPage"]"/>
                 }
                 else
                 {
-                    <RadzenButton Icon="add_circle_outline" Variant="Variant.Text" Click="OpenContentPicker" class="ml-1"/>
+                    <IconButton Icon="add_circle_outline" Variant="Variant.Text" Click="OpenContentPicker" class="ml-1"
+                                Label="@L["editorDialogs_chooseContent"]"/>
                 }
             </div>
             <ValidationMessage For="() => NavigationItem!.Name" class="text-danger"/>
@@ -28,10 +30,10 @@
 
     <EditorRow>
         <LeftColumn>
-            <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_navigationItemUrlDescription"]"/>
+            <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_navigationItemUrlDescription"]" For="navigationItemUrl"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox @bind-Value="@NavigationItem!.Url" class="w-full flex-1" aria-label="@L["general_url"]" ReadOnly="@(NavigationItem?.ContentId != null)"/>
+            <RadzenTextBox @bind-Value="@NavigationItem!.Url" class="w-full flex-1" Name="navigationItemUrl" ReadOnly="@(NavigationItem?.ContentId != null)"/>
             <ValidationMessage For="() => NavigationItem!.Url" class="text-danger"/>
         </CentreColumn>
     </EditorRow>
@@ -39,19 +41,20 @@
 
     <EditorRow>
         <LeftColumn>
-            <PropertyInfo Name="@L["editorDialogs_sortOrder"]" Description="@L["editorDialogs_navigationItemSortOrderDescription"]"/>
+            <PropertyInfo Name="@L["editorDialogs_sortOrder"]" Description="@L["editorDialogs_navigationItemSortOrderDescription"]" For="navigationItemSortOrder"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenNumeric @bind-Value="@NavigationItem!.SortOrder"/>
+            @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
+            <RadzenNumeric @bind-Value="@NavigationItem!.SortOrder" Name="navigationItemSortOrder" AriaLabel="@L["editorDialogs_sortOrder"]"/>
         </CentreColumn>
     </EditorRow>
 
     <EditorRow>
         <LeftColumn>
-            <PropertyInfo Name="@L["editorDialogs_openInNewWindow"]" Description="@L["editorDialogs_openInNewWindowDescription"]"/>
+            <PropertyInfo Name="@L["editorDialogs_openInNewWindow"]" Description="@L["editorDialogs_openInNewWindowDescription"]" For="navigationItemOpenInNewWindow"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenSwitch @bind-Value="@NavigationItem!.OpenInNewWindow"/>
+            <RadzenSwitch @bind-Value="@NavigationItem!.OpenInNewWindow" Name="navigationItemOpenInNewWindow"/>
         </CentreColumn>
     </EditorRow>
 

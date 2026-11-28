@@ -1,11 +1,25 @@
-﻿<div class="rz-tree">
+﻿@* One row that looks like a tree node. With a Url it is a link (Enter follows it, and it can be opened in a new tab);
+   with OnClick it is a button (Enter and Space press it). Either way the keyboard reaches it and screen readers say
+   what it is (Roadmap D153, ZA-128). *@
+<div class="rz-tree">
     <ul class="rz-tree-container">
         <li class="rz-treenode">
-            <div class="rz-treenode-content" @onclick="HandleClick">
-                <div class="rz-treenode-label">
-                    <i style="font-weight: 300; color: dimgray;" class="rzi">@Icon</i> @Name
-                </div>
-            </div>
+            @if (OnClick.HasDelegate || string.IsNullOrEmpty(Url))
+            {
+                <button type="button" class="rz-treenode-content zauber-plain-button zauber-tree-button" @onclick="HandleClick">
+                    <span class="rz-treenode-label">
+                        <i style="font-weight: 300; color: dimgray;" class="rzi" aria-hidden="true">@Icon</i> @Name
+                    </span>
+                </button>
+            }
+            else
+            {
+                <a href="@NavigationManager.ToSiteUrl(Url)" class="rz-treenode-content zauber-plain-button zauber-tree-button">
+                    <span class="rz-treenode-label">
+                        <i style="font-weight: 300; color: dimgray;" class="rzi" aria-hidden="true">@Icon</i> @Name
+                    </span>
+                </a>
+            }
         </li>
     </ul>
 </div>
@@ -14,19 +28,18 @@
 {
     [Parameter, EditorRequired] public string? Icon { get; set; }
     [Parameter, EditorRequired] public string? Name { get; set; }
+
+    /// <summary>A site path (<c>/admin/…</c>); the row is a link to it, under the path base.</summary>
     [Parameter] public string? Url { get; set; }
+
+    /// <summary>What a press does; the row is then a button (it wins over <see cref="Url"/>).</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
-    private async Task HandleClick()
+    private async Task HandleClick(MouseEventArgs args)
     {
         if (OnClick.HasDelegate)
         {
-            await OnClick.InvokeAsync();
-        }
-        else if (!string.IsNullOrEmpty(Url))
-        {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Url));
+            await OnClick.InvokeAsync(args);
         }
     }
-
 }

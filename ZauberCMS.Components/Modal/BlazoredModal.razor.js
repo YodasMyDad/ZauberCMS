@@ -30,3 +30,157 @@ export function removeBodyStyle() {
     el.style.overflow = originalProps.overflow || 'auto';
     el.style.paddingRight = originalProps.paddingRight;
 }
+
+// ZauberCMS (Roadmap D154, ZA-128): keyboard and focus for the panels. When a panel opens, the focus moves to it (a
+// dialog named by its title) and Tab stays inside the top panel; Escape closes the top panel as its close button
+// does; when it closes, the focus goes back to what opened it (or to the panel below when that is gone).
+const openers = new Map();
+const panels = new Map();
+const focusableSelector = 'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), ' +
+    'select:not([disabled]), textarea:not([disabled]), iframe, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+function allPanels() {
+    return Array.from(document.querySelectorAll('[data-zauber-panel]'));
+}
+
+function isTopPanel(dialog) {
+    const all = allPanels();
+    return all.length > 0 && all[all.length - 1] === dialog;
+}
+
+function isVisible(element) {
+    return element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+}
+
+function focusables(dialog) {
+    return Array.from(dialog.querySelectorAll(focusableSelector))
+        .filter(element => element.tabIndex >= 0 && !element.closest('[inert], [aria-hidden="true"]') && isVisible(element));
+}
+
+// Escape belongs to the control first: an open drop-down, date picker or menu closes (Radzen moves its popups to the
+// body, so any open one counts); a code or rich-text editor keeps it (TinyMCE, Monaco, CodeMirror, Radzen's HTML
+// editor, ZauberCMS's own rich text, anything editable: ZA-314)
+function escapeIsTheControls(target) {
+    if (!(target instanceof Element)) {
+        return false;
+    }
+
+    // A field being typed in keeps Escape too: nothing tells the panel whether it holds unsaved typing, and Escape
+    // would drop it without a question (ZA-317). Tab to a button, or use the close button, to close from there
+    if (target.matches('textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="button"])' +
+        ':not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]):not([type="file"])')) {
+        return true;
+    }
+
+    const opensPopup = target.getAttribute('role') === 'combobox' || target.hasAttribute('aria-haspopup');
+    if ((opensPopup && target.getAttribute('aria-expanded') === 'true') ||
+        target.closest('.monaco-editor, .tox, .CodeMirror, .rz-html-editor, .zauber-rte, [contenteditable="true"]')) {
+        return true;
+    }
+
+    // A popup Radzen is closing (rz-close, while it fades) is not open any more
+    return Array.from(document.querySelectorAll('.rz-popup, .rz-dropdown-panel'))
+        .some(popup => !popup.classList.contains('rz-close') && isVisible(popup));
+}
+
+export function forgetPanels() {
+    for (const panel of panels.values()) {
+        panel.dialog.removeEventListener('keydown', panel.onKeyDown);
+    }
+
+    panels.clear();
+    openers.clear();
+}
+
+// A panel opened from a menu (a tree's context menu, a nav group's "…" menu) belongs to what opened the menu: the
+// menu's own item is gone when the panel closes
+const menus = '.rz-popup, .rz-context-menu, [role="menu"]';
+let lastFocusOutsideMenus = null;
+document.addEventListener('focusin', e => {
+    if (e.target instanceof Element && !e.target.closest(menus)) {
+        lastFocusOutsideMenus = e.target;
+    }
+}, true);
+
+export function rememberOpener(id) {
+    let active = document.activeElement;
+    if (active instanceof Element && active.closest(menus)) {
+        active = lastFocusOutsideMenus;
+    }
+
+    openers.set(id, active && active !== document.body ? active : null);
+}
+
+export function panelOpened(id, dialog, instance, closeOnEscape, trapFocus) {
+    if (!dialog || panels.has(id)) {
+        return;
+    }
+
+    const onKeyDown = e => {
+        if (!isTopPanel(dialog)) {
+            return;
+        }
+
+        if (e.key === 'Escape' && closeOnEscape) {
+            if (e.defaultPrevented || escapeIsTheControls(e.target)) {
+                return;
+            }
+
+            e.preventDefault();
+            e.stopPropagation();
+            instance.invokeMethodAsync('CloseFromEscapeAsync').catch(() => { });
+        } else if (e.key === 'Tab' && trapFocus) {
+            const items = focusables(dialog);
+            if (items.length === 0) {
+                e.preventDefault();
+                dialog.focus({ preventScroll: true });
+                return;
+            }
+
+            const first = items[0];
+            const last = items[items.length - 1];
+            const active = document.activeElement;
+            if (e.shiftKey && (active === first || active === dialog || !dialog.contains(active))) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+    };
+
+    dialog.addEventListener('keydown', onKeyDown);
+    panels.set(id, { dialog, onKeyDown });
+    if (trapFocus && !dialog.contains(document.activeElement)) {
+        dialog.focus({ preventScroll: true });
+    }
+}
+
+export function panelClosed(id) {
+    const panel = panels.get(id);
+    if (panel) {
+        panel.dialog.removeEventListener('keydown', panel.onKeyDown);
+        panels.delete(id);
+    }
+
+    const opener = openers.get(id);
+    openers.delete(id);
+    const active = document.activeElement;
+    const focusIsElsewhere = active && active !== document.body && active.isConnected
+        && !(panel && panel.dialog.contains(active));
+    if (focusIsElsewhere && allPanels().some(p => p.contains(active))) {
+        // Already in the panel below (a click there closed this one)
+        return;
+    }
+
+    if (opener && opener.isConnected && isVisible(opener)) {
+        opener.focus({ preventScroll: true });
+        return;
+    }
+
+    const remaining = allPanels().filter(p => !panel || p !== panel.dialog);
+    if (remaining.length > 0) {
+        remaining[remaining.length - 1].focus({ preventScroll: true });
+    }
+}

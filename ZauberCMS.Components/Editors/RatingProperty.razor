@@ -2,7 +2,8 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenRating TValue="int" Value="@SavedValue" Change="@(args => Changed(args))" Stars="@RatingPropertySettingsModel.AmountOfStars" />
+<RadzenRating TValue="int" Value="@SavedValue" Change="@(args => Changed(args))" Stars="@RatingPropertySettingsModel.AmountOfStars"
+              AriaLabel="@(Host.InputName(L["editors_rating"])!)" />
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;
@@ -33,6 +34,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public Content? Content { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the input.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
     
     private int SavedValue { get; set; }
     private RatingPropertySettingsModel RatingPropertySettingsModel { get; set; } = new();

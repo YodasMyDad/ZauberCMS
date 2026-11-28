@@ -49,10 +49,10 @@
                    the new address (Roadmap D72), also when you may open Users: as Umbraco asks for your old password *@
                 <RadzenTextBox Style="width: 100%;" Name="Email" Placeholder="@L["general_email"]" Value="@User.Email"
                                ValueChanged="@((string name) => { User.Email = name; })" aria-label="@L["general_email"]"
-                               Disabled="@IsSelf"/>
+                               Disabled="@IsSelf" aria-describedby="@(IsSelf ? "userOwnAccountCaption" : null)"/>
                 @if (IsSelf)
                 {
-                    <RadzenText TextStyle="TextStyle.Caption">
+                    <RadzenText TextStyle="TextStyle.Caption" id="userOwnAccountCaption">
                         @L["users_ownAccountCaption"]
                     </RadzenText>
                 }
@@ -111,6 +111,7 @@
                                                                     ComponentType="@contentPropertyComponent.GetType()"
                                                                     Settings="@property.Settings"
                                                                     Value="@contentValue.Value"
+                                                                    PropertyName="@property.Name"
                                                                     ValueChanged="@(value => UpdateProperty(contentValue.ContentTypePropertyId, value))"/>
                                                             </CentreColumn>
                                                         </EditorRow>

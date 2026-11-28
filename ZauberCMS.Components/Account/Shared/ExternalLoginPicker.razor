@@ -17,8 +17,10 @@
             <div class="row">
                 @foreach (var provider in externalLogins)
                 {
+                    @* The button's text is its name: a scheme without a display name shows its own name, not nothing *@
+                    var providerName = provider.DisplayName ?? provider.Name;
                     <div class="col">
-                        <button type="submit" class="btn btn-primary w-100" name="provider" value="@provider.Name" title="@(L["account_logInWithProvider", provider.DisplayName ?? string.Empty])">@provider.DisplayName</button>
+                        <button type="submit" class="btn btn-primary w-100" name="provider" value="@provider.Name" title="@(L["account_logInWithProvider", providerName])">@providerName</button>
                     </div>
                 }
             </div>

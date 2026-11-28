@@ -1,20 +1,33 @@
-﻿@if (!Name.IsNullOrWhiteSpace())
+﻿@* The name, alias and description of a field (Docs/AdminUI.md "Accessibility", Roadmap D152). Give For the Name of
+   the Radzen input the row holds (Name="globalSettingsSiteName"): the name becomes the input's <label for>, so a
+   screen reader announces it and clicking it focuses the input. Radzen's drop-downs, numerics and lists need a name
+   of their own as well (AdminUI.md says which). DescriptionId gives the description an id for aria-describedby. *@
+@if (!Name.IsNullOrWhiteSpace())
 {
-    <RadzenLabel Style="font-weight: 600;font-size: 14px;" Text="@Name"/>   
+    <RadzenLabel Style="font-weight: 600;font-size: 14px;" Text="@Name" Component="@For" id="@LabelId"/>
 }
 @if (!Alias.IsNullOrWhiteSpace())
 {
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0">
         <RadzenIcon Icon="lock_outline" IconStyle="IconStyle.Light"/> <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0;">@Alias</RadzenText>
-    </RadzenStack>   
+    </RadzenStack>
 }
 @if (!Description.IsNullOrWhiteSpace())
 {
-    <RadzenLabel Style="font-size: 14px;" Text="@Description"/>    
+    <span class="rz-label" style="font-size: 14px;" id="@DescriptionId">@Description</span>
 }
 
 @code {
     [Parameter] public string? Name { get; set; }
     [Parameter] public string? Alias { get; set; }
     [Parameter] public string? Description { get; set; }
+
+    /// <summary>The <c>Name</c> of the input this field's name labels (its <c>&lt;label for&gt;</c>); unique on the page.</summary>
+    [Parameter] public string? For { get; set; }
+
+    /// <summary>An id for the name's label element, for an <c>aria-labelledby</c> elsewhere.</summary>
+    [Parameter] public string? LabelId { get; set; }
+
+    /// <summary>An id for the description, for the input's <c>aria-describedby</c>.</summary>
+    [Parameter] public string? DescriptionId { get; set; }
 }

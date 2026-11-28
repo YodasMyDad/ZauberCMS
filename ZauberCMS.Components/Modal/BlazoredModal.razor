@@ -36,8 +36,6 @@
     private bool _haveActiveModals;
     private bool _disposed;
 
-    internal event Action? OnModalClosed;
-
     protected override void OnInitialized()
     {
         if (CascadedModalService == null)
@@ -90,7 +88,6 @@
             {
                 await ClearBodyStyles();
             }
-            OnModalClosed?.Invoke();
         }
         else
         {
@@ -115,7 +112,8 @@
                 await ClearBodyStyles();
             }
             await InvokeAsync(StateHasChanged);
-            OnModalClosed?.Invoke();
+            // Back to what opened it, now that the panel is gone (Roadmap D154)
+            await InvokePanelScriptAsync("panelClosed", modal.Id.ToString());
         }
     }
 
@@ -137,6 +135,7 @@
 
             _modals.Clear();
             await ClearBodyStyles();
+            await InvokePanelScriptAsync("forgetPanels");
             if (!_disposed)
             {
                 await InvokeAsync(StateHasChanged);
@@ -150,6 +149,9 @@
 
     private async Task Update(ModalReference modalReference)
     {
+        // What has the focus now opened the panel: it gets the focus back when the panel closes (Roadmap D154). Sent
+        // before the render, which keeps the order, and awaited after it: the panel does not wait for a round trip
+        var remembered = InvokePanelScriptAsync("rememberOpener", modalReference.Id.ToString());
         _modals.Add(modalReference);
 
         if (!_haveActiveModals)
@@ -162,6 +164,32 @@
         }
         
         await InvokeAsync(StateHasChanged);
+        await remembered;
+    }
+
+    /// <summary>
+    /// The panel has rendered: the focus moves into it, Tab stays in it while it is the top panel, and Escape closes
+    /// it when <paramref name="closeOnEscape"/> (Roadmap D154).
+    /// </summary>
+    internal Task PanelOpenedAsync(Guid id, ElementReference dialog, DotNetObjectReference<BlazoredModalInstance> instance,
+        bool closeOnEscape, bool trapFocus) =>
+        InvokePanelScriptAsync("panelOpened", id.ToString(), dialog, instance, closeOnEscape, trapFocus);
+
+    private async Task InvokePanelScriptAsync(string identifier, params object?[] args)
+    {
+        if (_styleFunctions is null || _disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await _styleFunctions.InvokeVoidAsync(identifier, args);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or ObjectDisposedException)
+        {
+            // The browser is gone, or the page with the panel: there is no focus to move
+        }
     }
 
     private ModalReference? GetModalReference(Guid id)
@@ -205,6 +233,16 @@
                 {
                     // The browser is gone, or the page with it
                 }
+            }
+
+            try
+            {
+                // The script's panels go with this host: a host made again starts with none (Roadmap D154)
+                await _styleFunctions.InvokeVoidAsync("forgetPanels");
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                // The browser is gone, or the page with it
             }
 
             await DisposeQuietlyAsync(_styleFunctions);

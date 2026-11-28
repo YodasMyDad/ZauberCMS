@@ -18,6 +18,10 @@
   <data name="general_actions" xml:space="preserve">
     <value>Actions</value>
   </data>
+  <data name="general_actionsFor" xml:space="preserve">
+    <value>Actions for {0}</value>
+    <comment>Name of a "…" button that opens a menu of actions; {0} = what the actions are for (a nav group, a page)</comment>
+  </data>
   <data name="general_add" xml:space="preserve">
     <value>Add</value>
   </data>
@@ -38,6 +42,10 @@
   </data>
   <data name="general_choose" xml:space="preserve">
     <value>Choose</value>
+  </data>
+  <data name="general_chooseIcon" xml:space="preserve">
+    <value>Choose an icon</value>
+    <comment>Name of the square button that opens the icon picker</comment>
   </data>
   <data name="general_clear" xml:space="preserve">
     <value>Clear</value>
@@ -162,6 +170,10 @@
   </data>
   <data name="general_remove" xml:space="preserve">
     <value>Remove</value>
+  </data>
+  <data name="general_removeNamed" xml:space="preserve">
+    <value>Remove {0}</value>
+    <comment>Name of an icon button that removes one item from a list; {0} = the item</comment>
   </data>
   <data name="general_required" xml:space="preserve">
     <value>Required</value>

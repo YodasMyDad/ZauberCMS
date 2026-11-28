@@ -12,16 +12,17 @@
         ResultMessageType.Info => "info",
         _ => "success"
     };
-    <div class="alert alert-@statusMessageClass" role="alert">
+    <div class="alert alert-@statusMessageClass" role="@RoleOf(DisplayType)">
         @DisplayMessage
     </div>
 }
 
+@* A message that it worked (success, info) is a status, one that it did not (error, warning) an alert (Roadmap D152) *@
 @if (ResultMessages.Any())
 {
     foreach (var successMessage in ResultMessages.SuccessMessages())
     {
-        <div class="alert alert-success" role="alert">
+        <div class="alert alert-success" role="status">
             @SanitizerService.SanitizeToMarkup(successMessage.Message)
         </div>
     }
@@ -39,7 +40,7 @@
     }
     foreach (var errorMessage in ResultMessages.InfoMessages())
     {
-        <div class="alert alert-info" role="alert">
+        <div class="alert alert-info" role="status">
             @SanitizerService.SanitizeToMarkup(errorMessage.Message)
         </div>
     }
@@ -59,6 +60,9 @@
     [CascadingParameter] private HttpContext? HttpContext { get; set; } = null!;
 
     private string? DisplayMessage => Message ?? _messageFromCookie;
+
+    private static string RoleOf(ResultMessageType type) =>
+        type is ResultMessageType.Error or ResultMessageType.Warning ? "alert" : "status";
 
     private ResultMessageType DisplayType =>
         (Message != null ? MessageType : _typeFromCookie) ??

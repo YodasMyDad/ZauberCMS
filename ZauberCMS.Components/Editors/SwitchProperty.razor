@@ -1,6 +1,7 @@
-﻿@implements ZauberCMS.Core.Content.Interfaces.IContentProperty
+﻿@using ZauberCMS.Components.Editors.Models
+@implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenSwitch @bind-Value="@Selected" Change=@(args => OnChange(args, "Switch")) InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_switchValue"].Value }})" />
+<RadzenSwitch @bind-Value="@Selected" Change=@(args => OnChange(args, "Switch")) InputAttributes="@(new Dictionary<string,object>{ { "aria-label", Host.InputName(L["editors_switchValue"])! }})" />
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;
@@ -32,6 +33,9 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the input.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
     
     protected override void OnInitialized()
     {

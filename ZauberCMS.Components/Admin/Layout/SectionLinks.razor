@@ -16,7 +16,9 @@ else
 {
     @foreach (var section in Sections)
     {
-        <RadzenButton Variant="Variant.Text" Text="@(section.Name)" class="@(section.Alias == CurrentSection ? "section-nav-active" : "")" ButtonStyle="ButtonStyle.Light" Click=@(args => NavigateTo(section.IndexUrl))/>
+        <RadzenButton Variant="Variant.Text" Text="@(section.Name)" class="@(section.Alias == CurrentSection ? "section-nav-active" : "")"
+                      aria-current="@(section.Alias == CurrentSection ? "page" : null)"
+                      ButtonStyle="ButtonStyle.Light" Click=@(args => NavigateTo(section.IndexUrl))/>
     }
 }
 

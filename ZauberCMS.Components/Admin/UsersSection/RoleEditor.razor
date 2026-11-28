@@ -46,20 +46,22 @@ if (Role != null)
             <RadzenRow class="rz-pb-6">
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                              AlignItems="AlignItems.Center" class="w-full" Gap="2">
-                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center"
-                                 AlignItems="AlignItems.Center"
-                                 Style="width: 40px; height: 40px; border: 1px #ccc solid; cursor: pointer;"
-                                 @onclick="@(SelectIcon)">
+                    <button type="button" class="zauber-plain-button"
+                            style="display: flex; justify-content: center; align-items: center; flex-shrink: 0; width: 40px; height: 40px; border: 1px #ccc solid;"
+                            aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
                         <RadzenIcon Icon="@(Role.Icon.IsNullOrWhiteSpace() ? "add" : Role.Icon)"
                                     style="font-weight: 300; color: dimgray;"/>
-                    </RadzenStack>
+                    </button>
                     <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" @bind-Value="@Role.Name"
                                    aria-label="@L["general_name"]" ReadOnly="@IsAdminRole"/>
                 </RadzenStack>
             </RadzenRow>
             @* Which sections of the admin the role's members may open (Roadmap D38, D66): every discovered ISection,
-               plugins' included. A section the person editing cannot open themselves cannot be given (D68). *@
-            <RadzenFieldset Text="@L["users_sections"]" class="rz-mb-6">
+               plugins' included. A section the person editing cannot open themselves cannot be given (D68). The box is
+               the checkboxes' group (a fieldset named by its legend); its help and the caption that explains the
+               disabled ones describe it (Roadmap D152): Radzen's list has no attribute per checkbox. *@
+            <RadzenFieldset Text="@L["users_sections"]" class="rz-mb-6"
+                            aria-describedby="@SectionsDescribedBy">
                 @if (IsAdminRole)
                 {
                     <RadzenText TextStyle="TextStyle.Body2">
@@ -75,7 +77,7 @@ if (Role != null)
                 }
                 else
                 {
-                    <RadzenText TextStyle="TextStyle.Body2" class="rz-mb-2">
+                    <RadzenText TextStyle="TextStyle.Body2" class="rz-mb-2" id="roleSectionsHelp">
                         @L["users_roleSectionsHelp"]
                     </RadzenText>
                     <RadzenCheckBoxList TValue="string" Data="@SectionOptions" @bind-Value="@AllowedSections"
@@ -85,7 +87,7 @@ if (Role != null)
                                         Orientation="Orientation.Horizontal"/>
                     @if (SectionOptions.Any(x => x.Disabled))
                     {
-                        <RadzenText TextStyle="TextStyle.Caption">@L["users_onlyYourSections"]</RadzenText>
+                        <RadzenText TextStyle="TextStyle.Caption" id="roleSectionsLimit">@L["users_onlyYourSections"]</RadzenText>
                     }
                 }
             </RadzenFieldset>
@@ -194,6 +196,10 @@ if (Role != null)
     private bool IsStartingRole { get; set; }
 
     private sealed record SectionOption(string Alias, string Name, bool Disabled);
+
+    // The ids of the texts that describe the section checkboxes: the help, and the caption when some are disabled
+    private string? SectionsDescribedBy => IsAdminRole || IsStartingRole ? null
+        : SectionOptions.Any(x => x.Disabled) ? "roleSectionsHelp roleSectionsLimit" : "roleSectionsHelp";
 
     protected override void OnInitialized()
     {

@@ -1,6 +1,6 @@
 ﻿@using Microsoft.AspNetCore.Components.Authorization
 
-<RadzenProfileMenu class="rz-background-color-primary-darker">
+<RadzenProfileMenu class="rz-background-color-primary-darker" Click="@OnItemClick" ToggleAriaLabel="@L["layout_profileMenu"]">
     <Template>
         <RadzenGravatar Email="@AuthState?.User.GetUserEmail()"/>
     </Template>
@@ -8,8 +8,9 @@
         @* Every back-office user changes their own name, email address and password here (Roadmap D72); the
            panel offers their page in Users to those who may open Users. Nothing here reads the database, so the
            header cannot fail on it (ZA-215). *@
-        <ProfileMenuItem Icon="person" Name="@L["layout_yourAccount"]" OnClick="() => OpenAccount()"/>
-        <ProfileMenuItem Icon="logout" Name="@L["layout_logout"]" OnClick="() => Logout()"/>
+        @* Radzen's own items: the menu's arrow keys, Enter and Escape reach them (ZA-128, D153) *@
+        <RadzenProfileMenuItem Icon="person" Text="@L["layout_yourAccount"]" Value="@YourAccount"/>
+        <RadzenProfileMenuItem Icon="logout" Text="@L["layout_logout"]" Value="@LogOut"/>
     </ChildContent>
 </RadzenProfileMenu>
 
@@ -18,6 +19,22 @@
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [CascadingParameter] public IModalService? ModalService { get; set; }
     private AuthenticationState? AuthState { get; set; }
+
+    private const string YourAccount = "your-account";
+    private const string LogOut = "log-out";
+
+    private void OnItemClick(RadzenProfileMenuItem item)
+    {
+        switch (item.Value as string)
+        {
+            case YourAccount:
+                OpenAccount();
+                break;
+            case LogOut:
+                Logout();
+                break;
+        }
+    }
 
     private void OpenAccount()
     {

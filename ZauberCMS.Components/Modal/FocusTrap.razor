@@ -20,16 +20,8 @@
     protected override bool ShouldRender()
         => false;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            await _startFirst.FocusAsync();
-        }
-    }
-
-    internal async Task SetFocus()
-        => await _startFirst.FocusAsync();
+    // ZauberCMS (Roadmap D154): the panel takes the focus when it opens and its script keeps Tab inside it, so the
+    // focus never rests on these empty edges; they stay as a fallback for a browser without the script.
 
     private async Task FocusStartAsync(FocusEventArgs args)
     {

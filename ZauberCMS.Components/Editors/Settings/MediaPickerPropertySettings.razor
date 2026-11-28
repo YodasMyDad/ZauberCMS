@@ -4,19 +4,22 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]"/>
+        <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]" For="mediaPickerSettingsMaxAllowed"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.MaxAllowed" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })"/>
+        <RadzenNumeric @bind-Value="@Settings.MaxAllowed" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })" Name="mediaPickerSettingsMaxAllowed"/>
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_mediaTypes"]" Description="@L["editors_mediaTypesInfo"]"/>
+        <PropertyInfo Name="@L["editors_mediaTypes"]" Description="@L["editors_mediaTypesInfo"]" LabelId="mediaPickerSettingsMediaTypesLabel"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenCheckBoxList Orientation="Orientation.Vertical" Data="@Data" @bind-Value="@Settings.AllowedMediaTypes" TValue="MediaType" TextProperty="Name" ValueProperty="Value"/>
+        @* The list is a group named by the row's name: Radzen names a checkbox list by its Name only *@
+        <div role="group" aria-labelledby="mediaPickerSettingsMediaTypesLabel">
+            <RadzenCheckBoxList Orientation="Orientation.Vertical" Data="@Data" @bind-Value="@Settings.AllowedMediaTypes" TValue="MediaType" TextProperty="Name" ValueProperty="Value"/>
+        </div>
     </CentreColumn>
 </EditorRow>
 

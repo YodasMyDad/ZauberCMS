@@ -24,8 +24,8 @@
 
                                 <div class="file-drop-zone">
                                     <div class="text-center">
-                                        <label for="file-upload">
-                                            <InputFile OnChange="@OnChange" />
+                                        <label>
+                                            <InputFile OnChange="@OnChange" aria-label="@L["media_chooseFile"]"/>
                                         </label>
                                     </div>
                                 </div>
@@ -35,7 +35,8 @@
                         {
                             if (Media.MediaType == MediaType.Image)
                             {
-                                <img src="@(Media.Url)?width=300" alt="" class="rounded-lg border max-w-72"/>
+                                <img src="@(Media.Url)?width=300" alt="@(Media.AltTag.IsNullOrWhiteSpace() ? Media.Name : Media.AltTag)"
+                                     class="rounded-lg border max-w-72"/>
                             }
                             else
                             {
@@ -53,22 +54,23 @@
                 <div class="flex-1">
                     <EditorRow>
                         <LeftColumn>
-                            <PropertyInfo Name="@L["general_name"]" Description="@L["media_nameDescription"]"/>
+                            <PropertyInfo Name="@L["general_name"]" Description="@L["media_nameDescription"]"
+                                          For="@NameField"/>
                         </LeftColumn>
                         <CentreColumn>
-                            <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" @bind-Value="Media.Name"
-                                           aria-label="@L["general_name"]"/>
+                            <RadzenTextBox Style="width: 100%;" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name"/>
                         </CentreColumn>
                     </EditorRow>
                     @if (Media.MediaType == MediaType.Image)
                     {
                         <EditorRow>
                             <LeftColumn>
-                                <PropertyInfo Name="@L["media_altTag"]" Description="@L["media_altTagDescription"]"/>
+                                <PropertyInfo Name="@L["media_altTag"]" Description="@L["media_altTagDescription"]"
+                                              For="@AltTagField"/>
                             </LeftColumn>
                             <CentreColumn>
-                                <RadzenTextBox Style="width: 100%;" Name="Alt Tag" Placeholder="@L["media_altTag"]"
-                                               @bind-Value="Media.AltTag" aria-label="@L["media_altTag"]"/>
+                                <RadzenTextBox Style="width: 100%;" Name="@AltTagField" Placeholder="@L["media_altTag"]"
+                                               @bind-Value="Media.AltTag"/>
                             </CentreColumn>
                         </EditorRow>
                     }
@@ -81,21 +83,16 @@
                             </CentreColumn>
                         </EditorRow>
 
-                        @*<EditorRow>
-                            <CentreColumn>
-                                <RadzenButton Variant="Variant.Text" Text="Edit Image Crops"
-                                              Click="@(() => EditImage())"/>
-                            </CentreColumn>
-                        </EditorRow>*@
                     }
                     @if (Media.MediaType != MediaType.Folder)
                     {
                         <EditorRow>
                             <LeftColumn>
-                                <PropertyInfo Name="@L["media_requiresAuthentication"]" Description="@L["media_requiresAuthenticationDescription"]" />
+                                <PropertyInfo Name="@L["media_requiresAuthentication"]" Description="@L["media_requiresAuthenticationDescription"]"
+                                              For="@RequiresAuthenticationField"/>
                             </LeftColumn>
                             <CentreColumn>
-                                <RadzenSwitch @bind-Value="Media.RequiresAuthentication" />
+                                <RadzenSwitch @bind-Value="Media.RequiresAuthentication" Name="@RequiresAuthenticationField"/>
                             </CentreColumn>
                         </EditorRow>   
                     }
@@ -174,6 +171,13 @@
     [Parameter] public Guid? ParentId { get; set; }
     [Parameter] public Guid? MediaId { get; set; }
 
+    // The fields' names, which their rows' labels point at (D152), are unique on the page: this form also opens in a
+    // side panel (Create Folder) over the page that shows one
+    private readonly string _fieldPrefix = $"mediaForm{Guid.NewGuid():N}";
+    private string NameField => $"{_fieldPrefix}Name";
+    private string AltTagField => $"{_fieldPrefix}AltTag";
+    private string RequiresAuthenticationField => $"{_fieldPrefix}RequiresAuthentication";
+
     private bool IsUpdate { get; set; }
     private int SelectedIndex { get; set; }
     private IBrowserFile? NewFile { get; set; }
@@ -201,15 +205,6 @@
     private void ClearUrl()
     {
         Media.Url = string.Empty;
-    }
-
-    private void EditImage()
-    {
-        var parameters = new Dictionary<string, object>
-        {
-            { nameof(ZauberCMS.Components.Admin.MediaSection.Dialogs.EditImage.Media), Media }
-        };
-        ModalService?.OpenSidePanel<EditImage>(L["media_createCrops"], parameters);
     }
 
     private static string GetCompositeKey(Guid? mediaId, Guid? parentId)

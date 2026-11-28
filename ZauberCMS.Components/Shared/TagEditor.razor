@@ -3,8 +3,8 @@
 @using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
 <div>
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="mb-4">
-        <RadzenTextBox @bind-Value="_newItem.TagName" Placeholder="@L["shared_addTagPlaceholder"]" Style="width: 100%"/>
-        <RadzenButton Click="@AddItem" Icon="add" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+        <RadzenTextBox @bind-Value="_newItem.TagName" Placeholder="@L["shared_addTagPlaceholder"]" aria-label="@L["shared_newTag"]" Style="width: 100%"/>
+        <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
     </RadzenStack>
 
     
@@ -12,11 +12,12 @@
         <SortableItemTemplate>
             <div>
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" @key="item.Id" class="mb-2">
-                    <div class="pr-1 flex items-center justify-center cursor-grab">
+                    @* Drag to sort (mouse only) *@
+                    <div class="pr-1 flex items-center justify-center cursor-grab" aria-hidden="true">
                         <RadzenIcon Icon="drag_indicator"/>
                     </div>
                     <RadzenTextBox Value="@item.TagName" ValueChanged="@(value => OnValueChanged(value, item))" class="w-full" aria-label="@L["shared_tagName"]"/>
-                    <RadzenButton Click="@(() => RemoveItem(item))" Icon="remove" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+                    <IconButton Click="@(() => RemoveItem(item))" Icon="remove" Label="@L["general_removeNamed", item.TagName ?? string.Empty]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
                 </RadzenStack>
             </div>
         </SortableItemTemplate>

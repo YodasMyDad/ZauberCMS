@@ -189,4 +189,10 @@
             describe(handle);
         }
     });
+
+    // A divider the admin has just rendered gets its value at once, not only when it is focused: a focusable
+    // separator must always say its value (WCAG 4.1.2, Roadmap D150). One cheap query per batch of changes.
+    const describeNew = () => document.querySelectorAll('.zauber-sidebar-resizer:not([aria-valuenow])').forEach(describe);
+    new MutationObserver(describeNew).observe(root, { childList: true, subtree: true });
+    describeNew();
 })();

@@ -1,5 +1,6 @@
 ﻿@using System.Text.Json
 @using ZauberCMS.Components.Editors.Models
+@using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Seo.Models
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Components.Seo
@@ -11,19 +12,21 @@
             <EditorRow>
                 <LeftColumn>
                     <PropertyInfo Name="@L["editors_seoPageTitle"]"
-                                  Description="@L["editors_seoPageTitleInfo"]"/>
+                                  Description="@L["editors_seoPageTitleInfo"]" For="@($"{_fieldPrefix}PageTitle")" DescriptionId="@($"{_fieldPrefix}PageTitleDescription")"/>
                 </LeftColumn>
                 <CentreColumn>
                     <RadzenTextBox Change="@(async () => await NotifyValueChanged())"
                                    @bind-Value="@Meta.PageTitle"
+                                   Name="@($"{_fieldPrefix}PageTitle")" aria-describedby="@($"{_fieldPrefix}PageTitleDescription")"
                                    class="form-control w-full"
                                    MaxLength="80"/>
-                    @if (!string.IsNullOrEmpty(Meta.PageTitle) && Meta.PageTitle.Length > 60)
-                    {
-                        <div class="mt-1">
+                    @* The live region is always there, so a screen reader hears the warning when it appears *@
+                    <div class="mt-1" role="status">
+                        @if (!string.IsNullOrEmpty(Meta.PageTitle) && Meta.PageTitle.Length > 60)
+                        {
                             <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoPageTitleLength", Meta.PageTitle.Length)" />
-                        </div>
-                    }
+                        }
+                    </div>
 
                 </CentreColumn>
             </EditorRow>
@@ -31,20 +34,21 @@
             <EditorRow>
                 <LeftColumn>
                     <PropertyInfo Name="@L["editors_seoMetaDescription"]"
-                                  Description="@L["editors_seoMetaDescriptionInfo"]"/>
+                                  Description="@L["editors_seoMetaDescriptionInfo"]" For="@($"{_fieldPrefix}MetaDescription")" DescriptionId="@($"{_fieldPrefix}MetaDescriptionDescription")"/>
                 </LeftColumn>
                 <CentreColumn>
                     <RadzenTextArea
                         oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';"
                         Change="@(async () => await NotifyValueChanged())"
                         @bind-Value="@Meta.MetaDescription"
+                        Name="@($"{_fieldPrefix}MetaDescription")" aria-describedby="@($"{_fieldPrefix}MetaDescriptionDescription")"
                         class="form-control w-full" MaxLength="160"/>
-                    @if (!string.IsNullOrEmpty(Meta.MetaDescription) && Meta.MetaDescription.Length > 160)
-                    {
-                        <div class="mt-1">
+                    <div class="mt-1" role="status">
+                        @if (!string.IsNullOrEmpty(Meta.MetaDescription) && Meta.MetaDescription.Length > 160)
+                        {
                             <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoMetaDescriptionLength", Meta.MetaDescription.Length)" />
-                        </div>
-                    }
+                        }
+                    </div>
                 </CentreColumn>
             </EditorRow>
 
@@ -56,7 +60,7 @@
                 <CentreColumn>
                     <MediaPickerProperty
                         Value="@(Meta.OpenGraphImage != null ? Meta.OpenGraphImage.ToString() : string.Empty)"
-                        Settings="@(JsonSerializer.Serialize(new MediaPickerSettings { MaxAllowed = 1 }))"
+                        Settings="@OpenGraphImagePickerSettings"
                         ValueChanged="@(e => SetOpenGraphMedia(e))"/>
                 </CentreColumn>
             </EditorRow>
@@ -64,10 +68,10 @@
             <EditorRow>
                 <LeftColumn>
                     <PropertyInfo Name="@L["editors_seoHideFromSearchEngines"]"
-                                  Description="@L["editors_seoHideFromSearchEnginesInfo"]"/>
+                                  Description="@L["editors_seoHideFromSearchEnginesInfo"]" For="@($"{_fieldPrefix}HideFromSearchEngines")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenSwitch @bind-Value="@Meta.HideFromSearchEngines"
+                    <RadzenSwitch @bind-Value="@Meta.HideFromSearchEngines" Name="@($"{_fieldPrefix}HideFromSearchEngines")"
                                   Change="@(async () => await NotifyValueChanged())"
                                   InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_seoHideFromSearchEngines"].Value } })"/>
                 </CentreColumn>
@@ -77,10 +81,10 @@
             <EditorRow>
                 <LeftColumn>
                     <PropertyInfo Name="@L["editors_seoExcludeFromSitemap"]"
-                                  Description="@L["editors_seoExcludeFromSitemapInfo"]"/>
+                                  Description="@L["editors_seoExcludeFromSitemapInfo"]" For="@($"{_fieldPrefix}ExcludeFromSitemap")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenSwitch @bind-Value="@Meta.ExcludeFromSitemap"
+                    <RadzenSwitch @bind-Value="@Meta.ExcludeFromSitemap" Name="@($"{_fieldPrefix}ExcludeFromSitemap")"
                                   Change="@(async () => await NotifyValueChanged())"
                                   InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_seoExcludeFromSitemap"].Value } })"/>
                 </CentreColumn>
@@ -88,14 +92,17 @@
             <EditorRow>
                 <LeftColumn>
                     <PropertyInfo Name="@L["editors_seoChangeFrequency"]"
-                                  Description="@L["editors_seoChangeFrequencyInfo"]"/>
+                                  Description="@L["editors_seoChangeFrequencyInfo"]" For="@($"{_fieldPrefix}ChangeFrequency")"/>
                 </LeftColumn>
                 <CentreColumn>
+                    @* Radzen names a drop-down by its chosen text, not by the label: the name is given *@
                     <RadzenDropDown
                         @bind-Value="Meta.ChangeFrequency"
                         Data="ChangeFrequencyOptions"
                         TextProperty="Text"
                         ValueProperty="Value"
+                        Name="@($"{_fieldPrefix}ChangeFrequency")" aria-label="@L["editors_seoChangeFrequency"]"
+                        Change="@(async () => await NotifyValueChanged())"
                         Style="width: 100%;" />
                 </CentreColumn>
             </EditorRow>
@@ -103,10 +110,13 @@
             <EditorRow>
                 <LeftColumn>
                     <PropertyInfo Name="@L["editors_seoPriority"]"
-                                  Description="@L["editors_seoPriorityInfo"]"/>
+                                  Description="@L["editors_seoPriorityInfo"]" For="@($"{_fieldPrefix}Priority")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenNumeric Style="width: 100%;" TValue="double" @bind-Value="@Meta.Priority" />
+                    @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
+                    @* Both report the change, as the other fields do: a page saved after changing only one of them kept the old value (ZA-312) *@
+                    <RadzenNumeric Style="width: 100%;" TValue="double" @bind-Value="@Meta.Priority" Name="@($"{_fieldPrefix}Priority")"
+                                   AriaLabel="@L["editors_seoPriority"]" Change="@(async () => await NotifyValueChanged())"/>
                 </CentreColumn>
             </EditorRow>
         </RadzenTabsItem>
@@ -141,12 +151,20 @@
     public bool FullWidth { get; set; } = true;
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    // Names and ids unique on the page: a block panel can show an SEO property over a page that has one (Roadmap D152)
+    private readonly string _fieldPrefix = $"seo{Guid.NewGuid():N}";
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public Content? Content { get; set; }
     
     [CascadingParameter] public IModalService? ModalService { get; set; }
     
     private Meta Meta { get; set; } = new();
+
+    /// <summary>The Open Graph image picker's settings: one image, never a folder or another kind of media, as an
+    /// image picker in Umbraco (ZA-263). The picker refuses the rest when it is chosen.</summary>
+    internal static string OpenGraphImagePickerSettings { get; } =
+        JsonSerializer.Serialize(new MediaPickerSettings { MaxAllowed = 1, AllowedMediaTypes = [MediaType.Image] });
     private string? FullUrl { get; set; }
     
     public SeoSitemapChangeFrequency[] ChangeFrequencies { get; set; } =

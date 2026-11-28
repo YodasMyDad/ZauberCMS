@@ -5,6 +5,7 @@
 
 <BaseTree
     T="ContentType"
+    AriaLabel="@(AriaLabel ?? (OnlyCompositions ? L["trees_compositions"] : OnlyElementTypes ? L["trees_elementTypes"] : L["trees_contentTypes"]))"
     Data="@Roots"
     TreeAlias="@Alias"
     Expand="@OnExpandHandler"
@@ -18,6 +19,9 @@
 </BaseTree>
 
 @code {
+    /// <summary>The tree's accessible name, in the admin's language; without one the tree names itself (Docs/AdminUI.md "Accessibility").</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public TreeState TreeState { get; set; } = null!;
 

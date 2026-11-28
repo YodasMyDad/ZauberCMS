@@ -60,6 +60,10 @@
   <data name="editorDialogs_linkTitleDescription" xml:space="preserve">
     <value>Optional tooltip text</value>
   </data>
+  <data name="editorDialogs_linkType" xml:space="preserve">
+    <value>Link type</value>
+    <comment>Accessible name of the Content / Manual switch in the Insert Link panel</comment>
+  </data>
   <data name="editorDialogs_linkUrlDescription" xml:space="preserve">
     <value>The link destination</value>
     <comment>Description of the link dialog's URL field</comment>
@@ -103,6 +107,10 @@
   <data name="editorDialogs_relNoOpener" xml:space="preserve">
     <value>No opener (recommended for new windows)</value>
     <comment>Link rel option: noopener noreferrer</comment>
+  </data>
+  <data name="editorDialogs_removeLinkedPage" xml:space="preserve">
+    <value>Remove the linked page</value>
+    <comment>Icon button in the navigation item panel that unlinks the chosen page</comment>
   </data>
   <data name="editorDialogs_saveLink" xml:space="preserve">
     <value>Save Link</value>

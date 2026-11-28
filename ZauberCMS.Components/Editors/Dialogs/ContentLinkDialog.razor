@@ -7,7 +7,8 @@
 @inject IJSRuntime JsRuntime
 
 <div style="min-height: 500px;">
-    <RadzenSelectBar @bind-Value="@_selectedTab" Change="@((string args) => OnTabChange(args))" Style="margin-bottom: 1rem;">
+    <RadzenSelectBar @bind-Value="@_selectedTab" Change="@((string args) => OnTabChange(args))" Style="margin-bottom: 1rem;"
+                     AriaLabel="@L["editorDialogs_linkType"]">
         <Items>
             <RadzenSelectBarItem Text="@L["general_content"]" Value="@("content")" />
             <RadzenSelectBarItem Text="@L["editorDialogs_manualLink"]" Value="@("manual")" />
@@ -41,50 +42,50 @@
         <div class="manual-tab">
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_linkUrlDescription"]" />
+                    <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_linkUrlDescription"]" For="contentLinkUrl" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenTextBox @bind-Value="@_url" Style="width: 100%;"
+                    <RadzenTextBox @bind-Value="@_url" Style="width: 100%;" Name="contentLinkUrl"
                                    Placeholder="https://example.com" aria-label="@L["general_url"]" />
                 </CentreColumn>
             </EditorRow>
 
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editorDialogs_linkText"]" Description="@L["editorDialogs_linkTextDescription"]" />
+                    <PropertyInfo Name="@L["editorDialogs_linkText"]" Description="@L["editorDialogs_linkTextDescription"]" For="contentLinkText" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenTextBox @bind-Value="@_linkText" Style="width: 100%;"
+                    <RadzenTextBox @bind-Value="@_linkText" Style="width: 100%;" Name="contentLinkText"
                                    Placeholder="@L["editorDialogs_linkTextPlaceholder"]" aria-label="@L["editorDialogs_linkText"]" />
                 </CentreColumn>
             </EditorRow>
 
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editorDialogs_linkTitle"]" Description="@L["editorDialogs_linkTitleDescription"]" />
+                    <PropertyInfo Name="@L["editorDialogs_linkTitle"]" Description="@L["editorDialogs_linkTitleDescription"]" For="contentLinkTitle" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenTextBox @bind-Value="@_title" Style="width: 100%;"
+                    <RadzenTextBox @bind-Value="@_title" Style="width: 100%;" Name="contentLinkTitle"
                                    Placeholder="@L["editorDialogs_optional"]" aria-label="@L["editorDialogs_linkTitle"]" />
                 </CentreColumn>
             </EditorRow>
 
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editorDialogs_linkTarget"]" Description="@L["editorDialogs_linkTargetDescription"]" />
+                    <PropertyInfo Name="@L["editorDialogs_linkTarget"]" Description="@L["editorDialogs_linkTargetDescription"]" For="contentLinkTarget" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenDropDown @bind-Value="@_target" Data="@_targetOptions" Style="width: 100%;"
+                    <RadzenDropDown @bind-Value="@_target" Data="@_targetOptions" Style="width: 100%;" Name="contentLinkTarget"
                                     TextProperty="Text" ValueProperty="Value" aria-label="@L["editorDialogs_linkTarget"]" />
                 </CentreColumn>
             </EditorRow>
 
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editorDialogs_linkRel"]" Description="@L["editorDialogs_linkRelDescription"]" />
+                    <PropertyInfo Name="@L["editorDialogs_linkRel"]" Description="@L["editorDialogs_linkRelDescription"]" For="contentLinkRel" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenDropDown @bind-Value="@_rel" Data="@_relOptions" Style="width: 100%;"
+                    <RadzenDropDown @bind-Value="@_rel" Data="@_relOptions" Style="width: 100%;" Name="contentLinkRel"
                                     TextProperty="Text" ValueProperty="Value" aria-label="@L["editorDialogs_linkRel"]" />
                 </CentreColumn>
             </EditorRow>

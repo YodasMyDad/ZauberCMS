@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Localization;
 using Radzen.Blazor;
 using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Media.Models;
 using ZauberCMS.Core.Shared.Models;
 
@@ -13,15 +15,36 @@ public static class TreeExtensions
     /// A tree node's text: its <c>Name</c>. For trees whose levels mix item types (a "Show more" row after the
     /// pages): Radzen's <c>TextProperty</c> reads the property as the first item's type and fails on the others.
     /// </summary>
+    /// <remarks>A "Show more" row has no text here: the templates show it in the admin's language, and
+    /// <see cref="TreeNodeText(IStringLocalizer{ZauberText})"/> gives it.</remarks>
     public static string TreeNodeText(object item) => item switch
     {
-        TreeLoadMore more => more.Name,
+        TreeLoadMore => string.Empty,
         Content.Models.Content content => content.Name ?? string.Empty,
         Media.Models.Media media => media.Name ?? string.Empty,
         _ => item.GetType().GetProperty("Name")?.GetValue(item)?.ToString() ?? string.Empty
     };
 
-    public static RenderFragment<T> CreateStandardTreeTemplate<T>() where T : class => StandardTreeTemplate<T>(null);
+    /// <summary>As <see cref="TreeNodeText(object)"/>, with a "Show more" row's text in the admin's language.</summary>
+    public static Func<object, string> TreeNodeText(IStringLocalizer<ZauberText> text) =>
+        item => item is TreeLoadMore more ? text.ShowMoreText(more) : TreeNodeText(item);
+
+    /// <summary>
+    /// The text of a "Show more" row, "Show 100 more (250 not shown)", in the admin's language (ZA-270): a plural
+    /// sentence by the next page's count, with the count not shown as a counted phrase of its own (D170, D172).
+    /// </summary>
+    public static string ShowMoreText(this IStringLocalizer<ZauberText> text, TreeLoadMore more) =>
+        text.Plural("shared_treeShowMore", more.NextCount,
+            text.Plural("shared_treeNotShown", more.NotShownCount).Value).Value;
+
+    public static RenderFragment<T> CreateStandardTreeTemplate<T>() where T : class => StandardTreeTemplate<T>(null, null);
+
+    /// <summary>
+    /// As <see cref="CreateStandardTreeTemplate{T}()"/>, with a "Show more" row's text in the admin's language: for a tree
+    /// that loads the row's page when the row is selected (the parameterless template shows the row without text).
+    /// </summary>
+    public static RenderFragment<T> CreateStandardTreeTemplate<T>(IStringLocalizer<ZauberText> text) where T : class =>
+        StandardTreeTemplate<T>(null, text);
 
     /// <summary>
     /// As <see cref="CreateStandardTreeTemplate{T}()"/>, with a <see cref="TreeLoadMore"/> row shown as a button that
@@ -30,10 +53,13 @@ public static class TreeExtensions
     /// </summary>
     /// <param name="receiver">The tree component (it re-renders after the click).</param>
     /// <param name="loadMore">Loads the next page in the row's place.</param>
-    public static RenderFragment<T> CreateStandardTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore)
-        where T : class => StandardTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore));
+    /// <param name="text">The admin's text: the row says how many more there are in the admin's language.</param>
+    public static RenderFragment<T> CreateStandardTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore,
+        IStringLocalizer<ZauberText> text)
+        where T : class => StandardTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text);
 
-    private static RenderFragment<T> StandardTreeTemplate<T>(LoadMoreHandler? loadMore) where T : class
+    private static RenderFragment<T> StandardTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text)
+        where T : class
     {
         return context => builder =>
         {
@@ -41,27 +67,34 @@ public static class TreeExtensions
             switch (treeItem?.Value)
             {
                 case TreeLoadMore more:
-                    AddLoadMore(builder, more, loadMore);
+                    AddLoadMore(builder, more, loadMore, text);
                     break;
                 case TreeStub treeStub:
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", treeStub.Icon);
                     builder.AddAttribute(2, "style", "font-weight: 300; color: dimgray;");
                     builder.CloseComponent();
-                    builder.AddContent(3, treeStub.Name);
+                    AddText(builder, treeStub.Name);
                     break;
                 case TreeBranch branch:
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", branch.Icon);
                     builder.AddAttribute(2, "style", "font-weight: 300; color: dimgray;");
                     builder.CloseComponent();
-                    builder.AddContent(3, branch.Name);
+                    AddText(builder, branch.Name);
                     break;
             }
         };
     }
 
-    public static RenderFragment<T> CreateContentTreeTemplate<T>() where T : class => ContentTreeTemplate<T>(null);
+    public static RenderFragment<T> CreateContentTreeTemplate<T>() where T : class => ContentTreeTemplate<T>(null, null);
+
+    /// <summary>
+    /// As <see cref="CreateContentTreeTemplate{T}()"/>, with a "Show more" row's text in the admin's language: for a tree
+    /// that loads the row's page when the row is selected (the parameterless template shows the row without text).
+    /// </summary>
+    public static RenderFragment<T> CreateContentTreeTemplate<T>(IStringLocalizer<ZauberText> text) where T : class =>
+        ContentTreeTemplate<T>(null, text);
 
     /// <summary>
     /// As <see cref="CreateContentTreeTemplate{T}()"/>, with the "Show more" row as a button that calls
@@ -69,17 +102,20 @@ public static class TreeExtensions
     /// </summary>
     /// <param name="receiver">The tree component (it re-renders after the click).</param>
     /// <param name="loadMore">Loads the next page in the row's place.</param>
-    public static RenderFragment<T> CreateContentTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore)
-        where T : class => ContentTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore));
+    /// <param name="text">The admin's text: the row says how many more there are in the admin's language.</param>
+    public static RenderFragment<T> CreateContentTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore,
+        IStringLocalizer<ZauberText> text)
+        where T : class => ContentTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text);
 
-    private static RenderFragment<T> ContentTreeTemplate<T>(LoadMoreHandler? loadMore) where T : class
+    private static RenderFragment<T> ContentTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text)
+        where T : class
     {
         return context => builder =>
         {
             var treeItem = context as RadzenTreeItem;
             if (treeItem?.Value is TreeLoadMore more)
             {
-                AddLoadMore(builder, more, loadMore);
+                AddLoadMore(builder, more, loadMore, text);
             }
             else if (treeItem?.Value is Content.Models.Content content)
             {
@@ -113,8 +149,17 @@ public static class TreeExtensions
         };
     }
 
-    /// <summary>What a "Show more" button calls, and the component that re-renders after it.</summary>
-    private sealed record LoadMoreHandler(object Receiver, Func<TreeLoadMore, Task> LoadMore);
+    /// <summary>A node's text in a span of its own: the tree item's accessible name is read from it.</summary>
+    private static void AddText(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder, string? text)
+    {
+        builder.OpenElement(20, "span");
+        builder.AddContent(21, text);
+        builder.CloseElement();
+    }
+
+    /// <summary>What a "Show more" button calls, the component that re-renders after it, and the admin's text.</summary>
+    private sealed record LoadMoreHandler(object Receiver, Func<TreeLoadMore, Task> LoadMore,
+        IStringLocalizer<ZauberText> Text);
 
     /// <summary>
     /// The "Show more" row of a node shown a page at a time (Roadmap D26). With a handler it is a button whose click
@@ -122,7 +167,7 @@ public static class TreeExtensions
     /// the page when the row is selected; the keyboard still selects it, so trees handle both.
     /// </summary>
     private static void AddLoadMore(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
-        TreeLoadMore more, LoadMoreHandler? loadMore)
+        TreeLoadMore more, LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text)
     {
         if (loadMore != null)
         {
@@ -142,7 +187,7 @@ public static class TreeExtensions
             builder.AddAttribute(8, "Icon", "expand_more");
             builder.AddAttribute(9, "style", "font-weight: 300;");
             builder.CloseComponent();
-            builder.AddContent(10, more.Name);
+            builder.AddContent(10, loadMore.Text.ShowMoreText(more));
             builder.CloseElement();
             return;
         }
@@ -154,7 +199,8 @@ public static class TreeExtensions
         builder.OpenElement(14, "span");
         builder.AddAttribute(15, "class", "zauber-tree-load-more");
         builder.AddAttribute(16, "style", "color: var(--rz-primary); white-space: nowrap;");
-        builder.AddContent(17, more.Name);
+        // The admin's text when the tree gave it (the parameterless templates have none to give)
+        builder.AddContent(17, text?.ShowMoreText(more) ?? string.Empty);
         builder.CloseElement();
     }
 
@@ -189,7 +235,14 @@ public static class TreeExtensions
         };
     }
     
-    public static RenderFragment<T> CreateMediaTreeTemplate<T>() where T : class => MediaTreeTemplate<T>(null);
+    public static RenderFragment<T> CreateMediaTreeTemplate<T>() where T : class => MediaTreeTemplate<T>(null, null);
+
+    /// <summary>
+    /// As <see cref="CreateMediaTreeTemplate{T}()"/>, with a "Show more" row's text in the admin's language: for a tree
+    /// that loads the row's page when the row is selected (the parameterless template shows the row without text).
+    /// </summary>
+    public static RenderFragment<T> CreateMediaTreeTemplate<T>(IStringLocalizer<ZauberText> text) where T : class =>
+        MediaTreeTemplate<T>(null, text);
 
     /// <summary>
     /// As <see cref="CreateMediaTreeTemplate{T}()"/>, with the "Show more" row as a button that calls
@@ -197,17 +250,20 @@ public static class TreeExtensions
     /// </summary>
     /// <param name="receiver">The tree component (it re-renders after the click).</param>
     /// <param name="loadMore">Loads the next page in the row's place.</param>
-    public static RenderFragment<T> CreateMediaTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore)
-        where T : class => MediaTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore));
+    /// <param name="text">The admin's text: the row says how many more there are in the admin's language.</param>
+    public static RenderFragment<T> CreateMediaTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore,
+        IStringLocalizer<ZauberText> text)
+        where T : class => MediaTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text);
 
-    private static RenderFragment<T> MediaTreeTemplate<T>(LoadMoreHandler? loadMore) where T : class
+    private static RenderFragment<T> MediaTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text)
+        where T : class
     {
         return context => builder =>
         {
             var treeItem = context as RadzenTreeItem;
             if (treeItem?.Value is TreeLoadMore more)
             {
-                AddLoadMore(builder, more, loadMore);
+                AddLoadMore(builder, more, loadMore, text);
             }
             else if (treeItem?.Value is Media.Models.Media media)
             {
@@ -217,7 +273,8 @@ public static class TreeExtensions
                     builder.AddAttribute(1, "Path", $"{media.Url}??width=25&height=25&rmode=max");
                     builder.AddAttribute(2, "style", "width: 25px; height: 25px; margin-right:4px;");
                     builder.AddAttribute(2, "class", "rounded");
-                    builder.AddAttribute(2, "AlternateText", media.Name);
+                    // The name follows as text: the thumbnail adds nothing to it for a screen reader
+                    builder.AddAttribute(2, "AlternateText", string.Empty);
                     builder.CloseComponent();
                 }
                 else
@@ -228,7 +285,7 @@ public static class TreeExtensions
                     builder.CloseComponent();
                 }
 
-                builder.AddContent(3, media.Name);
+                AddText(builder, media.Name);
             }
         };
     }

@@ -10,10 +10,10 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["content_includeDescendants"]" Description=""/>
+        <PropertyInfo Name="@L["content_includeDescendants"]" Description="" For="copyContentIncludeDescendants"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@CopyContentCommand.IncludeDescendants" />
+        <RadzenSwitch @bind-Value="@CopyContentCommand.IncludeDescendants" Name="copyContentIncludeDescendants"/>
     </CentreColumn>
 </EditorRow>
 

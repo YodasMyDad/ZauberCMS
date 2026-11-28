@@ -63,7 +63,8 @@ else
                         @if (version.CreatedBy != null)
                         {
                             <div class="d-flex align-items-center">
-                                <RadzenGravatar Email="@version.CreatedBy.Email" Style="width: 24px; height: 24px;"
+                                @* The name is next to it *@
+                                <RadzenGravatar Email="@version.CreatedBy.Email" AlternateText="" Style="width: 24px; height: 24px;"
                                                 class="me-2"/>
                                 <span>@version.CreatedBy.Name</span>
                             </div>
@@ -86,6 +87,7 @@ else
                                               Text="@L["content_compare"]"
                                               Click="() => CompareWithCurrent(version)"
                                               Title="@L["content_compareWithCurrent"]"
+                                              aria-label="@L["content_compareVersion", version.VersionNumber]"
                                               Style="width: 100%; justify-content: flex-start;"/>
                             }
 
@@ -97,6 +99,7 @@ else
                                               Text="@L["general_restore"]"
                                               Click="() => RestoreToVersion(version.Id)"
                                               Title="@L["content_restoreToVersion"]"
+                                              aria-label="@L["content_restoreVersion", version.VersionNumber]"
                                               Style="width: 100%; justify-content: flex-start;"/>
                             }
                             else if (version.IsCurrentPublished)

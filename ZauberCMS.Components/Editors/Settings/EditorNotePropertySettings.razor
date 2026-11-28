@@ -4,10 +4,10 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_noteTitle"]" Description="@L["editors_noteTitleInfo"]"/>
+        <PropertyInfo Name="@L["editors_noteTitle"]" Description="@L["editors_noteTitleInfo"]" For="noteSettingsTitle"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Title" Style="width: 100%;" />
+        <RadzenTextBox @bind-Value="@Settings.Title" Style="width: 100%;" Name="noteSettingsTitle" />
     </CentreColumn>
 </EditorRow>
 
@@ -16,7 +16,8 @@
         <PropertyInfo Name="@L["editors_noteText"]" Description="@L["editors_noteTextInfo"]"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenHtmlEditor @bind-Value="@Settings.Note" style="height: 300px;" />
+        @* Radzen's editor takes no name: its toolbar and text are a group named by the row's name *@
+        <RadzenHtmlEditor @bind-Value="@Settings.Note" style="height: 300px;" role="group" aria-label="@L["editors_noteText"]" />
     </CentreColumn>
 </EditorRow>
 
@@ -25,7 +26,7 @@
         <PropertyInfo Name="@L["editors_noteBackground"]" Description="@L["editors_noteBackgroundInfo"]"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenColorPicker @bind-Value="@Settings.BackgroundColor" ShowHSV="true" ShowRGBA="true" />
+        <RadzenColorPicker @bind-Value="@Settings.BackgroundColor" ShowHSV="true" ShowRGBA="true" aria-label="@L["editors_noteBackground"]" />
         @if (!Settings.BackgroundColor.IsNullOrWhiteSpace())
         {
             <div>
@@ -43,18 +44,22 @@
         <PropertyInfo Name="@L["general_icon"]" Description="@L["editors_noteIconInfo"]"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Style="width: 40px; height: 40px; border: 1px #ccc solid; cursor: pointer;" @onclick="@(SelectIcon)">
-            <RadzenIcon Icon="@(Settings.Icon)" style="font-weight: 300; color: dimgray;"/>
-        </RadzenStack>
+        @* A button that opens the icon list, showing the icon chosen (Docs/AdminUI.md "Accessibility") *@
+        <button type="button" class="zauber-plain-button" style="width: 40px; height: 40px; border: 1px #ccc solid;"
+                title="@L["general_chooseIcon"]" aria-label="@L["general_chooseIcon"]" aria-haspopup="dialog" @onclick="@(SelectIcon)">
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Style="width: 100%; height: 100%;">
+                <RadzenIcon Icon="@(Settings.Icon)" style="font-weight: 300; color: dimgray;"/>
+            </RadzenStack>
+        </button>
     </CentreColumn>
 </EditorRow>
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["editors_noteInline"]" Description="@L["editors_noteInlineInfo"]"/>
+        <PropertyInfo Name="@L["editors_noteInline"]" Description="@L["editors_noteInlineInfo"]" For="noteSettingsShowInline"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.ShowInline" />
+        <RadzenSwitch @bind-Value="@Settings.ShowInline" Name="noteSettingsShowInline" />
     </CentreColumn>
 </EditorRow>
 

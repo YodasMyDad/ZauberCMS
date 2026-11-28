@@ -13,33 +13,40 @@
             <RadzenTabsItem Text="@L["settings_generalTab"]">
                 <EditorRow>
                     <LeftColumn>
-                        <PropertyInfo Name="@L["settings_siteName"]" Description="@L["settings_siteNameDescription"]"/>
+                        <PropertyInfo Name="@L["settings_siteName"]" Description="@L["settings_siteNameDescription"]"
+                                      For="globalSettingsSiteName" DescriptionId="globalSettingsSiteNameDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <RadzenTextBox Name="SiteName" @bind-Value="@GlobalSettingsModel.SiteName" MaxLength="200" Style="width: 100%"/>
+                        <RadzenTextBox Name="globalSettingsSiteName" @bind-Value="@GlobalSettingsModel.SiteName" MaxLength="200" Style="width: 100%"
+                                       aria-describedby="globalSettingsSiteNameDescription"/>
                     </CentreColumn>
                 </EditorRow>
                 <EditorRow>
                     <LeftColumn>
-                        <PropertyInfo Name="@L["settings_defaultLanguage"]" Description="@L["settings_defaultLanguageDescription"]"/>
+                        <PropertyInfo Name="@L["settings_defaultLanguage"]" Description="@L["settings_defaultLanguageDescription"]"
+                                      For="globalSettingsDefaultLanguage" DescriptionId="globalSettingsDefaultLanguageDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <RadzenTextBox Name="DefaultLanguage" @bind-Value="@GlobalSettingsModel.DefaultLanguage" MaxLength="14" Style="width: 100%"/>
+                        <RadzenTextBox Name="globalSettingsDefaultLanguage" @bind-Value="@GlobalSettingsModel.DefaultLanguage" MaxLength="14" Style="width: 100%"
+                                       aria-describedby="globalSettingsDefaultLanguageDescription"/>
                     </CentreColumn>
                 </EditorRow>
                 <EditorRow>
                     <LeftColumn>
-                        <PropertyInfo Name="@L["settings_apiKeys"]" Description="@L["settings_apiKeysDescription"]"/>
+                        <PropertyInfo Name="@L["settings_apiKeys"]" Description="@L["settings_apiKeysDescription"]"
+                                      LabelId="globalSettingsApiKeysLabel" DescriptionId="globalSettingsApiKeysDescription"/>
                     </LeftColumn>
                     <CentreColumn>
                         @* Values go one way (ZA-214, Roadmap D73): a saved value is kept on the server and never sent back
-                           to the page; an empty box keeps it *@
-                        <RadzenStack Gap="0.5rem">
+                           to the page; an empty box keeps it. The boxes and buttons are one group, named and described by
+                           the row (Roadmap D152). *@
+                        <RadzenStack Gap="0.5rem" role="group" aria-labelledby="globalSettingsApiKeysLabel"
+                                     aria-describedby="globalSettingsApiKeysDescription">
                             <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.3rem">
                                 <RadzenTextBox @bind-Value="@_newApiKeyName" Placeholder="@L["general_name"]" aria-label="@L["settings_newApiKeyName"]" Style="width: 100%"/>
                                 <RadzenTextBox @bind-Value="@_newApiKeyValue" Placeholder="@L["general_value"]" aria-label="@L["settings_newApiKeyValue"]" autocomplete="off" Style="width: 100%"/>
-                                <RadzenButton Click="@AddApiKey" Icon="add" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
-                                              class="rz-border-radius-10 rz-shadow-4" title="@L["settings_addApiKey"]" aria-label="@L["settings_addApiKey"]"/>
+                                <IconButton Click="@AddApiKey" Icon="add" Label="@L["settings_addApiKey"]" ButtonStyle="ButtonStyle.Primary"
+                                            Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
                             </RadzenStack>
                             @foreach (var row in _apiKeys.Rows)
                             {
@@ -48,8 +55,9 @@
                                     <RadzenTextBox @bind-Value="@row.NewValue" autocomplete="off" Style="width: 100%"
                                                    Placeholder="@(row.SavedName != null ? L["settings_apiKeySavedPlaceholder"] : L["general_value"])"
                                                    aria-label="@(L["settings_apiKeyNewValueLabel", row.Name ?? string.Empty].Value)"/>
-                                    <RadzenButton Click="@(() => _apiKeys.Rows.Remove(row))" Icon="remove" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
-                                                  class="rz-border-radius-10 rz-shadow-4" title="@L["settings_removeApiKey"]" aria-label="@(L["settings_removeApiKeyLabel", row.Name ?? string.Empty].Value)"/>
+                                    <IconButton Click="@(() => _apiKeys.Rows.Remove(row))" Icon="remove"
+                                                Label="@(L["settings_removeApiKeyLabel", row.Name ?? string.Empty].Value)"
+                                                ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
                                 </RadzenStack>
                             }
                             @if (_configuredApiKeyNames.Count > 0)
@@ -65,53 +73,71 @@
             <RadzenTabsItem Text="@L["general_media"]">
                 <EditorRow>
                     <LeftColumn>
-                        <PropertyInfo Name="@L["settings_maxUploadFileSize"]" Description="@L["settings_maxUploadFileSizeDescription"]"/>
+                        <PropertyInfo Name="@L["settings_maxUploadFileSize"]" Description="@L["settings_maxUploadFileSizeDescription"]"
+                                      For="globalSettingsMaxUploadFileSize" DescriptionId="globalSettingsMaxUploadFileSizeDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <RadzenNumeric @bind-Value="@GlobalSettingsModel.MaxUploadFileSizeInBytes"/>
+                        @* Radzen names a numeric by its Name unless AriaLabel is given *@
+                        <RadzenNumeric Name="globalSettingsMaxUploadFileSize" @bind-Value="@GlobalSettingsModel.MaxUploadFileSizeInBytes"
+                                       AriaLabel="@L["settings_maxUploadFileSize"]" InputAttributes="@MaxUploadFileSizeInput"/>
                     </CentreColumn>
                 </EditorRow>
                 <EditorRow>
                     <LeftColumn>
-                        <PropertyInfo Name="@L["settings_maxImageSize"]" Description="@L["settings_maxImageSizeDescription"]" />
+                        <PropertyInfo Name="@L["settings_maxImageSize"]" Description="@L["settings_maxImageSizeDescription"]"
+                                      For="globalSettingsMaxImageSize" DescriptionId="globalSettingsMaxImageSizeDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <RadzenNumeric @bind-Value="@GlobalSettingsModel.MaxImageSizeInPixels"/>
+                        <RadzenNumeric Name="globalSettingsMaxImageSize" @bind-Value="@GlobalSettingsModel.MaxImageSizeInPixels"
+                                       AriaLabel="@L["settings_maxImageSize"]" InputAttributes="@MaxImageSizeInput"/>
                     </CentreColumn>
                 </EditorRow>
 
                 <EditorRow>
                     <LeftColumn>
-                        <PropertyInfo Name="@L["settings_allowedFileTypes"]" Description="@L["settings_allowedFileTypesDescription"]" />
+                        <PropertyInfo Name="@L["settings_allowedFileTypes"]" Description="@L["settings_allowedFileTypesDescription"]"
+                                      LabelId="globalSettingsAllowedFileTypesLabel" DescriptionId="globalSettingsAllowedFileTypesDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AllowedFileTypes"/>
+                        @* A list's box and buttons are one group named by the row *@
+                        <div role="group" aria-labelledby="globalSettingsAllowedFileTypesLabel" aria-describedby="globalSettingsAllowedFileTypesDescription">
+                            <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AllowedFileTypes"/>
+                        </div>
                     </CentreColumn>
                 </EditorRow>
             </RadzenTabsItem>
             <RadzenTabsItem Text="@L["settings_identityTab"]">
                 <EditorRow>
                     <LeftColumn>
-                        <PropertyInfo Name="@L["settings_allowRegistration"]" Description="@L["settings_allowRegistrationDescription"]"/>
+                        <PropertyInfo Name="@L["settings_allowRegistration"]" Description="@L["settings_allowRegistrationDescription"]"
+                                      For="globalSettingsAllowRegistration" DescriptionId="globalSettingsAllowRegistrationDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <RadzenSwitch Name="AllowRegistration" @bind-Value="@GlobalSettingsModel.AllowRegistration"/>
+                        @* A switch's description goes to its input (InputAttributes), the element that is focused *@
+                        <RadzenSwitch Name="globalSettingsAllowRegistration" @bind-Value="@GlobalSettingsModel.AllowRegistration"
+                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "globalSettingsAllowRegistrationDescription" })"/>
                     </CentreColumn>
                 </EditorRow>
                 <EditorRow>
                     <LeftColumn>
-                        <PropertyInfo Name="@L["settings_allowedAdminIpAddresses"]" Description="@L["settings_allowedAdminIpAddressesDescription"]" />
+                        <PropertyInfo Name="@L["settings_allowedAdminIpAddresses"]" Description="@L["settings_allowedAdminIpAddressesDescription"]"
+                                      LabelId="globalSettingsAllowedAdminIpAddressesLabel" DescriptionId="globalSettingsAllowedAdminIpAddressesDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AllowedAdminIpAddress"/>
+                        <div role="group" aria-labelledby="globalSettingsAllowedAdminIpAddressesLabel" aria-describedby="globalSettingsAllowedAdminIpAddressesDescription">
+                            <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AllowedAdminIpAddress"/>
+                        </div>
                     </CentreColumn>
                 </EditorRow>
                 <EditorRow>
                     <LeftColumn>
-                        <PropertyInfo Name="@L["settings_adminEmailAddresses"]" Description="@L["settings_adminEmailAddressesDescription"]" />
+                        <PropertyInfo Name="@L["settings_adminEmailAddresses"]" Description="@L["settings_adminEmailAddressesDescription"]"
+                                      LabelId="globalSettingsAdminEmailAddressesLabel" DescriptionId="globalSettingsAdminEmailAddressesDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AdminEmailAddresses"/>
+                        <div role="group" aria-labelledby="globalSettingsAdminEmailAddressesLabel" aria-describedby="globalSettingsAdminEmailAddressesDescription">
+                            <ListEditor TItem="string" @bind-Value="@GlobalSettingsModel.AdminEmailAddresses"/>
+                        </div>
                     </CentreColumn>
                 </EditorRow>
             </RadzenTabsItem>
@@ -136,6 +162,10 @@
     private List<string> _configuredApiKeyNames = [];
     private string? _newApiKeyName;
     private string? _newApiKeyValue;
+
+    // The number boxes' descriptions: RadzenNumeric gives InputAttributes to its input, its other attributes to a wrapper
+    private readonly Dictionary<string, object> MaxUploadFileSizeInput = new() { ["aria-describedby"] = "globalSettingsMaxUploadFileSizeDescription" };
+    private readonly Dictionary<string, object> MaxImageSizeInput = new() { ["aria-describedby"] = "globalSettingsMaxImageSizeDescription" };
     
     protected override async Task OnInitializedAsync()
     {

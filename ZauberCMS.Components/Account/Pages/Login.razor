@@ -25,12 +25,14 @@
 
                     <ValidationSummary class="text-danger" role="alert"/>
                     <div class="form-floating mb-3">
-                        <InputText @bind-Value="LoginUserCommand!.Email" type="email" class="form-control" autocomplete="email" aria-required="true" placeholder="name@example.com"/>
+                        @* The label's for is the box's id (ZA-128); the address is the account's user name, which
+                           password managers fill from autocomplete="username" *@
+                        <InputText id="email" @bind-Value="LoginUserCommand!.Email" type="email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com"/>
                         <label for="email" class="form-label">@L["general_email"]</label>
                         <ValidationMessage For="() => LoginUserCommand.Email" class="text-danger"/>
                     </div>
                     <div class="form-floating mb-3">
-                        <InputText type="password" @bind-Value="LoginUserCommand.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="@L["general_password"]"/>
+                        <InputText id="password" type="password" @bind-Value="LoginUserCommand.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="@L["general_password"]"/>
                         <label for="password" class="form-label">@L["general_password"]</label>
                         <ValidationMessage For="() => LoginUserCommand.Password" class="text-danger"/>
                     </div>

@@ -61,7 +61,6 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.SectionTrees
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.UserProfile
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Buttons.CreateMediaButtons
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.CreateMedia
-ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.EditImage
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.MoveMedia
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.UpdateMediaForm
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Folder
@@ -86,7 +85,6 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection.Navigation.Sett
 ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection.SettingsIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection._Imports
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.Dialogs.ChangeAlias
-ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.ExtendedDataEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.SortChilden`1
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeEditor
@@ -259,6 +257,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.BootstrapPagination
 ZauberCMS.Components: ZauberCMS.Components.Shared.DictionaryEditor`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.EditorRow
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormProtectionFields
+ZauberCMS.Components: ZauberCMS.Components.Shared.IconButton
 ZauberCMS.Components: ZauberCMS.Components.Shared.ListEditor`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.PageScript
 ZauberCMS.Components: ZauberCMS.Components.Shared.PickerItem

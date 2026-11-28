@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10i (2026-11-28, on branch `phase-10i`, merged after 10l): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1732 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1631 on its own branch) · Template smoke test passes · commit-back step test passes · ZA-128, ZA-194, ZA-261…ZA-264, ZA-270 fixed (D150–D156; ZA-270's text in plural forms at the merge, D170); ZA-310, ZA-312 found and fixed while building; ZA-311 recorded (Phase 12); ZP-020 proposed; `/audit changed` a diff reviewer and a product agent with the keyboard and axe, after two `doublecheck` reviewers: ZA-313 (High), ZA-314, ZA-315 (Medium) found and fixed; ZA-316…ZA-318 (Medium), ZA-319 (Low) recorded for Phase 12; ZP-021…ZP-026 proposed; ZP-027…ZP-029 unused. Phase 10 complete (10–10l; 10k, each back-office user's admin language, in progress). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10l (2026-11-28, on branch `phase-10l`, in parallel with 10i and 10k): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1682 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-032, ZP-033 adopted and built (D190, D191) · ZA-340 found and fixed while building (Low); ZA-341…ZA-349 unused (skipped, not to be filled); `doublecheck` self-review. Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10j (2026-11-28, on branch `phase-10j`, in parallel with 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1676 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-030, ZP-031 adopted and built (D170–D173) · `/audit changed` (two unit reviewers, a diff reviewer): ZA-320, ZA-322…ZA-329 found and fixed (Low), ZA-321 dropped; ZP-032, ZP-033 proposed. Next free IDs: ZA-330 (ZA-310…ZA-319 held by 10i), ZP-034
 After the Phase 10h audit (2026-11-28, `/audit changed` over f7c38f2..b50f841, the whole of 10h and 11i's merge, branch `audit-10h`, merged after 11j): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1621 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1599 on its own branch) · Template smoke test passes (a new check, ZA-306) · K, four unit reviewers, a diff reviewer, a verifier: ZA-300, ZA-301 (Medium), ZA-302…ZA-309 (Low) found and fixed (D160–D162); ZP-030, ZP-031 proposed; ZA-128's roll-up extended (10i). Next free IDs: ZA-320 (ZA-310…ZA-319 held by 10i), ZP-032
@@ -49,6 +50,62 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10i (2026-11-28, the accessibility pass, WCAG 2.1 AA, D150–D156).** Release notes in the
+  Roadmap's "Phase 10i"; on its own branch (`phase-10i`, from b50f841). Full suite 1631 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; Release build 0
+  warnings; template smoke test passes. Merged onto Phases 11j, the 10h audit, 10j and 10l: 1732 on the same four,
+  Release build 0 warnings, template smoke test and `tests/commit-back-test.sh` pass; ZA-270's text is a plural
+  sentence with a counted phrase (D170, D172) and the SEO length warnings keep 10j's `L.Plural` (Roadmap "Phase 10i",
+  "Merged onto Phases 11j, the 10h audit, 10j and 10l"). Browser: the keyboard walk and axe-core (WCAG 2.0/2.1 A and AA) on 16 screens,
+  listed in the Roadmap's "Phase 10i" with what was not verified. Built by the coordinator (the shared components,
+  the modal, the trees, the layout) and three area agents (editors and SEO; Content, Media and the dashboards;
+  Structure, Settings, Users and the account pages), each with the same written conventions (AdminUI.md
+  "Accessibility"). `doublecheck` self-review; `/audit changed` a diff reviewer and a product agent with the keyboard and axe, after two `doublecheck` reviewers: ZA-313 (High), ZA-314, ZA-315 (Medium) found and fixed; ZA-316…ZA-318 (Medium), ZA-319 (Low) recorded for Phase 12; ZP-021…ZP-026 proposed. **Phase 10 complete** (10–10l; 10k, each back-office user's admin language, in progress).
+  - **ZA-128 (Low) — fixed.** Icon-only buttons named (`IconButton`, D151); clickable divs made buttons or links
+    (`TreeButton`, the profile menu's Radzen items, the icon choosers, cards, swatches, D153); labels linked to their
+    inputs and Radzen's inputs named the way each takes a name (`PropertyInfo For`, `DynamicContentProperty.PropertyName`,
+    D152); side panels take the focus, keep Tab, close on Escape and give the focus back (D154); trees named and their
+    context menu opened by the Menu key or Shift+F10 (D155); the account pages' `label for` ids, page titles, the
+    divider's value, `lang` on the sign-out page; the role page's Sections and the Your-account forms (10g, 10g-2).
+    Tests: `Accessibility/AccessibilityGuardTests` ×3 (every icon-only button in the shipped .razor files has a name;
+    only buttons and links take a click; the scan finds both), `SharedAccessibilityTests` (icon button, tree button ×2,
+    property info, the editor group, the sign-out page's language), `EditorsAndSeoTests`, `ContentAndMediaTests`,
+    `StructureSettingsUsersAccountTests`; the browser walk in the Roadmap.
+  - **ZA-194 (Low) — fixed.** With registration off, the registration page renders the not-found view in its own
+    layout (`LayoutResolverService`), as `EntryPage` does; the 404 is unchanged. Tests `ZA194_…` and the
+    no-not-found-view case; in the browser `/Account/Register` is the same page as an unknown address (404).
+  - **ZA-261 (Low) — fixed.** The redirect panel's Domain list is named "Domain" (not the selected id) and every
+    field there is labelled; the page checker's box is "Page address". Tests `ZA261_…` ×2.
+  - **ZA-262 (Low) — fixed.** A list view's "Move to recycle bin" asks first, as the tree's Delete does; its click
+    no longer reaches the row, which opened the page under the question (seen in the browser). Tests `ZA262_…` ×3 (the question, the row's name, a theory: moved only on yes);
+    in the browser Enter on the button asks, with the focus in the question, and Escape keeps the page.
+  - **ZA-263 (Low) — fixed.** The Open Graph picker takes one image only (`AllowedMediaTypes = [MediaType.Image]`).
+    Test `ZA263_the_open_graph_image_picker_takes_one_image_and_no_other_media`.
+  - **ZA-264 (Low) — fixed (D156).** `EditImage`, its commented-out button and its 15 texts removed (public type:
+    release notes); an image cropper with crops as data is proposed (ZP-020).
+  - **ZA-270 (Low) — fixed.** The "Show more" row's text is `shared_treeShowMore` (a plural sentence since the merge) through
+    `TreeExtensions.ShowMoreText`; the templates take the localiser; `TreeLoadMore.Name` removed and its `NotText`
+    line with it. Tests `ZA270_…` ×3 (the text with the counts, the three templates, the English text).
+  - **ZA-310 (Low, found while building) — fixed.** `Admin/Shared/ExtendedDataEditor.razor`, public and unused, whose
+    boxes and remove button did nothing: removed (release notes). The public-types snapshot shows it gone.
+  - **ZA-312 (Low, found while building) — fixed.** The SEO property's change frequency and priority now report a
+    change (they did not, so a save after changing only one of them kept the old value); checked in the browser.
+  - **ZA-311 (Low) — recorded for Phase 12.** Radzen's tree expander (`role="presentation" aria-hidden="false"`) is
+    axe's one critical result on the admin's trees; the accessibility tree is right.
+  - **ZA-313 (High, found by the phase's audit; older, since a679705) — fixed.** Create Language always failed with
+    "Language not found" (the panel sent a new language's made-up id). Test
+    `ZA313_a_new_language_is_saved_without_an_id_so_the_service_creates_it`; in the browser a language was added.
+  - **ZA-314 (Medium, found by the audit; new in 10i) — fixed.** Escape in Radzen's HTML editor or editable text
+    closed the side panel and dropped its edits; Escape is now left to editable text and to a field being typed in.
+    Checked in the browser (an editable probe in a panel, a text box, a button, an open drop-down).
+  - **ZA-315 (Medium, found by the audit) — fixed.** The content type and role pages' property names and aliases
+    were unreadable in the dark theme (fixed colours). Test `ZA315_…`; axe in the dark theme.
+  - **Recorded by the audit for Phase 12:** ZA-316, ZA-317, ZA-318 (Medium), ZA-319 (Low); ZA-311 widened.
+    Proposals ZP-021…ZP-026.
+  - **The coordinator's additions from the Phase 10h audit** (its ZA-128 notes): the sign-out page's `<html>` has
+    `lang`; the icon-only buttons the audit counted are named (the guard test covers every shipped .razor file); the
+    ForgotPassword and ResetPassword `label for` point at real ids (only those lines changed, so the audit's
+    ResetPassword change merges).
 
 - **Roadmap Phase 10l (2026-11-28, the plural-form warning and the role-delete sentence, branch `phase-10l`; D190,
   D191).** Phase 10j's two proposals; the full account in the Roadmap's "Phase 10l". Release build 0 warnings; full
