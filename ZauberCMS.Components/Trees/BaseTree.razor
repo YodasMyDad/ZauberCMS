@@ -222,8 +222,8 @@
     /// <summary>
     /// Scrolls the tree, as far as needed, to the node of the item with this id once it is drawn (its level may still
     /// be loading), as the content and media trees do for the page shown (ZA-417). The node is found by the
-    /// <c>data-zauber-tree-item</c> attribute the built-in content and media templates give it; a tree with a
-    /// template of its own marks its nodes the same way.
+    /// <c>data-zauber-tree-item</c> attribute the content, media and standard templates give it (a <c>TreeStub</c> or
+    /// <c>TreeBranch</c> by its <c>Id</c>); a tree with a template of its own marks its nodes the same way.
     /// </summary>
     public async Task ScrollToItemAsync(Guid id)
     {

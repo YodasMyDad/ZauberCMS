@@ -297,6 +297,9 @@ ZauberCMS.Components: ZauberCMS.Components.Trees.ContentTypeTree
 ZauberCMS.Components: ZauberCMS.Components.Trees.GenericTree
 ZauberCMS.Components: ZauberCMS.Components.Trees.MediaTree
 ZauberCMS.Components: ZauberCMS.Components.Trees.MediaTreeWithUpload
+ZauberCMS.Components: ZauberCMS.Components.Trees.TreeLevelChange
+ZauberCMS.Components: ZauberCMS.Components.Trees.TreeLevelPages
+ZauberCMS.Components: ZauberCMS.Components.Trees.TreeLevelRequest
 ZauberCMS.Components: ZauberCMS.Components.Trees.UsersTree
 ZauberCMS.Components: ZauberCMS.Components._Imports
 ZauberCMS.Components: ZauberCMS.Core.Content.Interfaces.IContentProperty

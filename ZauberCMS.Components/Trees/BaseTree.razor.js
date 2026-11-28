@@ -114,7 +114,7 @@ export function focusTreeIfLost(host, onlyIfItHadTheFocus) {
 
 // ZA-417: the tree scrolls to the node of the page shown, as far as needed, once it is drawn. The levels above it load
 // one after another as Radzen opens them, so it looks again for a while; a newer request for the same tree wins. The
-// node is found by its item's id, which the content and media templates put on it (data-zauber-tree-item).
+// node is found by its item's id, which the content, media and standard templates put on it (data-zauber-tree-item).
 const scrolls = new WeakMap();
 
 function nodeOf(host, id) {

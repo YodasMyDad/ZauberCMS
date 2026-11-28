@@ -44,7 +44,8 @@ public static class TreeExtensions
 
     /// <summary>
     /// The attribute that marks a node with its item's id, so the tree can scroll to it (<c>BaseTree.ScrollToItemAsync</c>,
-    /// ZA-417); a tree's own template puts it on an element of the node.
+    /// ZA-417): the content, media and standard templates put it on their nodes (a <see cref="TreeStub"/> or
+    /// <see cref="TreeBranch"/> by its <c>Id</c>, D340); a tree's own template puts it on an element of the node.
     /// </summary>
     public const string TreeItemAttribute = "data-zauber-tree-item";
 
@@ -85,14 +86,14 @@ public static class TreeExtensions
                     builder.AddAttribute(1, "Icon", treeStub.Icon);
                     builder.AddAttribute(2, "style", "font-weight: 300; color: dimgray;");
                     builder.CloseComponent();
-                    AddText(builder, treeStub.Name);
+                    AddText(builder, treeStub.Name, treeStub.Id);
                     break;
                 case TreeBranch branch:
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", branch.Icon);
                     builder.AddAttribute(2, "style", "font-weight: 300; color: dimgray;");
                     builder.CloseComponent();
-                    AddText(builder, branch.Name);
+                    AddText(builder, branch.Name, branch.Id);
                     break;
             }
         };

@@ -131,11 +131,15 @@
   **Phase 10z done** (the content type page's Reorder mode, ZP-140, D330; the composition order shown and set there,
   ZP-141, D331; ZA-480 found and fixed while building; its `/audit changed`: ZA-481…ZA-486 found and fixed, ZP-170
   proposed; 2026-11-28, on its own branch `phase-10z` from `a22b41aa`, beside 10x and 10y, merged after 10y; see "Phase 10z").
+  **Phase 10y-2 done** (the tree paging helper public for a plugin's own tree, ZP-160 adopted, D340; ZA-472 kept
+  for Radzen with the upstream report and two skipped tests, D341; ZA-490…ZA-492 found by its `/audit changed` and
+  fixed, ZP-180 and ZP-181 proposed; 2026-11-28, on its own branch `phase-10y-2` from `7efed56b`, beside 10z, merged
+  after 10z; see "Phase 10y-2").
   **Phase 10 is complete** (10–10l).
   **1 open finding** (0 Critical, 0 High, 0 Medium, 1 Low), assigned below to a phase (12: ZA-472, as Phase 10y
-  recorded it; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t,
-  ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase
-  10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
+  recorded it and Phase 10y-2 kept it, D341; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as
+  Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351,
+  ZA-360 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -339,6 +343,8 @@
 | D322 | **Items put before ones Radzen has drawn ("Show previous", a page around an item) are drawn as a new tree (`BaseTree.RebuildAsync`), the node shown first before a "Show previous" staying where it was on the screen; a level is kept while its node is open.** Radzen keeps a level's items in the order it first drew them and adds later ones after them, and its arrow keys and `aria-posinset` ("3 of 100") follow that order; it also keeps removed nodes in its list for the arrow keys, so a level cannot be redrawn in place. The new tree opens each open node again, and `ContentTree`/`MediaTree` give it the level they hold (no query; the pages loaded with "Show more" or "Show previous" kept); a node closed is dropped with the levels below it and loaded again when opened, as before, and a content or media change reloads the tree; a level that finishes loading after a reload is not kept (it was read before it). Items added after the others ("Show more", the pages up to an item) are drawn in place as before. The focus goes back to the new tree when the old one had it (ZA-318), its arrow keys starting at its first node (Radzen gives no way to set that node: ZA-472). Umbraco's tree is drawn by the browser from its list, where items put before others are simply before them; Radzen needs the new tree. Rejected: putting the items before in place (the arrow keys and `aria-posinset` would have them after the others); reloading the level as the new tree opens it (the "Show previous" pages would be lost); keeping a level after its node is closed (a closed and opened node no longer showed changes no `AppState` event brought, from another server for one); setting Radzen's focused node by reflection (its internals, unchecked across versions). (owner delegated to Umbraco parity, Phase 10y, ZA-417) | ZA-417, ZA-318, D216 |
 | D330 | **The content type page has a Reorder mode: every tab and its properties in one view, the type's own moved by dragging a handle, by Up and Down, or by typing a sort order; a composition's shown where they sit, fixed; every move through `TabPropertyOrder`, the tabs by the same rule as a tab's properties.** A "Reorder" button (not on a folder; "Done reordering" goes back) replaces the tabs with `ContentTypeReorder` (`Admin/StructureSection`, public as every Razor component is: a line in the public types; the page's, not an extension point) and hides Add Property, Add Tab and Edit Tab. The System tab is left out. A drag (SortableJS, as the admin's other sortable lists, by a handle, so the number boxes and buttons stay usable) stays in its list: a property on its tab, a tab among the tabs; the dropped row is put back and moved by `TabPropertyOrder.MoveTo`/`MoveTabTo`, so a drop between two of a composition's that share a sort order goes on past both in the direction of the drag (D300). Up and Down use the same moves, keep the focus on the control used (the browser drops the focus of a moved element: the view gives it back to the control last used) and say the new place in a polite status region; a typed number is the sort order itself and the row goes where it puts it (Enter sets it, and does not send the page's form, which would save the whole type); a drag gives no focus back (the page stays where it is). A composition's tab or property shows a lock, "From {composition}" and its number, no controls. The tabs of both pages are ordered by `TabPropertyOrder.MergedTabs` (by sort order; at an equal one the type's own first, then the compositions' in the type's order, each composition's tab whose alias the type has none of; the order both pages already gave them), and a tab move writes only the type's own tabs' sort orders (a composition's are the composition's), by the generic core D300's property moves now use (`MergedSortOrder<T>`, internal). Every move changes what the page's "Discard changes?" compares (its tabs, its properties' sort orders, `CompositionIds`, D260); a refused save whose message is about a property goes back to the tabs, where the message is under it. Umbraco's document type editor (Design view) has a "Reorder" button ("I am done reordering"): in sort mode each tab, group and property gets a grip to drag and a sort order box, an inherited one shows the merge icon and a disabled box, and it saves the numbers. Rejected: a drag alone (not usable by keyboard, D150; Umbraco has the box beside it); dropping a property on another tab (Umbraco can; here Change tab does it, and a list per tab keeps the drop rule one rule); a position box instead of the sort order (Umbraco's box is the sort order, which beside the composition's numbers says where the row goes). (owner delegated to Umbraco parity; Phase 10z) | ZP-140, D300, D150 |
 | D331 | **The type's compositions are listed in Reorder in the order the type lists them (`CompositionIds`), with Up, Down and a handle to change it; that order is saved as the list's and read back by the rule both pages use; the compositions box keeps it, a newly chosen one last.** D300 made the order of `CompositionIds` the rule between two compositions' properties, and tabs, at one sort order, but nothing showed or set it: a multiple select shows its own list's order. `TabPropertyOrder.MoveCompositionTo` moves one in the page's list and writes the ids in that order (the id of a composition that is gone keeps its place); `TakeCompositions` takes their properties into the page's list again in that order, so the view's merged tab shows the tie decided the new way. The JSON column keeps the list's order and EF's comparer counts a reordered list as a change, so a save of only the order writes it (test on the three providers); both pages read it through `InTypeOrder`. The box's `Change` gave the ids in the box's order, which replaced the type's: `KeepCompositionOrder` keeps the type's order for those still chosen and adds a new one last, and the page shows a chosen composition's tabs and properties, or takes a removed one's away, at once rather than after the save (ZA-480); the type's own property on a removed one's tab keeps that tab, made the type's own where it was shown, as its save would have made it (D275). Umbraco has no composition order: its compositions are a set chosen in a dialog, and an inherited property's place comes from its sort order alone. It is shown here because D300 made it a rule, and a rule that decides what an editor sees should be visible and settable. Rejected: a sort order per composition on the type (a schema change for what the list's order already holds); leaving the order hidden. (owner delegated to Umbraco parity; Phase 10z) | ZP-141, ZA-480, D300 |
+| D340 | **The tree paging helper is public, so a plugin's own tree on `BaseTree` pages and follows the item shown as the content and media trees do: `TreeLevelPages` (`Rows`, `LoadPageAsync`, `RevealAsync`, `LevelsTo`), `TreeLevelRequest` and `TreeLevelChange` in `ZauberCMS.Components.Trees` (ZP-160 adopted).** Tidied before they freeze: `TreeLevelRequest` is the page (`Skip`, `Take`) with `TargetId` as an init property (where an item is: the answer holds just the item, its `Skip` the number before it), its `Before` and `After` dropped (the helper never set them; an init property can be added later without a break); the ten-page bound and the 50 before an item stay internal (behaviour, D321, not API); the methods check their arguments and every member has XML docs. The standard tree template marks a `TreeStub` or `TreeBranch` node with its `Id` (`data-zauber-tree-item`), so a tree of them scrolls with `BaseTree.ScrollToItemAsync`. Docs/AdminUI.md "Tree data" shows a plugin's product tree, its `@code` tested as written (`ExampleProductTree`; a test keeps the docs and it the same). A tree draws each level's own list, which the helper changes in place, never a copy (ZA-491). No `CancellationToken`: `isCurrent` stops a reveal a navigation has overtaken and `load` closes over the caller's token (Standards §11 asks a token of service interfaces; an overload can be added later without a break). Umbraco's back office gives package authors its tree building blocks: the tree repository and server data source base classes, which page by skip and take and, since Umbraco 16, around a target item, and the tree item context. Rejected: leaving it internal (a plugin copies the rows, splices and ten-page rule and falls behind when they change, against the pluggable principle); a base component for paged trees (a much larger frozen surface, and `ContentTree` and `MediaTree` differ in their levels, bins and flags, where a static helper serves any tree). (coordinator's decision, Umbraco parity, Phase 10y-2) | ZP-160, D320–D322, D53 |
+| D341 | **ZA-472 stays open for Radzen and moves with the Phase 12 package update, with no workaround.** Radzen.Blazor 13.4.0 (2026-11-27) is the latest on nuget.org, and `RadzenTree` and `RadzenTreeItem` (`.razor` and `.razor.cs`) are the same in 13.3.0, 13.4.0 and its master branch (last changed 2026-08-31; source compared), so no version fixes or exposes it. Radzen has no public way to set the focused node: its index is internal and moved only by its own keys (a click selects without moving it), and `OnInitialized` means to start it at the selected node but runs before any item has registered, so a new tree starts at its first node. A child's `Dispose` leaves it in the tree's keyboard list (only a root item is taken out). No supported pattern keeps that list right: items are keyed by their data, so a "Show more" row cannot become the first new item; a row kept would come before the new items in the keys' order; a new tree (`RebuildAsync`) is what starts the keys at the first node. Rejected: reflection on Radzen's index or list (D322: internals, unchecked across versions); our script pressing Radzen's keys for the editor (Home, then ArrowDown once per node: a server round trip and Radzen's scroll call each, racing the editor's own keys, a screen reader hearing every node passed); our script moving `aria-activedescendant` and the focus ring alone (Radzen's Enter and Space act on its own index, so Enter would open another node); taking over the tree's keys in our script (a fork of Radzen's keyboard handling); Radzen's type-ahead driven by our script (one server round trip per character, and names are not unique); keying the rows by a wrapper whose item moves from the "Show more" row to the first one loaded (it would end the dead stop only, not the rebuild's, and every tree's `Value`, `Expand` and `ItemContextMenu` would get the wrapper, breaking plugin trees on `ContentTree` and `MediaTree`). The upstream report and a patch outline are in "Phase 10y-2"; two tests describe the right behaviour, skipped until a Radzen has it (`TreeRevealTests.ZA472_…`, seen failing on 13.3.0). Umbraco's tree nodes are focusable elements its renderer updates in place, so the focus stays on its node. (coordinator's brief: a clean fix, else the report, Phase 10y-2) | ZA-472, D322, D205 |
 
 ## Working rules for the rework
 
@@ -3665,6 +3671,117 @@ Built on branch `phase-10z` from `a22b41aa` (rework-2026 after 10m–10w), besid
   - New public component: `ZauberCMS.Components.Admin.StructureSection.ContentTypeReorder` (the content type page's
     view; not an extension point). No breaking change.
 
+#### Phase 10y-2 — the tree paging helper public, Radzen's tree keys reported — DONE (2026-11-28)
+ZP-160 and ZA-472 (both from Phase 10y), built on branch `phase-10y-2` from `7efed56b` (rework-2026 after 10m–10y),
+beside 10z (the content type page's Reorder mode, which does not touch the trees); decided the Umbraco way and
+recorded as D340, D341. No schema change, no package change.
+- **ZP-160 adopted (D340).** `TreeLevelPages` (`Rows`, `LoadPageAsync`, `RevealAsync`, `LevelsTo`),
+  `TreeLevelRequest` and `TreeLevelChange` are public in `ZauberCMS.Components.Trees` (three lines in
+  `PublicTypes.txt`), tidied before they freeze: the request is `(Skip, Take)` with `TargetId` an init property
+  (`Before` and `After` dropped: never set); the ten-page bound and the 50 before an item stay internal; argument
+  checks; XML docs that state the contract (the whole page answered, the position read from the level's own ordered
+  query). `ContentTree` and `MediaTree` pass only `TargetId`. The standard template marks `TreeStub` and `TreeBranch`
+  nodes (`data-zauber-tree-item`), so a tree of them scrolls to one. [AdminUI.md](AdminUI.md) "Tree data": how a
+  plugin's tree pages and follows the item shown, with a product tree whose `@code` is
+  `tests/ZauberCMS.Components.Tests/Shared/ExampleProductTree.cs` line for line (a test keeps the two the same).
+- **ZA-472 kept open for Radzen (D341).** Radzen.Blazor 13.4.0 is the latest on nuget.org, and `RadzenTree` and
+  `RadzenTreeItem` are the same in 13.3.0, 13.4.0 and its master branch (source compared); no public API sets the
+  focused node or keeps the keyboard list right, and the script routes are not robust (D341). Two tests describe the
+  right behaviour, seen failing and skipped (`TreeRevealTests.ZA472_…`: a tree drawn again keeps the arrow keys on
+  their node; "Show more" by the keyboard leaves them on the first item loaded); AdminUI.md says what an editor meets
+  meanwhile.
+- **`doublecheck` and `/audit changed`** over 7efed56b+wt (a fresh diff reviewer and a unit reviewer of the trees,
+  read-only; then each verified the other's finding and its fix, and their leftovers were fixed too). Nothing
+  Critical, High or Medium. Fixed: **ZA-490** (Low, older: Phase 10y) a level was marked as brought to the item shown
+  before its queries ran, so a navigation that cut the reveal short left the mark, and going back to that item (or to
+  another page under the same node past "Show more", which the mark made the new page's pass skip) loaded and
+  selected nothing: the trees' reveal goes on while its node is on the way to the page shown, and takes its mark off
+  when a navigation has taken it off that way. **ZA-491** (Low, older: the top level's copy since D26, Phase 10y's
+  root "Show previous") two loads on one level at once could lose one or undo it: the top level was drawn from a copy
+  made after each load, so a load that ended after another went into the list the copy was made from; a reveal could
+  put a page around an item a load meanwhile had brought into the rows; and a reveal whose row the editor's "Show
+  more" took gave up. The trees now draw each level's own list, changed in place (a load on a level reloaded or
+  closed meanwhile draws nothing); the helper leaves rows that hold the item alone and looks at the rows again when
+  its row was taken. A first try, a stable list drawn as a copy, put a "Show previous" page after the others:
+  `RebuildAsync` draws before the parent hands over the new copy; the race test caught it. **ZA-492** (Low, older:
+  D26, plugins only) a tree given its top level by its caller reloaded only that level's flags on a change, and its
+  open nodes kept levels the tree no longer held ("Show more" in one did nothing, its children lost their arrows): it
+  is drawn anew, so each open node loads its level again. And the phase's own edges: the docs example kept a product
+  selected on a page with no product, asked to scroll to one not in the level, could lose a load and have a reveal
+  overwritten by its first page; the helper's docs claimed a reload was noticed and did not say the query answers the
+  whole page; `BaseTree.ScrollToItemAsync`'s docs and its script named only the content and media templates;
+  AdminUI.md's ZA-472 caveat, parameter names and how a plugin loads a level again; tests added for the ten-page bound
+  before the rows, a reveal overtaken after its second query, the argument checks, the marker, the scroll after a page
+  around, and a test that keeps the docs' `@code` and the tested component the same. **Proposed:** ZP-180
+  (`TreeAddressFollower` public, so a plugin's section tree follows Stay too), ZP-181 (the level position helper
+  public for a plugin's own query). Declined in D340: `CancellationToken` overloads on the helper.
+- **Verification:** Release build 0 warnings; full suite 2414 (2412 pass, 2 skipped: the two ZA-472 tests; 2394
+  before) on SQLite, PostgreSQL, SQL Server LocalDB and Redis. New tests in `Shared/TreeRevealTests` (with
+  `Shared/ExampleProductTree.cs`, the docs' example): the plugin tree selects and scrolls to a product past "Show
+  more", shows one far down in order with "Show previous" (the place kept, `aria-posinset`, the scroll), keeps the
+  product selected after "Show more" by the keyboard, selects nothing on a page with no product, loads "Show previous"
+  and "Show more" chosen at once; the standard template marks a stub and a branch; the docs example is the tested
+  code; the helper refuses null arguments, keeps the ten-page bound before the rows, leaves the rows when overtaken
+  after its second query; ZA-490 (two), ZA-491 (three), ZA-492, each seen failing without its fix (ContentTree's on
+  the original file; `MediaTree` has the same code, read, not tested apart); the two ZA-472 tests, seen failing and
+  skipped. Dev site (port 5570, a scratch copy of 10y's database with a 160-page and a 1,300-page level), Playwright,
+  on the final build: the content tree as 10y left it, by the keyboard ("Show previous" on a page around the 1,201st:
+  in order, the focus back on the tree at its first node; "Show more" in Archive: the focus on the removed row,
+  ArrowDown to the 101st, as D341 records); the docs' example compiled from AdminUI.md into the dev site as a plugin
+  nav in Settings, its query answering after 30 ms (temporary files, not committed): a product past "Show more" by its
+  address (a page around it, selected, in view), End and Enter on "Show more", "Show previous" by the mouse, both rows
+  clicked at once (302 rows in order), a click, a link far back, Back, a page with no product (nothing selected);
+  axe-core on the content tree, the products tree and the Settings, Users, Structure and Media sidebars: no
+  violations. Not run: the template smoke test (no csproj, package, template or start-up change); a screen reader.
+- **Upstream (Radzen), ready to report** (ZA-472; until Radzen fixes it, the content and media trees and a plugin's
+  tree on `BaseTree` draw a new tree for items put before drawn ones, D322):
+  > **RadzenTree: a new tree's keyboard focus starts at its first node, and a removed child stays in the arrow keys'
+  > list** — Radzen.Blazor 13.4.0 (the same in 13.3.0 and master).
+  > 1. `RadzenTree.OnInitialized` sets `focusedIndex` from `SelectedItem` or `Value`, but no `RadzenTreeItem` has
+  >    registered yet (items register in their own `OnInitializedAsync`), so `CurrentItems` is empty and the index is
+  >    always 0. A tree drawn with a node selected starts its arrow keys at its first node; the WAI-ARIA tree pattern
+  >    puts the focus on the selected node. A click selects a node (`SelectItem`) without moving the focus either.
+  >    Set the index once the items have registered (`OnAfterRender(firstRender)`, or the first `SelectItem` before
+  >    any key), and add a public way to move the focus, e.g. `public void FocusItem(object value)`.
+  > 2. `RadzenTreeItem.Dispose` removes a child only from its parent's `items`; it stays in `CurrentItems` (only a
+  >    root item leaves it, through `Tree.RemoveItem`). After a node's children change (a "load more" row replaced by
+  >    the next page) the arrow keys stop on the removed item: `aria-activedescendant` names an element that is gone
+  >    and no node shows the focus. Its position also offsets later inserts (`IndexOf(ParentItem) +
+  >    ParentItem.items.Count`) and the range `Toggle`/`ExpandCollapse` remove on collapse (`items.Count` from the first
+  >    child), which then leaves live entries behind. `Dispose` should remove the item, and any of its descendants still
+  >    listed, from `CurrentItems` and keep `focusedIndex` on the same node.
+  > 3. A new root item is appended to `CurrentItems` and a new child placed by its parent's count, in the order items
+  >    register, so items rendered before existing ones (a "load previous" page) are reached after them by the arrow
+  >    keys and counted after them by `aria-posinset`.
+  > Patch outline: (a) keep the focused item, not an index (`RadzenTreeItem? focusedItem`; the index read from
+  > `CurrentItems` when a key needs it); after the first render, focus the selected item when no key has moved the
+  > focus; add `FocusItem`. (b) Build `CurrentItems` on demand from the roots and each expanded item's children in the
+  > order they are rendered (the order of `Data` / `TreeItemSettings.Data`), invalidated when an item registers, is
+  > disposed, expands or collapses, so no insert position is computed. (c) `Dispose` invalidates it and drops the
+  > focus to a neighbour when it held it. Radzen fixed a related insert index in 2024 (radzenhq/radzen-blazor#1596).
+- **For the merge:** shared files touched outside the new ones: `Trees/TreeLevelPages.cs` (public, docs, the
+  re-checks), `Trees/ContentTree.razor` and `Trees/MediaTree.razor` (`TargetId` only, the reveal's mark, the level
+  list drawn itself, a given top level drawn anew on reload), `Trees/BaseTree.razor` and `BaseTree.razor.js` (a doc
+  comment each), `Core/Extensions/TreeExtensions.cs` (the marker on stubs and branches), `PublicTypes.txt` (three
+  lines); tests: `Shared/TreeRevealTests.cs`, new `Shared/ExampleProductTree.cs`; Docs: `AdminUI.md` ("Tree data"),
+  this file (D340, D341 after D322, this section, a Status line, the open-findings line, Phase 12's ZA-472 lines) and
+  `.audit/`.
+- **At the merge** (onto 10z): no code conflict; `PublicTypes.txt` has the three tree types beside 10z's
+  `ContentTypeReorder`; `AsyncQueryGuardTests` and `GridColumnGuardTests` pass. Tests: 2432 (2430 pass, 2 skipped: the
+  two `TreeRevealTests.ZA472_…`, as above).
+- **Release notes (D18):**
+  - New (additive): `TreeLevelPages`, `TreeLevelRequest` and `TreeLevelChange` are public in
+    `ZauberCMS.Components.Trees`: a tree of your own on `BaseTree` shows a level a page at a time with "Show more" and
+    "Show previous" and brings it to the item it shows, as the content and media trees do (Docs/AdminUI.md "Tree
+    data" has an example).
+  - The standard tree template (`TreeExtensions.CreateStandardTreeTemplate`) puts `data-zauber-tree-item` on
+    `TreeStub` and `TreeBranch` nodes, so `BaseTree.ScrollToItemAsync` finds them.
+  - Fixed: a page or media item whose reveal in the tree a quick navigation cut short is shown when you go back to it
+    or to another page under the same node (ZA-490); two loads on one tree level at once both show (ZA-491); a
+    `ContentTree` or `MediaTree` given its top level by your code keeps working in its open nodes after a content or
+    media change (ZA-492).
+  - Breaking: none (the three types were internal).
+
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
 button), `label for` matching real ids, focus in side panels; 10g's and 10g-2's screens; with ZA-194, ZA-261…ZA-264
@@ -4793,8 +4910,13 @@ phase:
 - From Phase 10y: **ZA-472** (Low) with the Radzen move: a tree drawn again (after "Show previous", a page around an
   item, a save's reload) starts its arrow keys at its first node, and a removed "Show more" row stays a dead stop for
   them in a child level; ask Radzen for a way to set the focused node and to drop a disposed child from its keyboard
-  list, or keep a level's rows without disposing (D322). A proposal: **ZP-160** make `TreeLevelPages` public so a
-  plugin's own tree pages and follows like the content and media trees (owner decision: public surface).
+  list (D322). Phase 10y-2 kept it here (D341: no Radzen version, public API or robust script fixes it): report it
+  upstream with the text and patch outline in "Phase 10y-2", and once a Radzen has the fix un-skip the two
+  `TreeRevealTests.ZA472_…` tests and drop the caveat in [AdminUI.md](AdminUI.md) "Tree data". (ZP-160, the tree
+  paging helper public, was adopted in Phase 10y-2, D340.)
+- From Phase 10y-2: two proposals for a plugin's own tree, **ZP-180** (the address follower public, so it follows a
+  navigation kept with Stay too) and **ZP-181** (the level position helper public, for its own query) (owner
+  decision: public surface).
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 

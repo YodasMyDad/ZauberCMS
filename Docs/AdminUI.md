@@ -174,11 +174,155 @@ PostgreSQL, whose readers finish a result closed early). A level is kept while i
 dropped and loaded again when opened, and a content or media change (this server's `AppState`) reloads the tree.
 Items put before ones Radzen has drawn are drawn again as a new tree, `BaseTree.RebuildAsync()` (the node shown first
 before a "Show previous" stays where it was on the screen): Radzen keeps a level's items in the order it first drew
-them, which the arrow keys and `aria-posinset` follow; the new tree's arrow keys start at its first node (ZA-472).
+them, which the arrow keys and `aria-posinset` follow; the new tree's arrow keys start at its first node, and after
+"Show more" chosen by the keyboard in an opened node the focus is on the removed row (no node shows it) until an arrow
+key moves it, the next one down being the first item loaded (ZA-472, Radzen, D341).
 A root page with pages opens by itself until the editor closes it (ZA-473). `BaseTree.ScrollToItemAsync(id)` scrolls
-to a node marked with `TreeExtensions.TreeItemAttribute` (`data-zauber-tree-item`, the content and media templates
-mark theirs); a plugin's tree on `ContentTree` or `MediaTree` that binds `Value` gets all of it, one with its own
-template marks its nodes.
+to a node marked with `TreeExtensions.TreeItemAttribute` (`data-zauber-tree-item`; the content, media and standard
+templates mark theirs, a `TreeStub` or `TreeBranch` by its `Id`); a plugin's tree on `ContentTree` or `MediaTree`
+that binds `Value` gets all of it, one with its own template marks its nodes.
+
+A plugin's own tree on `BaseTree` pages and follows the item shown the same way with `Trees/TreeLevelPages` (public,
+ZP-160, D340), as Umbraco gives package authors its tree data sources with paging. `Rows(level, parentId)` gives a
+level's rows (its items, a "Show previous" row before them and a "Show more" row after them when the level has items
+there); `LoadPageAsync(rows, row, load)` loads a row's page in its place; `RevealAsync(rows, parentId, targetId,
+idOf, load, isCurrent)` brings the level to an item past what it shows (the ten-page rule above;
+`LevelsTo(id, parentId, path)` lists the levels on the way to it, for a tree whose nodes open). `LoadPageAsync` and
+`RevealAsync` change `rows` in place and say how (`TreeLevelChange`): `Added` needs only a render, `Reordered` needs
+`BaseTree.RebuildAsync`. The tree draws each level's list itself (`Data`, a node's `Children.Data`), never a copy, so
+a load that ends after another one on the same level is drawn too and `RebuildAsync` draws the level as it is now
+(ZA-491). To load a level again, put a new list of new objects in its place (`BaseTree` then draws a new tree,
+ZA-318); with the same objects, or the level's list changed in place, call `RebuildAsync` too, so open nodes load
+their levels again (ZA-492). A load still running on a list the tree no longer draws is not drawn (check it, as
+`ContentTree` does). `load` is the tree's own query and
+answers a `TreeLevelRequest`: the whole page `Skip`/`Take` (up to ten pages when a level is brought to an item), or
+with `TargetId` just that item, with `Skip` the number before it in the order the pages use, read from the level's
+own ordered query as D320 does (an item not in the level: no items); `ContentTreeLevelParameters` and
+`MediaTreeLevelParameters` answer it with `TargetId` and `Before = After = 0`. A level of products, a page of 100 at
+a time, selecting and scrolling to the product shown (the `@code` is tested as written,
+`tests/ZauberCMS.Components.Tests/Shared/ExampleProductTree.cs`; a section tree also follows a navigation an editor
+kept, "Discard changes?" then Stay, through `TreeState.OnNavigationKept`, as "A section tree follows the page shown"
+below says, which this example leaves out):
+
+```razor
+@using Microsoft.Extensions.Localization
+@using ZauberCMS.Components.Trees
+@using ZauberCMS.Core.Extensions
+@using ZauberCMS.Core.Localization
+@using ZauberCMS.Core.Shared.Models
+@inject IProductTreeService Products
+@inject IStringLocalizer<ZauberText> L
+@inject NavigationManager NavigationManager
+
+@* No AriaLabel: the tree is named by its nav group's heading *@
+<BaseTree @ref="_tree" T="object" Data="@_level" @bind-Value="_value" Change="OnChangeAsync"
+          HasChildren="@(_ => false)" ShouldBeExpanded="@(_ => false)"
+          Template="@(TreeExtensions.CreateStandardTreeTemplate<object>(this, LoadMoreAsync, L))" />
+
+@code {
+    /// <summary>The product whose page is open (a section tree reads it from the address on every navigation).</summary>
+    [Parameter] public Guid? ShownId { get; set; }
+
+    private BaseTree<object>? _tree;
+    private readonly List<object> _level = []; // the level the tree draws, changed in place by TreeLevelPages
+    private object? _value;
+    private Guid? _scrollTo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var first = TreeLevelPages.Rows(await LoadAsync(new TreeLevelRequest(0, TreeLoadMore.PageSize)), parentId: null);
+        if (_level.Count == 0) // a product shown meanwhile may have loaded the level already
+        {
+            _level.AddRange(first);
+        }
+    }
+
+    // The product shown is loaded into the level when it is past "Show more", then selected and scrolled to
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ShownId is not { } id)
+        {
+            _value = null; // a page with no product: nothing selected
+            return;
+        }
+
+        if ((_value as TreeStub)?.Id == id)
+        {
+            return;
+        }
+
+        var change = await TreeLevelPages.RevealAsync<TreeStub>(_level, null, id, s => s.Id, LoadAsync,
+            isCurrent: () => ShownId == id);
+        if (ShownId != id)
+        {
+            return; // a navigation since wins
+        }
+
+        await DrawAsync(change, keepInPlace: null);
+        _value = _level.OfType<TreeStub>().FirstOrDefault(s => s.Id == id);
+        _scrollTo = _value != null ? id : null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrollTo is { } id && _tree != null)
+        {
+            _scrollTo = null;
+            await _tree.ScrollToItemAsync(id);
+        }
+    }
+
+    // The keyboard chooses a "Show more" or "Show previous" row by selecting it (Enter): its page is loaded
+    private async Task OnChangeAsync()
+    {
+        if (_value is TreeLoadMore row)
+        {
+            _value = _level.OfType<TreeStub>().FirstOrDefault(s => s.Id == ShownId);
+            await LoadMoreAsync(row);
+        }
+        else if (_value is TreeStub product)
+        {
+            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(product.Url!));
+        }
+    }
+
+    // A row's button, or the row chosen with the keyboard
+    private async Task LoadMoreAsync(TreeLoadMore row)
+    {
+        // After "Show previous" the product that was first stays where it is on the screen
+        var first = row.Previous ? _level.OfType<TreeStub>().FirstOrDefault()?.Id : null;
+        await DrawAsync(await TreeLevelPages.LoadPageAsync<TreeStub>(_level, row, LoadAsync), first);
+    }
+
+    private async Task DrawAsync(TreeLevelChange change, Guid? keepInPlace)
+    {
+        if (change == TreeLevelChange.Reordered && _tree != null)
+        {
+            await _tree.RebuildAsync(keepInPlace); // items put before drawn ones: drawn again, in order
+        }
+
+        StateHasChanged();
+    }
+
+    // The plugin's own query: a page, or where one product is (TargetId: just it, Skip = how many come before it)
+    private async Task<TreeLevel<TreeStub>> LoadAsync(TreeLevelRequest request)
+    {
+        var page = await Products.GetPageAsync(request.Skip, request.Take, request.TargetId);
+        return new TreeLevel<TreeStub>
+        {
+            Items = page.Items.Select(p => new TreeStub
+            {
+                Id = p.Id, Name = p.Name, Icon = "inventory_2", Url = $"/admin/products/{p.Id}"
+            }).ToList(),
+            Skip = page.Skip,
+            TotalItems = page.Total
+        };
+    }
+}
+```
+
+A tree whose nodes open keeps a list of rows per open node (`args.Children.Data` in its `Expand`), brings each level
+of the item's `LevelsTo` to its node, and drops a level when its node closes, as `ContentTree` does.
 `ContentTypeTree` loads the whole type tree once (`OnlyElementTypes` / `OnlyCompositions` pick the kind). Tree nodes
 carry no property values: a context menu that needs them loads the item by id. A level that mixes item types sets
 `Text = TreeExtensions.TreeNodeText(L)`, not `TextProperty` (Radzen reads it as the first item's type).

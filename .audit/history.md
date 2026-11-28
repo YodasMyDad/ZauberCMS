@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10y-2 (2026-11-28, on branch `phase-10y-2` from 7efed56b, `doublecheck` and `/audit changed` over 7efed56b+wt, beside 10z, merged after 10z): Build PASS · Warnings: 0 · Tests: 2432 (2430 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2414 on its own branch, 2412 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees (read-only, each then verifying the other's fixed finding), the builder's browser walk (Playwright, keyboard, axe-core; the docs' example compiled into the dev site): ZP-160 adopted and built (D340); ZA-472 kept for Radzen with the upstream report (D341); ZA-490…ZA-492 (Low, older) found by the audit and fixed; ZP-180, ZP-181 proposed. Used: ZA-490…ZA-492, ZP-180, ZP-181, D340, D341 (ZA-493…ZA-499, ZP-182…ZP-189, D342…D349 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-500, ZP-190, D350 once 10z lands)
 After Roadmap Phase 10z (2026-11-28, on its own branch `phase-10z` from a22b41aa, `doublecheck` and `/audit changed` over a22b41aa+wt, beside 10x and 10y, merged after 10y): Build PASS · Warnings: 0 · Tests: 2412 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2358 on its own branch, 2394 before) · Template smoke test passes (at the merge) · ZP-140, ZP-141 built (D330, D331); ZA-480 found and fixed while building; ZA-481…ZA-484, ZA-486 (Low) and ZA-485 (Medium) found by the audit and fixed, all older; ZP-170 proposed. Used: ZA-480…ZA-486, ZP-170 (ZA-487…ZA-489, ZP-171…ZP-179, D332…D339 unused, skipped, not to be filled)
 After Roadmap Phase 10y (2026-11-28, on branch `phase-10y` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10x, merged after 10x): Build PASS · Warnings: 0 · Tests: 2394 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2358 on its own branch, 2350 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees and the query (read-only), the builder's browser walk (Playwright, keyboard, axe-core): ZA-417 fixed (D320–D322); ZA-470, ZA-471 (Low, older) found and fixed while building; ZA-473 (Medium, older) found by the audit and fixed, with the phase's own edges; ZA-472 (Low, Radzen) recorded for Phase 12; ZP-160 proposed. Used: ZA-470…ZA-473, ZP-160 (ZA-474…ZA-479, ZP-161…ZP-169 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-500, ZP-190, D350 once 10z and 10y-2 land)
 After Roadmap Phase 10x (2026-11-28, on its own branch `phase-10x` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10y, merged after 10w): Build PASS · Warnings: 0 · Tests: 2350 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2324 on its own branch, 2340 before) · Template smoke test passes · a fresh diff and unit reviewer, the builder's browser walk (keyboard, axe-core): ZP-120 adopted in part and built (D310); ZA-460 and ZA-461 (Low, older) found and fixed. Used: ZA-460, ZA-461 (ZA-462…ZA-469 and ZP-150…ZP-159 unused, skipped, not to be filled)
@@ -65,6 +66,38 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10y-2 (2026-11-28, the tree paging helper public, ZP-160, D340; ZA-472 kept for Radzen, D341;
+  `doublecheck` and `/audit changed` over 7efed56b+wt on branch `phase-10y-2`, beside 10z; merged after 10z).** Release notes, the
+  Radzen report and the full account in the Roadmap's "Phase 10y-2". A fresh diff reviewer and a unit reviewer of the
+  trees (read-only), each then verifying the other's fixed finding; the builder's browser walks (a headless Chromium of
+  its own, port 5570, a scratch copy of 10y's database; the docs' example compiled into the dev site). Nothing
+  Critical, High or Medium. After the fixes: Build PASS · Warnings: 0 · Tests: 2414 (2412 pass, 2 skipped: the
+  ZA-472 tests; 2394 before), SQL Server (LocalDB), PostgreSQL and Redis.
+  At the merge: 2432 (2430 pass, 2 skipped: the ZA-472 tests) on the same four; template smoke test passes; the public types are 10z's and these; the async and grid
+  guards pass.
+  - **ZP-160 (proposed by Phase 10y) adopted and built (D340)**: `TreeLevelPages`, `TreeLevelRequest` and
+    `TreeLevelChange` public, tidied first; the standard template marks stubs and branches; Docs/AdminUI.md "Tree
+    data" shows a plugin's product tree. Verified: the example's `@code` is `Shared/ExampleProductTree.cs` (a test
+    keeps them the same) and eight `ZP160_…` tests; in the browser the example, compiled from the docs into the dev
+    site, paged and followed the product shown by address, link, Back, mouse and keyboard; axe-core: no violations.
+  - **ZA-472 (Low, Radzen) stays open (D341)**: Radzen 13.3.0, 13.4.0 and master have the same tree code; no public
+    API, no robust script. Two `ZA472_…` tests describe the right behaviour, seen failing on 13.3.0, skipped.
+  - **ZA-490 (Low, found by the audit; older, Phase 10y)** a reveal a navigation cut short left its level marked, so
+    going back to the item, or to another page under the same node, brought nothing in: the reveal goes on while its
+    node is on the way to the page shown and takes its mark off when it is not. Verified: two `ZA490_…` tests, seen
+    failing without the fix; confirmed by the reviewer that did not find it.
+  - **ZA-491 (Low, found by the audit; older, D26 and Phase 10y)** two loads on one tree level at once could lose or
+    undo one (the top level drawn from a copy; a reveal replacing rows a load had filled; a reveal giving up when a
+    click took its row): the trees draw each level's own list, the helper re-checks and looks again. Verified: three
+    `ZA491_…` tests (the content tree's on the original file), seen failing without the fix; in the browser both rows
+    of the example clicked at once gave 302 rows in order; confirmed by the other reviewer.
+  - **ZA-492 (Low, found by the verifier; older, D26, plugins only)** a tree given its top level by its caller kept
+    stale levels in its open nodes after a reload: it is drawn anew. Verified: `ZA492_…`, seen failing without the fix.
+  - The phase's own edges, fixed before the commit: the example's selection with no product, its scroll, its races;
+    the helper's docs (the whole page, the reload); the marker docs; AdminUI.md's wording; missing tests.
+  - Proposed: ZP-180 (the address follower public), ZP-181 (the level position helper public). Declined in D340:
+    `CancellationToken` overloads on the helper.
 
 - **Roadmap Phase 10z (2026-11-28, Reorder on the content type page, the composition order shown and set, D330,
   D331; `doublecheck` and `/audit changed` over a22b41aa+wt on branch `phase-10z`, beside 10x and 10y; merged after 10y).** Release notes

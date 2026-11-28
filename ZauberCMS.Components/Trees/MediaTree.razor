@@ -41,7 +41,8 @@
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     // Each level is loaded a page at a time with its folders' "has children" flags (Roadmap D26); rendering no
-    // longer blocks on a query per folder (ZA-054, ZA-068)
+    // longer blocks on a query per folder (ZA-054, ZA-068). Each list is the level the tree draws (its Data, a folder's
+    // Children.Data), changed in place, so a load that ends after another one on the same level is drawn too (ZA-491)
     private List<object> _roots = [];
     private readonly Dictionary<Guid, List<object>> _children = new();
     private IEnumerable<Media>? _givenData;
@@ -141,6 +142,12 @@
             // A top level from the caller: load its flags again
             _givenData = null;
             await OnParametersSetAsync();
+            // Its objects are the caller's, so the tree is not drawn anew by itself (ZA-318): it is here, and each open
+            // node loads its level again, which the tree no longer holds (ZA-492)
+            if (_tree != null)
+            {
+                await _tree.RebuildAsync();
+            }
         }
 
         StateHasChanged();
@@ -165,8 +172,7 @@
             TreeLevelPages.LevelsTo(target.Id, target.ParentId, target.Path).Where(l => l.ParentId == parentId)
                 .Select(l => (Guid?)l.Id).FirstOrDefault() is { } node)
         {
-            _revealedIn[rows] = node;
-            if (await RevealAsync(rows, parentId, node, target.Id) != TreeLevelChange.None)
+            if (await RevealAsync(rows, parentId, node) != TreeLevelChange.None)
             {
                 _scrollPending = true;
             }
@@ -181,7 +187,7 @@
         var level = await MediaService.GetMediaTreeLevelAsync(new MediaTreeLevelParameters
         {
             ParentId = parentId, Skip = request.Skip, Take = request.Take, MediaTypes = MediaTypes,
-            TargetId = request.TargetId, Before = request.Before, After = request.After
+            TargetId = request.TargetId
         });
         foreach (var item in level.Items)
         {
@@ -192,11 +198,29 @@
         return level;
     }
 
-    // A level brought to a node (the item shown or one above it) while that item is still the one shown: a
-    // navigation since wins over a reveal still loading
-    private Task<TreeLevelChange> RevealAsync(List<object> rows, Guid? parentId, Guid node, Guid shownId) =>
-        TreeLevelPages.RevealAsync<Media>(rows, parentId, node, m => m.Id, request => LoadAsync(parentId, request),
-            () => Value is Media shown && shown.Id == shownId);
+    // A level brought to a node (the item shown or one above it), once: it is marked before its queries run. The reveal
+    // goes on while the node is on the way to the item shown; a navigation that takes it off that way wins over a reveal
+    // still loading, and takes the mark off, so the level is brought to the node when it is on the way again (ZA-490)
+    private async Task<TreeLevelChange> RevealAsync(List<object> rows, Guid? parentId, Guid node)
+    {
+        if (!IsOnTheWay(parentId, node))
+        {
+            return TreeLevelChange.None;
+        }
+
+        _revealedIn[rows] = node;
+        var change = await TreeLevelPages.RevealAsync<Media>(rows, parentId, node, m => m.Id,
+            request => LoadAsync(parentId, request), () => IsOnTheWay(parentId, node));
+        if (!IsOnTheWay(parentId, node) && _revealedIn.TryGetValue(rows, out var mark) && mark == node)
+        {
+            _revealedIn.Remove(rows);
+        }
+
+        return change;
+    }
+
+    private bool IsOnTheWay(Guid? parentId, Guid node) => Value is Media shown &&
+        TreeLevelPages.LevelsTo(shown.Id, shown.ParentId, shown.Path).Contains((parentId, node));
 
     private List<object>? LevelRows(Guid? parentId) =>
         parentId == null ? (OwnsData ? _roots : null) : _children.GetValueOrDefault(parentId.Value);
@@ -221,18 +245,11 @@
                 continue;
             }
 
-            _revealedIn[rows] = node;
-            var change = await RevealAsync(rows, parentId, node, target.Id);
+            var change = await RevealAsync(rows, parentId, node);
             if (change == TreeLevelChange.None || !ReferenceEquals(LevelRows(parentId), rows))
             {
                 // Nothing to show, or the tree was reloaded meanwhile
                 continue;
-            }
-
-            if (parentId == null)
-            {
-                // A new list, so the tree sees the change in its top level
-                _roots = [.. rows];
             }
 
             changed = true;
@@ -337,8 +354,9 @@
             return;
         }
 
-        // "Show more" or "Show previous"; nothing when the row is gone (chosen again while it loaded, or the level
-        // was reloaded meanwhile). After "Show previous" the item that was first stays where it is on the screen
+        // "Show more" or "Show previous"; nothing when the row is gone (chosen again while it loaded), nor when the level
+        // was loaded again meanwhile (a new list) or its node closed. After "Show previous" the item that was first
+        // stays where it is on the screen
         var first = more.Previous ? rows.OfType<Media>().FirstOrDefault()?.Id : null;
         var change = await TreeLevelPages.LoadPageAsync<Media>(rows, more, request => LoadAsync(more.ParentId, request));
         if (change == TreeLevelChange.None)
@@ -346,10 +364,9 @@
             return;
         }
 
-        if (more.ParentId == null && ReferenceEquals(_roots, rows))
+        if (!ReferenceEquals(more.ParentId == null ? _roots : _children.GetValueOrDefault(more.ParentId.Value), rows))
         {
-            // A new list, so the tree sees the change in its top level
-            _roots = [.. rows];
+            return;
         }
 
         if (change == TreeLevelChange.Reordered && _tree != null)
