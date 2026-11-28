@@ -21,7 +21,7 @@
                     @if (!string.IsNullOrEmpty(Meta.PageTitle) && Meta.PageTitle.Length > 60)
                     {
                         <div class="mt-1">
-                            <TailwindAlert Type="AlertType.Warning" Title="@L["editors_seoPageTitleLength", Meta.PageTitle.Length]" />
+                            <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoPageTitleLength", Meta.PageTitle.Length)" />
                         </div>
                     }
 
@@ -42,7 +42,7 @@
                     @if (!string.IsNullOrEmpty(Meta.MetaDescription) && Meta.MetaDescription.Length > 160)
                     {
                         <div class="mt-1">
-                            <TailwindAlert Type="AlertType.Warning" Title="@L["editors_seoMetaDescriptionLength", Meta.MetaDescription.Length]" />
+                            <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoMetaDescriptionLength", Meta.MetaDescription.Length)" />
                         </div>
                     }
                 </CentreColumn>

@@ -108,6 +108,10 @@
   <data name="content_modifiedByAnotherUser" xml:space="preserve">
     <value>Content was modified by another user — please reload and re-apply your changes</value>
   </data>
+  <data name="content_nestingLevels_other" xml:space="preserve">
+    <value>{0} levels</value>
+    <comment>The most levels blocks can be nested, as content_tooManyBlocks shows it. Plural form (English has one for every count). {0} = the number of levels</comment>
+  </data>
   <data name="content_nameEmpty" xml:space="preserve">
     <value>You cannot leave the name empty</value>
     <comment>Validation of a page or a content type</comment>
@@ -122,9 +126,13 @@
   <data name="content_notFound" xml:space="preserve">
     <value>Content not found</value>
   </data>
-  <data name="content_orphanedRelatedContentCleared" xml:space="preserve">
+  <data name="content_orphanedRelatedContentCleared_one" xml:space="preserve">
+    <value>Successfully cleared orphaned RelatedContentId references for {0} content item</value>
+    <comment>Plural form. {0} = the number of items</comment>
+  </data>
+  <data name="content_orphanedRelatedContentCleared_other" xml:space="preserve">
     <value>Successfully cleared orphaned RelatedContentId references for {0} content items</value>
-    <comment>{0} = the number of items</comment>
+    <comment>Plural form. {0} = the number of items</comment>
   </data>
   <data name="content_orphanedRelatedContentFailed" xml:space="preserve">
     <value>Failed to clean up orphaned RelatedContentId references: {0}</value>
@@ -164,9 +172,9 @@
   <data name="content_saveBeforeDraft" xml:space="preserve">
     <value>Save the content once before saving a draft of it</value>
   </data>
-  <data name="content_tooManyBlocks" xml:space="preserve">
-    <value>The content has more blocks or deeper nesting than can be saved ({0} blocks, {1} levels)</value>
-    <comment>{0} = the most blocks a page can have, {1} = the most levels they can be nested</comment>
+  <data name="content_tooManyBlocks_other" xml:space="preserve">
+    <value>The content has more blocks or deeper nesting than can be saved ({0} blocks, {1})</value>
+    <comment>Plural form (English has one for every count), by the blocks. {0} = the most blocks a page can have; {1} = the most levels they can be nested (content_nestingLevels)</comment>
   </data>
   <data name="content_unknownContentType" xml:space="preserve">
     <value>Unknown</value>

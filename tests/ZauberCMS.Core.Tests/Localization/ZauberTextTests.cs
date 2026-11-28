@@ -95,7 +95,7 @@ public class ZauberTextTests
         var log = new RecordingLog();
         var localizer = new ZauberTextLocalizer(
             new ZauberTextCatalog([new FakeLayer().With("", "test_bad", "Only {1}")]),
-            log.CreateLogger<ZauberTextLocalizer>());
+            CldrPluralRules.Shared, log.CreateLogger<ZauberTextLocalizer>());
 
         for (var i = 0; i < 3; i++)
         {
@@ -138,7 +138,7 @@ public class ZauberTextTests
         var localizer = new ZauberTextLocalizer(new ZauberTextCatalog([
                 new FakeLayer().With("", "test_count", "{0:N0} items").With("", "test_bad", "Only {1}")
             ]),
-            NullLogger<ZauberTextLocalizer>.Instance);
+            CldrPluralRules.Shared, NullLogger<ZauberTextLocalizer>.Instance);
         var previous = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         try
         {

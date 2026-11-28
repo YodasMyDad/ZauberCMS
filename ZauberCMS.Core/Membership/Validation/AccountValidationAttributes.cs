@@ -100,7 +100,8 @@ internal sealed class ZauberEmailAddressAttribute : DataTypeAttribute
 /// <summary>
 /// <see cref="StringLengthAttribute"/> with its message in the reader's language: with a
 /// <see cref="StringLengthAttribute.MinimumLength"/>, the account pages' own sentence
-/// (<c>membership_fieldLengthBetween</c>, "The {0} must be at least {1} and at max {2} characters long."), else .NET's
+/// (<c>membership_fieldLengthBetween</c>, plural forms by the most characters: "The {1} must be at least {2} and at max
+/// {0} characters long."), else .NET's
 /// (<c>membership_fieldMaxLength</c>). Without services, the base message: the usage's <c>ErrorMessage</c>, if set.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
@@ -117,7 +118,7 @@ internal sealed class ZauberStringLengthAttribute(int maximumLength) : StringLen
 
         var field = AccountValidationText.FieldName(text, validationContext);
         return AccountValidationText.Failed(MinimumLength > 0
-            ? text["membership_fieldLengthBetween", field, MinimumLength, MaximumLength].Value
+            ? text.Plural("membership_fieldLengthBetween", MaximumLength, field, MinimumLength).Value
             : text["membership_fieldMaxLength", field, MaximumLength].Value, validationContext);
     }
 }

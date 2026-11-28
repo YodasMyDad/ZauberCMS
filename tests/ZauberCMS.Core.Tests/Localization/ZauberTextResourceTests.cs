@@ -10,9 +10,11 @@ namespace ZauberCMS.Core.Tests.Localization;
 /// <summary>
 /// The guard of Roadmap Phase 10h (D37, D94): ZauberCMS's text resources and the code that asks for them stay in
 /// step. Each key is named after its file (<c>General.resx</c> holds <c>general_*</c>) and is in one file only;
-/// every key the code asks for (a literal <c>L["area_name"]</c> / <c>text["area_name"]</c>) is in the English
-/// files (Core's keys in Core's own); every English text is in the built assemblies; and the folders already
-/// converted keep no hard-coded text. The files are read from the repository (Docs/AdminUI.md "Localisation").
+/// every key the code asks for (a literal <c>L["area_name"]</c> / <c>text["area_name"]</c>, or a sentence with a
+/// count, <c>L.Plural("area_name", count)</c>, whose forms are <c>area_name_one</c>, <c>area_name_other</c>, …,
+/// D170) is in the English files (Core's keys in Core's own); every English text is in the built assemblies; and the
+/// folders already converted keep no hard-coded text. The files are read from the repository (Docs/AdminUI.md
+/// "Localisation").
 /// </summary>
 public partial class ZauberTextResourceTests
 {
@@ -301,6 +303,7 @@ public partial class ZauberTextResourceTests
         var files = ResourceFiles().ToList();
         var english = files.Where(f => f.Culture is null).SelectMany(f => f.Entries)
             .ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal);
+        var plurals = PluralGroups(english);
         var problems = new List<string>();
         foreach (var file in files)
         {
@@ -315,6 +318,17 @@ public partial class ZauberTextResourceTests
                 if (file.Culture is null && MixedCaseAcronym().Match(value) is { Success: true } acronym)
                 {
                     problems.Add($"{file.Path}: {key} writes {acronym.Value}: SEO and URL are written in capitals");
+                }
+
+                // D170: "item(s)" was English's stand-in for plural forms
+                if (file.Culture is null && OptionalPlural().IsMatch(value))
+                {
+                    problems.Add($"{file.Path}: {key} writes (s): write its plural forms and read it with Plural");
+                }
+
+                if (PluralFormName().IsMatch(key) || plurals.ContainsKey(key))
+                {
+                    continue; // PluralProblems
                 }
 
                 var placeholders = Placeholders(value);
@@ -339,7 +353,124 @@ public partial class ZauberTextResourceTests
             }
         }
 
+        problems.AddRange(PluralProblems(files));
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void D170_the_guard_checks_every_plural_form_against_its_English_forms()
+    {
+        // The checks PluralProblems makes, on files of their own: each mistake below is reported once
+        ResourceFile File(string? culture, params (string Key, string Value)[] entries) =>
+            new($"Test{(culture is null ? string.Empty : "." + culture)}.resx", ComponentsProject, "Test", culture, entries);
+
+        var problems = PluralProblems([
+            File(null, ("test_items_one", "{1}: one item"), ("test_items_other", "{1}: {0} items"),
+                ("test_noOther_one", "One"), // no _other
+                ("test_gap_other", "{0} and {2}"), // {1} in no form
+                ("test_few_few", "{0}"), ("test_few_other", "{0}"), // English has no few
+                ("test_twice", "Bare"), ("test_twice_other", "{0} forms"), // a bare key beside its forms
+                ("test_items_zero", "No items"), // English has no zero: "0 items" is other (ZA-320)
+                ("test_split_other", "{0} split")),
+            // ZA-323: a key's forms in two files (Core's and Components'): Core alone would lose one
+            new ResourceFile("Split.resx", CoreProject, "Test", null, [("test_split_one", "One split")]),
+            File("pl", ("test_items_few", "{1}: {0} elementy"), ("test_items_many", "{1}: {0} elementów {2}")), // {2}: past {1}
+            File("fr", ("test_items_one", "{1} : {0} élément"), ("test_items_few", "{0}"), // French has no few
+                ("test_items", "{0} éléments")), // a translation of the key itself, not its forms
+            File("ar", ("test_items_zero", "{1}"), ("test_items_two", "{1} {0}"), ("test_unknown_one", "{0}")),
+        ]).ToList();
+
+        Assert.True(problems.Count == 10, string.Join(Environment.NewLine, problems));
+        Assert.Contains(problems, p => p.Contains("Test.resx: test_items_zero is a form en does not have", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.StartsWith("test_split's English forms are in more than one file", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("test_noOther_one is a plural form of test_noOther, which has no test_noOther_other", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.StartsWith("test_gap's English forms", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("Test.resx: test_few_few is a form en does not have", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("Test.resx: test_twice is a plural key", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("Test.pl.resx: test_items_many has placeholders past {1}", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("Test.fr.resx: test_items_few is a form fr does not have", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("Test.fr.resx: test_items is a plural key", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("Test.ar.resx: test_unknown_one is a plural form of test_unknown", StringComparison.Ordinal));
+    }
+
+    // D170: a plural form belongs to a key whose English has a _other, has no placeholder past its English forms'
+    // last (a form may leave out the count, {0}, or another placeholder) and is a form its language has; a key's
+    // English forms are in one file and together use every placeholder; a key with forms has no text of its own
+    private static IEnumerable<string> PluralProblems(IReadOnlyList<ResourceFile> files)
+    {
+        var english = files.Where(f => f.Culture is null).SelectMany(f => f.Entries)
+            .ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal);
+        var plurals = PluralGroups(english);
+        foreach (var file in files)
+        {
+            foreach (var (key, value) in file.Entries)
+            {
+                if (plurals.ContainsKey(key))
+                {
+                    yield return $"{file.Path}: {key} is a plural key in English: write its forms ({key}_one, {key}_other, …)";
+                }
+
+                if (PluralFormName().Match(key) is not { Success: true } form)
+                {
+                    continue;
+                }
+
+                var group = form.Groups["base"].Value;
+                if (!plurals.TryGetValue(group, out var arguments))
+                {
+                    yield return $"{file.Path}: {key} is a plural form of {group}, which has no {group}_other in the English files";
+                }
+                else if (Placeholders(value).Any(p => p >= arguments))
+                {
+                    yield return $"{file.Path}: {key} has placeholders past {{{arguments - 1}}}, its English forms' last";
+                }
+
+                var category = CldrPluralRules.ParseCategory(form.Groups["form"].Value);
+                var culture = CultureInfo.GetCultureInfo(file.Culture ?? "en");
+                if (!CldrPluralRules.Categories(culture).Contains(category))
+                {
+                    yield return $"{file.Path}: {key} is a form {culture.Name} does not have (it has " +
+                                 $"{string.Join(", ", CldrPluralRules.Categories(culture))})";
+                }
+            }
+        }
+
+        foreach (var (group, arguments) in plurals)
+        {
+            // A key is in one file (D91): a sentence's forms too, or Core without Components' files loses some (ZA-323)
+            var homes = files.Where(f => f.Culture is null && f.Entries.Any(e =>
+                    PluralFormName().Match(e.Key) is { Success: true } m && m.Groups["base"].Value == group))
+                .Select(f => f.Path).ToList();
+            if (homes.Count > 1)
+            {
+                yield return $"{group}'s English forms are in more than one file: {string.Join(", ", homes)}";
+            }
+
+            var used = english.Where(e => PluralFormName().Match(e.Key) is { Success: true } m && m.Groups["base"].Value == group)
+                .SelectMany(e => Placeholders(e.Value)).Append(0).ToHashSet();
+            if (used.Count != arguments)
+            {
+                yield return $"{group}'s English forms do not use every placeholder from {{1}} to {{{arguments - 1}}}";
+            }
+        }
+    }
+
+    // Each plural key of the English files (the base of an English key_other) with the arguments it is read with:
+    // the count ({0}) and every placeholder of its English forms (D170)
+    private static Dictionary<string, int> PluralGroups(IReadOnlyDictionary<string, string> english)
+    {
+        var groups = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (key, value) in english)
+        {
+            if (PluralFormName().Match(key) is { Success: true } form)
+            {
+                var group = form.Groups["base"].Value;
+                groups[group] = Math.Max(Math.Max(groups.GetValueOrDefault(group, 1), ArgumentsFor(value)), 1);
+            }
+        }
+
+        return groups.Where(g => english.ContainsKey(g.Key + "_other"))
+            .ToDictionary(g => g.Key, g => g.Value, StringComparer.Ordinal);
     }
 
     [Fact]
@@ -349,6 +480,7 @@ public partial class ZauberTextResourceTests
         var coreKeys = files.Where(f => f.Project == CoreProject).SelectMany(f => f.Entries).Select(e => e.Key).ToHashSet();
         var allKeys = files.SelectMany(f => f.Entries).Select(e => e.Key).ToHashSet();
         var used = new HashSet<string>(StringComparer.Ordinal);
+        var usedPlurals = new HashSet<string>(StringComparer.Ordinal);
         var problems = new List<string>();
         foreach (var project in CodeProjects)
         {
@@ -356,20 +488,48 @@ public partial class ZauberTextResourceTests
             {
                 // Keys in comments are examples
                 var source = Blank(Blank(file, RazorComment()), CommentLine());
+                // Core runs without Components' files (its tests, a site without the admin)
+                var known = project == CoreProject ? coreKeys : allKeys;
                 foreach (Match match in KeyUse().Matches(source))
                 {
                     var key = match.Groups["key"].Value;
                     used.Add(key);
-                    // Core runs without Components' files (its tests, a site without the admin)
-                    var known = project == CoreProject ? coreKeys : allKeys;
-                    if (!known.Contains(key))
+                    if (PluralFormName().IsMatch(key) || allKeys.Contains(key + "_other"))
+                    {
+                        // D170: the count chooses the form, in each language by its own rule
+                        problems.Add($"{path}:{LineOf(source, match.Index)}: {key} is a plural key or form: read " +
+                                     "it with Plural(\"area_name\", count, …)");
+                    }
+                    else if (!known.Contains(key))
                     {
                         problems.Add($"{path}:{LineOf(source, match.Index)}: {key} is not in the English files" +
                                      (project == CoreProject ? " of ZauberCMS.Core" : string.Empty));
                     }
                 }
+
+                // ZA-322: count == 1 ? L["…"] : … is English's rule written in code
+                foreach (Match match in CountChoice().Matches(source))
+                {
+                    problems.Add($"{path}:{LineOf(source, match.Index)}: a text chosen by a count of 1: read the " +
+                                 "sentence with Plural(\"area_name\", count, …) and give it plural forms");
+                }
+
+                foreach (Match match in PluralUse().Matches(source))
+                {
+                    var key = match.Groups["key"].Value;
+                    usedPlurals.Add(key);
+                    if (!known.Contains(key + "_other"))
+                    {
+                        problems.Add($"{path}:{LineOf(source, match.Index)}: {key} is read with Plural and has no " +
+                                     $"{key}_other in the English files" + (project == CoreProject ? " of ZauberCMS.Core" : string.Empty));
+                    }
+                }
             }
         }
+
+        // A plural key's forms are used where the key is read with Plural
+        used.UnionWith(allKeys.Where(k => PluralFormName().Match(k) is { Success: true } form &&
+                                          usedPlurals.Contains(form.Groups["base"].Value)));
 
         // General is the shared vocabulary: its keys are there for the parts that use them
         problems.AddRange(files.Where(f => f.Area != "General")
@@ -387,6 +547,7 @@ public partial class ZauberTextResourceTests
         var files = ResourceFiles().ToList();
         var english = files.Where(f => f.Culture is null).SelectMany(f => f.Entries)
             .ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal);
+        var plurals = PluralGroups(english);
         var problems = new List<string>();
         var checkedReads = 0;
         foreach (var project in CodeProjects)
@@ -418,6 +579,24 @@ public partial class ZauberTextResourceTests
                                      $"and is read with {given} argument(s)");
                     }
                 }
+
+                // Plural("key", count, a, b): the count is {0}, the arguments after it {1}, {2} (D170)
+                foreach (Match match in PluralUse().Matches(source))
+                {
+                    var key = match.Groups["key"].Value;
+                    if (!plurals.TryGetValue(key, out var expected))
+                    {
+                        continue; // the test above reports it
+                    }
+
+                    checkedReads++;
+                    var given = CountArguments(source, match.Index + match.Length);
+                    if (given != expected)
+                    {
+                        problems.Add($"{path}:{LineOf(source, match.Index)}: {key}'s forms take the count and " +
+                                     $"{expected - 1} argument(s) and it is read with {given - 1}");
+                    }
+                }
             }
         }
 
@@ -427,7 +606,9 @@ public partial class ZauberTextResourceTests
         {
             foreach (var (key, value) in file.Entries)
             {
-                var count = ArgumentsFor(english.GetValueOrDefault(key, value));
+                var count = PluralFormName().Match(key) is { Success: true } form
+                    ? plurals.GetValueOrDefault(form.Groups["base"].Value, ArgumentsFor(value))
+                    : ArgumentsFor(english.GetValueOrDefault(key, value));
                 if (count == 0)
                 {
                     continue;
@@ -752,14 +933,30 @@ public partial class ZauberTextResourceTests
         return directory?.FullName ?? throw new InvalidOperationException("ZauberCMS.sln not found above the test output.");
     }
 
-    [GeneratedRegex("^[a-z][A-Za-z0-9]*_[a-z][A-Za-z0-9]*$")]
+    // area_name, or a plural form of one: area_name_few (D170)
+    [GeneratedRegex("^[a-z][A-Za-z0-9]*_[a-z][A-Za-z0-9]*(?:_(?:zero|one|two|few|many|other))?$")]
     private static partial Regex KeyName();
+
+    [GeneratedRegex("^(?<base>[a-z][A-Za-z0-9]*_[a-z][A-Za-z0-9]*)_(?<form>zero|one|two|few|many|other)$")]
+    private static partial Regex PluralFormName();
+
+    // text.Plural("contextMenus_recycleBinItemsDeleted", count, …): the key without a form
+    [GeneratedRegex("""\.Plural\(\s*"(?<key>[a-z][A-Za-z0-9]*_[a-z][A-Za-z0-9]*(?:_[a-z]+)?)"\s*,""")]
+    private static partial Regex PluralUse();
+
+    // count == 1 ? L["…"] / text.Plural("…"): a text chosen in code by a count of one (ZA-322)
+    [GeneratedRegex("""(?:==|!=)\s*1\s*\?\s*(?:\w+\.)*(?:\w+\s*\[|Plural\()\s*"[a-z]""")]
+    private static partial Regex CountChoice();
+
+    // English that stands in for plural forms: "folder(s)" (not "http(s)")
+    [GeneratedRegex(@"(?<!http)\(s\)")]
+    private static partial Regex OptionalPlural();
 
     [GeneratedRegex(@"\b(?:Seo|Url)s?\b")]
     private static partial Regex MixedCaseAcronym();
 
     // L["general_save"], text["contextMenus_delete", name], Localizer["seo_title"]
-    [GeneratedRegex("""\[\s*"(?<key>[a-z][A-Za-z0-9]*_[a-z][A-Za-z0-9]*)"\s*[,\]]""")]
+    [GeneratedRegex("""\[\s*"(?<key>[a-z][A-Za-z0-9]*_[a-z][A-Za-z0-9]*(?:_[a-z]+)?)"\s*[,\]]""")]
     private static partial Regex KeyUse();
 
     [GeneratedRegex(@"\{(?<index>\d+)(?:[,:][^}]*)?\}")]

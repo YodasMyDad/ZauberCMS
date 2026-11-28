@@ -7,6 +7,7 @@ using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Tags.Services;
 
@@ -85,7 +86,8 @@ public partial class ContentService
         if (newTree.Truncated)
         {
             handlerResult.AddMessage(
-                text["content_tooManyBlocks", NestedContentTree.MaxBlocks, NestedContentTree.MaxDepth],
+                text.Plural("content_tooManyBlocks", NestedContentTree.MaxBlocks,
+                    text.Plural("content_nestingLevels", NestedContentTree.MaxDepth).Value),
                 ResultMessageType.Error);
             return handlerResult;
         }

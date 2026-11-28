@@ -26,20 +26,19 @@ internal static class MediaUsageText
         var members = places.Count(p => p.Source == MediaUsageSource.User);
 
         var counts = new List<string>();
-        if (pages > 0) counts.Add(pages == 1 ? text["contextMenus_mediaUsagePagesOne"].Value : text["contextMenus_mediaUsagePages", pages].Value);
-        if (members > 0) counts.Add(members == 1 ? text["contextMenus_mediaUsageMembersOne"].Value : text["contextMenus_mediaUsageMembers", members].Value);
+        // Each count chooses its own phrase's form (D170, D172)
+        if (pages > 0) counts.Add(text.Plural("contextMenus_mediaUsagePages", pages).Value);
+        if (members > 0) counts.Add(text.Plural("contextMenus_mediaUsageMembers", members).Value);
         var usedBy = counts.Count == 2 ? text["contextMenus_mediaUsagePagesAndMembers", counts[0], counts[1]].Value : counts.FirstOrDefault() ?? string.Empty;
 
         var names = string.Join(", ", places.Take(NamesShown).Select(p => p.Name));
-        if (places.Count > NamesShown) names = text["contextMenus_mediaUsageNamesAndMore", names, places.Count - NamesShown].Value;
+        if (places.Count > NamesShown) names = text.Plural("contextMenus_mediaUsageNamesAndMore", places.Count - NamesShown, names).Value;
 
         if (usages.Count >= max)
         {
             return text["contextMenus_mediaStillUsedByAtLeast", usedBy, names].Value;
         }
 
-        return places.Count == 1
-            ? text["contextMenus_mediaStillUsedByOne", usedBy, names].Value
-            : text["contextMenus_mediaStillUsedBy", usedBy, names].Value;
+        return text.Plural("contextMenus_mediaStillUsedBy", places.Count, usedBy, names).Value;
     }
 }

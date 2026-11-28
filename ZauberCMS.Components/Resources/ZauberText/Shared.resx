@@ -79,17 +79,25 @@
     <value>Media Deleted</value>
     <comment>Rich text check: notification summary</comment>
   </data>
-  <data name="shared_mediaDeletedDetail" xml:space="preserve">
-    <value>{0} media item(s) have been deleted and removed from content.</value>
-    <comment>{0} = the number of media items</comment>
+  <data name="shared_mediaDeletedDetail_one" xml:space="preserve">
+    <value>{0} media item has been deleted and removed from content.</value>
+    <comment>Plural form. {0} = the number of media items</comment>
+  </data>
+  <data name="shared_mediaDeletedDetail_other" xml:space="preserve">
+    <value>{0} media items have been deleted and removed from content.</value>
+    <comment>Plural form. {0} = the number of media items</comment>
   </data>
   <data name="shared_mediaUpdated" xml:space="preserve">
     <value>Media Updated</value>
     <comment>Rich text check: notification summary</comment>
   </data>
-  <data name="shared_mediaUpdatedDetail" xml:space="preserve">
-    <value>Media URLs have changed. {0} item(s) updated. Save to apply changes.</value>
-    <comment>{0} = the number of media items</comment>
+  <data name="shared_mediaUpdatedDetail_one" xml:space="preserve">
+    <value>A media URL has changed. {0} item updated. Save to apply changes.</value>
+    <comment>Plural form. {0} = the number of media items</comment>
+  </data>
+  <data name="shared_mediaUpdatedDetail_other" xml:space="preserve">
+    <value>Media URLs have changed. {0} items updated. Save to apply changes.</value>
+    <comment>Plural form. {0} = the number of media items</comment>
   </data>
   <data name="shared_moveDown" xml:space="preserve">
     <value>Move Down</value>

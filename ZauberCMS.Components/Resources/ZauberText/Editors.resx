@@ -217,9 +217,13 @@
     <value>Deleted Items Removed</value>
     <comment>A notification's summary</comment>
   </data>
-  <data name="editors_deletedItemsRemovedDetail" xml:space="preserve">
-    <value>{0} deleted item(s) removed or unlinked. Please save the page to persist changes.</value>
-    <comment>{0} = the number of images and links taken out</comment>
+  <data name="editors_deletedItemsRemovedDetail_one" xml:space="preserve">
+    <value>{0} deleted item removed or unlinked. Please save the page to persist changes.</value>
+    <comment>Plural form. {0} = the number of images and links taken out</comment>
+  </data>
+  <data name="editors_deletedItemsRemovedDetail_other" xml:space="preserve">
+    <value>{0} deleted items removed or unlinked. Please save the page to persist changes.</value>
+    <comment>Plural form. {0} = the number of images and links taken out</comment>
   </data>
   <data name="editors_deleteItem" xml:space="preserve">
     <value>Delete {0}</value>
@@ -281,9 +285,13 @@
     <value>URLs Updated</value>
     <comment>A notification's summary</comment>
   </data>
-  <data name="editors_linksUpdatedDetail" xml:space="preserve">
-    <value>{0} link URL(s) updated. Please save the page to persist changes.</value>
-    <comment>{0} = the number of links whose address changed</comment>
+  <data name="editors_linksUpdatedDetail_one" xml:space="preserve">
+    <value>{0} link URL updated. Please save the page to persist changes.</value>
+    <comment>Plural form. {0} = the number of links whose address changed</comment>
+  </data>
+  <data name="editors_linksUpdatedDetail_other" xml:space="preserve">
+    <value>{0} link URLs updated. Please save the page to persist changes.</value>
+    <comment>Plural form. {0} = the number of links whose address changed</comment>
   </data>
   <data name="editors_listAmountAllowed" xml:space="preserve">
     <value>Amount Allowed</value>
@@ -355,9 +363,9 @@
   <data name="editors_mediaPickerInfo" xml:space="preserve">
     <value>Media picker using the media tree</value>
   </data>
-  <data name="editors_mediaSaved" xml:space="preserve">
+  <data name="editors_mediaSaved_other" xml:space="preserve">
     <value>{0} Media Saved</value>
-    <comment>{0} = the number of media items saved</comment>
+    <comment>Plural form (English has one for every count). {0} = the number of media items saved</comment>
   </data>
   <data name="editors_mediaTypeArchive" xml:space="preserve">
     <value>Archive</value>
@@ -743,9 +751,9 @@
   <data name="editors_seoMetaDescriptionInfo" xml:space="preserve">
     <value>A short summary of the page that appears in search results. Aim for 150–160 characters to ensure it's fully visible.</value>
   </data>
-  <data name="editors_seoMetaDescriptionLength" xml:space="preserve">
+  <data name="editors_seoMetaDescriptionLength_other" xml:space="preserve">
     <value>Meta description is {0} characters</value>
-    <comment>{0} = the number of characters</comment>
+    <comment>Plural form (shown above 160 characters: English has one form). {0} = the number of characters</comment>
   </data>
   <data name="editors_seoOpenGraphImage" xml:space="preserve">
     <value>Open Graph Image</value>
@@ -759,9 +767,9 @@
   <data name="editors_seoPageTitleInfo" xml:space="preserve">
     <value>The title that appears in search engine results and browser tabs. Keep it under 60 characters for the best SEO results.</value>
   </data>
-  <data name="editors_seoPageTitleLength" xml:space="preserve">
+  <data name="editors_seoPageTitleLength_other" xml:space="preserve">
     <value>Page title is {0} characters</value>
-    <comment>{0} = the number of characters</comment>
+    <comment>Plural form (shown above 60 characters: English has one form). {0} = the number of characters</comment>
   </data>
   <data name="editors_seoPriority" xml:space="preserve">
     <value>Priority</value>
@@ -853,9 +861,13 @@
   <data name="editors_tinyMceToolbarItemsInfo" xml:space="preserve">
     <value>Choose which buttons to show in the toolbar</value>
   </data>
-  <data name="editors_tooManyFiles" xml:space="preserve">
+  <data name="editors_tooManyFiles_one" xml:space="preserve">
+    <value>Only {0} file can be uploaded</value>
+    <comment>Plural form. {0} = the most files uploaded at a time</comment>
+  </data>
+  <data name="editors_tooManyFiles_other" xml:space="preserve">
     <value>Only {0} files can be uploaded</value>
-    <comment>{0} = the most files uploaded at a time</comment>
+    <comment>Plural form. {0} = the most files uploaded at a time</comment>
   </data>
   <data name="editors_trueFalse" xml:space="preserve">
     <value>True/False</value>

@@ -10,6 +10,7 @@ using ZauberCMS.Core.Email.Interfaces;
 using ZauberCMS.Core.Email.Parameters;
 using ZauberCMS.Core.Email.Services;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Membership.Parameters;
 using ZauberCMS.Core.Membership.Mapping;
@@ -159,7 +160,9 @@ public partial class MembershipService
             if (pages + files > 0)
             {
                 handlerResult.Messages.Add(new ResultMessage(
-                    text["membership_roleRestrictsContent", role.Name ?? string.Empty, pages, files], ResultMessageType.Error));
+                    text.Plural("membership_roleRestrictsContent", pages + files, role.Name ?? string.Empty,
+                        text.Plural("membership_restrictedPages", pages).Value,
+                        text.Plural("membership_restrictedMedia", files).Value), ResultMessageType.Error));
                 return handlerResult;
             }
         }

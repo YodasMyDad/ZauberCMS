@@ -31,9 +31,9 @@
   <data name="seo_checksStopped" xml:space="preserve">
     <value>The checks were stopped.</value>
   </data>
-  <data name="seo_checksTimedOut" xml:space="preserve">
-    <value>The checks took longer than {0:0} minutes and were stopped.</value>
-    <comment>{0} = the time limit in minutes</comment>
+  <data name="seo_checksTimedOut_other" xml:space="preserve">
+    <value>The checks took longer than {0} minutes and were stopped.</value>
+    <comment>Plural form (English has one for every count). {0} = the time limit in whole minutes</comment>
   </data>
   <data name="seo_checksTitle" xml:space="preserve">
     <value>SEO checks</value>

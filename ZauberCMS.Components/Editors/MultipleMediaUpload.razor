@@ -150,7 +150,7 @@
 
         if ((e.FileCount + FilesToUpload.Count) > MaxAllowedFiles)
         {
-            ErrorMessages.Add(new ResultMessage{Message = L["editors_tooManyFiles", MaxAllowedFiles], MessageType = ResultMessageType.Error});
+            ErrorMessages.Add(new ResultMessage{Message = L.Plural("editors_tooManyFiles", MaxAllowedFiles), MessageType = ResultMessageType.Error});
             return;
         }
 
@@ -275,9 +275,10 @@
         {
             await ValueChanged.InvokeAsync(savedMediaItems);
         }
-        else
+        else if (savedMediaItems.Count > 0)
         {
-            NotificationService.ShowSuccessNotification(L["editors_mediaSaved", savedMediaItems.Count]);
+            // None saved: the errors are listed, so no "0 Media Saved" success beside them (ZA-328)
+            NotificationService.ShowSuccessNotification(L.Plural("editors_mediaSaved", savedMediaItems.Count));
         }
     }
 

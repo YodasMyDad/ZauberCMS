@@ -68,10 +68,8 @@ public class DeleteAllContentContextMenu(
         }
 
         // Confirm deletion
-        // One item is a sentence of its own: "the 1 items" read wrong (ZA-305)
-        var confirmMessage = topLevelItems.Count == 1
-            ? text["contextMenus_deleteAllContentConfirmOne"].Value
-            : text["contextMenus_deleteAllContentConfirm", topLevelItems.Count].Value;
+        // The count chooses the sentence's form: "the 1 items" read wrong (ZA-305, D170)
+        var confirmMessage = text.Plural("contextMenus_deleteAllContentConfirm", topLevelItems.Count).Value;
         var confirmed = await dialogService.Confirm(confirmMessage, text["contextMenus_deleteAll"], 
             new ConfirmOptions { OkButtonText = text["contextMenus_deleteAll"], CancelButtonText = text["general_cancel"] });
         
@@ -110,19 +108,19 @@ public class DeleteAllContentContextMenu(
             {
                 Severity = NotificationSeverity.Success,
                 Summary = text["general_success"],
-                Detail = successCount == 1
-                    ? text["contextMenus_recycleBinItemsDeletedOne"]
-                    : text["contextMenus_recycleBinItemsDeleted", successCount],
+                Detail = text.Plural("contextMenus_recycleBinItemsDeleted", successCount),
                 Duration = 4000
             });
         }
         else
         {
+            // Nothing deleted is an error, not "Partially completed" (ZA-328)
             notificationService.Notify(new NotificationMessage
             {
-                Severity = NotificationSeverity.Warning,
-                Summary = text["contextMenus_partiallyCompleted"],
-                Detail = text["contextMenus_recycleBinItemsPartlyDeleted", successCount, errorCount],
+                Severity = successCount == 0 ? NotificationSeverity.Error : NotificationSeverity.Warning,
+                Summary = successCount == 0 ? text["general_error"] : text["contextMenus_partiallyCompleted"],
+                Detail = text.Plural("contextMenus_recycleBinItemsPartlyDeleted", successCount,
+                    text.Plural("contextMenus_recycleBinItemsFailed", errorCount).Value),
                 Duration = 6000
             });
         }

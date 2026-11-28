@@ -246,9 +246,13 @@
   <data name="installer_passwordDigit" xml:space="preserve">
     <value>At least one digit.</value>
   </data>
-  <data name="installer_passwordLength" xml:space="preserve">
+  <data name="installer_passwordLength_one" xml:space="preserve">
+    <value>At least {0} character.</value>
+    <comment>Plural form. {0} = the shortest password allowed; the password rules are one sentence each, shown together</comment>
+  </data>
+  <data name="installer_passwordLength_other" xml:space="preserve">
     <value>At least {0} characters.</value>
-    <comment>{0} = the shortest password allowed; the password rules are one sentence each, shown together</comment>
+    <comment>Plural form. {0} = the shortest password allowed; the password rules are one sentence each, shown together</comment>
   </data>
   <data name="installer_passwordLowercase" xml:space="preserve">
     <value>At least one lowercase letter.</value>
@@ -320,9 +324,9 @@
   <data name="installer_siteName" xml:space="preserve">
     <value>Site name</value>
   </data>
-  <data name="installer_siteNameTooLong" xml:space="preserve">
+  <data name="installer_siteNameTooLong_other" xml:space="preserve">
     <value>The site name can be at most {0} characters.</value>
-    <comment>{0} = the longest name allowed</comment>
+    <comment>Plural form (English has one for every count). {0} = the longest name allowed</comment>
   </data>
   <data name="installer_somethingWentWrong" xml:space="preserve">
     <value>Something went wrong</value>

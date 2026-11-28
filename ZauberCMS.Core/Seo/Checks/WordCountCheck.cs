@@ -27,12 +27,12 @@ public partial class WordCountCheck(IStringLocalizer<ZauberText> text) : ISeoChe
         if (wordCount < 250)
         {
             seoItem.Status = AlertType.Error;
-            seoItem.DefaultMessage = text["seo_wordCountLow", wordCount];
+            seoItem.DefaultMessage = text.Plural("seo_wordCountLow", wordCount);
         }
         else if (wordCount < 500)
         {
             seoItem.Status = AlertType.Warning;
-            seoItem.DefaultMessage = text["seo_wordCountFair", wordCount];
+            seoItem.DefaultMessage = text.Plural("seo_wordCountFair", wordCount);
         }
         else
         {

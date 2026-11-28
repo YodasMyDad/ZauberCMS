@@ -47,9 +47,13 @@
   <data name="media_folderNotEmpty" xml:space="preserve">
     <value>Unable to delete a folder that still has media in it: move that media out or to the recycle bin first</value>
   </data>
-  <data name="media_foldersKept" xml:space="preserve">
-    <value>{0} folder(s) in the recycle bin still have live media in them and were kept</value>
-    <comment>{0} = the number of folders kept</comment>
+  <data name="media_foldersKept_one" xml:space="preserve">
+    <value>{0} folder in the recycle bin still has live media in it and was kept</value>
+    <comment>Plural form. {0} = the number of folders kept</comment>
+  </data>
+  <data name="media_foldersKept_other" xml:space="preserve">
+    <value>{0} folders in the recycle bin still have live media in them and were kept</value>
+    <comment>Plural form. {0} = the number of folders kept</comment>
   </data>
   <data name="media_inRecycleBin" xml:space="preserve">
     <value>This media is in the recycle bin: restore it before changing it</value>

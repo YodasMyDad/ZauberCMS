@@ -92,7 +92,20 @@ public sealed class IdentityRedirectManager(NavigationManager navigationManager)
     [DoesNotReturn]
     public void RedirectToCurrentPage() => RedirectTo(CurrentPath);
 
+    /// <summary>
+    /// Redirects to the current page and shows <paramref name="message"/> there, as an error when it starts with
+    /// "Error", otherwise as a success (ASP.NET's Identity template's rule). A localised message cannot count on its
+    /// first word: use the overload with a type (D173).
+    /// </summary>
     [DoesNotReturn]
     public void RedirectToCurrentPageWithStatus(string message, HttpContext context)
         => RedirectToWithStatus(CurrentPath, message, context);
+
+    /// <summary>
+    /// Redirects to the current page and shows <paramref name="message"/> there as a message of
+    /// <paramref name="type"/>, whatever its language (ZP-031, D173).
+    /// </summary>
+    [DoesNotReturn]
+    public void RedirectToCurrentPageWithStatus(string message, ResultMessageType type, HttpContext context)
+        => RedirectToWithStatus(CurrentPath, message, type, context);
 }

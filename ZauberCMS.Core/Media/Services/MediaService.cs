@@ -390,7 +390,7 @@ public class MediaService(
 
         if (keep.Count > 0)
         {
-            result.AddMessage(text["media_foldersKept", keep.Count], ResultMessageType.Warning);
+            result.AddMessage(text.Plural("media_foldersKept", keep.Count), ResultMessageType.Warning);
         }
 
         var toDelete = binned.Where(x => !keep.Contains(x.Id)).ToList();

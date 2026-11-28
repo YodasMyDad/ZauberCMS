@@ -77,9 +77,13 @@
   <data name="seo_imagesAllHaveAlt" xml:space="preserve">
     <value>All images have alt attributes.</value>
   </data>
-  <data name="seo_imagesMissingAlt" xml:space="preserve">
-    <value>{0} image(s) are missing alt attributes.</value>
-    <comment>{0} = the number of images without alt text</comment>
+  <data name="seo_imagesMissingAlt_one" xml:space="preserve">
+    <value>{0} image is missing an alt attribute.</value>
+    <comment>Plural form. {0} = the number of images without alt text</comment>
+  </data>
+  <data name="seo_imagesMissingAlt_other" xml:space="preserve">
+    <value>{0} images are missing alt attributes.</value>
+    <comment>Plural form. {0} = the number of images without alt text</comment>
   </data>
   <data name="seo_keywordMatch" xml:space="preserve">
     <value>Page title and &lt;h1&gt; contain keywords that match.</value>
@@ -134,9 +138,9 @@
   <data name="seo_pageTitleMissing" xml:space="preserve">
     <value>Page title is missing.</value>
   </data>
-  <data name="seo_redirectChainTooLong" xml:space="preserve">
-    <value>{0} leads through more than {1} redirects</value>
-    <comment>{0} = the address redirected to, {1} = the most redirects a chain is followed through. Saving a redirect</comment>
+  <data name="seo_redirectChainTooLong_other" xml:space="preserve">
+    <value>{1} leads through more than {0} redirects</value>
+    <comment>Saving a redirect. Plural form (English has one for every count), by the redirects. {0} = the most redirects a chain is followed through; {1} = the address redirected to</comment>
   </data>
   <data name="seo_redirectFromEmpty" xml:space="preserve">
     <value>The address to redirect from is empty</value>
@@ -211,12 +215,16 @@
     <value>Word Count Check</value>
     <comment>The name of an SEO check</comment>
   </data>
-  <data name="seo_wordCountFair" xml:space="preserve">
+  <data name="seo_wordCountFair_other" xml:space="preserve">
     <value>Page contains {0} words. While acceptable, more content may improve SEO.</value>
-    <comment>{0} = the number of words on the page</comment>
+    <comment>Plural form (English has one for every count) (250 to 499 words). {0} = the number of words on the page</comment>
   </data>
-  <data name="seo_wordCountLow" xml:space="preserve">
+  <data name="seo_wordCountLow_one" xml:space="preserve">
+    <value>Page contains only {0} word. Consider adding more content for better SEO.</value>
+    <comment>Plural form. {0} = the number of words on the page</comment>
+  </data>
+  <data name="seo_wordCountLow_other" xml:space="preserve">
     <value>Page contains only {0} words. Consider adding more content for better SEO.</value>
-    <comment>{0} = the number of words on the page</comment>
+    <comment>Plural form. {0} = the number of words on the page</comment>
   </data>
 </root>

@@ -203,7 +203,9 @@ engine), so a site's or plugin's controller can use the antiforgery attributes (
   a discovered type's text by constructor), keys `area_name`, English `.resx` per area in `Resources/ZauberText/` of
   Components and Core (Roadmap D37, D90–D97, Phase 10h; D160–D162). A site, plugin or language
   pack adds `ZauberText/<Area>.<culture>.resx` in a scanned assembly to translate or override keys; a missing key
-  falls back to English; Radzen's own text is `radzen_<Radzen key>`. Rules, area table:
+  falls back to English; Radzen's own text is `radzen_<Radzen key>`. A sentence with a count is read with
+  `L.Plural("area_name", count, …)`, its forms `area_name_one`, `_few`, `_other`, … chosen by the Unicode CLDR's
+  rules (the replaceable `IPluralRules`; D170–D172). Rules, area table:
   [Docs/AdminUI.md](Docs/AdminUI.md) "Localisation".
 - Rich text stores video embeds as placeholders; `IRichTextEmbedService` (replaceable) owns the provider list
   and expands them at render time, through the default `IHtmlSanitizerService`.

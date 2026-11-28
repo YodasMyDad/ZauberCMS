@@ -108,7 +108,7 @@ public class MediaValidationService(IMediaService mediaService, NotificationServ
             {
                 Severity = NotificationSeverity.Info,
                 Summary = text["shared_mediaUpdated"],
-                Detail = text["shared_mediaUpdatedDetail", updatedItems.Count],
+                Detail = text.Plural("shared_mediaUpdatedDetail", updatedItems.Count),
                 Duration = 6000
             });
         }
@@ -119,7 +119,7 @@ public class MediaValidationService(IMediaService mediaService, NotificationServ
             {
                 Severity = NotificationSeverity.Warning,
                 Summary = text["shared_mediaDeleted"],
-                Detail = text["shared_mediaDeletedDetail", deletedItems.Count],
+                Detail = text.Plural("shared_mediaDeletedDetail", deletedItems.Count),
                 Duration = 6000
             });
         }

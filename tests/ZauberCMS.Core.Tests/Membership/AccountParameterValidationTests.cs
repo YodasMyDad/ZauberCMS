@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using ZauberCMS.Core.Localization;
@@ -103,10 +104,21 @@ public class AccountParameterValidationTests
             .AddSingleton<IStringLocalizer<ZauberText>, KeyLocalizer>()
             .BuildServiceProvider();
 
-        AssertMessages(Validate(new RegisterUserParameters { Username = "", Email = "bad", Password = "short" }, services),
-            ("Email", "membership_fieldInvalidEmail(membership_fieldEmail)"),
-            ("Password", "membership_fieldLengthBetween(membership_fieldPassword|8|100)"),
-            ("Username", "membership_fieldRequired(membership_fieldUsername)"));
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            // The length sentence has plural forms (D170), chosen by the UI culture's rule: English's other for 100,
+            // the count first
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+            AssertMessages(Validate(new RegisterUserParameters { Username = "", Email = "bad", Password = "short" }, services),
+                ("Email", "membership_fieldInvalidEmail(membership_fieldEmail)"),
+                ("Password", "membership_fieldLengthBetween_other(100|membership_fieldPassword|8)"),
+                ("Username", "membership_fieldRequired(membership_fieldUsername)"));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
         AssertMessages(Validate(new ResetPasswordParameters
             {
                 Email = "someone@example.test", Password = "Passw0rd-For-Tests", ConfirmPassword = "x", Code = "c"

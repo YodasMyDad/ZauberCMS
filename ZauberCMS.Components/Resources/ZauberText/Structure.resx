@@ -153,17 +153,21 @@
     <value>Optional Description</value>
     <comment>Content type editor: placeholder of the description box</comment>
   </data>
-  <data name="structure_orphanedPropertiesReassignedToTab" xml:space="preserve">
-    <value>{0} orphaned properties were reassigned to a tab</value>
-    <comment>Content type editor: on save, properties whose tab was deleted moved to one tab. {0} = how many</comment>
+  <data name="structure_orphanedPropertiesReassigned_one" xml:space="preserve">
+    <value>{0} orphaned property was reassigned to {1}</value>
+    <comment>Content type editor: on save, properties whose tab was deleted moved to other tabs. Plural form, by the properties. {0} = how many; {1} = the tabs they moved to (structure_reassignedTabs)</comment>
   </data>
-  <data name="structure_orphanedPropertiesReassignedToTabs" xml:space="preserve">
-    <value>{0} orphaned properties were reassigned to tabs</value>
-    <comment>Content type editor: on save, properties whose tabs were deleted moved to other tabs. {0} = how many</comment>
+  <data name="structure_orphanedPropertiesReassigned_other" xml:space="preserve">
+    <value>{0} orphaned properties were reassigned to {1}</value>
+    <comment>Content type editor: on save, properties whose tab was deleted moved to other tabs. Plural form, by the properties. {0} = how many; {1} = the tabs they moved to (structure_reassignedTabs)</comment>
   </data>
-  <data name="structure_orphanedPropertyReassigned" xml:space="preserve">
-    <value>{0} orphaned property was reassigned to a tab</value>
-    <comment>Content type editor: on save, a property whose tab was deleted moved to another tab. {0} = 1</comment>
+  <data name="structure_reassignedTabs_one" xml:space="preserve">
+    <value>a tab</value>
+    <comment>The tabs orphaned properties moved to, as structure_orphanedPropertiesReassigned shows them. Plural form. {0} = how many (not shown in English)</comment>
+  </data>
+  <data name="structure_reassignedTabs_other" xml:space="preserve">
+    <value>tabs</value>
+    <comment>The tabs orphaned properties moved to, as structure_orphanedPropertiesReassigned shows them. Plural form. {0} = how many (not shown in English)</comment>
   </data>
   <data name="structure_propertiesReassigned" xml:space="preserve">
     <value>Properties Reassigned</value>

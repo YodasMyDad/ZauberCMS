@@ -312,7 +312,7 @@ public class InstallService(
             }
             else if (siteName.Length > MaxSiteNameLength)
             {
-                Refuse("site", text["installer_siteNameTooLong", MaxSiteNameLength]);
+                Refuse("site", text.Plural("installer_siteNameTooLong", MaxSiteNameLength));
             }
 
             // No language is acceptable (a server without culture data offers none); an unknown one is not

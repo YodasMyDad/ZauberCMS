@@ -122,7 +122,7 @@
             {
                 ErrorMessage = _stopped
                     ? L["seo_checksStopped"]
-                    : L["seo_checksTimedOut", RunTimeLimit.TotalMinutes];
+                    : L.Plural("seo_checksTimedOut", (int)Math.Round(RunTimeLimit.TotalMinutes));
             }
         }
         catch (HttpRequestException e) when (ReferenceEquals(_run, run))

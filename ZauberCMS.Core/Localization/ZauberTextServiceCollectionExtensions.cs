@@ -26,6 +26,8 @@ internal static class ZauberTextServiceCollectionExtensions
         services.AddLocalization(options => options.ResourcesPath = "Resources");
         services.TryAddSingleton(sp =>
             ZauberTextCatalog.FromAssemblies(scanned, own, sp.GetRequiredService<ILoggerFactory>()));
+        // The rules that choose a count's form (D171): replaceable, as the localiser is
+        services.TryAddSingleton<IPluralRules, CldrPluralRules>();
         services.TryAddSingleton<IStringLocalizer<ZauberText>, ZauberTextLocalizer>();
         return services;
     }

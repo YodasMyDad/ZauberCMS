@@ -24,7 +24,7 @@ public class ImageAltSeoChecker(IStringLocalizer<ZauberText> text) : ISeoCheck
         if (imagesWithoutAlt > 0)
         {
             seoItem.Status = AlertType.Warning;
-            seoItem.DefaultMessage = text["seo_imagesMissingAlt", imagesWithoutAlt ?? 0];
+            seoItem.DefaultMessage = text.Plural("seo_imagesMissingAlt", imagesWithoutAlt ?? 0);
         }
 
         if (seoItem.Status == AlertType.Success)

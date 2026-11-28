@@ -63,13 +63,13 @@
   <data name="contextMenus_deleteAll" xml:space="preserve">
     <value>Delete All</value>
   </data>
-  <data name="contextMenus_deleteAllContentConfirm" xml:space="preserve">
-    <value>Permanently delete the {0} items in the recycle bin, and everything below them? This action cannot be undone.</value>
-    <comment>{0} = the number of items at the top of the content recycle bin</comment>
-  </data>
-  <data name="contextMenus_deleteAllContentConfirmOne" xml:space="preserve">
+  <data name="contextMenus_deleteAllContentConfirm_one" xml:space="preserve">
     <value>Permanently delete the item in the recycle bin, and everything below it? This action cannot be undone.</value>
-    <comment>The confirm when the content recycle bin holds one item at its top (ZA-305)</comment>
+    <comment>Plural form (one item at the top of the content recycle bin). {0} = the number of items. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
+  </data>
+  <data name="contextMenus_deleteAllContentConfirm_other" xml:space="preserve">
+    <value>Permanently delete the {0} items in the recycle bin, and everything below them? This action cannot be undone.</value>
+    <comment>Plural form. {0} = the number of items at the top of the content recycle bin</comment>
   </data>
   <data name="contextMenus_deleteFolderPermanentlyConfirm" xml:space="preserve">
     <value>{0} Permanently delete this folder, everything in it and their files? This can't be undone.</value>
@@ -95,13 +95,13 @@
   <data name="contextMenus_domainsAndCulture" xml:space="preserve">
     <value>Domains &amp; Culture</value>
   </data>
-  <data name="contextMenus_emptyMediaRecycleBinConfirm" xml:space="preserve">
-    <value>{0} Permanently delete all {1} items in the media recycle bin and their files? This can't be undone.</value>
-    <comment>{0} = the sentence saying which pages and members still use the media (a space follows it), or nothing; {1} = the number of items in the media recycle bin</comment>
+  <data name="contextMenus_emptyMediaRecycleBinConfirm_one" xml:space="preserve">
+    <value>{1} Permanently delete the item in the media recycle bin and its files? This can't be undone.</value>
+    <comment>Plural form (one item in the media recycle bin). {0} = the number of items; {1} = the sentence saying which pages and members still use the media (a space follows it), or nothing. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
   </data>
-  <data name="contextMenus_emptyMediaRecycleBinConfirmOne" xml:space="preserve">
-    <value>{0} Permanently delete the item in the media recycle bin and its files? This can't be undone.</value>
-    <comment>The confirm when the media recycle bin holds one item (ZA-305). {0} = the sentence saying which pages and members still use the media (a space follows it), or nothing</comment>
+  <data name="contextMenus_emptyMediaRecycleBinConfirm_other" xml:space="preserve">
+    <value>{1} Permanently delete all {0} items in the media recycle bin and their files? This can't be undone.</value>
+    <comment>Plural form. {0} = the number of items in the media recycle bin; {1} = the sentence saying which pages and members still use the media (a space follows it), or nothing</comment>
   </data>
   <data name="contextMenus_emptyRecycleBin" xml:space="preserve">
     <value>Empty recycle bin</value>
@@ -123,55 +123,57 @@
   <data name="contextMenus_mediaMovedToRecycleBin" xml:space="preserve">
     <value>Moved to the recycle bin</value>
   </data>
-  <data name="contextMenus_mediaRecycleBinEmptied" xml:space="preserve">
-    <value>{0} items deleted from the recycle bin</value>
-    <comment>{0} = the number of media items deleted</comment>
-  </data>
-  <data name="contextMenus_mediaRecycleBinEmptiedOne" xml:space="preserve">
+  <data name="contextMenus_mediaRecycleBinEmptied_one" xml:space="preserve">
     <value>One item deleted from the recycle bin</value>
-    <comment>When one media item was deleted (ZA-305)</comment>
+    <comment>Plural form (one media item deleted). {0} = the number of media items deleted. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
   </data>
-  <data name="contextMenus_mediaStillUsedBy" xml:space="preserve">
-    <value>Still used by {0}: {1}. They will show a missing file.</value>
-    <comment>{0} = how many pages, blocks and members use it (contextMenus_mediaUsage*); {1} = their names. The delete question follows it, after a space.</comment>
+  <data name="contextMenus_mediaRecycleBinEmptied_other" xml:space="preserve">
+    <value>{0} items deleted from the recycle bin</value>
+    <comment>Plural form. {0} = the number of media items deleted</comment>
+  </data>
+  <data name="contextMenus_mediaStillUsedBy_one" xml:space="preserve">
+    <value>Still used by {1}: {2}. It will show a missing file.</value>
+    <comment>Plural form (used by one page, block or member). {0} = how many use it (not shown in English); {1} = contextMenus_mediaUsagePages or contextMenus_mediaUsageMembers; {2} = its name. The delete question follows it, after a space. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
+  </data>
+  <data name="contextMenus_mediaStillUsedBy_other" xml:space="preserve">
+    <value>Still used by {1}: {2}. They will show a missing file.</value>
+    <comment>Plural form. {0} = how many pages, blocks and members use it (not shown in English); {1} = how many of each (contextMenus_mediaUsage*); {2} = their names. The delete question follows it, after a space.</comment>
   </data>
   <data name="contextMenus_mediaStillUsedByAtLeast" xml:space="preserve">
     <value>Still used by at least {0}: {1}. They will show a missing file.</value>
     <comment>Shown when the usage list was cut off. {0} = how many pages, blocks and members use it (contextMenus_mediaUsage*); {1} = their names. The delete question follows it, after a space.</comment>
   </data>
-  <data name="contextMenus_mediaStillUsedByOne" xml:space="preserve">
-    <value>Still used by {0}: {1}. It will show a missing file.</value>
-    <comment>Used by one page, block or member. {0} = contextMenus_mediaUsagePagesOne or contextMenus_mediaUsageMembersOne; {1} = its name. The delete question follows it, after a space.</comment>
-  </data>
   <data name="contextMenus_mediaUsageInRecycleBin" xml:space="preserve">
     <value>{0} (in the recycle bin)</value>
     <comment>{0} = the name of a page or member that uses the media</comment>
   </data>
-  <data name="contextMenus_mediaUsageMembers" xml:space="preserve">
+  <data name="contextMenus_mediaUsageMembers_one" xml:space="preserve">
+    <value>{0} member</value>
+    <comment>Plural form. {0} = the number of members</comment>
+  </data>
+  <data name="contextMenus_mediaUsageMembers_other" xml:space="preserve">
     <value>{0} members</value>
-    <comment>{0} = the number of members (more than one)</comment>
+    <comment>Plural form. {0} = the number of members</comment>
   </data>
-  <data name="contextMenus_mediaUsageMembersOne" xml:space="preserve">
-    <value>1 member</value>
-  </data>
-  <data name="contextMenus_mediaUsageNamesAndMore" xml:space="preserve">
-    <value>{0} and {1} more</value>
-    <comment>{0} = the first names, separated by commas; {1} = how many more there are</comment>
+  <data name="contextMenus_mediaUsageNamesAndMore_other" xml:space="preserve">
+    <value>{1} and {0} more</value>
+    <comment>Plural form (English has one for every count). {0} = how many more there are; {1} = the first names, separated by commas</comment>
   </data>
   <data name="contextMenus_mediaUsageNoName" xml:space="preserve">
     <value>(no name)</value>
     <comment>Stands in for a page or member that has no name</comment>
   </data>
-  <data name="contextMenus_mediaUsagePages" xml:space="preserve">
+  <data name="contextMenus_mediaUsagePages_one" xml:space="preserve">
+    <value>{0} page or block</value>
+    <comment>Plural form. {0} = the number of pages and blocks</comment>
+  </data>
+  <data name="contextMenus_mediaUsagePages_other" xml:space="preserve">
     <value>{0} pages or blocks</value>
-    <comment>{0} = the number of pages and blocks (more than one)</comment>
+    <comment>Plural form. {0} = the number of pages and blocks</comment>
   </data>
   <data name="contextMenus_mediaUsagePagesAndMembers" xml:space="preserve">
     <value>{0} and {1}</value>
-    <comment>{0} = the pages and blocks (contextMenus_mediaUsagePages*); {1} = the members (contextMenus_mediaUsageMembers*)</comment>
-  </data>
-  <data name="contextMenus_mediaUsagePagesOne" xml:space="preserve">
-    <value>1 page or block</value>
+    <comment>{0} = the pages and blocks (contextMenus_mediaUsagePages); {1} = the members (contextMenus_mediaUsageMembers)</comment>
   </data>
   <data name="contextMenus_moveContent" xml:space="preserve">
     <value>Move Content</value>
@@ -225,17 +227,25 @@
   <data name="contextMenus_recycleBinIsEmpty" xml:space="preserve">
     <value>The recycle bin is empty</value>
   </data>
-  <data name="contextMenus_recycleBinItemsDeleted" xml:space="preserve">
-    <value>Successfully deleted {0} items from the recycle bin.</value>
-    <comment>{0} = the number of items deleted</comment>
-  </data>
-  <data name="contextMenus_recycleBinItemsDeletedOne" xml:space="preserve">
+  <data name="contextMenus_recycleBinItemsDeleted_one" xml:space="preserve">
     <value>Successfully deleted one item from the recycle bin.</value>
-    <comment>When one item was deleted (ZA-305)</comment>
+    <comment>Plural form (one item deleted). {0} = the number of items deleted. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
   </data>
-  <data name="contextMenus_recycleBinItemsPartlyDeleted" xml:space="preserve">
-    <value>Deleted {0} items, {1} failed.</value>
-    <comment>{0} = the number of items deleted; {1} = the number that could not be deleted</comment>
+  <data name="contextMenus_recycleBinItemsDeleted_other" xml:space="preserve">
+    <value>Successfully deleted {0} items from the recycle bin.</value>
+    <comment>Plural form. {0} = the number of items deleted</comment>
+  </data>
+  <data name="contextMenus_recycleBinItemsFailed_other" xml:space="preserve">
+    <value>{0} failed</value>
+    <comment>Plural form (English has one for every count). The items that could not be deleted, as contextMenus_recycleBinItemsPartlyDeleted shows them. {0} = how many</comment>
+  </data>
+  <data name="contextMenus_recycleBinItemsPartlyDeleted_one" xml:space="preserve">
+    <value>Deleted {0} item, {1}.</value>
+    <comment>Plural form, by the number deleted. {0} = the number of items deleted; {1} = the ones that could not be deleted (contextMenus_recycleBinItemsFailed)</comment>
+  </data>
+  <data name="contextMenus_recycleBinItemsPartlyDeleted_other" xml:space="preserve">
+    <value>Deleted {0} items, {1}.</value>
+    <comment>Plural form, by the number deleted. {0} = the number of items deleted; {1} = the ones that could not be deleted (contextMenus_recycleBinItemsFailed)</comment>
   </data>
   <data name="contextMenus_seoChecker" xml:space="preserve">
     <value>SEO Checker</value>

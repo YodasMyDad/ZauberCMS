@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using ZauberCMS.Core.Audit.Interfaces;
 using ZauberCMS.Core.Audit.Parameters;
 using ZauberCMS.Core.Email.Parameters;
+using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Membership.Parameters;
 using ZauberCMS.Core.Shared.Models;
@@ -41,7 +42,7 @@ public partial class MembershipService
 
         if (name.Length > MaxUserNameLength)
         {
-            handlerResult.Messages.Add(new ResultMessage(text["membership_nameTooLong", MaxUserNameLength], ResultMessageType.Error));
+            handlerResult.Messages.Add(new ResultMessage(text.Plural("membership_nameTooLong", MaxUserNameLength), ResultMessageType.Error));
             return handlerResult;
         }
 

@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10j (2026-11-28, on branch `phase-10j`, in parallel with 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1676 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-030, ZP-031 adopted and built (D170–D173) · `/audit changed` (two unit reviewers, a diff reviewer): ZA-320, ZA-322…ZA-329 found and fixed (Low), ZA-321 dropped; ZP-032, ZP-033 proposed. Next free IDs: ZA-330 (ZA-310…ZA-319 held by 10i), ZP-034
 After the Phase 10h audit (2026-11-28, `/audit changed` over f7c38f2..b50f841, the whole of 10h and 11i's merge, branch `audit-10h`, merged after 11j): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1621 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1599 on its own branch) · Template smoke test passes (a new check, ZA-306) · K, four unit reviewers, a diff reviewer, a verifier: ZA-300, ZA-301 (Medium), ZA-302…ZA-309 (Low) found and fixed (D160–D162); ZP-030, ZP-031 proposed; ZA-128's roll-up extended (10i). Next free IDs: ZA-320 (ZA-310…ZA-319 held by 10i), ZP-032
 After Roadmap Phase 11j (2026-11-28, merged after 10h): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1603 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1559 on its own branch) · Template smoke test passes · commit-back step test 55 checks pass · `/audit changed` over the phase (a diff reviewer and two unit reviewers): ZA-251, ZA-252 fixed (D140–D143); ZA-290 found and fixed while building; ZA-291 (Medium) and ZA-292…ZA-298 (Low) found by the audit and fixed. Next free ID: ZA-300 (ZA-299 unused, skipped, not to be filled; ZA-300…ZA-309 held by the Phase 10h audit, ZA-310…ZA-319 by Phase 10i, both in progress)
 After Roadmap Phase 11i (2026-11-28, merged after 10h): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1581 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1537 on its own branch) · Template smoke test passes · commit-back step test 55 checks pass · `/audit changed` over the phase (a diff reviewer and a unit reviewer): ZA-217, ZA-219, ZA-235 fixed (D100–D102); ZP-002, ZP-003 adopted and built (D103, D104); ZA-250 found and fixed while building; ZA-253 found by the audit and fixed (Low); ZA-251, ZA-252 recorded (Low, Phase 11j). Next free ID: ZA-300, numbering going on above every used and held ID (ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289 unused, skipped, not to be filled; ZA-290…ZA-299 held by Phase 11j, in progress)
@@ -48,6 +49,46 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **Roadmap Phase 10j (2026-11-28, plural forms and a typed status redirect, branch `phase-10j`; D170–D173).**
+  Release notes and the full account in the Roadmap's "Phase 10j". ZP-030 and ZP-031 (the Phase 10h audit's
+  proposals) adopted and built; `/audit changed` over 65af181..wt by two unit reviewers (the mechanism; the converted
+  sentences and the redirect) and a fresh diff reviewer. Release build 0 warnings; full suite 1676 (all pass, none
+  skipped; 55 new) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes; the rule
+  evaluator gives CLDR's answer for all 2,865 samples of its `plurals.xml`; mutations of the lookup, the evaluator,
+  the guard and the redirect each failed a test.
+  - **ZP-030 — adopted and built (D170–D172).** `L.Plural(key, count, …)` reads the form of the count's CLDR
+    category (`key_one`, `key_few`, …) at each culture through the layers, then `key_other`, then the key; English's
+    rule for the files with no culture. `IPluralRules` (default `CldrPluralRules`, CLDR 49's `plurals.xml` embedded)
+    and `IPluralStringLocalizer` are replaceable. 41 plural keys; D160's `…One` keys are `_one` forms. Tests:
+    `PluralTests` (the rules for English, French, Polish, Russian, Arabic, Welsh, Latvian, Portuguese, Japanese;
+    every CLDR sample; fallback order; a site's one form over ZauberCMS's; Polish forms from a site satellite;
+    replaced rules; a site's own and a wrapping localiser), the guard's `D170_…` synthetic files.
+  - **ZP-031 — adopted and built (D173).** `RedirectToCurrentPageWithStatus(message, type, context)`; the untyped
+    overloads documented, not obsolete. Test: `StatusMessageTests.ZP031_…` (the type cookie, the current page below
+    the path base, cookies at the path base).
+  - **ZA-320 (Low) — fixed.** `_zero` was also used for a count of 0 in any language, so in Latvian (whose CLDR zero
+    is 0, 10–20, 30, …) a "No items" text showed for 10–20: `_zero` is CLDR's zero only. Tests: `PluralTests`, the
+    guard's synthetic files.
+  - **ZA-321 — dropped.** "pt-AO takes Brazil's rule": CLDR 49's parent locales for plurals are empty, so plural
+    rules inherit by truncation (pt-AO → pt), as the code does.
+  - **ZA-322 (Low) — fixed.** The guard did not see a text chosen by `count == 1`; `ContentTypeEditor.razor` chose
+    "to a tab"/"to tabs" so. One sentence with the counted phrase `structure_reassignedTabs`; the guard's
+    `CountChoice` check, seen failing on a `places.Count == 1 ?` put back.
+  - **ZA-323 (Low) — fixed.** The guard let a sentence's English forms be split between Core's and Components' files:
+    one file. Test: the guard's synthetic files.
+  - **ZA-324 (Low) — fixed.** `PluralCategory`'s docs and AdminUI.md gave Russian, Czech and Latvian wrong numbers.
+  - **ZA-325 (Low) — fixed.** ZauberCMS.Core's package licence is `MIT AND Unicode-3.0` (it ships CLDR's data with
+    `LICENSE-Unicode.txt`); checked in the packed nuspec, no pack warning.
+  - **ZA-326 (Low) — fixed.** Six `_one` forms without `{0}`: their comments tell a translator whose one is more than
+    1 (French 0, Russian 21) to write it.
+  - **ZA-327 (Low) — fixed.** `seo_checksTimedOut` and the "{1} failed" of the partial recycle-bin purge were count
+    texts left without forms. Tests: the guard, `PluralTests`.
+  - **ZA-328 (Low) — fixed.** No "0 Media Saved" success when no upload saved; a purge that deleted nothing is an
+    error, not "Partially completed". Verified by reading and the build (no component harness for either).
+  - **ZA-329 (Low) — fixed.** Two English `_one` forms never shown removed; the docs on a pre-forms translation of
+    the key; a stale doc comment.
+  - Proposals ZP-032 (warn on a form a language does not have) and ZP-033 (the role refusal without 0 counts)
+    recorded.
 - **The Phase 10h audit (2026-11-28, `/audit changed` over f7c38f2..b50f841: Phase 10h's four parts and Phase 11i's
   merge onto them; D160–D162).** Release notes and the full account in the Roadmap's "Phase 10h audit". Agent K
   (build, the suite on four databases, pattern counts, the packages' resources), four unit reviewers, a fresh diff

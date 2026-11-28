@@ -218,7 +218,7 @@ Radzen (material theme) + Tailwind compiled into `wwwroot/css/admin.css`. Tailwi
 after adding classes run `npm run site-css` in `ZauberCMS.Components`. Plugin assemblies can only use classes already
 in the compiled CSS (or ship their own stylesheet).
 
-## Localisation (Roadmap D37, D90–D97)
+## Localisation (Roadmap D37, D90–D97, D170–D173)
 
 Every text ZauberCMS shows (the admin, the installer, the account pages and its fallback site pages) comes from
 `IStringLocalizer<ZauberText>` (`ZauberCMS.Core.Localization`), and ZauberCMS ships English. It is .NET
@@ -263,6 +263,51 @@ A plugin with admin text of its own does the same with its own area: `ZauberText
 `myPlugin_*`, read with `IStringLocalizer<ZauberText>`, and a site or translator adds `MyPlugin.fr.resx`. (A plain
 `IStringLocalizer<T>` of its own also works, but is not part of these layers.)
 
+**Plural forms: a sentence with a count (D170–D172).** Such a sentence is a key per form, the form's name after an
+underscore: the Unicode CLDR's plural categories `zero`, `one`, `two`, `few`, `many`, `other`. ZauberCMS's English
+has `_one` and `_other` (`contextMenus_recycleBinItemsDeleted_one` "Successfully deleted one item from the recycle
+bin.", `…_other` "Successfully deleted {0} items from the recycle bin."); its comment says "Plural form". `{0}` is
+the count in every form, the sentence's other placeholders are `{1}`, `{2}`, … (a form may leave one out).
+
+- **A translator** writes the forms the language has, which are CLDR's
+  (https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html): French `_one` (0 and 1),
+  `_many` (a million) and `_other`; Polish `_one` (1), `_few` (2–4, 22–24, …), `_many` (0, 5–21, 25–31, …) and
+  `_other` (fractions); Russian `_one` (1, 21, 31, …), `_few` (2–4, 22–24, …), `_many` (0, 5–20, 25–30, …) and
+  `_other`; Arabic all six, `_zero` for 0; Japanese and Chinese only `_other`. English's `_one` is only 1, so it may
+  leave the number out; where the language's one has other numbers too (0 in French, 21 in Russian), write `{0}`.
+  `_zero` is CLDR's zero, not "a count of 0" in every language: Latvian's is 0, 10–20, 30, …, and English has none
+  (0 is `_other`, "0 items").
+- **Which text a count shows**: at each culture, most specific first (`fr-CA`, `fr`, then the files with no
+  culture), the form of the count's category in that culture's language, then `_other`, then the key without a form
+  (from a localiser or a file that has no forms for it; it is formatted as the forms are, the count `{0}`). Each is
+  looked up through the layers in their order, so a site's `ContextMenus.en.resx` with only
+  `contextMenus_recycleBinItemsDeleted_one` changes that one form and the other stays ZauberCMS's. The files with no
+  culture are English, so English's rule chooses their form: a language with no translation shows English that reads
+  right.
+- **The rules**: `IPluralRules` (`ZauberCMS.Core.Localization`, `GetCategory(culture, number)`); the default,
+  `CldrPluralRules`, reads the CLDR's `plurals.xml` (CLDR 49, every language CLDR has), which ships in ZauberCMS.Core
+  as Unicode published it, under the Unicode License v3 (`LICENSE-Unicode.txt` in the package, whose licence is
+  `MIT AND Unicode-3.0`). A culture is looked up by its name, then by cutting it short (`pt-AO` takes `pt`'s rule,
+  `pt-PT` its own, as CLDR's plural data says), then `other`. A site with other rules registers its own as a
+  singleton after `AddZauberCms`; to change one language, ask a `new CldrPluralRules()` for the others.
+- **A localiser of a site's own** (step 6) implements `IPluralStringLocalizer` to choose the forms itself (one that
+  wraps ZauberCMS's passes the call on to it); without it, `Plural` reads the forms through its indexer, by CLDR's
+  rules for the current UI culture.
+- **A plugin**: `L.Plural("myPlugin_filesImported", count, folder.Name)` with `myPlugin_filesImported_one`
+  (`{0} file imported into {1}`) and `myPlugin_filesImported_other` (`{0} files imported into {1}`) in its English
+  file.
+
+Umbraco writes a count as a function in its language file (`numberOfItems: (count) => …`,
+https://docs.umbraco.com/umbraco-cms/customizing/foundation/localization, "Using arguments"); a `.resx` file holds
+text only, so the language's rule comes from CLDR and the translator writes one text per form, as i18next and ICU's
+message format do.
+
+**A status message on an account page** (the site's own pages too) carries its type, so a translated error still
+shows as an error: `RedirectManager.RedirectToWithStatus(uri, message, ResultMessageType.Error, HttpContext)`, or
+`RedirectToCurrentPageWithStatus(message, ResultMessageType.Error, HttpContext)` for the page itself (D173). The
+overloads without a type stay, with ASP.NET's Identity template's rule: an error when the message starts with
+"Error", which a translation breaks.
+
 **Rules for ZauberCMS's code (D91, D92, D97).** Phase 10h's parts follow these literally.
 
 1. **Key**: `area_name`. `area` is the file name with a lower-case first letter (`ContextMenus.resx` → `contextMenus_`),
@@ -278,10 +323,16 @@ A plugin with admin text of its own does the same with its own area: `ZauberText
 4. **Placeholders**: one key per sentence, `L["contextMenus_deleteConfirm", page.Name]` with the value `Delete {0}?`
    and a `<comment>` naming each placeholder (`{0} = the page name`); numbered from `{0}`; never concatenate
    localised fragments or wrap localised text in `$"..."`. A comment that says where a text is shown helps the
-   translator. A count is two keys, as English needs: `…One` for a count of one (the sentence without the number) and
-   the key itself for any other count, chosen in code with each key a literal
-   (`count == 1 ? L["contextMenus_itemsDeletedOne"] : L["contextMenus_itemsDeleted", count]`); a translator writes
-   both (D160; plural forms for other languages are ZP-030).
+   translator. **A sentence with a count** (a word in it agrees with the number: "1 folder was", "2 folders were")
+   is read with `Plural`, the key a literal: `L.Plural("contextMenus_recycleBinItemsDeleted", count)`,
+   `text.Plural("contextMenus_emptyMediaRecycleBinConfirm", count, usage)`. Its English is a key per form (below):
+   always `…_other`, and `…_one` where English's one-item sentence differs (it may leave the number out); the count
+   is `{0}`, the other placeholders `{1}`, `{2}`, …; the key itself has no text. A sentence with two counts takes
+   its form from one and the other as a counted phrase of its own, a placeholder
+   (`text.Plural("audit_oldRecordsDeleted", rows, text.Plural("audit_daysKept", days).Value)`), as the media-usage
+   sentences do. Never "item(s)" (the guard refuses it) and never a key chosen in code by `count == 1` (D170, D172;
+   D160's `…One` keys are the `_one` forms now). A number that is not a count of things (a version, a size in px)
+   is a plain placeholder.
 5. **Razor**: every component in ZauberCMS.Components has `L` (`@inject IStringLocalizer<ZauberText> L` in
    `ZauberCMS.Components/_Imports.razor`): `Text="@L["general_save"]"`, `@L["dashboards_recentActivity"]`, and
    `L["..."]` in `@code`. `L[...]` is a `LocalizedString`, which converts to `string`; write `.Value` where the target
@@ -372,11 +423,16 @@ writes SEO and URL in capitals; a translation has only keys of the English with 
 key the code of Core, Components and `ZauberCMS` asks for is in the English files (Core's in Core's), every
 non-General key is used; every literal key is read with one argument per placeholder (the arguments of
 `EmailHtml.Paragraph` and `InstallerMarkup.WithCode` count for the key they wrap; `FormattedByCaller` lists the
-others) and every text with placeholders formats with that many (ZA-303); every English text is in the built
+others) and every text with placeholders formats with that many (ZA-303); a sentence with a count (D170) is read
+with `Plural` only, with the count and one argument per further placeholder of its English forms, has `_other` in
+English and no text of its own, each form uses no placeholder past its English forms' (together they use them all)
+and is a form its language has, a sentence's English forms are in one file, no English text writes "(s)" and no
+code chooses a text by `count == 1`; every English text is in the built
 assemblies; and the folders listed in
 `ConvertedFolders` keep no hard-coded text (markup text, text attributes, literals given to UI members and calls,
 sentences). A part adds its folders to its own block of `ConvertedFolders` (and `NotText`), so the parts merge
-cleanly. `ZauberTextTests` covers the lookup order and the bootstrap. A component test that renders with its own
+cleanly. `ZauberTextTests` covers the lookup order and the bootstrap, `PluralTests` the plural rules (against
+CLDR's own samples) and the forms' lookup. A component test that renders with its own
 `ServiceCollection` registers the text too (every component has `L`): `AdminRenderer.AddImportedServices` in
 `tests/ZauberCMS.Components.Tests/Shared` does it, with the Core services `_Imports.razor` injects.
 

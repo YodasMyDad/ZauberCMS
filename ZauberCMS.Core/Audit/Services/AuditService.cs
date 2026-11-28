@@ -130,13 +130,13 @@ public class AuditService(
                 logger.LogInformation("Successfully deleted {AuditCount} old audit records", auditCount);
                 
                 handlerResult.Entity = auditCount;
-                handlerResult.AddMessage(text["audit_oldRecordsDeleted", auditCount, parameters.DaysToKeep], ResultMessageType.Success);
+                handlerResult.AddMessage(text.Plural("audit_oldRecordsDeleted", auditCount, text.Plural("audit_daysKept", parameters.DaysToKeep).Value), ResultMessageType.Success);
             }
             else
             {
                 logger.LogInformation("No audit records older than {DaysToKeep} days found", parameters.DaysToKeep);
                 handlerResult.Entity = 0;
-                handlerResult.AddMessage(text["audit_noOldRecords", parameters.DaysToKeep], ResultMessageType.Info);
+                handlerResult.AddMessage(text.Plural("audit_noOldRecords", parameters.DaysToKeep), ResultMessageType.Info);
             }
         }
         catch (Exception ex)

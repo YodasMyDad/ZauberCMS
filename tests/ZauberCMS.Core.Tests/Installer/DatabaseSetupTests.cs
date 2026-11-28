@@ -25,7 +25,7 @@ public class DatabaseSetupTests : IAsyncLifetime
     // ZauberCMS's English, as the site's localiser gives it to the installer
     private static readonly IStringLocalizer<ZauberText> Text = new ZauberTextLocalizer(
         ZauberTextCatalog.FromAssemblies([typeof(ZauberText).Assembly], [typeof(ZauberText).Assembly],
-            NullLoggerFactory.Instance), NullLogger<ZauberTextLocalizer>.Instance);
+            NullLoggerFactory.Instance), CldrPluralRules.Shared, NullLogger<ZauberTextLocalizer>.Instance);
 
     private readonly string _contentRoot = TestSite.CreateContentRoot();
     private WebApplication? _app;

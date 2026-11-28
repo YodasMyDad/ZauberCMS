@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Localization;
 using ZauberCMS.Core.Content;
 using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Seo.Models;
 
 namespace ZauberCMS.Core.Seo;
@@ -167,7 +168,7 @@ public static class RedirectRules
             current = next.Redirect.ToUrl;
         }
 
-        return text["seo_redirectChainTooLong", redirect.ToUrl ?? string.Empty, MaxChainLength];
+        return text.Plural("seo_redirectChainTooLong", MaxChainLength, redirect.ToUrl ?? string.Empty);
     }
 
     /// <summary>The path of an address (path and query), which is what domains match on.</summary>

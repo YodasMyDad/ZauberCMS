@@ -211,13 +211,13 @@
             if (updatedUrls.Any())
             {
                 NotificationService.ShowNotification(L["editors_linksUpdated"], NotificationSeverity.Info,
-                    L["editors_linksUpdatedDetail", updatedUrls.Count]);
+                    L.Plural("editors_linksUpdatedDetail", updatedUrls.Count));
             }
             
             if (deletedItems.Any())
             {
                 NotificationService.ShowWarningNotification(L["editors_deletedItemsRemoved"],
-                    L["editors_deletedItemsRemovedDetail", deletedItems.Count]);
+                    L.Plural("editors_deletedItemsRemovedDetail", deletedItems.Count));
             }
         }
     }

@@ -771,11 +771,8 @@
                 {
                     Severity = NotificationSeverity.Info,
                     Summary = L["structure_propertiesReassigned"],
-                    Detail = reassignedCount == 1
-                        ? L["structure_orphanedPropertyReassigned", reassignedCount]
-                        : propertiesByTab.Count == 1
-                            ? L["structure_orphanedPropertiesReassignedToTab", reassignedCount]
-                            : L["structure_orphanedPropertiesReassignedToTabs", reassignedCount],
+                    Detail = L.Plural("structure_orphanedPropertiesReassigned", reassignedCount,
+                        L.Plural("structure_reassignedTabs", propertiesByTab.Count).Value),
                     Duration = 6000
                 });
             }

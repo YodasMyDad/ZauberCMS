@@ -58,6 +58,37 @@ internal sealed class ZauberTextCatalog
     }
 
     /// <summary>
+    /// The form of <paramref name="key"/> that <paramref name="count"/> takes, with the key it was found under, or
+    /// null when no layer has one (D170). At each culture, most specific first, the forms of
+    /// <see cref="PluralForms.Names"/> for the category <paramref name="rules"/> give that culture's language, then the
+    /// key itself, each in layer order, so a site's form replaces that form only and a translation's <c>_other</c>
+    /// wins over the English <c>_one</c>. The files with no culture are English (ZauberCMS's neutral language):
+    /// English's rule chooses there.
+    /// </summary>
+    public (string Name, string Value)? FindPlural(string key, decimal count, CultureInfo culture, IPluralRules rules)
+    {
+        foreach (var step in CultureChain(culture))
+        {
+            var category = rules.GetCategory(step.Name.Length == 0 ? NeutralLanguage : step, count);
+            foreach (var name in PluralForms.Names(key, category).Append(key))
+            {
+                for (var layer = 0; layer < _layers.Count; layer++)
+                {
+                    if (Table(layer, step).TryGetValue(name, out var value))
+                    {
+                        return (name, value);
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The language of the files with no culture: ZauberCMS's text is English (<c>NeutralLanguage</c>).</summary>
+    internal static readonly CultureInfo NeutralLanguage = CultureInfo.GetCultureInfo("en");
+
+    /// <summary>
     /// Every key with the text it shows in <paramref name="culture"/>; with <paramref name="includeParentCultures"/>
     /// false, only the keys translated into that culture itself.
     /// </summary>

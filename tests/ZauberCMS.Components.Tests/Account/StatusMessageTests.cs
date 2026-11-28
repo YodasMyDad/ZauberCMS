@@ -31,6 +31,33 @@ public class StatusMessageTests
         Assert.Contains($"{IdentityRedirectManager.StatusCookieName}=", cookies, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ZP031_the_current_page_variant_carries_the_type_and_keeps_the_path_base()
+    {
+        // ZP-031 (D173): RedirectToCurrentPageWithStatus had no type, so a site's page that used it fell back to the
+        // "starts with Error" rule, which a translation breaks
+        var context = new DefaultHttpContext();
+        context.Request.PathBase = "/site";
+        var navigation = new RecordingNavigationManager("https://localhost/site/", "https://localhost/site/Account/Manage?tab=email");
+        var manager = new IdentityRedirectManager(navigation);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            manager.RedirectToCurrentPageWithStatus("Impossible d'enregistrer", ResultMessageType.Error, context));
+
+        // The current page without its query, below the path base (D101)
+        Assert.Equal("https://localhost/site/Account/Manage", navigation.NavigatedTo);
+        var cookies = context.Response.Headers.SetCookie.ToArray();
+        Assert.Contains(cookies, c => c!.StartsWith($"{IdentityRedirectManager.StatusTypeCookieName}=Error", StringComparison.Ordinal));
+        Assert.Contains(cookies, c => c!.StartsWith($"{IdentityRedirectManager.StatusCookieName}=", StringComparison.Ordinal));
+        Assert.All(cookies, c => Assert.Contains("path=/site", c, StringComparison.OrdinalIgnoreCase));
+
+        // The untyped one stays (the template's rule): no type cookie
+        var untyped = new DefaultHttpContext();
+        Assert.Throws<InvalidOperationException>(() => manager.RedirectToCurrentPageWithStatus("Saved", untyped));
+        Assert.DoesNotContain(IdentityRedirectManager.StatusTypeCookieName, untyped.Response.Headers.SetCookie.ToString(),
+            StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("Erreur%20du%20fournisseur", "Error", "alert-danger")] // a translation: the type decides
     [InlineData("Unable%20to%20login", "Error", "alert-danger")]
@@ -100,5 +127,15 @@ public class StatusMessageTests
         protected override void NavigateToCore(string uri, NavigationOptions options)
         {
         }
+    }
+
+    private sealed class RecordingNavigationManager : NavigationManager
+    {
+        public RecordingNavigationManager(string baseUri, string uri) => Initialize(baseUri, uri);
+
+        public string? NavigatedTo { get; private set; }
+
+        protected override void NavigateToCore(string uri, NavigationOptions options) =>
+            NavigatedTo = ToAbsoluteUri(uri).ToString();
     }
 }

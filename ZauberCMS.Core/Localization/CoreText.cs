@@ -13,5 +13,5 @@ internal static class CoreText
     /// <summary>The one instance: Core's <c>Resources/ZauberText</c> files, read once.</summary>
     internal static readonly IStringLocalizer<ZauberText> English = new ZauberTextLocalizer(
         ZauberTextCatalog.FromAssemblies([], [typeof(CoreText).Assembly], NullLoggerFactory.Instance),
-        NullLogger<ZauberTextLocalizer>.Instance);
+        CldrPluralRules.Shared, NullLogger<ZauberTextLocalizer>.Instance);
 }

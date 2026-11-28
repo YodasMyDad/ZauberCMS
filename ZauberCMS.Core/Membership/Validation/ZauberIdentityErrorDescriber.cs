@@ -63,11 +63,11 @@ internal sealed class ZauberIdentityErrorDescriber(IStringLocalizer<ZauberText> 
         Localised(base.UserNotInRole(role), text["membership_identityUserNotInRole", role]);
 
     public override IdentityError PasswordTooShort(int length) =>
-        Localised(base.PasswordTooShort(length), text["membership_identityPasswordTooShort", length]);
+        Localised(base.PasswordTooShort(length), text.Plural("membership_identityPasswordTooShort", length));
 
     public override IdentityError PasswordRequiresUniqueChars(int uniqueChars) =>
         Localised(base.PasswordRequiresUniqueChars(uniqueChars),
-            text["membership_identityPasswordRequiresUniqueChars", uniqueChars]);
+            text.Plural("membership_identityPasswordRequiresUniqueChars", uniqueChars));
 
     public override IdentityError PasswordRequiresNonAlphanumeric() =>
         Localised(base.PasswordRequiresNonAlphanumeric(), text["membership_identityPasswordRequiresNonAlphanumeric"]);

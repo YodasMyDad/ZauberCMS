@@ -7,6 +7,7 @@ using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Settings;
 using ZauberCMS.Core.Shared.Models;
@@ -283,7 +284,7 @@ public partial class ContentService
                     "Successfully cleared RelatedContentId for {OrphanedCount} orphaned content items", orphanedCount);
 
                 handlerResult.Entity = orphanedCount;
-                handlerResult.AddMessage(text["content_orphanedRelatedContentCleared", orphanedCount],
+                handlerResult.AddMessage(text.Plural("content_orphanedRelatedContentCleared", orphanedCount),
                     ResultMessageType.Success);
             }
             else

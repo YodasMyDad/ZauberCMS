@@ -17,7 +17,8 @@
 - `Directory.Build.props` holds the one `<Version>`, the shared metadata (authors, MIT licence, URLs, tags), the
   package page (`ReadMe.md` as the readme, `ZauberCMS.Template/images/logo.png` as the icon), Source Link and
   symbols, and the `CopyNuGetPackage` target; a csproj keeps only its `PackageId`, `Description` and its own
-  settings. Every dependency's version is in `Directory.Packages.props` (central package management), so the four
+  settings (ZauberCMS.Core's licence is `MIT AND Unicode-3.0`: it ships the Unicode CLDR's plural rules with their
+  licence, `LICENSE-Unicode.txt`, Roadmap D171). Every dependency's version is in `Directory.Packages.props` (central package management), so the four
   packages ship the same versions of what they share.
 - Debugging into the packages (D45): Source Link (part of the .NET SDK) writes the commit and GitHub address into
   each PDB, the PDBs go into the `.snupkg` that nuget.org's symbol server serves, and sources not in git (generated

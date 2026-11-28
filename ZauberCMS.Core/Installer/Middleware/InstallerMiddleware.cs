@@ -518,7 +518,7 @@ internal class InstallerMiddleware(
     // One sentence per rule, so a translation never has to fit a rule into another sentence
     private static string DescribePasswordRules(PasswordOptions options, IStringLocalizer<ZauberText> text)
     {
-        var rules = new List<string> { text["installer_passwordLength", options.RequiredLength] };
+        var rules = new List<string> { text.Plural("installer_passwordLength", options.RequiredLength) };
         if (options.RequireDigit)
         {
             rules.Add(text["installer_passwordDigit"]);

@@ -8,6 +8,8 @@
              ships as a satellite assembly. -->
         <NeutralLanguage>en</NeutralLanguage>
         <PreserveCompilationContext>true</PreserveCompilationContext>
+        <!-- MIT, and the Unicode CLDR's plural rules it ships (Localization/Cldr/plurals.xml, Roadmap D171, ZA-325) -->
+        <PackageLicenseExpression>MIT AND Unicode-3.0</PackageLicenseExpression>
     </PropertyGroup>
 
     <ItemGroup>
@@ -47,6 +49,13 @@
         <PackageReference Include="Serilog.AspNetCore" />
         <PackageReference Include="ImageResize" />
         <PackageReference Include="ZauberCMS.RTE" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The Unicode CLDR's plural rules as Unicode publishes them, read by CldrPluralRules (Roadmap D171); its
+             licence, the Unicode License v3, is LICENSE-Unicode.txt beside it -->
+        <EmbeddedResource Include="Localization\Cldr\plurals.xml" LogicalName="ZauberCMS.Core.Localization.Cldr.plurals.xml" />
+        <None Include="Localization\Cldr\LICENSE-Unicode.txt" Pack="true" PackagePath="\" />
     </ItemGroup>
 
     <ItemGroup>
