@@ -288,6 +288,8 @@ public static class ZauberSetup
         builder.Services.AddScoped<ICacheService, DefaultCacheService>();
         builder.Services.AddScoped<IHtmlSanitizerService, DefaultHtmlSanitizerService>();
         builder.Services.AddSingleton<IRichTextEmbedService, DefaultRichTextEmbedService>();
+        // Each back-office user's admin language (Roadmap D180-D182), applied by CultureMiddleware and the circuit handler
+        builder.Services.AddScoped<Languages.Interfaces.IAdminLanguageService, Languages.Services.AdminLanguageService>();
         builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, Languages.AdminCultureCircuitHandler>();
         builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, Languages.ContentCultureCircuitHandler>();
         builder.Services.AddSingleton<RefreshSignInTicketService>();

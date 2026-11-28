@@ -187,7 +187,8 @@ engine), so a site's or plugin's controller can use the antiforgery attributes (
   section; Global Settings stay admin-only; the starting role opens no section (D71); a non-admin who may open Users
   cannot change an administrator or a user with a section they lack, or give a role or section they do not have
   (D68). Every back-office user changes their own name, email (by a link to the new address) and password (the
-  current one first) in "Your account" from the profile menu, for the signed-in user only (D72).
+  current one first) and admin language in "Your account" from the profile menu, for the signed-in user only (D72,
+  D180).
   → [Docs/AdminUI.md](Docs/AdminUI.md) "Access"
 - **Services do no authorisation** (Roadmap D27): the page, component or endpoint that calls a service checks
   access first (in the admin, through `IBackOfficeAccessService`). Services read the caller only to record who made a change, through `ICurrentUserAccessor` (circuit,
@@ -195,8 +196,9 @@ engine), so a site's or plugin's controller can use the antiforgery attributes (
   into a service. → [Docs/Services.md](Docs/Services.md) "Callers and access"
 - Behind a reverse proxy set `Zauber:ForwardedHeaders`; set `Zauber:SiteUrl` on any site that sends email
   (with the path base in it, for a site under one).
-- The admin always runs in `Zauber:AdminDefaultLanguage` (`CultureMiddleware` for requests,
-  `AdminCultureCircuitHandler` for circuits); front-end pages run in the language of their content, the account
+- The admin runs in the signed-in user's admin language, chosen in "Your account" (or on their page in Users),
+  else `Zauber:AdminDefaultLanguage` (D180: `IAdminLanguageService`, cached per user; `CultureMiddleware` for
+  requests, `AdminCultureCircuitHandler` once per circuit); front-end pages run in the language of their content, the account
   pages in the request's (`UseRequestLocalization`: the site's languages as they are now, D95, D161). ZauberCMS's own text follows that
   culture (`IStringLocalizer<ZauberText>`, [Docs/AdminUI.md](Docs/AdminUI.md) "Localisation").
 - Text ZauberCMS shows goes through `IStringLocalizer<ZauberText>` (`L` in every component, from `_Imports.razor`;

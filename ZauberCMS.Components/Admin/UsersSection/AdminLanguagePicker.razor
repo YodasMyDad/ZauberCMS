@@ -1,0 +1,104 @@
+@using System.Globalization
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Core.Languages
+@using ZauberCMS.Core.Languages.Interfaces
+@using ZauberCMS.Core.Membership.Models
+@* The admin language a user chose (Roadmap D180, D181): the languages the admin has text in, each by its native
+   name, and "Default (…)" for none, which follows Zauber:AdminDefaultLanguage. It reads and sets the choice on the
+   User it is given; whoever shows it saves that user and decides who may (D68, D72). *@
+
+<RadzenStack Gap="0.25rem" Style="width: 100%;">
+    @if (ShowLabel)
+    {
+        <RadzenLabel Text="@L["users_adminLanguage"]" Component="@Name"/>
+    }
+    @if (_failed)
+    {
+        <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning" Title="@L["users_adminLanguagesUnavailable"]"/>
+    }
+    else
+    {
+        <RadzenDropDown TValue="string" Data="@_options" TextProperty="@nameof(LanguageOption.Text)"
+                        ValueProperty="@nameof(LanguageOption.Value)" Value="@_value"
+                        ValueChanged="@((string value) => SetLanguageAsync(value))" Name="@Name"
+                        aria-label="@L["users_adminLanguage"]" aria-describedby="@DescribedBy" Disabled="@Disabled"
+                        Style="width: 100%;"/>
+    }
+</RadzenStack>
+
+@code {
+    [Inject] public IAdminLanguageService AdminLanguages { get; set; } = null!;
+    [Inject] public ILogger<AdminLanguagePicker> Logger { get; set; } = null!;
+
+    /// <summary>The user whose choice is shown and set (in <c>ExtendedData</c>); saving them is the caller's.</summary>
+    [Parameter, EditorRequired] public User User { get; set; } = null!;
+
+    /// <summary>The name (and id) of the box.</summary>
+    [Parameter] public string Name { get; set; } = "AdminLanguage";
+
+    /// <summary>Shows "Admin language" above the box; off where a heading says it.</summary>
+    [Parameter] public bool ShowLabel { get; set; } = true;
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The id of the caption that explains the box, for its <c>aria-describedby</c> (Docs/AdminUI.md
+    /// "Accessibility"); none by default.</summary>
+    [Parameter] public string? DescribedBy { get; set; }
+
+    /// <summary>Called after a language is picked (the user's choice is set by then).</summary>
+    [Parameter] public EventCallback OnChange { get; set; }
+
+    /// <summary>True when the choice differs from the one the user had when they were given.</summary>
+    public bool HasChanged => !string.Equals(User.GetAdminLanguage(), _loaded, StringComparison.OrdinalIgnoreCase);
+
+    private User? _user;
+    private string? _loaded;
+    private string _value = string.Empty;
+    private List<LanguageOption> _options = [];
+    private bool _failed;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_user, User))
+        {
+            return;
+        }
+
+        _user = User;
+        _loaded = User.GetAdminLanguage();
+        try
+        {
+            // A stored language that is no longer listed (a language pack removed) shows as the default, which it is
+            _value = AdminLanguages.FindLanguage(_loaded)?.Name ?? string.Empty;
+            var defaultLanguage = AdminLanguages.DefaultLanguage;
+            _options = AdminLanguages.GetLanguages()
+                .Select(language => new LanguageOption(language.Name, NameOf(language)))
+                .Prepend(new LanguageOption(string.Empty, L["users_adminLanguageDefault", NameOf(defaultLanguage)]))
+                .ToList();
+            _failed = false;
+        }
+        catch (Exception ex)
+        {
+            // The service is replaceable (a site's own): one that fails costs the list, not the page or the panel
+            // round it (Roadmap D32). The user's stored choice is left as it is.
+            Logger.LogError(ex, "The admin languages could not be listed");
+            _failed = true;
+        }
+    }
+
+    private async Task SetLanguageAsync(string? value)
+    {
+        _value = value ?? string.Empty;
+        User.SetAdminLanguage(_value);
+        await OnChange.InvokeAsync();
+    }
+
+    // "français" → "Français": the name as a language list shows it, in that language's own casing rules
+    private static string NameOf(CultureInfo culture)
+    {
+        var name = culture.NativeName;
+        return name.Length == 0 ? culture.Name : culture.TextInfo.ToUpper(name[0]) + name[1..];
+    }
+
+    private sealed record LanguageOption(string Value, string Text);
+}

@@ -20,6 +20,11 @@ public class ZauberSettings
     /// </summary>
     public string? RedisConnectionString { get; set; }
     public string? UploadFolderName { get; set; } = "media";
+
+    /// <summary>
+    /// The admin's language for every back-office user who has not chosen one in "Your account" (Roadmap D180), and
+    /// the installer's. A culture name .NET knows (<c>en-US</c>, <c>fr</c>).
+    /// </summary>
     public string AdminDefaultLanguage { get; set; } = "en-US";
     public bool EnablePathUrls { get; set; }
     public bool ShowDetailedErrors { get; set; }

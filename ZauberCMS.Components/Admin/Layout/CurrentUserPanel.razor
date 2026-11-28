@@ -6,7 +6,7 @@
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Core.Shared.Services
 @* The signed-in user's own account (Roadmap D72, ZP-001), opened from the profile menu by every back-office user:
-   their name, email address and password, nothing else. It acts only on the account of whoever is signed in, read
+   their name, email address, password and admin language (D180), nothing else. It acts only on the account of whoever is signed in, read
    from their sign-in for each change and never taken from a parameter: that is the access check (D27). Roles,
    sections and profile properties are changed on the user's page in Users, by someone who may (D68). *@
 
@@ -97,6 +97,8 @@ else
                 }
             </RadzenStack>
         </section>
+
+        <ZauberCMS.Components.Admin.UsersSection.YourAdminLanguage/>
 
         @if (_mayOpenUsers)
         {

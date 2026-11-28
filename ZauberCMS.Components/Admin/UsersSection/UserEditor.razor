@@ -56,6 +56,7 @@
                         @L["users_ownAccountCaption"]
                     </RadzenText>
                 }
+                <AdminLanguagePicker @ref="_adminLanguage" User="@User"/>
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                              AlignItems="AlignItems.Center" Gap="0">
                     <RadzenIcon Icon="schedule" Style="line-height: 20px; height: 20px; font-size: 20px;"
@@ -165,6 +166,7 @@
     private AuthenticationState AuthState { get; set; } = null!;
     // Null until the user is loaded: nothing is shown and nothing can be changed
     private BackOfficeAccessResult? Access { get; set; }
+    private AdminLanguagePicker? _adminLanguage;
 
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
@@ -433,6 +435,11 @@
                 // A path on this site, path base included: the refresh endpoint only returns to local addresses
                 var currentUrl = System.Net.WebUtility.UrlEncode(NavigationManager.GetReturnUrl());
                 NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={currentUrl}&ticket={System.Net.WebUtility.UrlEncode(result.RefreshSignInTicket)}"), true);
+            }
+            else if (result.Success && IsSelf && _adminLanguage?.HasChanged == true)
+            {
+                // Your own admin language: a full load starts the admin in it (Roadmap D182)
+                NavigationManager.Refresh(forceReload: true);
             }
         }
     }

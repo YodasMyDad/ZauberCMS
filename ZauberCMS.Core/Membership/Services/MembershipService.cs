@@ -80,6 +80,7 @@ public partial class MembershipService(
         var callerId = (await currentUserAccessor.GetUserAsync(cancellationToken))?.Id;
         var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
         var refreshCurrentUser = false;
+        var rolesChanged = false;
         var isUpdate = false;
         var handlerResult = new HandlerResult<User>();
         
@@ -132,21 +133,30 @@ public partial class MembershipService(
                 }
 
                 // The profile fields only: the sign-in and security fields change through UserManager (ZA-117)
-                parameters.User.MapProfileTo(user);
+                MapProfileKeepingAccountState(parameters.User, user);
                 user.DateUpdated = DateTime.UtcNow;
-                
+
                 var updateResult = await userManager.UpdateAsync(user);
                 if (!updateResult.Succeeded)
                 {
                     handlerResult.Messages.AddRange(updateResult.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
                     return handlerResult;
                 }
+
+                // Stored now, whatever the property values' save does: the cached admin language (D182) and user
+                cacheService.ClearCachedItemsWithPrefix(nameof(User));
                 
                 // Note: Audit logging would need to be implemented without mediator
                 logger.LogInformation("Audit logging for user {UserName} {Action}", parameters.User.Name, isUpdate ? "Update" : "Create");
                 
                 // Finally update property data
                 handlerResult = await UpdateUserPropertyValues(dbContext, parameters.User, handlerResult, cancellationToken);
+                if (!handlerResult.Success)
+                {
+                    // A save hook or the database refused the profile values: say so (it said "saved", ZA-332). What
+                    // UserManager wrote above (name, address, profile fields) is stored already, as it saves by itself
+                    return handlerResult;
+                }
             }
 
             // Handle roles
@@ -155,6 +165,7 @@ public partial class MembershipService(
                 var currentRoles = await userManager.GetRolesAsync(user);
                 var rolesToAdd = parameters.Roles.Except(currentRoles).ToList();
                 var rolesToRemove = currentRoles.Except(parameters.Roles).ToList();
+                rolesChanged = rolesToAdd.Count != 0 || rolesToRemove.Count != 0;
 
                 if (rolesToAdd.Count != 0)
                 {
@@ -187,8 +198,11 @@ public partial class MembershipService(
                 }
             }
 
-            // Update security stamp if needed
-            if (refreshCurrentUser == false && userManager.SupportsUserSecurityStamp)
+            // Another user's new roles end their sessions, so an open admin tab does not keep a role taken away.
+            // A new name or email address has replaced the stamp already (UserManager does it); a save that changed
+            // nothing of the sign-in (profile properties, the admin language) ends no session, the caller's own
+            // included: it used to replace the stamp on every save, which signed the user out (ZA-330)
+            if (!refreshCurrentUser && rolesChanged && userManager.SupportsUserSecurityStamp)
             {
                 await userManager.UpdateSecurityStampAsync(user);
             }
@@ -225,6 +239,7 @@ public partial class MembershipService(
         var callerId = (await currentUserAccessor.GetUserAsync(cancellationToken))?.Id;
         var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
         var refreshCurrentUser = false;
+        var rolesChanged = false;
         var isUpdate = false;
         var handlerResult = new HandlerResult<User>();
         
@@ -277,21 +292,30 @@ public partial class MembershipService(
                 }
 
                 // The profile fields only: the sign-in and security fields change through UserManager (ZA-117)
-                parameters.User.MapProfileTo(user);
+                MapProfileKeepingAccountState(parameters.User, user);
                 user.DateUpdated = DateTime.UtcNow;
-                
+
                 var updateResult = await userManager.UpdateAsync(user);
                 if (!updateResult.Succeeded)
                 {
                     handlerResult.Messages.AddRange(updateResult.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
                     return handlerResult;
                 }
+
+                // Stored now, whatever the property values' save does: the cached admin language (D182) and user
+                cacheService.ClearCachedItemsWithPrefix(nameof(User));
                 
                 // Note: Audit logging would need to be implemented without mediator
                 logger.LogInformation("Audit logging for user {UserName} {Action}", parameters.User.Name, isUpdate ? "Update" : "Create");
                 
                 // Finally update property data
                 handlerResult = await UpdateUserPropertyValues(dbContext, parameters.User, handlerResult, cancellationToken);
+                if (!handlerResult.Success)
+                {
+                    // A save hook or the database refused the profile values: say so (it said "saved", ZA-332). What
+                    // UserManager wrote above (name, address, profile fields) is stored already, as it saves by itself
+                    return handlerResult;
+                }
             }
 
             // Handle roles
@@ -300,6 +324,7 @@ public partial class MembershipService(
                 var currentRoles = await userManager.GetRolesAsync(user);
                 var rolesToAdd = parameters.Roles.Except(currentRoles).ToList();
                 var rolesToRemove = currentRoles.Except(parameters.Roles).ToList();
+                rolesChanged = rolesToAdd.Count != 0 || rolesToRemove.Count != 0;
 
                 if (rolesToAdd.Count != 0)
                 {
@@ -332,8 +357,11 @@ public partial class MembershipService(
                 }
             }
 
-            // Update security stamp if needed
-            if (refreshCurrentUser == false && userManager.SupportsUserSecurityStamp)
+            // Another user's new roles end their sessions, so an open admin tab does not keep a role taken away.
+            // A new name or email address has replaced the stamp already (UserManager does it); a save that changed
+            // nothing of the sign-in (profile properties, the admin language) ends no session, the caller's own
+            // included: it used to replace the stamp on every save, which signed the user out (ZA-330)
+            if (!refreshCurrentUser && rolesChanged && userManager.SupportsUserSecurityStamp)
             {
                 await userManager.UpdateSecurityStampAsync(user);
             }
@@ -517,6 +545,29 @@ public partial class MembershipService(
         };
 
         return query;
+    }
+
+    /// <summary>
+    /// The profile of a caller's copy of the user (the user's page) onto the stored user, but not the pending email
+    /// change, which belongs to the account (Roadmap D72): a copy loaded before the newest change-email request
+    /// would drop or revert it, and with no marker an older link, to an address the user replaced, would be accepted.
+    /// The save used to replace the security stamp, which made that link useless anyway; it keeps it now (ZA-330,
+    /// ZA-331).
+    /// </summary>
+    private static void MapProfileKeepingAccountState(User source, User target)
+    {
+        target.ExtendedData.TryGetValue(PendingEmailKey, out var pending);
+        source.MapProfileTo(target);
+        // A dictionary of its own: the caller's copy keeps what it had
+        target.ExtendedData = new Dictionary<string, object>(target.ExtendedData);
+        if (pending != null)
+        {
+            target.ExtendedData[PendingEmailKey] = pending;
+        }
+        else
+        {
+            target.ExtendedData.Remove(PendingEmailKey);
+        }
     }
 
     private async Task<HandlerResult<User>> UpdateUserPropertyValues(IZauberDbContext dbContext, User requestUser, HandlerResult<User> handlerResult, CancellationToken cancellationToken)

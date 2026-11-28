@@ -13,7 +13,7 @@ namespace ZauberCMS.Core.Localization;
 /// culture first and, at each culture, in layer order (Roadmap D90). Each table is read once and kept, so what a
 /// read warns about is logged once per start.
 /// </summary>
-internal sealed class ZauberTextCatalog
+internal sealed partial class ZauberTextCatalog
 {
     private readonly IReadOnlyList<IZauberTextLayer> _layers;
     private readonly ConcurrentDictionary<(int Layer, string Culture), Lazy<IReadOnlyDictionary<string, string>>> _tables = new();

@@ -1,8 +1,9 @@
 # ZauberCMS Audit Report
 
-Last full run: 5668365 (2026-11-25, full) · Last changed run: b50f841+wt (2026-11-28, Roadmap Phase 10i, b50f841..working tree, on its own branch `phase-10i`, merged after Phase 10l) · Mode: fix
+Last full run: 5668365 (2026-11-25, full) · Last changed run: 65af181+wt (2026-11-28, Roadmap Phase 10k: each back-office user's admin language, branch `phase-10k`, merged after Phase 10i) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: ZA-350 (findings) · ZP-034 (proposals) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-340 (Phase 10l) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-341…ZA-349 · Held: ZA-330…ZA-339 by Phase 10k (in progress) · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted, Phase 10k in progress), ZP-020…ZP-026 (Phase 10i), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029
+Next free IDs: ZA-350 (findings) · ZP-034 (proposals) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029
+After Roadmap Phase 10k (2026-11-28, on its own branch `phase-10k`, `/audit changed` over 65af181+wt, merged after 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1781 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1669 on its own branch) · Template smoke test passes · a diff reviewer and two unit reviewers, the orchestrator's browser walk: ZP-010 built (D180–D185); ZA-330 (Medium) found and fixed while building; ZA-331 (Medium), ZA-332, ZA-334, ZA-335 (Low) found by the audit and fixed; ZA-333 (Low, needs repro) recorded for Phase 12. Used: ZA-330…ZA-335 (ZA-336…ZA-339 unused, skipped, not to be filled). **Phase 10 complete** (10–10l). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10i (2026-11-28, on its own branch `phase-10i`, merged after 10l): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1732 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1631 on its own branch) · Template smoke test passes · commit-back step test passes · `doublecheck` self-review and `/audit changed` over the phase (a diff reviewer and a product agent with the keyboard and axe, after two `doublecheck` reviewers); browser keyboard walk and axe-core on 16 screens. ZA-128, ZA-194, ZA-261…ZA-264, ZA-270 fixed (WCAG 2.1 AA, D150–D156; ZA-270's text in plural forms at the merge, D170); ZA-310 and ZA-312 found and fixed while building (Low); ZA-311 recorded (Low, Phase 12, Radzen's markup); ZP-020 proposed; the audit's ZA-313 (High), ZA-314, ZA-315 (Medium) fixed and ZA-316…ZA-318 (Medium), ZA-319 (Low) recorded (Phase 12), ZP-021…ZP-026 proposed; ZP-027…ZP-029 unused (skipped, not to be filled). **Phase 10 complete** (10–10l; 10k, each back-office user's admin language, an extra part the owner asked for, in progress). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10l (2026-11-28, on its own branch `phase-10l`, in parallel with 10i and 10k): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1682 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-032 (a warning for a translation's plural form its language does not have, D190) and ZP-033 (the role-delete refusal names what the role restricts, D191) adopted and built · ZA-340 found and fixed while building (Low); ZA-341…ZA-349 unused (skipped, not to be filled); `doublecheck` self-review. Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10j (2026-11-28, on its own branch `phase-10j`, in parallel with 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1676 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-030 (plural forms by the Unicode CLDR's rules, D170–D172) and ZP-031 (a typed `RedirectToCurrentPageWithStatus`, D173) adopted and built · `/audit changed` over the phase (two unit reviewers, a diff reviewer): ZA-320, ZA-322…ZA-329 found and fixed (Low), ZA-321 dropped (CLDR's plural data inherits by truncation); ZP-032, ZP-033 proposed. Next free IDs: ZA-330 (ZA-310…ZA-319 held by 10i, in progress), ZP-034
@@ -28,18 +29,18 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 
 ## Summary
 
-| Severity | Open | New this run (Phase 10i changed run) | Fixed this run (Phase 10i, its audit included) |
+| Severity | Open | New this run (Phase 10k and its audit) | Fixed this run (Phase 10k and its audit) |
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
-| High | 0 | 1 (ZA-313) | 1 (ZA-313) |
-| Medium | 3 | 5 (ZA-314…ZA-318) | 2 (ZA-314, ZA-315) |
-| Low | 2 | 4 (ZA-310…ZA-312, ZA-319) | 9 (ZA-128, ZA-194, ZA-261…ZA-264, ZA-270, ZA-310, ZA-312) |
+| High | 0 | 0 | 0 |
+| Medium | 3 | 2 (ZA-330, ZA-331) | 2 (ZA-330, ZA-331) |
+| Low | 3 | 4 (ZA-332…ZA-335) | 3 (ZA-332, ZA-334, ZA-335) |
 
 Proposals: seven open, ZP-020 (Phase 10i, an image cropper) and ZP-021…ZP-026 (the Phase 10i audit: an Actions
-menu on the pages, panel titles, validation by the field, page titles, block labels, a full picker). ZP-010 (Phase
-10h-1) is adopted (owner, 2026-11-28) and being built in Phase 10k (in progress). ZP-032 and ZP-033 adopted and
-built in Phase 10l (D190, D191); ZP-030 and ZP-031 in Phase 10j (D170–D173); ZP-002 and ZP-003 in Phase 11i (D103,
-D104); ZP-001 in Phase 10g-2 (D72).
+menu on the pages, panel titles, validation by the field, page titles, block labels, a full picker). ZP-010 adopted
+at the owner's word and built in Phase 10k (D180–D185). ZP-032 and ZP-033 adopted and built in Phase 10l (D190,
+D191); ZP-030 and ZP-031 in Phase 10j (D170–D173); ZP-002 and ZP-003 in Phase 11i (D103, D104); ZP-001 in Phase
+10g-2 (D72).
 
 Phase 10j run (65af181..wt): on added lines no sync-over-async, async void, fire-and-forget, markup, raw SQL, local
 time, regex per call or suppression; one `catch` (the localiser's format catch, moved, logs once); three
@@ -60,7 +61,8 @@ event-unsubscribe 22 · httpcontext-accessor 5 · exception-text 11. Flat agains
 suppressed warnings 35 → 18; every hit on an added line is moved code or a suppression with its reason.
 
 **Work order and owner decisions: [Docs/Roadmap.md](../Docs/Roadmap.md).** Every open finding is assigned there to
-a phase (12: ZA-311, ZA-316…ZA-319, as Phase 10i recorded them); there is no Backlog (owner, 2026-11-27).
+a phase (12: ZA-311, ZA-316…ZA-319, as Phase 10i recorded them, and ZA-333, as Phase 10k did); there is no Backlog
+(owner, 2026-11-27).
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
 verified: [history.md](history.md); the earlier after-phase status lines are in its run log.
@@ -116,6 +118,13 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: hide the split part when it has no items; refuse a duplicate key (case-insensitive, as Umbraco does); keep the
   theme in the browser (Radzen's `ThemeService` with a cookie or local storage); name the item in the question.
 
+### ZA-333 [Low/Medium] A single-file publish would list no translated admin language
+- Where: `ZauberCMS.Core/Localization/ZauberTextCatalog.Cultures.cs` (`SatelliteCultures`) · Category: F · Since: 2026-11-28 (Phase 10k audit) · Roadmap: 12 · Needs repro
+- Issue / Fix: the admin languages (D181) are the cultures whose satellite folders (`fr/MySite.resources.dll`) sit
+  beside the scanned assemblies; a single-file publish bundles the satellites and has no `Location`, so the list
+  would be the default and English only (the text itself still loads). Reproduce with `PublishSingleFile`; if so,
+  probe the satellites the runtime can load for that case.
+
 ## Improvement proposals
 
 ### ZP-021 [High/Medium] An Actions menu on the content and media pages
@@ -166,16 +175,8 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Why: Umbraco's Image Cropper keeps crops and a focal point as data on the property and renders them through
   ImageSharp; editors expect it (Umbraco's documentation: the built-in property editors, "Image Cropper").
 
-### ZP-010 [Low/Medium] Each back-office user chooses the admin's language — adopted, Phase 10k in progress
-- Section: Users and access · Lens: H · Since: 2026-11-28 · Needs: nothing (adopted by the owner, 2026-11-28; being
-  built in Phase 10k, in progress)
-- Today: the admin runs in `Zauber:AdminDefaultLanguage` for everyone (D37, D96); the text mechanism (D90) follows
-  the current UI culture, so it would serve a per-user language as it is.
-- Proposal: a language on the user (`ExtendedData`, no migration), chosen on their page or in "Your account" (the
-  current-user panel, ZP-001, built in 10g-2, D72), applied by `AdminCultureCircuitHandler` and `CultureMiddleware` in place of the setting when set.
-- Why: Umbraco lets each back-office user pick their UI language from the installed language files
-  (https://docs.umbraco.com/umbraco-cms/fundamentals/backoffice/users).
-
+ZP-010 (each back-office user chooses the admin's language) was adopted at the owner's word ("Build it, Umbraco-style",
+2026-11-28) and built in Phase 10k (D180–D185).
 ZP-032 (a warning when a translation has a plural form its language does not have) and ZP-033 (the role-delete
 refusal names only the counts that are not 0) were adopted and built in Phase 10l (D190, D191).
 ZP-030 (plural forms for translators) and ZP-031 (a typed `RedirectToCurrentPageWithStatus`) were adopted and built in
@@ -188,7 +189,16 @@ Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` r
 
 ## Fixed this run / Resolved since last run
 
-This run (Phase 10i changed run, 2026-11-28, on its own branch `phase-10i`, merged after Phase 10l); details and how each was verified in
+This run (Roadmap Phase 10k and its `/audit changed`, 2026-11-28, 65af181+wt on branch `phase-10k`, merged after Phase 10i); details in
+[history.md](history.md) and the Roadmap's "Phase 10k":
+- ZP-010 built (D180–D185): each back-office user's admin language.
+- Medium: ZA-330 saving a user's page replaced their security stamp every time, signing them (or you, on your own
+  page) out at the next stamp check (found while building); ZA-331 the page's save wrote back a stale pending email
+  change, which with the stamp kept would have revived a replaced change-email link.
+- Low: ZA-332 a user save a hook refused reported success and left the cache stale; ZA-334 the language picker's
+  edges (a failing service, Save with nothing changed, a comment); ZA-335 docs and two tests.
+
+Earlier this day (Phase 10i changed run, 2026-11-28, on its own branch `phase-10i`, merged after Phase 10l); details and how each was verified in
 [history.md](history.md):
 - Low: ZA-128 the accessibility roll-up (icon buttons, clickable divs, labels, side-panel focus, trees; D150–D155);
   ZA-194 the not-found view in its own layout when registration is off; ZA-261 the redirect panel's Domain list and
@@ -319,6 +329,12 @@ This run (Phase 11 changed run, 2026-11-27); details and how each was verified i
 
 ## Coverage
 
+- Phase 10k changed run (2026-11-28, 65af181+wt): the whole diff by a fresh reviewer (with the pattern counts on the
+  added lines: one hit, a guarded `.Result`); Core (the language service and catalog, the culture middleware and
+  circuit handler, the membership saves) and Components (the picker, "Your account", the user page) end to end by two
+  unit reviewers; the screens in a browser by the orchestrator (a scratch database and a temporary French file).
+  Not done: two servers with Redis in a browser, a single-file publish (ZA-333), keyboard use of the list (10i), R1
+  (the front-end path did not change).
 - Phase 10j (2026-11-28, 65af181..wt): K by the orchestrator (build, the full suite on four databases, pattern
   counts on the added lines, vulnerable packages, the packed Core nuspec); the plural mechanism (the CLDR evaluator
   with a probe over every sample, the lookup, the guard) and the converted sentences with the typed redirect (a

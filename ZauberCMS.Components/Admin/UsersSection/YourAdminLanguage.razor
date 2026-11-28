@@ -1,0 +1,92 @@
+@using ZauberCMS.Core.Languages
+@using ZauberCMS.Core.Membership.Interfaces
+@using ZauberCMS.Core.Membership.Models
+@using ZauberCMS.Core.Membership.Parameters
+@using ZauberCMS.Core.Shared.Models
+@* "Your account": the signed-in user's own admin language (Roadmap D180, D183). Like the rest of the panel (D72) it
+   changes only the account of whoever is signed in, read from their sign-in for the change, never from a parameter:
+   that is the access check (D27). Saving reloads the admin, which is then shown in the new language. *@
+
+@if (_user != null)
+{
+    <section aria-labelledby="current-user-language">
+        <RadzenText TextStyle="TextStyle.H6" id="current-user-language">@L["users_adminLanguage"]</RadzenText>
+        <RadzenStack Gap="0.5rem">
+            <AdminLanguagePicker @ref="_picker" User="@_user" Name="CurrentUserAdminLanguage" ShowLabel="false"
+                                 DescribedBy="current-user-language-caption" Disabled="@_busy"
+                                 OnChange="@(() => _error = null)"/>
+            <RadzenText TextStyle="TextStyle.Caption" id="current-user-language-caption">@L["users_adminLanguageCaption"]</RadzenText>
+            @if (_error != null)
+            {
+                <div role="alert">
+                    <TailwindAlert Type="AlertType.Error" Title="@_error"/>
+                </div>
+            }
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
+                <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="translate" Text="@L["users_saveAdminLanguage"]"
+                              Disabled="@(_busy || _picker?.HasChanged != true)" Click="@SaveAsync"/>
+            </RadzenStack>
+        </RadzenStack>
+    </section>
+}
+
+@code {
+    [Inject] public ICurrentUserAccessor CurrentUser { get; set; } = null!;
+    [CascadingParameter] public BlazoredModalInstance? ModalInstance { get; set; }
+
+    private User? _user;
+    private AdminLanguagePicker? _picker;
+    private string? _error;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = await CurrentUser.GetUserAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        // One change at a time: a second click can arrive before the disabled button renders. The button is off
+        // until another language is picked: the reload would only lose unsaved work
+        if (_busy || _user == null || _picker?.HasChanged != true)
+        {
+            return;
+        }
+
+        _error = null;
+        _busy = true;
+        try
+        {
+            // Whoever is signed in now, and only if it is still the user the panel opened for
+            var me = await CurrentUser.GetUserAsync();
+            if (me == null || me.Id != _user.Id)
+            {
+                // Signed out, or signed in as somebody else, since the panel opened: closed, as the panel does
+                if (ModalInstance != null)
+                {
+                    await ModalInstance.CloseAsync();
+                }
+
+                return;
+            }
+
+            var result = await MembershipService.ChangeAdminLanguageAsync(new ChangeAdminLanguageParameters
+            {
+                UserId = me.Id,
+                Language = _user.GetAdminLanguage()
+            });
+            if (!result.Success)
+            {
+                _error = result.Messages.MessagesAsString();
+                return;
+            }
+
+            // The circuit keeps the language it started with: a full load starts the admin in the new one
+            NavigationManager.Refresh(forceReload: true);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

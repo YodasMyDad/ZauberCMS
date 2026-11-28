@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10k (2026-11-28, on its own branch `phase-10k`, `/audit changed` over 65af181+wt, merged after 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1781 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1669 on its own branch) · Template smoke test passes · a diff reviewer and two unit reviewers, the orchestrator's browser walk: ZP-010 built (D180–D185); ZA-330 (Medium) found and fixed while building; ZA-331 (Medium), ZA-332, ZA-334, ZA-335 (Low) found by the audit and fixed; ZA-333 (Low, needs repro) recorded for Phase 12. Used: ZA-330…ZA-335 (ZA-336…ZA-339 unused, skipped, not to be filled). **Phase 10 complete** (10–10l). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10i (2026-11-28, on branch `phase-10i`, merged after 10l): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1732 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1631 on its own branch) · Template smoke test passes · commit-back step test passes · ZA-128, ZA-194, ZA-261…ZA-264, ZA-270 fixed (D150–D156; ZA-270's text in plural forms at the merge, D170); ZA-310, ZA-312 found and fixed while building; ZA-311 recorded (Phase 12); ZP-020 proposed; `/audit changed` a diff reviewer and a product agent with the keyboard and axe, after two `doublecheck` reviewers: ZA-313 (High), ZA-314, ZA-315 (Medium) found and fixed; ZA-316…ZA-318 (Medium), ZA-319 (Low) recorded for Phase 12; ZP-021…ZP-026 proposed; ZP-027…ZP-029 unused. Phase 10 complete (10–10l; 10k, each back-office user's admin language, in progress). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10l (2026-11-28, on branch `phase-10l`, in parallel with 10i and 10k): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1682 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-032, ZP-033 adopted and built (D190, D191) · ZA-340 found and fixed while building (Low); ZA-341…ZA-349 unused (skipped, not to be filled); `doublecheck` self-review. Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10j (2026-11-28, on branch `phase-10j`, in parallel with 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1676 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-030, ZP-031 adopted and built (D170–D173) · `/audit changed` (two unit reviewers, a diff reviewer): ZA-320, ZA-322…ZA-329 found and fixed (Low), ZA-321 dropped; ZP-032, ZP-033 proposed. Next free IDs: ZA-330 (ZA-310…ZA-319 held by 10i), ZP-034
@@ -50,6 +51,38 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10k (2026-11-28, each back-office user's admin language; ZP-010 adopted at the owner's word,
+  D180–D185; `/audit changed` over 65af181+wt on branch `phase-10k`).** Release notes and the full account in the
+  Roadmap's "Phase 10k". A fresh diff reviewer and two unit reviewers (Core; Components), the orchestrator's browser
+  walk. Nothing Critical or High. After the fixes: Release build 0 warnings; full suite 1669 (all pass, none
+  skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes; each fix's test seen
+  failing with its fix taken out, where one could be.
+  Merged onto Phases 10h audit, 10j, 10l and 10i (made from 65af181): 1781 on the same four, Release build 0
+  warnings, template smoke test passes (Roadmap "Phase 10k", "Merged onto Phases 10h audit, 10j, 10l and 10i").
+  - **ZP-010 — built.** A language per back-office user, stored in `ExtendedData` (no migration), listed from the
+    `ZauberText` translations, applied by `CultureMiddleware` and `AdminCultureCircuitHandler` through the cache.
+    Tests: `AdminLanguageTests` (the list with this assembly's `fr`/`fr-CA` files, the fallback, a request and a
+    circuit in the user's language, the cache, the user page's D68 check; on the four databases),
+    `AdminLanguagePickerTests`. Browser: as the Roadmap says.
+  - **ZA-330 (Medium, found while building) — fixed.** `SaveUserAsync`/`CreateUpdateUserAsync` replaced the security
+    stamp on every save that did not refresh the caller's sign-in: saving your own user page signed you out at the next
+    stamp check, any save of another user's page signed them out. Now only another user's role change does (a name or
+    address change replaces it through `UserManager`). Test: `ZA330_…` (profile-only saves keep it; added and removed
+    roles and a new name replace it).
+  - **ZA-331 (Medium, audit) — fixed.** The user page's save copied its whole `ExtendedData`, so a copy loaded before
+    the newest change-email request dropped or reverted the pending address; with ZA-330's kept stamp the older link
+    would then have been accepted. The stored pending change is kept. Test: `ZA331_…`.
+  - **ZA-332 (Low, audit, older than 10k) — fixed.** A user save a save hook (or the database) refused for the profile
+    values reported success, and the `User` cache stayed: the failure is returned, and the cache is cleared after
+    `UserManager` stores the user. Test: `ZA332_…` (`RecordingUserSaveHook` vetoes the user row).
+  - **ZA-334 (Low, audit) — fixed.** A throwing `IAdminLanguageService` took the user page or "Your account" with it
+    (the picker shows a message and logs now); "Save language" reloaded with nothing changed (disabled until a
+    language is picked); the circuit handler's comment said a failed lookup is retried. Test:
+    `AdminLanguagePickerTests.ZA334_…`.
+  - **ZA-335 (Low, audit) — fixed.** Docs (AdminUI.md and D183 on what ends sessions, the interface's namespace,
+    Editors.md and the D72 row) and two tests that did not test what their names said.
+  - Recorded: ZA-333 (Low, needs repro, Phase 12), the single-file publish's list.
 
 - **Roadmap Phase 10i (2026-11-28, the accessibility pass, WCAG 2.1 AA, D150–D156).** Release notes in the
   Roadmap's "Phase 10i"; on its own branch (`phase-10i`, from b50f841). Full suite 1631 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; Release build 0

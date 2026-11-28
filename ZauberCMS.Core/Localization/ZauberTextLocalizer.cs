@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging;
 namespace ZauberCMS.Core.Localization;
 
 /// <summary>
-/// <c>IStringLocalizer&lt;ZauberText&gt;</c>: ZauberCMS's text in the current UI culture (the admin's is
-/// <c>Zauber:AdminDefaultLanguage</c>), from the <see cref="ZauberTextCatalog"/>. A missing key shows as the key
+/// <c>IStringLocalizer&lt;ZauberText&gt;</c>: ZauberCMS's text in the current UI culture (the admin's is its user's
+/// admin language, else <c>Zauber:AdminDefaultLanguage</c>), from the <see cref="ZauberTextCatalog"/>. A missing key shows as the key
 /// and is logged once; a translation whose placeholders do not match its arguments shows unformatted. A sentence with
 /// a count is read with <see cref="ZauberTextPluralExtensions.Plural"/>, which comes here (D170).
 /// </summary>

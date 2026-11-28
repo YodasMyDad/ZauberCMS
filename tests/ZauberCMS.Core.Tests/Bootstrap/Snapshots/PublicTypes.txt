@@ -101,6 +101,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Navigation.Ele
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Navigation.ElementTypesTree
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.StructureIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection._Imports
+ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection.AdminLanguagePicker
 ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection.Dialogs.ChangePassword
 ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection.Dialogs.UpdateRoles
 ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection.Navigation.UsersNavGroup
@@ -109,6 +110,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection.RoleEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection.UserEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection.UsersIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection.UsersList
+ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection.YourAdminLanguage
 ZauberCMS.Components: ZauberCMS.Components.Admin.UsersSection._Imports
 ZauberCMS.Components: ZauberCMS.Components.Admin._Imports
 ZauberCMS.Components: ZauberCMS.Components.ContentComponents.ContentBlockPreviewFallback
@@ -459,6 +461,7 @@ ZauberCMS.Core: ZauberCMS.Core.Installer.Parameters.InstallParameters
 ZauberCMS.Core: ZauberCMS.Core.Installer.Services.InstallService
 ZauberCMS.Core: ZauberCMS.Core.Languages.AdminCulture
 ZauberCMS.Core: ZauberCMS.Core.Languages.CultureLookup
+ZauberCMS.Core: ZauberCMS.Core.Languages.Interfaces.IAdminLanguageService
 ZauberCMS.Core: ZauberCMS.Core.Languages.Interfaces.ILanguageService
 ZauberCMS.Core: ZauberCMS.Core.Languages.Mapping.LanguageDictionaryMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Languages.Mapping.LanguageTextMappingExtensions
@@ -474,6 +477,7 @@ ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.GetLanguageParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.QueryLanguageParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.SaveLanguageDictionaryParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.SaveLanguageParameters
+ZauberCMS.Core: ZauberCMS.Core.Languages.Services.AdminLanguageService
 ZauberCMS.Core: ZauberCMS.Core.Languages.Services.LanguageService
 ZauberCMS.Core: ZauberCMS.Core.Languages.Validation.ValidateLanguageDictionary
 ZauberCMS.Core: ZauberCMS.Core.Localization.CldrPluralRules
@@ -531,6 +535,7 @@ ZauberCMS.Core: ZauberCMS.Core.Membership.Models.UserLogin
 ZauberCMS.Core: ZauberCMS.Core.Membership.Models.UserPropertyValue
 ZauberCMS.Core: ZauberCMS.Core.Membership.Models.UserRole
 ZauberCMS.Core: ZauberCMS.Core.Membership.Models.UserToken
+ZauberCMS.Core: ZauberCMS.Core.Membership.Parameters.ChangeAdminLanguageParameters
 ZauberCMS.Core: ZauberCMS.Core.Membership.Parameters.ChangePasswordParameters
 ZauberCMS.Core: ZauberCMS.Core.Membership.Parameters.ChangeUserNameParameters
 ZauberCMS.Core: ZauberCMS.Core.Membership.Parameters.ConfirmEmailParameters

@@ -176,4 +176,24 @@
     <value>Your account</value>
     <comment>User page, on your own account: side panel title of the current-user panel</comment>
   </data>
+  <data name="users_adminLanguage" xml:space="preserve">
+    <value>Admin language</value>
+    <comment>User page and Your account: label and heading of the language the admin is shown in for the user</comment>
+  </data>
+  <data name="users_adminLanguageDefault" xml:space="preserve">
+    <value>Default ({0})</value>
+    <comment>Admin language list: the first choice, no language of the user's own; {0} = the name of the site's default admin language (Zauber:AdminDefaultLanguage)</comment>
+  </data>
+  <data name="users_adminLanguageCaption" xml:space="preserve">
+    <value>The language the admin is shown in for you. Default follows the site's setting. Saving reloads the admin, so save your work first.</value>
+    <comment>Your account: below the admin language list</comment>
+  </data>
+  <data name="users_saveAdminLanguage" xml:space="preserve">
+    <value>Save language</value>
+    <comment>Your account: button that saves the admin language and reloads the admin</comment>
+  </data>
+  <data name="users_adminLanguagesUnavailable" xml:space="preserve">
+    <value>The admin languages could not be listed. The details are in the site's log.</value>
+    <comment>User page and Your account: in place of the admin language list when it could not be built</comment>
+  </data>
 </root>

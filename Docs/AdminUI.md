@@ -103,6 +103,16 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   check has just refused (ZA-218). The service side is
   `IMembershipService.ChangeUserNameAsync`, `ChangePasswordAsync` and `RequestEmailChangeAsync`; a plugin's own
   account page can call them the same way, for the signed-in user only.
+- **Admin language (D180–D185, Umbraco's "UI Culture").** "Your account" also has the user's admin language
+  (`Admin/UsersSection/YourAdminLanguage.razor`: saving it, `ChangeAdminLanguageAsync`, reloads the admin in it), and
+  so does the user's page in Users, inside its form (`AdminLanguagePicker`: saved with the user, so the D68 check
+  before each save covers it; saving your own reloads the admin). The list is "Default (…)", which stores nothing
+  and follows `Zauber:AdminDefaultLanguage`, then the languages the admin has text in ("Localisation" below). Saving
+  a user's page ends their sessions only when it changes their roles, name or address (the roles through a new
+  security stamp, the name and address through `UserManager`, as before; ZA-330), so neither a language nor a
+  profile property signs anybody out; the page's save never touches a pending email change (ZA-331). The page writes
+  what it shows: a language the user picked in "Your account" after the page was opened is replaced by the page's,
+  as their name would be.
 - **Endpoints.** Recycled and role-restricted media files are served to whoever may open Media (before D38: Admin
   only). A controller or minimal API the admin calls carries `[AuthorizeSection(...)]` or
   `.RequireAuthorization(SectionPolicies.ForSections(...))`.
@@ -223,9 +233,25 @@ in the compiled CSS (or ship their own stylesheet).
 
 Every text ZauberCMS shows (the admin, the installer, the account pages and its fallback site pages) comes from
 `IStringLocalizer<ZauberText>` (`ZauberCMS.Core.Localization`), and ZauberCMS ships English. It is .NET
-localisation, so it follows `CultureInfo.CurrentUICulture`: in the admin `Zauber:AdminDefaultLanguage` (D37: one
-admin language, not one per user), on the account and site pages the request's culture. A site's own text (its
+localisation, so it follows `CultureInfo.CurrentUICulture`: in the admin the signed-in user's admin language, else
+`Zauber:AdminDefaultLanguage` (D180), on the account and site pages the request's culture. A site's own text (its
 views, its dictionary items: `LanguageDictionary`, `EntryModel.LanguageKeys`) is content, not this.
+
+**Each user's admin language (D180–D185).** Every back-office user picks one in "Your account" (and whoever may
+change a user, on their page in Users; "Access" above). `IAdminLanguageService` (`ZauberCMS.Core.Languages.Interfaces`,
+scoped, replaceable; the default is `AdminLanguageService`) lists them (`GetLanguages`): `Zauber:AdminDefaultLanguage`, ZauberCMS's English (`en`; not
+apart from an English default), and every culture a scanned assembly has `ZauberText` translations for (its
+satellite, `fr/MySite.resources.dll`, beside it; found once per server, so a new language pack shows after a
+restart), each by its native name; a culture whose text the default already shows (its parent: `fr` under `fr-CA`,
+an `en` that only rewords the English under `en-US`) is not listed apart. The choice is a culture name in the user's
+`ExtendedData` (`AdminCulture.GetAdminLanguage`/`SetAdminLanguage`); `GetLanguageAsync(user)` gives it while it is
+listed, else the default, through the cache (`User` prefix, cleared by every user save), and `CultureMiddleware`
+(admin requests) and `AdminCultureCircuitHandler` (once per circuit) apply it, the culture as well as the UI
+culture. A circuit keeps its language until the next full load. A plugin or language pack ships its translations
+and nothing else; a site whose text is not in these files (its own localiser, step 6 below) overrides
+`AdminLanguageService.TranslatedCultures` or registers its own `IAdminLanguageService` after `AddZauberCms`. Not
+affected: the front end, the account pages, the installer (`Zauber:AdminDefaultLanguage`), and emails, written in the
+sender's culture (D132, D184).
 
 **How it works.** The texts are `.resx` files in a folder named `ZauberText`, one file per area. ZauberCMS's own are
 `ZauberCMS.Components/Resources/ZauberText/<Area>.resx` (the admin's text) and
@@ -248,7 +274,8 @@ resource); ZauberCMS ships no Radzen file, so a key nobody translated is Radzen'
    which a NuGet package ships too: no build chain beyond `dotnet build`. Name the file with a culture .NET knows
    (`da`, not `dk`; `en-GB`, not `en-UK`): the SDK builds a file named for any other into the assembly itself, and
    ZauberCMS does not use it and logs a warning naming it, so it never replaces the English (D162).
-3. Set `Zauber:AdminDefaultLanguage` to `fr`. The account pages use the request's culture, so they show French to a
+3. French is now in every back-office user's "Admin language" list (after a restart); set
+   `Zauber:AdminDefaultLanguage` to `fr` to make it the default. The account pages use the request's culture, so they show French to a
    request in a culture the site has (`UseRequestLocalization`: the site's languages as they are now, so a language
    added in Settings > Languages is one without a restart, D161).
 4. To change ZauberCMS's English wording, `General.en.resx` with the keys to change. A file with no culture

@@ -75,7 +75,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   Settings. Never render a key into the admin. A key that a script in the browser needs (TinyMCE's cloud key, the
   Maps JavaScript key) reaches the browser anyway: restrict it to the site's domains with its provider.
 - **Numbers and dates** are stored in the invariant culture (`1.5`, `2026-11-26T14:30:00`, format `"s"`); the admin
-  runs in `AdminDefaultLanguage` and a page in its own language, so a culture-formatted value reads differently on the
+  runs in each user's admin language (`AdminDefaultLanguage` unless they chose one, D180) and a page in its own language, so a culture-formatted value reads differently on the
   site. `ToValue<double|decimal|DateTime>` reads the invariant form first and the current culture's as a fallback,
   for values written before D31.
 - An editor that reads files with `InputFile` must copy each file when it is chosen (`StagedBrowserFile`, used by

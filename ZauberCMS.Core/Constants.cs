@@ -54,6 +54,11 @@ public static class Constants
         /// <summary>On a <c>Role</c>: the aliases of the admin sections its members may open (Roadmap D66). Read and
         /// write it with <c>RoleExtensions.GetAllowedSections</c> / <c>SetAllowedSections</c>.</summary>
         public const string AllowedSections = "AllowedSections";
+
+        /// <summary>On a <c>User</c>: the culture name of the admin language the user chose (Roadmap D180); none
+        /// means <c>Zauber:AdminDefaultLanguage</c>. Read and write it with <c>AdminCulture.GetAdminLanguage</c> /
+        /// <c>SetAdminLanguage</c>.</summary>
+        public const string AdminLanguage = "AdminLanguage";
     }
     
     public static class Assets

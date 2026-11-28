@@ -6,6 +6,8 @@ using Microsoft.Extensions.Logging;
 using ZauberCMS.Core.Audit.Interfaces;
 using ZauberCMS.Core.Audit.Parameters;
 using ZauberCMS.Core.Email.Parameters;
+using ZauberCMS.Core.Languages;
+using ZauberCMS.Core.Languages.Interfaces;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Membership.Parameters;
@@ -242,6 +244,63 @@ public partial class MembershipService
         await WriteAccountAuditAsync(scope.ServiceProvider, caller, caller?.Id == user.Id
             ? "asked to change their email address"
             : $"asked to change the email address of {user.UserName}", cancellationToken);
+        handlerResult.Success = true;
+        return handlerResult;
+    }
+
+    /// <inheritdoc />
+    public async Task<HandlerResult<User>> ChangeAdminLanguageAsync(ChangeAdminLanguageParameters parameters,
+        CancellationToken cancellationToken = default)
+    {
+        var handlerResult = new HandlerResult<User>();
+        using var scope = serviceScopeFactory.CreateScope();
+        string? language = null;
+        if (!string.IsNullOrWhiteSpace(parameters.Language))
+        {
+            // Only a language the admin has text in (Roadmap D181): the pickers offer no other
+            var found = scope.ServiceProvider.GetRequiredService<IAdminLanguageService>().FindLanguage(parameters.Language);
+            if (found == null)
+            {
+                handlerResult.Messages.Add(new ResultMessage(
+                    text["membership_adminLanguageNotListed", parameters.Language.Trim()], ResultMessageType.Error));
+                return handlerResult;
+            }
+
+            language = found.Name;
+        }
+
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var user = await FindAccountAsync(userManager, parameters.UserId);
+        if (user == null)
+        {
+            handlerResult.Messages.Add(new ResultMessage(text["membership_userNotFound"], ResultMessageType.Error));
+            return handlerResult;
+        }
+
+        handlerResult.Entity = user;
+        if (string.Equals(user.GetAdminLanguage(), language, StringComparison.OrdinalIgnoreCase))
+        {
+            handlerResult.Success = true;
+            return handlerResult;
+        }
+
+        var caller = await currentUserAccessor.GetUserAsync(cancellationToken);
+        // UpdateAsync keeps the security stamp: a language is not part of anybody's sign-in
+        user.SetAdminLanguage(language);
+        user.DateUpdated = DateTime.UtcNow;
+        var result = await userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+            return handlerResult;
+        }
+
+        // The cached choice (AdminLanguageService.LanguageCacheKey) is under the User prefix, on every server
+        cacheService.ClearCachedItemsWithPrefix(nameof(User));
+        var described = language ?? "the default";
+        await WriteAccountAuditAsync(scope.ServiceProvider, caller, caller?.Id == user.Id
+            ? $"changed their admin language to {described}"
+            : $"changed the admin language of {user.UserName} to {described}", cancellationToken);
         handlerResult.Success = true;
         return handlerResult;
     }

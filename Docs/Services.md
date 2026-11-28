@@ -167,8 +167,11 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
    one), commit together. The `SaveChangesAndLog(entities, resultEntity, …)` overload names several entities.
 7. Content saves set the original `DateUpdated` (optimistic concurrency). Exception: a user's sign-in fields (user
    name, email, password, security stamp, lockout) are written through Identity's `UserManager`, which saves by
-   itself, so the save hooks do not run for them (`SaveUserAsync`, the D72 account changes, confirmation and
-   resets); a user's profile values and the delete (D35) go through `SaveChangesAndLog`.
+   itself, so the save hooks do not run for them (`SaveUserAsync`, the D72 account changes and the admin language,
+   D180, confirmation and resets); a user's profile values and the delete (D35) go through `SaveChangesAndLog`.
+   `SaveUserAsync` replaces the security stamp (ending the user's sessions) only when their roles change; a new name
+   or address replaces it through `UserManager` (ZA-330). It keeps the account's pending email change as stored,
+   whatever the caller's copy holds (ZA-331).
 8. Two after-hooks, as Umbraco has its "-ed" notifications after the scope completes (Roadmap D62):
    `IAfterEntitySave<T>` runs inside the caller's transaction, before the commit, and may ask for the second save;
    the change can still roll back after it (a media file that can't be removed, a later step that fails).

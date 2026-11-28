@@ -340,4 +340,8 @@
     <value>User not found</value>
     <comment>Account pages and user changes: the user does not exist</comment>
   </data>
+  <data name="membership_adminLanguageNotListed" xml:space="preserve">
+    <value>{0} is not one of the admin's languages.</value>
+    <comment>Your account (IMembershipService.ChangeAdminLanguageAsync): the chosen admin language has no text in the admin; {0} = the culture name chosen (fr, en-GB)</comment>
+  </data>
 </root>

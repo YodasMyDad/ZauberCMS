@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Languages;
+using ZauberCMS.Core.Languages.Interfaces;
 using ZauberCMS.Core.Membership.Middleware;
 using ZauberCMS.Core.Settings;
 
@@ -54,7 +56,7 @@ public class CultureMiddleware(
     }
 
     /// <summary>
-    /// The admin's culture for the admin; for a content page, the page (kept for EntryPage) and its culture; null
+    /// The admin's culture (its user's) for the admin; for a content page, the page (kept for EntryPage) and its culture; null
     /// for anything else. Also sets the request's culture feature.
     /// </summary>
     private async Task<CultureInfo?> ResolveCultureAsync(HttpContext context, IContentService contentService)
@@ -63,10 +65,13 @@ public class CultureMiddleware(
         // Only process if this looks like a CMS route (not admin, not static files, etc.)
         var path = context.Request.Path.Value?.ToLowerInvariant() ?? string.Empty;
 
-        // The admin has its own language, whatever the browser asks for and whatever the content is in
+        // The admin has its own language, whatever the browser asks for and whatever the content is in: the
+        // signed-in user's choice, else Zauber:AdminDefaultLanguage (Roadmap D182; one cache lookup)
         if (AdminAccess.IsAdminPath(context.Request.Path))
         {
-            var adminCulture = AdminCulture.Get(settings.Value);
+            var adminCulture = context.RequestServices.GetService<IAdminLanguageService>() is { } adminLanguages
+                ? await adminLanguages.GetLanguageAsync(context.User, context.RequestAborted)
+                : AdminCulture.Get(settings.Value);
             context.Features.Set<IRequestCultureFeature>(
                 new RequestCultureFeature(new RequestCulture(adminCulture, adminCulture), null));
             culture = adminCulture;

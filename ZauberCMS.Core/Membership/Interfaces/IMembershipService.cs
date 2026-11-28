@@ -66,4 +66,12 @@ public interface IMembershipService
     /// (<c>IBeforeEntitySave&lt;User&gt;</c> and the others) do not run for them.
     /// </summary>
     Task<HandlerResult<User>> RequestEmailChangeAsync(RequestEmailChangeParameters parameters, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes the admin language the user chose (Roadmap D180) and nothing else: one of
+    /// <c>IAdminLanguageService.GetLanguages</c>, or none (they follow <c>Zauber:AdminDefaultLanguage</c>); another
+    /// is refused. The security stamp is kept, so no session ends; the admin is shown in the new language from the
+    /// user's next full load of it (the cached choice is cleared on every server). Writes an audit row.
+    /// </summary>
+    Task<HandlerResult<User>> ChangeAdminLanguageAsync(ChangeAdminLanguageParameters parameters, CancellationToken cancellationToken = default);
 }

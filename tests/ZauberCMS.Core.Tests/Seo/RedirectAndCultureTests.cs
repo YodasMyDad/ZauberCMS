@@ -7,6 +7,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Languages;
+using ZauberCMS.Core.Languages.Interfaces;
+using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Middleware;
 using ZauberCMS.Core.Seo.Interfaces;
 using ZauberCMS.Core.Seo.Models;
@@ -279,8 +281,8 @@ public class RedirectAndCultureTests : IAsyncLifetime
             // What the circuit took from the request that opened the connection
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es-ES");
 
-            var handler = new AdminCultureCircuitHandler(new TestNavigation(circuitAddress),
-                Options.Create(new ZauberSettings { AdminDefaultLanguage = "en-US" }));
+            using var scope = _site.CreateScope();
+            var handler = AdminCircuitHandler(scope, circuitAddress);
             string? seenByTheWork = null;
             var activity = handler.CreateInboundActivityHandler(_ =>
             {
@@ -301,8 +303,8 @@ public class RedirectAndCultureTests : IAsyncLifetime
     [Fact]
     public async Task A_circuit_that_has_no_address_yet_is_left_alone()
     {
-        var handler = new AdminCultureCircuitHandler(new TestNavigation(null),
-            Options.Create(new ZauberSettings { AdminDefaultLanguage = "en-US" }));
+        using var scope = _site.CreateScope();
+        var handler = AdminCircuitHandler(scope, null);
         var ran = false;
 
         await handler.CreateInboundActivityHandler(_ =>
@@ -338,6 +340,12 @@ public class RedirectAndCultureTests : IAsyncLifetime
         var location = context.Response.Headers.Location.ToString();
         return string.IsNullOrEmpty(location) ? null : location;
     }
+
+    // The site's services: its admin language is en-US, and the signed-in test user has chosen none
+    private static AdminCultureCircuitHandler AdminCircuitHandler(IServiceScope scope, string? address) =>
+        new(new TestNavigation(address), scope.ServiceProvider.GetRequiredService<IAdminLanguageService>(),
+            scope.ServiceProvider.GetRequiredService<ICurrentUserAccessor>(),
+            NullLogger<AdminCultureCircuitHandler>.Instance);
 
     private sealed class TestNavigation : NavigationManager
     {
