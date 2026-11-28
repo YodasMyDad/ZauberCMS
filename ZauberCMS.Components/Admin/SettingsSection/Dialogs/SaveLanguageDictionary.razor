@@ -106,11 +106,7 @@
                 // item has (ZA-319) is under the Key box, with what was typed kept
                 var others = _validation.Add(saveResult.Messages);
                 _validation.FocusFirstError();
-                if (others.Count > 0)
-                {
-                    NotificationService.ShowErrorNotification(others.ToList().MessagesAsString());
-                }
-
+                NotificationService.ShowSaveRefused(_validation, L, others);
                 return;
             }
 

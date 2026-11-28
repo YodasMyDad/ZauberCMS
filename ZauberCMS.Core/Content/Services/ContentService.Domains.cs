@@ -75,6 +75,13 @@ public partial class ContentService
             return handlerResult;
         }
 
+        // Each reason keyed to its box (Roadmap D230, D274), so Culture and domains shows it under the domain's row
+        parameters.Domain.Url = parameters.Domain.Url?.Trim();
+        if (!await CanSaveDomainAsync(dbContext, parameters.Domain, handlerResult, cancellationToken))
+        {
+            return handlerResult;
+        }
+
         var domain = await dbContext.Domains.FirstOrDefaultAsync(x => x.Id == parameters.Domain.Id, cancellationToken);
         if (domain == null)
         {
@@ -99,6 +106,57 @@ public partial class ContentService
         }
 
         return saved;
+    }
+
+    /// <summary>The longest domain the database stores (<c>DomainDbMapping</c>).</summary>
+    internal const int DomainMaxLength = 350;
+
+    /// <summary>
+    /// Whether <paramref name="domain"/> can be saved, as Umbraco's "Culture and hostnames" checks a domain: one is
+    /// given, it is a host name (with a port or path if needed) no longer than the column, no other domain has the same
+    /// address (matched as requests are, <see cref="DomainMatching.Normalize"/>: a request could find only one of
+    /// them), and its language exists. Each reason is keyed to its field (<c>Url</c>, <c>LanguageId</c>).
+    /// </summary>
+    private async Task<bool> CanSaveDomainAsync(IZauberDbContext dbContext, Domain domain,
+        HandlerResult<Domain> handlerResult, CancellationToken cancellationToken)
+    {
+        var url = domain.Url;
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            handlerResult.AddMessage(text["content_domainRequired"], ResultMessageType.Error, nameof(Domain.Url));
+        }
+        else if (url.Length > DomainMaxLength)
+        {
+            handlerResult.AddMessage(text["content_domainTooLong", DomainMaxLength], ResultMessageType.Error, nameof(Domain.Url));
+        }
+        else if (!DomainMatching.IsValid(url))
+        {
+            handlerResult.AddMessage(text["content_domainInvalid", url], ResultMessageType.Error, nameof(Domain.Url));
+        }
+        else
+        {
+            // Valid, so it has an address. The host is lower case already; a path is matched in any case
+            var address = DomainMatching.Normalize(url)!.Value;
+            var others = await dbContext.Domains.AsNoTracking()
+                .Where(x => x.Id != domain.Id)
+                .Select(x => x.Url)
+                .ToListAsync(cancellationToken);
+            if (others.Any(other => DomainMatching.Normalize(other) is { } o &&
+                                    string.Equals(o.Host, address.Host, StringComparison.Ordinal) &&
+                                    o.Port == address.Port &&
+                                    string.Equals(o.Path, address.Path, StringComparison.OrdinalIgnoreCase)))
+            {
+                handlerResult.AddMessage(text["content_domainTaken", url], ResultMessageType.Error, nameof(Domain.Url));
+            }
+        }
+
+        if (domain.LanguageId == Guid.Empty ||
+            !await dbContext.Languages.AsNoTracking().AnyAsync(x => x.Id == domain.LanguageId, cancellationToken))
+        {
+            handlerResult.AddMessage(text["content_domainLanguageRequired"], ResultMessageType.Error, nameof(Domain.LanguageId));
+        }
+
+        return handlerResult.Messages.Count == 0;
     }
 
     /// <summary>

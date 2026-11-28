@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10t (2026-11-28, on its own branch `phase-10t` from ecc42d80, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10u, merged after 10r): Build PASS · Warnings: 0 · Tests: 2160 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2105 on its own branch, 2094 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Core and a Components unit reviewer, a browser walk in three rounds (Playwright, keyboard, axe-core): ZP-070…ZP-072 adopted and built (D270–D274); ZA-383 reproduced (a test seen failing) and fixed (D275); ZA-420…ZA-422 (Low) found and fixed while building; ZA-423, ZA-425, ZA-426, ZA-427 (Medium) and ZA-424, ZA-428 (Low) found by the audit and fixed; ZA-429 (Low) recorded (Phase 12). Used: ZA-420…ZA-429; ZP-110…ZP-119 unused (skipped, not to be filled)
 After Roadmap Phase 10r (2026-11-28, on its own branch `phase-10r` from 176f0f7, `doublecheck` and `/audit changed` over 176f0f7+wt, in parallel with 10m, 10n, 10p, merged after 10p, 10n and 10m): Build PASS · Warnings: 0 · Tests: 2094 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1956 on its own branch, 2039 before) · Template smoke test passes · ZA-390 fixed; ZP-080, ZP-081 built (D250–D256); ZA-400…ZA-404, ZA-406…ZA-409 found and fixed; ZA-405 recorded (Phase 12). Next free IDs: ZA-410, ZP-100
 After Roadmap Phase 10m (2026-11-28, on branch `phase-10m`, `/audit changed` over 16d98f3+wt, beside 10n–10q, merged after 10o, 10q, 10p and 10n): Build PASS · Warnings: 0 · Tests: 2039 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1849 on its own branch, 1781 before) · Template smoke test passes · ZA-311, ZA-316, ZA-317, ZA-319, ZA-333 fixed, ZP-022, ZP-024, ZP-026 built (D200–D209); ZA-372, ZA-378 (from Phase 10o) fixed; a diff reviewer and two unit reviewers: their findings fixed; ZA-350, ZA-351 recorded (Phase 12); ZP-040, ZP-041 proposed. Used: ZA-350, ZA-351 (ZA-352…ZA-359 unused, skipped, not to be filled), ZP-040, ZP-041 (ZP-042…ZP-049 unused). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10n (2026-11-28, on branch `phase-10n`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10o, 10p and 10q, merged after 10o, 10q and 10p): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1971 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1819 on its own branch) · Template smoke test passes · a fresh diff reviewer, two unit reviewers (Core, Components), a browser walk: ZA-318 fixed, ZP-025 adopted and built (D210–D216); ZA-362…ZA-368 found by the audit and fixed; ZA-360, ZA-361, ZA-369 recorded (Low, Phase 12); ZP-050…ZP-059 unused (skipped, not to be filled). Next free IDs: ZA-400, ZP-090
@@ -57,6 +58,56 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10t (2026-11-28, validation follow-ups, D270–D275; `/audit changed` over ecc42d80+wt on branch
+  `phase-10t`, beside 10r, 10s and 10u; merged after 10r).** Release notes and the full account in the Roadmap's "Phase 10t". The
+  orchestrator as agent K, a fresh diff reviewer, a Core and a Components unit reviewer, a product agent's browser
+  walk in three rounds (Playwright, keyboard, axe-core 4.10.2) on a scratch copy of the sample database. Nothing
+  Critical or High. After the fixes: Build PASS · Warnings: 0 · Tests: 2105 (all pass, none skipped; 2039 at
+  ecc42d80), SQL Server (LocalDB), PostgreSQL and Redis. At the merge: 2160 (all pass, none skipped) on the same
+  four; template smoke test passes. The Media Picker's settings (10r's crop list) show the "Not saved" notification
+  on a refused save, as the Image Cropper's do (D273).
+  - **ZP-070 adopted and built (D270–D272)** a property's validation as Umbraco's: Value Required with its own
+    message and a pattern with its own message (`PropertyPatterns`, Regex.IsMatch with a 2-second timeout, an empty
+    value not checked, a pattern that times out or cannot be read refusing the value), the Validation button and
+    panel on content type and role properties, the check as a value is entered. Verified: `PropertyPatternTests`
+    (matching, the presets, the timeout, the messages, pages, compositions, users, the type and role refusing an
+    unreadable pattern, stored with a type and a role), `PropertyValidationUiTests` (the host marks a value at once,
+    the row's pattern and message, the presets); in the browser an unreadable pattern marked as typed and refused by
+    Done, "Number" with a message of its own saved and kept after a reload, "abc" marked under the property as soon
+    as it was left, the save refused with the focus on it, "123" accepted; axe found nothing on the panel.
+  - **ZP-071 adopted and built (D273)** one "Not saved" notification for a refused save on every form
+    (`ShowSaveRefused`). Verified: `PropertyValidationUiTests` (one notification, the count, the reasons); in the
+    browser one notification on the content page, a role, the property panel, Culture and domains and the redirect
+    panel, its lines one under another.
+  - **ZP-072 adopted and built (D274)** a domain is checked when saved and each reason is under its row. Verified:
+    `DomainValidationTests` (what a domain may be, empty, invalid, too long, taken in another spelling, no or an
+    unknown language, trimmed); in the browser "Enter a domain." and "Choose a language." under an empty row, "my
+    site.com is not a domain…" in full, a duplicate under the second row, two valid domains saved; axe found nothing.
+  - **ZA-383 (Low, from Phase 10p)** a property added on a composition's tab was moved to another tab when the type
+    was saved: it gets the type's own tab of that name (D275). Verified: `ContentTypeTabsTests` (the two ZA-383 tests
+    failed with the old step, moved unchanged into `ContentTypeTabs`); in the browser on Contact Us no "orphaned"
+    notification, the property on Content after a reload and on the page's Content tab.
+  - **ZA-420 (Low)** a refused redirect (a loop) closed its panel: the panel saves it and stays open, the reason
+    under To; one save at a time. Verified: `RedirectRefusalTests.ZA420_…` (seen failing without the keys); in the
+    browser /bb→/aa refused with the panel open.
+  - **ZA-421 (Low)** a sitemap for a root another has closed its panel: refused in it. Verified in the browser.
+  - **ZA-422 (Low)** Culture and domains' title, its rows' names, its cut-off messages. Verified in the browser
+    ("Culture & Domains: Website", "Domain 1", "Language of domain 1", the message wrapped in full).
+  - **ZA-423 (Medium, older)** after a content type save, a deleted property came back and an added one skipped the
+    validators. Verified in the browser (deleted after a save, gone after a save and reload).
+  - **ZA-424 (Low, older)** a refused content type or user save raised its "saved" event: only a save that happened
+    does. Verified by reading (no test renders the editors).
+  - **ZA-425 (Medium, older)** a renamed tab lost its properties, and Cancel renamed it. Verified in the browser
+    ("Form" renamed "Form X" with its property; closed with × and Escape after typing, still "Form X").
+  - **ZA-426 (Medium)** Culture and domains could neither delete nor save an unwanted new row, and a stored row the
+    checks refuse blocked it. Verified in the browser (a new row and a refused row deleted at once, their messages
+    with them, the focus on the next row's Delete; the stored rows saved without being sent again).
+  - **ZA-427 (Medium, older)** the sitemap and redirect panels edited the list's row. Verified in the browser (a
+    name and a target changed and closed without saving: the list unchanged, also after a reload).
+  - **ZA-428 (Low)** an international domain in punycode never matched and counted as another domain. Verified:
+    `DomainValidationTests.ZA428_…`.
+  - Recorded: **ZA-429 (Low, Phase 12)** Up/Down on a tab shared with a composition.
 
 - **Roadmap Phase 10r (2026-11-28, image follow-ups: orientation, Media Picker crops, signed image addresses; ZA-390,
   ZP-080, ZP-081, D250–D256; `doublecheck` and `/audit changed` over 176f0f7+wt on branch `phase-10r`, in parallel

@@ -42,14 +42,14 @@ public class SeoService(
         {
             if (!RedirectTarget.IsValid(parameters.Redirect.ToUrl))
             {
-                handlerResult.AddMessage(text["seo_redirectToInvalid"], ResultMessageType.Error);
+                handlerResult.AddMessage(text["seo_redirectToInvalid"], ResultMessageType.Error, nameof(SeoRedirect.ToUrl));
                 return handlerResult;
             }
 
             var fromUrlProblem = CheckFromUrl(parameters.Redirect, text);
             if (fromUrlProblem != null)
             {
-                handlerResult.AddMessage(fromUrlProblem, ResultMessageType.Error);
+                handlerResult.AddMessage(fromUrlProblem, ResultMessageType.Error, nameof(SeoRedirect.FromUrl));
                 return handlerResult;
             }
 
@@ -62,7 +62,7 @@ public class SeoService(
             var loop = RedirectRules.FindLoop(parameters.Redirect, others, domains, text);
             if (loop != null)
             {
-                handlerResult.AddMessage(loop, ResultMessageType.Error);
+                handlerResult.AddMessage(loop, ResultMessageType.Error, nameof(SeoRedirect.ToUrl));
                 return handlerResult;
             }
 

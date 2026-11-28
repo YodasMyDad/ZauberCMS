@@ -55,10 +55,6 @@
   <data name="seo_domainIsLocalhost" xml:space="preserve">
     <value>You have saved the domain as localhost?</value>
   </data>
-  <data name="seo_editRedirect" xml:space="preserve">
-    <value>Edit Redirect</value>
-    <comment>Side panel title</comment>
-  </data>
   <data name="seo_enterFullAddress" xml:space="preserve">
     <value>Enter the full address of the page, starting with http:// or https://</value>
     <comment>SEO checker</comment>
@@ -215,5 +211,13 @@
   <data name="seo_sitemapContentTypesRequired" xml:space="preserve">
     <value>Choose at least one content type</value>
     <comment>New sitemap panel: shown under the content types when none is chosen</comment>
+  </data>
+  <data name="seo_editSitemap" xml:space="preserve">
+    <value>Edit sitemap: {0}</value>
+    <comment>Side panel title when a sitemap is opened from the list. {0} = the sitemap's name</comment>
+  </data>
+  <data name="seo_editRedirectOf" xml:space="preserve">
+    <value>Edit redirect: {0}</value>
+    <comment>Side panel title when a redirect is opened from the list. {0} = the address it redirects from</comment>
   </data>
 </root>

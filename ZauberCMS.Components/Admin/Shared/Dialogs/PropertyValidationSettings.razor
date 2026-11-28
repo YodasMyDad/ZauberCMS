@@ -1,0 +1,177 @@
+@using ZauberCMS.Core.Shared.Models
+@using ZauberCMS.Core.Shared.Validation
+@* A property's validation, as Umbraco's property settings have it (Roadmap D271): required with a message of its
+   own, and a regular expression (from a preset or typed) with a message of its own. The values are the property's
+   once Done is pressed; Cancel, Escape or the close button leave it as it was. A form, so Enter in a box is Done. *@
+<form @onsubmit="DoneAsync" @onsubmit:preventDefault>
+    <FormErrorSummary Validation="@_validation"/>
+
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["shared_valueRequired"]" Description="@L["shared_validationRequiredDescription"]"
+                          For="propertyValidationRequired" DescriptionId="propertyValidationRequiredDescription"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch Name="propertyValidationRequired" @bind-Value="@_required"
+                          InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "propertyValidationRequiredDescription" })"/>
+        </CentreColumn>
+    </EditorRow>
+
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["shared_validationRequiredMessage"]" Description="@L["shared_validationRequiredMessageDescription"]"
+                          For="propertyValidationRequiredMessage" DescriptionId="propertyValidationRequiredMessageDescription"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox Name="propertyValidationRequiredMessage" @bind-Value="@_requiredMessage" MaxLength="500"
+                           Style="width: 100%;" aria-describedby="propertyValidationRequiredMessageDescription"/>
+        </CentreColumn>
+    </EditorRow>
+
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["shared_validationPattern"]" Description="@L["shared_validationPatternDescription"]"
+                          For="propertyValidationPattern" DescriptionId="propertyValidationPatternDescription"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenStack Gap="0.5rem">
+                @* A preset fills the box; typing in it chooses "Custom" (or the preset it matches) *@
+                <RadzenDropDown TValue="string" Data="@Presets" TextProperty="@nameof(PatternPreset.Name)"
+                                ValueProperty="@nameof(PatternPreset.Key)" Value="@_preset" Change="@PresetChanged"
+                                Style="width: 100%;" aria-label="@L["shared_validationPatternPreset"]"/>
+                <RadzenStack Gap="0">
+                    <RadzenTextBox Name="propertyValidationPattern" Value="@_pattern" ValueChanged="@((string value) => PatternChanged(value))"
+                                   MaxLength="1000" Style="width: 100%; font-family: monospace;" spellcheck="false" autocomplete="off"
+                                   @attributes="@_validation.InputAttributes("propertyValidationPattern", PatternField, "propertyValidationPatternDescription")"/>
+                    <FieldMessage Validation="@_validation" For="propertyValidationPattern" Field="@PatternField"/>
+                </RadzenStack>
+            </RadzenStack>
+        </CentreColumn>
+    </EditorRow>
+
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["shared_validationPatternMessage"]" Description="@L["shared_validationPatternMessageDescription"]"
+                          For="propertyValidationPatternMessage" DescriptionId="propertyValidationPatternMessageDescription"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox Name="propertyValidationPatternMessage" @bind-Value="@_patternMessage" MaxLength="500"
+                           Style="width: 100%;" aria-describedby="propertyValidationPatternMessageDescription"/>
+        </CentreColumn>
+    </EditorRow>
+
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
+        <RadzenButton ButtonStyle="ButtonStyle.Light" Text="@L["general_cancel"]" Click="@(() => BlazoredModal.RequestCloseAsync())"/>
+        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="check" Text="@L["shared_done"]"/>
+    </RadzenStack>
+</form>
+
+@code {
+    /// <summary>The property whose validation is edited; it is changed when Done is pressed.</summary>
+    [Parameter, EditorRequired] public PropertyType Property { get; set; } = null!;
+
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [Inject] NotificationService NotificationService { get; set; } = null!;
+
+    private const string PatternField = "ValidationPattern";
+    private const string NoPreset = "none";
+    private const string CustomPreset = "custom";
+
+    // The panel's message, under the pattern (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
+
+    private bool _required;
+    private string? _requiredMessage;
+    private string? _pattern;
+    private string? _patternMessage;
+    private string _preset = NoPreset;
+
+    private List<PatternPreset> Presets { get; set; } = [];
+
+    protected override void OnInitialized()
+    {
+        // Umbraco's choices: no validation, an email address, a number, a URL, or one of your own
+        Presets =
+        [
+            new PatternPreset(NoPreset, L["shared_validationPatternNone"], string.Empty),
+            new PatternPreset("email", L["shared_validationPatternEmail"], PropertyPatterns.EmailAddress),
+            new PatternPreset("number", L["shared_validationPatternNumber"], PropertyPatterns.Number),
+            new PatternPreset("url", L["shared_validationPatternUrl"], PropertyPatterns.Url),
+            new PatternPreset(CustomPreset, L["shared_validationPatternCustom"], null)
+        ];
+
+        _required = Property.IsRequired;
+        _requiredMessage = Property.RequiredMessage;
+        _pattern = Property.ValidationPattern;
+        _patternMessage = Property.ValidationPatternMessage;
+        _preset = PresetOf(_pattern);
+        CheckPattern();
+    }
+
+    /// <summary>The preset whose pattern is <paramref name="pattern"/>: none when empty, else custom.</summary>
+    internal static string PresetOf(string? pattern) => pattern switch
+    {
+        null or "" => NoPreset,
+        PropertyPatterns.EmailAddress => "email",
+        PropertyPatterns.Number => "number",
+        PropertyPatterns.Url => "url",
+        _ => CustomPreset
+    };
+
+    private void PresetChanged(object? value)
+    {
+        var preset = Presets.FirstOrDefault(x => x.Key == value as string);
+        if (preset == null)
+        {
+            return;
+        }
+
+        _preset = preset.Key;
+        if (preset.Pattern != null)
+        {
+            // "Custom" keeps what is typed, to be changed
+            _pattern = preset.Pattern;
+        }
+
+        CheckPattern();
+    }
+
+    private void PatternChanged(string? value)
+    {
+        _pattern = value;
+        _preset = PresetOf(value?.Trim());
+        CheckPattern();
+    }
+
+    // A pattern .NET cannot read is marked as soon as it is typed; the content type's save refuses it too (D270)
+    private void CheckPattern()
+    {
+        _validation.ClearField(PatternField);
+        if (!PropertyPatterns.IsValidPattern(_pattern?.Trim(), out var position))
+        {
+            _validation.AddFieldError(PatternField, L["shared_validationPatternNotValid", position]);
+        }
+    }
+
+    private async Task DoneAsync()
+    {
+        CheckPattern();
+        if (_validation.HasErrors)
+        {
+            _validation.FocusFirstError();
+            NotificationService.ShowSaveRefused(_validation, L);
+            return;
+        }
+
+        Property.IsRequired = _required;
+        Property.RequiredMessage = Blank(_requiredMessage);
+        Property.ValidationPattern = Blank(_pattern);
+        Property.ValidationPatternMessage = Blank(_patternMessage);
+        await BlazoredModal.CloseAsync(ModalResult.Ok(Property));
+    }
+
+    // Nothing typed is no setting (ZauberCMS's message, no pattern)
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private sealed record PatternPreset(string Key, string Name, string? Pattern);
+}

@@ -23,7 +23,12 @@ public class ValidateContentType(IStringLocalizer<ZauberText> text) : IValidate<
         {
             validateResult.AddFieldError(ValidationFields.PropertyName(property.Id), text["content_propertyNameRequired"]);
         }
-        
+
+        // A pattern .NET cannot read would refuse every page of the type: refused here, under its property (D270).
+        // A composition's properties shown on the type are the composition's to correct
+        PropertyPatterns.AddInvalidPatternErrors(validateResult,
+            item.ContentProperties.Where(x => item.IsComposition || !x.IsFromComposition), text);
+
         return Task.FromResult(validateResult);
     }
 }

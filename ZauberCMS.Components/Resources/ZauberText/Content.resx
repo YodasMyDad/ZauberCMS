@@ -126,7 +126,7 @@
   </data>
   <data name="content_deleteDomain" xml:space="preserve">
     <value>Delete domain {0}</value>
-    <comment>{0} = the domain, e.g. example.com (empty for a new row); the name screen readers say for a row's Delete button in the Culture and domains dialog</comment>
+    <comment>{0} = the domain, e.g. example.com (the row's number for a row without one); the name screen readers say for a row's Delete button in the Culture and domains dialog</comment>
   </data>
   <data name="content_domain" xml:space="preserve">
     <value>Domain</value>
@@ -387,5 +387,21 @@
   <data name="content_pageTitle" xml:space="preserve">
     <value>{0} - Content</value>
     <comment>Browser tab title of the content editor page. {0} = the page's name</comment>
+  </data>
+  <data name="content_domainOfRow" xml:space="preserve">
+    <value>Domain {0}</value>
+    <comment>Culture and domains: accessible name of a domain row's box, so each row's is told apart. {0} = the row's number</comment>
+  </data>
+  <data name="content_domainLanguageOfRow" xml:space="preserve">
+    <value>Language of domain {0}</value>
+    <comment>Culture and domains: accessible name of a domain row's language, told apart from the page's own language. {0} = the row's number</comment>
+  </data>
+  <data name="content_domainsPartlySaved" xml:space="preserve">
+    <value>The page's language and the domains without a message were saved.</value>
+    <comment>Culture and domains: in the "Not saved" notification when some domains were refused and others were saved</comment>
+  </data>
+  <data name="content_languageSavedDomainsNot" xml:space="preserve">
+    <value>The page's language was saved; the domains with a message were not.</value>
+    <comment>Culture and domains: in the "Not saved" notification when the page's language was saved and domains were refused</comment>
   </data>
 </root>

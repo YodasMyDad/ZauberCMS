@@ -239,7 +239,8 @@ if (result is { Confirmed: true, Data: MyType value }) { … }
 - Yes/no: Radzen `DialogService.Confirm(...)`.
 - Notifications: `NotificationService.ShowSuccessNotification/ShowErrorNotification/ShowWarningNotification/
   ShowNotifications(handlerResult.Messages, L)` (`ZauberCMS.Components/Core/Extensions/NotificationServiceExtensions.cs`;
-  with `L` the summary is the message type in the admin's language, "Localisation" below).
+  with `L` the summary is the message type in the admin's language, "Localisation" below); a refused save:
+  `ShowSaveRefused(validation, L, others)`, its one notification (D273, below).
 - Form layout: `<EditorRow>` with `<LeftColumn><PropertyInfo Name Alias Description/></LeftColumn><CentreColumn>…`
   (`Shared/EditorRow.razor`, `Shared/PropertyInfo.razor`).
 - A form's validation messages go under their fields, not in notifications: "Validation next to the field" below.
@@ -250,10 +251,14 @@ As in Umbraco, a form shows a validation message under the field it is about, ma
 (`aria-invalid="true"`, `aria-describedby` the message), says at its top how many fields need correcting and lists
 the messages that belong to no field it shows, and after a failed save puts the focus on the first field with a
 message, showing its tab first (a tab's title counts its fields with a message). A message without a field (a
-validator written before fields, a service's reason about the whole change) is in the summary, or a notification
-as before. Every save form of the admin does this: content and blocks, media, content types and their tabs and
-properties, roles, users and their password and roles panels, "Your account", languages, dictionary items, Global
-Settings, SEO redirects and sitemaps, and the Image Cropper's settings (its crops).
+validator written before fields) is in the summary. A refused save also shows **one** notification, "Not saved", with
+how many fields need correcting and the reasons no field shows (a service's reason about the whole change), whether
+a validator, the service or the form's own check refused it (D273, Umbraco keeps one notification for a failed
+save; it was one per message, or none). Every save form of the admin does this: content and blocks, media, content
+types and their tabs, properties and property validation, roles, users and their password and roles panels,
+languages, dictionary items, Global Settings, Culture and domains, SEO redirects and sitemaps, and the Image
+Cropper's settings (its crops). "Your account" says what happened in its own status lines (its saves never notify),
+so it has the field messages and those lines, not the notification.
 
 **Where messages come from (D230).** An `IValidate<T>`: `result.AddFieldError(nameof(Item.Name), text["…"])`; a
 service: `handlerResult.AddMessage(text["…"], ResultMessageType.Error, nameof(Item.Url))`; FluentValidation: a
@@ -263,13 +268,14 @@ failure's `PropertyName` (Services.md "Validation" has the keys). The keys Zaube
 | --- | --- |
 | Page, block | `Name`, `Url`, `ValidationFields.PropertyValue(propertyTypeId)` for each property |
 | Media | `Name`, `FileToSave` (no file) |
-| Content type | `Name`, `Alias` (shown under the name), `ValidationFields.PropertyName(id)` for each property; tab panel `Name` |
-| Role | `Name`, `ValidationFields.PropertyName(id)` for each property |
+| Content type | `Name`, `Alias` (shown under the name), `ValidationFields.PropertyName(id)` and `PropertyValidation(id)` (under its Validation button) for each property; tab panel `Name`; validation panel `ValidationPattern` |
+| Role | `Name`, `ValidationFields.PropertyName(id)` and `PropertyValidation(id)` for each property |
 | User | `UserName`, `Email`, `ValidationFields.PropertyValue(id)`; password panel `Password`; roles panel `Roles` |
 | Your account | `UserName`; `NewEmailAddress`, `CurrentPassword`; `CurrentPassword`, `NewPassword`, `ConfirmPassword` |
 | Language, dictionary item | `CultureInfo`; `Key`, `ValidationFields.DictionaryText(languageId)` |
 | Global Settings | `DefaultLanguage`, `ApiKeys`, `NewApiKey` |
-| SEO redirect, sitemap | `FromUrl`, `ToUrl`; `Name`, `ContentTypeIds` |
+| SEO redirect, sitemap | `FromUrl`, `ToUrl` (the panel's checks and the service's, D274); `Name`, `ContentTypeIds` |
+| Culture and domains | `Domains[{id}].Url`, `Domains[{id}].LanguageId` for each row (`id` the domain's; the service's `Url`, `LanguageId` keyed to its row, D274) |
 | Image Cropper settings | `Crops[i].Alias`, `Crops[i].Width`, `Crops[i].Height` (`i` the crop's place in the list) |
 
 A site's validator keys its own message to one of these to show it under that field; a key no form shows goes to
@@ -288,13 +294,13 @@ the summary, so nothing is lost.
 
     private async Task Save()
     {
-        if (!await ValidateService.CanSave(_item, _validation)) return;   // IValidate<MyItem>, focus on the first
+        if (!await ValidateService.CanSave(_item, _validation)) return;   // IValidate<MyItem>, focus, notification
         var result = await MyService.SaveAsync(_item);
         if (!result.Success)
         {
             var others = _validation.Add(result.Messages);   // the ones with a field this form shows
             _validation.FocusFirstError();
-            NotificationService.ShowNotifications(others.ToList(), L);   // the rest, as before
+            NotificationService.ShowSaveRefused(_validation, L, others);   // the one "Not saved", with the rest
         }
     }
 }
@@ -323,6 +329,17 @@ the summary, so nothing is lost.
   nothing for that; one whose control is a single input marks it too, with `aria-invalid="@Host?.AriaInvalid"` and
   `aria-describedby="@Host?.ValidationMessageId"` (with a hint of its own: both ids, the message's first), as the
   built-in text, text area, drop-down, numeric and date editors do.
+- **A property's validation (D270–D272, Umbraco's property "Validation").** Each property row on a content type or
+  role has a Validation button (`Admin/Shared/PropertyValidationSetting`, beside "Value Required" and "Full Width";
+  the row shows the pattern it has) that opens a side panel (`Dialogs/PropertyValidationSettings`): Value Required
+  and its message, a pattern (a preset, Umbraco's: an email address, a number, a URL, or one typed) and its
+  message. A message written there is shown as written (plain text, any language); left empty, ZauberCMS's is shown in
+  the admin's language. A pattern .NET cannot read is marked as it is typed and refused by Done, and the type's save
+  refuses one stored that way, under the row's button (`PropertyValidation(id)`). On the page and the user, the save
+  refuses a value that does not match (`ValidateContent`, `ValidateUser`; Services.md "Validation"), and the host
+  marks it as soon as the editor reports it: give `DynamicContentProperty` the property (`Property="@property"`), as
+  the content and user pages do. The pattern is matched against the value as stored (a text box's text; a picker's
+  JSON), so it is for text-like editors.
 - Forms on `EditForm` with Blazor's `DataAnnotationsValidator` or `<FluentValidationValidator/>` and
   `<ValidationMessage>` (the account pages, the navigation item dialog) keep working as they are.
 
@@ -660,7 +677,8 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   the page's own title while it loads or creates one; an image says what it shows (`alt`), and one next to the same
   text (a thumbnail beside its name) has `alt=""`.
 - **Side panel titles** name what they edit (ZP-022, D207): "Edit block: {name}", "Add block", "Settings: {property}",
-  "Add Tab", "Edit tab: {name}"; give `OpenSidePanel` a title of the same kind.
+  "Validation: {property}", "Add Tab", "Edit tab: {name}", "Culture & Domains: {page}", "Edit sitemap: {name}",
+  "Edit redirect: {from}"; give `OpenSidePanel` a title of the same kind.
 - **Side panels keep the focus (D154).** `OpenSidePanel` (the vendored modal) moves the focus into the panel when it
   opens (the panel is a dialog named by its title), keeps Tab and Shift+Tab inside the top panel, closes the top
   panel on Escape as its close button does, and puts the focus back on what opened it when it closes. Escape is the

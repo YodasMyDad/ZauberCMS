@@ -210,8 +210,12 @@ else
 
             // A site's validators for users (IValidate<User>) see the account as it would be saved, as on its page
             me.UserName = _name?.Trim();
-            if (!await ValidateService.CanSave(me, _nameValidation))
+            // The panel says what happened in its own lines, not in notifications (D273): no CanSave, which notifies
+            var check = await ValidateService.ValidateAsync(me);
+            if (!check.IsValid)
             {
+                _nameValidation.Add(check);
+                _nameValidation.FocusFirstError();
                 return;
             }
 

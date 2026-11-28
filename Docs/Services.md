@@ -349,8 +349,8 @@ sitemap file is served from: on each server, or on one when the web root is shar
 `ValidateService<T>` runs the discovered `IValidate<T>`s; it is **UI-side** (Radzen notifications and the admin's
 forms, so it is in ZauberCMS.Components with its Core namespace, Roadmap D51) and called by editors before saving.
 `CanSave(item, validation)` shows what they found on the form, each message under its field (Docs/AdminUI.md
-"Validation next to the field"); `CanSave(item)` as notifications, as before; `ValidateAsync(item)` gives the
-combined `ValidateResult` and shows nothing. FluentValidation's `IValidator<T>` runs where a form asks for it (an
+"Validation next to the field"), with the one "Not saved" notification of a refused save (D273); `CanSave(item)`
+shows them in that one notification; `ValidateAsync(item)` gives the combined `ValidateResult` and shows nothing. FluentValidation's `IValidator<T>` runs where a form asks for it (an
 `EditForm` with `<FluentValidationValidator/>`, or `FormValidation.Add(validator.Validate(model))`), not in
 `ValidateService` (D233). Services do not call it — put invariants that must hold for every caller in the service
 itself. For example `SaveLanguageDictionaryAsync` refuses a key another dictionary item has, in any case
@@ -362,6 +362,25 @@ field and `result.AddError(text["…"])` (or `ErrorMessages.Add`, as validators 
 field)` (`ResultMessage.Field`). The field's key is the property's name (`nameof(Content.Url)`), a FluentValidation
 path (`User.UserName`), or a `ValidationFields` key for what has no property of its own: a page's, media item's or
 user's property value (`PropertyValue(propertyTypeId)`), a property's name on a content type or role
-(`PropertyName(id)`), a dictionary item's text in a language (`DictionaryText(languageId)`). ASP.NET Identity's errors
-become messages keyed by their code with `errors.ToResultMessages(passwordField, currentPasswordField)`. A message
-without a field reaches the person as before.
+(`PropertyName(id)`) or validation (`PropertyValidation(id)`), a dictionary item's text in a language
+(`DictionaryText(languageId)`). ASP.NET Identity's errors become messages keyed by their code with
+`errors.ToResultMessages(passwordField, currentPasswordField)`. A message without a field reaches the person as before.
+
+**A property's validation (D270).** A `PropertyType` (a content type's or role's property) may be required, with a
+message of its own (`RequiredMessage`), and may have a pattern (`ValidationPattern`, a .NET regular expression) with
+a message of its own (`ValidationPatternMessage`), as Umbraco's property "Validation" has them; they are stored in
+the property's JSON (no migration). `ValidateContent` (pages and blocks, the compositions' properties too) and
+`ValidateUser` (the roles' properties) refuse a required value that is empty and a value that does not match,
+keyed `PropertyValue(id)`, with the property's message as written or ZauberCMS's. `PropertyPatterns`
+(`ZauberCMS.Core.Shared.Validation`) holds the rules for a site's own validator: `Match` is `Regex.IsMatch` (anywhere
+in the value unless the pattern has `^…$`), with `MatchTimeout` (2 seconds) and `RegexOptions.CultureInvariant`; an
+empty value is not checked (that is "required"'s); a pattern that times out or cannot be read refuses the value and
+says so; `EmailAddress`, `Number` and `Url` are Umbraco's presets, matching the whole value. `ValidateContentType` and
+`ValidateRole` refuse a pattern .NET cannot read (`PropertyValidation(id)`), so it never reaches a page. Not checked
+by the services (as Umbraco's `ContentService` does not): an import or a site's code that saves a page directly.
+
+**Domains (D274).** `SaveDomainAsync` refuses an empty domain, one no request could match (`DomainMatching.IsValid`:
+a host name or IP address, a port 1–65535 and a path if given, no spaces), one longer than its column (350), one
+another domain row has (matched as requests are: scheme, case and slashes ignored), keyed `Url`, and a missing or
+unknown language, keyed `LanguageId`. The SEO service's redirect refusals are keyed too: `ToUrl` (not a valid target,
+or one that would loop) and `FromUrl`.

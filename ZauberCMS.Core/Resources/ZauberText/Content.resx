@@ -199,4 +199,24 @@
   <data name="content_versionNotFound" xml:space="preserve">
     <value>Version not found</value>
   </data>
+  <data name="content_domainRequired" xml:space="preserve">
+    <value>Enter a domain.</value>
+    <comment>Culture and domains: under a domain row's box when it is empty</comment>
+  </data>
+  <data name="content_domainTooLong" xml:space="preserve">
+    <value>A domain can be at most {0} characters long.</value>
+    <comment>Culture and domains: under a domain row's box. {0} = the most characters a domain can have</comment>
+  </data>
+  <data name="content_domainInvalid" xml:space="preserve">
+    <value>{0} is not a domain. Write a host name, with a port or a path if needed, such as example.com or example.com/en.</value>
+    <comment>Culture and domains: under a domain row's box. {0} = what was typed</comment>
+  </data>
+  <data name="content_domainTaken" xml:space="preserve">
+    <value>{0} is already assigned. A domain can belong to one page and language only.</value>
+    <comment>Culture and domains: under a domain row's box when another domain row (of this page or another) has the same address. {0} = the domain</comment>
+  </data>
+  <data name="content_domainLanguageRequired" xml:space="preserve">
+    <value>Choose a language.</value>
+    <comment>Culture and domains: under a domain row's language when none is chosen</comment>
+  </data>
 </root>

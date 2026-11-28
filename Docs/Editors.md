@@ -52,6 +52,10 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   `[CascadingParameter] public DynamicContentProperty? Host { get; set; }` and `aria-label="@Host?.PropertyName"`
   (null outside a page); an editor with several controls names each by its job (`L["myPlugin_…"]`). Icon-only
   buttons are `<IconButton Icon="…" Label="@L["…"]"/>`; nothing but a button or a link takes a click.
+- **Validation** ([AdminUI.md](AdminUI.md) "Validation next to the field", Roadmap D231, D270): "Value Required" and a
+  property's pattern are checked on the value the editor reports, as stored (the save, and the host as soon as
+  `ValueChanged` is raised), with the message under the editor; an editor needs nothing for that. A pattern suits an
+  editor whose value is the text typed; on a JSON value it matches the JSON.
 - `Content` is **null** when the editor renders for User/Role properties — handle it.
 - `SettingsComponent = null` → admin shows "No settings available".
 - `Scripts`/`Styles` are emitted on every `/admin` page; use `_content/{AssemblyName}/…` paths.

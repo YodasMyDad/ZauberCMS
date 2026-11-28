@@ -68,10 +68,6 @@
     <value>Content Type Deleted</value>
     <comment>Content type editor: notification</comment>
   </data>
-  <data name="structure_contentTypeSaveError" xml:space="preserve">
-    <value>{0} Error</value>
-    <comment>Content type editor: summary of the notification when a save fails. {0} = the content type's name</comment>
-  </data>
   <data name="structure_contentTypeSaved" xml:space="preserve">
     <value>{0} Saved</value>
     <comment>Content type editor: notification. {0} = the content type's name</comment>

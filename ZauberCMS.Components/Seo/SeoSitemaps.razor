@@ -119,7 +119,11 @@
 
     private async Task AddNewSitemap()
     {
-        var sitemapDialog = DialogService.OpenSidePanel<NewSitemap>(L["seo_addNewSitemap"]);
+        var sitemapDialog = DialogService.OpenSidePanel<NewSitemap>(L["seo_addNewSitemap"],
+            new Dictionary<string, object>
+            {
+                { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Select(x => x.RootContentId).ToList() }
+            });
         var sitemapDialogResult = await sitemapDialog.Result;
         if (sitemapDialogResult is { Confirmed: true, Data: SeoSitemap sitemap })
         {
@@ -139,20 +143,26 @@
     {
         if (value is SeoSitemap selectedRow)
         {
-            var sitemapDialog = DialogService.OpenSidePanel<NewSitemap>(L["seo_addNewSitemap"],
+            // A copy: the panel edits what it is given, and a cancelled edit stayed in the list, to be written by the
+            // next save (a root another sitemap has included, ZA-427)
+            var editing = new SeoSitemap
+            {
+                Name = selectedRow.Name, Domain = selectedRow.Domain, FileName = selectedRow.FileName,
+                RootContentId = selectedRow.RootContentId, RootContent = selectedRow.RootContent,
+                ContentTypeIds = [.. selectedRow.ContentTypeIds]
+            };
+            var sitemapDialog = DialogService.OpenSidePanel<NewSitemap>(
+                L["seo_editSitemap", selectedRow.Name ?? string.Empty],
                 new Dictionary<string, object>
                 {
-                    { nameof(NewSitemap.SeoSitemap), selectedRow }
+                    { nameof(NewSitemap.SeoSitemap), editing },
+                    { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Where(x => !ReferenceEquals(x, selectedRow)).Select(x => x.RootContentId).ToList() }
                 });
             var sitemapDialogResult = await sitemapDialog.Result;
             if (sitemapDialogResult is { Confirmed: true, Data: SeoSitemap sitemap })
             {
-                if (selectedRow.RootContentId != sitemap.RootContentId)
-                {
-                    // they have changed the root content id. Remove the previous
-                    Sitemaps.RemoveWhere(x => x.RootContentId == selectedRow.RootContentId);
-                }
-
+                // The edited sitemap replaces the one chosen, whatever its root is now
+                Sitemaps.Remove(selectedRow);
                 await UpdateSitemaps(sitemap);
             }
         }

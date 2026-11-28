@@ -17,6 +17,12 @@ public static class ValidationFields
     /// <summary>The name of a property being defined, on a content type's or role's page.</summary>
     public static string PropertyName(Guid propertyTypeId) => $"Properties[{propertyTypeId:D}].Name";
 
+    /// <summary>
+    /// The validation of a property being defined (its pattern, Roadmap D270), on a content type's or role's page:
+    /// shown under the property's Validation button.
+    /// </summary>
+    public static string PropertyValidation(Guid propertyTypeId) => $"Properties[{propertyTypeId:D}].Validation";
+
     /// <summary>A dictionary item's text in one language (<c>LanguageText.LanguageId</c>).</summary>
     public static string DictionaryText(Guid languageId) => $"Texts[{languageId:D}].Value";
 }

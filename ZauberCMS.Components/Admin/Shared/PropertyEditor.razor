@@ -31,6 +31,11 @@
                           InputAttributes="@SwitchName(RowName is { } fullWidthOf ? L["shared_fullWidthFor", fullWidthOf] : null)"/>
             <RadzenLabel Text="@L["shared_fullWidth"]" Style="font-size: 13px;" Component="@($"propertyFullWidth{Property.Id:N}")"/>
         </RadzenStack>
+        @if (!(ContentTypeIsComposition == false && Property.IsFromComposition))
+        {
+            @* Required and pattern messages, a pattern (Roadmap D271); a composition's property is the composition's *@
+            <PropertyValidationSetting Property="@Property" RowName="@RowName" OnChanged="@StateHasChanged"/>
+        }
         <RadzenTextArea Style="font-size: 12px;" @bind-Value="@Property.Description" Placeholder="@L["shared_descriptionPlaceholder"]"
                         aria-label="@(RowName is { } descriptionOf ? L["shared_propertyDescriptionOf", descriptionOf] : L["shared_propertyDescription"])"/>
         @if (ContentTypeIsComposition && Property.IsFromComposition)

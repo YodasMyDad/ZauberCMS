@@ -25,6 +25,9 @@ public class ValidateRole(IStringLocalizer<ZauberText> text) : IValidate<Role>
             validateResult.AddFieldError(ValidationFields.PropertyName(property.Id), text["membership_propertyNameRequired"]);
         }
 
+        // A pattern .NET cannot read would refuse every user in the role: refused here, under its property (D270)
+        PropertyPatterns.AddInvalidPatternErrors(validateResult, item.Properties, text);
+
         return Task.FromResult(validateResult);
     }
 }

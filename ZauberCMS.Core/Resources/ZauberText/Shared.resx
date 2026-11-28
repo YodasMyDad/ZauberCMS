@@ -35,4 +35,20 @@
   <data name="shared_validatorFailed" xml:space="preserve">
     <value>Validation could not run. Try again, or contact your administrator.</value>
   </data>
+  <data name="shared_propertyPatternMismatch" xml:space="preserve">
+    <value>{0} is not in the expected format.</value>
+    <comment>A page's or user's property value does not match the property's pattern (Structure, the property's Validation), and the property has no message of its own. {0} = the property's name</comment>
+  </data>
+  <data name="shared_propertyPatternTimedOut" xml:space="preserve">
+    <value>{0} could not be checked against its pattern in time. Try a shorter value, or ask an administrator to simplify the pattern.</value>
+    <comment>Matching a property value against the property's pattern took too long, so the value was not saved. {0} = the property's name</comment>
+  </data>
+  <data name="shared_propertyPatternBroken" xml:space="preserve">
+    <value>The pattern {0} is checked against is not a valid regular expression, so it cannot be saved. Ask an administrator to correct it.</value>
+    <comment>A page's or user's property has a stored pattern that cannot be read (an imported type), so its value was not saved. {0} = the property's name</comment>
+  </data>
+  <data name="shared_propertyPatternInvalid" xml:space="preserve">
+    <value>The pattern of {0} is not a valid regular expression (the error is at character {1}).</value>
+    <comment>Content type or role page: a property's pattern cannot be read, so the type is not saved. {0} = the property's name, {1} = the position in the pattern where reading failed</comment>
+  </data>
 </root>

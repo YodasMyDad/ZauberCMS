@@ -25,6 +25,7 @@
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Inject] private IOptions<ImageResizeOptions> ResizeOptions { get; set; } = null!;
+    [Inject] private NotificationService NotificationService { get; set; } = null!;
 
     public ImageCropperSettings Settings { get; set; } = new();
 
@@ -49,6 +50,7 @@
         if (!ImageCropDefinitionsEditor.Validate(Settings.Crops, ResizeOptions.Value.Bounds, L, _validation))
         {
             _validation.FocusFirstError();
+            NotificationService.ShowSaveRefused(_validation, L);
             return;
         }
 

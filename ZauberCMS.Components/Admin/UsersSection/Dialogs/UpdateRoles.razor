@@ -30,6 +30,7 @@
 @code
 {
     [Inject] IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
+    [Inject] NotificationService NotificationService { get; set; } = null!;
     [Inject] AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
     [Parameter, EditorRequired] public Guid UserId { get; set; }
@@ -74,6 +75,7 @@
             _validation.Clear();
             _validation.AddFieldError(RolesField, L["users_atLeastOneRole"]);
             _validation.FocusFirstError();
+            NotificationService.ShowSaveRefused(_validation, L);
         }
     }
 }

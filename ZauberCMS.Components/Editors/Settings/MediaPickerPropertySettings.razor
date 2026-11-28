@@ -53,6 +53,7 @@
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
+    [Inject] private NotificationService NotificationService { get; set; } = null!;
     [Inject] private Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions { get; set; } = null!;
 
     public MediaPickerSettings Settings { get; set; } = new();
@@ -76,6 +77,7 @@
         if (!ImageCropDefinitionsEditor.Validate(Settings.Crops, ResizeOptions.Value.Bounds, L, _validation))
         {
             _validation.FocusFirstError();
+            NotificationService.ShowSaveRefused(_validation, L);
             return;
         }
 

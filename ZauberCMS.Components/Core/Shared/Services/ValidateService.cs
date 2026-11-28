@@ -12,34 +12,33 @@ namespace ZauberCMS.Core.Shared.Services;
 /// <summary>
 /// Runs every discovered <see cref="IValidate{T}"/> on an item before an admin form saves it (Docs/Services.md
 /// "Validation"). A form that shows messages next to its fields calls <see cref="CanSave(T, FormValidation)"/>; the
-/// one-argument <see cref="CanSave(T)"/> shows them as notifications, as it always has.
+/// one-argument <see cref="CanSave(T)"/> shows them in a notification. Either shows one "Not saved" notification when
+/// the item is refused (Roadmap D273).
 /// </summary>
 public class ValidateService<T>(ExtensionManager extensionManager, NotificationService notificationService, IStringLocalizer<ZauberText> text)
 {
     private Dictionary<string, IValidate<T>> Validates { get; set; } = extensionManager.GetInstances<IValidate<T>>(true);
 
-    /// <summary>Runs the validators and shows what they found as notifications, one per validator.</summary>
+    /// <summary>
+    /// Runs the validators and shows what they found in one notification, every message in it (Roadmap D273: one
+    /// notification for a refused save; it was one per message).
+    /// </summary>
     public async Task<bool> CanSave(T item)
     {
-        var canSave = true;
-        if (Validates.Count != 0)
+        var result = await ValidateAsync(item);
+        if (result.IsValid)
         {
-            foreach (var validate in Validates)
-            {
-                var result = await validate.Value.Validate(item);
-                if (!result.IsValid)
-                {
-                    canSave = false;
-                    notificationService.ShowNotifications(text["general_validationError"], NotificationSeverity.Error, result.AllMessages.ToList());
-                }
-            }
+            return true;
         }
-        return canSave;
+
+        notificationService.ShowErrorNotification(text["shared_saveRefused"], string.Join(Environment.NewLine, result.AllMessages), 6000);
+        return false;
     }
 
     /// <summary>
     /// Runs the validators and shows what they found on the form (Roadmap D230–D232): each field's messages under it,
-    /// the others in the form's summary, and the focus on the first field with a message. The form's earlier
+    /// the others in the form's summary, and the focus on the first field with a message, with the one notification
+    /// of a refused save (D273, <see cref="NotificationServiceExtensions.ShowSaveRefused"/>). The form's earlier
     /// messages are cleared first. True when nothing was found.
     /// </summary>
     public async Task<bool> CanSave(T item, FormValidation validation)
@@ -54,6 +53,7 @@ public class ValidateService<T>(ExtensionManager extensionManager, NotificationS
 
         validation.Add(result);
         validation.FocusFirstError();
+        notificationService.ShowSaveRefused(validation, text);
         return false;
     }
 

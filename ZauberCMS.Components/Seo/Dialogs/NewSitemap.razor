@@ -74,6 +74,12 @@
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
 
     [Parameter] public SeoSitemap? SeoSitemap { get; set; }
+
+    /// <summary>
+    /// The root pages the site's other sitemaps are for: one of them is refused here, with the panel kept open (it
+    /// closed, and the page refused it, ZA-421).
+    /// </summary>
+    [Parameter] public IReadOnlyCollection<Guid> TakenRootContentIds { get; set; } = [];
     private string? SelectedRootContentIdAsString { get; set; }
     private List<ContentType> ContentTypes { get; set; } = [];
 
@@ -129,9 +135,16 @@
             _validation.AddFieldError(nameof(SeoSitemap.ContentTypeIds), L["seo_sitemapContentTypesRequired"]);
         }
 
+        if (TakenRootContentIds.Contains(SeoSitemap.RootContentId))
+        {
+            // The picker has no box of its own to mark: the summary says it
+            _validation.AddError(L["seo_sitemapContentExists"]);
+        }
+
         if (_validation.HasErrors)
         {
             _validation.FocusFirstError();
+            NotificationService.ShowSaveRefused(_validation, L);
         }
         else
         {

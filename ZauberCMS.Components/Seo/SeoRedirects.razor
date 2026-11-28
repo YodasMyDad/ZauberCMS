@@ -149,24 +149,19 @@
         
         if (seoRedirect != null)
         {
-            parameters.Add(nameof(AddEditRedirect.Redirect), seoRedirect);
+            // A copy: the panel edits what it is given, and a cancelled edit showed in the list (ZA-427)
+            parameters.Add(nameof(AddEditRedirect.Redirect), ZauberCMS.Core.Seo.Mapping.SeoRedirectMappingExtensions.MapToNew(seoRedirect));
         }
 
-        var modal = ModalService.OpenSidePanel<AddEditRedirect>(seoRedirect == null ? L["seo_createRedirect"] : L["seo_editRedirect"], parameters);
+        // An edit names the redirect it opens (D207)
+        var modal = ModalService.OpenSidePanel<AddEditRedirect>(seoRedirect == null ? L["seo_createRedirect"] : L["seo_editRedirectOf", seoRedirect.FromUrl ?? string.Empty], parameters);
         var result = await modal.Result;
-        if (result is { Confirmed: true, Data: SeoRedirect redirect })
+        if (result is { Confirmed: true, Data: SeoRedirect })
         {
-            var saveResult = await SeoService.SaveRedirectAsync(new SaveRedirectParameters { Redirect = redirect });
-            if (saveResult.Success)
-            {
-                NotificationService.ShowSuccessNotification(L["seo_redirectSaved"]);
-                await Grid.Reload();
-            }
-            else
-            {
-                NotificationService.ShowNotifications(saveResult.Messages, L);
-            }
-        }        
+            // The panel saved it, and stays open while the save is refused (ZA-420)
+            NotificationService.ShowSuccessNotification(L["seo_redirectSaved"]);
+            await Grid.Reload();
+        }
     }
     
     private async Task Delete(Guid id)

@@ -103,9 +103,78 @@ internal static class DomainMatching
         return host.Length == 0 ? null : new DomainAddress(host, port, path);
     }
 
-    /// <summary>A host as it is compared: lower case, without a trailing dot (<c>Example.com.</c> is <c>example.com</c>).</summary>
-    private static string NormalizeHost(string? host) =>
-        (host ?? string.Empty).Trim().TrimEnd('.').ToLowerInvariant();
+    /// <summary>
+    /// True when <paramref name="domainUrl"/> can be a domain (Roadmap D274): a host name or IP address, with a port
+    /// (1–65535) and a path if given, a scheme allowed, no spaces. The domain save refuses any other value, which no
+    /// request would ever match (<see cref="Matches"/>).
+    /// </summary>
+    public static bool IsValid(string? domainUrl)
+    {
+        var address = Normalize(domainUrl);
+        if (address == null || domainUrl!.Trim().Any(char.IsWhiteSpace))
+        {
+            return false;
+        }
+
+        // The port as written: Normalize drops one that is not a number, which would then match any port
+        var value = domainUrl.Trim();
+        var scheme = value.IndexOf("://", StringComparison.Ordinal);
+        if (scheme >= 0)
+        {
+            value = value[(scheme + 3)..];
+        }
+
+        var end = value.IndexOfAny(['/', '?', '#']);
+        var authority = end < 0 ? value : value[..end];
+        var colon = authority.LastIndexOf(':');
+        if (colon >= 0 && colon > authority.LastIndexOf(']') &&
+            (!int.TryParse(authority[(colon + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var port) ||
+             port is < 1 or > 65535))
+        {
+            return false;
+        }
+
+        var host = address.Value.Host;
+        if (host.StartsWith('['))
+        {
+            return Uri.CheckHostName(host) == UriHostNameType.IPv6;
+        }
+
+        try
+        {
+            // An international name (bücher.example) is checked as the browser sends it
+            return Uri.CheckHostName(new IdnMapping().GetAscii(host)) != UriHostNameType.Unknown;
+        }
+        catch (ArgumentException)
+        {
+            // Not a name IDNA can write: no request can be for it
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// A host as it is compared: lower case, without a trailing dot (<c>Example.com.</c> is <c>example.com</c>), and an
+    /// international name in its own letters (<c>xn--bcher-kva.example</c> is <c>bücher.example</c>), so a domain saved
+    /// in either spelling matches a request in either (ZA-428).
+    /// </summary>
+    private static string NormalizeHost(string? host)
+    {
+        var normalized = (host ?? string.Empty).Trim().TrimEnd('.').ToLowerInvariant();
+        if (!normalized.Contains("xn--", StringComparison.Ordinal))
+        {
+            return normalized;
+        }
+
+        try
+        {
+            return new IdnMapping().GetUnicode(normalized).ToLowerInvariant();
+        }
+        catch (ArgumentException)
+        {
+            // Not a name IDNA can read: compared as written, as before
+            return normalized;
+        }
+    }
 
     /// <summary>A normalised domain address (<see cref="Normalize"/>).</summary>
     internal readonly record struct DomainAddress(string Host, int? Port, string Path);

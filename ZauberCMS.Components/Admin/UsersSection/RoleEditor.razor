@@ -185,9 +185,10 @@ if (Role != null)
     // The page's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
 
+    // A property's name and its validation (a pattern .NET cannot read, D270): the messages a tab counts
     private List<string> PropertyNameFields(Tab tab) => Role?.Properties
         .Where(x => x.TabId == tab.Id)
-        .Select(x => ValidationFields.PropertyName(x.Id))
+        .SelectMany(x => new[] { ValidationFields.PropertyName(x.Id), ValidationFields.PropertyValidation(x.Id) })
         .ToList() ?? [];
 
     // The tab of the first property with a message is shown, so the focus can go to it
@@ -374,6 +375,7 @@ if (Role != null)
     {
         // A removed property's message is about nothing on the page any more (ZA-386)
         _validation.ClearField(ValidationFields.PropertyName(property.Id));
+        _validation.ClearField(ValidationFields.PropertyValidation(property.Id));
         // Remove the specified property from the list
         Role!.Properties.Remove(property);
 
@@ -472,13 +474,10 @@ if (Role != null)
             }
             else
             {
-                // A reason about the name under it; the others as before (D232)
+                // A reason about the name under it; the others in the one notification (D232, D273)
                 var others = _validation.Add(result.Messages).ToList();
                 _validation.FocusFirstError();
-                if (others.Count > 0)
-                {
-                    NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["users_saveError", Role?.Name ?? string.Empty], Detail = others.MessagesAsString(), Duration = 4000 });
-                }
+                NotificationService.ShowSaveRefused(_validation, L, others);
             }
 
             if (result is { Success: true, Entity: not null } && isNew &&

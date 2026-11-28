@@ -83,11 +83,7 @@
             // a reason about the language under the drop-down (Roadmap D232)
             var others = _validation.Add(language.Messages);
             _validation.FocusFirstError();
-            if (others.Count > 0)
-            {
-                NotificationService.ShowNotifications(others.ToList(), L);
-            }
-
+            NotificationService.ShowSaveRefused(_validation, L, others);
             return;
         }
 

@@ -123,6 +123,7 @@
                                                                     Value="@contentValue.Value"
                                                                     PropertyName="@property.Name"
                                                                     ValidationField="@ValidationFields.PropertyValue(property.Id)"
+                                                                    Property="@property"
                                                                     ValueChanged="@(value => UpdateProperty(contentValue.ContentTypePropertyId, value))"/>
                                                             </CentreColumn>
                                                         </EditorRow>
@@ -478,10 +479,15 @@
                 // said only that the user was not saved (ZA-381, Roadmap D232)
                 var others = _validation.Add(result.Messages).ToList();
                 _validation.FocusFirstError();
-                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["users_saveError", User?.UserName ?? string.Empty], Detail = others.MessagesAsString(), Duration = 4000 });
+                NotificationService.ShowSaveRefused(_validation, L, others);
             }
 
-            await AppState.NotifyUserSaved(User, AuthState.User.Identity?.Name!);
+            // Only a save that happened: a refused one changed nothing others should reload (ZA-424)
+            if (result.Success)
+            {
+                await AppState.NotifyUserSaved(User, AuthState.User.Identity?.Name!);
+            }
+
             if (result is { Success: true, RefreshSignIn: true })
             {
                 // A path on this site, path base included: the refresh endpoint only returns to local addresses

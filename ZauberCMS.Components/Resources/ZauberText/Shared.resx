@@ -275,4 +275,84 @@
     <value>Stay</value>
     <comment>Button of the unsaved-changes question: stay and keep the changes</comment>
   </data>
+  <data name="shared_done" xml:space="preserve">
+    <value>Done</value>
+    <comment>Button of a side panel that keeps what was set in it; the item is saved with its page's Save</comment>
+  </data>
+  <data name="shared_validation" xml:space="preserve">
+    <value>Validation</value>
+    <comment>Content type and role pages: a property row's button that opens its validation settings (required, a pattern, their messages), and the panel's title for a property with no name yet</comment>
+  </data>
+  <data name="shared_validationOf" xml:space="preserve">
+    <value>Validation of {0}</value>
+    <comment>Accessible name of a property row's Validation button, so each row's is told apart. {0} = the property's name</comment>
+  </data>
+  <data name="shared_validationTitleOf" xml:space="preserve">
+    <value>Validation: {0}</value>
+    <comment>Side panel title of a property's validation settings. {0} = the property's name</comment>
+  </data>
+  <data name="shared_validationPatternIs" xml:space="preserve">
+    <value>Pattern: {0}</value>
+    <comment>Property row, beside its Validation button: what the value is checked against. {0} = a preset's name (Email address, Number, URL) or the regular expression itself</comment>
+  </data>
+  <data name="shared_validationRequiredDescription" xml:space="preserve">
+    <value>A value must be given before the item can be saved.</value>
+    <comment>Validation panel: description of the Value Required switch</comment>
+  </data>
+  <data name="shared_validationRequiredMessage" xml:space="preserve">
+    <value>Message when empty</value>
+    <comment>Validation panel: the message shown when the property is required and has no value</comment>
+  </data>
+  <data name="shared_validationRequiredMessageDescription" xml:space="preserve">
+    <value>Shown under the property when it is required and has no value, as written. Leave it empty for the standard message.</value>
+    <comment>Validation panel: description of the message when empty</comment>
+  </data>
+  <data name="shared_validationPattern" xml:space="preserve">
+    <value>Pattern</value>
+    <comment>Validation panel: the regular expression a value must match</comment>
+  </data>
+  <data name="shared_validationPatternDescription" xml:space="preserve">
+    <value>A .NET regular expression the value must match before it is saved. It may match anywhere in the value: start it with ^ and end it with $ to match the whole value. An empty value is not checked; use Value Required for that.</value>
+    <comment>Validation panel: description of the pattern box</comment>
+  </data>
+  <data name="shared_validationPatternPreset" xml:space="preserve">
+    <value>Pattern preset</value>
+    <comment>Validation panel: accessible name of the drop-down that fills the pattern box with a ready-made pattern</comment>
+  </data>
+  <data name="shared_validationPatternNone" xml:space="preserve">
+    <value>No pattern</value>
+    <comment>Validation panel: pattern preset, the value is not checked against a pattern</comment>
+  </data>
+  <data name="shared_validationPatternEmail" xml:space="preserve">
+    <value>Email address</value>
+    <comment>Validation panel: pattern preset that checks the value is an email address</comment>
+  </data>
+  <data name="shared_validationPatternNumber" xml:space="preserve">
+    <value>Number</value>
+    <comment>Validation panel: pattern preset that checks the value is a whole number of digits</comment>
+  </data>
+  <data name="shared_validationPatternUrl" xml:space="preserve">
+    <value>URL</value>
+    <comment>Validation panel: pattern preset that checks the value is a web address starting http:// or https://</comment>
+  </data>
+  <data name="shared_validationPatternCustom" xml:space="preserve">
+    <value>Custom pattern</value>
+    <comment>Validation panel: pattern preset for a regular expression typed in the box</comment>
+  </data>
+  <data name="shared_validationPatternNotValid" xml:space="preserve">
+    <value>This is not a valid regular expression (the error is at character {0}).</value>
+    <comment>Validation panel: under the pattern box when .NET cannot read the pattern. {0} = the position in the pattern where reading failed</comment>
+  </data>
+  <data name="shared_validationPatternMessage" xml:space="preserve">
+    <value>Message when it does not match</value>
+    <comment>Validation panel: the message shown when the value does not match the pattern</comment>
+  </data>
+  <data name="shared_validationPatternMessageDescription" xml:space="preserve">
+    <value>Shown under the property when its value does not match the pattern, as written. Leave it empty for the standard message.</value>
+    <comment>Validation panel: description of the message when the value does not match</comment>
+  </data>
+  <data name="shared_saveRefused" xml:space="preserve">
+    <value>Not saved</value>
+    <comment>Title of the one notification shown when a form's save is refused (Roadmap D273); its text is the reasons, or how many fields need correcting</comment>
+  </data>
 </root>

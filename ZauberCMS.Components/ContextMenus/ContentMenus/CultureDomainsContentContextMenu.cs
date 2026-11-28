@@ -60,7 +60,11 @@ public class CultureDomainsContentContextMenu(
         }
 
         var currentUser = await membershipService.GetCurrentUser();
-        var languageDialog = modalService.OpenSidePanel<CultureDomains>(text["contextMenus_domainsAndCulture"],
+        // Titled as the menu item that opened it, with the page it edits (D207; it said "Domains & Culture", ZA-422)
+        var languageDialog = modalService.OpenSidePanel<CultureDomains>(
+            dbContent.IsRootContent
+                ? text["contextMenus_cultureAndDomainsOf", dbContent.Name ?? string.Empty]
+                : text["contextMenus_cultureOf", dbContent.Name ?? string.Empty],
             new Dictionary<string, object>
             {
                 { "Content", dbContent }

@@ -1,5 +1,6 @@
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Seo.Models
+@using ZauberCMS.Core.Seo.Parameters
 
 <FormErrorSummary Validation="@_validation"/>
 
@@ -101,7 +102,28 @@
         Domains.Insert(0, new DomainChoice{Text = L["seo_anyDomain"].Value, Id = Guid.Empty });
     }
         
+    private bool _saving;
+
     private async Task Save()
+    {
+        // One save at a time: a second click while the first runs would add the redirect twice (ZA-420)
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            await SaveAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task SaveAsync()
     {
         // Each problem under its field, the focus on the first (Roadmap D232)
         _validation.Clear();
@@ -129,6 +151,7 @@
         if (_validation.HasErrors)
         {
             _validation.FocusFirstError();
+            NotificationService.ShowSaveRefused(_validation, L);
             return;
         }
 
@@ -141,8 +164,19 @@
         {
             Redirect.DomainId = SelectedDomainId;
         }
-        
-        await BlazoredModal.CloseAsync(ModalResult.Ok(Redirect));
+
+        // Saved here, so a redirect the service refuses (one that would loop) keeps the panel open with the reason
+        // under its box; it closed and the edits were gone (ZA-420)
+        var result = await SeoService.SaveRedirectAsync(new SaveRedirectParameters { Redirect = Redirect });
+        if (!result.Success)
+        {
+            var others = _validation.Add(result.Messages);
+            _validation.FocusFirstError();
+            NotificationService.ShowSaveRefused(_validation, L, others);
+            return;
+        }
+
+        await BlazoredModal.CloseAsync(ModalResult.Ok(result.Entity ?? Redirect));
     }
 
     private string? ValidateFromUrl()

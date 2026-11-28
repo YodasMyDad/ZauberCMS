@@ -43,15 +43,25 @@ public class ValidateContent(IContentService contentService, IStringLocalizer<Za
                     .Where(x => properties.All(own => own.Id != x.Id)));
             }
 
-            foreach (var p in properties.Where(x => x.IsRequired))
+            foreach (var p in properties)
             {
-            
                 valuesInDict.TryGetValue(p.Id, out var contentValue);
-                if (contentValue != null && contentValue.Value.IsNullOrWhiteSpace())
+                if (contentValue == null)
                 {
-                    validateResult.AddFieldError(ValidationFields.PropertyValue(p.Id), text["content_propertyRequired", p.Name ?? string.Empty]);
+                    continue;
                 }
-            }    
+
+                // Required with its own message, else the pattern with its own (Umbraco's property validation, D270)
+                if (p.IsRequired && contentValue.Value.IsNullOrWhiteSpace())
+                {
+                    validateResult.AddFieldError(ValidationFields.PropertyValue(p.Id),
+                        PropertyPatterns.RequiredError(p, text["content_propertyRequired", p.Name ?? string.Empty]));
+                }
+                else if (PropertyPatterns.PatternError(p, contentValue.Value, text) is { } patternError)
+                {
+                    validateResult.AddFieldError(ValidationFields.PropertyValue(p.Id), patternError);
+                }
+            }
         }
         
         return validateResult;

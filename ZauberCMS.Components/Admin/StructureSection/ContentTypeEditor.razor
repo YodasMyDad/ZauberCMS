@@ -380,9 +380,10 @@
     private readonly FormValidation _validation = new();
     private static readonly string[] NameFields = [nameof(ContentType.Name), nameof(ContentType.Alias)];
 
+    // A property's name and its validation (a pattern .NET cannot read, D270): the messages a tab counts
     private List<string> PropertyNameFields(Tab tab) => AllProperties
         .Where(x => x.TabAlias == tab.Alias)
-        .Select(x => ValidationFields.PropertyName(x.Id))
+        .SelectMany(x => new[] { ValidationFields.PropertyName(x.Id), ValidationFields.PropertyValidation(x.Id) })
         .ToList();
 
     // The tab of the first property with a message is shown, so the focus can go to it
@@ -676,8 +677,10 @@
 
     private void SortProperty(PropertyType property, bool moveDown)
     {
+        // The tab as it is shown, by its alias (a property added on a composition's tab has that tab's id until the
+        // save gives it the type's own, ZA-383), among the properties this type owns: a composition's keep their order
         var propertiesInSameTab = AllProperties
-            .Where(p => p.TabId == property.TabId)
+            .Where(p => p.TabAlias == property.TabAlias && p.IsFromComposition == property.IsFromComposition)
             .OrderBy(p => p.SortOrder)
             .ToList();
 
@@ -706,6 +709,7 @@
     {
         // A removed property's message is about nothing on the page any more (ZA-386)
         _validation.ClearField(ValidationFields.PropertyName(property.Id));
+        _validation.ClearField(ValidationFields.PropertyValidation(property.Id));
         if (!ContentType.IsComposition && property.IsFromComposition)
         {
             NotificationService.ShowWarningNotification(L["structure_propertyFromComposition"]);
@@ -717,7 +721,7 @@
 
             // Get properties in the same tab and re-adjust their sort orders
             var propertiesInSameTab = ContentType.ContentProperties
-                .Where(p => p.TabId == property.TabId)
+                .Where(p => p.TabAlias == property.TabAlias && p.IsFromComposition == property.IsFromComposition)
                 .OrderBy(p => p.SortOrder)
                 .ToList();
 
@@ -793,62 +797,18 @@
             // Get properties that belong to this content type (not from compositions)
             var ownProperties = ContentType.IsComposition ? AllProperties : AllProperties.Where(x => x.IsFromComposition == false).ToList();
             
-            // Check for orphaned properties - properties whose tabs no longer exist
-            var validTabAliases = ContentType.Tabs.Select(t => t.Alias).ToHashSet();
-            var orphanedProperties = ownProperties.Where(p => !string.IsNullOrEmpty(p.TabAlias) && !validTabAliases.Contains(p.TabAlias)).ToList();
-            
-            if (orphanedProperties.Any())
+            // Each own property on an own tab: one put on a composition's tab gets a tab of that name of the type's
+            // own (Umbraco's way, ZA-383); one whose tab is gone is moved, and the notification says so
+            var (reassignedCount, fromTabs) = ContentTypeTabs.AssignTabs(ContentType, ownProperties,
+                SelectedCompositions.SelectMany(x => x.Tabs));
+            if (reassignedCount > 0)
             {
-                // Group orphaned properties by their original tab alias
-                var propertiesByTab = orphanedProperties.GroupBy(p => p.TabAlias!).ToList();
-                var reassignedCount = 0;
-                
-                foreach (var tabGroup in propertiesByTab)
-                {
-                    // Try to find an existing non-system tab to use
-                    var targetTab = ContentType.Tabs.FirstOrDefault(t => !t.IsSystemTab);
-                    
-                    if (targetTab == null)
-                    {
-                        // Create a new tab based on the original tab alias
-                        // Convert alias back to a readable name (e.g., "my-tab" -> "My Tab")
-                        var tabName = string.Join(" ", tabGroup.Key.Split('-')
-                            .Where(word => !string.IsNullOrWhiteSpace(word))
-                            .Select(word => word.Length == 1 
-                                ? word.ToUpper() 
-                                : char.ToUpper(word[0]) + word.Substring(1).ToLower()));
-                        
-                        // Fallback if the conversion results in an empty string
-                        if (string.IsNullOrWhiteSpace(tabName))
-                        {
-                            // Not localised: the tab is saved with the type and its alias is made from this name
-                            tabName = "Content";
-                        }
-                        
-                        targetTab = new Tab
-                        {
-                            Name = tabName,
-                            SortOrder = ContentType.Tabs.Count + 1,
-                            IsSystemTab = false
-                        };
-                        ContentType.Tabs.Add(targetTab);
-                    }
-                    
-                    // Reassign properties to the target tab
-                    foreach (var orphanedProperty in tabGroup)
-                    {
-                        orphanedProperty.TabId = targetTab.Id;
-                        orphanedProperty.TabAlias = targetTab.Alias;
-                        reassignedCount++;
-                    }
-                }
-                
                 NotificationService.Notify(new NotificationMessage
                 {
                     Severity = NotificationSeverity.Info,
                     Summary = L["structure_propertiesReassigned"],
                     Detail = L.Plural("structure_orphanedPropertiesReassigned", reassignedCount,
-                        L.Plural("structure_reassignedTabs", propertiesByTab.Count).Value),
+                        L.Plural("structure_reassignedTabs", fromTabs).Value),
                     Duration = 6000
                 });
             }
@@ -867,13 +827,18 @@
                 var others = _validation.Add(result.Messages, AllProperties.Select(x => ValidationFields.PropertyName(x.Id)).ToList()).ToList();
                 SelectFirstInvalidTab();
                 _validation.FocusFirstError();
-                if (others.Count > 0)
-                {
-                    NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["structure_contentTypeSaveError", ContentType.Name ?? string.Empty], Detail = others.MessagesAsString(), Duration = 4000 });
-                }
+                NotificationService.ShowSaveRefused(_validation, L, others);
             }
 
-            await AppState.NotifyContentTypeSaved(ContentType, AuthState.User.Identity?.Name!);
+            // Only a save that happened: a refused one changed nothing others should reload (ZA-424)
+            if (result.Success)
+            {
+                await AppState.NotifyContentTypeSaved(ContentType, AuthState.User.Identity?.Name!);
+            }
+
+            // The page goes on editing the properties it shows, as before the save: a property deleted or added after
+            // it went to a list that was not saved, so Delete did nothing and the next save kept it (ZA-423)
+            ContentType.ContentProperties = AllProperties;
 
             if (result.Success)
             {
@@ -920,6 +885,8 @@
 
     private async Task AddEditTab(Tab? tab)
     {
+        // The panel edits the tab itself: what it was, to put back on Cancel and to move its properties with a new name
+        var (oldName, oldSortOrder, oldAlias) = (tab?.Name, tab?.SortOrder, tab?.Alias);
         var dialog = ModalService.OpenSidePanel<AddTab>(tab == null ? L["structure_addTab"] : L["structure_updateTab", tab.Name ?? string.Empty],
             new Dictionary<string, object>
             {
@@ -929,6 +896,26 @@
                 
             });
         var result = await dialog.Result;
+        if (tab != null && result is not { Confirmed: true })
+        {
+            // Cancelled: the tab keeps its name (it was renamed by typing, ZA-425)
+            tab.Name = oldName ?? string.Empty;
+            tab.SortOrder = oldSortOrder ?? tab.SortOrder;
+            return;
+        }
+
+        if (tab != null && oldAlias != null && result is { Confirmed: true, Data: Tab renamed } &&
+            !string.Equals(oldAlias, renamed.Alias, StringComparison.Ordinal) &&
+            (ContentType.IsComposition || !renamed.IsCompositionTab))
+        {
+            // A tab's properties are found by its alias, which its name makes: they go with it, or they left the
+            // tab and the save moved them to another (ZA-425). A composition's properties stay on the composition's tab
+            foreach (var property in AllProperties.Where(p => p.TabAlias == oldAlias && (ContentType.IsComposition || !p.IsFromComposition)))
+            {
+                property.TabAlias = renamed.Alias;
+            }
+        }
+
         if (result is { Confirmed: true, Data: Tab newTab })
         {
             if (ContentType.IsComposition == false && newTab.IsCompositionTab)

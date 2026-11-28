@@ -313,10 +313,10 @@
             }
             else
             {
-                // A reason about a field (no file) under it; the others as before (Roadmap D232)
+                // A reason about a field (no file) under it; the others in the one notification (D232, D273)
                 var others = _validation.Add(result.Messages).ToList();
                 _validation.FocusFirstError();
-                NotificationService.ShowNotifications(others.ErrorMessages().ToList(), L);
+                NotificationService.ShowSaveRefused(_validation, L, others);
             }
         }
     }

@@ -92,9 +92,6 @@
   <data name="contextMenus_deletePermanentlyConfirm" xml:space="preserve">
     <value>Permanently delete this?</value>
   </data>
-  <data name="contextMenus_domainsAndCulture" xml:space="preserve">
-    <value>Domains &amp; Culture</value>
-  </data>
   <data name="contextMenus_emptyMediaRecycleBinConfirm_one" xml:space="preserve">
     <value>{1} Permanently delete the item in the media recycle bin and its files? This can't be undone.</value>
     <comment>Plural form (one item in the media recycle bin). {0} = the number of items; {1} = the sentence saying which pages and members still use the media (a space follows it), or nothing. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
@@ -270,5 +267,13 @@
   </data>
   <data name="contextMenus_uploadMedia" xml:space="preserve">
     <value>Upload Media</value>
+  </data>
+  <data name="contextMenus_cultureAndDomainsOf" xml:space="preserve">
+    <value>Culture &amp; Domains: {0}</value>
+    <comment>Side panel title of a root page's language and domains. {0} = the page's name</comment>
+  </data>
+  <data name="contextMenus_cultureOf" xml:space="preserve">
+    <value>Culture: {0}</value>
+    <comment>Side panel title of a page's language. {0} = the page's name</comment>
   </data>
 </root>

@@ -98,6 +98,7 @@ else
                                                                 PropertyAlias="@contentValue.Alias"
                                                                 PropertyName="@property.Name"
                                                                 ValidationField="@ValidationFields.PropertyValue(property.Id)"
+                                                                Property="@property"
                                                                 ValueChanged="@(value => UpdateProperty(contentValue.ContentTypePropertyId, value))"/>
                                                         </CentreColumn>
                                                     </EditorRow>
@@ -808,21 +809,11 @@ else
 
         if (!result.Success)
         {
-            // A reason about a field (the URL) under it, on its tab; the others as before (Roadmap D232)
+            // A reason about a field (the URL) under it, on its tab; the others in the one notification (D232, D273)
             var others = _validation.Add(result.Messages).ToList();
             SelectFirstInvalidTab();
             _validation.FocusFirstError();
-            if (others.Count > 0)
-            {
-                NotificationService.Notify(new NotificationMessage
-                {
-                    Severity = NotificationSeverity.Error,
-                    Summary = L["content_itemError", WorkingCopy!.Name ?? string.Empty],
-                    Detail = others.MessagesAsString(),
-                    Duration = 6000
-                });
-            }
-
+            NotificationService.ShowSaveRefused(_validation, L, others);
             return;
         }
 

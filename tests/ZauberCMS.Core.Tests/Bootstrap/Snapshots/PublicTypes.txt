@@ -86,8 +86,10 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection.Navigation.Sett
 ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection.SettingsIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection._Imports
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.Dialogs.ChangeAlias
+ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.Dialogs.PropertyValidationSettings
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.EntityActionsMenu
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyEditor
+ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyValidationSetting
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.SortChilden`1
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.AddTab
@@ -717,6 +719,8 @@ ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.FluentValidationValidator
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.Interfaces.IValidate`1
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.Models.ValidateFieldError
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.Models.ValidateResult
+ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.PatternMatch
+ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.PropertyPatterns
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.ValidationFields
 ZauberCMS.Core: ZauberCMS.Core.Shared.WeakEventManager`1
 ZauberCMS.Core: ZauberCMS.Core.Tags.Interfaces.ITagReferenceProvider

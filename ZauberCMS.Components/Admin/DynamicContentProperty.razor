@@ -1,4 +1,6 @@
 @using ZauberCMS.Core.Content.Models
+@using ZauberCMS.Core.Shared.Models
+@using ZauberCMS.Core.Shared.Validation
 @implements IDisposable
 
 @* One editor that throws shows its error here instead of ending the circuit; the page's other editors and its
@@ -51,6 +53,13 @@
     /// </summary>
     [Parameter] public string? ValidationField { get; set; }
 
+    /// <summary>
+    /// The property's definition: with <see cref="ValidationField"/>, a new value is checked against its pattern at
+    /// once, and its message (the property's own, else ZauberCMS's) is shown under the editor; the save checks it again
+    /// (Roadmap D272, <c>PropertyPatterns</c>).
+    /// </summary>
+    [Parameter] public PropertyType? Property { get; set; }
+
     /// <summary><c>"true"</c> while the property has a validation message, else null: an editor's single input's <c>aria-invalid</c>.</summary>
     public string? AriaInvalid => IsInvalid ? "true" : null;
 
@@ -95,11 +104,16 @@
     }
 
     // The value changed: its message may no longer hold, and the next save checks it again. The page takes the value
-    // first, so the redraw that clearing causes gives the editor its new value, not the old one (ZA-386)
+    // first, so the redraw that clearing causes gives the editor its new value, not the old one (ZA-386). A pattern
+    // is checked at once, as Umbraco marks a value that does not match while it is edited (D272)
     private async Task OnValueChangedAsync(string value)
     {
         await ValueChanged.InvokeAsync(value);
         _validation?.ClearField(ValidationField!);
+        if (_validation != null && Property != null && PropertyPatterns.PatternError(Property, value, L) is { } patternError)
+        {
+            _validation.AddFieldError(ValidationField!, patternError);
+        }
     }
 
     public void Dispose()

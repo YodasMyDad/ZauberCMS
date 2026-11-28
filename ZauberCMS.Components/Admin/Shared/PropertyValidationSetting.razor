@@ -1,0 +1,125 @@
+@using ZauberCMS.Components.Admin.Shared.Dialogs
+@using ZauberCMS.Core.Shared.Models
+@using ZauberCMS.Core.Shared.Validation
+@implements IDisposable
+@* A property row's validation (Roadmap D271, Umbraco's "Validation" in a property's settings): a button that opens
+   its panel, the pattern it has, and the type's message about it (a pattern .NET cannot read), under the button. The
+   focus goes to the button when the save marks it (data-zauber-invalid). *@
+<RadzenStack Gap="0">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+        <RadzenButton Variant="Variant.Text" Size="ButtonSize.ExtraSmall" Icon="rule" Text="@L["shared_validation"]"
+                      Click="@OpenAsync" @attributes="@ButtonAttributes"/>
+        @if (PatternText is { } patternText)
+        {
+            <RadzenText TextStyle="TextStyle.Caption" id="@SummaryId" Style="margin: 0; overflow-wrap: anywhere;">@patternText</RadzenText>
+        }
+    </RadzenStack>
+    <FieldMessage Validation="@Validation" For="@ButtonId" Field="@Field"/>
+</RadzenStack>
+
+@code {
+    /// <summary>The property whose validation the button edits.</summary>
+    [Parameter, EditorRequired] public PropertyType Property { get; set; } = null!;
+
+    /// <summary>The property's name for the button's name; null while it has none.</summary>
+    [Parameter] public string? RowName { get; set; }
+
+    /// <summary>Called after the panel changed the property (the row's "Value required" switch shows it).</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    [CascadingParameter] public IModalService ModalService { get; set; } = null!;
+
+    /// <summary>The content type's or role's validation, for its message about this property's pattern.</summary>
+    [CascadingParameter] public FormValidation? Validation { get; set; }
+
+    private string Field => ValidationFields.PropertyValidation(Property.Id);
+    private string ButtonId => $"propertyValidation{Property.Id:N}";
+    private string SummaryId => $"propertyValidationPattern{Property.Id:N}";
+    private bool IsInvalid => Validation?.IsInvalid(Field) == true;
+
+    // What the property is checked against: a preset by its name, a pattern of its own as written
+    private string? PatternText => string.IsNullOrEmpty(Property.ValidationPattern)
+        ? null
+        : PropertyValidationSettings.PresetOf(Property.ValidationPattern) switch
+        {
+            "email" => L["shared_validationPatternIs", L["shared_validationPatternEmail"].Value].Value,
+            "number" => L["shared_validationPatternIs", L["shared_validationPatternNumber"].Value].Value,
+            "url" => L["shared_validationPatternIs", L["shared_validationPatternUrl"].Value].Value,
+            _ => L["shared_validationPatternIs", Property.ValidationPattern].Value
+        };
+
+    // Named with the property's name, as the row's other controls are (D216); its message and pattern describe it.
+    // data-zauber-invalid, not aria-invalid (which a button does not take), is what the focus after a save looks for
+    private Dictionary<string, object> ButtonAttributes
+    {
+        get
+        {
+            var describedBy = string.Join(' ', new[]
+            {
+                IsInvalid ? FormValidation.MessageId(ButtonId) : null,
+                PatternText != null ? SummaryId : null
+            }.Where(x => x != null));
+            return new Dictionary<string, object>
+            {
+                ["id"] = ButtonId,
+                ["aria-label"] = (RowName is { } name ? L["shared_validationOf", name] : L["shared_validation"]).Value,
+                ["aria-describedby"] = string.IsNullOrEmpty(describedBy) ? null! : describedBy,
+                ["data-zauber-invalid"] = IsInvalid ? "true" : null!
+            };
+        }
+    }
+
+    private FormValidation? _subscribed;
+    private bool _wasInvalid;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(Validation, _subscribed))
+        {
+            if (_subscribed != null)
+            {
+                _subscribed.Changed -= OnValidationChanged;
+            }
+
+            _subscribed = Validation;
+            if (_subscribed != null)
+            {
+                _subscribed.Changed += OnValidationChanged;
+            }
+        }
+
+        _wasInvalid = IsInvalid;
+    }
+
+    // Raised on the circuit's thread by the page that changed its messages: the button's marks follow its message
+    private void OnValidationChanged()
+    {
+        if (IsInvalid != _wasInvalid)
+        {
+            _wasInvalid = IsInvalid;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_subscribed != null)
+        {
+            _subscribed.Changed -= OnValidationChanged;
+        }
+    }
+
+    private async Task OpenAsync()
+    {
+        var panel = ModalService.OpenSidePanel<PropertyValidationSettings>(
+            RowName is { } name ? L["shared_validationTitleOf", name] : L["shared_validation"],
+            new Dictionary<string, object> { { nameof(PropertyValidationSettings.Property), Property } });
+        var result = await panel.Result;
+        if (result is { Confirmed: true })
+        {
+            // The pattern the type refused may be corrected now; the next save checks it again
+            Validation?.ClearField(Field);
+            await OnChanged.InvokeAsync();
+        }
+    }
+}

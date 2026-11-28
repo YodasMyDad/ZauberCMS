@@ -1,6 +1,10 @@
 ﻿@using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Languages.Parameters
 @using ZauberCMS.Core.Languages.Models
+@using ZauberCMS.Core.Shared.Models
+
+@* A refused domain's reasons are under its row's boxes, the focus on the first (Roadmap D274) *@
+<FormErrorSummary Validation="@_validation"/>
 
 <EditorRow>
     <LeftColumn>
@@ -32,20 +36,31 @@
                 <Columns>
                     <RadzenDataGridColumn Property="Url" Title="@L["content_domain"]">
                         <Template Context="data">
-                            <RadzenTextBox @bind-Value="@data.Url" Style="width: 100%;" aria-label="@L["content_domain"]"
-                                           aria-describedby="cultureDomainsHelp"/>
+                            @* The cell's text does not wrap: the message under the box does, or it was cut off *@
+                            <div style="white-space: normal;">
+                                <RadzenTextBox Value="@data.Url" ValueChanged="@((string url) => { data.Url = url; _validation.ClearField(RowField(data, nameof(Domain.Url))); })"
+                                               Name="@UrlInputId(data)" Style="width: 100%;" aria-label="@L["content_domainOfRow", RowNumber(data)]"
+                                               @attributes="@_validation.InputAttributes(UrlInputId(data), RowField(data, nameof(Domain.Url)), "cultureDomainsHelp")"/>
+                                <FieldMessage Validation="@_validation" For="@UrlInputId(data)" Field="@RowField(data, nameof(Domain.Url))"/>
+                            </div>
                         </Template>
                     </RadzenDataGridColumn>
                     <RadzenDataGridColumn Property="LanguageId" Title="@L["general_language"]">
                         <Template Context="data">
-                            <RadzenDropDown
-                                AllowFiltering="false"
-                                TextProperty="@nameof(Language.LanguageCultureName)"
-                                ValueProperty="@nameof(Language.Id)"
-                                Data="@Languages"
-                                Style="width: 100%;"
-                                aria-label="@L["general_language"]"
-                                @bind-Value="@data.LanguageId"/>
+                            <div style="white-space: normal;">
+                                <RadzenDropDown
+                                    AllowFiltering="false"
+                                    TextProperty="@nameof(Language.LanguageCultureName)"
+                                    ValueProperty="@nameof(Language.Id)"
+                                    Data="@Languages"
+                                    Style="width: 100%;"
+                                    Name="@LanguageInputId(data)"
+                                    aria-label="@L["content_domainLanguageOfRow", RowNumber(data)]"
+                                    Value="@data.LanguageId"
+                                    ValueChanged="@((Guid languageId) => { data.LanguageId = languageId; _validation.ClearField(RowField(data, nameof(Domain.LanguageId))); })"
+                                    @attributes="@_validation.InputAttributes(LanguageInputId(data), RowField(data, nameof(Domain.LanguageId)))"/>
+                                <FieldMessage Validation="@_validation" For="@LanguageInputId(data)" Field="@RowField(data, nameof(Domain.LanguageId))"/>
+                            </div>
                         </Template>
                     </RadzenDataGridColumn>
                     <RadzenDataGridColumn Property="DateCreated" Title="@L["content_dateCreated"]" Width="110px" TextAlign="TextAlign.Center">
@@ -56,14 +71,16 @@
                     <RadzenDataGridColumn Property="Id" Title="@L["general_delete"]" Width="90px" TextAlign="TextAlign.Center">
                         <Template Context="data">
                             <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
-                                          aria-label="@L["content_deleteDomain", data.Url ?? string.Empty]" Click="@(() => Delete(data.Id))"/>
+                                          aria-label="@L["content_deleteDomain", DeleteTarget(data)]" Click="@(() => Delete(data))"
+                                          data-zauber-remove="domain"/>
                         </Template>
                     </RadzenDataGridColumn>
                 </Columns>
             </RadzenDataGrid>
 
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" class="rz-mt-3">
-                <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall" Text="@L["content_addDomain"]" Click="AddDomain"/>
+                <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall" Text="@L["content_addDomain"]" Click="AddDomain"
+                              data-zauber-list-add="domain"/>
             </RadzenStack>
         </CentreColumn>
     </EditorRow>
@@ -75,12 +92,20 @@
 
 @code {
     [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public IJSRuntime JS { get; set; } = null!;
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
 
     [Parameter, EditorRequired] public Content Content { get; set; } = null!;
     private IEnumerable<Language> Languages { get; set; } = [];
     private List<Domain> Domains { get; set; } = [];
     private RadzenDataGrid<Domain> Grid { get; set; } = null!;
+
+    // The stored domains as they were last saved: a row that is not here is new; one unchanged is not saved again
+    private Dictionary<Guid, (string? Url, Guid LanguageId)> _saved = [];
+    private bool _saving;
+
+    // A row's Delete says which domain, or which row when it has none yet (D216)
+    private object DeleteTarget(Domain domain) => string.IsNullOrWhiteSpace(domain.Url) ? RowNumber(domain) : domain.Url;
 
     protected override async Task OnInitializedAsync()
     {
@@ -89,20 +114,40 @@
 
         var allDomains = await ContentService.QueryDomainAsync(new QueryDomainParameters { OrderBy = GetDomainOrderBy.DateCreatedDescending, AmountPerPage = 200, ContentId = Content.Id });
         Domains = allDomains.Items.ToList();
+        _saved = Domains.ToDictionary(x => x.Id, x => (x.Url, x.LanguageId));
     }
 
-    private async Task Delete(Guid id)
+    private async Task Delete(Domain domain)
     {
-        var deleteDomainResult = await ContentService.DeleteDomainAsync(new DeleteDomainParameters { Id = id });
+        // The focus goes to the next row's Delete, else the previous one's, else Add domain (D216, Shared/RemovalFocus.cs)
+        await RemovalFocus.RememberAsync(JS);
+
+        // Its messages are about a row that is gone; they would move to the summary (ZA-386's kind)
+        _validation.ClearField(RowField(domain, nameof(Domain.Url)));
+        _validation.ClearField(RowField(domain, nameof(Domain.LanguageId)));
+        if (!_saved.ContainsKey(domain.Id))
+        {
+            // A row added here and not saved yet: the service has no such domain to delete, and the panel could
+            // then be neither saved (an empty domain is refused) nor rid of it (ZA-426)
+            Domains.Remove(domain);
+            await Grid.Reload();
+            await RemovalFocus.RestoreAsync(JS);
+            return;
+        }
+
+        var deleteDomainResult = await ContentService.DeleteDomainAsync(new DeleteDomainParameters { Id = domain.Id });
         if (!deleteDomainResult.Success)
         {
             NotificationService.ShowNotifications(deleteDomainResult.Messages, L);
         }
         else
         {
-            Domains.RemoveAll(x => x.Id == id);
+            Domains.Remove(domain);
+            _saved.Remove(domain.Id);
             await Grid.Reload();
         }
+
+        await RemovalFocus.RestoreAsync(JS);
     }
 
     private void AddDomain()
@@ -111,30 +156,91 @@
         Grid.Reload();
     }
 
+    // The panel's messages (Docs/AdminUI.md "Validation next to the field"): each domain's under its row's boxes
+    private readonly FormValidation _validation = new();
+
+    // A row's field key and input names: by the domain's id, which a new row has before it is saved
+    private static string RowField(Domain domain, string field) => $"Domains[{domain.Id:D}].{field}";
+    private static string UrlInputId(Domain domain) => $"cultureDomainUrl{domain.Id:N}";
+    private static string LanguageInputId(Domain domain) => $"cultureDomainLanguage{domain.Id:N}";
+
+    // A row's boxes say which row they are (D216): the page's own language box is "Language" too
+    private int RowNumber(Domain domain) => Domains.IndexOf(domain) + 1;
+
     private async Task Save()
     {
+        // One save at a time: a second click while it runs would save the new rows twice
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            await SaveAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _validation.Clear();
+
         // This dialog is the only place that saves (the context menu that opens it does not save again).
         // Only the language changes here, so property values are left alone.
         var saveContentResult = await ContentService.SaveContentAsync(new SaveContentParameters { Content = Content, ExcludePropertyData = true });
         if (!saveContentResult.Success)
         {
-            NotificationService.ShowErrorNotification(L["general_error"], saveContentResult.Messages.MessagesAsString());
+            var refused = _validation.Add(saveContentResult.Messages);
+            _validation.FocusFirstError();
+            NotificationService.ShowSaveRefused(_validation, L, refused);
             return;
         }
 
-        var allDomainsSaved = true;
-        foreach (var domain in Domains)
+        // Every new or changed domain is tried, so each refused one says why under its row (they were one message
+        // each). Only a root page shows its domains; a row left as stored is not saved again, so a stored row the
+        // checks would refuse (from before them) does not block the panel (ZA-426)
+        var others = new List<ResultMessage>();
+        var savedAny = false;
+        foreach (var domain in Content.IsRootContent ? Domains : [])
         {
-            var domainSave = await ContentService.SaveDomainAsync(new SaveDomainParameters { Domain = domain });
-            if (!domainSave.Success)
+            if (_saved.TryGetValue(domain.Id, out var stored) && stored == (domain.Url, domain.LanguageId))
             {
-                allDomainsSaved = false;
-                NotificationService.ShowErrorNotification(L["general_error"], domainSave.Messages.MessagesAsString());
+                continue;
+            }
+
+            var domainSave = await ContentService.SaveDomainAsync(new SaveDomainParameters { Domain = domain });
+            if (domainSave.Success)
+            {
+                _saved[domain.Id] = (domain.Url, domain.LanguageId);
+                savedAny = true;
+            }
+            else
+            {
+                var keyed = domainSave.Messages
+                    .Select(m => string.IsNullOrEmpty(m.Field) ? m : new ResultMessage(m.Message, m.MessageType, RowField(domain, m.Field)))
+                    .ToList();
+                others.AddRange(_validation.Add(keyed));
+                if (keyed.Count == 0)
+                {
+                    // Refused without a reason: still not saved, so the panel stays open
+                    others.Add(new ResultMessage(L["general_error"], ResultMessageType.Error));
+                }
             }
         }
 
-        if (!allDomainsSaved)
+        if (_validation.HasErrors || others.Count > 0)
         {
+            // The page's language (and any domain that passed) is saved already: said, so "Not saved" is not
+            // read as nothing being saved
+            others.Add(new ResultMessage(savedAny ? L["content_domainsPartlySaved"] : L["content_languageSavedDomainsNot"], ResultMessageType.Info));
+            _validation.FocusFirstError();
+            NotificationService.ShowSaveRefused(_validation, L, others);
+
             // Stay open so the failed domain can be corrected. The content was saved, so take its new
             // DateUpdated or the next Save would be refused as a concurrent edit.
             if (saveContentResult.Entity != null)
