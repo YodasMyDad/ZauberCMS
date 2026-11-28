@@ -102,8 +102,7 @@ public class TabPropertyOrderTests
         var (intro, summary) = (Own("Intro", 1), Own("Summary", 2));
         List<PropertyType> properties = [intro, summary, .. composition];
 
-        // Opened: the page numbers the type's own properties, as it did
-        TabPropertyOrder.Renumber(properties, Tab, IsOwn);
+        // Opened: nothing is numbered (D350)
         var opened = Shown(properties);
         // A property added on the tab goes at its end (the page's list has it after the composition's)
         var added = Own("Added", TabPropertyOrder.NextSortOrder(properties, Tab));
@@ -190,36 +189,44 @@ public class TabPropertyOrderTests
         Assert.Equal(1, title.SortOrder);
     }
 
+    // Opening the type numbered the type's own properties again (D300); now nothing is (D350), and a move writes only
+    // the numbers it has to
     [Fact]
-    public void Opening_the_type_keeps_the_merged_order_and_the_compositions_sort_orders()
+    public void ZP170_a_move_keeps_the_gaps_and_the_compositions_and_other_tabs_sort_orders()
     {
         // Gaps, an own property between two of the composition's, one after them, and another tab
         var (title, body) = (Inherited("Title", 10), Inherited("Body", 20));
         var (intro, middle, outro) = (Own("Intro", 3), Own("Middle", 15), Own("Outro", 40));
         var elsewhere = Own("Elsewhere", 7, tab: "seo");
         List<PropertyType> properties = [outro, intro, elsewhere, middle, title, body];
-        var before = Shown(properties);
+        Assert.Equal(["Intro", "Title", "Middle", "Body", "Outro"], Shown(properties));
 
-        TabPropertyOrder.Renumber(properties, Tab, IsOwn);
+        Assert.True(TabPropertyOrder.Move(properties, outro, down: false, IsOwn));
 
-        Assert.Equal(["Intro", "Title", "Middle", "Body", "Outro"], before);
-        Assert.Equal(before, Shown(properties));
+        Assert.Equal(["Intro", "Title", "Middle", "Outro", "Body"], Shown(properties));
+        Assert.Equal((3, 15, 16), (intro.SortOrder, middle.SortOrder, outro.SortOrder));
         Assert.Equal((10, 20), (title.SortOrder, body.SortOrder));
         Assert.Equal(7, elsewhere.SortOrder);
+        // Nothing else moved in the list
+        Assert.Equal(["Outro", "Intro", "Elsewhere", "Middle", "Title", "Body"], properties.Select(p => p.Name));
     }
 
     [Fact]
-    public void A_tab_of_the_types_own_is_numbered_from_one_and_Up_swaps_two_properties()
+    public void ZP170_Up_on_a_tab_of_the_types_own_writes_the_moved_property_and_those_it_then_ties_with()
     {
+        // A gap above: only the moved one
         var (first, second, third) = (Own("First", 5), Own("Second", 9), Own("Third", 9));
         List<PropertyType> properties = [first, second, third];
-
-        TabPropertyOrder.Renumber(properties, Tab, IsOwn);
-        Assert.Equal((1, 2, 3), (first.SortOrder, second.SortOrder, third.SortOrder));
-
         Assert.True(TabPropertyOrder.Move(properties, third, down: false, IsOwn));
         Assert.Equal(["First", "Third", "Second"], Shown(properties));
-        Assert.Equal((1, 2, 3), (first.SortOrder, third.SortOrder, second.SortOrder));
+        Assert.Equal((5, 6, 9), (first.SortOrder, third.SortOrder, second.SortOrder));
+
+        // No gap: the one it passed is put after it, as Umbraco's sorter does
+        var (a, b, c) = (Own("A", 1), Own("B", 2), Own("C", 3));
+        properties = [a, b, c];
+        Assert.True(TabPropertyOrder.Move(properties, c, down: false, IsOwn));
+        Assert.Equal(["A", "C", "B"], Shown(properties));
+        Assert.Equal((1, 2, 3), (a.SortOrder, c.SortOrder, b.SortOrder));
     }
 
     [Fact]
@@ -230,7 +237,8 @@ public class TabPropertyOrderTests
 
         Assert.True(TabPropertyOrder.Move(properties, body, down: false, _ => true));
         Assert.Equal(["Body", "Title"], TabPropertyOrder.Order(properties, Tab, _ => true).Select(p => p.Name));
-        Assert.Equal((1, 2), (body.SortOrder, title.SortOrder));
+        // First: 0, as Umbraco's sorter; Title keeps its number (D350)
+        Assert.Equal((0, 1), (body.SortOrder, title.SortOrder));
     }
 
     [Fact]
@@ -259,20 +267,17 @@ public class TabPropertyOrderTests
     public void ZA455_a_compositions_own_page_keeps_the_gaps_its_numbers_have()
     {
         // A type's own property sits at 15, between the composition's 10 and 20: opening the composition's page, or a
-        // delete there, numbered them 1, 2, 3 and moved it after both
+        // delete there, numbered them 1, 2, 3 and moved it after both. Neither numbers anything now (D350), and a move
+        // writes only the moved one where there is a gap
         var (first, second, third) = (Own("First", 10), Own("Second", 20), Own("Third", 30));
         List<PropertyType> properties = [first, second, third];
 
-        TabPropertyOrder.Renumber(properties, Tab, _ => true);
-        Assert.Equal((10, 20, 30), (first.SortOrder, second.SortOrder, third.SortOrder));
+        Assert.True(TabPropertyOrder.Move(properties, third, down: false, _ => true));
+        Assert.Equal((10, 11, 20), (first.SortOrder, third.SortOrder, second.SortOrder));
 
         properties.Remove(second);
-        TabPropertyOrder.Renumber(properties, Tab, _ => true);
-        Assert.Equal((10, 30), (first.SortOrder, third.SortOrder));
-
-        // A move numbers them again
         Assert.True(TabPropertyOrder.Move(properties, third, down: false, _ => true));
-        Assert.Equal((1, 2), (third.SortOrder, first.SortOrder));
+        Assert.Equal((0, 10), (third.SortOrder, first.SortOrder));
     }
 
     [Fact]

@@ -100,8 +100,11 @@
         </RadzenRow>
         @if (_reordering)
         {
+            @* The sort orders loaded or last saved, which a move undone gives back (ZP-170, D350) *@
+            <CascadingValue Value="@_rememberedSortOrders" IsFixed="true">
             <ContentTypeReorder ContentType="@ContentType" Properties="@AllProperties" Compositions="@SelectedCompositions"
                                 OnChanged="@ReorderChanged"/>
+            </CascadingValue>
         }
         else
         {
@@ -511,11 +514,11 @@
         }
         
         await CompositionsInit();
-        InitializeTabs();
         InitializeContentViews();
         SortTabsInOrder();
         SelectedTabIndex = 0; 
         _edited.Remember(EditedNow());
+        _rememberedSortOrders.Remember(ContentType, AllProperties);
         NotifyMissingEditors();
     }
 
@@ -651,28 +654,6 @@
         SelectedTabIndex = i;
     }
 
-    private void InitializeTabs()
-    {
-        var allTabs = ContentType.Tabs.Where(x => !x.IsSystemTab).ToList();
-        foreach (var selectedComposition in SelectedCompositions)
-        {
-            foreach (var selectedCompositionTab in selectedComposition.Tabs.Where(x => !x.IsSystemTab))
-            {
-                if (allTabs.All(x => x.Name != selectedCompositionTab.Name))
-                {
-                    allTabs.Add(selectedCompositionTab);   
-                }
-            }
-        }
-        
-        // The type's own sort orders numbered again, the order shown kept; a composition's are the composition's: they
-        // were numbered with the type's, so the page showed an order the content page did not (ZA-429)
-        foreach (var tab in allTabs)
-        {
-            TabPropertyOrder.Renumber(AllProperties, tab.Alias, IsOwnProperty);
-        }
-    }
-
     // A property this type owns: on a composition's own page, all of them
     private bool IsOwnProperty(PropertyType property) => ContentType.IsComposition || !property.IsFromComposition;
 
@@ -737,8 +718,9 @@
     {
         // The tab as it is shown, by its alias (a property added on a composition's tab has that tab's id until the
         // save gives it the type's own, ZA-383), with the composition's properties: the type's own goes before or
-        // after one of theirs, whose sort orders stay the composition's (ZA-429, D300). First or last: nothing moves
-        if (!TabPropertyOrder.Move(AllProperties, property, moveDown, IsOwnProperty))
+        // after one of theirs, whose sort orders stay the composition's (ZA-429, D300). First or last: nothing moves.
+        // Only the numbers it has to change, and a move undone gives the loaded ones back (ZP-170, D350)
+        if (!TabPropertyOrder.Move(AllProperties, property, moveDown, IsOwnProperty, _rememberedSortOrders))
         {
             return;
         }
@@ -765,9 +747,8 @@
             ContentType.ContentProperties.Remove(property);
             AllProperties.Remove(property);
 
-            // The others keep their places: numbering the type's own among themselves only moved them before the
-            // composition's on a shared tab (ZA-429)
-            TabPropertyOrder.Renumber(AllProperties, property.TabAlias, IsOwnProperty);
+            // The others keep their places and their numbers, a gap left (D350, as Umbraco): numbering them again
+            // moved the types' own properties that sit between a composition's (ZA-429, ZA-455)
 
             // Reload Tabs and update state
             Tabs.Reload();   
@@ -870,6 +851,7 @@
             if (result.Success)
             {
                 _edited.Remember(EditedNow());
+                _rememberedSortOrders.Remember(ContentType, AllProperties);
                 NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["structure_contentTypeSaved", ContentType.Name ?? string.Empty], Detail = "", Duration = 4000 });
             }
             else
@@ -1070,6 +1052,8 @@
     // "Discard changes?" before the type's unsaved edits are dropped (ZP-040): what it loaded or last saved
     [Inject] private UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
     private readonly EditedValues _edited = new();
+    // Remembered with it: a move undone gives the sort orders back, so it is no change (ZP-170, D350)
+    private readonly RememberedSortOrders _rememberedSortOrders = new();
 
     private object EditedNow() => new
     {

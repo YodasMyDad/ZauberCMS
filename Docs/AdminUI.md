@@ -364,13 +364,22 @@ and on a page for an item not saved yet. A plugin page for its own item adds
 `<EntityActionsMenu Item="@item" TreeAlias="MyTree" Section="MySection"/>` (the item as its tree gives it; the
 section defaults to the current one) and gets the same menu.
 
-**A tab shared with a composition (Roadmap D275, D300).** A content type's tab and a composition's tab of the same
+**A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same
 name are one tab on the content type page and the content page, and both order its properties the same way
 (`Admin/Shared/TabPropertyOrder`, internal): by sort order; at an equal one the type's own first, then the
 compositions' in the order the type lists them (`CompositionIds`), each in its own list's order. Up/Down on the type's
 own property moves it past the composition's too, giving only the type's own properties new sort orders (the
 composition's are the composition's, changed on its own page); a move past two of the composition's that share a
-sort order passes both; numbers that already rise are kept (a composition's page that only opens leaves its gaps).
+sort order passes both. A move writes only the numbers it has to, as Umbraco's sorter (D350): the moved row its previous
+neighbour's sort order + 1 (0 when first), each of the type's own after it that then ties with it or falls below it
+one more, until a gap; where they reach the composition's next number they share it and the type's own list orders
+them. Opening a type and deleting a property number nothing, so a composition's own page keeps the gaps the types'
+properties sit in. A move undone is no change: the page remembers its own rows' numbers and list places with what it
+loaded or saved, and the rows the moves have written since with the number each had before them
+(`Admin/Shared/RememberedSortOrders`, internal); a move that puts a tab's rows, or the tabs, back in the order they had
+before the moves gives those numbers back, and one that puts them back in the order they were loaded in the loaded
+ones. A number set by hand (Reorder's box, the design view's on a composition's page, Edit Tab) counts as the row's
+own, and a row no move wrote keeps its number.
 A new property, and one moved to another tab, goes at the end of the tab, and a new tab after every tab shown, the
 compositions' too (`TabPropertyOrder.NextTabSortOrder`, ZA-484). The tab of the type's own that its save makes for a
 property on a composition's tab (D275) stays where that tab was shown (`ContentTypeTabs.KeepPlaces`, ZA-481). A
@@ -381,7 +390,7 @@ every tab (the System tab left out) with its properties in one list, and hides A
 "Done reordering" shows the tabs again. The type's own tab or property is moved by dragging its handle (in its own
 list: a property on its tab, a tab among the tabs; Change tab moves a property to another tab), by its Up and Down
 (the focus stays on the control, and a polite status region says the new place), or by typing its sort order
-(Umbraco's box: the sort order itself, the row going where the number puts it). A composition's tabs and properties
+(Umbraco's box: the sort order itself, the row going where the number puts it; only that row is written). A composition's tabs and properties
 are shown where they sit, with a lock, "From {composition}" and their sort order, and are never written from the
 type. Every move goes through `TabPropertyOrder` (D300): the tabs are ordered as a tab's properties are (by sort
 order; at an equal one the type's own first, then the compositions' in the type's order; `TabPropertyOrder.MergedTabs`,

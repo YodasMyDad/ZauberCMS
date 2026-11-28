@@ -7,9 +7,10 @@
     The content type page's Reorder mode (ZP-140, Roadmap D330), as Umbraco's document type editor has it: every tab
     with its properties in one view, a row moved by dragging its handle, by its Up and Down, or by its sort order. A
     composition's tabs and properties are shown where they sit, fixed: only the type's own sort orders are written
-    (TabPropertyOrder, D300), so the content page shows the same order. The type's compositions are listed in its order,
-    which decides a tie between two of theirs, with Up and Down to change it (ZP-141, D331). The page edits the same
-    objects: OnChanged lets it order its tabs again, and its "Discard changes?" sees every move.
+    (TabPropertyOrder, D300), only those a move has to (D350), so the content page shows the same order. The type's
+    compositions are listed in its order, which decides a tie between two of theirs, with Up and Down to change it
+    (ZP-141, D331). The page edits the same objects: OnChanged lets it order its tabs again, and its "Discard changes?"
+    sees every move.
 *@
 <div class="zauber-reorder" @ref="_root">
     <p class="zauber-reorder-hint">@L["structure_reorderHint"]</p>
@@ -158,6 +159,9 @@
 
     [Inject] private ILogger<ContentTypeReorder> Logger { get; set; } = null!;
 
+    // The page's sort orders as it loaded or last saved the type: a move undone gives them back (ZP-170, D350)
+    [CascadingParameter] private RememberedSortOrders? RememberedSortOrders { get; set; }
+
     private ElementReference _root;
     // This view's lists and listeners in the script (the element may be gone when the view is disposed)
     private readonly string _key = Guid.NewGuid().ToString("N");
@@ -196,7 +200,7 @@
 
     private async Task MovePropertyToAsync(PropertyType property, int index, bool byControl = true)
     {
-        if (!TabPropertyOrder.MoveTo(Properties, property, index, IsOwn))
+        if (!TabPropertyOrder.MoveTo(Properties, property, index, IsOwn, RememberedSortOrders))
         {
             return;
         }
@@ -212,7 +216,8 @@
             return;
         }
 
-        // Umbraco's number in Reorder: the sort order itself, the row going where it puts it
+        // Umbraco's number in Reorder: the sort order itself, the row going where it puts it; the only one written, and
+        // the one a move undone gives back (D350)
         property.SortOrder = sortOrder;
         _announcement = TabPropertyOrder.MovedAnnouncement(L, property, TabPropertyOrder.Order(Properties, property.TabAlias, IsOwn), _announcement);
         await ChangedAsync();
@@ -229,7 +234,7 @@
 
     private async Task MoveTabToAsync(Tab tab, int index, bool byControl = true)
     {
-        if (!TabPropertyOrder.MoveTabTo(ContentType, Compositions, tab, index))
+        if (!TabPropertyOrder.MoveTabTo(ContentType, Compositions, tab, index, RememberedSortOrders))
         {
             return;
         }

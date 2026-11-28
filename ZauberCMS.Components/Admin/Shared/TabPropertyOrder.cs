@@ -13,7 +13,7 @@ namespace ZauberCMS.Components.Admin.Shared;
 /// sort orders place its properties between the composition's, whose sort orders are the composition's and are never
 /// written from the type. The type's tabs are ordered by the same rule, and the order the type lists its compositions
 /// in decides a tie between two of theirs; the content type page's Reorder mode moves all three (ZP-140, ZP-141,
-/// Roadmap D330, D331).
+/// Roadmap D330, D331). A move writes only the sort orders it has to, as Umbraco's sorter (ZP-170, Roadmap D350).
 /// </summary>
 internal static class TabPropertyOrder
 {
@@ -34,19 +34,23 @@ internal static class TabPropertyOrder
 
     /// <summary>
     /// Moves one of the type's own properties a place up or down among all the properties on its tab, the
-    /// compositions' too, by giving the type's own properties on the tab new sort orders (and their order in
-    /// <paramref name="properties"/> where two have the same). A move past a composition's property that shares its
-    /// sort order with the next one goes past both, as nothing can be put between them. False when nothing moved: the
-    /// property is first (Up) or last (Down), or a composition's.
+    /// compositions' too, writing only the type's own sort orders it has to (ZP-170, Roadmap D350): the property its
+    /// previous neighbour's + 1, the type's own after it one more while they tie with it or fall below it (and their
+    /// order in <paramref name="properties"/> where two come to share one). A move past a composition's property that
+    /// shares its sort order with the next one goes past both, as nothing can be put between them. A move that puts the
+    /// tab back in the order of <paramref name="remembered"/> (the page's: as it loaded or last saved the type, or as
+    /// typed in) gives back those sort orders, so a move undone is no change. False when nothing moved: the property is
+    /// first (Up) or last (Down), or a composition's.
     /// </summary>
-    public static bool Move(List<PropertyType> properties, PropertyType property, bool down, Func<PropertyType, bool> isOwn)
+    public static bool Move(List<PropertyType> properties, PropertyType property, bool down, Func<PropertyType, bool> isOwn,
+        RememberedSortOrders? remembered = null)
     {
         ArgumentNullException.ThrowIfNull(properties);
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(isOwn);
 
         var from = Order(properties, property.TabAlias, isOwn).FindIndex(p => ReferenceEquals(p, property));
-        return from >= 0 && MoveTo(properties, property, from + (down ? 1 : -1), isOwn);
+        return from >= 0 && MoveTo(properties, property, from + (down ? 1 : -1), isOwn, remembered);
     }
 
     /// <summary>
@@ -54,26 +58,14 @@ internal static class TabPropertyOrder
     /// content type page's Reorder mode, ZP-140, Roadmap D330), as <see cref="Move"/> does: a place between two of a
     /// composition's that share a sort order cannot be had, so it goes on past both. False when nothing moved.
     /// </summary>
-    public static bool MoveTo(List<PropertyType> properties, PropertyType property, int index, Func<PropertyType, bool> isOwn)
+    public static bool MoveTo(List<PropertyType> properties, PropertyType property, int index, Func<PropertyType, bool> isOwn,
+        RememberedSortOrders? remembered = null)
     {
         ArgumentNullException.ThrowIfNull(properties);
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(isOwn);
 
-        return Properties(isOwn).MoveTo(properties, OnTab(properties, property.TabAlias), property, index);
-    }
-
-    /// <summary>
-    /// Gives the type's own properties on the tab <paramref name="tabAlias"/> sort orders that keep the order shown:
-    /// 1, 2, 3… on a tab of the type's own, and between the composition's neighbours on a tab shared with one. The
-    /// content type page does it when it opens a type and after a delete.
-    /// </summary>
-    public static void Renumber(List<PropertyType> properties, string? tabAlias, Func<PropertyType, bool> isOwn)
-    {
-        ArgumentNullException.ThrowIfNull(properties);
-        ArgumentNullException.ThrowIfNull(isOwn);
-
-        Properties(isOwn).Renumber(properties, OnTab(properties, tabAlias));
+        return Properties(isOwn, remembered).MoveTo(properties, OnTab(properties, property.TabAlias), property, index);
     }
 
     /// <summary>The sort order that puts a property after every one on the tab <paramref name="tabAlias"/>.</summary>
@@ -189,9 +181,10 @@ internal static class TabPropertyOrder
     /// <summary>
     /// Moves one of the type's own tabs to place <paramref name="index"/> of the tabs shown (the System tab left out),
     /// giving only the type's own tabs new sort orders: a composition's are the composition's (Reorder, ZP-140, D330).
-    /// The rule of <see cref="MoveTo"/>; false when nothing moved.
+    /// The rule of <see cref="MoveTo"/> (D350), <paramref name="remembered"/> too; false when nothing moved.
     /// </summary>
-    public static bool MoveTabTo(ContentType contentType, IEnumerable<ContentType> compositions, Tab tab, int index)
+    public static bool MoveTabTo(ContentType contentType, IEnumerable<ContentType> compositions, Tab tab, int index,
+        RememberedSortOrders? remembered = null)
     {
         ArgumentNullException.ThrowIfNull(contentType);
         ArgumentNullException.ThrowIfNull(compositions);
@@ -203,7 +196,7 @@ internal static class TabPropertyOrder
         }
 
         var group = TabGroup(contentType, compositions).Where(t => !t.IsSystemTab).ToList();
-        return Tabs(contentType).MoveTo(contentType.Tabs, group, tab, index);
+        return Tabs(contentType, remembered).MoveTo(contentType.Tabs, group, tab, index);
     }
 
     /// <summary>
@@ -291,14 +284,14 @@ internal static class TabPropertyOrder
         }
     }
 
-    private static MergedSortOrder<PropertyType> Properties(Func<PropertyType, bool> isOwn) =>
-        new(p => p.SortOrder, (p, sortOrder) => p.SortOrder = sortOrder, isOwn);
+    private static MergedSortOrder<PropertyType> Properties(Func<PropertyType, bool> isOwn, RememberedSortOrders? remembered = null) =>
+        new(p => p.SortOrder, (p, sortOrder) => p.SortOrder = sortOrder, isOwn, remembered);
 
     private static List<PropertyType> OnTab(IEnumerable<PropertyType> properties, string? tabAlias) =>
         properties.Where(p => string.Equals(p.TabAlias, tabAlias, StringComparison.Ordinal)).ToList();
 
-    private static MergedSortOrder<Tab> Tabs(ContentType contentType) =>
-        new(t => t.SortOrder, (t, sortOrder) => t.SortOrder = sortOrder, t => IsOwnTab(contentType, t));
+    private static MergedSortOrder<Tab> Tabs(ContentType contentType, RememberedSortOrders? remembered = null) =>
+        new(t => t.SortOrder, (t, sortOrder) => t.SortOrder = sortOrder, t => IsOwnTab(contentType, t), remembered);
 
     // The type's own tabs in its list's order, then each composition's (in the type's order, each by its sort order)
     // whose alias none before it has, as both pages took them
