@@ -1,6 +1,6 @@
-﻿@* No longer used by ZauberCMS: Radzen's own RadzenProfileMenuItem (Value, and the menu's Click) is reached by the
-   menu's arrow keys. This one is a button, so the keyboard can at least Tab to it (ZA-128, Roadmap D153). *@
-@attribute [Obsolete("Use Radzen's RadzenProfileMenuItem with a Value and the RadzenProfileMenu's Click: the menu's keyboard reaches its own items only. This component is removed in a later major version.")]
+﻿@* No longer used by ZauberCMS: the header's account menu is a menu button over Radzen's context menu (D283). This
+   one is a button, so the keyboard can at least Tab to it (ZA-128, Roadmap D153). *@
+@attribute [Obsolete("Use a menu button that opens Radzen's ContextMenuService below it, as Admin/Layout/UserProfile.razor does (RadzenProfileMenu's markup fails axe, Roadmap D283). This component is removed in a later major version.")]
 <li class="rz-navigation-item" role="none">
     <div class="rz-navigation-item-wrapper">
         <button type="button" role="menuitem" class="rz-navigation-item-link zauber-plain-button" @onclick="HandleClick">

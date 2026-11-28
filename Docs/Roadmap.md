@@ -109,11 +109,15 @@
   **Phase 10v done** (the image sizes recorded before 10r checked once, in the background, by the daily clean-up:
   ZA-405, D290; `IStorageProvider.OpenFileAsync`, D291; ZA-440 and ZA-441 found by its `/audit changed` and full test
   run and fixed; 2026-11-28, on its own branch `phase-10v` from `2f7cca4`, beside 10s, 10t and 10u, merged after 10t; see "Phase 10v").
+  **Phase 10u done** (Core and data follow-ups: async save queries and a Roslyn guard, values longer than their
+  column refused on every provider, dictionary keys in any case, Radzen's markup worked round; D280–D289, ZA-350,
+  ZA-361, ZA-387, ZP-041; ZA-430…ZA-432 found and fixed while building, ZA-433…ZA-439 found by its `/audit changed`
+  and fixed; ZP-120 proposed; 2026-11-28, on its own branch `phase-10u`, beside 10r–10t, merged after 10v; see "Phase 10u").
   **Phase 10 is complete** (10–10l).
-  **7 open findings** (0 Critical, 0 High, 0 Medium, 7 Low), each one assigned below to a phase (12: ZA-350,
-  ZA-351, as Phase 10m recorded them, ZA-360, ZA-361, ZA-369, as Phase 10n did, ZA-387, as Phase 10p did, and
-  ZA-429, as Phase 10t did; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in
-  Phase 10t, and ZA-405, as Phase 10r did, in Phase 10v).
+  **4 open findings** (0 Critical, 0 High, 0 Medium, 4 Low), each one assigned below to a phase (12: ZA-351, as
+  Phase 10m recorded it, ZA-360, ZA-369, as Phase 10n did, and ZA-429, as Phase 10t did; ZA-390, as Phase 10q
+  recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase
+  10v, and ZA-350, ZA-361 and ZA-387 in Phase 10u).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -294,6 +298,16 @@
 | D273 | **A refused save shows one notification, "Not saved", beside the marked fields and the form's summary, on every admin form: how many fields need correcting and the reasons no field shows (`NotificationServiceExtensions.ShowSaveRefused`).** `ValidateService.CanSave(item, validation)` shows it when a validator refuses the item, each form when its service or its own check refuses the save; `CanSave(item)` shows its messages in that one notification (one per message before); a notification's lines are kept (`white-space: pre-line` in `validation.css`). "Your account" says what happened in its own status lines (its saves never notify), so it uses `ValidateAsync` and has no notification. Umbraco 8–13's `formHelper` shows one "Validation" notification ("Validation errors must be fixed before the item can be saved") beside the marked properties. Rejected: a summary named after the item ("{0} Error"; a validator's refusal and the service's showed different ones), one notification per message (the content page could show several). (Phase 10t) | ZP-071, D232 |
 | D274 | **A domain is checked when it is saved, and Culture and domains shows each refused domain's reasons under its row; the SEO service's redirect refusals name their field too.** `SaveDomainAsync` refuses no domain, one no request could match (a host name or IP address, a port 1–65535 and a path if given, no spaces), one longer than its column, one another domain row has (the same address as requests match it: scheme, case, slashes, a trailing dot and punycode or not ignored), keyed `Url`, and no or an unknown language, keyed `LanguageId`; the panel keys them `Domains[{id}].Url`/`.LanguageId` and saves only the rows that are new or changed (a stored row from before these checks does not block it), says when the page's language was saved but a domain was not, and lets a new row be removed before it is saved. Redirects: `ToUrl` (not a valid target, or one that would loop) and `FromUrl`, and the redirect panel saves itself, so a refused redirect keeps its panel open (ZA-420). Umbraco's "Culture and hostnames" refuses an invalid hostname and one already assigned, under the row. (Phase 10t) | ZP-072, D230 |
 | D275 | **A property added on (or moved to) a tab that came with a composition belongs to the type being edited, on a tab of the same name of the type's own, made at its save where the composition's tab is.** The page editor merges the two by alias, as it merges any tab of the same name; Umbraco's document type editor makes a local group beside an inherited one in the same way. A tab renamed in the type editor takes its properties with it, and Cancel leaves its name (ZA-425); Up/Down order a type's own properties on a shared tab among themselves (moving one past a composition's: ZA-429). (Phase 10t) | ZA-383 |
+| D280 | **A dictionary key is found in any case: the front end's `LanguageKeys` (and `GetCachedAllLanguageDictionariesAsync`) match a key ignoring case and the spaces round it, and a language by its ISO code ignoring case; the key is stored as typed.** One rule for a key with D203 (the save refuses a key another item has in any case): `LanguageKeys?.Get("header")` finds `Header`. Of two items stored before D203 whose keys differ only in case, the first in ordinal order (capitals first) is found, always the same one (there is no creation date to choose the older by). `DictionaryExtensions.Get`'s summary said a missing key gives an empty string; it gives the key itself, as it always has (so a missing item shows on the page): the summary is corrected, the behaviour kept. Umbraco finds a dictionary item by its key in any case (its key lookup is case-insensitive), and refuses a duplicate key. (owner delegated to Umbraco parity, 2026-11-28, Phase 10u) | ZP-041, D203 |
+| D281 | **A value longer than its column is refused before it is written, on every provider, with a message that names the field: `SaveChangesAndLog` checks the change tracker's added rows and changed columns against the model's lengths (`Data/ColumnLengths.cs`, internal), after the before-save hooks; a content type import checks the type and all its pages before anything is written.** SQL Server and PostgreSQL failed the save with a database error, SQLite stored the value. The message (`shared_valueTooLong`: "ContentType.Description is 1,501 characters long; it can be at most 1,500.") names the field as the model and an export file do and is keyed to the property when the row is one the save names (D230), so the admin's forms show it at the field or in their summary; for another row the save writes (a page's block) it names the row's item (`shared_valueTooLongOf`); the import's (`content_importValueTooLong`) names the item too; a dictionary item's texts are checked before the item is saved (they are saved one by one after it), keyed to their language's box. A length is counted in UTF-16 code units, as SQL Server's `nvarchar` counts it; a JSON column (`ToJsonConversion`) is measured as its JSON. A column with an index of its own holds less than its length where the index cannot take the whole value: 850 on SQL Server (a 1,700-byte key; seen: a 900-character type name failed) and 2,688 bytes of UTF-8 on PostgreSQL (a 2,704-byte B-tree entry; seen: 1,000 Chinese characters failed), so those are refused with the number that holds there; a length over 4,000 is no limit on SQL Server, where EF makes the column `nvarchar(max)` (`ContentVersion.Snapshot`). A version refused this way is logged by the content save, which goes on without it, as it does for a version that fails. Identity's own stores (users, roles, logins) save without the check: their values fit by construction (D288 widens the one a picker overfilled). Only the changed columns of a modified row are measured, so an older over-long value on SQLite does not block another change. An after-save hook's second save is not checked (a hook that lengthens a value fails as before). Rejected: a check per service and field (every save path and a plugin's would need one), and the lengths repeated as constants (they would drift from the mappings). Umbraco keeps one set of column lengths on every database and checks a document type's name and alias length before its save, and a package that does not fit is refused, not half imported. (owner delegated to Umbraco parity, Phase 10u) | ZA-361 |
+| D282 | **Radzen's HTML editor tools are named from ZauberCMS's side, and Radzen stays at 13.3.0.** Its table tools (`RadzenHtmlEditorTableTools`) title their toolbar buttons from the editor's `TableStrings` only, which are empty by default (its right-click menu falls back to Radzen's own text, the toolbar does not): the Editor Notes settings pass `TableStrings` from `HtmlEditorTableTitles` (public, so a plugin's editor can too; a site's translation of Radzen's own key, `radzen_HtmlEditorTable_*`, D93, else ZauberCMS's text in Radzen's words). The colour tools put their title on a wrapper round the colour picker, whose `role="button"` has no name: the admin's script (`admin-accessibility.js`, which already names Radzen's select-all boxes, D216) gives the picker its wrapper's title, in any editor. Radzen 13.4.0 (2026-11-27, the latest, also .NET 10) changes only its charts; its profile menu and HTML editor tools are the same in 13.3.0, 13.4.0 and its main branch (source compared), so no package change (D205's reasoning); the upstream report is ready in "Phase 10u". Umbraco's back office names every toolbar button of its rich text editor. (owner delegated to Umbraco parity, Phase 10u) | ZA-350, D205, D216 |
+| D283 | **The header's account menu is a menu button of ZauberCMS's, as the page's Actions menu is (D224): `UserProfile.razor` is a `RadzenButton` (the user's picture, `alt=""`, and an arrow; named "Your account menu", `aria-haspopup="menu"`, `aria-expanded`) that opens Radzen's context menu below it with a click, Enter, Space or the arrow keys (the Actions menu's key script), Escape giving the focus back; a click while its menu is open closes it, and a navigation that closes the menu (Radzen raises `OnNavigate`, not `OnClose`) sets `aria-expanded` back, for the Actions menu too; its arrow, hover and focus ring are drawn in the header's text colour (3:1 and more); "Your account" and "Log out" as before.** `RadzenProfileMenu` made its outer list focusable (`tabindex="-1"`) with `role="presentation"` (axe: presentation-role-conflict), which no parameter reaches; taking the attribute off with a script (D205's way) would break the focus Radzen gives that list. Umbraco's back office header has a current-user button that opens the user's panel. (owner delegated to Umbraco parity, Phase 10u) | ZA-350, D224, D72 |
+| D284 | **In the content tree a page that is not published as it is (no published version, a draft, in the recycle bin) has its name in italics at full contrast and its icon dimmed, and says its state in visually hidden words (", unpublished", ", has unpublished changes").** The name was dimmed with the icon (opacity 0.6): 3.3:1 on white, under WCAG 1.4.3's 4.5:1 (axe: color-contrast, seen on the sample site's unpublished pages). Umbraco marks such a document in its tree too; WCAG's 4.5:1 for the name is the D150 bar. (owner delegated to Umbraco parity, Phase 10u) | ZA-432, D150 |
+| D285 | **No query runs synchronously in an async method, and a test holds the packages to it: `Data/AsyncQueryGuardTests` compiles Core (and the other packages' C#) with Roslyn and fails on a LINQ operator that runs an `IQueryable` (`ToList`, `FirstOrDefault`, `Any`, `Count`, `AsEnumerable`…), a `foreach` over one, a query given where a list is taken (`RemoveRange(query)`), or an EF Core method with an `…Async` twin (`SaveChanges`, `Find`, `BeginTransaction`), in an async method, async lambda or local function or a plain lambda inside them; an operator inside an expression lambda is the query's SQL and passes.** A second test runs it on a fixture with each kind, so it can fail. `Microsoft.CodeAnalysis.CSharp` is a test-only package. CA1849 (sync calls in async methods) does not see EF Core's operators (they are other classes' extension methods). The guard found eleven in async methods: the content, media, language, audit and global-data saves (six), a content type's orphan clean-up (two, one a `RemoveRange(query)`) and the content delete's `RemoveRange(query)` (three); listing sync methods too found an external sign-up's user-name loop (a sync helper called from an async method, ZA-430). (Phase 10u) | ZA-387, ZA-430 |
+| D286 | **A content type package's pages are imported as a save makes pages: a root page is at the site's root (`IsRootContent`) after the site's own root pages, each page's `Path` is its ancestors' and its own id, and its URL is normalised and made unique against the site and the package; an export with content holds the type's live pages and the live pages of the same type below them, with their language.** A root page kept its package sort order, so one at 0 became the page "/" shows (ZA-433, High, found by the audit); an export took every child whatever its type (imported as the package's type), the type's blocks and pages in the recycle bin, and never its pages' language (not loaded) (ZA-434); a package of an element type with content (made before) imports the type and skips its blocks with a warning; a type imported without an alias gives its pages the alias the save gives it. The import left `IsRootContent` false (its root pages were not in the content tree), `Path` empty (no page was below its parent for a move, a delete or a descendants query) and the package's URL as written (a URL another page had, or with capitals and slashes the front end never looks up). Umbraco's package import creates documents through its content service, so their paths and URL segments are a save's. (Phase 10u) | ZA-431 |
+| D287 | **Radzen's HTML editor toolbar is a WAI-ARIA toolbar, made so by the admin's script: one tool in the Tab order (the first usable, then the one used last; Shift+Tab from the text reaches it), the arrow keys, Home and End between the tools, `role="toolbar"` named by the editor's name.** Radzen gives every tool `tabindex="-1"` and nothing moves the focus to the toolbar, so a keyboard user could not use a tool (WCAG 2.1.1; ZA-438, found by the audit). A tool's own popup (a colour picker's dialog, a drop-down's list) keeps its keys; a tool that becomes disabled (Undo) leaves the Tab order to another. Seen: Shift+Tab from selected text to Bold, Enter makes the text bold. Umbraco's rich text editor toolbar is reached with the keyboard (TinyMCE's Alt+F10, TipTap's toolbar buttons are in the Tab order). (owner delegated to Umbraco parity, Phase 10u) | ZA-438, D150, D282 |
+| D288 | **Columns the admin could overfill are widened (one migration, `WidenRoleIconAndTypeLists`, on the three providers; SQLite's changes nothing: it does not enforce a length): a role's icon takes 100 characters, as a content type's does, and a content type's lists (allowed child types, compositions, tabs, views; JSON) have no length.** The role icon picker offers Material icon names of up to 45 characters and the column took 20: a role saved with one of 125 icons failed on SQL Server and PostgreSQL with a database error (Identity's `RoleManager` saves outside D281's check) and was stored on SQLite (ZA-436, found by the audit). The type's lists held 2,000 characters (51 allowed child types or compositions) or 4,000 (some 30 tabs, 50 views): a type with more could not be saved on SQL Server or PostgreSQL, and with D281 on SQLite either (ZA-439). Rejected: offering fewer icons, refusing them in the role save, or a list-length message. Umbraco keeps a document type's allowed children and compositions in tables of their own (no limit) and its user group icon in a column long enough for its icon names. (Phase 10u) | ZA-436, ZA-439, D281 |
+| D289 | **An external sign-in's new account takes the provider's name as its user name only when Identity takes it (only allowed characters, at most 150, no user has it in any case); otherwise it gets one made from the email address (two words and a number, the first number free, a random suffix when all are taken), looked up as Identity compares (normalised).** A second "Ada Lovelace", or a name with a letter Identity does not allow (an accent, an apostrophe), could never sign up: `CreateAsync` refused the name (ZA-437, found by the audit). Umbraco's external sign-in auto-link makes the account with the email address as its user name, so a person's display name never stops a sign-up; ZauberCMS keeps the provider's name where it can, as before. (owner delegated to Umbraco parity, Phase 10u) | ZA-437, ZA-430 |
 | D290 | **The image sizes recorded before D250 are checked once per site, in the background, by the daily clean-up on the one server that runs it; a `GlobalData` row records the progress and that it is done.** `MediaSizeCheck` (internal) runs after the clean-up in `DailyJob` (five minutes after start-up, then daily): each JPEG, PNG and WebP item, recycled ones included (they can be restored), is opened through the storage provider (D291) and probed with the resizer's codec (`OrientingImageCodec`, the size as shown); an item whose recorded width and height differ gets the probed ones. Batches of 100 by id, each saved with the progress through one `SaveChangesAndLog` (the media save hooks see the rows), so a run a shutdown stops carries on after the last batch saved; a refused batch is saved again row by row with the cursor where it was, so one row a hook refuses (one veto stops a whole save, D28) is counted as not saved and costs no other, and nothing saved at all (the database) stops the run, which the next one repeats; an item whose address, file size or recorded size changed since it was read is left (a new file's size is right, D250). A missing or unreadable file, or one that takes over two minutes to open and probe, is logged at Warning and left; the rest are checked. The row `ZauberMediaSizesChecked` holds the cursor, the counts and `CompletedOn`; deleting it runs the check again (an item it corrected reads the same). A blank `Zauber:Plugins:StorageProvider`, or a provider that cannot read its files back (`NotSupportedException` and no file of the run given back), makes it wait: the reason is logged once and kept in the row, the items are left, and each daily run tries again, so a provider that gains `OpenFileAsync` later gets its images checked. Umbraco records a data fix after an upgrade as a migration in its migration plan (`UmbracoPlan`, a package's `PackageMigrationPlan`), its state in the `umbracoKeyValue` table, run once at the upgrade (unattended at start-up, or from the upgrade screen) before the site serves, each completed step's state saved so a partial run carries on; work that follows the steps, such as rebuilding the caches, runs once they are done; and it runs scheduled work only on its scheduling-publisher server. Its `ImageSharpDimensionExtractor` records the size as shown (width and height swapped for EXIF orientations 5 to 8), as D250 does. ZauberCMS's migrations are EF schema migrations and its `ISeedData` runs synchronously in the start: a pass that reads every image file, from a remote store perhaps, would hold the start as long as the library takes, so it keeps Umbraco's "once, by a key-value row, carried on after a partial run" and runs after the start, on the server D61's switch already picks in place of Umbraco's server role. Rejected: an EF migration (no file access, three providers, holds the start); an `ISeedData` (in the start, synchronous); a new `Zauber:Jobs` switch (on by default, so every server of a farm that keeps the clean-up on one would run it at the update; D61's rule that a new hosted job gets a switch stands: this is a step of the existing job, not a job); a claim row or lock so only one server can run it (`GlobalData.Alias` is not unique, a schema change for a one-off; two servers running it write the same values); probing at every read; rewriting the `width` and `height` of `<img>` already in rich text (what editors wrote; inserting the image again does it). (owner delegated to Umbraco parity, Phase 10v, ZA-405) | ZA-405, D250, D61 |
 | D291 | **`IStorageProvider.OpenFileAsync(url, cancellationToken)` reads a stored file back; a default interface member, so every provider written before keeps compiling.** It gives the file by the media item's `Url` (the caller disposes it), or `null` when there is none; the default throws `NotSupportedException` ("this provider cannot read its files back"), on which the media size check (D290) leaves the items and waits, trying again each day. `DiskStorageProvider` opens only a file under the web root (the path rules its delete uses: `../`, a rooted path or another address gives `null`), shared for reading so an upload or delete is not blocked. Umbraco's media file system (`IFileSystem`, `MediaFileManager`) has `OpenFile(path)` beside its add and delete, and every provider (disk, Azure Blob) implements it. Rejected: reading the web root in the check (a remote provider's files would never be checked, and a plugin could not take part); an absolute address fetched over HTTP (a server request to an address held in data); a required member (a break for every provider, D18). (owner delegated to Umbraco parity, Phase 10v, ZA-405) | ZA-405, D290 |
 
@@ -2981,6 +2995,142 @@ Umbraco's way in Phase 10p (D234); ZP-071, ZP-072 and ZA-383 needed nothing. Rec
     (a translation drops them); the Culture and domains panel's title is `contextMenus_cultureAndDomainsOf` or
     `contextMenus_cultureOf`, the redirect panel's `seo_editRedirectOf`.
 
+#### Phase 10u — Core and data follow-ups: async saves, import limits, dictionary key case, Radzen markup — DONE (2026-11-28)
+The last round's Core and data part, built on branch `phase-10u` from `ecc42d80` (10m–10q merged), beside 10r, 10s
+and 10t; decided the Umbraco way and recorded as D280–D289. This round's rule: every defect the audit finds in or near
+the part is fixed, and a small Low elsewhere too.
+- **ZA-387 (Low): no query runs synchronously in an async method (D285).** The content save's page and content type
+  lookups, the language, media, audit and global-data saves, a content type's orphan clean-up, and the content
+  delete's three `RemoveRange(query)` (which enumerated the query) use the `…Async` operators with the method's token.
+  `tests/…/Data/AsyncQueryGuardTests` compiles the packages with Roslyn (a test-only `Microsoft.CodeAnalysis.CSharp`)
+  and fails on any such query, also through `IZauberDbContext`; a fixture with every kind (an async lambda and local
+  function, `RemoveRange(query)`), which must compile, proves it can fail. Listing the sync methods too found ZA-430.
+- **ZA-361 (Low): a value longer than its column is refused, naming the field, on all three providers (D281).**
+  `Data/ColumnLengths.cs` (internal) measures the change tracker's added rows and changed columns against the model's
+  lengths in `SaveChangesAndLog`, after the before-save hooks (`shared_valueTooLong`, keyed to the field for a row the
+  save names; `shared_valueTooLongOf` names the item of another row); a column with an index of its own holds 850 on
+  SQL Server and 2,688 UTF-8 bytes on PostgreSQL (both seen failing); over 4,000 is no limit on SQL Server
+  (`nvarchar(max)`). The content type import builds its pages first and refuses the whole package before anything is
+  written (`content_importValueTooLong`, naming the item); a dictionary item's texts are checked before the item is
+  saved. There is one import path (content types with their pages); media, the dictionary and settings have none.
+- **ZP-041 adopted (D280): dictionary keys are found in any case.** `GetCachedAllLanguageDictionariesAsync` builds the
+  per-language dictionaries (and the language map) with `StringComparer.OrdinalIgnoreCase`, keys trimmed, of two keys
+  stored before D203 that differ only in case the first in ordinal order found; `DictionaryExtensions.Get`'s summary
+  corrected (a missing key gives the key). Stored keys are kept as typed.
+- **ZA-350 (Low): Radzen's markup that axe flagged, worked round (D282, D283).** The Editor Notes settings' HTML editor
+  passes `TableStrings` (`Editors/Models/HtmlEditorTableTitles.cs`, public; keys `editors_htmlEditor*` appended to
+  `Editors.resx`), so its nine table tools have names; `admin-accessibility.js` names the editors' colour pickers from
+  their tool's title; the header's account menu is a menu button of ZauberCMS's (`Admin/Layout/UserProfile.razor` and
+  `.razor.css`) instead of `RadzenProfileMenu`. No Radzen bump: 13.4.0 changes only charts, and these components are
+  the same in 13.3.0, 13.4.0 and Radzen's main branch.
+- **Found while building, fixed:**
+  - **ZA-430 (Low)** an external sign-up whose provider gave no name got a user name from its email's word pair and
+    the first free number, stepping by 1, 2, 3…, which reaches only some of the hundred numbers: a pair whose
+    reachable numbers were taken looped for ever (seen: the test timed out at 60 s on the old code). Each number is
+    tried once (one query for the pair's names), then an 8-character random suffix.
+  - **ZA-431 (Medium)** the content type import's pages had `IsRootContent` false (not in the content tree), an empty
+    `Path` and the package's URL as written (taken, or never matched): built as a save builds them (D286).
+  - **ZA-432 (Low)** the content tree's unpublished, draft and binned page names were 3.3:1 (opacity 0.6), under
+    WCAG's 4.5:1: italics at full contrast, the icon dimmed (D284).
+- **`/audit changed`** over the phase (a fresh diff reviewer, a Core and a Components unit reviewer; the builder's
+  browser walk with axe-core). Found and fixed, each with a test:
+  - **ZA-433 (High, from the phase's ZA-431 fix)** an imported root page kept its package sort order, so one at 0 (or
+    a tie, broken by id) became the page "/" shows instead of the site's home page: root pages come after the site's
+    own, in the package's order (D286).
+  - **ZA-434 (Low, older)** the export with content took every child whatever its type (imported as the package's
+    type), the type's blocks and pages in the recycle bin, and never the pages' language (not loaded); a type imported
+    without an alias gave its pages none (the phase's reorder); an element type's package imported its blocks as
+    pages. Fixed as D286 says.
+  - **ZA-435 (Medium, older)** with `EnablePathUrls` a new page's URL joined each ancestor's whole URL: root → a → b → c
+    was "a/a/b/c", doubling per level, and refused once too long. Each ancestor's own segment is used.
+  - **ZA-436 (Medium, older)** a role saved with one of the 125 picker icons longer than 20 characters failed on SQL
+    Server and PostgreSQL (`Role.Icon` was 20; Identity saves outside D281's check): widened to 100 (D288, migration).
+  - **ZA-437 (Medium, older)** an external sign-in whose provider name was taken (a second "Ada Lovelace") or had a
+    letter Identity does not allow (an accent, an apostrophe) could never make an account: the name is used only
+    when Identity takes it, else one is made from the email, compared as Identity compares (D289).
+  - **ZA-438 (Medium, older)** Radzen's HTML editor toolbar could not be reached with the keyboard (every tool
+    `tabindex="-1"`): the admin's script makes it a WAI-ARIA toolbar (D287).
+  - **ZA-439 (Low)** the phase's and nearby edges: a length message for a block keyed to its page's field and naming
+    no item; a dictionary item saved without its text refused for length; `ContentVersion.Snapshot` (5,000) refused
+    on SQL Server where it is `nvarchar(max)`; a refused version not logged; a content type's lists (2,000 and 4,000
+    characters: 51 allowed child types, some 30 tabs) widened to no length (D288); the account and Actions menus left
+    `aria-expanded` after a navigation closed them, a click on the open account menu reopened it, its key script was
+    never tried again, and its arrow, hover and focus ring were under 3:1 on the dark header; the tree's page state
+    only seen (now also in hidden words); the media tree's thumbnail address had "??" (the resizer read no width and
+    sent every image whole); the content editor's "unpublished changes" caption and the navigation item's id were
+    under 4.5:1; docs and code said Radzen 13.4 (13.3.0 ships) and `ProfileMenuItem`'s `[Obsolete]` recommended
+    `RadzenProfileMenu`; the guard's fixture did not compile and did not see `IZauberDbContext.SaveChanges`, async
+    lambdas or local functions; a test that could not fail; Data.md said every write is checked (Identity's stores
+    are not).
+  - Accepted: one more `DetectChanges` per save (the check must see what the before-save hooks changed); suffixes the
+    app adds (" (Copy)", "-1") are not fitted to their column (refused with the message; rare).
+  - **Proposed:** **ZP-120** a dictionary text without a length (`LanguageText.Value` is 1,000 and indexed, so 850 on
+    SQL Server), a migration (Phase 12).
+- **Tests:** Core `Data/AsyncQueryGuardTests` (2), `Data/ColumnLengthTests` (16 on each of SQLite, PostgreSQL and SQL
+  Server: each field of a type, values at their length, the SQL Server and PostgreSQL index limits, an older over-long
+  column left as it is, a page, the import of a type field and of a page, another row named, a dictionary text, the
+  SQL Server `nvarchar(max)` rule, the type's lists, a role icon), `Content/PathUrlTests` (ZA-435),
+  `ContentDataTests` (`ZA431_…`, `ZA433_…`, three `ZA434_…`, on the three databases), `LanguageDictionaryTests`
+  (three `ZP041_…`, on the three), `ExternalSignUpTests` (ZA-430, ZA-437); Components
+  `Accessibility/RadzenMarkupTests` (the table titles and a site's Radzen translation, every icon tool of the Editor
+  Notes editor named — seen failing without `TableStrings` —, the account menu button) and
+  `SharedAccessibilityTests` (`ZA432_…` with the hidden words, the media tree's thumbnail address).
+- **Verification:** Release build 0 warnings; full suite 2124 (all pass, none skipped; 2039 before) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes. Browser (dev site on port 5510, a scratch copy of the sample database with an administrator, its own headless Chromium so the other parts' browser was not disturbed): the header's account menu (click, Enter, ArrowDown, Escape back to the button, a second click closes it, a section change sets `aria-expanded` back, the white focus ring and hover; axe-core: nothing), the Radzen text editor and the Editor Notes settings (axe-core: nothing; the colour pickers named; Shift+Tab from selected text to Bold, the arrow keys, Home and End, Enter made the text bold), the content tree (italics, the hidden state words, axe-core contrast: nothing), the content type page refusing a 1,501-character description, and the front end's dictionary text with its key stored in lower case (`/deutsch`, `/espanol`). Not verified in a browser: the import (no admin screen calls it; tests), a role icon longer than 20 (tests on the three databases), `EnablePathUrls` (tests), an external sign-in (tests; no provider), the media tree's thumbnails (none at the sample's media root; a test checks the address), the dark theme beyond the tree's contrast.
+- **Upstream (Radzen), ready to report** (worked round here; once Radzen ships a fix the workarounds can go):
+  > **HtmlEditor and ProfileMenu fail axe and keyboard access (button-name, aria-command-name,
+  > presentation-role-conflict, toolbar not reachable)** — Radzen.Blazor 13.4.0 (same in 13.3.0 and master).
+  > 1. `RadzenHtmlEditorTableTools` passes `Title="@Strings.InsertRowAbove"` (and the other eight commands) from
+  >    `TableStrings`, whose properties are null by default, so the toolbar buttons have no `title` and no name (axe
+  >    `button-name`, critical). The table context menu already falls back to
+  >    `Localize(nameof(RadzenStrings.HtmlEditorTable_InsertRowAbove))`; the toolbar buttons should do the same.
+  > 2. `EditorColorPicker` puts `title=@Title` on a wrapper `div`; the `RadzenColorPicker` inside it renders
+  >    `role="button"` with no `aria-label` (axe `aria-command-name`, serious). Pass the title on as the picker's
+  >    `aria-label`.
+  > 3. Every toolbar tool renders `tabindex="-1"` and the toolbar has no `role="toolbar"` or roving tab stop, so a
+  >    keyboard user cannot reach any tool (WCAG 2.1.1). Make one tool `tabindex="0"` and move with the arrow keys
+  >    (the WAI-ARIA toolbar pattern).
+  > 4. `RadzenProfileMenu` renders its root `<ul role="presentation" tabindex="-1">` (axe `presentation-role-conflict`):
+  >    a presentational element should not be focusable; drop the `tabindex` or the role.
+- **For the merge:** shared files touched outside the new ones: `DbContextExtensions.cs` (the check before the first
+  `SaveChangesAsync`, `RowsToSave`'s named count, a private method, `BuildPathAsync`'s URL segments),
+  `ContentService.Save.cs`, `.ContentTypes.cs`, `.Delete.cs`, `.ImportExport.cs`, `LanguageService.cs`,
+  `MediaService.cs` (one query in `SaveMediaAsync`, none of 10r's lines), `AuditService.cs`, `DataService.cs`,
+  `ZauberSignInManager.cs`, `DictionaryExtensions.cs` (a summary), `ContentTypeDbMapping.cs`, `RoleDbMapping.cs` and
+  the migration `WidenRoleIconAndTypeLists` (three providers and their snapshots), `TreeExtensions.cs`,
+  `EditorNotePropertySettings.razor`, `UserProfile.razor` (rewritten, with `.razor.css`), `EntityActionsMenu.razor`
+  (two lines), `ProfileMenuItem.razor` (its comment and `[Obsolete]` text), `ContentEditor.razor` and
+  `NavigationItemEditor.razor` (a colour each), `admin-accessibility.js` (sections 3 and 4, the observer),
+  `Directory.Packages.props` and the Core test csproj (the Roslyn package), `PublicTypes.txt` (a line), Core
+  `Shared.resx` and `Content.resx`, Components `Editors.resx` and `Trees.resx` (keys appended at the end), and tests
+  `ContentDataTests`, `LanguageDictionaryTests`, `ExternalSignUpTests`, `SharedAccessibilityTests` (tests added);
+  Docs: `Services.md` (write path, import), `Standards.md` §3, `Data.md` (lengths), `FrontEnd.md` (`LanguageKeys`),
+  `AdminUI.md` (account menu, HTML editor, tree names), AGENTS.md rule 5, this file (D280–D289 after D244, this
+  section, a Status line) and `.audit/`.
+- **At the merge** (onto 10v, after 10r and 10t): the media tree's thumbnail keeps 10r's `MediaThumbnail` (through
+  the site's `IImageUrlGenerator`, signed when the site signs, D255), which had already fixed the `??width` address
+  as ZA-400; ZA-439's test registers the generator and checks the one-"?" address. `AsyncQueryGuardTests` passes over
+  10r's, 10t's and 10v's code with nothing to convert. No model drift on the three contexts
+  (`has-pending-model-changes`). Tests: 2279 (all pass, none skipped).
+- **Release notes (D18):**
+  - A save of any entity through `SaveChangesAndLog` with a value longer than its column is refused with a message
+    naming the field, on every provider: SQLite, which stored it, now refuses it as SQL Server and PostgreSQL did;
+    on SQL Server a column with its own index (a name, a URL, an alias, a dictionary text) takes at most 850
+    characters and on PostgreSQL 2,688 bytes of UTF-8, refused with that number instead of a database error.
+  - Migration `WidenRoleIconAndTypeLists`: `ZauberRoles.Icon` 20 → 100; `ZauberContentTypes`'
+    `AllowedChildContentTypes`, `AvailableContentViews`, `CompositionIds` and `Tabs` without a length (SQL Server and
+    PostgreSQL; SQLite unchanged).
+  - A content type package is checked whole before anything is imported; its pages are at the root after the site's
+    own, below their parents and with unique, normalised URLs. An export with content holds the type's live pages
+    (and those of the same type below them) with their language; not blocks, binned pages or other types' children.
+  - With `EnablePathUrls`, a new page's URL is its ancestors' segments once (pages made before keep their URL).
+  - `LanguageKeys` (and `GetCachedAllLanguageDictionariesAsync`) find a key in any case and without spaces round it.
+  - An external sign-in whose provider name is taken or not allowed gets a made-up user name instead of failing; one
+    with no name and a full word pair gets a random suffix.
+  - The header's account menu is a button with a menu (same items), not `RadzenProfileMenu`; the content tree shows a
+    page that is not published in italics instead of dimmed; Radzen's HTML editor toolbar is reached with Shift+Tab
+    and the arrow keys. New: `HtmlEditorTableTitles` (public).
+  - Breaking: none (no public signature changed; the behaviour changes above).
+
 #### Phase 10v — image sizes recorded before 10r, checked once — DONE (2026-11-28)
 ZA-405 (recorded by 10r), built on branch `phase-10v` from `2f7cca4` (10r merged), beside 10s, 10t and 10u (from
 `ecc42d8`); decided the Umbraco way and recorded as D290, D291. No schema change, no UI change.
@@ -4155,23 +4305,23 @@ ZA-251 and ZA-252 (from Phase 11i) were done in Phase 11j (D140–D143).
 ZA-333 (from the Phase 10k audit) were done in Phase 10m (D200–D209), with ZA-372 and ZA-378 (from Phase 10o);
 ZA-318 (from the Phase 10i audit) in Phase 10n (D210, D211, D216). The only Phase 10 or 11 findings left in this
 phase:
-- From Phase 10m: **ZA-350** (Low) Radzen's own markup still flagged by axe outside the trees and colour pickers
-  (D205): its HTML editor's toolbar (unnamed disabled buttons, unnamed colour pickers) and the profile menu
-  (`role="presentation"` with a `tabindex`). When the packages move, run axe again and report what is left to
-  Radzen, with the trees' expander (worked round in `BaseTree.razor.js`).
+- When the packages move, run axe again over Radzen's markup and report what is left to Radzen (the trees' expander,
+  worked round in `BaseTree.razor.js`, D205; the HTML editor and profile menu, worked round in Phase 10u, D282, D283,
+  with the report text ready in "Phase 10u").
 - From Phase 10m: **ZA-351** (Low) binning the media item open in its editor (from the tree, or by another person)
   sends its page away through the unsaved-changes question, and Stay leaves a form that cannot save: leave without
   asking when the item is gone (`UpdateMedia.HandleMediaDeleted`, with Phase 10o's Actions menu in that file).
 - From Phase 10n: **ZA-360** (the focus after a chooser in a side panel is answered: on the editor's first field),
-  **ZA-361** (an imported content type longer than its columns: refused with a message, not a database error),
   **ZA-369** (a section tree follows the page shown; a page save does not add a history entry).
-- From Phase 10p and its audit: **ZA-387**: the content, media and language save paths' synchronous EF queries made
-  async. (ZA-383 and the proposals ZP-070…ZP-072 were done in Phase 10t, D270–D275.)
+- From Phase 10p and its audit: nothing left (ZA-383 and the proposals ZP-070…ZP-072 were done in Phase 10t,
+  D270–D275; ZA-387 in Phase 10u, with ZA-350 and ZA-361, D280–D289).
 - From Phase 10r: ZA-405 (media uploaded before Phase 10r keep an unturned width and height) was fixed in Phase 10v
   (D290, D291); ZA-390, as Phase 10q recorded it here, in Phase 10r (D250).
 - From Phase 10t's audit: **ZA-429** (Low): on a tab a document type shares with a composition (D275), Up/Down move
   the type's own property only among its own: decide how its order interleaves with the composition's (Umbraco sorts
   a merged group's properties together) and let it be placed between theirs.
+- From Phase 10u, a proposal: **ZP-120** a dictionary text without a length (drop `IX_LanguageText_Value`; a
+  migration).
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 
@@ -4205,5 +4355,5 @@ Owner instructions for this phase (2026-11-25):
     built in Phase 10q (D240–D244).
   - ZP-022, ZP-024, ZP-026 (panel titles, page titles, a full picker) were built in Phase 10m (D207–D209), ZP-023
     (validation by the field) in Phase 10p (D230–D234), ZP-025 (block labels) in Phase 10n (D212–D215).
-- From Phase 10m, proposals for the owner: ZP-040 (the unsaved-changes question in the other editors), ZP-041
-  (dictionary keys looked up in any case).
+- From Phase 10m, proposals for the owner: ZP-040 (the unsaved-changes question in the other editors); ZP-041
+  (dictionary keys looked up in any case) was built in Phase 10u (D280), delegated to Umbraco parity.

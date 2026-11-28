@@ -38,8 +38,8 @@ public class AuditService(
         if (parameters.Audit != null)
         {
             // Get the DB version
-            var audit = dbContext.Audits
-                .FirstOrDefault(x => x.Id == parameters.Audit.Id);
+            var audit = await dbContext.Audits
+                .FirstOrDefaultAsync(x => x.Id == parameters.Audit.Id, cancellationToken);
 
             if (audit == null)
             {

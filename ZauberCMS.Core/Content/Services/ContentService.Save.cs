@@ -198,7 +198,7 @@ public partial class ContentService
                 return;
             }
 
-            await versioningService.CreateVersionAsync(new CreateContentVersionParameters
+            var version = await versioningService.CreateVersionAsync(new CreateContentVersionParameters
             {
                 Content = content,
                 Status = status,
@@ -206,6 +206,13 @@ public partial class ContentService
                 Comments = comments,
                 CreatedByUserId = userId
             }, cancellationToken);
+            if (!version.Success)
+            {
+                // Refused, not thrown (a value longer than its column, ZA-361; a save hook's veto): logged, as a
+                // version that fails is, so it is not lost without a word
+                logger.LogWarning("No version was made for content {ContentId}: {Messages}", contentId,
+                    string.Join("; ", version.Messages.Select(m => m.Message)));
+            }
         }
         catch (Exception ex)
         {
@@ -258,16 +265,16 @@ public partial class ContentService
         {
             // Only its alias, untracked: a tracked type is tied to the caller's page when the page is added, and a
             // new page refused (a URL taken) and saved again would then insert the type a second time (ZA-384)
-            parameters.Content.ContentTypeAlias = dbContext.ContentTypes.AsNoTracking()
+            parameters.Content.ContentTypeAlias = await dbContext.ContentTypes.AsNoTracking()
                 .Where(x => x.Id == parameters.Content.ContentTypeId)
                 .Select(x => x.Alias)
-                .FirstOrDefault();
+                .FirstOrDefaultAsync(cancellationToken);
         }
 
-        var content = dbContext.Contents
+        var content = await dbContext.Contents
             .Include(x => x.PropertyData)
             .Include(x => x.ContentRoles).ThenInclude(x => x.Role)
-            .FirstOrDefault(x => x.Id == parameters.Content.Id);
+            .FirstOrDefaultAsync(x => x.Id == parameters.Content.Id, cancellationToken);
 
         // The stored state before this save, to see what the save changes
         var wasDeleted = content?.Deleted ?? false;

@@ -51,4 +51,12 @@
     <value>The pattern of {0} is not a valid regular expression (the error is at character {1}).</value>
     <comment>Content type or role page: a property's pattern cannot be read, so the type is not saved. {0} = the property's name, {1} = the position in the pattern where reading failed</comment>
   </data>
+  <data name="shared_valueTooLong" xml:space="preserve">
+    <value>{0} is {1:N0} characters long; it can be at most {2:N0}.</value>
+    <comment>A save refused because a value is longer than its database column. {0} names the field as the model and an export file do (ContentType.Name, Content.Url), {1} the value's length, {2} the most the column holds</comment>
+  </data>
+  <data name="shared_valueTooLongOf" xml:space="preserve">
+    <value>{0} of “{1}” is {2:N0} characters long; it can be at most {3:N0}.</value>
+    <comment>As shared_valueTooLong, for a row the save writes with the item it is about (a page's block): {1} is that row's name (a long one cut at 60 characters)</comment>
+  </data>
 </root>

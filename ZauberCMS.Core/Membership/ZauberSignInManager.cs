@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ZauberCMS.Core.Data;
@@ -112,7 +113,7 @@ public class ZauberSignInManager(
 
         var user = new User
         {
-            UserName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? GenerateUsernameFromEmail(email),
+            UserName = await UserNameForAsync(info.Principal.FindFirstValue(ClaimTypes.Name), email),
             Email = email,
             EmailConfirmed = true
         };
@@ -159,7 +160,26 @@ public class ZauberSignInManager(
         string.Equals(principal.FindFirstValue(EmailVerifiedClaimType), bool.TrueString,
             StringComparison.OrdinalIgnoreCase);
 
-    private string? GenerateUsernameFromEmail(string? email)
+    /// <summary>
+    /// The new account's user name: the provider's name when Identity takes it (only allowed characters, not too long,
+    /// no other user has it in any case), else one made from the email address (ZA-437: a second "Ada Lovelace", or a
+    /// name with a letter Identity does not allow, could never sign up).
+    /// </summary>
+    private async Task<string?> UserNameForAsync(string? providerName, string? email)
+    {
+        var name = providerName?.Trim();
+        var allowed = _userManager.Options.User.AllowedUserNameCharacters;
+        if (!name.IsNullOrWhiteSpace() && name!.Length <= Services.MembershipService.MaxUserNameLength &&
+            (string.IsNullOrEmpty(allowed) || name.All(allowed.Contains)) &&
+            await _userManager.FindByNameAsync(name) == null)
+        {
+            return name;
+        }
+
+        return await GenerateUsernameFromEmailAsync(email);
+    }
+
+    private async Task<string?> GenerateUsernameFromEmailAsync(string? email)
     {
         if (!email.IsNullOrWhiteSpace())
         {
@@ -173,20 +193,31 @@ public class ZauberSignInManager(
             var nounIndex = BitConverter.ToUInt16(hashBytes, 2) % nouns.Count;
             var number = BitConverter.ToUInt16(hashBytes, 4) % 100;
 
-            var username = adjectives[adjectiveIndex] + nouns[nounIndex] + number.ToString("D2", CultureInfo.InvariantCulture);
+            var words = adjectives[adjectiveIndex] + nouns[nounIndex];
 
-            // Optionally check for uniqueness and adjust if necessary. Includes deleted
-            // users — the underlying UserName unique index does not filter on Deleted, so
-            // skipping deleted matches here would let CreateAsync hit a constraint violation.
-            var attempt = 1;
-            while (_userManager.Users.Any(u => u.UserName == username))
+            // The first of the pair's numbers no user has. Includes deleted users — the underlying UserName unique
+            // index does not filter on Deleted, so skipping deleted matches here would let CreateAsync hit a
+            // constraint violation. Each number is tried once (ZA-430: the steps once grew by one each time, which
+            // reaches only some of the hundred, so a pair whose reachable numbers were taken looped for ever). One
+            // query for the pair's names, not one per number.
+            // Compared normalised, as Identity checks a user name is free (in any case, on every database)
+            var normalisedWords = _userManager.NormalizeName(words);
+            var taken = (await _userManager.Users
+                    .Where(u => u.NormalizedUserName != null && u.NormalizedUserName.StartsWith(normalisedWords))
+                    .Select(u => u.NormalizedUserName!)
+                    .ToListAsync())
+                .ToHashSet(StringComparer.Ordinal);
+            for (var attempt = 0; attempt < 100; attempt++)
             {
-                number = (number + attempt) % 100;
-                username = adjectives[adjectiveIndex] + nouns[nounIndex] + number.ToString("D2", CultureInfo.InvariantCulture);
-                attempt++;
+                var username = words + ((number + attempt) % 100).ToString("D2", CultureInfo.InvariantCulture);
+                if (!taken.Contains(_userManager.NormalizeName(username)))
+                {
+                    return username;
+                }
             }
 
-            return username;
+            // Every number of the pair taken: a random suffix (Identity refuses the rare one that is taken too)
+            return words + Guid.NewGuid().ToString("N")[..8];
         }
 
         return email;

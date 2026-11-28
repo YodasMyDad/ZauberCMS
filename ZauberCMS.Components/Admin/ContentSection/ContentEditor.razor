@@ -49,7 +49,7 @@ else
                     <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0;">@(L["content_lastUpdatedLabel", WorkingCopy.DateUpdated.Humanize()])</RadzenText>
                     @if (WorkingCopy.UnpublishedContent != null)
                     {
-                        <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0; color: #e85d5d">
+                        <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0; color: var(--zauber-error-text)">
                             @L["content_containsUnpublishedChanges"]
                         </RadzenText>
                     }

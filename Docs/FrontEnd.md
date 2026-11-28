@@ -193,6 +193,10 @@ rather than render a 404, so the built-in page is sent; that shows in the log as
 ```
 
 - **Every view must declare `@layout`** — `LayoutResolverService` throws otherwise.
+- `LanguageKeys` are the page's language's dictionary items (Settings → Dictionary), key → text, matched **in any
+  case** and without spaces round the key, as Umbraco's dictionary is (Roadmap D280): `LanguageKeys?.Get("header")`
+  finds `Header` (the editor's spelling is kept). A key no item has gives the key itself, so a missing item shows on
+  the page. The save refuses a second item with a key in any case (D203).
 - Renaming a view class or its namespace orphans content using it; update the content types in admin.
 - Copy `ZauberCMS.Web/Pages/HomeView.razor` (data loading, SEO head, blocks).
 - Layouts don't receive `Content`; load what they need (e.g. `ZauberCMS.Web/Layouts/MainLayout.razor` loads the

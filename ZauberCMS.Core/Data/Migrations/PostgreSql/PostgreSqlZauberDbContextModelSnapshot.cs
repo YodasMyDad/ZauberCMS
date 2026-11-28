@@ -211,13 +211,11 @@ namespace ZauberCMS.Core.Data.Migrations.PostgreSql
 
                     b.Property<string>("AllowedChildContentTypes")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                        .HasColumnType("text");
 
                     b.Property<string>("AvailableContentViews")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
+                        .HasColumnType("text");
 
                     b.Property<string>("BlockLabel")
                         .HasMaxLength(1000)
@@ -225,8 +223,7 @@ namespace ZauberCMS.Core.Data.Migrations.PostgreSql
 
                     b.Property<string>("CompositionIds")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ContentProperties")
                         .IsRequired()
@@ -276,8 +273,7 @@ namespace ZauberCMS.Core.Data.Migrations.PostgreSql
 
                     b.Property<string>("Tabs")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -682,8 +678,8 @@ namespace ZauberCMS.Core.Data.Migrations.PostgreSql
                         .HasColumnType("character varying(3000)");
 
                     b.Property<string>("Icon")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Name")
                         .HasMaxLength(256)

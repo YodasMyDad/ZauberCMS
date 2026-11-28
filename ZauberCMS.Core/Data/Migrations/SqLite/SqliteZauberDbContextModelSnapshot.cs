@@ -206,12 +206,10 @@ namespace ZauberCMS.Core.Data.Migrations.SqLite
 
                     b.Property<string>("AllowedChildContentTypes")
                         .IsRequired()
-                        .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("AvailableContentViews")
                         .IsRequired()
-                        .HasMaxLength(4000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("BlockLabel")
@@ -220,7 +218,6 @@ namespace ZauberCMS.Core.Data.Migrations.SqLite
 
                     b.Property<string>("CompositionIds")
                         .IsRequired()
-                        .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ContentProperties")
@@ -271,7 +268,6 @@ namespace ZauberCMS.Core.Data.Migrations.SqLite
 
                     b.Property<string>("Tabs")
                         .IsRequired()
-                        .HasMaxLength(4000)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -677,7 +673,7 @@ namespace ZauberCMS.Core.Data.Migrations.SqLite
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Icon")
-                        .HasMaxLength(20)
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")

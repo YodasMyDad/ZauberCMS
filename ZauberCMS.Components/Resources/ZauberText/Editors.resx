@@ -1128,4 +1128,40 @@
     <value>Use the media item's focal point</value>
     <comment>Removes a picked image's own focal point, so it follows the one set on its media item</comment>
   </data>
+  <data name="editors_htmlEditorInsertRowAbove" xml:space="preserve">
+    <value>Insert row above</value>
+    <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_InsertRowAbove wins)</comment>
+  </data>
+  <data name="editors_htmlEditorInsertRowBelow" xml:space="preserve">
+    <value>Insert row below</value>
+    <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_InsertRowBelow wins)</comment>
+  </data>
+  <data name="editors_htmlEditorInsertColumnLeft" xml:space="preserve">
+    <value>Insert column left</value>
+    <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_InsertColumnLeft wins)</comment>
+  </data>
+  <data name="editors_htmlEditorInsertColumnRight" xml:space="preserve">
+    <value>Insert column right</value>
+    <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_InsertColumnRight wins)</comment>
+  </data>
+  <data name="editors_htmlEditorDeleteRow" xml:space="preserve">
+    <value>Delete row</value>
+    <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_DeleteRow wins)</comment>
+  </data>
+  <data name="editors_htmlEditorDeleteColumn" xml:space="preserve">
+    <value>Delete column</value>
+    <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_DeleteColumn wins)</comment>
+  </data>
+  <data name="editors_htmlEditorMergeRight" xml:space="preserve">
+    <value>Merge right</value>
+    <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_MergeRight wins)</comment>
+  </data>
+  <data name="editors_htmlEditorMergeDown" xml:space="preserve">
+    <value>Merge down</value>
+    <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_MergeDown wins)</comment>
+  </data>
+  <data name="editors_htmlEditorSplitCell" xml:space="preserve">
+    <value>Split cell</value>
+    <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_SplitCell wins)</comment>
+  </data>
 </root>

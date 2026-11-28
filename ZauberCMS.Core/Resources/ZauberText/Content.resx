@@ -219,4 +219,12 @@
     <value>Choose a language.</value>
     <comment>Culture and domains: under a domain row's language when none is chosen</comment>
   </data>
+  <data name="content_importValueTooLong" xml:space="preserve">
+    <value>The package was not imported: {0} of “{1}” is {2:N0} characters long; it can be at most {3:N0}.</value>
+    <comment>Content type import refused before anything was written. {0} names the field as the package does (ContentType.BlockLabel, Content.Name), {1} the item (the type or the page; a long name cut at 60 characters), {2} the value's length, {3} the most the column holds</comment>
+  </data>
+  <data name="content_importBlocksSkipped" xml:space="preserve">
+    <value>The package's content was not imported: the type is an element type, and a block is imported with its page.</value>
+    <comment>Content type import: a package of an element type that carries content (made before the export left blocks out); the type is imported, its blocks are not</comment>
+  </data>
 </root>

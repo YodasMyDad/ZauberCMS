@@ -90,7 +90,8 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   type carries `[Authorize]`/`[AuthorizeSection]` shows only to users who pass it (a nav group left with no item is
   hidden): a plugin keeps an administrators-only tool in a section other roles open with
   `[Authorize(Roles = Constants.Roles.AdminRoleName)]` on its type.
-- **Your account (D72, Umbraco's current-user panel).** The profile menu's "Your account" opens
+- **Your account (D72, Umbraco's current-user panel).** The header's account menu (a menu button with the user's
+  picture, `Admin/Layout/UserProfile.razor`, keyed as the Actions menu is, D283) has "Your account", which opens
   `Admin/Layout/CurrentUserPanel.razor` for every back-office user: their name (changed at once, no session ends),
   their email address (a link goes to the new address and the account moves when it is opened; needs the current
   password) and their password (the current one, then the new one twice; the other sessions end and this page
@@ -722,6 +723,22 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   arrow keys raise `Change` and would choose while the person is still typing.
 - **Colour pickers**: `RadzenColorPicker` with `ShowArrow="false"`: its arrow is a button inside the picker's own
   `role="button"` (nested-interactive); the swatch opens it with a click, Enter or Space (ZA-311).
+- **Radzen's HTML editor (D282, D287)**: its table tools title their buttons from the editor's `TableStrings` only
+  (Radzen 13.3 and 13.4 leave them empty, so the buttons had no name): an editor with Radzen's default tools, or with
+  `RadzenHtmlEditorTableTools`, passes `TableStrings="@HtmlEditorTableTitles.Create(L, radzenLocalizer)"`
+  (`ZauberCMS.Components.Editors.Models`, public, as the Editor Notes settings do). The admin's script
+  (`admin-accessibility.js`) does the rest for any editor: the colour tools' pickers take their tool's title as their
+  name, and the toolbar is a WAI-ARIA toolbar (Radzen gives every tool `tabindex="-1"`, so the keyboard never reached
+  it, ZA-438): one tool is in the Tab order (Shift+Tab from the text reaches it), the arrow keys, Home and End move
+  between the tools, Enter or Space uses one on the selected text.
+- **Menu buttons (D224, D283)**: the page's Actions and the header's account menu are buttons
+  (`aria-haspopup="menu"`, `aria-expanded`) that open Radzen's context menu below them with a click, Enter, Space or
+  the arrow keys, and Escape gives the focus back; a click on the button while its menu is open closes it, and a
+  navigation that closes the menu sets `aria-expanded` back (Radzen raises `OnNavigate`, not `OnClose`, then). Not
+  `RadzenProfileMenu`, whose focusable list is `role="presentation"` (ZA-350).
+- **Pages not published as they are (D284)**: the content tree shows the name of a page with no published version, a
+  draft or in the recycle bin in italics at full contrast, its icon dimmed (the name dimmed was 3.3:1, ZA-432), and
+  says the state in visually hidden words after the name (", unpublished", ", has unpublished changes").
 - **Forms**: fields that are sent together (a password change) are in a `<form>` (`EditForm`, or a `<form>` whose
   submit button is `ButtonType.Submit`), so Enter sends them, and password boxes carry `autocomplete`
   (`current-password`, `new-password`). A message after an action is `role="status"` (it worked) or `role="alert"`

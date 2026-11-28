@@ -202,6 +202,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Models.ContentPickerSettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.DatePickerPropertySettingsModel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.EditorNotesSettingsModel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.GoogleMapsSettingsModel
+ZauberCMS.Components: ZauberCMS.Components.Editors.Models.HtmlEditorTableTitles
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.ListManagerItem
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.ListPropertyBaseComponent
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.ListPropertySettingsModel

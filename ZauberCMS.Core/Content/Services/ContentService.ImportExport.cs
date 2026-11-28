@@ -80,9 +80,12 @@ public partial class ContentService
 
         if (includeContent)
         {
-            var rootContents = await dbContext.Contents
-                .Where(c => c.ContentTypeId == contentType.Id && c.ParentId == null)
+            // The type's pages, not its blocks (a block belongs to its page) nor pages in the recycle bin; below them
+            // the pages of the same type: a child of another type would be imported as this one (ZA-434)
+            var rootContents = await dbContext.Contents.AsNoTracking()
+                .Where(c => c.ContentTypeId == contentType.Id && c.ParentId == null && !c.IsNestedContent && !c.Deleted)
                 .Include(c => c.PropertyData)
+                .Include(c => c.Language) // its ISO code goes in the package (it was never loaded, so never there)
                 .ToListAsync(cancellationToken);
 
             package.RootContents = await BuildContentExportTree(rootContents, dbContext, contentType, cancellationToken);
@@ -126,9 +129,11 @@ public partial class ContentService
             }
 
             // Children recursively
-            var children = await dbContext.Contents
-                .Where(c => c.ParentId == content.Id)
+            var children = await dbContext.Contents.AsNoTracking()
+                .Where(c => c.ParentId == content.Id && c.ContentTypeId == contentType.Id && !c.IsNestedContent &&
+                            !c.Deleted)
                 .Include(c => c.PropertyData)
+                .Include(c => c.Language)
                 .ToListAsync(cancellationToken);
             exp.Children = await BuildContentExportTree(children, dbContext, contentType, cancellationToken);
 
@@ -263,6 +268,46 @@ public partial class ContentService
             }
         }
 
+        // The alias the save gives a type that has none, now: the pages built below carry it
+        if (contentType.Alias.IsNullOrWhiteSpace())
+        {
+            contentType.Alias = contentType.Name.ToAlias();
+        }
+
+        // The content is built before anything is written; its warnings (a language or property the site lacks) go
+        // back too (ZA-260). An element type's content is blocks, which belong to their page: a package made before
+        // the export left them out has its blocks skipped, with a warning (they would have been pages, ZA-434)
+        var contentWarnings = new HandlerResult<ContentType>();
+        var importedContent = new List<Models.Content>();
+        var importedUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (contentType.IsElementType && package.RootContents.Count > 0)
+        {
+            contentWarnings.AddMessage(text["content_importBlocksSkipped"], ResultMessageType.Warning);
+        }
+        else
+        {
+            // The package's root pages after the site's own, in the package's order: one with a lower sort order
+            // than the site's home page would have become the page "/" shows (ZA-433)
+            var nextRootSortOrder = await GetNextSortOrderAsync(dbContext, null, true, cancellationToken) + 1;
+            foreach (var rootExp in package.RootContents.OrderBy(x => x.SortOrder))
+            {
+                rootExp.SortOrder = nextRootSortOrder++;
+                await ImportContentRecursive(rootExp, null, contentType, dbContext, user, propMap, contentWarnings,
+                    importedContent, importedUrls, cancellationToken);
+            }
+        }
+
+        // A value longer than its column refuses the whole package, naming the field and the item, before the type
+        // is saved: SQL Server and PostgreSQL would fail the save with a database error, SQLite would store it, and
+        // a content row refused after the type was saved would leave the type without its content (ZA-361)
+        if (FindTooLong(dbContext, contentType, importedContent) is { } tooLong)
+        {
+            handlerResult.Success = false;
+            handlerResult.AddMessage(text["content_importValueTooLong", tooLong.Problem.Field,
+                Shorten(tooLong.ItemName), tooLong.Problem.Length, tooLong.Problem.MaxLength], ResultMessageType.Error);
+            return handlerResult;
+        }
+
         var saveParams = new SaveContentTypeParameters { ContentType = contentType };
         var typeResult = await SaveContentTypeAsync(saveParams, cancellationToken);
         // What the file names but the site lacks (a composition, a child or parent type) goes back with the save's
@@ -273,20 +318,15 @@ public partial class ContentService
             return typeResult;
         }
 
+        typeResult.Messages.AddRange(contentWarnings.Messages);
+
         // If no content, done
-        if (package.RootContents.Count == 0)
+        if (importedContent.Count == 0)
         {
             return typeResult;
         }
 
-        // Import content recursively; its warnings (a language or property the site lacks) go back too (ZA-260)
-        var contentWarnings = new HandlerResult<ContentType>();
-        foreach (var rootExp in package.RootContents)
-        {
-            await ImportContentRecursive(rootExp, null, contentType, dbContext, user, propMap, contentWarnings);
-        }
-
-        typeResult.Messages.AddRange(contentWarnings.Messages);
+        dbContext.Contents.AddRange(importedContent);
 
         // One save for the imported content and its tag links, with the save hooks. It is a second save: the content
         // type was saved above on its own, so a content save that fails (a veto by an IBeforeEntitySave hook, a
@@ -305,14 +345,48 @@ public partial class ContentService
         return typeResult;
     }
 
-    private async Task ImportContentRecursive(ContentExport exp, Guid? parentId, ContentType contentType,
+    /// <summary>
+    /// The first value of the type or of the content to import that its column cannot hold, with the name of the
+    /// item it belongs to (a property value: its page).
+    /// </summary>
+    private static (ColumnTooLong Problem, string? ItemName)? FindTooLong(IZauberDbContext dbContext,
+        ContentType contentType, List<Models.Content> content)
+    {
+        if (dbContext is not DbContext db)
+        {
+            return null;
+        }
+
+        if (ColumnLengths.Find(db, contentType) is { } typeProblem)
+        {
+            return (typeProblem, contentType.Name);
+        }
+
+        foreach (var item in content)
+        {
+            var problem = ColumnLengths.Find(db, item) ??
+                          item.PropertyData.Select(value => ColumnLengths.Find(db, value)).FirstOrDefault(p => p != null);
+            if (problem != null)
+            {
+                return (problem, item.Name);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A name as a message quotes it: the first 60 characters of a long one.</summary>
+    private static string Shorten(string? name) =>
+        name == null ? string.Empty : name.Length <= 60 ? name : string.Concat(name.AsSpan(0, 60), "…");
+
+    private async Task ImportContentRecursive(ContentExport exp, Models.Content? parent, ContentType contentType,
         IZauberDbContext dbContext, User? user, Dictionary<string, Guid> propMap,
-        HandlerResult<ContentType> handlerResult)
+        HandlerResult<ContentType> handlerResult, List<Models.Content> imported, HashSet<string> importedUrls,
+        CancellationToken cancellationToken)
     {
         var content = new Models.Content
         {
             Name = exp.Name,
-            Url = exp.Url, // May need uniqueness check
             ContentTypeId = contentType.Id,
             ContentTypeAlias = contentType.Alias,
             Published = exp.Published,
@@ -321,17 +395,30 @@ public partial class ContentService
             InternalRedirectIdAsString = exp.InternalRedirectIdAsString,
             SortOrder = exp.SortOrder,
             ViewComponent = exp.ViewComponent,
-            ParentId = parentId,
+            ParentId = parent?.Id,
+            // A page the package has at its root is at the site's root, and each one's path is its ancestors' and
+            // its own id, as a save makes them (ZA-431: the import left both unset, so its root pages were not in the
+            // content tree and its pages not below their parents for a move, a delete or a descendants query)
+            IsRootContent = parent == null,
             // Nobody signed in records no user (D27); Guid.Empty would point at no account
             LastUpdatedById = user?.Id,
             DateCreated = DateTime.UtcNow,
             DateUpdated = DateTime.UtcNow
         };
+        content.Path = [.. parent?.Path ?? [], content.Id];
+
+        // The URL as a save makes it: normalised as the front end looks it up, and unique (a page of the site or one
+        // imported before it already has it: -1, -2, …)
+        var url = ContentUrl.Normalize(exp.Url);
+        content.Url = await GenerateUniqueUrlAsync(dbContext,
+            url.IsNullOrWhiteSpace() ? new SlugHelper().GenerateSlug(exp.Name) : url, cancellationToken,
+            content.Id, importedUrls);
 
         // Language
         if (!string.IsNullOrEmpty(exp.LanguageIsoCode))
         {
-            var language = await dbContext.Languages.FirstOrDefaultAsync(l => l.LanguageIsoCode == exp.LanguageIsoCode);
+            var language = await dbContext.Languages.AsNoTracking()
+                .FirstOrDefaultAsync(l => l.LanguageIsoCode == exp.LanguageIsoCode, cancellationToken);
             if (language != null)
             {
                 content.LanguageId = language.Id;
@@ -363,14 +450,15 @@ public partial class ContentService
             }
         }
 
-        dbContext.Contents.Add(content);
+        imported.Add(content);
 
         // Build Path after save, but since we're saving at the end, might need to update later
 
         // Recurse children
         foreach (var childExp in exp.Children)
         {
-            await ImportContentRecursive(childExp, content.Id, contentType, dbContext, user, propMap, handlerResult);
+            await ImportContentRecursive(childExp, content, contentType, dbContext, user, propMap, handlerResult,
+                imported, importedUrls, cancellationToken);
         }
     }
 }

@@ -123,8 +123,9 @@ public partial class ContentService
             // Remove cascaded nested rows first (their property data, then the row itself, then any UnpublishedContent)
             if (nestedToDelete.Count > 0)
             {
-                var nestedPropertyValues = dbContext.ContentPropertyValues
-                    .Where(pv => nestedToDelete.Contains(pv.ContentId));
+                var nestedPropertyValues = await dbContext.ContentPropertyValues
+                    .Where(pv => nestedToDelete.Contains(pv.ContentId))
+                    .ToListAsync(cancellationToken);
                 dbContext.ContentPropertyValues.RemoveRange(nestedPropertyValues);
 
                 var nestedRows = await dbContext.Contents
@@ -137,8 +138,9 @@ public partial class ContentService
                     .ToList();
                 if (nestedUnpublishedIds.Count > 0)
                 {
-                    var nestedUnpublished = dbContext.UnpublishedContent
-                        .Where(u => nestedUnpublishedIds.Contains(u.Id));
+                    var nestedUnpublished = await dbContext.UnpublishedContent
+                        .Where(u => nestedUnpublishedIds.Contains(u.Id))
+                        .ToListAsync(cancellationToken);
                     dbContext.UnpublishedContent.RemoveRange(nestedUnpublished);
                 }
 
@@ -151,7 +153,8 @@ public partial class ContentService
 
             foreach (var item in toDelete)
             {
-                var propertyDataToDelete = dbContext.ContentPropertyValues.Where(x => x.ContentId == item.Id);
+                var propertyDataToDelete = await dbContext.ContentPropertyValues.Where(x => x.ContentId == item.Id)
+                    .ToListAsync(cancellationToken);
                 dbContext.ContentPropertyValues.RemoveRange(propertyDataToDelete);
 
                 if (item.UnpublishedContentId != null)

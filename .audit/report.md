@@ -1,8 +1,9 @@
 # ZauberCMS Audit Report
 
-Last full run: 5668365 (2026-11-25, full) · Last changed run: 2f7cca4+wt (2026-11-28, Roadmap Phase 10v: image sizes recorded before 10r, branch `phase-10v`, beside 10s, 10t, 10u) · Mode: fix
+Last full run: 5668365 (2026-11-25, full) · Last changed run: ecc42d80+wt (2026-11-28, Roadmap Phase 10u: Core and data follow-ups, branch `phase-10u`, beside 10r–10t) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10s (ZA-410…ZA-419, ZP-100…ZP-109, D260…D269), 10u (ZA-430…ZA-439, ZP-120…ZP-129, D280…D289) and 10w (ZA-450…ZA-459, ZP-140…ZP-149, D300…D309); next free once all land: ZA-460, ZP-150, D310 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-420…ZA-429 by 10t, ZA-440…ZA-449 by 10v; ZP-090…ZP-099 by 10r, ZP-110…ZP-119 by 10t, ZP-130…ZP-139 by 10v) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-420…ZA-429 (Phase 10t), ZA-440, ZA-441 (Phase 10v) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-442…ZA-449 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-130…ZP-139 (Phase 10v, none used)
+Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10s (ZA-410…ZA-419, ZP-100…ZP-109, D260…D269) and 10w (ZA-450…ZA-459, ZP-140…ZP-149, D300…D309); next free once all land: ZA-460, ZP-150, D310 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v; ZP-090…ZP-099 by 10r, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-442…ZA-449 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-041 adopted and built in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used)
+After Roadmap Phase 10u (2026-11-28, on its own branch `phase-10u`, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10t, merged after 10v): Build PASS · Warnings: 0 · Tests: 2279 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2124 on its own branch, 2194 before) · Template smoke test passes · a diff reviewer, a Core and a Components unit reviewer, the builder's browser walk (keyboard, axe-core): ZA-350, ZA-361, ZA-387 fixed and ZP-041 adopted and built (D280–D289); ZA-430 (Low), ZA-431 (Medium), ZA-432 (Low) found and fixed while building; ZA-433 (High), ZA-435…ZA-438 (Medium) and ZA-434, ZA-439 (Low) found by the audit and fixed; ZP-120 proposed. Used: ZA-430…ZA-439, ZP-120 (ZP-121…ZP-129 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-460, ZP-150, D310 once 10s and 10w land)
 After Roadmap Phase 10v (2026-11-28, on its own branch `phase-10v` from 2f7cca4, `doublecheck` and `/audit changed` over 2f7cca4+wt, beside 10s, 10t and 10u, merged after 10t): Build PASS · Warnings: 0 · Tests: 2194 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2128 on its own branch, 2160 before) · Template smoke test passes · ZA-405 fixed (D290, D291); ZA-440 (Low, older: 10r's codec read a stream that cannot seek whole) found by the audit and ZA-441 (Low, older: the installer's settings write on Windows refused while another process holds the file; `DatabaseSetupTests` failed once, passed on the re-run) by the full test run, both fixed; the check's own edges the reviewers found fixed before the commit. Used: ZA-440, ZA-441 (ZA-442…ZA-449 and ZP-130…ZP-139 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-460, ZP-150, D310 once 10s, 10u and 10w land)
 After Roadmap Phase 10t (2026-11-28, on its own branch `phase-10t` from ecc42d80, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10u, merged after 10r): Build PASS · Warnings: 0 · Tests: 2160 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2105 on its own branch, 2094 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Core and a Components unit reviewer, a browser walk in three rounds (Playwright, keyboard, axe-core): ZP-070…ZP-072 adopted and built (D270–D274); ZA-383 reproduced (a test seen failing) and fixed (D275); ZA-420…ZA-422 (Low) found and fixed while building; ZA-423, ZA-425, ZA-426, ZA-427 (Medium) and ZA-424, ZA-428 (Low) found by the audit and fixed; ZA-429 (Low) recorded (Phase 12). Used: ZA-420…ZA-429; ZP-110…ZP-119 unused (skipped, not to be filled)
 After Roadmap Phase 10r (2026-11-28, on its own branch `phase-10r` from 176f0f7, `doublecheck` and `/audit changed` over 176f0f7+wt, in parallel with 10m, 10n, 10p, merged after 10p, 10n and 10m): Build PASS · Warnings: 0 · Tests: 2094 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1956 on its own branch, 2039 before) · Template smoke test passes · a doublecheck reviewer and an audit reviewer (read-only), the builder's browser walk (keyboard, axe-core, signed and unsigned addresses): ZA-390 fixed (D250); ZP-080 (D251–D254) and ZP-081 (D255, D256) adopted and built; ZA-400, ZA-401 found and fixed while building; ZA-402, ZA-403 (Medium) and ZA-404, ZA-406…ZA-409 (Low) found by the review and audit and fixed; ZA-405 (Low) recorded for Phase 12; ZP-090…ZP-099 unused (skipped, not to be filled). Next free IDs: ZA-410, ZP-100
@@ -37,16 +38,17 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 
 ## Summary
 
-| Severity | Open | New this run (Phase 10v and its audit) | Fixed this run (Phase 10v and its audit) |
+| Severity | Open | New this run (Phase 10u and its audit) | Fixed this run (Phase 10u and its audit) |
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
-| High | 0 | 0 | 0 |
-| Medium | 0 | 0 | 0 |
-| Low | 7 | 2 (ZA-440, ZA-441) | 3 (ZA-405, ZA-440, ZA-441) |
+| High | 0 | 1 (ZA-433) | 1 (ZA-433) |
+| Medium | 0 | 5 (ZA-431, ZA-435…ZA-438) | 5 (ZA-431, ZA-435…ZA-438) |
+| Low | 4 | 4 (ZA-430, ZA-432, ZA-434, ZA-439) | 7 (ZA-350, ZA-361, ZA-387, ZA-430, ZA-432, ZA-434, ZA-439) |
 
-Proposals: two open, ZP-040 and ZP-041 (Phase 10m: the unsaved-changes question in the other editors, dictionary
-keys looked up in any case). ZP-070…ZP-072 (Phase 10p) adopted and built in Phase 10t (D270–D274). ZP-080 and ZP-081
-(crops on the Media Picker, signed image addresses) adopted and built in Phase 10r (D251–D256).
+Proposals: two open, ZP-120 (Phase 10u: a dictionary text without a length) and ZP-040 (Phase 10m: the
+unsaved-changes question in the other editors). ZP-041 adopted and built in Phase 10u (D280). ZP-070…ZP-072 (Phase
+10p) adopted and built in Phase 10t (D270–D274). ZP-080 and ZP-081 (crops on the Media Picker, signed image
+addresses) adopted and built in Phase 10r (D251–D256).
 ZP-022, ZP-024 and ZP-026 adopted and built in Phase 10m (D207–D209), ZP-025 at the owner's word in Phase 10n
 (D212–D215), ZP-023 in Phase 10p (D230–D234), ZP-020 in Phase 10q (D240–D244), ZP-021 in Phase 10o (D220–D224).
 ZP-010 adopted
@@ -73,29 +75,15 @@ event-unsubscribe 22 · httpcontext-accessor 5 · exception-text 11. Flat agains
 suppressed warnings 35 → 18; every hit on an added line is moved code or a suppression with its reason.
 
 **Work order and owner decisions: [Docs/Roadmap.md](../Docs/Roadmap.md).** Every open finding is assigned there to
-a phase (12: ZA-350, ZA-351, as Phase 10m recorded them, ZA-360, ZA-361, ZA-369, as Phase 10n did, ZA-387,
-as Phase 10p did, and ZA-429, as Phase 10t did; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as
-Phase 10p did, in Phase 10t, and ZA-405, as Phase 10r did, in Phase 10v); there is no Backlog
+a phase (12: ZA-351, as Phase 10m recorded it, ZA-360, ZA-369, as Phase 10n did, and ZA-429, as Phase 10t did;
+ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase
+10r did, in Phase 10v, and ZA-350, ZA-361 and ZA-387 in Phase 10u); there is no Backlog
 (owner, 2026-11-27).
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
 verified: [history.md](history.md); the earlier after-phase status lines are in its run log.
 
 ## Open findings
-
-### ZA-350 [Low/High] Radzen's own markup still flagged by axe outside the trees and colour pickers
-- Where: Radzen.Blazor's `RadzenHtmlEditor` toolbar (the Editor Notes settings, the Radzen text editor) and `RadzenProfileMenu` (`Admin/Layout/UserProfile.razor`) · Category: E · Since: 2026-11-28 (Phase 10m's axe runs) · Roadmap: 12
-- Issue / Fix: axe reports `button-name` (critical: the HTML editor's disabled toolbar buttons have no name),
-  `aria-command-name` (its colour pickers) and `presentation-role-conflict` (minor: the profile menu's
-  `role="presentation"` list has a `tabindex`). No parameter reaches them; the trees' expander and the colour
-  picker's arrow were worked round (D205). Run axe again with the Radzen version Phase 12 moves to and report what is
-  left to Radzen.
-
-### ZA-387 [Low/High] Synchronous EF queries on the content, media and language save paths
-- Where: `ZauberCMS.Core/Content/Services/ContentService.Save.cs` (`StageContentAsync`: the page and content type lookups), `ZauberCMS.Core/Languages/Services/LanguageService.cs` (`SaveLanguageAsync`), `ZauberCMS.Core/Media/Services/MediaService.cs` (`SaveMediaAsync`) · Category: A · Since: 2026-11-28 (older; found by the Phase 10p audit) · Roadmap: 12
-- Issue / Fix: `FirstOrDefault`/`Any` without `Async` inside async save methods block the circuit's thread for the
-  query (Standards.md §3). Use the `…Async` forms with the method's token; no behaviour change. Test: the save tests
-  as they are.
 
 ### ZA-351 [Low/High] Binning the media item open in its editor asks "Discard changes?"
 - Where: `Admin/MediaSection/UpdateMedia.razor` (`HandleMediaDeleted`), `Dialogs/UpdateMediaForm.razor` · Category: G · Since: 2026-11-28 (Phase 10m audit) · Roadmap: 12
@@ -110,12 +98,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   panel's content and the focused card goes with it, so the focus is on the page until the next Tab (the panel
   keeps Tab inside it, D154). Put the focus on the editor's first field (the name) once it is shown, or on the
   panel itself when its content changes and the focus was in it. 10m owned `ContentEditor.razor` in this round.
-
-### ZA-361 [Low/Medium] An imported content type longer than its columns fails the save instead of being refused
-- Where: `ZauberCMS.Core/Content/Services/ContentService.ImportExport.cs` (the import), `ContentTypeDbMapping.cs` (Name 1000, Description 1500, BlockLabel 1000) · Category: D · Since: 2026-11-28 (found by Phase 10n's audit; older for the name and description) · Roadmap: 12
-- Issue / Fix: a package whose type name, description or block label is longer than its column saves on SQLite
-  and fails on SQL Server and PostgreSQL with a database error. Check the lengths before the save and refuse the
-  import with a message naming the field (the editor's text boxes already limit the block label).
 
 ### ZA-369 [Low/High] A section tree does not follow the page shown, and a content save adds a history entry
 - Where: `Admin/ContentSection/Navigation/ContentSectionTree.razor`, `Admin/MediaSection/Navigation/MediaSectionTree.razor` (the tree's value), `Admin/ContentSection/ContentEditor.razor` (the `NavigateTo` after a save) · Category: G · Since: 2026-11-28 (older; found by Phase 10n's browser walk) · Roadmap: 12
@@ -146,13 +128,17 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   each comparing its fields with what it loaded (as `UpdateMediaForm` does). Why: Umbraco asks before leaving any
   edited workspace (document types, members, dictionary), not only documents.
 
-### ZP-041 [Low/Small] Dictionary keys looked up in any case
-- Section: Settings (dictionary), front end (`LanguageKeys`) · Lens: F · Since: 2026-11-28 (Phase 10m audit) · Needs: owner decision (delegated to Umbraco parity)
-- Today: the save refuses a key another item has in any case (D203), but the front end's per-language dictionaries
-  are matched exactly, so a view asking for "header" does not find "Header".
-- Proposal: build them with `StringComparer.OrdinalIgnoreCase`. Why: one rule for a key, unique and found in any
-  case; Umbraco's dictionary lookup by key is case-insensitive.
+### ZP-120 [Low/Small] A dictionary text without a length
+- Section: Settings (dictionary) · Lens: H · Since: 2026-11-28 (Phase 10u audit) · Roadmap: 12 · Needs: nothing (a migration)
+- Today: `LanguageText.Value` is 1,000 characters and has an index of its own, so a text holds at most 850 on SQL
+  Server (its index key) and 2,688 bytes of UTF-8 on PostgreSQL; since D281 a longer one is refused with a message
+  under its language's box (it failed with a database error before).
+- Proposal: drop `IX_LanguageText_Value` (nothing looks a text up by its whole value) and make the column `nvarchar(max)`/
+  `text` (three migrations), so a dictionary item can hold a paragraph (a legal notice, a cookie banner). Why: a
+  site's dictionary holds paragraphs too, and the index on the whole text serves no lookup.
 
+ZP-041 (dictionary keys looked up in any case) was adopted (Umbraco parity, needing nothing) and built in Phase
+10u (D280).
 ZP-070 (a pattern check per property, with its own messages), ZP-071 (one failed-save notification on every form)
 and ZP-072 (Culture and domains: a refused domain under its row) were adopted (needing nothing; ZP-070 decided
 Umbraco's way in Phase 10p, D234) and built in Phase 10t (D270–D274).
@@ -181,6 +167,17 @@ ZP-001 (every back-office user edits their own profile and password) was built i
 Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` run; the next one fills this section.
 
 ## Fixed this run / Resolved since last run
+
+Roadmap Phase 10u and its `/audit changed` (2026-11-28, ecc42d80+wt on branch `phase-10u`, beside 10r–10t; merged after 10v); details
+in [history.md](history.md) and the Roadmap's "Phase 10u":
+- High: ZA-433 an imported root page could become the page "/" shows (D286).
+- Medium: ZA-431 imported pages without root flag, path or unique URL (D286); ZA-435 `EnablePathUrls` URLs repeating
+  their ancestors; ZA-436 role icons longer than their column (D288, a migration); ZA-437 an external sign-in with a
+  taken or disallowed name (D289); ZA-438 Radzen's HTML editor toolbar out of the keyboard's reach (D287).
+- Low: ZA-350 Radzen's markup flagged by axe (D282, D283); ZA-361 values longer than their columns (D281); ZA-387
+  sync EF queries in async save paths, with a Roslyn guard (D285); ZA-430 the sign-up user-name loop; ZA-432 the
+  tree's dimmed names (D284); ZA-434 export and import edges (D286); ZA-439 the phase's edges.
+- Proposal ZP-041 adopted and built (D280); ZP-120 proposed.
 
 Roadmap Phase 10v (its `doublecheck` and `/audit changed`, 2026-11-28, 2f7cca4+wt on branch `phase-10v`, beside 10s,
 10t and 10u; merged after 10t); details in [history.md](history.md) and the Roadmap's "Phase 10v":
@@ -401,6 +398,14 @@ This run (Phase 11 changed run, 2026-11-27); details and how each was verified i
 | Template smoke test | `tests/template-smoke.ps1` since Phase 11c, in CI's build job; passes |
 
 ## Coverage
+
+- Phase 10u changed run (2026-11-28, ecc42d80+wt): the build, the full suite on the four providers and the template
+  smoke test by the orchestrator, with the pattern counts on the added lines (one hit: the menu button's
+  `_ = InvokeAsync(StateHasChanged)`, as the Actions menu's; event subscriptions balanced); the whole diff by a fresh
+  reviewer; Core (the length check and every mapping it now enforces, the import and export, the saves made async,
+  the dictionary, the sign-in manager) and Components (the account menu, the HTML editor settings, the admin script,
+  the trees) end to end by two unit reviewers; the browser walk was the orchestrator's (keyboard, axe-core). Not
+  covered: a screen reader itself; the import from the admin (no screen calls it); an external provider.
 
 - Phase 10t changed run (2026-11-28, ecc42d80+wt): the orchestrator as agent K (the Release build, the full suite on
   the four providers, pattern counts on the added lines: the user-supplied patterns' `new Regex`/`Regex.IsMatch`,

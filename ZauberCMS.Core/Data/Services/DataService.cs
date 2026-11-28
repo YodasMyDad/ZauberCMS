@@ -59,8 +59,8 @@ public class DataService(
         if (!parameters.Alias.IsNullOrWhiteSpace() && !parameters.Data.IsNullOrWhiteSpace())
         {
             // Get the DB version
-            var gData = dbContext.GlobalDatas
-                .FirstOrDefault(x => x.Alias == parameters.Alias);
+            var gData = await dbContext.GlobalDatas
+                .FirstOrDefaultAsync(x => x.Alias == parameters.Alias, cancellationToken);
 
             if (gData == null)
             {

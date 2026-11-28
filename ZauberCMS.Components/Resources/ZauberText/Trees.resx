@@ -28,4 +28,12 @@
     <value>Element types</value>
     <comment>Accessible name of the tree of element types</comment>
   </data>
+  <data name="trees_pageUnpublished" xml:space="preserve">
+    <value>, unpublished</value>
+    <comment>Content tree: said after the name of a page that is not published (visually hidden; the name is in italics)</comment>
+  </data>
+  <data name="trees_pageHasUnpublishedChanges" xml:space="preserve">
+    <value>, has unpublished changes</value>
+    <comment>Content tree: said after the name of a published page with a draft (visually hidden; the name is in italics)</comment>
+  </data>
 </root>

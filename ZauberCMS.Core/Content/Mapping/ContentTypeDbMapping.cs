@@ -19,10 +19,12 @@ internal class ContentTypeDbMapping : IEntityTypeConfiguration<ContentType>
         builder.Property(x => x.BlockLabel).HasMaxLength(1000);
         builder.Property(x => x.DateCreated).IsRequired();
         builder.Property(x => x.DateUpdated).IsRequired();
-        builder.Property(e => e.AllowedChildContentTypes).ToJsonConversion(2000);
-        builder.Property(e => e.AvailableContentViews).ToJsonConversion(4000);
-        builder.Property(e => e.CompositionIds).ToJsonConversion(2000);
-        builder.Property(e => e.Tabs).ToJsonConversion(4000);
+        // Lists without a length: 2,000 characters held 51 allowed child types or compositions, 4,000 some 30 tabs or
+        // 50 views, and a type with more could not be saved (ZA-439, D288)
+        builder.Property(e => e.AllowedChildContentTypes).ToJsonConversion(null);
+        builder.Property(e => e.AvailableContentViews).ToJsonConversion(null);
+        builder.Property(e => e.CompositionIds).ToJsonConversion(null);
+        builder.Property(e => e.Tabs).ToJsonConversion(null);
         
         builder.Property(e => e.ContentProperties).ToJsonConversion(null);
         

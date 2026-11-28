@@ -104,8 +104,8 @@ don't reorder without a reason written in the commit.
    (→ [Docs/Services.md](Docs/Services.md) "Deletes").
 5. **Writes go through `SaveChangesAndLog`**: stage the whole change (audit row included), then call it once. It runs
    the `IBeforeEntitySave<T>`/`IAfterEntitySave<T>` hooks for every row the save writes, of every type, and one veto
-   stops the whole change (Roadmap D28); `IAfterEntityCommit<T>` runs once it is committed (D62); it clears the cache
-   prefix of each type written. Never `SaveChangesAsync`
+   stops the whole change (Roadmap D28); `IAfterEntityCommit<T>` runs once it is committed (D62); it refuses a value
+   longer than its column on every provider, naming the field (D281); it clears the cache prefix of each type written. Never `SaveChangesAsync`
    before it: the hooks would see those rows `Unchanged`. Clear related prefixes yourself.
    → [Docs/Services.md](Docs/Services.md)
 6. **No MediatR / CQRS libraries.** Services are `IXService` + parameter class + `HandlerResult<T>`.

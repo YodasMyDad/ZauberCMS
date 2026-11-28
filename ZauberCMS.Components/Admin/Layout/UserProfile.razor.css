@@ -1,0 +1,16 @@
+/* The account menu button on the dark header (ZA-439, WCAG 1.4.11): its arrow, hover and focus ring in the header's
+   own text colour, at least 3:1 against it (Radzen's base button drew them for a light background). */
+.zauber-profile ::deep .rz-button {
+    color: var(--rz-on-primary-darker, #fff);
+}
+
+.zauber-profile ::deep .rz-button:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    color: var(--rz-on-primary-darker, #fff);
+}
+
+.zauber-profile ::deep .rz-button:focus-visible {
+    outline: 2px solid var(--rz-on-primary-darker, #fff);
+    outline-offset: 2px;
+    box-shadow: none;
+}

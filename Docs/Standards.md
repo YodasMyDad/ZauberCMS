@@ -66,7 +66,11 @@ removed line is a breaking change for the release notes.
 ## 3. Async, lifetimes, DI
 
 - Async all the way. No `.Result`, `.Wait()`, `GetAwaiter().GetResult()` (two documented exceptions in `ZauberSetup`, both at start-up: the database initialise and the culture query).
-  No sync EF calls (`ToList`, `FirstOrDefault`, `Count`) inside async methods — use the `…Async` overloads.
+  No sync EF calls (`ToList`, `FirstOrDefault`, `Count`) inside async methods — use the `…Async` overloads, and load
+  a query before giving it where a list is taken (`RemoveRange(await query.ToListAsync(ct))`, not
+  `RemoveRange(query)`). `Data/AsyncQueryGuardTests` compiles the packages with Roslyn and fails on a query run
+  synchronously in an async method, async lambda or the plain lambdas inside them (ZA-387, Roadmap D285); an operator
+  inside an expression lambda is the query's SQL and passes.
 - Every public async method takes `CancellationToken cancellationToken = default` **last** and forwards it to EF,
   HTTP and I/O (the two exceptions are in §11). Components pass a token tied to their lifetime where the work can outlive the component.
 - `async void` only for event handlers, and then wrapped in `try/catch` with logging (an escaped exception kills the

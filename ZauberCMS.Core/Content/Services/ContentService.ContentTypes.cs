@@ -364,14 +364,15 @@ public partial class ContentService
                 var orphan = await dbContext.Contents.FirstOrDefaultAsync(x => x.Id == orphanItem.Id, cancellationToken);
                 if (orphan == null) continue;
 
-                var orphanPropertyValues = dbContext.ContentPropertyValues
-                    .Where(pv => pv.ContentId == orphan.Id);
+                var orphanPropertyValues = await dbContext.ContentPropertyValues
+                    .Where(pv => pv.ContentId == orphan.Id)
+                    .ToListAsync(cancellationToken);
                 dbContext.ContentPropertyValues.RemoveRange(orphanPropertyValues);
 
                 if (orphan.UnpublishedContentId != null)
                 {
-                    var uContent = dbContext.UnpublishedContent
-                        .FirstOrDefault(x => x.Id == orphan.UnpublishedContentId);
+                    var uContent = await dbContext.UnpublishedContent
+                        .FirstOrDefaultAsync(x => x.Id == orphan.UnpublishedContentId, cancellationToken);
                     if (uContent != null) dbContext.UnpublishedContent.Remove(uContent);
                 }
 

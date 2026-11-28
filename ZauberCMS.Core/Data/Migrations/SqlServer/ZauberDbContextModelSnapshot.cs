@@ -211,13 +211,11 @@ namespace ZauberCMS.Core.Data.Migrations.SqlServer
 
                     b.Property<string>("AllowedChildContentTypes")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("AvailableContentViews")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("BlockLabel")
                         .HasMaxLength(1000)
@@ -225,8 +223,7 @@ namespace ZauberCMS.Core.Data.Migrations.SqlServer
 
                     b.Property<string>("CompositionIds")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ContentProperties")
                         .IsRequired()
@@ -276,8 +273,7 @@ namespace ZauberCMS.Core.Data.Migrations.SqlServer
 
                     b.Property<string>("Tabs")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -682,8 +678,8 @@ namespace ZauberCMS.Core.Data.Migrations.SqlServer
                         .HasColumnType("nvarchar(3000)");
 
                     b.Property<string>("Icon")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Name")
                         .HasMaxLength(256)

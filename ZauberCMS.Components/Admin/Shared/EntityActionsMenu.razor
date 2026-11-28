@@ -86,6 +86,8 @@
         // One context menu host serves every menu of the circuit: the button is expanded while it shows this one
         ContextMenuService.OnOpen += HandleMenuOpened;
         ContextMenuService.OnClose += HandleMenuClosed;
+        // Radzen closes the menu on a navigation without raising OnClose (ZA-439)
+        ContextMenuService.OnNavigate += HandleMenuClosed;
 
         // The tree's items, those with [Authorize] only for users who pass it (Roadmap D67)
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
@@ -303,6 +305,7 @@
         _disposed = true;
         ContextMenuService.OnOpen -= HandleMenuOpened;
         ContextMenuService.OnClose -= HandleMenuClosed;
+        ContextMenuService.OnNavigate -= HandleMenuClosed;
         // The key listener goes with the button's element
         var keys = _keys;
         _keys = null;

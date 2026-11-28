@@ -125,8 +125,8 @@ public class MediaService(
             if (parameters.IsUpdate)
             {
                 // Get the DB version
-                var dbMedia = dbContext.Medias
-                    .FirstOrDefault(x => x.Id == result.Entity.Id);
+                var dbMedia = await dbContext.Medias
+                    .FirstOrDefaultAsync(x => x.Id == result.Entity.Id, cancellationToken);
                 if (dbMedia != null)
                 {
                     // Map the updated properties. In or out of the recycle bin only through Delete/Restore, which move

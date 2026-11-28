@@ -156,7 +156,15 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
    the same rows once the change is committed (D62, step 8). The named entity's hooks run first, even when it has no
    changes. **One `false` from a before-save hook and nothing is written**: a move,
    recycle, restore, delete or emptied bin is one change. A concurrency conflict comes back as a user-readable
-   error; other exceptions as `Success = false`.
+   error; other exceptions as `Success = false`. **A value longer than its column is refused before the save** (after
+   the before-save hooks, which may change it), on every provider, with `shared_valueTooLong` naming the field as the
+   model does (`ContentType.Description is 1,501 characters long; it can be at most 1,500.`), keyed to the property
+   when the row is one the save names, so a form shows it there (D230), and naming the row's item otherwise (a page's
+   block: `shared_valueTooLongOf`): any column of an added row, the changed columns of a modified one
+   (`Data/ColumnLengths.cs`, ZA-361, D281). Identity's own stores (users, roles) save without it. The lengths are the model's (`HasMaxLength`,
+   a JSON column measured as its JSON); a column with an index of its own holds at most 850 on SQL Server (a
+   1,700-byte key) and 2,688 bytes of UTF-8 on PostgreSQL (a B-tree entry). SQLite does not enforce a length, so it
+   is held to the same rule.
 5. Stage everything first, save once. Don't call `SaveChangesAsync` before it (an audit row saved early wrote the
    change too, so the hooks saw `Unchanged` and a veto could not stop it — ZA-012): add the audit row to the context
    and let the change's save write it. Clear related prefixes yourself
@@ -259,8 +267,16 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   leaves them; a permanent delete removes them; a tag id that no longer exists is skipped. An item whose type has no
   tag property keeps links set through `ITagService.SaveTagItemAsync`. Property editors don't write to the database.
 - Content type import over an existing alias keeps the ids of the tabs and properties it already has (matched by
-  alias), so stored values stay attached. The type and the package's content are two saves: when the content save
-  fails (a save hook's veto, a database error) the type stays imported without it, and the result is a failure.
+  alias), so stored values stay attached. The package's pages are built before anything is written, as a save builds
+  them: a root page is at the site's root (`IsRootContent`) after the site's own root pages (so it never becomes the
+  page "/" shows, ZA-433), each one's `Path` is its ancestors' and its own id, and its URL is normalised
+  (`ContentUrl.Normalize`) and made unique against the site and the package (`-1`, `-2`…; ZA-431, D286). An export
+  with content holds the type's live pages and, below them, the live pages of the same type, with their language
+  (not blocks, pages in the recycle bin or children of another type, ZA-434); a package of an element type that
+  carries content (made before) imports the type and skips the blocks with a warning. A value of the type or of a page longer than its column refuses the whole package before the type is
+  saved, naming the field and the item (`content_importValueTooLong`, ZA-361, D281). The type and the package's
+  content are then two saves: when the content save fails (a save hook's veto, a database error) the type stays
+  imported without it, and the result is a failure.
 - Versions: a draft version records the stored draft, and its blocks' drafts. Restoring a version
   (`PublishVersionAsync`) brings back name, navigation settings, property values and blocks only — not tree position,
   language or publish state — discards the pending drafts of the page and its blocks, deletes blocks the version does

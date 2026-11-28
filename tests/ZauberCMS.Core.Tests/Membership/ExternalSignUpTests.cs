@@ -99,6 +99,73 @@ public class ExternalSignUpTests : IAsyncLifetime
         Assert.Equal(usersBefore, await _site.QueryDatabaseAsync(db => db.Users.CountAsync()));
     }
 
+    // ZA-437: the provider's name is the user name only when Identity takes it; a second "Ada Lovelace", or a name with
+    // a letter Identity does not allow, could never sign up
+    [Theory]
+    [InlineData("Ada Lovelace")]
+    [InlineData("Seán O'Brien")]
+    public async Task A_provider_name_that_is_taken_or_not_allowed_gives_a_made_up_user_name(string providerName)
+    {
+        using var scope = _site.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        Assert.True((await userManager.CreateAsync(new User { UserName = "Ada Lovelace", Email = "ada.first@example.test" }))
+            .Succeeded);
+
+        var user = await SignInManager(scope).CreateExternalUserAsync(
+            Login("Google", "google-key-name-" + providerName.Length, $"{providerName.Length}.second@example.test", "true",
+                name: providerName));
+
+        Assert.NotNull(user);
+        Assert.NotEqual(providerName, user.UserName);
+        Assert.Matches("^[A-Z][a-z]+[A-Z][a-z]+[0-9]{2}$", user.UserName);
+    }
+
+    [Fact]
+    public async Task A_provider_name_that_is_free_and_allowed_is_the_user_name()
+    {
+        using var scope = _site.CreateScope();
+
+        var user = await SignInManager(scope).CreateExternalUserAsync(
+            Login("Google", "google-key-grace", "grace.hopper@example.test", "true", name: "Grace Hopper"));
+
+        Assert.Equal("Grace Hopper", user?.UserName);
+    }
+
+    // ZA-430: a provider that gives no name gets one from the email's word pair and the first free number of the
+    // pair; with all hundred numbers taken the generator looped for ever (it tried only some of them)
+    [Fact(Timeout = 60_000)]
+    public async Task A_login_without_a_name_whose_word_pair_is_full_still_gets_a_free_user_name()
+    {
+        using var scope = _site.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var first = await SignInManager(scope).CreateExternalUserAsync(
+            Login("Google", "google-key-pair-1", "pair@example.test", "true", withName: false));
+        Assert.NotNull(first);
+        var words = first.UserName![..^2];
+        Assert.Matches("^[A-Z][a-z]+[A-Z][a-z]+[0-9]{2}$", first.UserName);
+
+        // Every other number of the pair taken, and the email free again for a second account
+        for (var number = 0; number < 100; number++)
+        {
+            var name = words + number.ToString("D2", System.Globalization.CultureInfo.InvariantCulture);
+            if (name != first.UserName)
+            {
+                Assert.True((await userManager.CreateAsync(new User { UserName = name, Email = $"{name}@example.test" })).Succeeded);
+            }
+        }
+
+        Assert.True((await userManager.SetEmailAsync(first, "moved@example.test")).Succeeded);
+
+        var second = await SignInManager(scope).CreateExternalUserAsync(
+            Login("Google", "google-key-pair-2", "pair@example.test", "true", withName: false));
+
+        Assert.NotNull(second);
+        Assert.StartsWith(words, second.UserName, StringComparison.Ordinal);
+        Assert.Equal(words.Length + 8, second.UserName!.Length);
+        Assert.Equal(1, await _site.QueryDatabaseAsync(db =>
+            db.Users.CountAsync(x => x.UserName == second.UserName, TestContext.Current.CancellationToken)));
+    }
+
     [Theory]
     [InlineData("""{"sub":"1","email":"ada@example.test","email_verified":true}""", true)]
     [InlineData("""{"sub":"1","email":"ada@example.test","email_verified":false}""", false)]
@@ -125,9 +192,15 @@ public class ExternalSignUpTests : IAsyncLifetime
     private static ZauberSignInManager SignInManager(IServiceScope scope) =>
         Assert.IsType<ZauberSignInManager>(scope.ServiceProvider.GetRequiredService<SignInManager<User>>());
 
-    private static ExternalLoginInfo Login(string provider, string key, string? email, string? emailVerified)
+    private static ExternalLoginInfo Login(string provider, string key, string? email, string? emailVerified,
+        bool withName = true, string? name = null)
     {
-        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, key), new(ClaimTypes.Name, $"user {key}") };
+        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, key) };
+        if (withName)
+        {
+            claims.Add(new Claim(ClaimTypes.Name, name ?? $"user {key}"));
+        }
+
         if (email != null)
         {
             claims.Add(new Claim(ClaimTypes.Email, email));

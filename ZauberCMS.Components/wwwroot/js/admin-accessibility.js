@@ -111,6 +111,96 @@
         }
     }
 
+    // 3. Radzen's HTML editor puts a colour tool's title (Text colour, Background colour) on a wrapper round its colour
+    //    picker; the picker itself (role="button") has no name (axe: aria-command-name; ZA-350, Roadmap D282). It is
+    //    given the title, which Radzen's own text (and a site's radzen_ translation) sets.
+    const editorColourSelector = '.rz-html-editor-toolbar [title] > .rz-colorpicker[role="button"]';
+
+    function nameEditorColourPickers() {
+        for (const picker of document.querySelectorAll(editorColourSelector)) {
+            const name = picker.parentElement.getAttribute('title');
+            if (name && picker.getAttribute('aria-label') !== name) {
+                picker.setAttribute('aria-label', name);
+            }
+        }
+    }
+
+    // 4. Radzen's HTML editor toolbar gives every tool tabindex="-1", so the keyboard never reached it (ZA-438,
+    //    Roadmap D287). It is made a toolbar as WAI-ARIA's pattern has it: one tool is in the Tab order (the first
+    //    usable one, then the one last used), and the arrow keys, Home and End move between the tools. A tool's own
+    //    popup (a colour picker's, a drop-down's list) keeps its keys.
+    const toolbarSelector = '.rz-html-editor-toolbar';
+    const toolSelector = 'button, .rz-colorpicker[role="button"]';
+    const popupSelector = '.rz-popup, .rz-dropdown-panel, .rz-colorpicker-popup, [role="dialog"], [role="listbox"]';
+
+    function toolsOf(toolbar) {
+        return Array.from(toolbar.querySelectorAll(toolSelector)).filter(tool =>
+            !tool.closest(popupSelector) && !tool.matches(':disabled') &&
+            tool.getAttribute('aria-disabled') !== 'true' && tool.getClientRects().length > 0);
+    }
+
+    function makeToolbars() {
+        for (const toolbar of document.querySelectorAll(toolbarSelector)) {
+            if (toolbar.getAttribute('role') !== 'toolbar') {
+                toolbar.setAttribute('role', 'toolbar');
+                const name = toolbar.closest('.rz-html-editor')?.getAttribute('aria-label');
+                if (name) {
+                    toolbar.setAttribute('aria-label', name);
+                }
+            }
+
+            // One tool in the Tab order: the one there already while it is usable, else the first usable one
+            const tools = toolsOf(toolbar);
+            if (tools.length === 0) {
+                continue;
+            }
+
+            const current = tools.find(tool => tool.getAttribute('tabindex') === '0') ?? tools[0];
+            for (const tool of toolbar.querySelectorAll(toolSelector)) {
+                const tabIndex = tool === current ? '0' : '-1';
+                if (!tool.closest(popupSelector) && tool.getAttribute('tabindex') !== tabIndex) {
+                    tool.setAttribute('tabindex', tabIndex);
+                }
+            }
+        }
+    }
+
+    document.addEventListener('focusin', e => {
+        const tool = e.target instanceof Element ? e.target.closest(toolSelector) : null;
+        const toolbar = tool && !tool.closest(popupSelector) ? tool.closest(toolbarSelector) : null;
+        if (!toolbar) {
+            return;
+        }
+
+        for (const other of toolbar.querySelectorAll(toolSelector)) {
+            if (!other.closest(popupSelector)) {
+                other.setAttribute('tabindex', other === tool ? '0' : '-1');
+            }
+        }
+    });
+
+    document.addEventListener('keydown', e => {
+        if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) {
+            return;
+        }
+
+        const tool = e.target instanceof Element ? e.target.closest(toolSelector) : null;
+        const toolbar = tool && !tool.closest(popupSelector) ? tool.closest(toolbarSelector) : null;
+        if (!toolbar) {
+            return;
+        }
+
+        const tools = toolsOf(toolbar);
+        const index = tools.indexOf(tool);
+        const next = e.key === 'Home' ? 0
+            : e.key === 'End' ? tools.length - 1
+            : (index + (e.key === 'ArrowRight' ? 1 : -1) + tools.length) % tools.length;
+        if (tools[next]) {
+            e.preventDefault();
+            tools[next].focus();
+        }
+    });
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {
@@ -121,9 +211,13 @@
         requestAnimationFrame(() => {
             scheduled = false;
             nameSelectAllBoxes();
+            nameEditorColourPickers();
+            makeToolbars();
         });
     };
 
-    new MutationObserver(schedule).observe(document.body ?? document.documentElement, { childList: true, subtree: true });
+    // A tool that becomes disabled (Undo with nothing to undo) leaves the Tab order to another: "disabled" is watched too
+    new MutationObserver(schedule).observe(document.body ?? document.documentElement,
+        { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
     schedule();
 })();

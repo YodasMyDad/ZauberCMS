@@ -18,6 +18,8 @@
     </ItemGroup>
 
     <ItemGroup>
+      <!-- Roslyn, for the guard that compiles the packages' code to find sync queries in async methods (ZA-387) -->
+      <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
       <PackageReference Include="Testcontainers.PostgreSql" />
       <PackageReference Include="Testcontainers.Redis" />
     </ItemGroup>

@@ -68,6 +68,15 @@ the three contexts.
   Turkish lowers `I` to `ı`).
 - Column types differ per provider (`nvarchar(max)` vs `TEXT` vs `text`) — let EF generate them; don't hard-code
   `HasColumnType` unless all three are handled.
+- Lengths: SQL Server and PostgreSQL refuse a value longer than its `HasMaxLength` column, SQLite stores it.
+  `SaveChangesAndLog` refuses it first on all three, naming the field (`Data/ColumnLengths.cs`, ZA-361, Roadmap D281),
+  so a length set in a mapping is the rule on every provider for what is saved through it. Identity's own stores
+  (users, roles, logins, through `UserManager`/`RoleManager`), the installer and the seeders write without it: their
+  values must fit by construction (a column that a picker can overfill is widened, as `Role.Icon` was, ZA-436). A
+  length over 4,000 is no limit on SQL Server (EF makes the column `nvarchar(max)`). A column with an index of its own
+  holds less than its length: at most 850 on SQL Server (a 1,700-byte index key; a 1,000-character `Name` fails there
+  at 851) and 2,688 bytes of UTF-8 on PostgreSQL (a 2,704-byte B-tree entry: 1,000 Chinese characters fail). Index a
+  long text column only when it is searched by its whole value.
 - Case-sensitivity of `=`/`LIKE` differs (SQL Server CI collation, PostgreSQL case-sensitive, SQLite ASCII-only NOCASE).
 - Verify schema and query changes on all three: the test suite runs the content, data-grid, media and user tests and
   `ProviderQueryTests` on a real PostgreSQL (Docker) and, with `ZAUBER_TEST_SQLSERVER` set, on SQL Server

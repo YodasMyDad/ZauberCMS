@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10u (2026-11-28, on branch `phase-10u`, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10t, merged after 10v): Build PASS · Warnings: 0 · Tests: 2279 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2124 on its own branch, 2194 before) · Template smoke test passes · ZA-350, ZA-361, ZA-387 fixed, ZP-041 built (D280–D289); ZA-430…ZA-432 found and fixed while building; a diff reviewer, a Core and a Components unit reviewer, the builder's browser walk: ZA-433 (High), ZA-435…ZA-438 (Medium), ZA-434, ZA-439 (Low) found and fixed; ZP-120 proposed (ZP-121…ZP-129 unused, skipped, not to be filled). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10v (2026-11-28, on its own branch `phase-10v` from 2f7cca4, `doublecheck` and `/audit changed` over 2f7cca4+wt, beside 10s, 10t and 10u, merged after 10t): Build PASS · Warnings: 0 · Tests: 2194 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2128 on its own branch, 2160 before) · Template smoke test passes · ZA-405 fixed (D290, D291); ZA-440 (Low) found by the audit and ZA-441 (Low) by the full test run, both fixed. ZA-442…ZA-449, ZP-130…ZP-139 unused (skipped, not to be filled)
 After Roadmap Phase 10t (2026-11-28, on its own branch `phase-10t` from ecc42d80, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10u, merged after 10r): Build PASS · Warnings: 0 · Tests: 2160 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2105 on its own branch, 2094 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Core and a Components unit reviewer, a browser walk in three rounds (Playwright, keyboard, axe-core): ZP-070…ZP-072 adopted and built (D270–D274); ZA-383 reproduced (a test seen failing) and fixed (D275); ZA-420…ZA-422 (Low) found and fixed while building; ZA-423, ZA-425, ZA-426, ZA-427 (Medium) and ZA-424, ZA-428 (Low) found by the audit and fixed; ZA-429 (Low) recorded (Phase 12). Used: ZA-420…ZA-429; ZP-110…ZP-119 unused (skipped, not to be filled)
 After Roadmap Phase 10r (2026-11-28, on its own branch `phase-10r` from 176f0f7, `doublecheck` and `/audit changed` over 176f0f7+wt, in parallel with 10m, 10n, 10p, merged after 10p, 10n and 10m): Build PASS · Warnings: 0 · Tests: 2094 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1956 on its own branch, 2039 before) · Template smoke test passes · ZA-390 fixed; ZP-080, ZP-081 built (D250–D256); ZA-400…ZA-404, ZA-406…ZA-409 found and fixed; ZA-405 recorded (Phase 12). Next free IDs: ZA-410, ZP-100
@@ -59,6 +60,48 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10u (2026-11-28, Core and data follow-ups, D280–D289; `/audit changed` over ecc42d80+wt on branch
+  `phase-10u`, beside 10r, 10s and 10t; merged after 10v).** Release notes and the full account in the Roadmap's "Phase 10u". A fresh
+  diff reviewer, a Core and a Components unit reviewer, the builder's browser walk on a scratch site (port 5510, its
+  own headless Chromium, axe-core). After the fixes: Build PASS · Warnings: 0 · Tests: 2124 (all pass, none skipped;
+  2039 before), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes.
+  At the merge: 2279 (all pass, none skipped) on the same four; template smoke test passes; the media tree's thumbnail keeps 10r's `MediaThumbnail` (signed, D255; the `??width`
+  address was ZA-400 there) and ZA-439's test checks its address; `AsyncQueryGuardTests` passes over 10r, 10t and 10v
+  with nothing to convert; no model drift.
+  - **ZA-387 (Low)** sync EF queries in async save paths: eleven made async (content, media, language, audit and
+    global-data saves, a type's orphan clean-up, the delete's `RemoveRange(query)`). Verified: `AsyncQueryGuardTests`
+    (a Roslyn scan of the packages, and a fixture that must compile and give every kind of hit) failed on the eleven
+    before and passes now.
+  - **ZA-361 (Low)** a value longer than its column: refused before the save on every provider (D281). Verified:
+    `ColumnLengthTests` on SQLite, PostgreSQL and SQL Server (the SQL Server 850 and PostgreSQL 2,688-byte index limits
+    were first seen failing with database errors: "index row size 3016 exceeds btree version 4 maximum 2704"); in the
+    browser the content type page refused a 1,501-character description with "ContentType.Description is 1,501
+    characters long; it can be at most 1,500."
+  - **ZP-041** adopted and built (D280): dictionary keys in any case. Verified: `LanguageDictionaryTests.ZP041_…` on
+    the three databases; on the dev site the stored key lowered, `/deutsch` and `/espanol` show their texts.
+  - **ZA-350 (Low)** Radzen's markup flagged by axe: table tool titles through `TableStrings` (D282), colour pickers
+    named by the admin's script, the account menu our own menu button (D283). Verified: `RadzenMarkupTests` (the
+    Editor Notes editor's icon tools named, seen failing without `TableStrings`); axe-core on the Editor Notes settings,
+    the Radzen text editor and the header found nothing; the account menu by click, Enter, the arrow keys and Escape.
+  - **ZA-430 (Low)** the external sign-up's user-name loop. Verified: `ExternalSignUpTests` (timed out at 60 s on the
+    old code).
+  - **ZA-431 (Medium)** imported pages without root flag, path or unique URL (D286). Verified: `ContentDataTests.ZA431_…`.
+  - **ZA-432 (Low)** the tree's dimmed names (3.3:1). Verified: `SharedAccessibilityTests.ZA432_…`; axe found no
+    contrast failure in the tree; screenshot.
+  - **ZA-433 (High)** an imported root page could become the home page. Verified: `ContentDataTests.ZA433_…`.
+  - **ZA-434 (Low)** export and import edges. Verified: three `ContentDataTests.ZA434_…`.
+  - **ZA-435 (Medium)** `EnablePathUrls` URLs repeating ancestors. Verified: `PathUrlTests`.
+  - **ZA-436 (Medium)** role icons longer than their column (migration `WidenRoleIconAndTypeLists`, D288). Verified:
+    `ColumnLengthTests.ZA436_…` on the three databases.
+  - **ZA-437 (Medium)** external sign-in with a taken or disallowed name (D289). Verified: `ExternalSignUpTests`.
+  - **ZA-438 (Medium)** the HTML editor toolbar out of the keyboard's reach (D287). Verified in the browser:
+    Shift+Tab from selected text to Bold, the arrow keys, Home and End, Enter made the text bold; one tool in the Tab
+    order; axe found nothing.
+  - **ZA-439 (Low)** the phase's edges (as the Roadmap lists them). Verified: `ColumnLengthTests.ZA439_…` (four),
+    `SharedAccessibilityTests` (the hidden state words, the media thumbnail address); in the browser the account
+    menu's second click closes it, a section change sets `aria-expanded` back, its focus ring is a 2 px white outline.
+  - Proposed: ZP-120 (a dictionary text without a length; Phase 12).
 
 - **Roadmap Phase 10v (2026-11-28, the image sizes recorded before 10r checked once; ZA-405, D290, D291;
   `doublecheck` and `/audit changed` over 2f7cca4+wt on branch `phase-10v`, beside 10s, 10t and 10u; merged after 10t).** Release

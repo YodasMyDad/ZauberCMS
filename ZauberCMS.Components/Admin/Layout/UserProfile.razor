@@ -1,54 +1,191 @@
 ﻿@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Logging
+@implements IAsyncDisposable
 
-<RadzenProfileMenu class="rz-background-color-primary-darker" Click="@OnItemClick" ToggleAriaLabel="@L["layout_profileMenu"]">
-    <Template>
-        <RadzenGravatar Email="@AuthState?.User.GetUserEmail()"/>
-    </Template>
-    <ChildContent>
-        @* Every back-office user changes their own name, email address and password here (Roadmap D72); the
-           panel offers their page in Users to those who may open Users. Nothing here reads the database, so the
-           header cannot fail on it (ZA-215). *@
-        @* Radzen's own items: the menu's arrow keys, Enter and Escape reach them (ZA-128, D153) *@
-        <RadzenProfileMenuItem Icon="person" Text="@L["layout_yourAccount"]" Value="@YourAccount"/>
-        <RadzenProfileMenuItem Icon="logout" Text="@L["layout_logout"]" Value="@LogOut"/>
-    </ChildContent>
-</RadzenProfileMenu>
+@* The header's account menu: a menu button, as the page's Actions menu is (Roadmap D224, D283). Enter, Space and the
+   arrow keys open it, Radzen's menu runs with the arrows, Enter and Escape, and Escape gives the focus back to the
+   button. Radzen's RadzenProfileMenu, used before, put role="presentation" on a list it made focusable (axe:
+   presentation-role-conflict, ZA-350), which no parameter reaches. Every back-office user changes their own name,
+   email address and password here (D72); the panel offers their page in Users to those who may open Users. Nothing
+   here reads the database, so the header cannot fail on it (ZA-215). *@
+<span class="zauber-profile">
+    <RadzenButton @ref="_button" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="@OpenAsync"
+                  class="rz-background-color-primary-darker"
+                  aria-haspopup="menu" aria-expanded="@(_expanded ? "true" : "false")" aria-label="@L["layout_profileMenu"]"
+                  data-zauber-profile="">
+        <RadzenGravatar Email="@AuthState?.User.GetUserEmail()" AlternateText=""/>
+        <RadzenIcon Icon="@(_expanded ? "keyboard_arrow_up" : "keyboard_arrow_down")" aria-hidden="true"/>
+    </RadzenButton>
+</span>
 
 @code {
 
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+    [Inject] public ILogger<UserProfile> Logger { get; set; } = null!;
     [CascadingParameter] public IModalService? ModalService { get; set; }
     private AuthenticationState? AuthState { get; set; }
 
     private const string YourAccount = "your-account";
     private const string LogOut = "log-out";
 
-    private void OnItemClick(RadzenProfileMenuItem item)
+    // The Actions menu's keys and position (the arrow keys open the menu, which opens below the button)
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/Shared/EntityActionsMenu.razor.js";
+
+    private RadzenButton? _button;
+    private IJSObjectReference? _keys;
+    private string? _attachedTo;
+    private MouseEventArgs? _openedWith;
+    private bool _expanded;
+    private long _closedAt;
+    private bool _disposed;
+
+    // A click on the button while its menu is open closes the menu (Radzen closes it at the press, before the click)
+    private const int ClickThatClosedMs = 300;
+
+    protected override async Task OnInitializedAsync()
     {
+        // One context menu host serves every menu of the circuit: the button is expanded while it shows this one
+        ContextMenuService.OnOpen += HandleMenuOpened;
+        ContextMenuService.OnClose += HandleMenuClosed;
+        // Radzen closes the menu on a navigation without raising OnClose
+        ContextMenuService.OnNavigate += HandleMenuClosed;
+        AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Once per button element, and again at a later render when the script could not load
+        if (_button is not { } button || button.Element.Id == null || button.Element.Id == _attachedTo)
+        {
+            return;
+        }
+
+        try
+        {
+            var keys = _keys ?? await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            if (_disposed)
+            {
+                await DisposeModuleAsync(keys);
+                return;
+            }
+
+            _keys = keys;
+            await keys.InvokeVoidAsync("attach", button.Element);
+            _attachedTo = button.Element.Id;
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The button still opens the menu with Enter, Space and the mouse
+            Logger.LogDebug(ex, "The account menu's keys were not attached");
+        }
+    }
+
+    private async Task OpenAsync(MouseEventArgs click)
+    {
+        if (_expanded || (click.Detail > 0 && Environment.TickCount64 - _closedAt < ClickThatClosedMs))
+        {
+            // The button toggles its menu: this click closes it (or the mouse closed it as it was pressed; a key's
+            // click, Detail 0, right after Escape opens it again)
+            ContextMenuService.Close();
+            _closedAt = 0;
+            return;
+        }
+
+        var at = await AnchorAsync();
+        var args = new MouseEventArgs { ClientX = at?.X ?? click.ClientX, ClientY = at?.Y ?? click.ClientY };
+        _openedWith = args;
+        ContextMenuService.Open(args,
+        [
+            new ContextMenuItem { Text = L["layout_yourAccount"], Value = YourAccount, Icon = "person" },
+            new ContextMenuItem { Text = L["layout_logout"], Value = LogOut, Icon = "logout" }
+        ], OnItemClick);
+    }
+
+    private void OnItemClick(MenuItemEventArgs item)
+    {
+        ContextMenuService.Close();
         switch (item.Value as string)
         {
             case YourAccount:
-                OpenAccount();
+                ModalService?.OpenSidePanel<CurrentUserPanel>(L["layout_yourAccount"]);
                 break;
             case LogOut:
-                Logout();
+                NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.ApiLogout), true);
                 break;
         }
     }
 
-    private void OpenAccount()
+    private async Task<(int X, int Y)?> AnchorAsync()
     {
-        ModalService?.OpenSidePanel<CurrentUserPanel>(L["layout_yourAccount"]);
+        if (_keys == null || _button == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var at = await _keys.InvokeAsync<Anchor?>("anchor", _button.Element);
+            return at == null ? null : (at.X, at.Y);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "The account menu button's position was not read");
+            return null;
+        }
     }
 
-    private void Logout()
+    private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options) =>
+        SetExpanded(ReferenceEquals(args, _openedWith));
+
+    private void HandleMenuClosed()
     {
-        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.ApiLogout), true);
+        if (_expanded)
+        {
+            _closedAt = Environment.TickCount64;
+        }
+
+        SetExpanded(false);
     }
 
-    protected override async Task OnInitializedAsync()
+    private void SetExpanded(bool expanded)
     {
-        AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        if (_expanded == expanded || _disposed)
+        {
+            return;
+        }
+
+        _expanded = expanded;
+        // Raised by whichever menu of the circuit opened or closed; the render is this button's only
+        _ = InvokeAsync(StateHasChanged);
     }
 
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        ContextMenuService.OnOpen -= HandleMenuOpened;
+        ContextMenuService.OnClose -= HandleMenuClosed;
+        ContextMenuService.OnNavigate -= HandleMenuClosed;
+        var keys = _keys;
+        _keys = null;
+        if (keys != null)
+        {
+            await DisposeModuleAsync(keys);
+        }
+    }
+
+    private static async Task DisposeModuleAsync(IJSObjectReference module)
+    {
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone with the page: nothing is left to dispose there
+        }
+    }
+
+    private sealed record Anchor(int X, int Y);
 }

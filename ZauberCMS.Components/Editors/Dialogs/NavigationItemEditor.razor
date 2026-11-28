@@ -9,7 +9,7 @@
         <CentreColumn>
             @if (NavigationItem?.ContentId != null)
             {
-                <div class="text-xs font-extralight text-slate-300">@L["editorDialogs_navigationItemId", NavigationItem.Id]</div>
+                <div class="text-xs" style="color: var(--rz-text-secondary-color)">@L["editorDialogs_navigationItemId", NavigationItem.Id]</div>
             }
             <div class="flex justify-between items-center">
                 <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="w-full" Name="navigationItemName"/>

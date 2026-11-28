@@ -15,6 +15,7 @@ using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Shared.Services;
+using ZauberCMS.Core.Shared.Validation;
 
 namespace ZauberCMS.Core.Languages.Services;
 
@@ -101,8 +102,8 @@ public class LanguageService(
             }
 
             // Does this already exist (excluding the language we're currently updating)
-            var existing = dbContext.Languages.FirstOrDefault(x =>
-                x.LanguageIsoCode == parameters.CultureInfo.Name && x.Id != language.Id);
+            var existing = await dbContext.Languages.FirstOrDefaultAsync(x =>
+                x.LanguageIsoCode == parameters.CultureInfo.Name && x.Id != language.Id, cancellationToken);
             if (existing != null)
             {
                 handlerResult.AddMessage(text["languages_languageExists"], ResultMessageType.Error,
@@ -287,6 +288,23 @@ public class LanguageService(
 
             var langTexts = parameters.LanguageDictionary.Texts;
 
+            // The texts are saved one by one after the item: one longer than its column is refused before anything is
+            // written, under its language's box (ZA-361, D281), not after the item and the texts before it are saved
+            if (dbContext is DbContext db)
+            {
+                foreach (var languageText in langTexts)
+                {
+                    if (ColumnLengths.Find(db, languageText) is { } tooLong)
+                    {
+                        handlerResult.Success = false;
+                        handlerResult.AddMessage(
+                            text["shared_valueTooLong", tooLong.Field, tooLong.Length, tooLong.MaxLength],
+                            ResultMessageType.Error, ValidationFields.DictionaryText(languageText.LanguageId));
+                        return handlerResult;
+                    }
+                }
+            }
+
             parameters.LanguageDictionary.Texts = [];
 
             // Save the language dictionary first
@@ -380,7 +398,9 @@ public class LanguageService(
     }
 
     /// <summary>
-    /// Returns a nested dictionary of all language keys and values per language from cache.
+    /// Returns a nested dictionary of all language keys and values per language from cache. Both are looked up in
+    /// any case (Roadmap D280, as Umbraco's dictionary is): a view asking for "header" finds "Header", and "en-gb"
+    /// finds "en-GB". A key is matched without spaces round it, as the save stores it (D203).
     /// </summary>
     /// <param name="parameters">Unused. Reserved for future options.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
@@ -400,9 +420,14 @@ public class LanguageService(
                 .Where(x => x.LanguageIsoCode != null)
                 .Select(x => new { x.Id, x.LanguageIsoCode })
                 .ToListAsync(cancellationToken);
-            var dictionaries = await dbContext.LanguageDictionaries.AsNoTracking()
-                .Select(x => new { x.Id, x.Key })
-                .ToListAsync(cancellationToken);
+            // Of two keys stored before D203 that differ only in case (or in spaces round them), the first in ordinal
+            // order (capitals first) is the one found, the same one every time
+            var dictionaries = (await dbContext.LanguageDictionaries.AsNoTracking()
+                    .Select(x => new { x.Id, x.Key })
+                    .ToListAsync(cancellationToken))
+                .OrderBy(x => x.Key.Trim(), StringComparer.Ordinal)
+                .ThenBy(x => x.Id)
+                .ToList();
             var texts = new Dictionary<(Guid LanguageId, Guid DictionaryId), string>();
             foreach (var row in await dbContext.LanguageTexts.AsNoTracking()
                          .Select(x => new { x.LanguageId, x.LanguageDictionaryId, x.Value })
@@ -411,13 +436,13 @@ public class LanguageService(
                 texts.TryAdd((row.LanguageId, row.LanguageDictionaryId), row.Value);
             }
 
-            var returnDict = new Dictionary<string, Dictionary<string, string>>();
+            var returnDict = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
             foreach (var language in languages)
             {
-                var langTextDict = new Dictionary<string, string>();
+                var langTextDict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var dictionary in dictionaries)
                 {
-                    langTextDict.TryAdd(dictionary.Key,
+                    langTextDict.TryAdd(dictionary.Key.Trim(),
                         texts.GetValueOrDefault((language.Id, dictionary.Id)) ?? string.Empty);
                 }
 

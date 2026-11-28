@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Languages.Interfaces;
 using ZauberCMS.Core.Languages.Models;
+using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Languages.Parameters;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Tests.Infrastructure;
@@ -82,6 +83,76 @@ public class LanguageDictionaryTests : IAsyncLifetime
 
         Assert.True(again.Success);
         Assert.Equal(1, await _site.QueryDatabaseAsync(db => db.LanguageDictionaries.CountAsync(Ct)));
+    }
+
+    // ZP-041 (D280): one rule for a key, as Umbraco's dictionary has: unique in any case (D203) and found in any case
+    [Fact]
+    public async Task ZP041_a_view_finds_a_dictionary_item_by_its_key_in_any_case_and_the_key_is_stored_as_typed()
+    {
+        var language = await LanguageAsync("en-GB");
+        var item = new LanguageDictionary { Key = "Header.Welcome" };
+        item.Texts.Add(new LanguageText { LanguageDictionaryId = item.Id, LanguageId = language.Id, Value = "Welcome" });
+        Assert.True((await SaveAsync(item)).Success);
+
+        var keys = await AllKeysAsync();
+
+        Assert.Equal("Welcome", keys["en-GB"].Get("header.welcome"));
+        Assert.Equal("Welcome", keys["en-gb"].Get("HEADER.WELCOME"));
+        Assert.Equal("Missing.Key", keys["en-GB"].Get("Missing.Key")); // a missing item shows its key, as before
+        Assert.Equal("Header.Welcome",
+            await _site.QueryDatabaseAsync(db => db.LanguageDictionaries.Select(x => x.Key).SingleAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task ZP041_a_key_stored_with_spaces_round_it_is_found_without_them()
+    {
+        var language = await LanguageAsync("en-GB");
+        // Saved before the save trimmed keys (D203)
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var item = new LanguageDictionary { Key = " Footer.Copyright " };
+            db.LanguageDictionaries.Add(item);
+            db.LanguageTexts.Add(new LanguageText { LanguageDictionaryId = item.Id, LanguageId = language.Id, Value = "©" });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        Assert.Equal("©", (await AllKeysAsync())["en-GB"].Get("footer.copyright"));
+    }
+
+    [Fact]
+    public async Task ZP041_of_two_keys_stored_before_D203_that_differ_only_in_case_the_same_one_is_found_every_time()
+    {
+        var language = await LanguageAsync("en-GB");
+        // Saved before the save refused a key in any case: the one with capitals first is found
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            foreach (var (key, value) in new[] { ("header.title", "lower"), ("Header.Title", "capital") })
+            {
+                var item = new LanguageDictionary { Key = key };
+                db.LanguageDictionaries.Add(item);
+                db.LanguageTexts.Add(new LanguageText { LanguageDictionaryId = item.Id, LanguageId = language.Id, Value = value });
+            }
+
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        Assert.Equal("capital", (await AllKeysAsync())["en-GB"].Get("HEADER.TITLE"));
+    }
+
+    private async Task<Language> LanguageAsync(string culture)
+    {
+        using var scope = _site.CreateScope();
+        var saved = await scope.ServiceProvider.GetRequiredService<ILanguageService>().SaveLanguageAsync(
+            new SaveLanguageParameters { CultureInfo = new System.Globalization.CultureInfo(culture) }, Ct);
+        Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+        return saved.Entity!;
+    }
+
+    private async Task<Dictionary<string, Dictionary<string, string>>> AllKeysAsync()
+    {
+        using var scope = _site.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ILanguageService>()
+            .GetCachedAllLanguageDictionariesAsync(new GetCachedAllLanguageDictionariesParameters(), Ct);
     }
 
     private async Task<HandlerResult<LanguageDictionary>> SaveAsync(LanguageDictionary item)

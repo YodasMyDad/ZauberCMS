@@ -49,11 +49,13 @@ namespace ZauberCMS.Core.Extensions;
         }
 
         /// <summary>
-        /// Retrieves the value associated with the specified key from the dictionary.
+        /// Retrieves the value associated with the specified key from the dictionary, with the dictionary's own
+        /// comparer: a view's <c>LanguageKeys</c> find a key in any case (Roadmap D280).
         /// </summary>
         /// <param name="data">The dictionary from which to retrieve the value.</param>
         /// <param name="key">The key of the value to retrieve.</param>
-        /// <returns>The value associated with the specified key, or an empty string if the key is not present.</returns>
+        /// <returns>The value associated with the specified key, or the key itself if the key is not present (so a
+        /// missing dictionary item shows on the page).</returns>
         public static string Get(this Dictionary<string, string> data, string key)
         {
             if (data.TryGetValue(key, out var value))

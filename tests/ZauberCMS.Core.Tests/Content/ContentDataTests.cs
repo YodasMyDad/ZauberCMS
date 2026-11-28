@@ -258,6 +258,131 @@ public class ContentDataTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ZA431_Imported_pages_are_at_the_root_below_their_parents_with_unique_urls()
+    {
+        var type = await _site.CreateContentTypeAsync("za431Source");
+        await _site.CreateContentAsync(type, "Home"); // the site has "home"
+        var json = await WithContentService(s => s.ExportContentTypeAsync("za431Source"));
+        var package = JsonSerializer.Deserialize<ContentTypePackage>(json!)!;
+        package.Type.Alias = "za431Imported";
+        package.RootContents =
+        [
+            new ContentExport
+            {
+                Name = "Home", Url = "/Home/", Published = true,
+                Children = [new ContentExport { Name = "About Us", Url = "", Published = true }]
+            }
+        ];
+
+        var imported = await WithContentService(s => s.ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct));
+
+        Assert.True(imported.Success, TestSite.Describe(imported.Messages));
+        var pages = await _site.QueryDatabaseAsync(db => db.Contents.AsNoTracking()
+            .Where(c => c.ContentTypeAlias == "za431Imported").ToListAsync(Ct));
+        var home = Assert.Single(pages, p => p.Name == "Home");
+        var about = Assert.Single(pages, p => p.Name == "About Us");
+        // In the content tree's root, and each below its parent for a move, a delete or a descendants query
+        Assert.True(home.IsRootContent);
+        Assert.False(about.IsRootContent);
+        Assert.Equal([home.Id], home.Path);
+        Assert.Equal([home.Id, about.Id], about.Path);
+        // Normalised as the front end looks it up, and not the site's own page's
+        Assert.Equal("home-1", home.Url);
+        Assert.Equal("about-us", about.Url);
+    }
+
+    [Fact]
+    public async Task ZA433_An_imported_root_page_comes_after_the_site_s_own_so_it_never_becomes_the_home_page()
+    {
+        var type = await _site.CreateContentTypeAsync("za433Source");
+        var siteHome = await _site.CreateContentAsync(type, "Site home");
+        var json = await WithContentService(s => s.ExportContentTypeAsync("za433Source"));
+        var package = JsonSerializer.Deserialize<ContentTypePackage>(json!)!;
+        package.Type.Alias = "za433Imported";
+        // A package root at sort order 0, before the site's home page (1)
+        package.RootContents =
+        [
+            new ContentExport { Name = "Second", Url = "second", Published = true, SortOrder = 5 },
+            new ContentExport { Name = "First", Url = "first", Published = true, SortOrder = 0 }
+        ];
+
+        var imported = await WithContentService(s => s.ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct));
+
+        Assert.True(imported.Success, TestSite.Describe(imported.Messages));
+        var roots = await _site.QueryDatabaseAsync(db => db.Contents.AsNoTracking()
+            .Where(c => c.IsRootContent).OrderBy(c => c.SortOrder).ThenBy(c => c.Id).Select(c => c.Name).ToListAsync(Ct));
+        // The site's home page stays first ("/" shows the first root page), the package's after it in its order
+        Assert.Equal([siteHome.Name, "First", "Second"], roots);
+    }
+
+    [Fact]
+    public async Task ZA434_An_export_with_content_holds_the_type_s_live_pages_with_their_language_not_its_blocks_or_other_types()
+    {
+        var page = await _site.CreateContentTypeAsync("za434Page");
+        var other = await _site.CreateContentTypeAsync("za434Other");
+        var root = await _site.CreateContentAsync(page, "Root");
+        await _site.CreateContentAsync(page, "Child", root.Id);
+        await _site.CreateContentAsync(other, "Other type", root.Id);
+        var binned = await _site.CreateContentAsync(page, "Binned");
+        Assert.True((await WithContentService(s => s.DeleteContentAsync(
+            new DeleteContentParameters { ContentId = binned.Id, MoveToRecycleBin = true }, Ct))).Success);
+        var language = await _site.QueryDatabaseAsync(async db =>
+        {
+            var english = new ZauberCMS.Core.Languages.Models.Language
+                { LanguageIsoCode = "en-GB", LanguageCultureName = "English (United Kingdom)" };
+            db.Languages.Add(english);
+            await db.SaveChangesAsync(Ct);
+            await db.Contents.Where(c => c.Id == root.Id)
+                .ExecuteUpdateAsync(u => u.SetProperty(c => c.LanguageId, english.Id), Ct);
+            return english;
+        });
+
+        var json = await WithContentService(s => s.ExportContentTypeAsync("za434Page", includeContent: true, Ct));
+
+        var package = JsonSerializer.Deserialize<ContentTypePackage>(json!)!;
+        var exportedRoot = Assert.Single(package.RootContents);
+        Assert.Equal("Root", exportedRoot.Name);
+        Assert.Equal(language.LanguageIsoCode, exportedRoot.LanguageIsoCode);
+        Assert.Equal(["Child"], exportedRoot.Children.Select(c => c.Name));
+    }
+
+    [Fact]
+    public async Task ZA434_An_imported_type_without_an_alias_gives_its_pages_the_alias_it_is_saved_with()
+    {
+        await _site.CreateContentTypeAsync("za434Source");
+        var json = await WithContentService(s => s.ExportContentTypeAsync("za434Source"));
+        var package = JsonSerializer.Deserialize<ContentTypePackage>(json!)!;
+        package.Type.Alias = "";
+        package.Type.Name = "Imported Article";
+        package.RootContents = [new ContentExport { Name = "Article one", Url = "article-one", Published = true }];
+
+        var imported = await WithContentService(s => s.ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct));
+
+        Assert.True(imported.Success, TestSite.Describe(imported.Messages));
+        var alias = imported.Entity!.Alias;
+        Assert.False(string.IsNullOrWhiteSpace(alias));
+        Assert.Equal(alias, await _site.QueryDatabaseAsync(db => db.Contents.AsNoTracking()
+            .Where(c => c.Name == "Article one").Select(c => c.ContentTypeAlias).SingleAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task ZA434_An_element_type_package_with_content_imports_the_type_and_not_its_blocks_as_pages()
+    {
+        await _site.CreateContentTypeAsync("za434Element", isElementType: true);
+        var json = await WithContentService(s => s.ExportContentTypeAsync("za434Element"));
+        var package = JsonSerializer.Deserialize<ContentTypePackage>(json!)!;
+        package.Type.Alias = "za434ElementImported";
+        package.RootContents = [new ContentExport { Name = "A block", Url = "", Published = true }];
+
+        var imported = await WithContentService(s => s.ImportContentTypeAsync(JsonSerializer.Serialize(package), Ct));
+
+        Assert.True(imported.Success, TestSite.Describe(imported.Messages));
+        Assert.Contains(imported.Messages, m => m.MessageType == ResultMessageType.Warning &&
+                                                m.Message!.Contains("element type", StringComparison.Ordinal));
+        Assert.False(await _site.QueryDatabaseAsync(db => db.Contents.AnyAsync(c => c.Name == "A block", Ct)));
+    }
+
+    [Fact]
     public async Task ZA144_A_restore_that_changes_the_url_gives_the_pending_draft_the_new_url_too()
     {
         var type = await _site.CreateContentTypeAsync("page");

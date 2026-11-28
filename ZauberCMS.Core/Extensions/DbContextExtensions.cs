@@ -100,9 +100,12 @@ public static class DbContextExtensions
                     .Select(e => new { e.Id, e.Url })
                     .ToListAsync(cancellationToken);
 
+                // Each ancestor's own segment: an ancestor made with path URLs has its ancestors' segments already,
+                // and joining them all again made root → a → b → c "a/a/b/c" (ZA-435)
                 orderedUrls.AddRange(ancestorIds
                     .Select(id => ancestorUrls.FirstOrDefault(a => a.Id == id)?.Url)
-                    .Where(u => u != null)!);
+                    .OfType<string>()
+                    .Select(url => url[(url.LastIndexOf('/') + 1)..]));
             }
 
             if (entity.Url != null) orderedUrls.Add(entity.Url);
@@ -181,7 +184,7 @@ public static class DbContextExtensions
         List<AfterCommitHooks.Call>? committed = null;
         try
         {
-            var rows = RowsToSave(context, named);
+            var rows = RowsToSave(context, named, out var namedCount);
             var hooks = new Dictionary<Type, SaveHooks>();
             foreach (var (row, type, state) in rows)
             {
@@ -195,6 +198,13 @@ public static class DbContextExtensions
                         return crudResult;
                     }
                 }
+            }
+
+            // A value its column cannot hold is refused here, naming the field, on every provider: SQL Server and
+            // PostgreSQL would fail the save with a database error, SQLite would store it (ZA-361)
+            if (RefuseTooLong(context, rows.Take(namedCount).Select(r => r.Row), crudResult, extensionManager))
+            {
+                return crudResult;
             }
 
             await context.SaveChangesAsync(cancellationToken);
@@ -266,11 +276,46 @@ public static class DbContextExtensions
     }
 
     /// <summary>
+    /// Refuses the save when a value it would write is longer than its column (<see cref="ColumnLengths"/>). The
+    /// message names the field; it is keyed to it when the row is one the save is about (a form shows it there), and
+    /// names the row's item otherwise (a page's block, another row the save writes).
+    /// </summary>
+    private static bool RefuseTooLong<T>(IZauberDbContext context, IEnumerable<object> namedRows,
+        HandlerResult<T> crudResult, ExtensionManager extensionManager)
+    {
+        if (context is not DbContext dbContext || ColumnLengths.FindInChanges(dbContext) is not { } tooLong)
+        {
+            return false;
+        }
+
+        crudResult.Success = false;
+        if (namedRows.Any(row => ReferenceEquals(row, tooLong.Entity)))
+        {
+            crudResult.AddMessage(
+                extensionManager.Text["shared_valueTooLong", tooLong.Field, tooLong.Length, tooLong.MaxLength],
+                ResultMessageType.Error, tooLong.Property);
+        }
+        else
+        {
+            crudResult.AddMessage(tooLong.ItemName.IsNullOrWhiteSpace()
+                ? extensionManager.Text["shared_valueTooLong", tooLong.Field, tooLong.Length, tooLong.MaxLength]
+                : extensionManager.Text["shared_valueTooLongOf", tooLong.Field, ShortName(tooLong.ItemName!),
+                    tooLong.Length, tooLong.MaxLength], ResultMessageType.Error);
+        }
+
+        return true;
+    }
+
+    /// <summary>An item's name as a message quotes it: the first 60 characters of a long one.</summary>
+    internal static string ShortName(string name) =>
+        name.Length <= 60 ? name : string.Concat(name.AsSpan(0, 60), "…");
+
+    /// <summary>
     /// The named entities (with their state, whatever it is), then every other row the change tracker will write.
     /// Owned types and property bags (join tables) are part of another row and have no hooks of their own.
     /// </summary>
     private static List<(object Row, Type Type, EntityState State)> RowsToSave(IZauberDbContext context,
-        IReadOnlyList<object> named)
+        IReadOnlyList<object> named, out int namedCount)
     {
         var rows = new List<(object, Type, EntityState)>();
         var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
@@ -292,6 +337,8 @@ public static class DbContextExtensions
             rows.Add((entity, entry.State == EntityState.Detached ? entity.GetType() : entry.Metadata.ClrType,
                 entry.State));
         }
+
+        namedCount = rows.Count;
 
         if (dbContext != null)
         {

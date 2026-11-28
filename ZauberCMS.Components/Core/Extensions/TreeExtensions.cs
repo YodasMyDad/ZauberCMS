@@ -140,10 +140,25 @@ public static class TreeExtensions
                     builder.CloseComponent();
                 }
 
+                // The name of a page that is not published as it is (no published version, a draft, in the recycle
+                // bin) is in italics, its icon dimmed: the name dimmed too had 3.3:1 contrast, under WCAG's 4.5:1
+                // (axe: color-contrast; ZA-432, Roadmap D284)
                 builder.OpenElement(3, "span"); // using span as the container for the text
                 builder.AddAttribute(4, "style",
-                    $"opacity: {opacity}; display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;");
+                    $"{(opacity == "1" ? "" : "font-style: italic; ")}display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;");
                 builder.AddContent(5, content.Name); // the text
+                // The state in words too, for a screen reader (the italics are seen only, ZA-439): a page in the
+                // recycle bin is in the bin's own tree
+                if (text != null && !content.Deleted && (hasDraft || !content.Published))
+                {
+                    builder.OpenElement(6, "span");
+                    builder.AddAttribute(7, "class", "rz-sr-only");
+                    builder.AddContent(8, content.Published
+                        ? text["trees_pageHasUnpublishedChanges"].Value
+                        : text["trees_pageUnpublished"].Value);
+                    builder.CloseElement();
+                }
+
                 builder.CloseElement();
             }
         };

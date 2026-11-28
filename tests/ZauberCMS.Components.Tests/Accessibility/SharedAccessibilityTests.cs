@@ -129,6 +129,52 @@ public class SharedAccessibilityTests
         }
     }
 
+    // ZA-432: an unpublished page's name was drawn at 60% opacity (3.3:1 on white, under WCAG's 4.5:1)
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ZA432_a_page_that_is_not_published_has_its_name_in_italics_at_full_contrast(bool published,
+        bool italic)
+    {
+        var page = new ZauberCMS.Core.Content.Models.Content { Name = "Offers", Published = published };
+        var template = TreeExtensions.CreateContentTreeTemplate<object>(new object(), _ => Task.CompletedTask,
+            MarkerText.Instance);
+
+        var html = await AdminRenderer.RenderAsync<FragmentHost>(_ => { }, new Dictionary<string, object?>
+        {
+            [nameof(FragmentHost.Content)] = template(TreeItemOf(page))
+        });
+
+        var name = html[..html.IndexOf("Offers", StringComparison.Ordinal)];
+        name = name[name.LastIndexOf("<span", StringComparison.Ordinal)..];
+        Assert.DoesNotContain("opacity", name, StringComparison.Ordinal);
+        Assert.Equal(italic, name.Contains("font-style: italic", StringComparison.Ordinal));
+        // ZA-439: and said in words, for a screen reader
+        Assert.Equal(!published, html.Contains("<span class=\"rz-sr-only\">[trees_pageUnpublished]</span>", StringComparison.Ordinal));
+    }
+
+    // ZA-439 (ZA-400 in Phase 10r): the media tree asked for "image.png??width=25…", so the resizer read no width and
+    // sent the image whole; the thumbnail goes through the site's image address writer (MediaThumbnail, D255)
+    [Fact]
+    public async Task ZA439_the_media_tree_asks_for_a_small_thumbnail()
+    {
+        var image = new ZauberCMS.Core.Media.Models.Media
+            { Name = "harbour.png", Url = "media/1/harbour.png", MediaType = ZauberCMS.Core.Media.Models.MediaType.Image };
+        var template = TreeExtensions.CreateMediaTreeTemplate<object>(new object(), _ => Task.CompletedTask,
+            MarkerText.Instance);
+
+        var html = await AdminRenderer.RenderAsync<FragmentHost>(
+            services => services.AddSingleton<ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator,
+                ZauberCMS.Core.Media.Services.ImageResizeUrlGenerator>(),
+            new Dictionary<string, object?>
+            {
+                [nameof(FragmentHost.Content)] = template(TreeItemOf(image))
+            });
+
+        Assert.Contains("media/1/harbour.png?width=25&amp;height=25", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("??", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ZA270_the_english_show_more_text_is_in_the_shared_file()
     {

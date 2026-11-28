@@ -1,5 +1,6 @@
 ﻿@using ZauberCMS.Components.Editors.Dialogs
 @using ZauberCMS.Components.Editors.Models
+@using Microsoft.Extensions.DependencyInjection
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<EditorNotesSettingsModel>
 
 <EditorRow>
@@ -16,8 +17,10 @@
         <PropertyInfo Name="@L["editors_noteText"]" Description="@L["editors_noteTextInfo"]"/>
     </LeftColumn>
     <CentreColumn>
-        @* Radzen's editor takes no name: its toolbar and text are a group named by the row's name *@
-        <RadzenHtmlEditor @bind-Value="@Settings.Note" style="height: 300px;" role="group" aria-label="@L["editors_noteText"]" />
+        @* Radzen's editor takes no name: its toolbar and text are a group named by the row's name. Its table tools
+           are named through TableStrings (ZA-350, D282) *@
+        <RadzenHtmlEditor @bind-Value="@Settings.Note" style="height: 300px;" role="group" aria-label="@L["editors_noteText"]"
+                          TableStrings="@_tableStrings" />
     </CentreColumn>
 </EditorRow>
 
@@ -69,6 +72,10 @@
 
 @code {
     [Inject] public IModalService DialogService { get; set; } = null!;
+    // Radzen's text bridge (D93), when the site has one: a site's translation of Radzen's own table tool titles
+    [Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
+
+    private Radzen.Blazor.HtmlEditorTableStrings _tableStrings = new();
     
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
@@ -78,6 +85,7 @@
     protected override void OnInitialized()
     {
         Settings = this.GetPropertySettings();
+        _tableStrings = HtmlEditorTableTitles.Create(L, ServiceProvider.GetService<Radzen.ILocalizer>());
     }
     
     private async Task Save()
