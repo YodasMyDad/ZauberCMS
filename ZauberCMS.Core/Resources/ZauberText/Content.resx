@@ -142,8 +142,8 @@
     <value>Content type not found</value>
     <comment>Validation of a page: its content type does not exist</comment>
   </data>
-  <data name="content_propertiesMissingName" xml:space="preserve">
-    <value>Some properties are missing a name (and alias)</value>
+  <data name="content_propertyNameRequired" xml:space="preserve">
+    <value>Enter a name for this property</value>
     <comment>Validation of a content type</comment>
   </data>
   <data name="content_propertyAliasUsedByTwoTypes" xml:space="preserve">

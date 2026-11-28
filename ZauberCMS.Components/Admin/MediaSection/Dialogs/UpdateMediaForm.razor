@@ -6,6 +6,8 @@
 <RadzenTabs @bind-SelectedIndex="@SelectedIndex">
     <Tabs>
         <RadzenTabsItem Text="@(IsUpdate ? L["general_update"] : L["general_create"])">
+            @* Validation next to the field (Roadmap D232) *@
+            <FormErrorSummary Validation="@_validation"/>
 
             <div class="flex space-x-4">
 
@@ -25,10 +27,12 @@
                                 <div class="file-drop-zone">
                                     <div class="text-center">
                                         <label>
-                                            <InputFile OnChange="@OnChange" aria-label="@L["media_chooseFile"]"/>
+                                            <InputFile OnChange="@OnChange" aria-label="@L["media_chooseFile"]"
+                                                       @attributes="@_validation.InputAttributes(FileField, nameof(SaveMediaParameters.FileToSave))"/>
                                         </label>
                                     </div>
                                 </div>
+                                <FieldMessage Validation="@_validation" For="@FileField" Field="@nameof(SaveMediaParameters.FileToSave)"/>
                             </div>
                         }
                         else
@@ -58,7 +62,10 @@
                                           For="@NameField"/>
                         </LeftColumn>
                         <CentreColumn>
-                            <RadzenTextBox Style="width: 100%;" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name"/>
+                            <RadzenTextBox Style="width: 100%;" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name"
+                                           @bind-Value:after="@(() => _validation.ClearField(nameof(Media.Name)))"
+                                           @attributes="@_validation.InputAttributes(NameField, nameof(Media.Name))"/>
+                            <FieldMessage Validation="@_validation" For="@NameField" Field="@nameof(Media.Name)"/>
                         </CentreColumn>
                     </EditorRow>
                     @if (Media.MediaType == MediaType.Image)
@@ -177,6 +184,10 @@
     private string NameField => $"{_fieldPrefix}Name";
     private string AltTagField => $"{_fieldPrefix}AltTag";
     private string RequiresAuthenticationField => $"{_fieldPrefix}RequiresAuthentication";
+    private string FileField => $"{_fieldPrefix}File";
+
+    // The form's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
 
     private bool IsUpdate { get; set; }
     private int SelectedIndex { get; set; }
@@ -195,6 +206,7 @@
     private void OnChange(InputFileChangeEventArgs e)
     {
         NewFile = e.File;
+        _validation.ClearField(nameof(SaveMediaParameters.FileToSave));
     }
 
     private void ClearNewFile()
@@ -214,7 +226,7 @@
 
     private async Task Save()
     {
-        if (await ValidateService.CanSave(Media!))
+        if (await ValidateService.CanSave(Media!, _validation))
         {
             if (IsUpdate)
             {
@@ -241,7 +253,10 @@
             }
             else
             {
-                NotificationService.ShowNotifications(result.Messages.ErrorMessages().ToList(), L);
+                // A reason about a field (no file) under it; the others as before (Roadmap D232)
+                var others = _validation.Add(result.Messages).ToList();
+                _validation.FocusFirstError();
+                NotificationService.ShowNotifications(others.ErrorMessages().ToList(), L);
             }
         }
     }

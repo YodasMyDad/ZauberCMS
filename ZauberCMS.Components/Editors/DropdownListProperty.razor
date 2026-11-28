@@ -16,8 +16,8 @@
                 TextProperty="Name"
                 ValueProperty="Value"
                 Multiple="true" AllowClear="true" Placeholder="@L["editors_selectItems"]" Chips="true" Style="width: 100%;"
-                aria-label="@Host.InputName(L["editors_selectItems"])"
-                aria-describedby="@(SettingsModel.MaxAmount > 0 ? _hintId : null)"
+                aria-label="@Host.InputName(L["editors_selectItems"])" aria-invalid="@Host?.AriaInvalid"
+                aria-describedby="@Host.DescribedBy(SettingsModel.MaxAmount > 0 ? _hintId : null)"
                 @attributes="GetAdditionalAttributes()" />
 
 @code {

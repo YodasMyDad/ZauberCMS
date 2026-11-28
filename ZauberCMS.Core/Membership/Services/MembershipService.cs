@@ -94,7 +94,7 @@ public partial class MembershipService(
                 var result = await userManager.CreateAsync(user, parameters.Password!);
                 if (!result.Succeeded)
                 {
-                    handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                    handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                     return handlerResult;
                 }
 
@@ -109,7 +109,7 @@ public partial class MembershipService(
                     var result = await userManager.SetUserNameAsync(user, parameters.User.UserName);
                     if (!result.Succeeded)
                     {
-                        handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                        handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                         return handlerResult;
                     }
                     if (callerId == user.Id)
@@ -123,7 +123,7 @@ public partial class MembershipService(
                     var result = await userManager.SetEmailAsync(user, parameters.User.Email);
                     if (!result.Succeeded)
                     {
-                        handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                        handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                         return handlerResult;
                     }
                     if (callerId == user.Id)
@@ -139,7 +139,7 @@ public partial class MembershipService(
                 var updateResult = await userManager.UpdateAsync(user);
                 if (!updateResult.Succeeded)
                 {
-                    handlerResult.Messages.AddRange(updateResult.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                    handlerResult.Messages.AddRange(updateResult.Errors.ToResultMessages());
                     return handlerResult;
                 }
 
@@ -172,7 +172,7 @@ public partial class MembershipService(
                     var result = await userManager.AddToRolesAsync(user, rolesToAdd);
                     if (!result.Succeeded)
                     {
-                        handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                        handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                         return handlerResult;
                     }
 
@@ -187,7 +187,7 @@ public partial class MembershipService(
                     var result = await userManager.RemoveFromRolesAsync(user, rolesToRemove);
                     if (!result.Succeeded)
                     {
-                        handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                        handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                         return handlerResult;
                     }
                     
@@ -253,7 +253,7 @@ public partial class MembershipService(
                 var result = await userManager.CreateAsync(user, parameters.Password!);
                 if (!result.Succeeded)
                 {
-                    handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                    handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                     return handlerResult;
                 }
 
@@ -268,7 +268,7 @@ public partial class MembershipService(
                     var result = await userManager.SetUserNameAsync(user, parameters.User.UserName);
                     if (!result.Succeeded)
                     {
-                        handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                        handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                         return handlerResult;
                     }
                     if (callerId == user.Id)
@@ -282,7 +282,7 @@ public partial class MembershipService(
                     var result = await userManager.SetEmailAsync(user, parameters.User.Email);
                     if (!result.Succeeded)
                     {
-                        handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                        handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                         return handlerResult;
                     }
                     if (callerId == user.Id)
@@ -298,7 +298,7 @@ public partial class MembershipService(
                 var updateResult = await userManager.UpdateAsync(user);
                 if (!updateResult.Succeeded)
                 {
-                    handlerResult.Messages.AddRange(updateResult.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                    handlerResult.Messages.AddRange(updateResult.Errors.ToResultMessages());
                     return handlerResult;
                 }
 
@@ -331,7 +331,7 @@ public partial class MembershipService(
                     var result = await userManager.AddToRolesAsync(user, rolesToAdd);
                     if (!result.Succeeded)
                     {
-                        handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                        handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                         return handlerResult;
                     }
 
@@ -346,7 +346,7 @@ public partial class MembershipService(
                     var result = await userManager.RemoveFromRolesAsync(user, rolesToRemove);
                     if (!result.Succeeded)
                     {
-                        handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                        handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                         return handlerResult;
                     }
                     

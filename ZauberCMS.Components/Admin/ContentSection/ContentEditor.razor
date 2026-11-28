@@ -12,6 +12,7 @@
 @using ZauberCMS.Core.Membership.Models
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Core.Shared.Services
+@using ZauberCMS.Core.Shared.Validation
 
 @implements IDisposable
 
@@ -30,10 +31,15 @@ else
     {
         <CascadingValue Value="@CurrentScope">
         <EditForm @ref="@ContentForm" Model="@WorkingCopy">
+        @* Validation next to the field (Roadmap D232): messages under the fields, a count on each tab, a summary *@
+        <CascadingValue Value="@_validation" IsFixed="true">
+        <FormErrorSummary/>
 
             <RadzenRow class="rz-pb-2">
                 <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
-                               ValueChanged="@((string name) => { WorkingCopy.Name = name; })" aria-label="@L["general_name"]"/>
+                               ValueChanged="@((string name) => { WorkingCopy.Name = name; _validation.ClearField(nameof(Content.Name)); })" aria-label="@L["general_name"]"
+                               @attributes="@_validation.InputAttributes(_nameMessageFor, nameof(Content.Name))"/>
+                <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                              AlignItems="AlignItems.Center" Gap="0.2rem">
                     <RadzenIcon Icon="schedule" Style="line-height: 20px; height: 20px; font-size: 20px;"
@@ -50,13 +56,14 @@ else
                 <EntityActionsMenu ContentId="@(ContentEditorModal == null ? ContentId : null)" class="rz-ms-auto"/>
             </RadzenRow>
 
-            <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))">
+            <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))" SelectedIndex="@SelectedTabIndex">
                 <Tabs>
                     @foreach (var tab in OrderedTabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder))
                     {
                         <RadzenTabsItem>
                             <Template Context="tabContext">
                                 @tab.Name
+                                <FieldErrorCount Fields="@PropertyValueFields(tab)"/>
                             </Template>
                             <ChildContent>
                                 <RadzenStack Gap="1rem">
@@ -88,6 +95,7 @@ else
                                                                 Value="@contentValue.Value"
                                                                 PropertyAlias="@contentValue.Alias"
                                                                 PropertyName="@property.Name"
+                                                                ValidationField="@ValidationFields.PropertyValue(property.Id)"
                                                                 ValueChanged="@(value => UpdateProperty(contentValue.ContentTypePropertyId, value))"/>
                                                         </CentreColumn>
                                                     </EditorRow>
@@ -103,7 +111,9 @@ else
 
                     @if (IsBlockList != true)
                     {
-                        <RadzenTabsItem Text="@L["content_systemTab"]">
+                        <RadzenTabsItem>
+                            <Template Context="systemTabContext">@L["content_systemTab"]<FieldErrorCount Fields="@SystemTabFields"/></Template>
+                            <ChildContent>
                             <EditorRow>
                                 <LeftColumn>
                                     <PropertyInfo Name="@L["content_id"]"/>
@@ -138,7 +148,10 @@ else
                                                   Description="@L["content_urlDescription"]" For="Url"/>
                                 </LeftColumn>
                                 <CentreColumn>
-                                    <RadzenTextBox Style="width: 100%;" Name="Url" @bind-Value="@WorkingCopyUrl"/>
+                                    <RadzenTextBox Style="width: 100%;" Name="Url" @bind-Value="@WorkingCopyUrl"
+                                                   @bind-Value:after="@(() => _validation.ClearField(nameof(Content.Url)))"
+                                                   @attributes="@_validation.InputAttributes(_urlMessageFor, nameof(Content.Url))"/>
+                                    <FieldMessage For="@_urlMessageFor" Field="@nameof(Content.Url)"/>
                                 </CentreColumn>
                             </EditorRow>
 
@@ -205,6 +218,7 @@ else
                                 </EditorRow>
                             }
 
+                            </ChildContent>
                         </RadzenTabsItem>
 
                         <RadzenTabsItem Text="@L["content_versions"]">
@@ -272,6 +286,7 @@ else
                     }
                 </div>
             }
+        </CascadingValue>
         </EditForm>
         </CascadingValue>
     }
@@ -296,6 +311,14 @@ else
     [Inject] public TreeState TreeState { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public ValidateService<Content> ValidateService { get; set; } = null!;
+
+    // The editor's messages, each under its field (Docs/AdminUI.md "Validation next to the field"); a block's panel has its own
+    private readonly FormValidation _validation = new();
+
+    // The ids the name's and URL's messages take: unique, as stacked block panels each have a name box
+    private readonly string _nameMessageFor = $"contentName{Guid.NewGuid():N}";
+    private readonly string _urlMessageFor = $"contentUrl{Guid.NewGuid():N}";
+    private static readonly string[] SystemTabFields = [nameof(Content.Url)];
 
     [Parameter] public Guid? ContentId { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
@@ -716,8 +739,9 @@ else
 
     private async Task Save(RadzenSplitButtonItem? item, bool unpublish)
     {
-        if (!await ValidateService.CanSave(WorkingCopy!))
+        if (!await ValidateService.CanSave(WorkingCopy!, _validation))
         {
+            SelectFirstInvalidTab();
             return;
         }
 
@@ -764,13 +788,21 @@ else
 
         if (!result.Success)
         {
-            NotificationService.Notify(new NotificationMessage
+            // A reason about a field (the URL) under it, on its tab; the others as before (Roadmap D232)
+            var others = _validation.Add(result.Messages).ToList();
+            SelectFirstInvalidTab();
+            _validation.FocusFirstError();
+            if (others.Count > 0)
             {
-                Severity = NotificationSeverity.Error,
-                Summary = L["content_itemError", WorkingCopy!.Name ?? string.Empty],
-                Detail = result.Messages.MessagesAsString(),
-                Duration = 6000
-            });
+                NotificationService.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Error,
+                    Summary = L["content_itemError", WorkingCopy!.Name ?? string.Empty],
+                    Detail = others.MessagesAsString(),
+                    Duration = 6000
+                });
+            }
+
             return;
         }
 
@@ -814,6 +846,31 @@ else
         }
     }
 
+    private List<string> PropertyValueFields(Tab tab) => AllProperties
+        .Where(x => x.TabAlias == tab.Alias)
+        .Select(x => ValidationFields.PropertyValue(x.Id))
+        .ToList();
+
+    // The tab with the first field that has a message is shown, so the focus can go to it: the property tabs in
+    // their order, then the system tab (the URL)
+    private void SelectFirstInvalidTab()
+    {
+        var tabs = OrderedTabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder).ToList();
+        for (var i = 0; i < tabs.Count; i++)
+        {
+            if (_validation.IsInvalid(PropertyValueFields(tabs[i])))
+            {
+                SelectedTabIndex = i;
+                return;
+            }
+        }
+
+        if (IsBlockList != true && _validation.IsInvalid(nameof(Content.Url)))
+        {
+            SelectedTabIndex = tabs.Count;
+        }
+    }
+
     private Content CreateWorkingCopy(Content source)
     {
         var workingCopy = new Content();
@@ -839,6 +896,9 @@ else
 
         // A new working copy starts a new edit: block edits made against the previous one are gone with it
         RootScope = ContentEditScope.CreateRoot();
+
+        // and so are the last save's messages (ZA-386)
+        _validation.Clear();
 
         return workingCopy;
     }

@@ -8,6 +8,7 @@
 @using ZauberCMS.Core.Sections.Models
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Shared.Services
+@using ZauberCMS.Core.Shared.Validation
 @using ZauberCMS.Core.Shared.Models
 
 @attribute [Route(Urls.AdminUsersAddRole)]
@@ -43,6 +44,9 @@ if (Role != null)
 {
     <RadzenPanel Class="rz-mx-auto">
         <EditForm Model="Role" OnSubmit="Save">
+            @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
+            <CascadingValue Value="@_validation" IsFixed="true">
+            <FormErrorSummary/>
             <RadzenRow class="rz-pb-6">
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                              AlignItems="AlignItems.Center" class="w-full" Gap="2">
@@ -53,8 +57,11 @@ if (Role != null)
                                     style="font-weight: 300; color: dimgray;"/>
                     </button>
                     <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" @bind-Value="@Role.Name"
-                                   aria-label="@L["general_name"]" ReadOnly="@IsAdminRole"/>
+                                   aria-label="@L["general_name"]" ReadOnly="@IsAdminRole"
+                                   @bind-Value:after="@(() => _validation.ClearField(nameof(Role.Name)))"
+                                   @attributes="@_validation.InputAttributes("Name", nameof(Role.Name))"/>
                 </RadzenStack>
+                <FieldMessage For="Name" Field="@nameof(Role.Name)"/>
             </RadzenRow>
             @* Which sections of the admin the role's members may open (Roadmap D38, D66): every discovered ISection,
                plugins' included. A section the person editing cannot open themselves cannot be given (D68). The box is
@@ -93,7 +100,7 @@ if (Role != null)
             </RadzenFieldset>
             @if (Role.Tabs.Count > 0)
             {
-                <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))">
+                <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))" SelectedIndex="@SelectedTabIndex">
                     <Tabs>
                         @{
                             var orderedTabsList = GetTabsInOrder();
@@ -112,6 +119,7 @@ if (Role != null)
                                 <RadzenTabsItem>
                                     <Template Context="tabContext">
                                         @tab.Name
+                                        <FieldErrorCount Fields="@PropertyNameFields(tab)"/>
                                     </Template>
                                     <ChildContent>
                                         <RadzenStack Gap="1rem">
@@ -158,6 +166,7 @@ if (Role != null)
                          AlignItems="AlignItems.Center">
                 <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
             </RadzenStack>
+            </CascadingValue>
         </EditForm>
     </RadzenPanel>
 }
@@ -170,6 +179,28 @@ if (Role != null)
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public ValidateService<Role> ValidateService { get; set; } = null!;
+
+    // The page's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
+
+    private List<string> PropertyNameFields(Tab tab) => Role?.Properties
+        .Where(x => x.TabId == tab.Id)
+        .Select(x => ValidationFields.PropertyName(x.Id))
+        .ToList() ?? [];
+
+    // The tab of the first property with a message is shown, so the focus can go to it
+    private void SelectFirstInvalidTab()
+    {
+        foreach (var (index, tab) in TabIndex.OrderBy(x => x.Key))
+        {
+            if (!tab.IsSystemTab && _validation.IsInvalid(PropertyNameFields(tab)))
+            {
+                SelectedTabIndex = index;
+                return;
+            }
+        }
+    }
+
     [Inject] public IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public Microsoft.Extensions.Options.IOptions<ZauberCMS.Core.Settings.ZauberSettings> ZauberSettings { get; set; } = null!;
@@ -218,6 +249,9 @@ if (Role != null)
         {
             return;
         }
+
+        // Another item, or this one loaded again: the last save's messages were about the old one (ZA-386)
+        _validation.Clear();
 
         IsLoaded = true;
         LoadedRoleId = RoleId;
@@ -336,6 +370,8 @@ if (Role != null)
 
     private void DeleteProperty(PropertyType property)
     {
+        // A removed property's message is about nothing on the page any more (ZA-386)
+        _validation.ClearField(ValidationFields.PropertyName(property.Id));
         // Remove the specified property from the list
         Role!.Properties.Remove(property);
 
@@ -419,12 +455,30 @@ if (Role != null)
             return;
         }
 
-        if (await ValidateService.CanSave(Role!))
+        if (!await ValidateService.CanSave(Role!, _validation))
+        {
+            SelectFirstInvalidTab();
+        }
+        else
         {
             var isNew = RoleId == null;
             var saveContentTypeCommand = new SaveRoleParameters { Role = Role };
             var result = await MembershipService.SaveRoleAsync(saveContentTypeCommand);
-            NotificationService.Notify(result.Success ? new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["users_saved", Role?.Name ?? string.Empty], Detail = "", Duration = 4000 } : new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["users_saveError", Role?.Name ?? string.Empty], Detail = result.Messages.MessagesAsString(), Duration = 4000 });
+            if (result.Success)
+            {
+                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["users_saved", Role?.Name ?? string.Empty], Detail = "", Duration = 4000 });
+            }
+            else
+            {
+                // A reason about the name under it; the others as before (D232)
+                var others = _validation.Add(result.Messages).ToList();
+                _validation.FocusFirstError();
+                if (others.Count > 0)
+                {
+                    NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["users_saveError", Role?.Name ?? string.Empty], Detail = others.MessagesAsString(), Duration = 4000 });
+                }
+            }
+
             if (result is { Success: true, Entity: not null } && isNew &&
                 !AuthState.User.IsInRole(Constants.Roles.AdminRoleName))
             {

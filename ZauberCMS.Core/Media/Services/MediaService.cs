@@ -150,7 +150,7 @@ public class MediaService(
 
                     if (result.Entity.Url.IsNullOrWhiteSpace() && result.Entity.MediaType != Models.MediaType.Folder)
                     {
-                        result.AddMessage(text["media_urlRequired"], ResultMessageType.Error);
+                        result.AddMessage(text["media_urlRequired"], ResultMessageType.Error, nameof(SaveMediaParameters.FileToSave));
                         return result;
                     }
 

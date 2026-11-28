@@ -1,12 +1,16 @@
 ﻿@using ZauberCMS.Components.Admin.Shared.Dialogs
 @using ZauberCMS.Core.Content.Interfaces
 @using ZauberCMS.Core.Shared.Models
+@using ZauberCMS.Core.Shared.Validation
 
 <EditorRow>
     <LeftColumn>
+        @* A message about the property's name or alias (none, or one another property has) shows under it (D232) *@
         <RadzenTextBox class="w-full rz-mb-2" Value="@Property.Name"
-                       ValueChanged="@((string name) => { Property.Name = name; Property.Alias = SlugHelper.GenerateSlug(name); })"
-                       Style="font-size: 13px;" Placeholder="@L["general_name"]" aria-label="@L["shared_propertyName"]"/>
+                       ValueChanged="@((string name) => { Property.Name = name; Property.Alias = SlugHelper.GenerateSlug(name); Validation?.ClearField(NameField); })"
+                       Style="font-size: 13px;" Placeholder="@L["general_name"]" aria-label="@L["shared_propertyName"]"
+                       @attributes="@(Validation?.InputAttributes(NameInputId, NameField))"/>
+        <FieldMessage Validation="@Validation" For="@NameInputId" Field="@NameField"/>
         @if (!Property.Alias.IsNullOrWhiteSpace())
         {
             @* The theme's colours, not fixed ones: black and gray-700 were unreadable in the dark theme (ZA-315) *@
@@ -71,6 +75,12 @@
     [Parameter, EditorRequired] public SlugHelper SlugHelper { get; set; } = null!;
     [Parameter] public bool ContentTypeIsComposition { get; set; }
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
+
+    /// <summary>The content type's or role's validation, for messages about this property's name (Roadmap D232).</summary>
+    [CascadingParameter] public FormValidation? Validation { get; set; }
+
+    private string NameField => ValidationFields.PropertyName(Property.Id);
+    private string NameInputId => $"propertyName{Property.Id:N}";
 
     private async Task ChangeAlias()
     {

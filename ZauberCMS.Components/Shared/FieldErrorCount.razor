@@ -1,0 +1,60 @@
+@implements IDisposable
+@* How many fields in a part of a form (a tab) have a validation message, for the part's title: a badge, read with
+   the title ("Content, 2 fields to correct"). Nothing when there is none (Roadmap D232). *@
+@if (_count > 0)
+{
+    <span class="zauber-field-error-count" aria-hidden="true">@_count</span>
+    <span class="zauber-visually-hidden">@L.Plural("shared_fieldsToCorrect", _count)</span>
+}
+
+@code {
+    [CascadingParameter] public FormValidation? CascadedValidation { get; set; }
+
+    /// <summary>The form's validation; when left out, the one a <c>CascadingValue</c> gives.</summary>
+    [Parameter] public FormValidation? Validation { get; set; }
+
+    /// <summary>The keys of the fields in this part of the form.</summary>
+    [Parameter, EditorRequired] public IReadOnlyCollection<string> Fields { get; set; } = [];
+
+    private FormValidation? _validation;
+    private int _count;
+
+    protected override void OnParametersSet()
+    {
+        var validation = Validation ?? CascadedValidation;
+        if (!ReferenceEquals(validation, _validation))
+        {
+            if (_validation != null)
+            {
+                _validation.Changed -= OnValidationChanged;
+            }
+
+            _validation = validation;
+            if (_validation != null)
+            {
+                _validation.Changed += OnValidationChanged;
+            }
+        }
+
+        _count = _validation?.InvalidFieldCount(Fields) ?? 0;
+    }
+
+    // Raised on the circuit's thread by the form that changed its messages
+    private void OnValidationChanged()
+    {
+        var count = _validation?.InvalidFieldCount(Fields) ?? 0;
+        if (count != _count)
+        {
+            _count = count;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_validation != null)
+        {
+            _validation.Changed -= OnValidationChanged;
+        }
+    }
+}

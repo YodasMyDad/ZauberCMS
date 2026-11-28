@@ -2,6 +2,8 @@
 @using ZauberCMS.Core.Languages.Parameters
 @using ZauberCMS.Core.Languages.Models
 
+<FormErrorSummary Validation="@_validation"/>
+
 <EditorRow>
     <LeftColumn>
         <PropertyInfo Name="@L["settings_createLanguage"]" For="createLanguageCulture"/>
@@ -17,7 +19,9 @@
             Data="@Languages"
             Style="width: 100%;" Name="createLanguageCulture"
             aria-label="@L["settings_createLanguage"]"
-            @bind-Value="@Selected"/>
+            @bind-Value="@Selected"
+            @attributes="@_validation.InputAttributes("createLanguageCulture", nameof(SaveLanguageParameters.CultureInfo))"/>
+        <FieldMessage Validation="@_validation" For="createLanguageCulture" Field="@nameof(SaveLanguageParameters.CultureInfo)"/>
     </CentreColumn>
 </EditorRow>
 
@@ -64,15 +68,26 @@
         //LanguageCultureName = culture.EnglishName
     }
 
+    // The panel's messages, under the drop-down (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
+
     private async Task Save()
     {
+        _validation.Clear();
         // Is this an update, and if so, have they changed the language
         var language = await LanguageService.SaveLanguageAsync(
             SaveParameters(_isNew ? null : Language, Languages.FirstOrDefault(x => x.Name == Selected)));
         if (!language.Success)
         {
-            // Said here, and the panel stays open to choose again: it closed and the reason was never shown (ZA-282)
-            NotificationService.ShowNotifications(language.Messages, L);
+            // Said here, and the panel stays open to choose again: it closed and the reason was never shown (ZA-282);
+            // a reason about the language under the drop-down (Roadmap D232)
+            var others = _validation.Add(language.Messages);
+            _validation.FocusFirstError();
+            if (others.Count > 0)
+            {
+                NotificationService.ShowNotifications(others.ToList(), L);
+            }
+
             return;
         }
 

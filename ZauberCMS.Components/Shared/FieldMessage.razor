@@ -1,0 +1,105 @@
+@implements IDisposable
+@* A field's validation messages, under its input (Docs/AdminUI.md "Validation next to the field", Roadmap D230-D233). For is the
+   input's Name (its id): the input carries Validation.InputAttributes(For, Field), so it is aria-invalid and
+   described by this text while there is one. The form's FormValidation comes as a parameter or cascades. *@
+@if (_messages.Count > 0)
+{
+    <div id="@FormValidation.MessageId(For)" class="zauber-field-message">
+        <RadzenIcon Icon="error" class="zauber-field-message-icon"/>
+        <span>
+            @for (var i = 0; i < _messages.Count; i++)
+            {
+                @if (i > 0)
+                {
+                    <br/>
+                }
+                @_messages[i]
+            }
+        </span>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public FormValidation? CascadedValidation { get; set; }
+
+    /// <summary>The form's validation; when left out, the one a <c>CascadingValue</c> gives.</summary>
+    [Parameter] public FormValidation? Validation { get; set; }
+
+    /// <summary>The <c>Name</c> (id) of the input this message is for, unique on the page.</summary>
+    [Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+
+    /// <summary>The key of the field whose messages are shown (<c>nameof(Model.Name)</c>, a <c>ValidationFields</c> key).</summary>
+    [Parameter] public string? Field { get; set; }
+
+    /// <summary>More keys whose messages show here too (an alias made from the name shows under the name).</summary>
+    [Parameter] public IReadOnlyCollection<string>? Fields { get; set; }
+
+    private FormValidation? _validation;
+    private List<string> _shown = [];
+    private List<string> _messages = [];
+
+    protected override void OnParametersSet()
+    {
+        var validation = Validation ?? CascadedValidation;
+        var fields = new List<string>();
+        if (!string.IsNullOrEmpty(Field))
+        {
+            fields.Add(Field);
+        }
+
+        if (Fields != null)
+        {
+            fields.AddRange(Fields.Where(x => !string.IsNullOrEmpty(x) && !fields.Contains(x)));
+        }
+
+        if (!ReferenceEquals(validation, _validation) || !fields.SequenceEqual(_shown))
+        {
+            Unregister();
+            _validation = validation;
+            _shown = fields;
+            if (_validation != null)
+            {
+                _validation.Changed += OnValidationChanged;
+                foreach (var field in _shown)
+                {
+                    _validation.Show(field);
+                }
+            }
+        }
+
+        _messages = Read();
+    }
+
+    private List<string> Read() => _validation == null
+        ? []
+        : _shown.SelectMany(_validation.MessagesFor).Distinct().ToList();
+
+    // Raised on the circuit's thread by the form that changed its messages
+    private void OnValidationChanged()
+    {
+        var messages = Read();
+        if (!messages.SequenceEqual(_messages))
+        {
+            _messages = messages;
+            StateHasChanged();
+        }
+    }
+
+    private void Unregister()
+    {
+        if (_validation == null)
+        {
+            return;
+        }
+
+        _validation.Changed -= OnValidationChanged;
+        foreach (var field in _shown)
+        {
+            _validation.Hide(field);
+        }
+
+        _validation = null;
+    }
+
+    public void Dispose() => Unregister();
+}

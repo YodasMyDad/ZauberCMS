@@ -1038,15 +1038,20 @@
     <value>Add crop</value>
   </data>
   <data name="editors_imageCropperSettingsAliasRequired" xml:space="preserve">
-    <value>Every crop needs an alias.</value>
+    <value>Enter an alias for the crop</value>
+    <comment>Under a crop's empty Alias box in the Image Cropper's settings, after a refused save (Roadmap D232)</comment>
   </data>
   <data name="editors_imageCropperSettingsAliasTaken" xml:space="preserve">
     <value>Two crops are called {0}: give each its own alias.</value>
-    <comment>{0} = the alias</comment>
+    <comment>Under the Alias box of a crop whose alias an earlier crop has (case is ignored), after a refused save. {0} = the alias</comment>
   </data>
-  <data name="editors_imageCropperSettingsSizeOutOfRange" xml:space="preserve">
-    <value>The crop {0} must be {1} to {2} pixels wide and {3} to {4} pixels high.</value>
-    <comment>{0} = the crop's alias, {1} and {2} = the smallest and largest width, {3} and {4} = the smallest and largest height</comment>
+  <data name="editors_imageCropperSettingsWidthOutOfRange" xml:space="preserve">
+    <value>The width must be {0} to {1} pixels</value>
+    <comment>Under a crop's Width box in the Image Cropper's settings, after a refused save. {0} and {1} = the smallest and largest width the resizer serves</comment>
+  </data>
+  <data name="editors_imageCropperSettingsHeightOutOfRange" xml:space="preserve">
+    <value>The height must be {0} to {1} pixels</value>
+    <comment>Under a crop's Height box in the Image Cropper's settings, after a refused save. {0} and {1} = the smallest and largest height the resizer serves</comment>
   </data>
   <data name="editors_imageCropperSettingsCropNumber" xml:space="preserve">
     <value>crop {0}</value>

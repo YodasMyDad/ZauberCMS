@@ -264,8 +264,8 @@
     <value>Phone number cannot be longer than 100 characters</value>
     <comment>User validation: the phone number is too long</comment>
   </data>
-  <data name="membership_propertiesMissingName" xml:space="preserve">
-    <value>Some properties are missing a name (and alias)</value>
+  <data name="membership_propertyNameRequired" xml:space="preserve">
+    <value>Enter a name for this property</value>
     <comment>Role page: saving with a property that has no name</comment>
   </data>
   <data name="membership_propertyRequired" xml:space="preserve">

@@ -340,6 +340,21 @@ sitemap file is served from: on each server, or on one when the web root is shar
 
 ## Validation
 
-`ValidateService<T>` runs discovered `IValidate<T>` + FluentValidation validators; it is **UI-side** (Radzen
-notifications, so it is in ZauberCMS.Components with its Core namespace, Roadmap D51) and called by editors before saving. Services do not call it — put invariants that must hold for every
-caller in the service itself.
+`ValidateService<T>` runs the discovered `IValidate<T>`s; it is **UI-side** (Radzen notifications and the admin's
+forms, so it is in ZauberCMS.Components with its Core namespace, Roadmap D51) and called by editors before saving.
+`CanSave(item, validation)` shows what they found on the form, each message under its field (Docs/AdminUI.md
+"Validation next to the field"); `CanSave(item)` as notifications, as before; `ValidateAsync(item)` gives the
+combined `ValidateResult` and shows nothing. FluentValidation's `IValidator<T>` runs where a form asks for it (an
+`EditForm` with `<FluentValidationValidator/>`, or `FormValidation.Add(validator.Validate(model))`), not in
+`ValidateService` (D233). Services do not call it — put invariants that must hold for every caller in the service
+itself.
+
+**A message about one field (D230).** An `IValidate<T>` writes `result.AddFieldError(field, text["…"])` for a
+field and `result.AddError(text["…"])` (or `ErrorMessages.Add`, as validators always have) for the item as a whole;
+`IsValid` and `AllMessages` read both. A service writes `handlerResult.AddMessage(text["…"], ResultMessageType.Error,
+field)` (`ResultMessage.Field`). The field's key is the property's name (`nameof(Content.Url)`), a FluentValidation
+path (`User.UserName`), or a `ValidationFields` key for what has no property of its own: a page's, media item's or
+user's property value (`PropertyValue(propertyTypeId)`), a property's name on a content type or role
+(`PropertyName(id)`), a dictionary item's text in a language (`DictionaryText(languageId)`). ASP.NET Identity's errors
+become messages keyed by their code with `errors.ToResultMessages(passwordField, currentPasswordField)`. A message
+without a field reaches the person as before.

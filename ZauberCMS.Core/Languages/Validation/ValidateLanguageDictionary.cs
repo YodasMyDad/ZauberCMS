@@ -1,7 +1,8 @@
-﻿using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Localization;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Languages.Models;
 using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Shared.Validation;
 using ZauberCMS.Core.Shared.Validation.Interfaces;
 using ZauberCMS.Core.Shared.Validation.Models;
 
@@ -14,17 +15,14 @@ public class ValidateLanguageDictionary(IStringLocalizer<ZauberText> text) : IVa
         var validateResult = new ValidateResult();
         if (item.Key.IsNullOrWhiteSpace())
         {
-            validateResult.ErrorMessages.Add(text["languages_dictionaryKeyRequired"]);
+            validateResult.AddFieldError(nameof(LanguageDictionary.Key), text["languages_dictionaryKeyRequired"]);
         }
         
-        // Make sure the Language texts are not null
-        foreach (var languageText in item.Texts)
+        // Every language's text, each under its own box (Roadmap D230)
+        foreach (var languageText in item.Texts.Where(x => x.Value.IsNullOrWhiteSpace()))
         {
-            if (languageText.Value.IsNullOrWhiteSpace())
-            {
-                validateResult.ErrorMessages.Add(text["languages_dictionaryValuesRequired"]);
-                return Task.FromResult(validateResult);        
-            }
+            validateResult.AddFieldError(ValidationFields.DictionaryText(languageText.LanguageId),
+                text["languages_dictionaryValueRequired"]);
         }
         
         return Task.FromResult(validateResult);

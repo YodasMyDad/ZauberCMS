@@ -83,6 +83,15 @@ public static class ResultExtensions
     }
 
     /// <summary>
+    /// Adds a message about one field of what was saved, so the admin shows it under that field (Roadmap D230):
+    /// <paramref name="field"/> is the property's name (<c>nameof(Content.Url)</c>) or a <c>ValidationFields</c> key.
+    /// </summary>
+    public static void AddMessage<T>(this HandlerResult<T> handlerResult, string message, ResultMessageType handlerResultMessageType, string field)
+    {
+        handlerResult.Messages.Add(new ResultMessage(message, handlerResultMessageType, field));
+    }
+
+    /// <summary>
     /// Adds many messages
     /// </summary>
     /// <typeparam name="T"></typeparam>

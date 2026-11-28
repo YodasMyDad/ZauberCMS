@@ -39,9 +39,6 @@
     <value>SEO checks</value>
     <comment>Title of the SEO checker error message</comment>
   </data>
-  <data name="seo_completeAllFields" xml:space="preserve">
-    <value>You need to complete all fields</value>
-  </data>
   <data name="seo_contentTypes" xml:space="preserve">
     <value>Content Types</value>
   </data>
@@ -210,5 +207,13 @@
   <data name="seo_wait" xml:space="preserve">
     <value>Wait</value>
     <comment>Inside the progress spinner while the SEO checks run</comment>
+  </data>
+  <data name="seo_sitemapNameRequired" xml:space="preserve">
+    <value>Enter a name for the sitemap</value>
+    <comment>New sitemap panel: shown under the name when it is empty</comment>
+  </data>
+  <data name="seo_sitemapContentTypesRequired" xml:space="preserve">
+    <value>Choose at least one content type</value>
+    <comment>New sitemap panel: shown under the content types when none is chosen</comment>
   </data>
 </root>

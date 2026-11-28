@@ -5,7 +5,7 @@
 
 @* One input: named by the property (Docs/AdminUI.md "Accessibility"); Radzen puts InputAttributes on the text box *@
 <RadzenDatePicker Value="@DateValue" ValueChanged="@((DateTime? value) => SaveDate(value))"
-                  InputAttributes="@(new Dictionary<string, object> { { "aria-label", Host.InputName(L["editors_datePicker"])! } })"
+                  InputAttributes="@Host.InputAttributes(L["editors_datePicker"])"
                   @attributes="GetAdditionalAttributes()" />
 
 @code {

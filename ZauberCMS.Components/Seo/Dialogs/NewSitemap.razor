@@ -17,6 +17,8 @@
 
 @if (SelectedRootContentIdAsString != null)
 {
+    <FormErrorSummary Validation="@_validation"/>
+
     <EditorRow>
         <LeftColumn>
             <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_sitemapDomainDescription"]" For="sitemapDomain" />
@@ -31,7 +33,9 @@
             <PropertyInfo Name="@L["general_name"]" Description="@L["seo_sitemapNameDescription"]" For="Name" />
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox Name="Name" @bind-Value="@SeoSitemap!.Name" Style="width: 100%;" />
+            <RadzenTextBox Name="Name" @bind-Value="@SeoSitemap!.Name" Style="width: 100%;"
+                           @attributes="@_validation.InputAttributes("Name", nameof(SeoSitemap.Name))"/>
+            <FieldMessage Validation="@_validation" For="Name" Field="@nameof(SeoSitemap.Name)"/>
         </CentreColumn>
     </EditorRow>
 
@@ -50,7 +54,9 @@
                            Multiple="true"
                            AllowClear="true"
                            Placeholder="@L["seo_selectContentTypes"]" Style="width: 100%; height: 250px"
-                           aria-label="@L["seo_contentTypes"]"/>
+                           aria-label="@L["seo_contentTypes"]"
+                           @attributes="@_validation.InputAttributes("sitemapContentTypes", nameof(SeoSitemap.ContentTypeIds))"/>
+            <FieldMessage Validation="@_validation" For="sitemapContentTypes" Field="@nameof(SeoSitemap.ContentTypeIds)"/>
         </CentreColumn>
     </EditorRow>
     
@@ -61,6 +67,9 @@
 
 @code {
     [Inject] NotificationService NotificationService { get; set; } = null!;
+
+    // The panel's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
 
     [Parameter] public SeoSitemap? SeoSitemap { get; set; }
@@ -107,9 +116,21 @@
 
     private async Task OnPropertySelected()
     {
-        if (SeoSitemap!.Name.IsNullOrWhiteSpace() || SeoSitemap.ContentTypeIds.Any() == false)
+        // Each missing field says so under it, the focus on the first (Roadmap D232)
+        _validation.Clear();
+        if (SeoSitemap!.Name.IsNullOrWhiteSpace())
         {
-            NotificationService.ShowErrorNotification(L["seo_completeAllFields"]);
+            _validation.AddFieldError(nameof(SeoSitemap.Name), L["seo_sitemapNameRequired"]);
+        }
+
+        if (SeoSitemap.ContentTypeIds.Any() == false)
+        {
+            _validation.AddFieldError(nameof(SeoSitemap.ContentTypeIds), L["seo_sitemapContentTypesRequired"]);
+        }
+
+        if (_validation.HasErrors)
+        {
+            _validation.FocusFirstError();
         }
         else
         {

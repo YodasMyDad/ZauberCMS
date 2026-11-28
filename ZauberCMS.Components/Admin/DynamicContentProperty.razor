@@ -1,15 +1,22 @@
-﻿@using ZauberCMS.Core.Content.Models
+@using ZauberCMS.Core.Content.Models
+@implements IDisposable
 
 @* One editor that throws shows its error here instead of ending the circuit; the page's other editors and its
    unsaved values stay (ZA-097, D32). Its own value is kept as last reported, so saving does not lose it. *@
 <AdminErrorBoundary Name="@(string.IsNullOrWhiteSpace(PropertyAlias) ? L["layout_editorBoundary"] : L["layout_propertyEditorBoundary", PropertyAlias])">
     @* The editor's controls are one group named by the property's name (Roadmap D152); an editor whose control is a
        single input names it too: [CascadingParameter] DynamicContentProperty, aria-label="@Host?.PropertyName" *@
-    <div role="group" aria-label="@(string.IsNullOrWhiteSpace(PropertyName) ? null : PropertyName)">
+    @* With a ValidationField, a message for it is shown under the editor and ties the group to it (D231) *@
+    <div role="group" aria-label="@(string.IsNullOrWhiteSpace(PropertyName) ? null : PropertyName)"
+         id="@(_validation != null ? _groupId : null)" aria-describedby="@ValidationMessageId" data-zauber-invalid="@(IsInvalid ? "true" : null)">
         <CascadingValue Value="this">
             <DynamicComponent Type="@ComponentType" Parameters="@GetParameters()"/>
         </CascadingValue>
     </div>
+    @if (_validation != null && !string.IsNullOrEmpty(ValidationField))
+    {
+        <FieldMessage Validation="@_validation" For="@_groupId" Field="@ValidationField"/>
+    }
 </AdminErrorBoundary>
 
 @code {
@@ -33,12 +40,84 @@
     /// </summary>
     [Parameter] public string? PropertyName { get; set; }
 
+    /// <summary>The page's validation (Docs/AdminUI.md "Validation next to the field"), which <see cref="ValidationField"/> is read from.</summary>
+    [CascadingParameter] public FormValidation? Validation { get; set; }
+
+    /// <summary>
+    /// The key of this property's validation messages (<c>ValidationFields.PropertyValue(property.Id)</c>): with the
+    /// page's cascading <see cref="FormValidation"/>, a message for it is shown under the editor and describes the
+    /// editor's group, a change of the value clears it, and an editor's single input is marked with
+    /// <see cref="AriaInvalid"/> and <see cref="ValidationMessageId"/> (Roadmap D231).
+    /// </summary>
+    [Parameter] public string? ValidationField { get; set; }
+
+    /// <summary><c>"true"</c> while the property has a validation message, else null: an editor's single input's <c>aria-invalid</c>.</summary>
+    public string? AriaInvalid => IsInvalid ? "true" : null;
+
+    /// <summary>The id of the property's message while it has one, else null: an editor's single input's <c>aria-describedby</c>.</summary>
+    public string? ValidationMessageId => IsInvalid ? FormValidation.MessageId(_groupId) : null;
+
+    // Unique on the page: stacked block panels can show the same element type's properties
+    private readonly string _groupId = $"zauberProperty{Guid.NewGuid():N}";
+    private FormValidation? _validation;
+    private bool _wasInvalid;
+
+    private bool IsInvalid => _validation != null && !string.IsNullOrEmpty(ValidationField) && _validation.IsInvalid(ValidationField);
+
+    protected override void OnParametersSet()
+    {
+        var validation = string.IsNullOrEmpty(ValidationField) ? null : Validation;
+        if (!ReferenceEquals(validation, _validation))
+        {
+            if (_validation != null)
+            {
+                _validation.Changed -= OnValidationChanged;
+            }
+
+            _validation = validation;
+            if (_validation != null)
+            {
+                _validation.Changed += OnValidationChanged;
+            }
+        }
+
+        _wasInvalid = IsInvalid;
+    }
+
+    // Raised on the circuit's thread by the page that changed its messages: only this property's state redraws it
+    private void OnValidationChanged()
+    {
+        if (IsInvalid != _wasInvalid)
+        {
+            _wasInvalid = IsInvalid;
+            StateHasChanged();
+        }
+    }
+
+    // The value changed: its message may no longer hold, and the next save checks it again. The page takes the value
+    // first, so the redraw that clearing causes gives the editor its new value, not the old one (ZA-386)
+    private async Task OnValueChangedAsync(string value)
+    {
+        await ValueChanged.InvokeAsync(value);
+        _validation?.ClearField(ValidationField!);
+    }
+
+    public void Dispose()
+    {
+        if (_validation != null)
+        {
+            _validation.Changed -= OnValidationChanged;
+        }
+    }
+
     private Dictionary<string, object> GetParameters()
     {
         var parameters = new Dictionary<string, object>
         {
             ["Value"] = Value,
-            ["ValueChanged"] = ValueChanged,
+            ["ValueChanged"] = _validation == null
+                ? ValueChanged
+                : EventCallback.Factory.Create<string>(this, OnValueChangedAsync),
             ["Settings"] = Settings,
             ["Content"] = Content!
         };

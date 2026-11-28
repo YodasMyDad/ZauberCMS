@@ -2,6 +2,7 @@
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Membership.Models;
+using ZauberCMS.Core.Shared.Validation;
 using ZauberCMS.Core.Shared.Validation.Interfaces;
 using ZauberCMS.Core.Shared.Validation.Models;
 
@@ -14,7 +15,7 @@ public class ValidateUser(IStringLocalizer<ZauberText> text) : IValidate<User>
         var validateResult = new ValidateResult();
         if (item.UserName.IsNullOrWhiteSpace())
         {
-            validateResult.ErrorMessages.Add(text["membership_nameRequired"]);
+            validateResult.AddFieldError(nameof(User.UserName), text["membership_nameRequired"]);
         }
         
         var roles = item!.UserRoles.Select(x => x.Role);
@@ -27,7 +28,7 @@ public class ValidateUser(IStringLocalizer<ZauberText> text) : IValidate<User>
             valuesInDict.TryGetValue(p.Id, out var contentValue);
             if (contentValue != null && contentValue.Value.IsNullOrWhiteSpace())
             {
-                validateResult.ErrorMessages.Add(text["membership_propertyRequired", p.Name ?? string.Empty]);
+                validateResult.AddFieldError(ValidationFields.PropertyValue(p.Id), text["membership_propertyRequired", p.Name ?? string.Empty]);
             }
         }
 

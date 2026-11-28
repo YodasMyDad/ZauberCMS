@@ -1,0 +1,134 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@using Microsoft.Extensions.Logging
+@* The top of a form's validation (Docs/AdminUI.md "Validation next to the field", Roadmap D230-D233): how many fields below need
+   correcting, and the messages that belong to no field shown on the form. It is a live region from the start, so a
+   screen reader reads it when it fills, and after a failed save it moves the focus to the first field with a message
+   (or to itself when there is none). *@
+<div @ref="_element" class="@(_hasContent ? "zauber-form-errors" : "zauber-form-errors-empty")" role="alert"
+     tabindex="-1">
+    @if (_hasContent)
+    {
+        @if (_fieldCount > 0)
+        {
+            <p class="zauber-form-errors-fields">@L.Plural("shared_fieldsNeedAttention", _fieldCount)</p>
+        }
+        @if (_messages.Count > 0)
+        {
+            <ul>
+                @foreach (var message in _messages)
+                {
+                    <li>@message</li>
+                }
+            </ul>
+        }
+    }
+</div>
+
+@code {
+    [Inject] private ILogger<FormErrorSummary> Logger { get; set; } = null!;
+
+    [CascadingParameter] public FormValidation? CascadedValidation { get; set; }
+
+    /// <summary>The form's validation; when left out, the one a <c>CascadingValue</c> gives.</summary>
+    [Parameter] public FormValidation? Validation { get; set; }
+
+    private FormValidation? _validation;
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private int _fieldCount;
+    private List<string> _messages = [];
+    private bool _hasContent;
+    private bool _disposed;
+
+    protected override void OnParametersSet()
+    {
+        var validation = Validation ?? CascadedValidation;
+        if (!ReferenceEquals(validation, _validation))
+        {
+            if (_validation != null)
+            {
+                _validation.Changed -= OnValidationChanged;
+            }
+
+            _validation = validation;
+            if (_validation != null)
+            {
+                _validation.Changed += OnValidationChanged;
+            }
+        }
+
+        Read();
+    }
+
+    private void Read()
+    {
+        _fieldCount = _validation?.InvalidShownFieldCount ?? 0;
+        _messages = _validation?.SummaryMessages.ToList() ?? [];
+        _hasContent = _fieldCount > 0 || _messages.Count > 0;
+    }
+
+    // Raised on the circuit's thread by the form that changed its messages
+    private void OnValidationChanged()
+    {
+        Read();
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_validation?.TakeFocusRequest() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import",
+                "./_content/ZauberCMS.Components/Shared/FormErrorSummary.razor.js");
+            if (_disposed)
+            {
+                // Gone while the module loaded: nothing to focus, and nobody else disposes it
+                await _module.DisposeAsync();
+                return;
+            }
+
+            await _module.InvokeVoidAsync("focusFirstError", _element);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit has gone: there is nothing to focus
+        }
+        catch (JSException ex)
+        {
+            // The messages are shown; only the focus did not move. Never the form's error boundary, which would
+            // replace the editor whose save just failed, its unsaved edits included (ZA-386)
+            Logger.LogWarning(ex, "Moving the focus to the first validation message failed");
+        }
+        catch (TaskCanceledException ex)
+        {
+            Logger.LogWarning(ex, "Moving the focus to the first validation message timed out");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_validation != null)
+        {
+            _validation.Changed -= OnValidationChanged;
+        }
+
+        if (_module != null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The circuit has gone, and the module with it
+            }
+        }
+    }
+}

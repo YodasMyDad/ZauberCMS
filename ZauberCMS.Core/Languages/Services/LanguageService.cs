@@ -105,7 +105,8 @@ public class LanguageService(
                 x.LanguageIsoCode == parameters.CultureInfo.Name && x.Id != language.Id);
             if (existing != null)
             {
-                handlerResult.AddMessage(text["languages_languageExists"], ResultMessageType.Error);
+                handlerResult.AddMessage(text["languages_languageExists"], ResultMessageType.Error,
+                    nameof(SaveLanguageParameters.CultureInfo));
                 return handlerResult;
             }
 
@@ -135,7 +136,8 @@ public class LanguageService(
             return saved;
         }
 
-        handlerResult.AddMessage(text["languages_cultureMissing"], ResultMessageType.Error);
+        handlerResult.AddMessage(text["languages_cultureMissing"], ResultMessageType.Error,
+            nameof(SaveLanguageParameters.CultureInfo));
         return handlerResult;
     }
 
@@ -269,7 +271,9 @@ public class LanguageService(
                 await dbContext.LanguageDictionaries.FirstOrDefaultAsync(x => x.Id == parameters.LanguageDictionary.Id, cancellationToken);
             if (langDictionary == null)
             {
-                langDictionary = parameters.LanguageDictionary;
+                // Copies, not the caller's objects: tracked, they are tied to this save, and a panel that saves the same
+                // item again after a refusal (ZA-380) would add a second instance of it (ZA-384)
+                langDictionary = parameters.LanguageDictionary.MapToNew();
                 dbContext.LanguageDictionaries.Add(langDictionary);
             }
             else
@@ -290,7 +294,7 @@ public class LanguageService(
                     var lt = await dbContext.LanguageTexts.FirstOrDefaultAsync(x => x.Id == languageText.Id, cancellationToken);
                     if (lt == null)
                     {
-                        lt = languageText;
+                        lt = languageText.MapTo(new LanguageText());
                         dbContext.LanguageTexts.Add(lt);
                     }
                     else

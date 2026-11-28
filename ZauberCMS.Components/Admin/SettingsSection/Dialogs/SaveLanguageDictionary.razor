@@ -1,6 +1,9 @@
 ﻿@using ZauberCMS.Core.Languages.Models
 @using ZauberCMS.Core.Languages.Parameters
 @using ZauberCMS.Core.Shared.Services
+@using ZauberCMS.Core.Shared.Validation
+
+<FormErrorSummary Validation="@_validation"/>
 
 <EditorRow>
     <LeftColumn>
@@ -9,7 +12,8 @@
     </LeftColumn>
     <CentreColumn>
         <RadzenTextBox Name="languageDictionaryKey" @bind-Value="@LanguageDictionary.Key" Style="width: 100%;"
-                       aria-describedby="languageDictionaryKeyDescription"/>
+                       @attributes="@_validation.InputAttributes("languageDictionaryKey", nameof(LanguageDictionary.Key), "languageDictionaryKeyDescription")"/>
+        <FieldMessage Validation="@_validation" For="languageDictionaryKey" Field="@nameof(LanguageDictionary.Key)"/>
     </CentreColumn>
 </EditorRow>
 
@@ -49,8 +53,10 @@
                             <td>
                                 <span class="rz-cell-data">
                                     <RadzenTextArea oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';" @bind-Value="@lang.Value.Value" Style="width: 100%"
-                                                    aria-label="@(L["settings_dictionaryValueFor", lang.Key.LanguageCultureName ?? string.Empty].Value)"/>
+                                                    aria-label="@(L["settings_dictionaryValueFor", lang.Key.LanguageCultureName ?? string.Empty].Value)"
+                                                    @attributes="@_validation.InputAttributes($"dictionaryText{lang.Key.Id:N}", ValidationFields.DictionaryText(lang.Key.Id))"/>
                                 </span>
+                                <FieldMessage Validation="@_validation" For="@($"dictionaryText{lang.Key.Id:N}")" Field="@ValidationFields.DictionaryText(lang.Key.Id)"/>
                             </td>
                         </tr>   
                     }
@@ -90,14 +96,27 @@
         // Save all the language text onto the language dictionary
         var allTexts = AllLanguages.Select(x => x.Value).ToList();
         LanguageDictionary.Texts = allTexts;
-        if (await ValidateService.CanSave(LanguageDictionary))
+        // The messages under their fields, the focus on the first (Roadmap D232)
+        if (await ValidateService.CanSave(LanguageDictionary, _validation))
         {
             var saveResult = await LanguageService.SaveLanguageDictionaryAsync(new SaveLanguageDictionaryParameters { LanguageDictionary = LanguageDictionary });
             if (!saveResult.Success)
             {
-                NotificationService.ShowErrorNotification(saveResult.Messages.MessagesAsString());
+                // Said here, and the panel stays open to correct it: it closed as if saved (ZA-380)
+                var others = _validation.Add(saveResult.Messages);
+                _validation.FocusFirstError();
+                if (others.Count > 0)
+                {
+                    NotificationService.ShowErrorNotification(others.ToList().MessagesAsString());
+                }
+
+                return;
             }
+
             await BlazoredModal.CloseAsync(ModalResult.Ok(LanguageDictionary));
         }
     }
+
+    // The panel's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
 }

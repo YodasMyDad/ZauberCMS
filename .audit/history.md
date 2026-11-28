@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10p (2026-11-28, on its own branch `phase-10p`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10o and 10q, merged after 10o and 10q): Build PASS · Warnings: 0 · Tests: 1933 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1812 on its own branch) · Template smoke test passes · agent K, a diff reviewer, two unit reviewers; a browser walk (Playwright, axe-core) in two rounds: ZP-023 adopted and built (D230–D234); ZA-380, ZA-381 (Low) and ZA-382 (Medium) found and fixed while building; ZA-384, ZA-385 (Medium) and ZA-386 (Low) found by the audit and fixed; ZA-383 and ZA-387 (Low) recorded (Phase 12); ZP-070…ZP-072 proposed. Used: ZA-380…ZA-387 (ZA-388, ZA-389 unused, skipped, not to be filled), ZP-070…ZP-072 (ZP-073…ZP-079 unused, skipped, not to be filled). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10q (2026-11-28, on its own branch `phase-10q`, `/audit changed` over 16d98f3+wt, in parallel with 10m–10p, merged after 10o): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1901 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1872 on its own branch) · Template smoke test passes · commit-back step test 55 checks pass · a diff reviewer and a unit reviewer, the builder's browser walk (keyboard, axe-core, the front end): ZP-020 built (D240–D244); ZA-390 (Medium) found while building and recorded for Phase 12; ZA-391 (High, older: restricted media through `..%5C`), ZA-394, ZA-395 (Medium) and ZA-392, ZA-393, ZA-396, ZA-397 (Low) found by the audit and fixed; ZP-080, ZP-081 proposed; ZA-398, ZA-399 unused (skipped, not to be filled). Next free IDs: ZA-400, ZP-090 (ZA-350…ZA-399 held by the five parts of this round; 10q used ZA-390…ZA-397, ZP-080, ZP-081)
 After Roadmap Phase 10o (2026-11-28, on its own branch `phase-10o`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10p, 10q): Build PASS · Warnings: 0 · Tests: 1810 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · a diff reviewer and a unit reviewer, the orchestrator's browser walk: ZP-021 built (D220–D224); ZA-370 found and fixed while building, ZA-371 dropped; ZA-373…ZA-377, ZA-379 found by the audit and fixed; ZA-372, ZA-378 recorded (Phase 12)
 After Roadmap Phase 10k (2026-11-28, on its own branch `phase-10k`, `/audit changed` over 65af181+wt, merged after 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1781 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1669 on its own branch) · Template smoke test passes · a diff reviewer and two unit reviewers, the orchestrator's browser walk: ZP-010 built (D180–D185); ZA-330 (Medium) found and fixed while building; ZA-331 (Medium), ZA-332, ZA-334, ZA-335 (Low) found by the audit and fixed; ZA-333 (Low, needs repro) recorded for Phase 12. Used: ZA-330…ZA-335 (ZA-336…ZA-339 unused, skipped, not to be filled). **Phase 10 complete** (10–10l). Next free IDs: ZA-350, ZP-034
@@ -53,6 +54,39 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10p (2026-11-28, validation next to the field, ZP-023, D230–D234).** Release notes in the
+  Roadmap's "Phase 10p"; on its own branch (`phase-10p`, from 16d98f3), beside 10m, 10n, 10o and 10q. Full suite
+  1812 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; Release build 0 warnings;
+  template smoke test passes; `/audit changed` over the phase (agent K, a diff reviewer, two unit
+  reviewers). Each test of a defect was seen failing with its fix taken out, where one could be. Merged after
+  Phases 10o and 10q (conflicts only in the docs and `Shared.resx`, both sides kept; 10q's Image Cropper settings converted to messages under their fields, with a test): 1933 (all pass, none skipped) on the same four; template smoke test passes.
+  - **ZP-023 — built.** Messages keyed to a field (`ValidateResult.FieldErrors`, `ResultMessage.Field`,
+    `ValidationFields`), shown under the field by `FormValidation`, `FieldMessage`, `FormErrorSummary` and
+    `FieldErrorCount`, with `aria-invalid`/`aria-describedby` and the focus on the first; every admin save form that
+    validated converted. Tests: `FieldValidationTests` (Core), `FormValidationTests` (Components),
+    `ContentIntegrityTests.ZA046_A_typed_url…` (the URL message's field). Browser: as the Roadmap says.
+  - **ZA-380 (Low, found while building) — fixed.** A refused dictionary item closed its panel as if saved; it stays
+    open with the reasons. Not reproduced in the browser (the service refuses one only for a save hook's veto or a
+    database error); the panel uses the same path as the language panel, which was (a language the site has).
+  - **ZA-381 (Low, found while building) — fixed.** A refused user save said only "could not be saved"; the reasons
+    are under the name and address, or in the notification. Test: `FieldValidationTests.Identity_errors_…` (the
+    keys); browser.
+  - **ZA-382 (Medium, found in the browser) — fixed.** A page refused for its URL threw on the next save, once the URL
+    was corrected, when it held a value never saved before: `UpdateContentPropertyValues` added the editor's own
+    value object, which EF tied to that save's page. It adds a copy. Test: `ZA382_…` (SQLite, PostgreSQL, SQL Server).
+  - **ZA-384 (Medium, the phase's `/audit changed`) — fixed.** A new page refused for its URL and saved again inserted its
+    content type twice (the alias lookup tracked it); a dictionary item refused at a text and saved again from its
+    open panel added the item twice. The alias is read untracked, the dictionary save adds copies. Tests:
+    `ContentIntegrityTests.ZA384_…`, `FieldValidationTests.ZA384_…` (a save-hook veto on the text).
+  - **ZA-385 (Medium, audit, older) — fixed.** A required property of a composition was never checked. Test:
+    `FieldValidationTests.ZA385_…`.
+  - **ZA-386 (Low, audit) — fixed.** The phase's edges (messages kept on another item or a reload, a deleted
+    property's message in the summary, a property's service message on a tab not drawn, the clear-before-value order,
+    the focus script's errors and timing, docs). Tests: `FormValidationTests` (two new), `FieldValidationTests.Your_accounts_…`.
+  - Recorded: ZA-387 (Low, older, Phase 12: synchronous EF queries on three save paths); ZP-071, ZP-072 proposed.
+  - Recorded: ZA-383 (Low, needs repro, Phase 12: a property added on a composition's tab moves to another tab on
+    save, older); ZP-070 (a pattern check per property with its own message, Umbraco's property validation; Phase 12).
 
 - **Roadmap Phase 10q (2026-11-28, an image cropper: crops and a focal point as data; ZP-020 adopted at the owner's
   word, D240–D244; `/audit changed` over 16d98f3+wt on branch `phase-10q`, in parallel with 10m–10p).** Release notes

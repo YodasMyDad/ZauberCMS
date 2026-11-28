@@ -1,12 +1,16 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Blazored.Modal.Services;
+using ImageResize.Core.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Radzen;
 using ZauberCMS.Components.Admin;
 using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Editors.Settings;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Components.Tests.Shared;
+using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Media.Interfaces;
 using ZauberCMS.Core.Media.Models;
 using ZauberCMS.Core.Media.Parameters;
@@ -120,6 +124,43 @@ public class ImageCropperPropertyTests
         Assert.Contains("value=\"square\"", html);
         Assert.Contains("Add crop", html);
         AssertEveryFieldIsNamed(html);
+        // The panel's summary is there from the start, a live region for a refused save (Roadmap D232)
+        Assert.Contains("class=\"zauber-form-errors-empty\" role=\"alert\"", html);
+    }
+
+    [Fact]
+    public void D232_a_refused_crop_has_each_message_under_its_own_field()
+    {
+        var settings = new ImageCropperSettings
+        {
+            Crops =
+            [
+                new ImageCropDefinition { Alias = "square", Width = 200, Height = 200 },
+                new ImageCropDefinition { Alias = " ", Width = 200, Height = 200 },
+                new ImageCropDefinition { Alias = "SQUARE", Width = 5, Height = 9000 }
+            ]
+        };
+        var bounds = new ImageResizeOptions.BoundsOptions { MinWidth = 16, MaxWidth = 4000, MinHeight = 16, MaxHeight = 4000 };
+        var validation = new FormValidation();
+
+        Assert.False(ImageCropperPropertySettings.Validate(settings, bounds, Text, validation));
+
+        // The first crop is valid; the second has no alias; the third repeats the first's alias (case ignored), and
+        // its width and height are outside the resizer's bounds, each said under its own box
+        Assert.Empty(validation.MessagesFor("Crops[0].Alias"));
+        Assert.Equal(["Enter an alias for the crop"], validation.MessagesFor("Crops[1].Alias"));
+        Assert.Equal(["Two crops are called SQUARE: give each its own alias."], validation.MessagesFor("Crops[2].Alias"));
+        Assert.Equal(["The width must be 16 to 4000 pixels"], validation.MessagesFor("Crops[2].Width"));
+        Assert.Equal(["The height must be 16 to 4000 pixels"], validation.MessagesFor("Crops[2].Height"));
+        Assert.Equal(4, validation.InvalidFieldCount(
+            Enumerable.Range(0, 3).SelectMany(i => CropFields.Select(field => ImageCropperPropertySettings.CropField(i, field)))));
+
+        var valid = new FormValidation();
+        Assert.True(ImageCropperPropertySettings.Validate(new ImageCropperSettings
+        {
+            Crops = [new ImageCropDefinition { Alias = "square", Width = 200, Height = 200 }]
+        }, bounds, Text, valid));
+        Assert.False(valid.HasErrors);
     }
 
     private static async Task<string> RenderInHostAsync(string value, MediaItem? media)
@@ -147,6 +188,21 @@ public class ImageCropperPropertyTests
         Assert.Empty(caught);
         Assert.Contains("<div role=\"group\" aria-label=\"Hero image\">", html);
         return html;
+    }
+
+    private static readonly string[] CropFields =
+        [nameof(ImageCropDefinition.Alias), nameof(ImageCropDefinition.Width), nameof(ImageCropDefinition.Height)];
+
+    // ZauberCMS's English text, as the settings pass their L (Roadmap D90)
+    private static readonly ServiceProvider TextServices = CreateTextServices();
+    private static IStringLocalizer<ZauberText> Text => TextServices.GetRequiredService<IStringLocalizer<ZauberText>>();
+
+    private static ServiceProvider CreateTextServices()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        AdminRenderer.AddImportedServices(services);
+        return services.BuildServiceProvider();
     }
 
     private static void AddScreenServices(IServiceCollection services)

@@ -72,7 +72,7 @@ public partial class MembershipService
                 var result = await roleManager.CreateAsync(role);
                 if (!result.Succeeded)
                 {
-                    handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                    handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                     return handlerResult;
                 }
             }
@@ -82,7 +82,7 @@ public partial class MembershipService
                 if (IsAdminRole(role.Name) && !string.Equals(parameters.Role.Name, Constants.Roles.AdminRoleName, StringComparison.Ordinal))
                 {
                     handlerResult.Messages.Add(new ResultMessage(
-                        text["membership_adminRoleCannotBeRenamed", Constants.Roles.AdminRoleName], ResultMessageType.Error));
+                        text["membership_adminRoleCannotBeRenamed", Constants.Roles.AdminRoleName], ResultMessageType.Error, nameof(Role.Name)));
                     return handlerResult;
                 }
 
@@ -93,7 +93,7 @@ public partial class MembershipService
                 var result = await roleManager.UpdateAsync(role);
                 if (!result.Succeeded)
                 {
-                    handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                    handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                     return handlerResult;
                 }
             }
@@ -181,7 +181,7 @@ public partial class MembershipService
             var result = await roleManager.DeleteAsync(role);
             if (!result.Succeeded)
             {
-                handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
                 return handlerResult;
             }
 

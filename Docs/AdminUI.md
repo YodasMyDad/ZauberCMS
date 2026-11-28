@@ -239,6 +239,89 @@ if (result is { Confirmed: true, Data: MyType value }) { … }
   with `L` the summary is the message type in the admin's language, "Localisation" below).
 - Form layout: `<EditorRow>` with `<LeftColumn><PropertyInfo Name Alias Description/></LeftColumn><CentreColumn>…`
   (`Shared/EditorRow.razor`, `Shared/PropertyInfo.razor`).
+- A form's validation messages go under their fields, not in notifications: "Validation next to the field" below.
+
+## Validation next to the field (Roadmap D230–D233)
+
+As in Umbraco, a form shows a validation message under the field it is about, marks the input invalid
+(`aria-invalid="true"`, `aria-describedby` the message), says at its top how many fields need correcting and lists
+the messages that belong to no field it shows, and after a failed save puts the focus on the first field with a
+message, showing its tab first (a tab's title counts its fields with a message). A message without a field (a
+validator written before fields, a service's reason about the whole change) is in the summary, or a notification
+as before. Every save form of the admin does this: content and blocks, media, content types and their tabs and
+properties, roles, users and their password and roles panels, "Your account", languages, dictionary items, Global
+Settings, SEO redirects and sitemaps, and the Image Cropper's settings (its crops).
+
+**Where messages come from (D230).** An `IValidate<T>`: `result.AddFieldError(nameof(Item.Name), text["…"])`; a
+service: `handlerResult.AddMessage(text["…"], ResultMessageType.Error, nameof(Item.Url))`; FluentValidation: a
+failure's `PropertyName` (Services.md "Validation" has the keys). The keys ZauberCMS's forms show:
+
+| Form | Keys |
+| --- | --- |
+| Page, block | `Name`, `Url`, `ValidationFields.PropertyValue(propertyTypeId)` for each property |
+| Media | `Name`, `FileToSave` (no file) |
+| Content type | `Name`, `Alias` (shown under the name), `ValidationFields.PropertyName(id)` for each property; tab panel `Name` |
+| Role | `Name`, `ValidationFields.PropertyName(id)` for each property |
+| User | `UserName`, `Email`, `ValidationFields.PropertyValue(id)`; password panel `Password`; roles panel `Roles` |
+| Your account | `UserName`; `NewEmailAddress`, `CurrentPassword`; `CurrentPassword`, `NewPassword`, `ConfirmPassword` |
+| Language, dictionary item | `CultureInfo`; `Key`, `ValidationFields.DictionaryText(languageId)` |
+| Global Settings | `DefaultLanguage`, `ApiKeys`, `NewApiKey` |
+| SEO redirect, sitemap | `FromUrl`, `ToUrl`; `Name`, `ContentTypeIds` |
+| Image Cropper settings | `Crops[i].Alias`, `Crops[i].Width`, `Crops[i].Height` (`i` the crop's place in the list) |
+
+A site's validator keys its own message to one of these to show it under that field; a key no form shows goes to
+the summary, so nothing is lost.
+
+**A form of your own (D232).** `ZauberCMS.Components.Shared` has the pieces:
+
+```razor
+<FormErrorSummary Validation="@_validation"/>
+<RadzenTextBox Name="myPluginTitle" @bind-Value="@_item.Title"
+               @attributes="@_validation.InputAttributes("myPluginTitle", nameof(MyItem.Title))"/>
+<FieldMessage Validation="@_validation" For="myPluginTitle" Field="@nameof(MyItem.Title)"/>
+
+@code {
+    private readonly FormValidation _validation = new();
+
+    private async Task Save()
+    {
+        if (!await ValidateService.CanSave(_item, _validation)) return;   // IValidate<MyItem>, focus on the first
+        var result = await MyService.SaveAsync(_item);
+        if (!result.Success)
+        {
+            var others = _validation.Add(result.Messages);   // the ones with a field this form shows
+            _validation.FocusFirstError();
+            NotificationService.ShowNotifications(others.ToList(), L);   // the rest, as before
+        }
+    }
+}
+```
+
+- `FormValidation` holds the messages (`AddFieldError`, `AddError`, `Add(ValidateResult)`, `Add(ResultMessage…)`,
+  with `formFields` for fields on a tab Radzen renders only when open, as the content type page passes its properties;
+  `Add(FluentValidation…ValidationResult)`, `ClearField` when a value changes, `Clear`), one per form. It can be
+  passed to each part (`Validation="…"`) or cascaded (`<CascadingValue Value="@_validation" IsFixed="true">`), as
+  the content, content type, role and user pages do.
+- `InputAttributes(inputId, field, describedBy)` gives the input `aria-invalid` and `aria-describedby` while the field
+  has a message; pass the input's own description id as `describedBy` instead of an `aria-describedby` of its own
+  (the later of the two attributes wins). Several keys shown at one input: `InputAttributes(inputId, [a, b])` and
+  `<FieldMessage Fields="…">`. `validation.css` (linked by the admin's `App.razor`) draws Radzen's boxes red from
+  `aria-invalid`; the text is the theme's danger colour mixed with its text colour, readable in both themes.
+- `FieldMessage` (`For` = the input's `Name`, unique on the page) shows the field's messages with the id the input
+  points at (`FormValidation.MessageId(For)`), and takes its field out of the summary while it is shown.
+- `FormErrorSummary` is a live region (`role="alert"`) from the start; after `FocusFirstError()` (which
+  `CanSave(item, validation)` calls) it moves the focus to the first `[aria-invalid="true"]` or
+  `[data-zauber-invalid="true"]` in its form, else its side panel, else the page, and to itself when none is shown.
+  Show the tab with the first message before (`SelectedIndex`); `FieldErrorCount Fields="…"` in a tab's `Template`
+  is its count.
+- **Property editors (D231).** The page passes `ValidationField="@ValidationFields.PropertyValue(property.Id)"` to
+  `DynamicContentProperty`, which reads the cascading `FormValidation`: the editor's group is marked
+  (`data-zauber-invalid`, `aria-describedby`), the message is under it, and a new value clears it. An editor needs
+  nothing for that; one whose control is a single input marks it too, with `aria-invalid="@Host?.AriaInvalid"` and
+  `aria-describedby="@Host?.ValidationMessageId"` (with a hint of its own: both ids, the message's first), as the
+  built-in text, text area, drop-down, numeric and date editors do.
+- Forms on `EditForm` with Blazor's `DataAnnotationsValidator` or `<FluentValidationValidator/>` and
+  `<ValidationMessage>` (the account pages, the navigation item dialog) keep working as they are.
 
 ## State & events
 
@@ -557,7 +640,8 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
 - **Forms**: fields that are sent together (a password change) are in a `<form>` (`EditForm`, or a `<form>` whose
   submit button is `ButtonType.Submit`), so Enter sends them, and password boxes carry `autocomplete`
   (`current-password`, `new-password`). A message after an action is `role="status"` (it worked) or `role="alert"`
-  (it did not); Radzen's notifications already are.
+  (it did not); Radzen's notifications already are. A validation message is under its field and the focus goes to the
+  first one ("Validation next to the field", WCAG 3.3.1 and 3.3.3).
 - **Checking**: keyboard only (Tab, Shift+Tab, Enter, Space, the arrows, Escape) and the browser's accessibility tree
   (Playwright's snapshot); axe-core finds most of the rest.
 

@@ -6,6 +6,7 @@ using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Media.Interfaces;
 using ZauberCMS.Core.Media.Parameters;
 using ZauberCMS.Core.Membership.Models;
+using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Core.Extensions;
 
@@ -79,4 +80,25 @@ public static class IdentityExtensions
     {
         return identityResult.Errors.Select(x => x.Description);
     }
+
+    /// <summary>
+    /// ASP.NET Identity's errors as error messages, each keyed to the field it is about (Roadmap D230) by its code:
+    /// a user name to <c>UserName</c>, an email address to <c>Email</c>, a role name to <c>Name</c>, a password rule to
+    /// <paramref name="passwordField"/> and a wrong current password to <paramref name="currentPasswordField"/>
+    /// (the fields of a <see cref="User"/> and of <c>SaveUserParameters</c> by default); any other has no field.
+    /// </summary>
+    public static IEnumerable<ResultMessage> ToResultMessages(this IEnumerable<IdentityError> errors,
+        string passwordField = "Password", string? currentPasswordField = null) =>
+        errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error,
+            IdentityErrorField(e.Code, passwordField, currentPasswordField)));
+
+    private static string? IdentityErrorField(string? code, string passwordField, string? currentPasswordField) => code switch
+    {
+        nameof(IdentityErrorDescriber.DuplicateUserName) or nameof(IdentityErrorDescriber.InvalidUserName) => nameof(User.UserName),
+        nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.InvalidEmail) => nameof(User.Email),
+        nameof(IdentityErrorDescriber.DuplicateRoleName) or nameof(IdentityErrorDescriber.InvalidRoleName) => nameof(Role.Name),
+        nameof(IdentityErrorDescriber.PasswordMismatch) => currentPasswordField,
+        not null when code.StartsWith("Password", StringComparison.Ordinal) => passwordField,
+        _ => null
+    };
 }

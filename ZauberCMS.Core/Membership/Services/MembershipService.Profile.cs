@@ -8,6 +8,7 @@ using ZauberCMS.Core.Audit.Parameters;
 using ZauberCMS.Core.Email.Parameters;
 using ZauberCMS.Core.Languages;
 using ZauberCMS.Core.Languages.Interfaces;
+using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Membership.Parameters;
@@ -30,6 +31,9 @@ public partial class MembershipService
 
     private static readonly SemaphoreSlim CurrentPasswordChecks = new(1, 1);
 
+    // The field a wrong current password is shown under (Roadmap D230): both parameter classes name it so
+    private const string CurrentPasswordField = nameof(ChangePasswordParameters.CurrentPassword);
+
     /// <inheritdoc />
     public async Task<HandlerResult<User>> ChangeUserNameAsync(ChangeUserNameParameters parameters,
         CancellationToken cancellationToken = default)
@@ -38,13 +42,14 @@ public partial class MembershipService
         var name = parameters.Name?.Trim();
         if (string.IsNullOrEmpty(name))
         {
-            handlerResult.Messages.Add(new ResultMessage(text["membership_enterName"], ResultMessageType.Error));
+            handlerResult.Messages.Add(new ResultMessage(text["membership_enterName"], ResultMessageType.Error, nameof(User.UserName)));
             return handlerResult;
         }
 
         if (name.Length > MaxUserNameLength)
         {
-            handlerResult.Messages.Add(new ResultMessage(text.Plural("membership_nameTooLong", MaxUserNameLength), ResultMessageType.Error));
+            handlerResult.Messages.Add(new ResultMessage(text.Plural("membership_nameTooLong", MaxUserNameLength), ResultMessageType.Error,
+                nameof(User.UserName)));
             return handlerResult;
         }
 
@@ -74,7 +79,7 @@ public partial class MembershipService
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
-            handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+            handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
             return handlerResult;
         }
 
@@ -93,7 +98,8 @@ public partial class MembershipService
         var handlerResult = new HandlerResult<User>();
         if (string.IsNullOrEmpty(parameters.NewPassword))
         {
-            handlerResult.Messages.Add(new ResultMessage(text["membership_enterNewPassword"], ResultMessageType.Error));
+            handlerResult.Messages.Add(new ResultMessage(text["membership_enterNewPassword"], ResultMessageType.Error,
+                nameof(ChangePasswordParameters.NewPassword)));
             return handlerResult;
         }
 
@@ -115,7 +121,7 @@ public partial class MembershipService
             var refused = await CheckCurrentPasswordAsync(userManager, user, parameters.CurrentPassword);
             if (refused != null)
             {
-                handlerResult.Messages.Add(new ResultMessage(refused, ResultMessageType.Error));
+                handlerResult.Messages.Add(new ResultMessage(refused, ResultMessageType.Error, CurrentPasswordField));
                 return handlerResult;
             }
 
@@ -124,7 +130,7 @@ public partial class MembershipService
             var result = await userManager.ChangePasswordAsync(user, parameters.CurrentPassword!, parameters.NewPassword);
             if (!result.Succeeded)
             {
-                handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                handlerResult.Messages.AddRange(result.Errors.ToResultMessages(nameof(ChangePasswordParameters.NewPassword), CurrentPasswordField));
                 return handlerResult;
             }
         }
@@ -161,7 +167,8 @@ public partial class MembershipService
         var newEmail = parameters.NewEmailAddress?.Trim();
         if (string.IsNullOrEmpty(newEmail) || newEmail.Length > 256 || !new EmailAddressAttribute().IsValid(newEmail))
         {
-            handlerResult.Messages.Add(new ResultMessage(text["membership_enterValidEmail"], ResultMessageType.Error));
+            handlerResult.Messages.Add(new ResultMessage(text["membership_enterValidEmail"], ResultMessageType.Error,
+                nameof(RequestEmailChangeParameters.NewEmailAddress)));
             return handlerResult;
         }
 
@@ -184,14 +191,15 @@ public partial class MembershipService
             handlerResult.Entity = user;
             if (string.Equals(user.Email, newEmail, StringComparison.OrdinalIgnoreCase))
             {
-                handlerResult.Messages.Add(new ResultMessage(text["membership_alreadyAccountEmail"], ResultMessageType.Error));
+                handlerResult.Messages.Add(new ResultMessage(text["membership_alreadyAccountEmail"], ResultMessageType.Error,
+                    nameof(RequestEmailChangeParameters.NewEmailAddress)));
                 return handlerResult;
             }
 
             var refused = await CheckCurrentPasswordAsync(userManager, user, parameters.CurrentPassword);
             if (refused != null)
             {
-                handlerResult.Messages.Add(new ResultMessage(refused, ResultMessageType.Error));
+                handlerResult.Messages.Add(new ResultMessage(refused, ResultMessageType.Error, CurrentPasswordField));
                 return handlerResult;
             }
 
@@ -213,7 +221,7 @@ public partial class MembershipService
             if (!marked.Succeeded)
             {
                 memoryCache.Remove(sentKey);
-                handlerResult.Messages.AddRange(marked.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+                handlerResult.Messages.AddRange(marked.Errors.ToResultMessages());
                 return handlerResult;
             }
         }
@@ -291,7 +299,7 @@ public partial class MembershipService
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
-            handlerResult.Messages.AddRange(result.Errors.Select(e => new ResultMessage(e.Description, ResultMessageType.Error)));
+            handlerResult.Messages.AddRange(result.Errors.ToResultMessages());
             return handlerResult;
         }
 

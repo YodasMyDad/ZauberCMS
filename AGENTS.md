@@ -129,7 +129,7 @@ don't reorder without a reason written in the commit.
 | `IStarterKit` | Starter content offered by the installer (the template ships one) |
 | `IExternalAuthenticationProvider`, `IStartupPlugin` | OAuth providers, DI/startup hooks (parameterless ctor) |
 | `ISeedData` | Runs every boot after migrations |
-| `IValidate<T>`, FluentValidation `IValidator<T>` | Admin-side validation |
+| `IValidate<T>`, FluentValidation `IValidator<T>` | Admin-side validation; a message about one field (`AddFieldError`, D230) shows under it ([Docs/AdminUI.md](Docs/AdminUI.md) "Validation next to the field") |
 | `ITagReferenceProvider` | Which tags an editor's value holds (by editor alias), so the page save writes the tag links |
 | `IBeforeEntitySave<T>`, `IAfterEntitySave<T>` | Save hooks, per row written (before can veto the whole change) |
 | `IAfterEntityCommit<T>` | After-commit hook, per row written: runs once the change is committed, never for one rolled back (D62) |

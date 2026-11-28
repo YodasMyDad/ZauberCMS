@@ -5,11 +5,12 @@
 
 @if (User != null)
 {
+    <FormErrorSummary Validation="@_validation"/>
     @* The checkboxes are one group named "Roles", described by the caption that explains the disabled ones (Roadmap
        D152): Radzen's list has no attribute per checkbox *@
     <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Start"
                  role="group" aria-label="@(L["general_roles"].Value)"
-                 aria-describedby="@(Roles.Any(x => x.Disabled) ? "updateRolesLimit" : null)">
+                 aria-describedby="@RolesDescribedBy" data-zauber-invalid="@(_validation.IsInvalid(RolesField) ? "true" : null)">
         @* A role you could not give (D68: one you are not in, or Admin, unless you are an administrator) can be
            neither ticked nor unticked here *@
         <RadzenCheckBoxList Data="@Roles" Orientation="Orientation.Vertical" @bind-Value=@UsersRoles TValue="Guid"
@@ -20,6 +21,7 @@
             <RadzenText TextStyle="TextStyle.Caption" id="updateRolesLimit">@L["users_onlyYourRoles"]</RadzenText>
         }
     </RadzenStack>
+    <FieldMessage Validation="@_validation" For="updateRoles" Field="@RolesField"/>
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
         <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
     </RadzenStack>
@@ -27,7 +29,6 @@
                     
 @code
 {
-    [Inject] NotificationService NotificationService { get; set; } = null!;
     [Inject] IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
     [Inject] AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
@@ -51,6 +52,16 @@
 
     private sealed record RoleOption(Guid Id, string Name, bool Disabled);
 
+    // The panel's message, under the roles (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
+    private const string RolesField = "Roles";
+
+    private string? RolesDescribedBy => string.Join(' ', new[]
+    {
+        _validation.IsInvalid(RolesField) ? FormValidation.MessageId("updateRoles") : null,
+        Roles.Any(x => x.Disabled) ? "updateRolesLimit" : null
+    }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
+
     private async Task Save()
     {
         if (UsersRoles.Any())
@@ -59,7 +70,10 @@
         }
         else
         {
-            NotificationService.ShowErrorNotification(L["users_atLeastOneRole"]);
+            // Under the roles, the focus on the first box (Roadmap D232)
+            _validation.Clear();
+            _validation.AddFieldError(RolesField, L["users_atLeastOneRole"]);
+            _validation.FocusFirstError();
         }
     }
 }

@@ -256,9 +256,12 @@ public partial class ContentService
 
         if (parameters.Content.ContentTypeAlias.IsNullOrWhiteSpace())
         {
-            var contentType = dbContext.ContentTypes.AsTracking()
-                .FirstOrDefault(x => x.Id == parameters.Content.ContentTypeId);
-            parameters.Content.ContentTypeAlias = contentType?.Alias;
+            // Only its alias, untracked: a tracked type is tied to the caller's page when the page is added, and a
+            // new page refused (a URL taken) and saved again would then insert the type a second time (ZA-384)
+            parameters.Content.ContentTypeAlias = dbContext.ContentTypes.AsNoTracking()
+                .Where(x => x.Id == parameters.Content.ContentTypeId)
+                .Select(x => x.Alias)
+                .FirstOrDefault();
         }
 
         var content = dbContext.Contents
@@ -384,7 +387,7 @@ public partial class ContentService
                 }
                 else
                 {
-                    handlerResult.AddMessage(text["content_urlTaken", url], ResultMessageType.Error);
+                    handlerResult.AddMessage(text["content_urlTaken", url], ResultMessageType.Error, nameof(Models.Content.Url));
                     return null;
                 }
             }
@@ -608,7 +611,9 @@ public partial class ContentService
             var existingPropertyValue = content.PropertyData.FirstOrDefault(epv => epv.Id == newPropertyValue.Id);
             if (existingPropertyValue == null)
             {
-                dbContext.ContentPropertyValues.Add(newPropertyValue);
+                // A copy, not the caller's value: tracking it would tie it to this context's page, so a save that
+                // failed (a URL taken) and was tried again would add a second instance of that page (ZA-382)
+                dbContext.ContentPropertyValues.Add(newPropertyValue.MapToNew());
             }
             else
             {

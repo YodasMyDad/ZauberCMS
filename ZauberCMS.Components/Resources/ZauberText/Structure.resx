@@ -217,4 +217,8 @@
     <value>Update Tab</value>
     <comment>Content type editor: title of the tab side panel (adding or editing a tab)</comment>
   </data>
+  <data name="structure_tabNameRequired" xml:space="preserve">
+    <value>Enter a name for the tab</value>
+    <comment>Tab panel: shown under the name when it is empty</comment>
+  </data>
 </root>

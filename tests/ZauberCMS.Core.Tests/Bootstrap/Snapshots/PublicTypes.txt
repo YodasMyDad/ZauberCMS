@@ -261,7 +261,11 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.AdminErrorBoundary
 ZauberCMS.Components: ZauberCMS.Components.Shared.BootstrapPagination
 ZauberCMS.Components: ZauberCMS.Components.Shared.DictionaryEditor`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.EditorRow
+ZauberCMS.Components: ZauberCMS.Components.Shared.FieldErrorCount
+ZauberCMS.Components: ZauberCMS.Components.Shared.FieldMessage
+ZauberCMS.Components: ZauberCMS.Components.Shared.FormErrorSummary
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormProtectionFields
+ZauberCMS.Components: ZauberCMS.Components.Shared.FormValidation
 ZauberCMS.Components: ZauberCMS.Components.Shared.IconButton
 ZauberCMS.Components: ZauberCMS.Components.Shared.ListEditor`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.PageScript
@@ -689,7 +693,9 @@ ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.BaseFluentValidator`1
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.EditContextFluentValidationExtensions
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.FluentValidationValidator
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.Interfaces.IValidate`1
+ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.Models.ValidateFieldError
 ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.Models.ValidateResult
+ZauberCMS.Core: ZauberCMS.Core.Shared.Validation.ValidationFields
 ZauberCMS.Core: ZauberCMS.Core.Shared.WeakEventManager`1
 ZauberCMS.Core: ZauberCMS.Core.Tags.Interfaces.ITagReferenceProvider
 ZauberCMS.Core: ZauberCMS.Core.Tags.Interfaces.ITagService

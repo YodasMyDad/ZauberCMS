@@ -8,6 +8,8 @@
 
 <RadzenPanel Class="rz-mx-auto">
 
+    <FormErrorSummary Validation="@_validation"/>
+
     <RadzenTabs @bind-SelectedIndex="@SelectedIndex">
         <Tabs>
             <RadzenTabsItem Text="@L["settings_generalTab"]">
@@ -28,7 +30,8 @@
                     </LeftColumn>
                     <CentreColumn>
                         <RadzenTextBox Name="globalSettingsDefaultLanguage" @bind-Value="@GlobalSettingsModel.DefaultLanguage" MaxLength="14" Style="width: 100%"
-                                       aria-describedby="globalSettingsDefaultLanguageDescription"/>
+                                       @attributes="@_validation.InputAttributes("globalSettingsDefaultLanguage", nameof(GlobalSettingsModel.DefaultLanguage), "globalSettingsDefaultLanguageDescription")"/>
+                        <FieldMessage Validation="@_validation" For="globalSettingsDefaultLanguage" Field="@nameof(GlobalSettingsModel.DefaultLanguage)"/>
                     </CentreColumn>
                 </EditorRow>
                 <EditorRow>
@@ -41,13 +44,15 @@
                            to the page; an empty box keeps it. The boxes and buttons are one group, named and described by
                            the row (Roadmap D152). *@
                         <RadzenStack Gap="0.5rem" role="group" aria-labelledby="globalSettingsApiKeysLabel"
-                                     aria-describedby="globalSettingsApiKeysDescription">
+                                     aria-describedby="@ApiKeysDescribedBy" data-zauber-invalid="@(_validation.IsInvalid(ApiKeysField) ? "true" : null)">
                             <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.3rem">
-                                <RadzenTextBox @bind-Value="@_newApiKeyName" Placeholder="@L["general_name"]" aria-label="@L["settings_newApiKeyName"]" Style="width: 100%"/>
+                                <RadzenTextBox @bind-Value="@_newApiKeyName" Placeholder="@L["general_name"]" aria-label="@L["settings_newApiKeyName"]" Style="width: 100%"
+                                               @attributes="@_validation.InputAttributes("globalSettingsNewApiKeyName", NewApiKeyField)"/>
                                 <RadzenTextBox @bind-Value="@_newApiKeyValue" Placeholder="@L["general_value"]" aria-label="@L["settings_newApiKeyValue"]" autocomplete="off" Style="width: 100%"/>
                                 <IconButton Click="@AddApiKey" Icon="add" Label="@L["settings_addApiKey"]" ButtonStyle="ButtonStyle.Primary"
                                             Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
                             </RadzenStack>
+                            <FieldMessage Validation="@_validation" For="globalSettingsNewApiKeyName" Field="@NewApiKeyField"/>
                             @foreach (var row in _apiKeys.Rows)
                             {
                                 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.3rem" @key="row">
@@ -67,6 +72,7 @@
                                 </RadzenText>
                             }
                         </RadzenStack>
+                        <FieldMessage Validation="@_validation" For="globalSettingsApiKeys" Field="@ApiKeysField"/>
                     </CentreColumn>
                 </EditorRow>
             </RadzenTabsItem>
@@ -155,6 +161,15 @@
     [Inject] public Microsoft.Extensions.Options.IOptions<ZauberCMS.Core.Settings.ZauberSettings> ZauberSettings { get; set; } = null!;
 
     private int SelectedIndex { get; set; }
+
+    // The page's messages, each under its field (Docs/AdminUI.md "Validation next to the field"); the API keys' are page-only keys
+    private readonly FormValidation _validation = new();
+    private const string NewApiKeyField = "NewApiKey";
+    private const string ApiKeysField = nameof(ZauberCMS.Core.Settings.GlobalSettings.ApiKeys);
+
+    private string ApiKeysDescribedBy => _validation.IsInvalid(ApiKeysField)
+        ? $"{FormValidation.MessageId("globalSettingsApiKeys")} globalSettingsApiKeysDescription"
+        : "globalSettingsApiKeysDescription";
     private ZauberCMS.Core.Settings.GlobalSettings GlobalSettingsModel { get; set; } = new();
 
     // The API keys: names and typed values only; the saved values stay in ApiKeyEdits (D73)
@@ -179,10 +194,13 @@
 
     private void AddApiKey()
     {
+        _validation.ClearField(NewApiKeyField);
         var problem = _apiKeys.Add(_newApiKeyName, _newApiKeyValue, L);
         if (problem != null)
         {
-            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = problem, Duration = 6000 });
+            // Under the new key's name, the focus on it (Roadmap D232)
+            _validation.AddFieldError(NewApiKeyField, problem);
+            _validation.FocusFirstError();
             return;
         }
 
@@ -192,10 +210,14 @@
 
     private async Task Save()
     {
+        // Each problem under its field, on the tab that has it, the focus on the first (Roadmap D232)
+        _validation.Clear();
         var (apiKeys, apiKeysProblem) = _apiKeys.ToSave(L);
         if (apiKeys == null)
         {
-            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = apiKeysProblem ?? L["settings_apiKeysNotSaved"].Value, Duration = 6000 });
+            _validation.AddFieldError(ApiKeysField, apiKeysProblem ?? L["settings_apiKeysNotSaved"].Value);
+            SelectedIndex = 0;
+            _validation.FocusFirstError();
             return;
         }
 
@@ -212,7 +234,9 @@
             var culture = ZauberCMS.Core.Languages.CultureLookup.FindSpecific(defaultLanguage);
             if (culture == null)
             {
-                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["settings_defaultLanguageNotCulture"], Duration = 6000 });
+                _validation.AddFieldError(nameof(GlobalSettingsModel.DefaultLanguage), L["settings_defaultLanguageNotCulture"]);
+                SelectedIndex = 0;
+                _validation.FocusFirstError();
                 return;
             }
 

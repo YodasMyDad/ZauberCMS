@@ -19,6 +19,7 @@
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Shared.Services
 @using ZauberCMS.Core.Shared.Models
+@using ZauberCMS.Core.Shared.Validation
 
 @layout SectionLayout
 
@@ -41,6 +42,9 @@
 
 <RadzenPanel Class="rz-mx-auto">
     <EditForm Model="ContentType" OnSubmit="Save">
+        @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
+        <CascadingValue Value="@_validation" IsFixed="true">
+        <FormErrorSummary/>
         <RadzenRow class="rz-pb-6">
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                          AlignItems="AlignItems.Center" class="w-full" Gap="2">
@@ -58,7 +62,10 @@
                                              {
                                                  ContentType.Name = name;
                                                  ContentType.Alias = _slugHelper.GenerateSlug(name);
-                                             })" aria-label="@L["general_name"]"/>
+                                                 _validation.ClearField(nameof(ContentType.Name));
+                                                 _validation.ClearField(nameof(ContentType.Alias));
+                                             })" aria-label="@L["general_name"]"
+                               @attributes="@_validation.InputAttributes("Name", NameFields)"/>
             </RadzenStack>
 
             @if (!ContentType.IsFolder)
@@ -76,6 +83,7 @@
                             Style="line-height: 20px; height: 20px; font-size: 20px;"/>
                 <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0;">@ContentType.Alias</RadzenText>
             </RadzenStack>
+            <FieldMessage For="Name" Fields="@NameFields"/>
 
         </RadzenRow>
         <RadzenTabs @ref="Tabs" Change="@(i => TabChange(i))" @bind-SelectedIndex="@SelectedTabIndex">
@@ -277,6 +285,7 @@
                         <RadzenTabsItem>
                             <Template Context="tabContext">
                                 @tab.Name
+                                <FieldErrorCount Fields="@PropertyNameFields(tab)"/>
                             </Template>
                             <ChildContent>
                                 <RadzenStack Gap="1rem">
@@ -336,6 +345,7 @@
                      AlignItems="AlignItems.Center">
             <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
         </RadzenStack>
+        </CascadingValue>
     </EditForm>
 </RadzenPanel>
 
@@ -346,6 +356,28 @@
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public ValidateService<ContentType> ValidateService { get; set; } = null!;
+
+    // The page's messages (Docs/AdminUI.md "Validation next to the field"): the alias is made from the name, so its messages show there
+    private readonly FormValidation _validation = new();
+    private static readonly string[] NameFields = [nameof(ContentType.Name), nameof(ContentType.Alias)];
+
+    private List<string> PropertyNameFields(Tab tab) => AllProperties
+        .Where(x => x.TabAlias == tab.Alias)
+        .Select(x => ValidationFields.PropertyName(x.Id))
+        .ToList();
+
+    // The tab of the first property with a message is shown, so the focus can go to it
+    private void SelectFirstInvalidTab()
+    {
+        foreach (var (index, tab) in TabIndex.OrderBy(x => x.Key))
+        {
+            if (!tab.IsSystemTab && _validation.IsInvalid(PropertyNameFields(tab)))
+            {
+                SelectedTabIndex = index;
+                return;
+            }
+        }
+    }
     [Inject] public IWebHostEnvironment Env { get; set; } = null!;
     [Inject] public DialogService DialogService { get; set; } = null!;
     
@@ -383,6 +415,9 @@
         {
             return;
         }
+
+        // Another item, or this one loaded again: the last save's messages were about the old one (ZA-386)
+        _validation.Clear();
 
         LoadedFor = loadFor;
 
@@ -650,6 +685,8 @@
 
     private void DeleteProperty(PropertyType property)
     {
+        // A removed property's message is about nothing on the page any more (ZA-386)
+        _validation.ClearField(ValidationFields.PropertyName(property.Id));
         if (!ContentType.IsComposition && property.IsFromComposition)
         {
             NotificationService.ShowWarningNotification(L["structure_propertyFromComposition"]);
@@ -726,7 +763,11 @@
 
     private async Task Save()
     {
-        if (await ValidateService.CanSave(ContentType))
+        if (!await ValidateService.CanSave(ContentType, _validation))
+        {
+            SelectFirstInvalidTab();
+        }
+        else
         {
             var isNewContentType = ContentTypeId == null;
             
@@ -796,7 +837,23 @@
             ContentType.ContentProperties = ownProperties;
             var saveContentTypeCommand = new SaveContentTypeParameters { ContentType = ContentType };
             var result = await ContentService.SaveContentTypeAsync(saveContentTypeCommand);
-            NotificationService.Notify(result.Success ? new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["structure_contentTypeSaved", ContentType.Name ?? string.Empty], Detail = "", Duration = 4000 } : new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["structure_contentTypeSaveError", ContentType.Name ?? string.Empty], Detail = result.Messages.MessagesAsString(), Duration = 4000 });
+            if (result.Success)
+            {
+                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["structure_contentTypeSaved", ContentType.Name ?? string.Empty], Detail = "", Duration = 4000 });
+            }
+            else
+            {
+                // A reason about a field (the alias, a property's alias) under it; the others as before (D232)
+                // A property's on a tab that is not open is still under it once its tab is shown (ZA-386)
+                var others = _validation.Add(result.Messages, AllProperties.Select(x => ValidationFields.PropertyName(x.Id)).ToList()).ToList();
+                SelectFirstInvalidTab();
+                _validation.FocusFirstError();
+                if (others.Count > 0)
+                {
+                    NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["structure_contentTypeSaveError", ContentType.Name ?? string.Empty], Detail = others.MessagesAsString(), Duration = 4000 });
+                }
+            }
+
             await AppState.NotifyContentTypeSaved(ContentType, AuthState.User.Identity?.Name!);
 
             if (result.Success)

@@ -1,8 +1,13 @@
 ﻿@using ZauberCMS.Core.Shared.Models
 @* A form, so Enter in a box saves as the button does (Docs/AdminUI.md "Accessibility": Forms) *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
+    <FormErrorSummary Validation="@_validation"/>
     <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center">
-        <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["structure_tabName"]" @bind-Value="@Tab!.Name" Disabled="@(!IsComposition && Tab?.IsCompositionTab == true)" aria-label="@L["structure_tabName"]"/>
+        <RadzenStack Gap="0" class="w-full">
+        <RadzenTextBox Style="width: 100%;" Name="tabName" Placeholder="@L["structure_tabName"]" @bind-Value="@Tab!.Name" Disabled="@(!IsComposition && Tab?.IsCompositionTab == true)" aria-label="@L["structure_tabName"]"
+                       @attributes="@_validation.InputAttributes("tabName", nameof(Tab.Name))"/>
+        <FieldMessage Validation="@_validation" For="tabName" Field="@nameof(Tab.Name)"/>
+        </RadzenStack>
         @* RadzenNumeric's own AriaLabel names its input; an aria-label attribute would go to its wrapper *@
         <RadzenNumeric Style="width: 100%;" TValue="int" @bind-Value="@Tab!.SortOrder" Disabled="@(!IsComposition && Tab?.IsCompositionTab == true)" AriaLabel="@L["structure_tabSortOrder"]" />
     </RadzenStack>
@@ -30,8 +35,20 @@
         };
     }
 
+    // The panel's message, under the name (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
+
     private async Task Save()
     {
+        // A tab needs a name, as in Umbraco: it is the tab's title on every page (Roadmap D232)
+        _validation.Clear();
+        if (Tab!.Name.IsNullOrWhiteSpace())
+        {
+            _validation.AddFieldError(nameof(Tab.Name), L["structure_tabNameRequired"]);
+            _validation.FocusFirstError();
+            return;
+        }
+
         await BlazoredModal.CloseAsync(ModalResult.Ok(Tab));
     }
 }

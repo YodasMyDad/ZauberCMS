@@ -153,7 +153,8 @@ the value and settings types are in Core (`ZauberCMS.Core.Media.Models`), so a v
 - **Settings** (`ImageCropperSettings`): a list of crops, each an alias a view asks for and the width and height in
   pixels of the image it gives (Umbraco's Image Cropper data type). An alias is needed and unique (without case); a
   size must be inside ImageResize's `Bounds` (16–4096 by default; a site sets them on `ImageResizeOptions` itself,
-  they are not a `Zauber:ImageResize` setting), or the resizer would refuse it.
+  they are not a `Zauber:ImageResize` setting), or the resizer would refuse it. A refused save shows each message
+  under its crop's box (`Crops[0].Alias`, `.Width`, `.Height`; AdminUI.md "Validation next to the field").
 - **Value** (`ImageCropperValue`, JSON in Umbraco's shape with the media id added):
   `{"mediaId":"…","src":"media/…/photo.jpg","focalPoint":{"left":0.5,"top":0.3},"crops":[{"alias":"banner","width":1200,"height":400,"coordinates":{"x1":0,"y1":0.1,"x2":0,"y2":0.4}}]}`.
   Fractions 0–1 (four places); a crop's `coordinates` are Umbraco's: `x1`/`y1` from the left and top edges, `x2`/`y2`

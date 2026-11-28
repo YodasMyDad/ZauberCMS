@@ -119,6 +119,8 @@ public class RecordingSeoRedirectSaveHook : RecordingSaveHook<SeoRedirect>;
 
 public class RecordingUserSaveHook : RecordingSaveHook<ZauberCMS.Core.Membership.Models.User>;
 
+public class RecordingLanguageTextSaveHook : RecordingSaveHook<ZauberCMS.Core.Languages.Models.LanguageText>;
+
 /// <summary>An after-commit hook that runs before the recording one and throws when the test asks it to.</summary>
 public class ThrowingMediaCommitHook : IAfterEntityCommit<MediaItem>
 {

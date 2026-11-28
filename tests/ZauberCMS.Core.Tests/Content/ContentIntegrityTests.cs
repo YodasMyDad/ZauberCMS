@@ -72,6 +72,49 @@ public class ContentIntegrityTests : IAsyncLifetime
 
         Assert.False(result.Success);
         Assert.Equal("contact", await UrlOfAsync(other.Id));
+        // Shown under the page's URL box (Roadmap D230)
+        Assert.Equal(nameof(ContentItem.Url), Assert.Single(result.Messages.ErrorMessages()).Field);
+    }
+
+    [Fact]
+    public async Task ZA384_A_new_page_refused_for_its_url_saves_once_the_url_is_corrected()
+    {
+        // What the page editor does for a new page: one object, saved again after the refusal
+        await _site.CreateContentAsync(_pageType, "About");
+        var page = new ContentItem { Name = "Contact", ContentTypeId = _pageType.Id, Url = "About", IsRootContent = true };
+        page.PropertyData.Add(new ContentPropertyValue
+        {
+            ContentId = page.Id, Alias = "intro", ContentTypePropertyId = Guid.NewGuid(), Value = "Hello"
+        });
+        Assert.False((await SaveAsync(new SaveContentParameters { Content = page })).Success);
+
+        page.Url = "contact";
+        var saved = await SaveAsync(new SaveContentParameters { Content = page });
+
+        Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+        Assert.Equal("contact", await UrlOfAsync(page.Id));
+    }
+
+    [Fact]
+    public async Task ZA382_A_page_refused_for_its_url_saves_once_the_url_is_corrected_with_its_new_value()
+    {
+        // What the page editor does: one working copy, a value never saved before, the URL corrected after the refusal
+        await _site.CreateContentAsync(_pageType, "About");
+        var page = await LoadAsync((await _site.CreateContentAsync(_pageType, "Contact")).Id);
+        var value = new ContentPropertyValue
+        {
+            ContentId = page.Id, Alias = "intro", ContentTypePropertyId = Guid.NewGuid(), Value = "Hello"
+        };
+        page.PropertyData.Add(value);
+        page.Url = "About";
+        Assert.False((await SaveAsync(new SaveContentParameters { Content = page })).Success);
+
+        page.Url = "contact";
+        var saved = await SaveAsync(new SaveContentParameters { Content = page });
+
+        Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+        Assert.Equal("Hello", await _site.QueryDatabaseAsync(db =>
+            db.ContentPropertyValues.AsNoTracking().Where(x => x.Id == value.Id).Select(x => x.Value).SingleAsync(Ct)));
     }
 
     [Fact]

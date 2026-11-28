@@ -14,7 +14,7 @@ public class ValidateMedia(IStringLocalizer<ZauberText> text) : IValidate<Models
         
         if (item.Name.IsNullOrWhiteSpace())
         {
-            validateResult.ErrorMessages.Add(text["media_nameRequired"]);
+            validateResult.AddFieldError(nameof(Models.Media.Name), text["media_nameRequired"]);
         }
 
         return Task.FromResult(validateResult);

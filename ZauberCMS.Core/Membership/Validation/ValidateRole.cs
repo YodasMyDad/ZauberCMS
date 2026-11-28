@@ -1,7 +1,8 @@
-﻿using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Localization;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Membership.Models;
+using ZauberCMS.Core.Shared.Validation;
 using ZauberCMS.Core.Shared.Validation.Interfaces;
 using ZauberCMS.Core.Shared.Validation.Models;
 
@@ -15,12 +16,13 @@ public class ValidateRole(IStringLocalizer<ZauberText> text) : IValidate<Role>
         
         if (item.Name.IsNullOrWhiteSpace())
         {
-            validateResult.ErrorMessages.Add(text["membership_nameRequired"]);
+            validateResult.AddFieldError(nameof(Role.Name), text["membership_nameRequired"]);
         }
-        
-        if (item.Properties.Any(x => x.Name.IsNullOrWhiteSpace()))
+
+        // Under each property that has no name (Roadmap D230)
+        foreach (var property in item.Properties.Where(x => x.Name.IsNullOrWhiteSpace()))
         {
-            validateResult.ErrorMessages.Add(text["membership_propertiesMissingName"]);
+            validateResult.AddFieldError(ValidationFields.PropertyName(property.Id), text["membership_propertyNameRequired"]);
         }
 
         return Task.FromResult(validateResult);

@@ -196,4 +196,8 @@
     <value>The admin languages could not be listed. The details are in the site's log.</value>
     <comment>User page and Your account: in place of the admin language list when it could not be built</comment>
   </data>
+  <data name="users_enterNewPassword" xml:space="preserve">
+    <value>Enter the new password</value>
+    <comment>Change password panel: shown under the box when it is empty</comment>
+  </data>
 </root>

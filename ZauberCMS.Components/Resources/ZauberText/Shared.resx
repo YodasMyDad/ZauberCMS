@@ -175,4 +175,20 @@
     <value>There are no actions for this item.</value>
     <comment>A content or media page's Actions menu: none of its actions applies to the page's item</comment>
   </data>
+  <data name="shared_fieldsNeedAttention_one" xml:space="preserve">
+    <value>One field needs correcting before this can be saved.</value>
+    <comment>Plural form. Validation summary at the top of a form after a failed save (Roadmap D232). {0} = the number of fields with a message. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
+  </data>
+  <data name="shared_fieldsNeedAttention_other" xml:space="preserve">
+    <value>{0} fields need correcting before this can be saved.</value>
+    <comment>Plural form. Validation summary at the top of a form after a failed save (Roadmap D232). {0} = the number of fields with a message.</comment>
+  </data>
+  <data name="shared_fieldsToCorrect_one" xml:space="preserve">
+    <value>one field to correct</value>
+    <comment>Plural form. Read by screen readers after a tab's name when fields on it have a validation message (the badge shows the number). {0} = the number of fields. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
+  </data>
+  <data name="shared_fieldsToCorrect_other" xml:space="preserve">
+    <value>{0} fields to correct</value>
+    <comment>Plural form. Read by screen readers after a tab's name when fields on it have a validation message (the badge shows the number). {0} = the number of fields.</comment>
+  </data>
 </root>

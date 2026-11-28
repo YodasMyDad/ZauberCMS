@@ -3,6 +3,7 @@ using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Shared.Validation;
 using ZauberCMS.Core.Shared.Validation.Interfaces;
 using ZauberCMS.Core.Shared.Validation.Models;
 
@@ -16,7 +17,7 @@ public class ValidateContent(IContentService contentService, IStringLocalizer<Za
         var validateResult = new ValidateResult();
         if (item.Name.IsNullOrWhiteSpace())
         {
-            validateResult.ErrorMessages.Add(text["content_nameEmpty"]);
+            validateResult.AddFieldError(nameof(Models.Content.Name), text["content_nameEmpty"]);
         }
         
         // This might be new content, so we need to get the content type manually! 
@@ -28,13 +29,27 @@ public class ValidateContent(IContentService contentService, IStringLocalizer<Za
         else
         {
             var valuesInDict = item.PropertyData.ToDictionary(x => x.ContentTypePropertyId, x => x);
-            foreach (var p in contentType.ContentProperties.Where(x => x.IsRequired))
+            // The page edits its compositions' properties too, so their "required" holds as the type's own (ZA-385)
+            var properties = contentType.ContentProperties.ToList();
+            var compositionIds = contentType.CompositionIds.Where(id => id != contentType.Id).Distinct().ToList();
+            if (compositionIds.Count > 0)
+            {
+                var compositions = await contentService.QueryContentTypesAsync(new QueryContentTypesParameters
+                {
+                    // As the page editor finds them
+                    Ids = compositionIds, OnlyCompositions = true, AmountPerPage = compositionIds.Count
+                });
+                properties.AddRange(compositions.Items.SelectMany(x => x.ContentProperties)
+                    .Where(x => properties.All(own => own.Id != x.Id)));
+            }
+
+            foreach (var p in properties.Where(x => x.IsRequired))
             {
             
                 valuesInDict.TryGetValue(p.Id, out var contentValue);
                 if (contentValue != null && contentValue.Value.IsNullOrWhiteSpace())
                 {
-                    validateResult.ErrorMessages.Add(text["content_propertyRequired", p.Name ?? string.Empty]);
+                    validateResult.AddFieldError(ValidationFields.PropertyValue(p.Id), text["content_propertyRequired", p.Name ?? string.Empty]);
                 }
             }    
         }

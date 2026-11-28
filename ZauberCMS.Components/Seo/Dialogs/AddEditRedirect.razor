@@ -1,6 +1,8 @@
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Seo.Models
 
+<FormErrorSummary Validation="@_validation"/>
+
 <EditorRow>
     <LeftColumn>
         <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_redirectDomainDescription"]" For="redirectDomain"/>
@@ -17,7 +19,10 @@
         <PropertyInfo Name="@L["seo_fromUrl"]" Description="@L["seo_fromUrlDescription"]" For="redirectFromUrl" />
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Redirect.FromUrl" Style="width: 100%" Name="redirectFromUrl" />
+        <RadzenTextBox @bind-Value="@Redirect.FromUrl" Style="width: 100%" Name="redirectFromUrl"
+                       @bind-Value:after="@(() => _validation.ClearField(nameof(SeoRedirect.FromUrl)))"
+                       @attributes="@_validation.InputAttributes("redirectFromUrl", nameof(SeoRedirect.FromUrl))"/>
+        <FieldMessage Validation="@_validation" For="redirectFromUrl" Field="@nameof(SeoRedirect.FromUrl)"/>
     </CentreColumn>
 </EditorRow>
 
@@ -41,7 +46,10 @@
         <PropertyInfo Name="@L["seo_toUrl"]" Description="@L["seo_toUrlDescription"]" For="redirectToUrl" />
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Redirect.ToUrl" Style="width: 100%" Name="redirectToUrl" />
+        <RadzenTextBox @bind-Value="@Redirect.ToUrl" Style="width: 100%" Name="redirectToUrl"
+                       @bind-Value:after="@(() => _validation.ClearField(nameof(SeoRedirect.ToUrl)))"
+                       @attributes="@_validation.InputAttributes("redirectToUrl", nameof(SeoRedirect.ToUrl))"/>
+        <FieldMessage Validation="@_validation" For="redirectToUrl" Field="@nameof(SeoRedirect.ToUrl)"/>
     </CentreColumn>
 </EditorRow>
 
@@ -63,6 +71,9 @@
     [Parameter] public SeoRedirect Redirect { get; set; } = new();
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
+
+    // The panel's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
+    private readonly FormValidation _validation = new();
 
     private List<DomainChoice> Domains { get; set; } = [];
     private Guid SelectedDomainId { get; set; }
@@ -92,25 +103,32 @@
         
     private async Task Save()
     {
+        // Each problem under its field, the focus on the first (Roadmap D232)
+        _validation.Clear();
         Redirect.FromUrl = Redirect.FromUrl?.Trim();
         Redirect.IsRegex = IsRegex;
         if (ValidateFromUrl() is { } problem)
         {
-            NotificationService.ShowErrorNotification(problem);
-            return;
+            _validation.AddFieldError(nameof(SeoRedirect.FromUrl), problem);
         }
-        
+
         if(Redirect.ToUrl.IsNullOrWhiteSpace())
         {
-            NotificationService.ShowErrorNotification(L["seo_toUrlEmpty"]);
-            return;
+            _validation.AddFieldError(nameof(SeoRedirect.ToUrl), L["seo_toUrlEmpty"]);
         }
-        
-        // A full http(s) address is an external target and is kept as typed; anything else becomes a local path.
-        Redirect.ToUrl = ZauberCMS.Core.Seo.RedirectTarget.Normalize(Redirect.ToUrl);
-        if (!ZauberCMS.Core.Seo.RedirectTarget.IsValid(Redirect.ToUrl))
+        else
         {
-            NotificationService.ShowErrorNotification(L["seo_toUrlInvalid"]);
+            // A full http(s) address is an external target and is kept as typed; anything else becomes a local path.
+            Redirect.ToUrl = ZauberCMS.Core.Seo.RedirectTarget.Normalize(Redirect.ToUrl);
+            if (!ZauberCMS.Core.Seo.RedirectTarget.IsValid(Redirect.ToUrl))
+            {
+                _validation.AddFieldError(nameof(SeoRedirect.ToUrl), L["seo_toUrlInvalid"]);
+            }
+        }
+
+        if (_validation.HasErrors)
+        {
+            _validation.FocusFirstError();
             return;
         }
 

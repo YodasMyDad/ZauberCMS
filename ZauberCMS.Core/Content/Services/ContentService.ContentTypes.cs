@@ -11,6 +11,7 @@ using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Settings;
 using ZauberCMS.Core.Shared.Models;
+using ZauberCMS.Core.Shared.Validation;
 using ZauberCMS.Core.Tags.Services;
 using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Membership.Models;
@@ -68,7 +69,8 @@ public partial class ContentService
         var aliasClash = await FindPropertyAliasClashAsync(dbContext, parameters.ContentType, cancellationToken);
         if (aliasClash != null)
         {
-            handlerResult.AddMessage(aliasClash, ResultMessageType.Error);
+            handlerResult.AddMessage(aliasClash.Value.Message, ResultMessageType.Error,
+                ValidationFields.PropertyName(aliasClash.Value.PropertyId));
             return handlerResult;
         }
 
@@ -78,7 +80,8 @@ public partial class ContentService
             var containsAlias = await dbContext.ContentTypes.AnyAsync(x => x.Alias == parameters.ContentType.Alias, cancellationToken);
             if (containsAlias)
             {
-                handlerResult.AddMessage(text["content_contentTypeAliasExists"], ResultMessageType.Error);
+                handlerResult.AddMessage(text["content_contentTypeAliasExists"], ResultMessageType.Error,
+                    nameof(ContentType.Alias));
                 return handlerResult;
             }
 
@@ -113,7 +116,7 @@ public partial class ContentService
     /// properties with one alias (ignoring case): on the type itself, between the type and its compositions, or, for a
     /// composition, on any type that uses it. Null when every alias is unique.
     /// </summary>
-    private async Task<string?> FindPropertyAliasClashAsync(IZauberDbContext dbContext, ContentType contentType,
+    private async Task<(string Message, Guid PropertyId)?> FindPropertyAliasClashAsync(IZauberDbContext dbContext, ContentType contentType,
         CancellationToken cancellationToken)
     {
         // Content types are few and their properties are a JSON column: compare in memory
@@ -162,10 +165,12 @@ public partial class ContentService
                         continue;
                     }
 
+                    // Shown under the property of the type being saved (Roadmap D230)
+                    var ownPropertyId = ReferenceEquals(source, contentType) ? property.Id : firstPropertyId;
                     return ReferenceEquals(first, source)
-                        ? text["content_propertyAliasUsedTwice", source.Name ?? string.Empty, alias]
-                        : text["content_propertyAliasUsedByTwoTypes", alias, first.Name ?? string.Empty,
-                            source.Name ?? string.Empty, type.Name ?? string.Empty];
+                        ? (text["content_propertyAliasUsedTwice", source.Name ?? string.Empty, alias], ownPropertyId)
+                        : (text["content_propertyAliasUsedByTwoTypes", alias, first.Name ?? string.Empty,
+                            source.Name ?? string.Empty, type.Name ?? string.Empty], ownPropertyId);
                 }
             }
         }
