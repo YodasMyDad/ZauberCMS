@@ -10,12 +10,13 @@ namespace ZauberCMS.Core.Localization;
 
 /// <summary>
 /// Where ZauberCMS's text comes from: one table of keys per culture from each layer, looked up most specific
-/// culture first and, at each culture, in layer order (Roadmap D90). Each table is read once and kept.
+/// culture first and, at each culture, in layer order (Roadmap D90). Each table is read once and kept, so what a
+/// read warns about is logged once per start.
 /// </summary>
 internal sealed class ZauberTextCatalog
 {
     private readonly IReadOnlyList<IZauberTextLayer> _layers;
-    private readonly ConcurrentDictionary<(int Layer, string Culture), IReadOnlyDictionary<string, string>> _tables = new();
+    private readonly ConcurrentDictionary<(int Layer, string Culture), Lazy<IReadOnlyDictionary<string, string>>> _tables = new();
 
     /// <param name="layers">The sources of text, the one that wins first.</param>
     public ZauberTextCatalog(IReadOnlyList<IZauberTextLayer> layers)
@@ -27,15 +28,18 @@ internal sealed class ZauberTextCatalog
     /// The layers of a site: the site and plugin assemblies in the order they are scanned (the site's entry
     /// assembly first, then the ones passed to <c>AddZauberCms</c>), then ZauberCMS's own, whose English is the base.
     /// </summary>
+    /// <param name="pluralRules">The site's rules, whose categories a file's plural forms are checked against
+    /// (D190); CLDR's when not given.</param>
     public static ZauberTextCatalog FromAssemblies(IEnumerable<Assembly> scannedAssemblies,
-        IEnumerable<Assembly> zauberAssemblies, ILoggerFactory loggerFactory)
+        IEnumerable<Assembly> zauberAssemblies, ILoggerFactory loggerFactory, IPluralRules? pluralRules = null)
     {
         var logger = loggerFactory.CreateLogger<ZauberTextCatalog>();
+        var rules = pluralRules ?? CldrPluralRules.Shared;
         var own = zauberAssemblies.Distinct().ToList();
         var layers = scannedAssemblies.Distinct()
             .Where(a => !own.Contains(a))
             .Concat(own)
-            .Select(IZauberTextLayer (a) => new AssemblyTextLayer(a, logger))
+            .Select(IZauberTextLayer (a) => new AssemblyTextLayer(a, logger, rules))
             .ToList();
         return new ZauberTextCatalog(layers);
     }
@@ -122,9 +126,10 @@ internal sealed class ZauberTextCatalog
         }
     }
 
+    // Lazy: two first lookups at once still read the table once, so its warnings are logged once (D190)
     private IReadOnlyDictionary<string, string> Table(int layer, CultureInfo culture) =>
-        _tables.GetOrAdd((layer, culture.Name), static (key, state) => state.Layers[key.Layer].Load(state.Culture),
-            (Layers: _layers, Culture: culture));
+        _tables.GetOrAdd((layer, culture.Name), static (key, state) => new Lazy<IReadOnlyDictionary<string, string>>(
+            () => state.Layers[key.Layer].Load(state.Culture)), (Layers: _layers, Culture: culture)).Value;
 }
 
 /// <summary>A source of ZauberCMS text: the keys it has for one culture (the invariant culture: its neutral files).</summary>
@@ -135,9 +140,10 @@ internal interface IZauberTextLayer
 
 /// <summary>
 /// The <c>.resx</c> files of one assembly in a <see cref="ZauberText.ResourceFolder"/> folder: the neutral ones
-/// in the assembly itself, a culture's in its satellite assembly (<c>fr/MySite.resources.dll</c>).
+/// in the assembly itself, a culture's in its satellite assembly (<c>fr/MySite.resources.dll</c>). A plural form of a
+/// category the language does not have is read and logged as never shown (D190).
 /// </summary>
-internal sealed partial class AssemblyTextLayer(Assembly assembly, ILogger logger) : IZauberTextLayer
+internal sealed partial class AssemblyTextLayer(Assembly assembly, ILogger logger, IPluralRules pluralRules) : IZauberTextLayer
 {
     private static readonly IReadOnlyDictionary<string, string> Empty = new Dictionary<string, string>();
     private const string Folder = ZauberText.ResourceFolder + ".";
@@ -171,6 +177,7 @@ internal sealed partial class AssemblyTextLayer(Assembly assembly, ILogger logge
         // MySite.Resources.ZauberText.General.resources, MySite.Resources.ZauberText.General.fr.resources
         var suffix = culture.Name.Length == 0 ? ".resources" : "." + culture.Name + ".resources";
         var table = new Dictionary<string, string>(StringComparer.Ordinal);
+        var forms = new FormCheck(culture, pluralRules, logger);
         foreach (var name in source.GetManifestResourceNames())
         {
             if (!name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ||
@@ -211,10 +218,57 @@ internal sealed partial class AssemblyTextLayer(Assembly assembly, ILogger logge
                                       "the first one read is used", key, ZauberText.ResourceFolder,
                         assembly.GetName().Name, culture.Name.Length == 0 ? "neutral" : culture.Name);
                 }
+                else if (forms.NeverShown(key) is { } form)
+                {
+                    // ContextMenus.fr.resx with …_few: French has no few, so Plural never chooses it (ZP-032)
+                    logger.LogWarning("The plural form {Key} in {Resource} of {Assembly} is never shown: {Culture} has " +
+                                      "no {Form} form (its forms are {Forms}). Write the forms of the language's " +
+                                      "plural rules (Docs/AdminUI.md, \"Plural forms\")", key, name,
+                        assembly.GetName().Name, forms.Language, PluralForms.Suffix(form), forms.Names);
+                }
             }
         }
 
         return table;
+    }
+
+    // The categories a culture's language has, asked of the rules at the first form read (D190). The files with no
+    // culture are English, as Plural reads them (D170). Nothing is asked when no warning would be written
+    private sealed class FormCheck(CultureInfo culture, IPluralRules rules, ILogger logger)
+    {
+        private readonly bool _enabled = logger.IsEnabled(LogLevel.Warning);
+        private readonly CultureInfo _language = culture.Name.Length == 0 ? ZauberTextCatalog.NeutralLanguage : culture;
+        private IReadOnlyCollection<PluralCategory>? _categories;
+
+        public string Language => culture.Name.Length == 0 ? "English (the files with no culture)" : culture.Name;
+
+        public string Names => string.Join(", ", (_categories ?? []).Select(PluralForms.Suffix));
+
+        public PluralCategory? NeverShown(string key)
+        {
+            if (!_enabled || PluralForms.FormOf(key) is not { } form || form == PluralCategory.Other)
+            {
+                return null;
+            }
+
+            _categories ??= Categories();
+            return _categories.Contains(form) ? null : form;
+        }
+
+        // A site's rules that fail here must not stop the text being read: the check is a help, not a gate
+        private IReadOnlyCollection<PluralCategory> Categories()
+        {
+            try
+            {
+                return rules.GetCategories(_language) ?? Enum.GetValues<PluralCategory>();
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "{Rules}.GetCategories failed for {Culture}, so its text files' plural forms " +
+                                      "are not checked", rules.GetType().Name, _language.Name);
+                return Enum.GetValues<PluralCategory>();
+            }
+        }
     }
 
     // MySite.ZauberText.General.dk.resources → "dk"; MySite.ZauberText.General.resources → null. An area is a

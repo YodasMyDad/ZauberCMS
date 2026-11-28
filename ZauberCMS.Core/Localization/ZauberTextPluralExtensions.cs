@@ -63,6 +63,24 @@ internal static class PluralForms
         }
     }
 
+    /// <summary>The category of a form's key (<c>name_few</c>: few), null for a key that is not a form.</summary>
+    public static PluralCategory? FormOf(string key)
+    {
+        var underscore = key.LastIndexOf('_');
+        return underscore <= 0
+            ? null
+            : key.AsSpan(underscore) switch
+            {
+                "_zero" => PluralCategory.Zero,
+                "_one" => PluralCategory.One,
+                "_two" => PluralCategory.Two,
+                "_few" => PluralCategory.Few,
+                "_many" => PluralCategory.Many,
+                "_other" => PluralCategory.Other,
+                _ => null
+            };
+    }
+
     public static string Suffix(PluralCategory category) => category switch
     {
         PluralCategory.Zero => "_zero",

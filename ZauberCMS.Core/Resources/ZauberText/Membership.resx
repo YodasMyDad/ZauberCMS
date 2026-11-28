@@ -296,13 +296,25 @@
     <value>{0} pages</value>
     <comment>Deleting a role: the pages restricted to it, as membership_roleRestrictsContent shows them. Plural form. {0} = the number of pages</comment>
   </data>
-  <data name="membership_roleRestrictsContent_one" xml:space="preserve">
-    <value>{1} restricts {2} and {3} to its members; deleting it would open it to everyone. Take the role off its access first</value>
-    <comment>Deleting a role that one page or media item is restricted to. Plural form, by the pages and media together. {0} = how many (not shown in English); {1} = the role's name; {2} = the pages (membership_restrictedPages); {3} = the media items (membership_restrictedMedia). English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
-  </data>
   <data name="membership_roleRestrictsContent_other" xml:space="preserve">
     <value>{1} restricts {2} and {3} to its members; deleting it would open them to everyone. Take the role off their access first</value>
-    <comment>Deleting a role that pages or media are restricted to. Plural form, by the pages and media together. {0} = how many (not shown in English); {1} = the role's name; {2} = the pages (membership_restrictedPages); {3} = the media items (membership_restrictedMedia)</comment>
+    <comment>Deleting a role that both pages and media are restricted to (at least one of each; membership_roleRestrictsPages and membership_roleRestrictsMedia are the sentences for one kind only). Plural form, by the pages and media together, so always 2 or more (English has no one form). {0} = how many (not shown in English); {1} = the role's name; {2} = the pages (membership_restrictedPages); {3} = the media items (membership_restrictedMedia)</comment>
+  </data>
+  <data name="membership_roleRestrictsMedia_one" xml:space="preserve">
+    <value>{1} restricts one media item to its members; deleting it would open that item to everyone. Take the role off its access first</value>
+    <comment>Deleting a role that media items, and no pages, are restricted to. Plural form, by the media items. {0} = how many (not shown in English's one); {1} = the role's name. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (21 in Russian), write {0}.</comment>
+  </data>
+  <data name="membership_roleRestrictsMedia_other" xml:space="preserve">
+    <value>{1} restricts {0} media items to its members; deleting it would open them to everyone. Take the role off their access first</value>
+    <comment>Deleting a role that media items, and no pages, are restricted to. Plural form, by the media items. {0} = how many; {1} = the role's name</comment>
+  </data>
+  <data name="membership_roleRestrictsPages_one" xml:space="preserve">
+    <value>{1} restricts one page to its members; deleting it would open that page to everyone. Take the role off its access first</value>
+    <comment>Deleting a role that pages, and no media, are restricted to. Plural form, by the pages. {0} = how many (not shown in English's one); {1} = the role's name. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (21 in Russian), write {0}.</comment>
+  </data>
+  <data name="membership_roleRestrictsPages_other" xml:space="preserve">
+    <value>{1} restricts {0} pages to its members; deleting it would open them to everyone. Take the role off their access first</value>
+    <comment>Deleting a role that pages, and no media, are restricted to. Plural form, by the pages. {0} = how many; {1} = the role's name</comment>
   </data>
   <data name="membership_tooManySignInAttempts" xml:space="preserve">
     <value>Too many failed sign-in attempts. Please wait a few minutes and try again.</value>

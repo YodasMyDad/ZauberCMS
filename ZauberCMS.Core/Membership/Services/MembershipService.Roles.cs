@@ -159,10 +159,16 @@ public partial class MembershipService
             var files = await dbContext.MediaRoles.CountAsync(x => x.RoleId == role.Id, cancellationToken);
             if (pages + files > 0)
             {
-                handlerResult.Messages.Add(new ResultMessage(
-                    text.Plural("membership_roleRestrictsContent", pages + files, role.Name ?? string.Empty,
-                        text.Plural("membership_restrictedPages", pages).Value,
-                        text.Plural("membership_restrictedMedia", files).Value), ResultMessageType.Error));
+                // The sentence names what the role restricts, never a count of 0 (ZP-033, D191)
+                var name = role.Name ?? string.Empty;
+                var refusal = files == 0
+                    ? text.Plural("membership_roleRestrictsPages", pages, name)
+                    : pages == 0
+                        ? text.Plural("membership_roleRestrictsMedia", files, name)
+                        : text.Plural("membership_roleRestrictsContent", pages + files, name,
+                            text.Plural("membership_restrictedPages", pages).Value,
+                            text.Plural("membership_restrictedMedia", files).Value);
+                handlerResult.Messages.Add(new ResultMessage(refusal, ResultMessageType.Error));
                 return handlerResult;
             }
         }

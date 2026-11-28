@@ -469,10 +469,56 @@ public class SectionAccessTests : IAsyncLifetime
             var deleted = await scope.ServiceProvider.GetRequiredService<IMembershipService>()
                 .DeleteRoleAsync(new DeleteRoleParameters { Id = role.Id }, Ct);
             Assert.False(deleted.Success);
+            // It names the page, and no "0 media items" (ZP-033)
+            Assert.Equal("Subscribers restricts one page to its members; deleting it would open that page to everyone. " +
+                         "Take the role off its access first", Assert.Single(deleted.Messages).Message);
         }
 
         // The page stays restricted to the role
         Assert.True(await _site.QueryDatabaseAsync(db => db.ContentRoles.AnyAsync(x => x.RoleId == role.Id, Ct)));
+    }
+
+    [Fact]
+    public async Task ZP033_the_role_delete_refusal_names_the_media_or_both_the_pages_and_the_media()
+    {
+        var role = await SaveRoleAsync("Members");
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            db.Medias.AddRange(Restricted("Report"), Restricted("Minutes"));
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        Assert.Equal("Members restricts 2 media items to its members; deleting it would open them to everyone. Take " +
+                     "the role off their access first", await RefusalAsync());
+
+        var pageType = await _site.CreateContentTypeAsync("article");
+        var page = await _site.CreateContentAsync(pageType, "Members only");
+        using (var scope = _site.CreateScope())
+        {
+            var restricted = await scope.ServiceProvider.GetRequiredService<ZauberCMS.Core.Content.Interfaces.IContentService>()
+                .SetContentRolesAsync(new ZauberCMS.Core.Content.Parameters.SetContentRolesParameters
+                {
+                    ContentId = page.Id, RoleIds = [role.Id]
+                }, Ct);
+            Assert.True(restricted.Success, TestSite.Describe(restricted.Messages));
+        }
+
+        Assert.Equal("Members restricts 1 page and 2 media items to its members; deleting it would open them to " +
+                     "everyone. Take the role off their access first", await RefusalAsync());
+
+        ZauberCMS.Core.Media.Models.Media Restricted(string name) => new()
+        {
+            Name = name, Url = $"/media/members/{name}.pdf", MediaRoles = [new MediaRole { RoleId = role.Id }]
+        };
+
+        async Task<string> RefusalAsync()
+        {
+            using var scope = _site.CreateScope();
+            var deleted = await scope.ServiceProvider.GetRequiredService<IMembershipService>()
+                .DeleteRoleAsync(new DeleteRoleParameters { Id = role.Id }, Ct);
+            Assert.False(deleted.Success);
+            return Assert.Single(deleted.Messages).Message;
+        }
     }
 
     [Fact]

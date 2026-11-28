@@ -20,4 +20,16 @@
     <value>Plugin title</value>
     <comment>Test: a plugin's own area, in English</comment>
   </data>
+  <data name="testPlugin_filesImported_one" xml:space="preserve">
+    <value>One file imported</value>
+    <comment>Test (D190): a form English has, not logged</comment>
+  </data>
+  <data name="testPlugin_filesImported_other" xml:space="preserve">
+    <value>{0} files imported</value>
+    <comment>Test (D190): a form English has, not logged</comment>
+  </data>
+  <data name="testPlugin_filesImported_two" xml:space="preserve">
+    <value>Two files imported</value>
+    <comment>Test (D190): a form English does not have, logged as never shown</comment>
+  </data>
 </root>

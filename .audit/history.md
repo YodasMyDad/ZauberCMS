@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10l (2026-11-28, on branch `phase-10l`, in parallel with 10i and 10k): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1682 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-032, ZP-033 adopted and built (D190, D191) · ZA-340 found and fixed while building (Low); ZA-341…ZA-349 unused (skipped, not to be filled); `doublecheck` self-review. Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10j (2026-11-28, on branch `phase-10j`, in parallel with 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1676 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-030, ZP-031 adopted and built (D170–D173) · `/audit changed` (two unit reviewers, a diff reviewer): ZA-320, ZA-322…ZA-329 found and fixed (Low), ZA-321 dropped; ZP-032, ZP-033 proposed. Next free IDs: ZA-330 (ZA-310…ZA-319 held by 10i), ZP-034
 After the Phase 10h audit (2026-11-28, `/audit changed` over f7c38f2..b50f841, the whole of 10h and 11i's merge, branch `audit-10h`, merged after 11j): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1621 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1599 on its own branch) · Template smoke test passes (a new check, ZA-306) · K, four unit reviewers, a diff reviewer, a verifier: ZA-300, ZA-301 (Medium), ZA-302…ZA-309 (Low) found and fixed (D160–D162); ZP-030, ZP-031 proposed; ZA-128's roll-up extended (10i). Next free IDs: ZA-320 (ZA-310…ZA-319 held by 10i), ZP-032
 After Roadmap Phase 11j (2026-11-28, merged after 10h): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1603 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1559 on its own branch) · Template smoke test passes · commit-back step test 55 checks pass · `/audit changed` over the phase (a diff reviewer and two unit reviewers): ZA-251, ZA-252 fixed (D140–D143); ZA-290 found and fixed while building; ZA-291 (Medium) and ZA-292…ZA-298 (Low) found by the audit and fixed. Next free ID: ZA-300 (ZA-299 unused, skipped, not to be filled; ZA-300…ZA-309 held by the Phase 10h audit, ZA-310…ZA-319 by Phase 10i, both in progress)
@@ -49,6 +50,26 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **Roadmap Phase 10l (2026-11-28, the plural-form warning and the role-delete sentence, branch `phase-10l`; D190,
+  D191).** Phase 10j's two proposals; the full account in the Roadmap's "Phase 10l". Release build 0 warnings; full
+  suite 1682 (all pass, none skipped; 6 new) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes (the text registration is start-up);
+  three mutations of the warning (none logged, the files with no culture judged by the asked culture, CLDR's rules in
+  place of the registered ones) each failed a test.
+  - **ZP-032 — adopted and built (D190).** A site's, plugin's or language pack's plural form of a category its
+    language does not have (`ContextMenus.fr.resx` with `…_few`) is logged once, when the file is read, naming the
+    key, the resource, the assembly, the culture and the language's forms; the files with no culture by English's.
+    The forms come from `IPluralRules.GetCategories` (new, default: every category). Tests: `PluralTests.ZP032_…`
+    (the test site's `ContextMenus.fr.resx` `_few` and `TestPlugin.resx` `_two`, once each over repeated lookups;
+    ZauberCMS's own files in nine languages log nothing; the registered rules decide; rules that do not say or that
+    throw).
+  - **ZP-033 — adopted and built (D191).** The role-delete refusal is a sentence for pages only, media only or both,
+    chosen by which count is 0, each with its forms. Tests: `SectionAccessTests.ZA202_…` (pages only) and `ZP033_…`
+    (media only, then both) on SQLite, PostgreSQL and SQL Server; `PluralTests.D170_ZauberCMS_s_own_count_sentences_…`
+    (each sentence's forms).
+  - **ZA-340 (Low) — fixed (found while building).** `ZauberTextCatalog` cached each table with
+    `ConcurrentDictionary.GetOrAdd`, whose factory runs once per caller in a race, so two first lookups of a culture
+    at once read its files twice and logged their warnings (D162's, a key in two files) twice: a `Lazy` per table.
+    Verified by reading (a race is not a deterministic test); the warnings' "once" over repeated lookups is tested.
 - **Roadmap Phase 10j (2026-11-28, plural forms and a typed status redirect, branch `phase-10j`; D170–D173).**
   Release notes and the full account in the Roadmap's "Phase 10j". ZP-030 and ZP-031 (the Phase 10h audit's
   proposals) adopted and built; `/audit changed` over 65af181..wt by two unit reviewers (the mechanism; the converted

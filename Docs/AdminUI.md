@@ -276,7 +276,11 @@ the count in every form, the sentence's other placeholders are `{1}`, `{2}`, …
   `_other`; Arabic all six, `_zero` for 0; Japanese and Chinese only `_other`. English's `_one` is only 1, so it may
   leave the number out; where the language's one has other numbers too (0 in French, 21 in Russian), write `{0}`.
   `_zero` is CLDR's zero, not "a count of 0" in every language: Latvian's is 0, 10–20, 30, …, and English has none
-  (0 is `_other`, "0 items").
+  (0 is `_other`, "0 items"). A form the language does not have (`_few` in `ContextMenus.fr.resx`: French has
+  none) is never shown, so when ZauberCMS reads the file it logs a warning naming the form's key, the file, the
+  assembly and the culture, with the forms the language has (once per start, category
+  `ZauberCMS.Core.Localization.ZauberTextCatalog`, D190). A file with no culture is English, so there only `_one`
+  and `_other` are shown. A key that ends in `_zero`, `_one`, `_two`, `_few` or `_many` is a plural form.
 - **Which text a count shows**: at each culture, most specific first (`fr-CA`, `fr`, then the files with no
   culture), the form of the count's category in that culture's language, then `_other`, then the key without a form
   (from a localiser or a file that has no forms for it; it is formatted as the forms are, the count `{0}`). Each is
@@ -289,7 +293,9 @@ the count in every form, the sentence's other placeholders are `{1}`, `{2}`, …
   as Unicode published it, under the Unicode License v3 (`LICENSE-Unicode.txt` in the package, whose licence is
   `MIT AND Unicode-3.0`). A culture is looked up by its name, then by cutting it short (`pt-AO` takes `pt`'s rule,
   `pt-PT` its own, as CLDR's plural data says), then `other`. A site with other rules registers its own as a
-  singleton after `AddZauberCms`; to change one language, ask a `new CldrPluralRules()` for the others.
+  singleton after `AddZauberCms`; to change one language, ask a `new CldrPluralRules()` for the others. The
+  warning above takes a language's forms from the rules' `GetCategories(culture)`; rules that do not implement it
+  (its default is every category) warn about nothing.
 - **A localiser of a site's own** (step 6) implements `IPluralStringLocalizer` to choose the forms itself (one that
   wraps ZauberCMS's passes the call on to it); without it, `Plural` reads the forms through its indexer, by CLDR's
   rules for the current UI culture.
@@ -432,7 +438,8 @@ assemblies; and the folders listed in
 `ConvertedFolders` keep no hard-coded text (markup text, text attributes, literals given to UI members and calls,
 sentences). A part adds its folders to its own block of `ConvertedFolders` (and `NotText`), so the parts merge
 cleanly. `ZauberTextTests` covers the lookup order and the bootstrap, `PluralTests` the plural rules (against
-CLDR's own samples) and the forms' lookup. A component test that renders with its own
+CLDR's own samples), the forms' lookup and the warning for a site's form its language lacks (D190: the guard checks
+ZauberCMS's own files when the tests run, the warning a site's and a plugin's when they are read). A component test that renders with its own
 `ServiceCollection` registers the text too (every component has `L`): `AdminRenderer.AddImportedServices` in
 `tests/ZauberCMS.Components.Tests/Shared` does it, with the Core services `_Imports.razor` injects.
 

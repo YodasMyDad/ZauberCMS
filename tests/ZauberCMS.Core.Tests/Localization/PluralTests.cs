@@ -329,6 +329,100 @@ public class PluralTests
     }
 
     [Fact]
+    public void ZP032_a_form_its_language_does_not_have_is_logged_once_naming_the_file_the_key_and_the_culture()
+    {
+        // This test assembly is the site: ContextMenus.fr.resx has a _few (French has one, many and other) beside
+        // French's three forms, and TestPlugin.resx, a file with no culture and so English, a _two beside _one, _other
+        var log = new RecordingLog();
+        var text = new ZauberTextLocalizer(
+            ZauberTextCatalog.FromAssemblies([Core, Components, Site], [Core, Components], log),
+            Rules, NullLogger<ZauberTextLocalizer>.Instance);
+
+        for (var i = 0; i < 3; i++)
+        {
+            foreach (var culture in new[] { "fr", "fr-CA", "en", "de" })
+            {
+                using (Culture(culture))
+                {
+                    _ = text["general_save"].Value;
+                    _ = text.Plural("contextMenus_recycleBinItemsDeleted", 3).Value;
+                }
+            }
+        }
+
+        // Once per form, when its file is read, not per lookup
+        var neverShown = NeverShown(log);
+        Assert.Equal(["contextMenus_recycleBinItemsDeleted_few", "testPlugin_filesImported_two"], neverShown.Keys);
+        var site = Site.GetName().Name;
+        Assert.Contains($".ZauberText.ContextMenus.fr.resources of {site} is never shown: fr has no _few form (its " +
+                        "forms are _one, _many, _other)", neverShown["contextMenus_recycleBinItemsDeleted_few"],
+            StringComparison.Ordinal);
+        Assert.Contains($".ZauberText.TestPlugin.resources of {site} is never shown: English (the files with no " +
+                        "culture) has no _two form (its forms are _one, _other)",
+            neverShown["testPlugin_filesImported_two"], StringComparison.Ordinal);
+
+        // The file is read as before: French's own forms are chosen
+        using (Culture("fr"))
+        {
+            Assert.Equal("1 élément supprimé de la corbeille.", text.Plural("contextMenus_recycleBinItemsDeleted", 1).Value);
+            Assert.Equal("3 éléments supprimés de la corbeille.", text.Plural("contextMenus_recycleBinItemsDeleted", 3).Value);
+        }
+    }
+
+    [Fact]
+    public void ZP032_ZauberCMS_s_own_files_have_no_form_their_language_lacks_in_any_language()
+    {
+        // The files with no culture are English, so their _one is a form even where the asked language has none
+        // (Japanese has only other)
+        var log = new RecordingLog();
+        var catalog = ZauberTextCatalog.FromAssemblies([Core, Components], [Core, Components], log);
+        foreach (var name in new[] { "en", "en-GB", "fr", "pl", "ru", "ar", "cy", "lv", "ja" })
+        {
+            Assert.NotEmpty(catalog.All(CultureInfo.GetCultureInfo(name), includeParentCultures: true));
+        }
+
+        Assert.Empty(log.Warnings);
+    }
+
+    [Fact]
+    public void ZP032_the_forms_are_checked_against_the_site_s_rules()
+    {
+        // A site's rules registered after ZauberCMS's text: French has few and other there, so its one and many are
+        // the forms never shown, and its few is not
+        var log = new RecordingLog();
+        var services = new ServiceCollection().AddLogging();
+        services.AddSingleton<ILoggerFactory>(log);
+        services.AddZauberText([Core, Components, Site], [Core, Components]);
+        services.AddSingleton<IPluralRules, FrenchFewAndOther>();
+        using (var provider = services.BuildServiceProvider())
+        {
+            _ = provider.GetRequiredService<ZauberTextCatalog>().All(CultureInfo.GetCultureInfo("fr"), includeParentCultures: true);
+        }
+
+        Assert.Equal(["contextMenus_recycleBinItemsDeleted_many", "contextMenus_recycleBinItemsDeleted_one",
+            "testPlugin_filesImported_two"], NeverShown(log).Keys);
+
+        // Rules that do not say which categories a language has warn about nothing
+        var quiet = new RecordingLog();
+        _ = ZauberTextCatalog.FromAssemblies([Core, Components, Site], [Core, Components], quiet, new AlwaysFew())
+            .All(CultureInfo.GetCultureInfo("fr"), includeParentCultures: true);
+        Assert.Empty(NeverShown(quiet));
+
+        // Rules that fail to say: the text is still read, and the check says why it was not made
+        var failing = new RecordingLog();
+        var catalog = ZauberTextCatalog.FromAssemblies([Core, Components, Site], [Core, Components], failing,
+            new FailingCategories());
+        Assert.Equal("Enregistrer", catalog.Find("general_save", CultureInfo.GetCultureInfo("fr")));
+        Assert.Empty(NeverShown(failing));
+        Assert.Contains(failing.Warnings, w => w.StartsWith("FailingCategories.GetCategories failed for fr", StringComparison.Ordinal));
+    }
+
+    // The "never shown" warnings by the form's key ("The plural form {key} in …")
+    private static SortedDictionary<string, string> NeverShown(RecordingLog log) =>
+        new(log.Warnings.Where(w => w.Contains(" is never shown: ", StringComparison.Ordinal))
+            .ToDictionary(w => w.Split(' ')[3], w => w, StringComparer.Ordinal), StringComparer.Ordinal);
+
+    [Fact]
     public void D170_ZauberCMS_s_own_count_sentences_read_right_in_English_through_the_bootstrap()
     {
         using var services = new ServiceCollection().AddLogging()
@@ -351,9 +445,21 @@ public class PluralTests
             text.Plural("audit_oldRecordsDeleted", 1, text.Plural("audit_daysKept", 1).Value).Value);
         Assert.Equal("Successfully deleted 40 audit records older than 30 days",
             text.Plural("audit_oldRecordsDeleted", 40, text.Plural("audit_daysKept", 30).Value).Value);
-        Assert.Equal("Editors restricts 1 page and 0 media items to its members; deleting it would open it to everyone. Take the role off its access first",
-            text.Plural("membership_roleRestrictsContent", 1, "Editors", text.Plural("membership_restrictedPages", 1).Value,
-                text.Plural("membership_restrictedMedia", 0).Value).Value);
+        // The role-delete refusal names what the role restricts, never a count of 0 (ZP-033): pages, media or both
+        Assert.Equal("Editors restricts one page to its members; deleting it would open that page to everyone. Take the role off its access first",
+            text.Plural("membership_roleRestrictsPages", 1, "Editors").Value);
+        Assert.Equal("Editors restricts 3 pages to its members; deleting it would open them to everyone. Take the role off their access first",
+            text.Plural("membership_roleRestrictsPages", 3, "Editors").Value);
+        Assert.Equal("Editors restricts one media item to its members; deleting it would open that item to everyone. Take the role off its access first",
+            text.Plural("membership_roleRestrictsMedia", 1, "Editors").Value);
+        Assert.Equal("Editors restricts 2 media items to its members; deleting it would open them to everyone. Take the role off their access first",
+            text.Plural("membership_roleRestrictsMedia", 2, "Editors").Value);
+        Assert.Equal("Editors restricts 1 page and 1 media item to its members; deleting it would open them to everyone. Take the role off their access first",
+            text.Plural("membership_roleRestrictsContent", 2, "Editors", text.Plural("membership_restrictedPages", 1).Value,
+                text.Plural("membership_restrictedMedia", 1).Value).Value);
+        Assert.Equal("Editors restricts 2 pages and 3 media items to its members; deleting it would open them to everyone. Take the role off their access first",
+            text.Plural("membership_roleRestrictsContent", 5, "Editors", text.Plural("membership_restrictedPages", 2).Value,
+                text.Plural("membership_restrictedMedia", 3).Value).Value);
         // A phrase without the number: "to a tab" or "to tabs" by the tabs' count (ZA-322)
         Assert.Equal("3 orphaned properties were reassigned to a tab",
             text.Plural("structure_orphanedPropertiesReassigned", 3, text.Plural("structure_reassignedTabs", 1).Value).Value);
@@ -388,6 +494,24 @@ public class PluralTests
     private sealed class AlwaysFew : IPluralRules
     {
         public PluralCategory GetCategory(CultureInfo culture, decimal number) => PluralCategory.Few;
+    }
+
+    // A site's rules that change one language and ask CLDR's for the rest (Docs/AdminUI.md, "The rules")
+    private sealed class FrenchFewAndOther : IPluralRules
+    {
+        public PluralCategory GetCategory(CultureInfo culture, decimal number) =>
+            culture.TwoLetterISOLanguageName == "fr" ? PluralCategory.Few : Rules.GetCategory(culture, number);
+
+        public IReadOnlyCollection<PluralCategory> GetCategories(CultureInfo culture) =>
+            culture.TwoLetterISOLanguageName == "fr" ? [PluralCategory.Few, PluralCategory.Other] : Rules.GetCategories(culture);
+    }
+
+    private sealed class FailingCategories : IPluralRules
+    {
+        public PluralCategory GetCategory(CultureInfo culture, decimal number) => PluralCategory.Other;
+
+        public IReadOnlyCollection<PluralCategory> GetCategories(CultureInfo culture) =>
+            throw new InvalidOperationException("The site's rules failed");
     }
 
     private sealed class WrappingLocalizer(ZauberTextLocalizer inner) : IStringLocalizer<ZauberText>, IPluralStringLocalizer

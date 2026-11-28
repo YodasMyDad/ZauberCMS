@@ -82,11 +82,13 @@ public class ZauberTextTests
         Assert.Equal("Save", catalog.Find("general_save", CultureInfo.GetCultureInfo("en")));
         Assert.Equal("Save", catalog.Find("general_save", CultureInfo.GetCultureInfo("de")));
         Assert.Equal("Enregistrer", catalog.Find("general_save", French));
+        // (The site's files also have forms their languages lack, each warned about once: PluralTests.ZP032_…)
         Assert.Single(log.Warnings, w => w.Contains("General.xx.resources", StringComparison.Ordinal) &&
                                          w.Contains("xx", StringComparison.Ordinal));
         // A second look reads the table it kept: still one warning
+        var warnings = log.Warnings.Count;
         Assert.Equal("Save", catalog.Find("general_save", CultureInfo.InvariantCulture));
-        Assert.Single(log.Warnings);
+        Assert.Equal(warnings, log.Warnings.Count);
     }
 
     [Fact]

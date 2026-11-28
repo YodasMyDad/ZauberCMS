@@ -66,6 +66,9 @@
   **Phase 10j done** (plural forms for translators by the Unicode CLDR's rules, `L.Plural`, D170–D172, ZP-030; a
   typed `RedirectToCurrentPageWithStatus`, D173, ZP-031; ZA-320…ZA-329 found by its `/audit changed` and fixed except
   ZA-321, dropped; 2026-11-28, on its own branch `phase-10j`, in parallel with 10i).
+  **Phase 10l done** (a warning for a translation's plural form its language does not have, D190, ZP-032; the
+  role-delete refusal names what the role restricts, D191, ZP-033; ZA-340 found and fixed while building;
+  2026-11-28, on its own branch `phase-10l`, in parallel with 10i and 10k).
   **7 open findings** (0 Critical, 0 High, 0 Medium, 7 Low), each one assigned below to a phase (10i).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: 10i** (in progress in its own worktree),
@@ -187,6 +190,8 @@
 | D171 | **The plural rules are the Unicode CLDR's `plurals.xml`, shipped in ZauberCMS.Core as Unicode publishes it and read by a small rule evaluator, behind the replaceable `IPluralRules`.** `CldrPluralRules` (public, the default, `TryAddSingleton`) reads the embedded file once, at the first count (CLDR 49: 39 rule sets, every language CLDR has), and evaluates TR35's rules on a `decimal` (operands n, i, v, w, f, t; e and c, the compact exponent, are 0), so `1.0` is other in English as CLDR says; a culture is looked up by its name, then cut short (`pt-BR` and `pt-AO` take `pt`, `pt-PT` its own: CLDR 49's parent locales for plurals are empty, so plurals inherit by truncation), then other (root). A test checks the evaluator against every one of the file's own samples (2,865), so a newer CLDR is a file to replace and a test to run. The data's licence is the Unicode License v3 (permissive): `LICENSE-Unicode.txt` beside the file and in the package, and ZauberCMS.Core's licence expression is `MIT AND Unicode-3.0` (ZA-325). A site with rules of its own registers an `IPluralRules` singleton after `AddZauberCms`; to change one language it asks a `new CldrPluralRules()` for the rest. Rejected: a hand-written table of a few languages (it would drift from CLDR and cover a handful; the file covers all and tests itself), a package (`Jeffijoe.MessageFormat` brings a whole message-format engine for its rules; no maintained .NET package holds only CLDR's plural rules; .NET's ICU has no public plural API and is absent in invariant mode). Umbraco leaves the rule to each language file's function. (owner delegated, 2026-11-28, Phase 10j, ZP-030) | D170 |
 | D172 | **Every count sentence of ZauberCMS's English has plural forms: D160's `…One` keys are the `_one` forms, the key for other counts is `_other`, "item(s)" is gone, and a second count is a counted phrase of its own.** 41 plural keys, six of them new counted phrases: `_other` always, `_one` where English's one-item sentence differs (it may leave the number out; its comment tells a translator whose one has other numbers, 0 in French, 21 in Russian, to write `{0}`, ZA-326); a count that is a fixed limit (5,000 blocks, 200 characters) or always above one (the SEO title's 60) has `_other` only. A sentence with a second count whose words agree with it takes that count as a phrase key in a placeholder (`audit_daysKept`, `content_nestingLevels`, `contextMenus_recycleBinItemsFailed`, `membership_restrictedPages`, `membership_restrictedMedia`, `structure_reassignedTabs`), as the media-usage sentences already did; a number that is not a count of things ("({0})", "{0} px", a version) stays a placeholder. The count is `{0}`: six sentences had their placeholders renumbered, and three take a phrase where a number was. The `…One` keys and the 10h keys were never in a release (10h's text is v5, D18), so they are renamed with no fallback of their own; the key without a form is still read last, formatted as the forms are. English that changes: "1 folder … was kept", "1 page or block", "Passwords must be at least 1 character." (Identity writes "1 characters"; D131's test compares any other count), "Deleted 1 item, 2 failed.", "3 orphaned properties were reassigned to a tab". Umbraco's back office writes such sentences as count functions per language; this is their `.resx` equivalent. (owner delegated to Umbraco parity, 2026-11-28, Phase 10j) | D160, D170 |
 | D173 | **`IdentityRedirectManager.RedirectToCurrentPageWithStatus(message, ResultMessageType, HttpContext)` is added; the overloads without a type stay, not obsolete.** It writes the type beside the message as `RedirectToWithStatus(uri, message, type, context)` does (ZA-280), to the current page without its query, below the path base (D101) and with the status cookies at the path base (ZA-290). ZauberCMS's own status redirects (the external sign-in's three) already pass a type and none redirects to its current page. The untyped overloads keep ASP.NET's Identity template's rule (an error when the message starts with "Error"), documented on them and in AdminUI.md: a site's account pages copied from that template call them, and `[Obsolete]` would turn a warnings-as-errors build red for an English site where the rule works; D18 keeps an obsolete path where it costs little, and here keeping the overload costs nothing. Umbraco's member pages are templates with their own messages, so there is nothing to follow but keeping a site's code working. (Phase 10j, ZP-031) | ZA-280, D18, D101 |
+| D190 | **A text file's plural form of a category its language does not have is read as before and logged as never shown: one warning per form, when the file is read.** A key that ends in `_zero`, `_one`, `_two`, `_few` or `_many` is a form (D170 reserves the suffixes); when `AssemblyTextLayer` reads a culture's files of one assembly, a form whose category is not among the language's is logged with its key, the resource (`MySite.ZauberText.ContextMenus.fr.resources`), the assembly, the culture and the forms the language has, in the catalog's category (`ZauberCMS.Core.Localization.ZauberTextCatalog`), as D162's warning. The files with no culture are English (D170), so they are checked by English's forms. A table is read once per start (a `Lazy` per table, ZA-340), so each form is logged once, not per lookup; nothing is checked when the category's warnings are off. CLDR's file is therefore read at the first text file with forms (ZauberCMS's English has `_one`s), not at the first count as D171 had it: one 25 KB file, once. The forms come from the registered rules: `IPluralRules.GetCategories(culture)` (new, a default interface member returning every category, so rules of a site's own that do not say warn about nothing; `CldrPluralRules` returns CLDR's); rules whose `GetCategories` throws leave the file read and unchecked, with a warning. ZauberCMS's own files are refused such a form by the guard (D94) when the tests run; this is the same check for a site's, a plugin's and a language pack's files. Rejected: stopping the start (a translation's slip must not take a site down; D48 keeps a stop for what fails at first use), checking at each `Plural` call (logged only when such a count comes up, and once per key and count), CLDR's categories whatever rules are registered (wrong warnings for a site that changed a language), and a required interface member (every site's rules would have to list categories to keep compiling). Umbraco's language files write a count as a function (D170), so a wrong branch there is a code review matter and there is nothing to follow. (owner delegated to Umbraco parity, 2026-11-28, Phase 10l, ZP-032) | D162, D170, D171 |
+| D191 | **The role-delete refusal names what the role restricts: a sentence for pages only (`membership_roleRestrictsPages`, by the pages), media only (`membership_roleRestrictsMedia`, by the media items) and both (`membership_roleRestrictsContent`, by the two together, with D172's counted phrases), chosen by which count is 0.** "Editors restricts 1 page and 0 media items" becomes "Editors restricts one page to its members; …". The both-sentence's count is always 2 or more, so its English has `_other` only (D172); its `_one` is removed (never shown), and its placeholders are unchanged. The choice is by a count of 0, not by `count == 1` (the guard's rule, D170): a form is still the language's rule. Umbraco's delete dialogs name what is affected (the items that refer to the one being deleted), not what is not. (owner delegated to Umbraco parity, 2026-11-28, Phase 10l, ZP-033) | D172, ZA-202 |
 
 ## Working rules for the rework
 
@@ -1909,6 +1914,47 @@ The Phase 10h audit's two proposals, adopted (owner: decide Umbraco's way), on b
     `MIT AND Unicode-3.0` (the CLDR data).
   - English wording for a count of one ("1 folder … was kept", "Passwords must be at least 1 character."); a failed
     media upload shows no "0 Media Saved", and a recycle-bin purge that deleted nothing is an error.
+
+#### Phase 10l — plural-form warning and the role-delete sentence — DONE (2026-11-28)
+Phase 10j's two proposals (both "Needs: nothing"; owner: decide Umbraco's way), on branch `phase-10l` in parallel
+with 10i and 10k. ZP-032 (D190) and ZP-033 (D191).
+- **The warning (D190, ZP-032).** When `AssemblyTextLayer` reads a culture's `ZauberText` files of one assembly, a
+  key that ends in a form of a category the language does not have (`ContextMenus.fr.resx` with `…_few`) is logged
+  as never shown, with the key, the resource, the assembly, the culture and the language's forms (category
+  `ZauberCMS.Core.Localization.ZauberTextCatalog`, as D162); the files with no culture by English's forms. The forms
+  come from the registered rules: `IPluralRules.GetCategories(culture)`, a new default interface member (every
+  category, so rules that do not say warn about nothing), which `CldrPluralRules` implements with CLDR's; rules whose
+  `GetCategories` throws leave the file read, unchecked, with a warning. `ZauberTextCatalog.FromAssemblies` takes the
+  rules (the bootstrap passes the registered `IPluralRules`).
+- **The role-delete sentence (D191, ZP-033).** `membership_roleRestrictsPages` and `membership_roleRestrictsMedia`
+  (new, `_one` and `_other`) for one kind, `membership_roleRestrictsContent` (`_other` only now: two or more) for both;
+  `MembershipService.DeleteRoleAsync` chooses by which count is 0. "Editors restricts 1 page and 0 media items …" is
+  "Editors restricts one page to its members; deleting it would open that page to everyone. …".
+- **Found and fixed while building:** **ZA-340 (Low)** a culture's text table could be read twice by two first
+  lookups at once (`ConcurrentDictionary.GetOrAdd` runs its factory for each caller in a race), so D162's and the
+  repeated-key warnings could be logged twice and the catalog's "each table is read once" did not hold: a `Lazy`
+  per table. Verified by reading; a race is not a deterministic test.
+- **Tests:** `PluralTests.ZP032_…` (three: the test site's new `ContextMenus.fr.resx` `_few` and `TestPlugin.resx`
+  `_two`, each logged once over repeated lookups in four cultures, naming the key, file, assembly, culture and forms,
+  French's own forms read as before; ZauberCMS's own files in nine languages log nothing; through DI the registered
+  rules decide, rules that do not say log nothing, rules that throw leave the text read);
+  `PluralTests.D170_ZauberCMS_s_own_count_sentences_…` (the three sentences and their forms);
+  `SectionAccessTests.ZA202_…` (pages only) and `ZP033_…` (media only, then both), on SQLite, PostgreSQL and SQL
+  Server. `ZauberTextTests.ZA300_…` counts its own warning only, as the test site now has two forms that warn.
+- **Verification:** Release build 0 warnings; full suite 1682 (all pass, none skipped; 1676 before, 6 new) on
+  SQLite, PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes (the text registration is start-up); three mutations (no warning, the files with no
+  culture judged by the asked culture's rules, CLDR's rules in place of the registered ones) each failed a
+  `ZP032_…` test. Not done: a browser walk (the refusal is a notification's text; no layout changed).
+- **For the merge with 10i and 10k:** `.resx` edits: Core's `Membership.resx` only (the three `roleRestricts…`
+  keys, in place), and the test site's `TestPlugin.resx` (appended) and new `ContextMenus.fr.resx`.
+- **Release notes (D18):**
+  - A translation's plural form its language does not have (a French `_few`) is logged as a warning when its file is
+    read; the text was never shown before either.
+  - New public: `IPluralRules.GetCategories(culture)` (a default interface member: a site's rules compile as they
+    are) and `CldrPluralRules.GetCategories`.
+  - The role-delete refusal names what the role restricts (pages, media or both). A site that overrode
+    `membership_roleRestrictsContent_one` (10j's key, never in a release) writes `membership_roleRestrictsPages_*` or
+    `membership_roleRestrictsMedia_*` instead.
 
 ### Phase 10i — Accessibility pass
 ZA-128 (Low). Labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree

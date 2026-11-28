@@ -2,7 +2,8 @@
 
 Last full run: 5668365 (2026-11-25, full) · Last changed run: 65af181+wt (2026-11-28, Roadmap Phase 10j: plural forms and a typed status redirect, on branch `phase-10j`) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: ZA-330 (findings) · ZP-034 (proposals) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-320…ZA-329 (Phase 10j; ZA-321 dropped) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299 · Held: ZA-310…ZA-319 and ZP-020…ZP-029 by Phase 10i (in progress) · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019
+Next free IDs: ZA-350 (findings) · ZP-034 (proposals) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-340 (Phase 10l) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-341…ZA-349 · Held: ZA-310…ZA-319 and ZP-020…ZP-029 by Phase 10i (in progress) · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019
+After Roadmap Phase 10l (2026-11-28, on its own branch `phase-10l`, in parallel with 10i and 10k): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1682 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-032 (a warning for a translation's plural form its language does not have, D190) and ZP-033 (the role-delete refusal names what the role restricts, D191) adopted and built · ZA-340 found and fixed while building (Low); ZA-341…ZA-349 unused (skipped, not to be filled); `doublecheck` self-review. Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10j (2026-11-28, on its own branch `phase-10j`, in parallel with 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1676 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · ZP-030 (plural forms by the Unicode CLDR's rules, D170–D172) and ZP-031 (a typed `RedirectToCurrentPageWithStatus`, D173) adopted and built · `/audit changed` over the phase (two unit reviewers, a diff reviewer): ZA-320, ZA-322…ZA-329 found and fixed (Low), ZA-321 dropped (CLDR's plural data inherits by truncation); ZP-032, ZP-033 proposed. Next free IDs: ZA-330 (ZA-310…ZA-319 held by 10i, in progress), ZP-034
 After the Phase 10h audit (2026-11-28, `/audit changed` over f7c38f2..b50f841, the whole of 10h and 11i's merge, made on branch `audit-10h`, merged after 11j): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1621 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1599 on its own branch) · Template smoke test passes (with a new check, ZA-306) · agent K, four unit reviewers, a diff reviewer and a verifier: ZA-300, ZA-301 (Medium) and ZA-302…ZA-309 (Low) found and fixed (D160–D162); ZP-030, ZP-031 proposed; ZA-128's roll-up gains the sign-out page's `lang`, six icon buttons and two pages' `label for` (10i). Next free IDs: ZA-320 (ZA-310…ZA-319 held by 10i, in progress), ZP-032
 After Roadmap Phase 11j (2026-11-28, merged after 10h): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1603 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1559 on its own branch) · Template smoke test passes · commit-back step test 55 checks pass · `/audit changed` over the phase (a diff reviewer and two unit reviewers): ZA-251, ZA-252 fixed (D140–D143); ZA-290 found and fixed while building; ZA-291 (Medium) and ZA-292…ZA-298 (Low) found by the audit and fixed; ZA-299 unused (skipped, not to be filled). Next free ID: ZA-300 (ZA-300…ZA-319 held by the Phase 10h audit and Phase 10i, in progress)
@@ -33,8 +34,8 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 | Medium | 0 | 0 | 0 |
 | Low | 7 | 9 (ZA-320, ZA-322…ZA-329; ZA-321 dropped) | 9 |
 
-Proposals: three open, ZP-010 (Phase 10h-1, owner decision), ZP-032 and ZP-033 (Phase 10j, low value). ZP-030 and
-ZP-031 adopted and built in Phase 10j (D170–D173); ZP-002 and ZP-003 in Phase 11i (D103, D104); ZP-001 in Phase
+Proposals: one open, ZP-010 (Phase 10h-1, owner decision). ZP-032 and ZP-033 adopted and built in Phase 10l (D190,
+D191); ZP-030 and ZP-031 in Phase 10j (D170–D173); ZP-002 and ZP-003 in Phase 11i (D103, D104); ZP-001 in Phase
 10g-2 (D72).
 
 Phase 10j run (65af181..wt): on added lines no sync-over-async, async void, fire-and-forget, markup, raw SQL, local
@@ -112,22 +113,8 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Why: Umbraco lets each back-office user pick their UI language from the installed language files
   (https://docs.umbraco.com/umbraco-cms/fundamentals/backoffice/users).
 
-### ZP-032 [Low/Small] A warning when a translation has a plural form its language does not have
-- Section: Developer experience (localisation) · Lens: F · Since: 2026-11-28 · Needs: nothing
-- Today: the guard (D94, D170) refuses a form a language does not have in ZauberCMS's own files, but a site's or
-  language pack's `ContextMenus.fr.resx` with `…_few` (French has no few) is read without a word, and the form is
-  never shown.
-- Proposal: when the catalog reads a culture's table, log one warning per form of a category that culture's
-  `IPluralRules` never gives (`CldrPluralRules.Categories`), as D162 warns about a file named for an unknown culture.
-- Why: a translator's text that can never appear is lost work; Umbraco's language files are code, so a wrong branch
-  is a code review matter there.
-
-### ZP-033 [Low/Small] The role-delete refusal names only the counts that are not 0
-- Section: Users and access · Lens: G · Since: 2026-11-28 · Needs: nothing
-- Today: "Editors restricts 1 page and 0 media items to its members; …" (`membership_roleRestrictsContent`, D172).
-- Proposal: a sentence for pages only, media only and both (each with its forms), chosen by which counts are not 0.
-- Why: the refusal reads as written by a person; Umbraco's delete dialogs name what is affected, not what is not.
-
+ZP-032 (a warning when a translation has a plural form its language does not have) and ZP-033 (the role-delete
+refusal names only the counts that are not 0) were adopted and built in Phase 10l (D190, D191).
 ZP-030 (plural forms for translators) and ZP-031 (a typed `RedirectToCurrentPageWithStatus`) were adopted and built in
 Phase 10j (D170–D173).
 ZP-002 (a test that runs CI's commit-back step against a local origin) and ZP-003 (a site can replace the `login`
@@ -137,6 +124,12 @@ ZP-001 (every back-office user edits their own profile and password) was built i
 Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` run; the next one fills this section.
 
 ## Fixed this run / Resolved since last run
+
+This phase (Roadmap Phase 10l, 2026-11-28, on branch `phase-10l`, not an audit run); details and how each was
+verified in [history.md](history.md) and the Roadmap's "Phase 10l":
+- Low: ZA-340 a culture's text table could be read twice by two first lookups at once, so its warnings (D162's, a
+  key in two files) could be logged twice: a `Lazy` per table (found while building).
+- Proposals ZP-032 (D190) and ZP-033 (D191) adopted and built.
 
 This run (Roadmap Phase 10j, 2026-11-28, `/audit changed` over 65af181..wt, on branch `phase-10j`); details and how
 each was verified in [history.md](history.md) and the Roadmap's "Phase 10j":

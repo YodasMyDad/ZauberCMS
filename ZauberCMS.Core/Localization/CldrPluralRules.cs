@@ -6,9 +6,10 @@ namespace ZauberCMS.Core.Localization;
 /// <summary>
 /// The Unicode CLDR's cardinal plural rules (<c>plurals.xml</c>, CLDR 49, every language CLDR has), ZauberCMS's
 /// default <see cref="IPluralRules"/> (Roadmap D171). The file ships in this assembly as Unicode published it, under
-/// the Unicode License v3 (<c>Localization/Cldr/LICENSE-Unicode.txt</c> in ZauberCMS's source), and is read once, at
-/// the first count. A culture is looked up by its name, then its parents' (<c>pt-BR</c>, then <c>pt</c>); one CLDR
-/// does not have takes <see cref="PluralCategory.Other"/>, as CLDR's root does.
+/// the Unicode License v3 (<c>Localization/Cldr/LICENSE-Unicode.txt</c> in ZauberCMS's source), and is read once, when
+/// first needed (a count, or a text file with plural forms to check, D190). A culture is looked up by its name, then
+/// its parents' (<c>pt-BR</c>, then <c>pt</c>); one CLDR does not have takes <see cref="PluralCategory.Other"/>, as
+/// CLDR's root does.
 /// </summary>
 public sealed class CldrPluralRules : IPluralRules
 {
@@ -24,6 +25,13 @@ public sealed class CldrPluralRules : IPluralRules
     {
         ArgumentNullException.ThrowIfNull(culture);
         return RuleSet(culture)?.Select(number) ?? PluralCategory.Other;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyCollection<PluralCategory> GetCategories(CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        return Categories(culture);
     }
 
     /// <summary>The categories <paramref name="culture"/>'s language has, <see cref="PluralCategory.Other"/> last.</summary>
