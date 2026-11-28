@@ -59,6 +59,10 @@ public static class Constants
         /// means <c>Zauber:AdminDefaultLanguage</c>. Read and write it with <c>AdminCulture.GetAdminLanguage</c> /
         /// <c>SetAdminLanguage</c>.</summary>
         public const string AdminLanguage = "AdminLanguage";
+
+        /// <summary>On a <c>Media</c> item: the focal point of its image (Roadmap D252); none is the centre. Read and
+        /// write it with <c>ImageCropperExtensions.GetFocalPoint</c> / <c>SetFocalPoint</c>.</summary>
+        public const string FocalPoint = "FocalPoint";
     }
     
     public static class Assets

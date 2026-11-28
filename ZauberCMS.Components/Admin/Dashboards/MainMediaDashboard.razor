@@ -20,7 +20,7 @@
             <Template Context="data">
                 @if (data.MediaType == MediaType.Image)
                 {
-                    <img src="@data.Url?width=75&height=75&rmode=max" class="rounded" alt=""/>
+                    <img src="@data.GetResizeUrl(75, 75, ImageUrls)" class="rounded" alt=""/>
                 }
                 else
                 {
@@ -39,6 +39,9 @@
 </RadzenDataGrid>
 
 @code {
+    // Rendered: the thumbnails' addresses, signed when the site signs (D255, ZA-407)
+    [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
+
     [Parameter] public int AmountPerPage { get; set; } = 20;
     [Parameter] public bool RefreshPage { get; set; }
     

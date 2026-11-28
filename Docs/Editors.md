@@ -160,9 +160,10 @@ the value and settings types are in Core (`ZauberCMS.Core.Media.Models`), so a v
   uses; only a JPEG, PNG, WebP, GIF or BMP file is taken: an SVG or TIFF cannot be cut), its focal point and the crops
   the settings define. The stored file is never
   changed: crops are data and the site cuts the image when it serves it (D156, as Umbraco's Image Cropper). Crops on
-  the Media Picker (Umbraco's Media Picker crops) are not built (ZP-080).
-- **Settings** (`ImageCropperSettings`): a list of crops, each an alias a view asks for and the width and height in
-  pixels of the image it gives (Umbraco's Image Cropper data type). An alias is needed and unique (without case); a
+  the Media Picker: below, "Media Picker crops" (D251–D253).
+- **Settings** (`ImageCropperSettings`): a list of crops (`Editors/Settings/ImageCropDefinitionsEditor.razor`, shared
+  with the Media Picker's settings), each an alias a view asks for and the width and height in pixels of the image it
+  gives (Umbraco's Image Cropper data type). An alias is needed and unique (without case); a
   size must be inside ImageResize's `Bounds` (16–4096 by default; a site sets them on `ImageResizeOptions` itself,
   they are not a `Zauber:ImageResize` setting), or the resizer would refuse it. A refused save shows each message
   under its crop's box (`Crops[0].Alias`, `.Width`, `.Height`; AdminUI.md "Validation next to the field").
@@ -190,4 +191,33 @@ the value and settings types are in Core (`ZauberCMS.Core.Media.Models`), so a v
   arrow and `+`/`-` keys from scrolling the page; the keys are handled in the component.
 - The editor needs no `Scripts`/`Styles` entry: its module is imported from `_content/ZauberCMS.Components/` and its
   CSS is in the package's scoped stylesheet.
+- Three parameters let other screens use it on an image they give (D252, D253): `FixedImage` (no choosing, changing or
+  removing the image), `InheritedFocalPoint` (shown and followed while the value has none of its own; its reset button
+  is then "Use the media item's focal point") and `AllowFocalPoint` (false: only the crops).
 - Rendering: [FrontEnd.md](FrontEnd.md) "Images and crops".
+
+## Media Picker crops (`ZauberCMS.MediaPicker`, Roadmap D251–D253)
+
+Umbraco's Media Picker 3 "local crops": a picked image can carry its own focal point and crop areas.
+
+- **Settings** (`MediaPickerSettings`, which extends Core's `MediaPickerCropSettings`): besides the maximum and the
+  media kinds, "Focal point per item" (`EnableLocalFocalPoint`) and the crops of each picked image (`Crops`, the
+  Image Cropper's list, with its checks: a refused save shows each message under its crop's box). Either one gives each picked image a crop button (`Editors/Components/MediaPickerItemCrops.razor`,
+  an `IconButton` named "Focal point and crops of {name}", in `PickerItem`'s new `Actions` slot) that opens a side
+  panel (`MediaPickerCropPanel.razor`, "Crops: {name}") with the Image Cropper's editor on that image: the media
+  item's own focal point (D252) is shown and followed while the pick has none; "Done" or the panel's close ends it.
+  Each change goes to the picker's value at once, as the cropper's changes do (a block's panel keeps or drops them
+  with the block). Only an image the crop step can cut (JPEG, PNG, WebP, GIF, BMP) has the button.
+- **Value** (D251): the JSON array of ids (`["…","…"]`, D30) while no pick has a focal point or an area of its own,
+  so a picker without crops, and every value stored before, stays as it was; once one has, Umbraco's array of picked
+  items: `[{"mediaKey":"…","focalPoint":{"left":0.3,"top":0.6},"crops":[{"alias":"banner","width":1200,"height":400,"coordinates":{…}}]}]`
+  (a pick with nothing of its own is `{"mediaKey":"…","crops":[]}`; only crops with an area are stored, the settings
+  give the rest). `MediaPickerValue.Parse` reads both, a bare id, Umbraco's value (`key`, `mediaTypeAlias` ignored)
+  and `mediaId` for `mediaKey`, and never throws; `ToPickerIds()` reads the ids of either shape, so `GetMediaItems`,
+  `GetValue<List<Guid>>`, the usage search and the other pickers' readers take both; an Image Cropper's value (the
+  property's editor was changed) reads as one pick. With "Focal point per item" off, a stored focal point of a pick is
+  kept but not used (Umbraco's `ApplyConfiguration`; when the content type is loaded with the page).
+- **The media item's focal point** (D252): the media page of an image the crop step can cut has a "Focal point" row
+  with the cropper (`FixedImage`, no crops); it is stored in the item's `ExtendedData` (`FocalPoint`) and saved with
+  the page. Crops of the image follow it wherever it is used: a pick without its own, `media.GetCropUrl(width,
+  height)`, the Open Graph image.

@@ -1,0 +1,162 @@
+@using ImageResize.Core.Configuration
+@using Microsoft.Extensions.Options
+@using ZauberCMS.Core.Media.Models
+@* The list of crops a property's settings define (Roadmap D240, D253): an alias a view asks for and the size of the
+   image it gives, as Umbraco's Image Cropper and Media Picker data types define them. Used by the Image Cropper's and
+   the Media Picker's settings; the settings check it with Validate before they are saved, and a refused save shows
+   each message under its crop's field (Docs/AdminUI.md "Validation next to the field", Roadmap D232). *@
+
+@* data-zauber-list: a removed crop's focus goes to the next crop's Remove, else the previous one's, else Add crop
+   (Docs/AdminUI.md "Accessibility", D216) *@
+<div role="group" aria-labelledby="@LabelId" data-zauber-list>
+    @if (Crops.Count == 0)
+    {
+        <p class="rz-mb-2">@L["editors_imageCropperSettingsNoCrops"]</p>
+    }
+    @for (var i = 0; i < Crops.Count; i++)
+    {
+        var crop = Crops[i];
+        var row = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // What the row's fields and button are named by: the alias, or the crop's number before it has one
+        var named = string.IsNullOrWhiteSpace(crop.Alias) ? L["editors_imageCropperSettingsCropNumber", i + 1].Value : crop.Alias;
+        var aliasId = $"{IdPrefix}Alias{row}";
+        var widthId = $"{IdPrefix}Width{row}";
+        var heightId = $"{IdPrefix}Height{row}";
+        var aliasField = CropField(i, nameof(ImageCropDefinition.Alias));
+        var widthField = CropField(i, nameof(ImageCropDefinition.Width));
+        var heightField = CropField(i, nameof(ImageCropDefinition.Height));
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Start" Gap="0.75rem" class="rz-mb-2" Wrap="FlexWrap.Wrap">
+            <RadzenStack Gap="0.25rem" Style="width: 12rem;">
+                <label for="@aliasId">@L["general_alias"]</label>
+                <RadzenTextBox @bind-Value="@crop.Alias" Name="@aliasId" Style="width: 100%;"
+                               @attributes="@Validation.InputAttributes(aliasId, aliasField)"/>
+                <FieldMessage Validation="@Validation" For="@aliasId" Field="@aliasField"/>
+            </RadzenStack>
+            <RadzenStack Gap="0.25rem" Style="width: 8rem;">
+                <label for="@widthId">@L["editors_imageCropperSettingsWidth"]</label>
+                @* RadzenNumeric gives InputAttributes to its input, its other attributes to a wrapper *@
+                <RadzenNumeric TValue="int" @bind-Value="@crop.Width" Min="@Bounds.MinWidth" Max="@Bounds.MaxWidth" Name="@widthId"
+                               Style="width: 100%;" InputAttributes="@Named(L["editors_imageCropperSettingsWidthOf", named], widthId, widthField)"/>
+                <FieldMessage Validation="@Validation" For="@widthId" Field="@widthField"/>
+            </RadzenStack>
+            <RadzenStack Gap="0.25rem" Style="width: 8rem;">
+                <label for="@heightId">@L["editors_imageCropperSettingsHeight"]</label>
+                <RadzenNumeric TValue="int" @bind-Value="@crop.Height" Min="@Bounds.MinHeight" Max="@Bounds.MaxHeight" Name="@heightId"
+                               Style="width: 100%;" InputAttributes="@Named(L["editors_imageCropperSettingsHeightOf", named], heightId, heightField)"/>
+                <FieldMessage Validation="@Validation" For="@heightId" Field="@heightField"/>
+            </RadzenStack>
+            @* Level with the boxes, under a label's height: a message under a box must not move the row *@
+            <RadzenStack Gap="0.25rem">
+                <span aria-hidden="true">&nbsp;</span>
+                <IconButton Icon="delete" Variant="Variant.Text" ButtonStyle="ButtonStyle.Danger"
+                            Label="@L["general_removeNamed", named]" Click="@(() => RemoveCrop(crop))" data-zauber-remove="crop"/>
+            </RadzenStack>
+        </RadzenStack>
+    }
+    <RadzenButton Variant="Variant.Text" Icon="add" Text="@L["editors_imageCropperSettingsAddCrop"]" Click="@AddCrop"
+                  data-zauber-list-add="crop"/>
+</div>
+
+@code {
+    [Inject] private IOptions<ImageResizeOptions> ResizeOptions { get; set; } = null!;
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
+    /// <summary>The crops, edited in place.</summary>
+    [Parameter, EditorRequired] public List<ImageCropDefinition> Crops { get; set; } = [];
+
+    /// <summary>What the fields' names start with, unique on the page (<c>imageCropperSettings</c>).</summary>
+    [Parameter, EditorRequired] public string IdPrefix { get; set; } = "imageCropSettings";
+
+    /// <summary>The id of the label that names the list.</summary>
+    [Parameter, EditorRequired] public string LabelId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The settings panel's messages (Roadmap D232), filled by <see cref="Validate"/> on a refused save; each shows
+    /// under its crop's field.
+    /// </summary>
+    [Parameter, EditorRequired] public FormValidation Validation { get; set; } = new();
+
+    // A crop's size must be one the resizer serves (Zauber:ImageResize, ImageResize's bounds)
+    private ImageResizeOptions.BoundsOptions Bounds => ResizeOptions.Value.Bounds;
+
+    private void AddCrop() => Crops.Add(new ImageCropDefinition
+    {
+        Width = Math.Clamp(800, Bounds.MinWidth, Bounds.MaxWidth),
+        Height = Math.Clamp(600, Bounds.MinHeight, Bounds.MaxHeight)
+    });
+
+    private async Task RemoveCrop(ImageCropDefinition crop)
+    {
+        // The focus goes to the next crop's Remove, else the previous one's, else Add crop (Docs/AdminUI.md
+        // "Accessibility", D216)
+        await RemovalFocus.RememberAsync(JS);
+
+        // The messages are keyed by a crop's place in the list, which a removal changes
+        Crops.Remove(crop);
+        Validation.Clear();
+        StateHasChanged();
+
+        await RemovalFocus.RestoreAsync(JS);
+    }
+
+    /// <summary>
+    /// The crops' checks before they are saved, each message keyed to the crop's field (<c>Crops[0].Alias</c>): an
+    /// alias is needed and unique without case (the second and later crops of an alias are marked), a size inside
+    /// the resizer's bounds. The aliases are trimmed. False when a check failed.
+    /// </summary>
+    public static bool Validate(List<ImageCropDefinition> crops, ImageResizeOptions.BoundsOptions bounds,
+        IStringLocalizer text, FormValidation validation)
+    {
+        ArgumentNullException.ThrowIfNull(crops);
+        ArgumentNullException.ThrowIfNull(bounds);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(validation);
+        var valid = true;
+        var aliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < crops.Count; i++)
+        {
+            var crop = crops[i];
+            crop.Alias = crop.Alias?.Trim();
+            if (string.IsNullOrWhiteSpace(crop.Alias))
+            {
+                validation.AddFieldError(CropField(i, nameof(ImageCropDefinition.Alias)), text["editors_imageCropperSettingsAliasRequired"]);
+                valid = false;
+            }
+            else if (!aliases.Add(crop.Alias))
+            {
+                validation.AddFieldError(CropField(i, nameof(ImageCropDefinition.Alias)), text["editors_imageCropperSettingsAliasTaken", crop.Alias]);
+                valid = false;
+            }
+
+            if (crop.Width < bounds.MinWidth || crop.Width > bounds.MaxWidth)
+            {
+                validation.AddFieldError(CropField(i, nameof(ImageCropDefinition.Width)),
+                    text["editors_imageCropperSettingsWidthOutOfRange", bounds.MinWidth, bounds.MaxWidth]);
+                valid = false;
+            }
+
+            if (crop.Height < bounds.MinHeight || crop.Height > bounds.MaxHeight)
+            {
+                validation.AddFieldError(CropField(i, nameof(ImageCropDefinition.Height)),
+                    text["editors_imageCropperSettingsHeightOutOfRange", bounds.MinHeight, bounds.MaxHeight]);
+                valid = false;
+            }
+        }
+
+        return valid;
+    }
+
+    /// <summary>The key of a crop's field in the panel's validation: <c>Crops[0].Alias</c>, as FluentValidation keys a list item.</summary>
+    internal static string CropField(int index, string field) =>
+        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Crops[{index}].{field}");
+
+    // A number box's name, and its message while it has one (Radzen gives InputAttributes to the input itself)
+    private Dictionary<string, object> Named(string label, string inputId, string field)
+    {
+        var attributes = new Dictionary<string, object>(Validation.InputAttributes(inputId, field), StringComparer.Ordinal)
+        {
+            ["aria-label"] = label
+        };
+        return attributes;
+    }
+}

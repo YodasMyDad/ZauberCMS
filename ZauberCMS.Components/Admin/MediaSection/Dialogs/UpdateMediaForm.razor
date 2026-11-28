@@ -44,9 +44,9 @@
                         }
                         else
                         {
-                            if (Media.MediaType == MediaType.Image)
+                            if (Media.MediaType == MediaType.Image && !ShowsFocalPoint)
                             {
-                                <img src="@(Media.Url)?width=300" alt="@(Media.AltTag.IsNullOrWhiteSpace() ? Media.Name : Media.AltTag)"
+                                <img src="@Media.GetResizeUrl(300, urlGenerator: ImageUrls)" alt="@(Media.AltTag.IsNullOrWhiteSpace() ? Media.Name : Media.AltTag)"
                                      class="rounded-lg border max-w-72"/>
                             }
                             else
@@ -85,6 +85,18 @@
                             <CentreColumn>
                                 <RadzenTextBox Style="width: 100%;" Name="@AltTagField" Placeholder="@L["media_altTag"]"
                                                @bind-Value="Media.AltTag"/>
+                            </CentreColumn>
+                        </EditorRow>
+                    }
+                    @if (ShowsFocalPoint)
+                    {
+                        @* The image's own focal point (Roadmap D252), which its crops follow wherever it is used *@
+                        <EditorRow>
+                            <LeftColumn>
+                                <PropertyInfo Name="@L["media_focalPoint"]" Description="@L["media_focalPointDescription"]"/>
+                            </LeftColumn>
+                            <CentreColumn>
+                                <ImageCropperProperty Value="@_focalPointValue" ValueChanged="@OnFocalPointChanged" FixedImage="true"/>
                             </CentreColumn>
                         </EditorRow>
                     }
@@ -181,6 +193,8 @@
     [Inject] public ValidateService<Media> ValidateService { get; set; } = null!;
     [CascadingParameter] public IModalService? ModalService { get; set; }
     [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
+    [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
+    [Inject] private Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions { get; set; } = null!;
 
     [Parameter] public EventCallback<Media> ValueChanged { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
@@ -200,6 +214,11 @@
     private bool IsUpdate { get; set; }
     private int SelectedIndex { get; set; }
     private IBrowserFile? NewFile { get; set; }
+    private string _focalPointValue = string.Empty;
+
+    // A saved image the crop step can cut has a focal point to set (D252); a new upload gets one once saved
+    private bool ShowsFocalPoint => IsUpdate && NewFile == null && Media.MediaType == MediaType.Image &&
+                                    ZauberCMS.Components.Editors.Components.MediaPickerItemCrops.CanCrop(Media, ResizeOptions.Value);
     public Media Media { get; set; } = new() { MediaType = MediaType.Folder };
 
     protected override async Task OnParametersSetAsync()
@@ -217,6 +236,7 @@
         {
             IsUpdate = true;
             Media = (await MediaService.GetMediaAsync(new GetMediaParameters { Id = MediaId }))!;
+            _focalPointValue = new ImageCropperValue { MediaId = Media.Id, Src = Media.Url, FocalPoint = Media.GetFocalPoint() }.ToJson();
         }
 
         _savedValues = SavedValues();
@@ -225,19 +245,25 @@
     private bool _loaded;
     private Guid? _loadedFor;
 
-    // What the form last loaded or saved, for the unsaved-changes question (ZA-317)
-    private (string Name, string AltTag, string Url, bool RequiresAuthentication)? _savedValues;
+    // What the form last loaded or saved, for the unsaved-changes question (ZA-317); the focal point (D252) too
+    private (string Name, string AltTag, string Url, bool RequiresAuthentication, string FocalPoint)? _savedValues;
 
-    private (string Name, string AltTag, string Url, bool RequiresAuthentication) SavedValues() =>
-        (Media.Name ?? string.Empty, Media.AltTag ?? string.Empty, Media.Url ?? string.Empty, Media.RequiresAuthentication);
+    private (string Name, string AltTag, string Url, bool RequiresAuthentication, string FocalPoint) SavedValues() =>
+        (Media.Name ?? string.Empty, Media.AltTag ?? string.Empty, Media.Url ?? string.Empty, Media.RequiresAuthentication,
+            Media.GetFocalPoint() is { } point ? FormattableString.Invariant($"{point.Left},{point.Top}") : string.Empty);
 
     // Nothing to lose until the form has loaded what it edits
     private bool HasUnsavedChanges() => _savedValues is { } saved && (NewFile != null || SavedValues() != saved);
+
+    // Kept on the item and saved with it
+    private void OnFocalPointChanged(string value) => Media.SetFocalPoint(ImageCropperValue.Parse(value).FocalPoint);
 
     private void OnChange(InputFileChangeEventArgs e)
     {
         NewFile = e.File;
         _validation.ClearField(nameof(SaveMediaParameters.FileToSave));
+        // Set on the old picture
+        Media.SetFocalPoint(null);
     }
 
     private void ClearNewFile()
@@ -248,6 +274,7 @@
     private void ClearUrl()
     {
         Media.Url = string.Empty;
+        Media.SetFocalPoint(null);
     }
 
     private static string GetCompositeKey(Guid? mediaId, Guid? parentId)

@@ -1,0 +1,65 @@
+@using System.Text.Json
+@using ZauberCMS.Core.Media.Models
+@* A picked image's own focal point and crop areas (Roadmap D253), in a side panel opened from its pick: the Image
+   Cropper's editor on the picked image (D244), with the picker's crops; the media item's own focal point (D252) is
+   shown and followed while the pick has none. Each change goes to the picker at once, as the cropper's do. *@
+
+<p class="rz-mb-3">@L["editors_mediaPickerCropsHelp"]</p>
+<ImageCropperProperty Value="@_value" Settings="@_settings" ValueChanged="@OnChangedAsync" FixedImage="true"
+                      InheritedFocalPoint="@(Media.GetFocalPoint() ?? new ImageCropperFocalPoint())" AllowFocalPoint="@Settings.EnableLocalFocalPoint"/>
+<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" class="rz-mt-3">
+    <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="@L["editors_imageCropperDone"]" Click="@CloseAsync"/>
+</RadzenStack>
+
+@code {
+    [CascadingParameter] private BlazoredModalInstance? ModalInstance { get; set; }
+
+    /// <summary>The picked media item.</summary>
+    [Parameter, EditorRequired] public Media Media { get; set; } = null!;
+
+    /// <summary>The pick, whose focal point and crop areas this changes in place.</summary>
+    [Parameter, EditorRequired] public MediaPickerItem Pick { get; set; } = null!;
+
+    /// <summary>The picker's crop settings.</summary>
+    [Parameter, EditorRequired] public MediaPickerCropSettings Settings { get; set; } = null!;
+
+    /// <summary>Raised after each change of the pick.</summary>
+    [Parameter] public EventCallback PickChanged { get; set; }
+
+    private string _value = string.Empty;
+    private string _settings = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _settings = JsonSerializer.Serialize(new ImageCropperSettings { Crops = Settings.Crops });
+        _value = new ImageCropperValue
+        {
+            MediaId = Media.Id,
+            Src = Media.Url,
+            FocalPoint = Settings.EnableLocalFocalPoint ? Pick.FocalPoint : null,
+            Crops = Pick.Crops
+        }.ToJson();
+    }
+
+    private async Task OnChangedAsync(string json)
+    {
+        var value = ImageCropperValue.Parse(json);
+        if (Settings.EnableLocalFocalPoint)
+        {
+            Pick.FocalPoint = value.FocalPoint;
+        }
+
+        // Only the areas chosen by hand belong to the pick; the settings give every crop its size
+        Pick.Crops = value.Crops.Where(c => c.Coordinates != null).ToList();
+        _value = json;
+        await PickChanged.InvokeAsync();
+    }
+
+    private async Task CloseAsync()
+    {
+        if (ModalInstance != null)
+        {
+            await ModalInstance.CloseAsync(ModalResult.Ok());
+        }
+    }
+}

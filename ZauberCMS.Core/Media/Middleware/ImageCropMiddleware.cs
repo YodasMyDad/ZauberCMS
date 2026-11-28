@@ -25,8 +25,7 @@ internal sealed partial class ImageCropMiddleware(RequestDelegate next, IOptions
             !(HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)) ||
             relativePath.Length == 0 ||
             !ImageCropRequest.IsCropRequest(context.Request.Query) ||
-            !UnderContentRoot(resizeOptions, relativePath) ||
-            !resizeOptions.AllowedExtensions.Contains(Path.GetExtension(relativePath).ToLowerInvariant()))
+            !Serves(resizeOptions, relativePath))
         {
             await next(context);
             return;
@@ -114,7 +113,12 @@ internal sealed partial class ImageCropMiddleware(RequestDelegate next, IOptions
         }
     }
 
-    private static bool UnderContentRoot(ImageResizeOptions resizeOptions, string relativePath) =>
+    /// <summary>
+    /// Whether the image at <paramref name="relativePath"/> (the request path without its leading slash) is one the
+    /// crop step and ImageResize serve: under a content root, with an extension ImageResize takes.
+    /// </summary>
+    internal static bool Serves(ImageResizeOptions resizeOptions, string relativePath) =>
+        resizeOptions.AllowedExtensions.Contains(Path.GetExtension(relativePath).ToLowerInvariant()) &&
         resizeOptions.ContentRoots.Any(root =>
         {
             var rootPath = root.Trim('/');

@@ -1,0 +1,56 @@
+@using ImageResize.Core.Configuration
+@using ZauberCMS.Core.Media.Models
+@* A picked image's own focal point and crops (Roadmap D253, Umbraco's Media Picker 3 "local crops"): a button by the
+   pick that opens them in a side panel (MediaPickerCropPanel). The picker shows it when its settings give picks crops
+   or a focal point of their own. *@
+
+<IconButton Icon="crop" Size="ButtonSize.Small" Variant="Variant.Text" class="rz-border-radius-10"
+            Label="@L["editors_mediaPickerEditCrops", Media.Name ?? string.Empty]" Click="@Open"/>
+
+@code {
+    [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The picked media item.</summary>
+    [Parameter, EditorRequired] public Media Media { get; set; } = null!;
+
+    /// <summary>The pick, whose focal point and crop areas the panel changes in place.</summary>
+    [Parameter, EditorRequired] public MediaPickerItem Pick { get; set; } = null!;
+
+    /// <summary>The picker's crop settings: its crops, and whether a pick has its own focal point.</summary>
+    [Parameter, EditorRequired] public MediaPickerCropSettings Settings { get; set; } = null!;
+
+    /// <summary>Raised after each change of the pick, so the picker stores its value.</summary>
+    [Parameter] public EventCallback PickChanged { get; set; }
+
+    // An image the crop step can cut: by its file, as the Image Cropper takes one (a WebP uploaded before v5 is stored
+    // as Unknown; an SVG or TIFF, stored as Image, cannot be cut)
+    private static readonly string[] CroppableExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"];
+
+    /// <summary>Whether <paramref name="media"/> is an image the crop step can cut.</summary>
+    public static bool CanCrop(Media media, ImageResizeOptions resizeOptions)
+    {
+        ArgumentNullException.ThrowIfNull(media);
+        ArgumentNullException.ThrowIfNull(resizeOptions);
+        if (string.IsNullOrWhiteSpace(media.Url) || media.MediaType == MediaType.Folder)
+        {
+            return false;
+        }
+
+        var extension = Path.GetExtension(media.Url.Split('?', '#')[0]);
+        return CroppableExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase) &&
+               resizeOptions.AllowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void Open()
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            { nameof(MediaPickerCropPanel.Media), Media },
+            { nameof(MediaPickerCropPanel.Pick), Pick },
+            { nameof(MediaPickerCropPanel.Settings), Settings },
+            { nameof(MediaPickerCropPanel.PickChanged), PickChanged }
+        };
+
+        ModalService?.OpenSidePanel<MediaPickerCropPanel>(L["editors_mediaPickerCropsTitle", Media.Name ?? string.Empty], parameters);
+    }
+}

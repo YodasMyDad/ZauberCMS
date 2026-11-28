@@ -1,4 +1,5 @@
-﻿@using ZauberCMS.Components.Editors.Models
+﻿@using ZauberCMS.Components.Editors.Components
+@using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Components.Editors.Settings
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
@@ -11,6 +12,7 @@
             <PickerItem Text="@item.Name"
                         Icon="@item.MediaType.GetIcon()"
                         Image="@(item.MediaType == MediaType.Image ? item.Url : string.Empty)"
+                        Actions="@CropsButton(item)"
                         Close="@(() => DeleteMedia(item))"/>
         </div>
     </SortableItemTemplate>
@@ -29,6 +31,7 @@
 @code {
     [Inject] NotificationService NotificationService { get; set; } = null!;
     [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
+    [Inject] private Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions { get; set; } = null!;
 
     private readonly IStringLocalizer<ZauberText> _text;
 
@@ -67,8 +70,16 @@
     private bool Replaces => PickerLimit.Replaces(SettingsModel.MaxAllowed) && MediaItems.Count > 0;
     private bool IsFull => PickerLimit.IsFull(SettingsModel.MaxAllowed, MediaItems.Count);
 
+    // Each pick's own focal point and crop areas (Roadmap D251, D253), by media id; written with the ids
+    private readonly Dictionary<Guid, MediaPickerItem> _picks = new();
+
     protected override async Task OnInitializedAsync()
     {
+        foreach (var pick in MediaPickerValue.Parse(Value))
+        {
+            _picks[pick.MediaId] = pick;
+        }
+
         var ids = Value.ToPickerIds();
         if (ids.Count != 0)
         {
@@ -97,6 +108,7 @@
         if (index != -1)
         {
             MediaItems.RemoveAt(index);
+            _picks.Remove(media.Id);
             await SaveAndUpdate();
         }
     }
@@ -145,9 +157,25 @@
 
     private async Task SaveAndUpdate()
     {
-        // One shape for any count: a JSON array of ids (Roadmap D30)
+        // One shape for any count: a JSON array of ids (Roadmap D30), or of picks once one has crops of its own (D251)
         // Raised, not written to the parameter: the parent owns Value (ZA-127)
-        await ValueChanged.InvokeAsync(MediaItems.Select(x => x.Id).ToPickerValue());
+        await ValueChanged.InvokeAsync(MediaPickerValue.ToJson(MediaItems.Select(PickFor)));
     }
+
+    private MediaPickerItem PickFor(Media media)
+    {
+        if (!_picks.TryGetValue(media.Id, out var pick))
+        {
+            _picks[media.Id] = pick = new MediaPickerItem { MediaId = media.Id };
+        }
+
+        return pick;
+    }
+
+    // A picked image's focal point and crops, when the settings give picks either (D253)
+    private RenderFragment? CropsButton(Media media) =>
+        SettingsModel.HasCrops && MediaPickerItemCrops.CanCrop(media, ResizeOptions.Value)
+            ? @<MediaPickerItemCrops Media="@media" Pick="@PickFor(media)" Settings="@SettingsModel" PickChanged="@SaveAndUpdate"/>
+            : null;
 
 }

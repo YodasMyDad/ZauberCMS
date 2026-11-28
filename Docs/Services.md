@@ -230,6 +230,12 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   (`ResizedImageCache`) that keeps each image's copies in a folder named by a hash of its path
   (`{CacheRoot}/{shards}/{hash}/…`), so `DeleteFile` removes that folder; writing a file over one of the same name
   removes the old copies too; the crops ZauberCMS's crop step makes (`rmode=crop`, D242) are kept in the same folder.
+  The resizer's codec turns a photo by its EXIF orientation (`OrientingImageCodec`, ZA-390, D250: only ImageResize's
+  own `SkiaCodec` is wrapped; a codec a site registers is used as it is), and the copies made before it got new names
+  (so a copy of a turned photo made on its side is never served again; the old files stay in the image's folder until
+  the image goes or `MaxCacheBytes` removes them). With `Zauber:ImageResize:HmacSecretKey` set, a resize or crop
+  address without the signature its writer added is refused (400) before a copy is made (`ImageSignatureMiddleware`,
+  ZP-081, D255; FrontEnd.md "Images and crops").
   Binning keeps them (a restore brings the image back; a binned file is not served). Only
   the copies on the server that deletes are removed: a web farm with a cache per server keeps the others' (they are
   never served again through a resize URL, since the original is gone), as does a site that replaced

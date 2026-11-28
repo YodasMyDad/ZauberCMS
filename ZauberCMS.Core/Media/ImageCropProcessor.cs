@@ -209,25 +209,8 @@ internal sealed class ImageCropProcessor(IImageCache cache, IOptions<ImageResize
     private static MemoryStream Crop(SKData data, ImageCropRequest request, ImageResizeOptions resizeOptions)
     {
         using var codec = SKCodec.Create(data) ?? throw new InvalidOperationException("Unable to decode image");
-        if ((long)codec.Info.Width * codec.Info.Height > MaxSourcePixels)
-        {
-            throw new InvalidOperationException($"Source image has more than {MaxSourcePixels} pixels ({codec.Info.Width} x {codec.Info.Height})");
-        }
-
         var format = codec.EncodedFormat;
-        // Decoded to the platform's colour type, which every canvas draws to (a grey JPEG decodes to one it may not)
-        var info = codec.Info.WithColorType(SKImageInfo.PlatformColorType)
-            .WithAlphaType(codec.Info.AlphaType == SKAlphaType.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul);
-        var image = SKBitmap.Decode(codec, info) ?? throw new InvalidOperationException("Unable to decode image");
-        // A turned image replaces the decoded one at once: two full-size bitmaps are held only while it is turned
-        var turned = Orient(image, codec.EncodedOrigin);
-        if (turned != null)
-        {
-            image.Dispose();
-            image = turned;
-        }
-
-        using var decodedImage = image;
+        using var image = DecodeUpright(codec);
         var area = CropArea(image.Width, image.Height, request);
         var (outputWidth, outputHeight) = OutputSize(area.Width, area.Height, request, resizeOptions.AllowUpscale);
 
@@ -244,19 +227,73 @@ internal sealed class ImageCropProcessor(IImageCache cache, IOptions<ImageResize
               ?? throw new InvalidOperationException("Failed to resize image");
 
         using var result = SKImage.FromBitmap(resized ?? region);
-        var outputFormat = format is SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Webp ? format : SKEncodedImageFormat.Png;
+        return Encode(result, format, request.Quality, resizeOptions).Output;
+    }
+
+    /// <summary>
+    /// The image of <paramref name="codec"/> decoded and turned as its EXIF orientation says, as a browser shows it
+    /// (the crop step, and the resizer for a turned photo: ZA-390). At most <see cref="MaxSourcePixels"/> pixels.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The image is too big, or cannot be decoded.</exception>
+    internal static SKBitmap DecodeUpright(SKCodec codec)
+    {
+        var image = Decode(codec);
+        // A turned image replaces the decoded one at once: two full-size bitmaps are held only while it is turned
+        var turned = Orient(image, codec.EncodedOrigin);
+        if (turned == null)
+        {
+            return image;
+        }
+
+        image.Dispose();
+        return turned;
+    }
+
+    /// <summary>
+    /// The image of <paramref name="codec"/> decoded as it is stored (not turned), to the platform's colour type, which
+    /// every canvas draws to (a grey JPEG decodes to one it may not). At most <see cref="MaxSourcePixels"/> pixels.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The image is too big, or cannot be decoded.</exception>
+    internal static SKBitmap Decode(SKCodec codec)
+    {
+        if ((long)codec.Info.Width * codec.Info.Height > MaxSourcePixels)
+        {
+            throw new InvalidOperationException($"Source image has more than {MaxSourcePixels} pixels ({codec.Info.Width} x {codec.Info.Height})");
+        }
+
+        var info = codec.Info.WithColorType(SKImageInfo.PlatformColorType)
+            .WithAlphaType(codec.Info.AlphaType == SKAlphaType.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul);
+        return SKBitmap.Decode(codec, info) ?? throw new InvalidOperationException("Unable to decode image");
+    }
+
+    /// <summary>
+    /// <paramref name="image"/> written as the original (<paramref name="originalFormat"/>) is: JPEG and WebP at the
+    /// quality (the site's default when none), PNG at the site's compression level; any other kind as a PNG, which
+    /// SkiaSharp can write.
+    /// </summary>
+    internal static (MemoryStream Output, string ContentType) Encode(SKImage image, SKEncodedImageFormat originalFormat,
+        int? quality, ImageResizeOptions resizeOptions)
+    {
+        var outputFormat = originalFormat is SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Webp
+            ? originalFormat
+            : SKEncodedImageFormat.Png;
         using var encoded = outputFormat == SKEncodedImageFormat.Png
-            ? result.Encode(outputFormat, resizeOptions.PngCompressionLevel)
-            : result.Encode(outputFormat, request.Quality ?? resizeOptions.DefaultQuality);
+            ? image.Encode(outputFormat, resizeOptions.PngCompressionLevel)
+            : image.Encode(outputFormat, quality ?? resizeOptions.DefaultQuality);
         if (encoded == null)
         {
-            throw new InvalidOperationException("Unable to encode the cropped image");
+            throw new InvalidOperationException("Unable to encode the image");
         }
 
         var output = new MemoryStream();
         encoded.SaveTo(output);
         output.Position = 0;
-        return output;
+        return (output, outputFormat switch
+        {
+            SKEncodedImageFormat.Jpeg => "image/jpeg",
+            SKEncodedImageFormat.Webp => "image/webp",
+            _ => "image/png"
+        });
     }
 
     /// <summary>The area of the oriented image the crop takes, in whole pixels.</summary>

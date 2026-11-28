@@ -1,7 +1,9 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Core.Media.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<MediaPickerSettings>
+@* A refused save shows each message under its crop's field (Docs/AdminUI.md "Validation next to the field", Roadmap D232) *@
 
+<FormErrorSummary Validation="@_validation"/>
 <EditorRow>
     <LeftColumn>
         <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]" For="mediaPickerSettingsMaxAllowed"/>
@@ -23,6 +25,26 @@
     </CentreColumn>
 </EditorRow>
 
+@* Crops and a focal point per pick (Roadmap D253), as Umbraco's Media Picker 3 configuration has them *@
+<EditorRow>
+    <LeftColumn>
+        <PropertyInfo Name="@L["editors_mediaPickerSettingsLocalFocalPoint"]" Description="@L["editors_mediaPickerSettingsLocalFocalPointInfo"]" For="mediaPickerSettingsLocalFocalPoint"/>
+    </LeftColumn>
+    <CentreColumn>
+        <RadzenSwitch @bind-Value="@Settings.EnableLocalFocalPoint" Name="mediaPickerSettingsLocalFocalPoint"/>
+    </CentreColumn>
+</EditorRow>
+
+<EditorRow>
+    <LeftColumn>
+        <PropertyInfo Name="@L["editors_imageCropperCrops"]" Description="@L["editors_mediaPickerSettingsCropsInfo"]" LabelId="mediaPickerSettingsCropsLabel"/>
+    </LeftColumn>
+    <CentreColumn>
+        <ImageCropDefinitionsEditor Crops="@Settings.Crops" IdPrefix="mediaPickerSettingsCrop" LabelId="mediaPickerSettingsCropsLabel"
+                                    Validation="@_validation"/>
+    </CentreColumn>
+</EditorRow>
+
 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
     <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Text="@L["editors_storeSettings"]" Click="Save"/>
 </RadzenStack>
@@ -31,9 +53,13 @@
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
-    
+    [Inject] private Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions { get; set; } = null!;
+
     public MediaPickerSettings Settings { get; set; } = new();
     private IEnumerable<EnumObject> Data { get; set; } = [];
+
+    // The panel's messages, each under its crop's field (Roadmap D232)
+    private readonly FormValidation _validation = new();
 
     protected override void OnInitialized()
     {
@@ -46,6 +72,13 @@
 
     private async Task Save()
     {
+        _validation.Clear();
+        if (!ImageCropDefinitionsEditor.Validate(Settings.Crops, ResizeOptions.Value.Bounds, L, _validation))
+        {
+            _validation.FocusFirstError();
+            return;
+        }
+
         await this.SavePropertySettings(Settings);
     }
 

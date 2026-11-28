@@ -216,6 +216,8 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Core/Providers/ProviderService.cs: Email is not set up: Zauber:Plugins:EmailProvider is empty, so no email can be sent. Set it to ",
         // a plain 401 body, written before the culture is set (D110)
         "ZauberCMS.Core/Media/Middleware/RestrictedMediaMiddleware.cs: Unauthorized access to media",
+        // a plain 400 body for an image address, as ImageResize's and the crop step's are (Phase 10r, D255)
+        "ZauberCMS.Core/Media/Middleware/ImageSignatureMiddleware.cs: The image address is not signed, or its signature does not match.",
 
         // 10h-3
         "ZauberCMS.Components/Editors/BlockListEditorProperty.razor: Failed to deserialize BlockListEditor value for property {Alias} on content {ContentId}", // a log message

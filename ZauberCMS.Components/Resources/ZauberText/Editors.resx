@@ -1101,4 +1101,31 @@
     <value>You can pick up to {0} items: remove one to pick another.</value>
     <comment>Plural form. {0} = the most items the picker holds (always 2 or more). Shown under the disabled add button of a full content or media picker</comment>
   </data>
+  <data name="editors_imageCropperChooseCropHelp" xml:space="preserve">
+    <value>Choose a crop below to set the area of the image it shows.</value>
+  </data>
+  <data name="editors_mediaPickerSettingsLocalFocalPoint" xml:space="preserve">
+    <value>Focal point per item</value>
+  </data>
+  <data name="editors_mediaPickerSettingsLocalFocalPointInfo" xml:space="preserve">
+    <value>Editors can set a focal point for each picked image, in place of the media item's own.</value>
+  </data>
+  <data name="editors_mediaPickerSettingsCropsInfo" xml:space="preserve">
+    <value>The crops of each picked image, which a view asks for by alias. Editors can choose the area of each crop for each picked image; without one, the crop follows the focal point.</value>
+  </data>
+  <data name="editors_mediaPickerEditCrops" xml:space="preserve">
+    <value>Focal point and crops of {0}</value>
+    <comment>{0} = the picked media item's name. Names the button that opens them</comment>
+  </data>
+  <data name="editors_mediaPickerCropsTitle" xml:space="preserve">
+    <value>Crops: {0}</value>
+    <comment>{0} = the picked media item's name. The title of the side panel</comment>
+  </data>
+  <data name="editors_mediaPickerCropsHelp" xml:space="preserve">
+    <value>These apply to this pick only. Where none is set here, the media item's own focal point is used.</value>
+  </data>
+  <data name="editors_imageCropperInheritFocalPoint" xml:space="preserve">
+    <value>Use the media item's focal point</value>
+    <comment>Removes a picked image's own focal point, so it follows the one set on its media item</comment>
+  </data>
 </root>

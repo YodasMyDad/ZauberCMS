@@ -40,6 +40,7 @@ internal sealed class ZauberSettingsValidator(IServiceProvider services) : IVali
         }
 
         failures.AddRange(ImageResizeFailures(options.ImageResize));
+        AddIfFailed(failures, HmacSecretKeyFailure(options.ImageResize.HmacSecretKey));
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
@@ -80,6 +81,29 @@ internal sealed class ZauberSettingsValidator(IServiceProvider services) : IVali
             yield return ImageResizeFailure("ResponseCache:ClientCacheSeconds", settings.ResponseCache.ClientCacheSeconds,
                 "use 0 or more seconds");
         }
+    }
+
+    /// <summary>The shortest <c>Zauber:ImageResize:HmacSecretKey</c> taken: 32 characters (ZP-081, Roadmap D255).</summary>
+    internal const int MinimumHmacSecretKeyLength = Media.ImageUrlSignature.MinimumKeyLength;
+
+    /// <summary>
+    /// A signing secret too short to keep visitors from working out signatures (ZP-081, Roadmap D255): it would sign,
+    /// and refuse what it did not sign, but a short one can be guessed, so the start stops. The value is never written
+    /// in the message. Empty or blank is off.
+    /// </summary>
+    internal static string? HmacSecretKeyFailure(string? configured)
+    {
+        // Blank is off, as the signer reads it
+        if (string.IsNullOrWhiteSpace(configured) || configured.Trim().Length >= MinimumHmacSecretKeyLength)
+        {
+            return null;
+        }
+
+        var length = configured.Trim().Length.ToString(CultureInfo.InvariantCulture);
+        var minimum = MinimumHmacSecretKeyLength.ToString(CultureInfo.InvariantCulture);
+        return $"Zauber:ImageResize:HmacSecretKey has {length} characters (spaces round it are not counted): use at " +
+               $"least {minimum} random characters (for example 64 random bytes in Base64), or leave it empty to sign " +
+               "no image addresses.";
     }
 
     private static string ImageResizeFailure(string setting, long value, string valid) =>

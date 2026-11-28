@@ -70,9 +70,9 @@ public class ImageCropperValue
     /// <summary>
     /// The address of the image cut to the crop <paramref name="alias"/> at its width and height: the area chosen for
     /// it by hand, else the largest area of its shape round the focal point. Null when there is no image or no crop of
-    /// that alias. <paramref name="urlGenerator"/> writes the address; null is ZauberCMS's resizer
-    /// (<see cref="ImageResizeUrlGenerator"/>), so a site that registered its own <see cref="IImageUrlGenerator"/>
-    /// passes it.
+    /// that alias. <paramref name="urlGenerator"/> writes the address; null is the site's registered
+    /// <see cref="IImageUrlGenerator"/> in a request or circuit (Roadmap D256), else ZauberCMS's resizer
+    /// (<see cref="ImageResizeUrlGenerator.Default"/>).
     /// </summary>
     public string? GetCropUrl(string alias, IImageUrlGenerator? urlGenerator = null, int? quality = null)
     {
@@ -82,7 +82,7 @@ public class ImageCropperValue
             return null;
         }
 
-        return (urlGenerator ?? ImageResizeUrlGenerator.Default).GetImageUrl(new ImageUrlOptions
+        return (urlGenerator ?? ImageUrlGeneratorScope.Current).GetImageUrl(new ImageUrlOptions
         {
             ImageUrl = Src,
             Width = crop.Width > 0 ? crop.Width : null,
@@ -105,7 +105,7 @@ public class ImageCropperValue
             return null;
         }
 
-        return (urlGenerator ?? ImageResizeUrlGenerator.Default).GetImageUrl(new ImageUrlOptions
+        return (urlGenerator ?? ImageUrlGeneratorScope.Current).GetImageUrl(new ImageUrlOptions
         {
             ImageUrl = Src,
             Width = width,

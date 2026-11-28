@@ -217,6 +217,16 @@ public class ImageResizeSettings
     public bool HashOriginalContent { get; set; }
     public ImageCacheSettings Cache { get; set; } = new();
     public ImageResponseCacheSettings ResponseCache { get; set; } = new();
+
+    /// <summary>
+    /// The secret that signs the image addresses ZauberCMS writes (ZP-081, Roadmap D255), as Umbraco's
+    /// <c>Imaging:HMACSecretKey</c>: when set, a resize or crop address (<c>width</c>, <c>height</c>, <c>quality</c>,
+    /// <c>rmode</c>, <c>rxy</c>, <c>cc</c>) needs the <c>hmac</c> its writer (<c>IImageUrlGenerator</c>) adds, and one
+    /// without it, or with one that does not match, is refused (400), so visitors cannot make the server build sizes
+    /// and crops the site never wrote. At least 32 characters; a long random string. Empty (the default) signs nothing,
+    /// as before. Changing it makes every address written before it fail until its page is shown again.
+    /// </summary>
+    public string? HmacSecretKey { get; set; }
 }
 
 public class ImageCacheSettings

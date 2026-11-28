@@ -168,6 +168,8 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.ColourThemePickerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.Components.BlockListDropZone
 ZauberCMS.Components: ZauberCMS.Components.Editors.Components.BlockListItem
 ZauberCMS.Components: ZauberCMS.Components.Editors.Components.BlockPreview
+ZauberCMS.Components: ZauberCMS.Components.Editors.Components.MediaPickerCropPanel
+ZauberCMS.Components: ZauberCMS.Components.Editors.Components.MediaPickerItemCrops
 ZauberCMS.Components: ZauberCMS.Components.Editors.ContentPickerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.CustomComponentPicker
 ZauberCMS.Components: ZauberCMS.Components.Editors.DatePickerProperty
@@ -224,6 +226,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.ContentPickerPropert
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.DatePickerPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.EditorNotePropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.GoogleMapsPropertySettings
+ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.ImageCropDefinitionsEditor
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.ImageCropperPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.ListPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.MediaPickerPropertySettings
@@ -271,6 +274,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.IUnsavedChangesPrompt
 ZauberCMS.Components: ZauberCMS.Components.Shared.IconButton
 ZauberCMS.Components: ZauberCMS.Components.Shared.ItemChooser`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.ListEditor`1
+ZauberCMS.Components: ZauberCMS.Components.Shared.MediaThumbnail
 ZauberCMS.Components: ZauberCMS.Components.Shared.PageScript
 ZauberCMS.Components: ZauberCMS.Components.Shared.PickerItem
 ZauberCMS.Components: ZauberCMS.Components.Shared.PropertyInfo
@@ -520,9 +524,13 @@ ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageCropperSettings
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageCropperValue
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageUrlOptions
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.Media
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.MediaPickerCropSettings
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.MediaPickerItem
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.MediaPickerValue
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.MediaType
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.MediaUsage
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.MediaUsageSource
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.MediaWithCrops
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.RestrictedMediaEntry
 ZauberCMS.Core: ZauberCMS.Core.Media.Parameters.DeleteMediaParameters
 ZauberCMS.Core: ZauberCMS.Core.Media.Parameters.EmptyMediaRecycleBinParameters

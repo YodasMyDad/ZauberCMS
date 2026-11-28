@@ -19,14 +19,20 @@
     @if (!_value.HasImage)
     {
         <p class="zauber-cropper-help">@L["editors_imageCropperNoImage"]</p>
-        <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Text="@L["editors_imageCropperChooseImage"]"/>
+        @if (!FixedImage)
+        {
+            <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Text="@L["editors_imageCropperChooseImage"]"/>
+        }
     }
     else
     {
         <div class="zauber-cropper-toolbar">
             <span class="zauber-cropper-name">@(_media?.Name ?? _value.Src)</span>
-            <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["editors_imageCropperChangeImage"]"/>
-            <RadzenButton Click="@RemoveImage" Variant="Variant.Text" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Text="@L["editors_imageCropperRemoveImage"]"/>
+            @if (!FixedImage)
+            {
+                <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["editors_imageCropperChangeImage"]"/>
+                <RadzenButton Click="@RemoveImage" Variant="Variant.Text" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Text="@L["editors_imageCropperRemoveImage"]"/>
+            }
         </div>
 
         <div class="zauber-cropper-stage" data-mode="@(EditingCrop == null ? "focal" : "crop")">
@@ -41,7 +47,7 @@
                     <span class="zauber-cropper-handle" aria-hidden="true"></span>
                 </div>
             }
-            else
+            else if (AllowFocalPoint)
             {
                 <button type="button" class="zauber-cropper-focal" style="@FocalStyle" data-cropper-keys
                         aria-label="@L["editors_imageCropperFocalPoint"]" aria-describedby="@($"{_id}-help")"
@@ -49,7 +55,7 @@
             }
         </div>
         <p id="@($"{_id}-help")" class="zauber-cropper-help">
-            @(EditingCrop == null ? L["editors_imageCropperFocalPointHelp"] : L["editors_imageCropperCropHelp"])
+            @(EditingCrop != null ? L["editors_imageCropperCropHelp"] : AllowFocalPoint ? L["editors_imageCropperFocalPointHelp"] : L["editors_imageCropperChooseCropHelp"])
         </p>
         <div class="zauber-cropper-live" role="status" aria-live="polite">@_announcement</div>
 
@@ -77,7 +83,7 @@
                 <RadzenButton Click="@(() => EditCrop(null))" ButtonStyle="ButtonStyle.Primary" Text="@L["editors_imageCropperDone"]"/>
             </div>
         }
-        else
+        else if (AllowFocalPoint)
         {
             <div class="zauber-cropper-fields">
                 <div class="zauber-cropper-field">
@@ -90,7 +96,7 @@
                     <RadzenNumeric TValue="decimal" Value="@Percent(FocalTop)" ValueChanged="@((decimal v) => SetFocalPointAsync(FocalLeft, (double)v / 100, announce: false))"
                                    Min="0" Max="100" Step="1" Name="@($"{_id}-focalTop")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperFocalTop"])"/>
                 </div>
-                <RadzenButton Click="@ResetFocalPointAsync" Variant="Variant.Text" Disabled="@(!_value.HasFocalPoint())" Text="@L["editors_imageCropperResetFocalPoint"]"/>
+                <RadzenButton Click="@ResetFocalPointAsync" Variant="Variant.Text" Disabled="@(!HasOwnFocalPoint)" Text="@(InheritedFocalPoint == null ? L["editors_imageCropperResetFocalPoint"] : L["editors_imageCropperInheritFocalPoint"])"/>
             </div>
         }
 
@@ -154,6 +160,21 @@
     [Parameter] public Content? Content { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
+    /// <summary>
+    /// The image is given and cannot be chosen, changed or removed here: a Media Picker's pick, a media item's own
+    /// focal point (Roadmap D252, D253).
+    /// </summary>
+    [Parameter] public bool FixedImage { get; set; }
+
+    /// <summary>
+    /// The focal point shown and used for the areas while the value has none of its own (a pick follows its media
+    /// item's, D252); "Reset focal point" goes back to it. None is the centre.
+    /// </summary>
+    [Parameter] public ImageCropperFocalPoint? InheritedFocalPoint { get; set; }
+
+    /// <summary>Whether the focal point can be set here (a Media Picker that gives picks none of their own: false).</summary>
+    [Parameter] public bool AllowFocalPoint { get; set; } = true;
+
     // The width the image is shown at to choose on (the crop step turns it as its EXIF orientation says, as the site
     // serves the crops); the fractions do not depend on it
     private const int DisplayWidth = 1600;
@@ -184,8 +205,12 @@
     private bool _disposed;
 
     private ImageCropperCrop? EditingCrop => _editing != null && _value.Crops.Contains(_editing) ? _editing : null;
-    private double FocalLeft => (double)(_value.FocalPoint?.Left ?? 0.5m);
-    private double FocalTop => (double)(_value.FocalPoint?.Top ?? 0.5m);
+    private ImageCropperFocalPoint? FocalPoint => _value.FocalPoint ?? InheritedFocalPoint;
+    private double FocalLeft => (double)(FocalPoint?.Left ?? 0.5m);
+    private double FocalTop => (double)(FocalPoint?.Top ?? 0.5m);
+
+    // A focal point of the value's own, which "Reset focal point" removes (with one to inherit, the centre is one too)
+    private bool HasOwnFocalPoint => InheritedFocalPoint == null ? _value.HasFocalPoint() : _value.FocalPoint != null;
 
     // Through the site's writer of image addresses: media served from elsewhere is shown from there
     private string? DisplayUrl => ImageUrls.GetImageUrl(new ImageUrlOptions
@@ -456,7 +481,7 @@
     private async Task ResetFocalPointAsync()
     {
         _value.FocalPoint = null;
-        _announcement = L["editors_imageCropperFocalPointMoved", Percent(0.5), Percent(0.5)];
+        _announcement = L["editors_imageCropperFocalPointMoved", Percent(FocalLeft), Percent(FocalTop)];
         await SaveAsync();
     }
 
@@ -510,7 +535,9 @@
     }
 
     private ImageCropperCropCoordinates Area(ImageCropperCrop crop) =>
-        _value.GetCropArea(crop, _imageWidth > 0 ? _imageWidth : 1, _imageHeight > 0 ? _imageHeight : 1);
+        // A crop with no area of its own follows the focal point shown: the inherited one while the value has none
+        (_value.FocalPoint == null && InheritedFocalPoint != null ? new ImageCropperValue { FocalPoint = InheritedFocalPoint } : _value)
+        .GetCropArea(crop, _imageWidth > 0 ? _imageWidth : 1, _imageHeight > 0 ? _imageHeight : 1);
 
     private string FocalStyle => Css($"left:{FocalLeft * 100:0.##}%;top:{FocalTop * 100:0.##}%");
 

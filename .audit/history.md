@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10r (2026-11-28, on its own branch `phase-10r` from 176f0f7, `doublecheck` and `/audit changed` over 176f0f7+wt, in parallel with 10m, 10n, 10p, merged after 10p, 10n and 10m): Build PASS · Warnings: 0 · Tests: 2094 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1956 on its own branch, 2039 before) · Template smoke test passes · ZA-390 fixed; ZP-080, ZP-081 built (D250–D256); ZA-400…ZA-404, ZA-406…ZA-409 found and fixed; ZA-405 recorded (Phase 12). Next free IDs: ZA-410, ZP-100
 After Roadmap Phase 10m (2026-11-28, on branch `phase-10m`, `/audit changed` over 16d98f3+wt, beside 10n–10q, merged after 10o, 10q, 10p and 10n): Build PASS · Warnings: 0 · Tests: 2039 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1849 on its own branch, 1781 before) · Template smoke test passes · ZA-311, ZA-316, ZA-317, ZA-319, ZA-333 fixed, ZP-022, ZP-024, ZP-026 built (D200–D209); ZA-372, ZA-378 (from Phase 10o) fixed; a diff reviewer and two unit reviewers: their findings fixed; ZA-350, ZA-351 recorded (Phase 12); ZP-040, ZP-041 proposed. Used: ZA-350, ZA-351 (ZA-352…ZA-359 unused, skipped, not to be filled), ZP-040, ZP-041 (ZP-042…ZP-049 unused). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10n (2026-11-28, on branch `phase-10n`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10o, 10p and 10q, merged after 10o, 10q and 10p): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1971 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1819 on its own branch) · Template smoke test passes · a fresh diff reviewer, two unit reviewers (Core, Components), a browser walk: ZA-318 fixed, ZP-025 adopted and built (D210–D216); ZA-362…ZA-368 found by the audit and fixed; ZA-360, ZA-361, ZA-369 recorded (Low, Phase 12); ZP-050…ZP-059 unused (skipped, not to be filled). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10p (2026-11-28, on its own branch `phase-10p`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10o and 10q, merged after 10o and 10q): Build PASS · Warnings: 0 · Tests: 1933 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1812 on its own branch) · Template smoke test passes · agent K, a diff reviewer, two unit reviewers; a browser walk (Playwright, axe-core) in two rounds: ZP-023 adopted and built (D230–D234); ZA-380, ZA-381 (Low) and ZA-382 (Medium) found and fixed while building; ZA-384, ZA-385 (Medium) and ZA-386 (Low) found by the audit and fixed; ZA-383 and ZA-387 (Low) recorded (Phase 12); ZP-070…ZP-072 proposed. Used: ZA-380…ZA-387 (ZA-388, ZA-389 unused, skipped, not to be filled), ZP-070…ZP-072 (ZP-073…ZP-079 unused, skipped, not to be filled). Next free IDs: ZA-400, ZP-090
@@ -56,6 +57,45 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10r (2026-11-28, image follow-ups: orientation, Media Picker crops, signed image addresses; ZA-390,
+  ZP-080, ZP-081, D250–D256; `doublecheck` and `/audit changed` over 176f0f7+wt on branch `phase-10r`, in parallel
+  with 10m, 10n, 10p; merged after 10p, 10n and 10m).** Release notes and the full account in the Roadmap's "Phase 10r". A doublecheck reviewer and
+  an audit reviewer (both read-only); the browser walk was the builder's (own headless Chromium, the dev site with a
+  signing secret: keyboard, axe-core, signed and unsigned addresses). After the fixes: Release build 0 warnings; full
+  suite 1956 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes.
+  At the merge: 2094 (all pass, none skipped) on the same four; template smoke test passes. The shared crop list
+  (`ImageCropDefinitionsEditor`) took 10p's messages under each crop's field (D232) and 10n's focus after a removal
+  (D216), so the Media Picker's settings have them too (tests: `ImageCropperPropertyTests` on `Validate`); the media
+  form's unsaved-changes question (10m, D201) counts a changed focal point.
+  - **ZA-390 (Medium, Phase 10q) — fixed (D250).** `OrientingImageCodec` round ImageResize's codec for the resizer:
+    turned photos resized upright, the probe gives the shown size, the resizer's copies renamed once. Tests:
+    `ImageOrientationTests` (all eight orientations pixel by pixel, fit, the probe, uploads). Browser: the phone
+    photo's 27 px thumbnail 18 × 27.
+  - **ZP-080 — built (D251–D254).** `MediaPickerValue` (Umbraco's Media Picker 3 shape only once a pick has crops),
+    the media item's focal point, `GetMediaWithCropsAsync`, the picker's crops button and panel. Tests:
+    `MediaPickerCropsTests` (Core, Components). Browser: as the Roadmap says.
+  - **ZP-081 — built (D255, D256).** `Zauber:ImageResize:HmacSecretKey`, `ImageSignatureMiddleware`, the generator
+    signing, the helpers using the site's generator. Tests: `SignedImageTests`. Browser: unsigned and changed
+    addresses 400, every admin thumbnail signed.
+  - **ZA-400 (Low, building, older) — fixed.** The media tree's `??width=25…` loaded every original. Browser: 25 px.
+  - **ZA-401 (Low, building, older) — fixed.** The Open Graph image's `mode=stretch` was no resizer parameter: cut to
+    1200 × 630 round the focal point now.
+  - **ZA-402 (Medium, audit) — fixed.** Any method needs the signature (ImageResize copies for a POST). Test:
+    `ZA402_…` (POST, OPTIONS, PUT, HEAD).
+  - **ZA-403 (Medium, audit) — fixed.** A turned photo is scaled before it is turned, its file held once, its decodes
+    limited to the processor count. Tests: the orientation tests (unchanged results).
+  - **ZA-404 (Low, audit) — fixed.** `MaxSourceBytes` checked before the orientation is read. Test: `ZA404_…`.
+  - **ZA-406 (Low, audit) — fixed.** The signed values escaped. Test: `ZA406_…`.
+  - **ZA-407 (Low, doublecheck) — fixed.** Dashboard, folder and tree thumbnails inject the generator
+    (`MediaThumbnail`). Browser: signed thumbnails after a full load.
+  - **ZA-408 (Low, doublecheck) — fixed.** A start-up warning for a registered subclass that signs nothing; docs.
+  - **ZA-409 (Low, doublecheck) — fixed.** An address signed again keeps one `hmac` (test in `ZA406_…`); a blank
+    secret is off (test); the media page clears the focal point with a new file; the Open Graph image of an SVG or
+    TIFF is the original; docs and AGENTS.md's middleware order.
+  - **ZA-405 (Low, audit) — recorded for Phase 12.** Earlier uploads keep their unturned stored size.
+  - Proposals ZP-090…ZP-099: none (unused, skipped, not to be filled); the audit's proposal (an Image Cropper value
+    read as one pick) was built with ZP-080.
 
 - **Roadmap Phase 10m (2026-11-28, admin UX fixes, D200–D209; `/audit changed` over 16d98f3+wt on branch
   `phase-10m`).** Release notes and the full account in the Roadmap's "Phase 10m". A fresh diff reviewer, two unit

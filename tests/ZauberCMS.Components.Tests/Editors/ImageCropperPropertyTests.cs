@@ -147,7 +147,7 @@ public class ImageCropperPropertyTests
         var bounds = new ImageResizeOptions.BoundsOptions { MinWidth = 16, MaxWidth = 4000, MinHeight = 16, MaxHeight = 4000 };
         var validation = new FormValidation();
 
-        Assert.False(ImageCropperPropertySettings.Validate(settings, bounds, Text, validation));
+        Assert.False(ImageCropDefinitionsEditor.Validate(settings.Crops, bounds, Text, validation));
 
         // The first crop is valid; the second has no alias; the third repeats the first's alias (case ignored), and
         // its width and height are outside the resizer's bounds, each said under its own box
@@ -157,13 +157,11 @@ public class ImageCropperPropertyTests
         Assert.Equal(["The width must be 16 to 4000 pixels"], validation.MessagesFor("Crops[2].Width"));
         Assert.Equal(["The height must be 16 to 4000 pixels"], validation.MessagesFor("Crops[2].Height"));
         Assert.Equal(4, validation.InvalidFieldCount(
-            Enumerable.Range(0, 3).SelectMany(i => CropFields.Select(field => ImageCropperPropertySettings.CropField(i, field)))));
+            Enumerable.Range(0, 3).SelectMany(i => CropFields.Select(field => ImageCropDefinitionsEditor.CropField(i, field)))));
 
         var valid = new FormValidation();
-        Assert.True(ImageCropperPropertySettings.Validate(new ImageCropperSettings
-        {
-            Crops = [new ImageCropDefinition { Alias = "square", Width = 200, Height = 200 }]
-        }, bounds, Text, valid));
+        Assert.True(ImageCropDefinitionsEditor.Validate(
+            [new ImageCropDefinition { Alias = "square", Width = 200, Height = 200 }], bounds, Text, valid));
         Assert.False(valid.HasErrors);
     }
 

@@ -4,13 +4,15 @@ namespace ZauberCMS.Core.Extensions;
 
 /// <summary>
 /// The stored value of a picker (content, media, users): a JSON array of ids in the order the editor chose, even for
-/// one item (Roadmap D30). Older values that hold one bare id still read.
+/// one item (Roadmap D30). Older values that hold one bare id still read, and so does a Media Picker's array of picked
+/// items with crops (<c>[{"mediaKey":"…",…}]</c>, D251).
 /// </summary>
 public static class PickerValueExtensions
 {
     /// <summary>
-    /// The ids in a picker value, in stored order, without empty or repeated ids. Reads a JSON array of ids or one bare
-    /// id; anything else gives an empty list.
+    /// The ids in a picker value, in stored order, without empty or repeated ids. Reads a JSON array of ids, one bare
+    /// id, or a Media Picker's array of picked items (each one's <c>mediaKey</c>, D251); anything else gives an empty
+    /// list.
     /// </summary>
     public static List<Guid> ToPickerIds(this string? value)
     {
@@ -32,7 +34,8 @@ public static class PickerValueExtensions
         }
         catch (JsonException)
         {
-            return [];
+            // A Media Picker's picked items with crops (D251), or not a picker value
+            return Media.Models.MediaPickerValue.Parse(trimmed).Select(item => item.MediaId).ToList();
         }
     }
 

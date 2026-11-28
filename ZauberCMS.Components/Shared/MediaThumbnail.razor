@@ -1,0 +1,21 @@
+@using ZauberCMS.Core.Media.Interfaces
+@using ZauberCMS.Core.Media.Models
+@* A media item's small copy for the admin's trees (Roadmap D255): its address through the site's writer of image
+   addresses, injected, so it is signed when the site signs whichever thread the render runs on (ZA-407). The name
+   follows as text: the thumbnail adds nothing to it for a screen reader. *@
+
+<RadzenImage Path="@ImageUrls.GetImageUrl(new ImageUrlOptions { ImageUrl = Media.Url, Width = Size, Height = Size })"
+             AlternateText="" @attributes="AdditionalAttributes"/>
+
+@code {
+    [Inject] private IImageUrlGenerator ImageUrls { get; set; } = null!;
+
+    /// <summary>The media item (an image).</summary>
+    [Parameter, EditorRequired] public Media Media { get; set; } = null!;
+
+    /// <summary>The box the copy fits inside, in pixels.</summary>
+    [Parameter] public int Size { get; set; } = 25;
+
+    /// <summary>Other attributes (style, class), given to the image.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
+}

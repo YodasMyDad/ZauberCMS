@@ -73,7 +73,7 @@ initialise and the culture query).
 A site whose `Zauber:DatabaseProvider` / `ConnectionString` are empty starts **without a database** and serves only
 the installer (→ [Docs/Installer.md](Docs/Installer.md)). Middleware order there is deliberate
 (forwarded headers when enabled → path-base cookies (D143) → error page outside Development (D33) → installer → authentication → media security headers → restricted-media →
-image-crop (D242) → image-resize → static files → routing → redirect → culture → admin access → rate limiter → authz → antiforgery);
+image address writer (D256) → signed images (D255) → image-crop (D242) → image-resize → static files → routing → redirect → culture → admin access → rate limiter → authz → antiforgery);
 don't reorder without a reason written in the commit.
 
 ## Non-negotiable rules
@@ -212,6 +212,10 @@ engine), so a site's or plugin's controller can use the antiforgery attributes (
   [Docs/AdminUI.md](Docs/AdminUI.md) "Localisation".
 - Rich text stores video embeds as placeholders; `IRichTextEmbedService` (replaceable) owns the provider list
   and expands them at render time, through the default `IHtmlSanitizerService`.
+- Image addresses (resizes, crops) are written through the replaceable `IImageUrlGenerator`, never by hand: the crop
+  helpers use the site's one in a request or circuit (D256). `Zauber:ImageResize:HmacSecretKey` (empty = off, at least
+  32 characters) signs them, and a resize or crop without a valid `hmac` is refused (D255). Resized copies are turned
+  by the photo's EXIF orientation (D250). → [Docs/FrontEnd.md](Docs/FrontEnd.md) "Images and crops"
 - API keys are stored and picked by name and read on the server through the replaceable `IApiKeyService`
   (`Zauber:ApiKeys` in configuration wins over Global Settings); the admin never shows a saved value (D73).
   → [Docs/Editors.md](Docs/Editors.md)

@@ -132,11 +132,16 @@ public static class ZauberSetup
         builder.Services.ConfigureOptions<ImageResizeOptionsFromZauberSettings>();
         // The resizer keeps each image's copies in a folder of their own, so a permanent delete removes them (D63).
         // Only the resizer's cache is wrapped: the registered IImageCache stays ImageResize's (or the site's), so
-        // its start-up prune still runs.
+        // its start-up prune still runs. Its codec turns a photo by its EXIF orientation (ZA-390, D250), and the
+        // copies made before that get new names
         builder.Services.Replace(ServiceDescriptor.Singleton<IImageResizerService>(sp =>
-            ActivatorUtilities.CreateInstance<ImageResizerService>(sp,
-                new ResizedImageCache(sp.GetRequiredService<IImageCache>(),
-                    sp.GetRequiredService<IOptions<ImageResizeOptions>>()))));
+        {
+            var resizeOptions = sp.GetRequiredService<IOptions<ImageResizeOptions>>();
+            var codec = OrientingImageCodec.For(sp.GetRequiredService<IImageCodec>(), resizeOptions);
+            return ActivatorUtilities.CreateInstance<ImageResizerService>(sp, codec,
+                new ResizedImageCache(sp.GetRequiredService<IImageCache>(), resizeOptions,
+                    codec is OrientingImageCodec ? OrientingImageCodec.CopyVersion : null));
+        }));
         // Crops (rmode=crop, cc, rxy: Roadmap D242), which ImageResize does not do, in the same cache; and the
         // replaceable writer of image addresses the crop helpers use (D243)
         builder.Services.AddSingleton<ImageCropProcessor>();
@@ -298,6 +303,8 @@ public static class ZauberSetup
         builder.Services.AddScoped<Languages.Interfaces.IAdminLanguageService, Languages.Services.AdminLanguageService>();
         builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, Languages.AdminCultureCircuitHandler>();
         builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, Languages.ContentCultureCircuitHandler>();
+        // The site's writer of image addresses for each circuit activity, as the request has it (D256)
+        builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, Media.ImageUrlGeneratorCircuitHandler>();
         builder.Services.AddSingleton<RefreshSignInTicketService>();
         // How long a cookie is trusted before its security stamp is compared with the database again. The
         // framework default is 30 minutes; a removed user or a reset password should end a session sooner.
@@ -681,6 +688,27 @@ public static class ZauberSetup
 
         // Our middleware must run before ImageResize to check restricted media
         app.UseMiddleware<RestrictedMediaMiddleware>();
+
+        // The site's writer of image addresses, for the crop helpers a view or component calls without one (D256)
+        var imageUrls = app.Services.GetRequiredService<IImageUrlGenerator>();
+        if (imageUrls is Media.Services.ImageResizeUrlGenerator { Signs: false } &&
+            !string.IsNullOrWhiteSpace(zauberSettings.ImageResize.HmacSecretKey))
+        {
+            Log.Warning("Zauber:ImageResize:HmacSecretKey is set, but the registered image address writer {Type} signs " +
+                        "nothing (a subclass of ImageResizeUrlGenerator that calls its parameterless constructor), so " +
+                        "every resize and crop address it writes is refused. Call the constructor that takes " +
+                        "IOptions<ZauberSettings>", imageUrls.GetType().FullName);
+        }
+
+        app.Use((context, next) =>
+        {
+            Media.ImageUrlGeneratorScope.Use(imageUrls);
+            return next(context);
+        });
+
+        // Signed image addresses (ZP-081, D255): with Zauber:ImageResize:HmacSecretKey set, a resize or crop that
+        // its writer did not sign is refused; after the restricted-media check, in front of the two that make copies
+        app.UseMiddleware<Media.Middleware.ImageSignatureMiddleware>();
 
         // Crops (D242), after the restricted-media check and in front of ImageResize, which only fits an image in a
         // size; every request that is not a crop goes on to ImageResize unchanged

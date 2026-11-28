@@ -10,12 +10,36 @@ namespace ZauberCMS.Core.Media.Services;
 /// <c>width</c>, <c>height</c> and <c>quality</c> fit the image inside the size (ImageResize); a crop adds
 /// <c>rmode=crop</c> and, as Umbraco's <c>GetCropUrl</c> writes them, <c>cc=x1,y1,x2,y2</c> (an area chosen by hand)
 /// or <c>rxy=left,top</c> (the focal point), which ZauberCMS's crop step serves (D242). The address stays as the media
-/// item has it, relative to the page's base address, so it keeps a path base (D101).
+/// item has it, relative to the page's base address, so it keeps a path base (D101). With
+/// <c>Zauber:ImageResize:HmacSecretKey</c> set, the instance the site registers signs each address it writes with
+/// <c>hmac</c>, which the server asks for (ZP-081, D255).
 /// </summary>
 public class ImageResizeUrlGenerator : IImageUrlGenerator
 {
-    /// <summary>The instance the crop helpers use when they are not given a generator.</summary>
+    /// <summary>
+    /// An instance that signs nothing: the crop helpers' last resort outside a request or circuit (where they use the
+    /// site's registered generator, D256).
+    /// </summary>
     public static readonly ImageResizeUrlGenerator Default = new();
+
+    private readonly byte[]? _signingKey;
+
+    /// <summary>
+    /// A generator that signs nothing (code with no settings). A subclass a site registers calls the other
+    /// constructor, or the addresses it writes are refused while <c>Zauber:ImageResize:HmacSecretKey</c> is set (a
+    /// start-up warning says so).
+    /// </summary>
+    public ImageResizeUrlGenerator()
+    {
+    }
+
+    /// <summary>The site's generator: it signs what it writes when <c>Zauber:ImageResize:HmacSecretKey</c> is set.</summary>
+    [Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
+    public ImageResizeUrlGenerator(Microsoft.Extensions.Options.IOptions<Settings.ZauberSettings> settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        _signingKey = ImageUrlSignature.KeyFrom(settings.Value.ImageResize.HmacSecretKey);
+    }
 
     /// <inheritdoc />
     public virtual string? GetImageUrl(ImageUrlOptions options)
@@ -56,7 +80,21 @@ public class ImageResizeUrlGenerator : IImageUrlGenerator
             query.Add($"{ImageCropQuery.Quality}={quality.ToString(CultureInfo.InvariantCulture)}");
         }
 
-        return AppendQuery(options.ImageUrl.Trim(), query);
+        return Sign(AppendQuery(options.ImageUrl.Trim(), query));
+    }
+
+    /// <summary>Whether this generator signs the addresses it writes.</summary>
+    internal bool Signs => _signingKey != null;
+
+    /// <summary>
+    /// <paramref name="url"/> with its signature when this generator signs and the address asks the server to cut or
+    /// size the image (D255); unchanged otherwise. A subclass that writes its own query for ZauberCMS's resizer signs it
+    /// with this.
+    /// </summary>
+    protected string Sign(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return _signingKey == null ? url : ImageUrlSignature.Sign(_signingKey, url);
     }
 
     /// <summary>A fraction as the crop step reads it: invariant, at most four places, no trailing zeros.</summary>

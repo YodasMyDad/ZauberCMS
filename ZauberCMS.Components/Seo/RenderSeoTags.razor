@@ -4,6 +4,8 @@
 @using ZauberCMS.Core.Media.Models
 @using System.Globalization
 @inject NavigationManager NavigationManager
+@inject ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls
+@inject Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions
 
 @if (!string.IsNullOrEmpty(_generatedTags))
 {
@@ -74,7 +76,7 @@
                 var result = await MediaService.GetMedia(metaData.OpenGraphImage.Value);
                 if (result != null)
                 {
-                    AddOpenGraphTag(sb, "og:image", $"{baseUri}/{result.Url}?width=1200&height=630&mode=stretch");
+                    AddOpenGraphTag(sb, "og:image", OpenGraphImageUrl(baseUri, result));
                     AddOpenGraphTag(sb, "og:image:width", "1200");
                     AddOpenGraphTag(sb, "og:image:height", "630");
                     AddOpenGraphTag(sb, "og:image:type", "image/jpeg");
@@ -83,7 +85,7 @@
             } 
             else if (mediaFallback != null)
             {
-                AddOpenGraphTag(sb, "og:image", $"{baseUri}/{mediaFallback.Url}?width=1200&height=630&mode=stretch");
+                AddOpenGraphTag(sb, "og:image", OpenGraphImageUrl(baseUri, mediaFallback));
                 AddOpenGraphTag(sb, "og:image:width", "1200");
                 AddOpenGraphTag(sb, "og:image:height", "630");
                 AddOpenGraphTag(sb, "og:image:type", "image/jpeg");
@@ -106,7 +108,7 @@
             
             if (mediaFallback != null)
             {
-                AddOpenGraphTag(sb, "og:image", $"{baseUri}/{mediaFallback.Url}?width=1200&height=630&mode=stretch");
+                AddOpenGraphTag(sb, "og:image", OpenGraphImageUrl(baseUri, mediaFallback));
                 AddOpenGraphTag(sb, "og:image:width", "1200");
                 AddOpenGraphTag(sb, "og:image:height", "630");
                 AddOpenGraphTag(sb, "og:image:type", "image/jpeg");
@@ -121,6 +123,27 @@
         {
             sb.AppendLine($"<meta name=\"{HttpUtility.HtmlEncode(name)}\" content=\"{HttpUtility.HtmlEncode(content)}\">");
         }
+    }
+
+    // The sharing image at 1200 x 630 (the size the tags give), cut round the image's focal point (Roadmap D252), through
+    // the site's writer of image addresses, so it is signed when the site signs (D255)
+    private string? OpenGraphImageUrl(string baseUri, Media media)
+    {
+        if (!ZauberCMS.Components.Editors.Components.MediaPickerItemCrops.CanCrop(media, ResizeOptions.Value))
+        {
+            // An SVG or TIFF: shared as it is
+            return $"{baseUri}/{media.Url}";
+        }
+
+        var focalPoint = media.GetFocalPoint();
+        return ImageUrls.GetImageUrl(new ImageUrlOptions
+        {
+            ImageUrl = $"{baseUri}/{media.Url}",
+            Width = 1200,
+            Height = 630,
+            Mode = ImageCropMode.Crop,
+            FocalPoint = focalPoint
+        });
     }
 
     private static void AddOpenGraphTag(StringBuilder sb, string property, string? content)

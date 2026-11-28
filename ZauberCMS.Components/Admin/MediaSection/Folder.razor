@@ -36,7 +36,7 @@
                             <Template Context="data">
                                 @if (data.MediaType == MediaType.Image)
                                 {
-                                    <img src="@data.Url?width=25&height=25&rmode=max" class="rounded" alt=""/>
+                                    <img src="@data.GetResizeUrl(25, 25, ImageUrls)" class="rounded" alt=""/>
                                 }
                                 else
                                 {
@@ -75,6 +75,7 @@
 
 @code {
     [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
     [Parameter] public Guid FolderId { get; set; }

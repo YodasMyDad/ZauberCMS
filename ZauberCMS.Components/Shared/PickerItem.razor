@@ -13,7 +13,7 @@
                 @if (HasImage)
                 {
                     @* The name follows as text: the thumbnail adds nothing to it for a screen reader *@
-                    <img src="@($"{Image}?{DefaultImageSize}")" alt=""/>
+                    <img src="@ThumbnailUrl" alt=""/>
                 }
                 else if (HasIcon)
                 {
@@ -24,6 +24,12 @@
         <div class="flex-1 text-left">
             @Text
         </div>  
+        @if (Actions != null)
+        {
+            <div class="pl-3 flex items-center">
+                @Actions
+            </div>
+        }
         @if (Close.HasDelegate)
         {
             <div class="pl-3">
@@ -38,6 +44,8 @@
 </div>
 
 @code {
+    [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
+
     [Parameter] public string? Text { get; set; }
     [Parameter] public string? Icon { get; set; }
     [Parameter] public string? Image { get; set; }
@@ -47,10 +55,34 @@
     [Parameter] public string? CustomClasses { get; set; }
     [Parameter] public bool ShowDragIcon { get; set; }
     [Parameter] public string? DragIconCssSelector { get; set; } = "dragme";
+
+    /// <summary>More buttons for the item, before its remove button (a Media Picker's crops, Roadmap D253).</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
     private bool HideLeftSection { get; set; }
     private bool HasIcon { get; set; }
     private bool HasImage { get; set; }
     private string IconStyle => $"font-size: {DefaultIconFontSize}";
+
+    // The thumbnail's address through the site's writer of image addresses, so it is signed when the site signs
+    // (Roadmap D255); a DefaultImageSize with no width or height is added as it is, as before
+    private string? ThumbnailUrl
+    {
+        get
+        {
+            var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery("?" + DefaultImageSize.TrimStart('?'));
+            int? Number(string name) => query.TryGetValue(name, out var value) &&
+                                        int.TryParse(value.ToString(), System.Globalization.NumberStyles.None,
+                                            System.Globalization.CultureInfo.InvariantCulture, out var number)
+                ? number
+                : null;
+            var width = Number("width");
+            var height = Number("height");
+            return width == null && height == null
+                ? $"{Image}?{DefaultImageSize}"
+                : ImageUrls.GetImageUrl(new ZauberCMS.Core.Media.Models.ImageUrlOptions
+                    { ImageUrl = Image, Width = width, Height = height, Quality = Number("quality") });
+        }
+    }
 
     // Without its own drag icon the whole box is the handle. Computed, not appended to CustomClasses: that
     // parameter grew by " cursor-grab" on every render when the parent passed none (ZA-127).

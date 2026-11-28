@@ -269,12 +269,12 @@ public static class TreeExtensions
             {
                 if (media.MediaType == MediaType.Image)
                 {
-                    builder.OpenComponent<RadzenImage>(0);
-                    builder.AddAttribute(1, "Path", $"{media.Url}??width=25&height=25&rmode=max");
+                    // A small copy through the site's writer of image addresses, signed when the site signs (D255,
+                    // ZA-407); "??width" asked for the original (ZA-400)
+                    builder.OpenComponent<ZauberCMS.Components.Shared.MediaThumbnail>(0);
+                    builder.AddAttribute(1, nameof(ZauberCMS.Components.Shared.MediaThumbnail.Media), media);
                     builder.AddAttribute(2, "style", "width: 25px; height: 25px; margin-right:4px;");
-                    builder.AddAttribute(2, "class", "rounded");
-                    // The name follows as text: the thumbnail adds nothing to it for a screen reader
-                    builder.AddAttribute(2, "AlternateText", string.Empty);
+                    builder.AddAttribute(3, "class", "rounded");
                     builder.CloseComponent();
                 }
                 else
