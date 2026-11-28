@@ -28,12 +28,21 @@
 
 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center"
              Gap="5" Style="margin-top: -5px; padding-top: 0; padding-bottom: 10px;">
+    @* Reorder: every tab and property in one view, Umbraco's (ZP-140, Roadmap D330); its label says how to leave it *@
+    @if (!ContentType.IsFolder)
+    {
+        <RadzenButton Variant="Variant.Outlined" Icon="swap_vert" Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])"
+                      Click="@ToggleReorder"/>
+    }
+    @if (!_reordering)
+    {
     @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
     <RadzenButton Variant="Variant.Filled" Text="@L["structure_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
     <RadzenButton Variant="Variant.Filled" Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))"/>
     @if (TabIndex.Count > 1 && SelectedTabIndex < TabIndex.Count && !TabIndex[SelectedTabIndex].IsSystemTab)
     {
         <RadzenButton Variant="Variant.Filled" Text="@L["structure_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
+    }
     }
     @if (ShowDeleteButton)
     {
@@ -89,6 +98,13 @@
             <FieldMessage For="Name" Fields="@NameFields"/>
 
         </RadzenRow>
+        @if (_reordering)
+        {
+            <ContentTypeReorder ContentType="@ContentType" Properties="@AllProperties" Compositions="@SelectedCompositions"
+                                OnChanged="@ReorderChanged"/>
+        }
+        else
+        {
         <RadzenTabs @ref="Tabs" Change="@(i => TabChange(i))" @bind-SelectedIndex="@SelectedTabIndex">
             <Tabs>
                 @foreach (var tab in OrderedTabs)
@@ -356,6 +372,7 @@
                 }
             </Tabs>
         </RadzenTabs>
+        }
         @* Where Up/Down put a property, for a screen reader (the focus stays on the button, D300) *@
         <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
@@ -392,6 +409,8 @@
             if (!tab.IsSystemTab && _validation.IsInvalid(PropertyNameFields(tab)))
             {
                 SelectedTabIndex = index;
+                // The message is under the property in the design view: Reorder shows no fields (D330)
+                _reordering = false;
                 return;
             }
         }
@@ -436,6 +455,8 @@
 
         // Another item, or this one loaded again: the last save's messages were about the old one (ZA-386)
         _validation.Clear();
+        // Another type opens in the design view, as Umbraco's workspace does (D330)
+        _reordering = false;
 
         LoadedFor = loadFor;
         // Another type is loading: nothing of it can be lost until it is shown (ZA-413)
@@ -520,9 +541,17 @@
     {
         if (data is IEnumerable<Guid> compositionIds)
         {
-            var enumerable = compositionIds as Guid[] ?? compositionIds.ToArray();
-            ContentType.CompositionIds = enumerable.ToList();
-            SelectedCompositions = Compositions.Where(x => enumerable.Contains(x.Id)).ToList();
+            // In the order the type lists them, a new one last: the box gives its own list's order, and the type's
+            // decides a tie on a shared tab (ZP-141, D331)
+            ContentType.CompositionIds = TabPropertyOrder.KeepCompositionOrder(ContentType.CompositionIds, compositionIds);
+            var before = SelectedCompositions;
+            SelectedCompositions = TabPropertyOrder.InTypeOrder(Compositions, ContentType);
+            // Their tabs and properties shown now, a removed one's gone: they changed only after a save (ZA-480). The
+            // type's own property on a removed one's tab keeps the tab, made the type's own (D275)
+            TabPropertyOrder.TakeCompositions(AllProperties, SelectedCompositions, IsOwnProperty);
+            ContentTypeTabs.KeepTabsOfRemovedCompositions(ContentType, AllProperties.Where(IsOwnProperty).ToList(), before,
+                SelectedCompositions);
+            SortTabsKeepingSelection();
         }
     }
 
@@ -671,20 +700,8 @@
     {
         TabIndex.Clear();
 
-        var allTabs = ContentType.Tabs.OrderBy(x => x.SortOrder).ToList();
-        foreach (var selectedComposition in SelectedCompositions)
-        {
-            foreach (var selectedCompositionTab in selectedComposition.Tabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder))
-            {
-                if (allTabs.All(x => x.Alias != selectedCompositionTab.Alias))
-                {
-                    selectedCompositionTab.IsCompositionTab = true;
-                    allTabs.Add(selectedCompositionTab);   
-                }   
-            }
-        }
-        
-        var tabs = allTabs.OrderBy(x => x.SortOrder).ToList();
+        // The type's own and its compositions', in the order the content page and Reorder have them (D300, D330)
+        var tabs = TabPropertyOrder.MergedTabs(ContentType, SelectedCompositions);
         @for (var i = 0; i < tabs.Count; i++)
         {
             var tab = tabs[i];
@@ -693,6 +710,26 @@
 
         OrderedTabs = tabs;
     }
+
+    // The tabs in their order again, the tab shown staying shown (its place can change)
+    private void SortTabsKeepingSelection()
+    {
+        var shown = TabIndex.GetValueOrDefault(SelectedTabIndex);
+        SortTabsInOrder();
+        var index = TabIndex.FirstOrDefault(x => ReferenceEquals(x.Value, shown));
+        SelectedTabIndex = shown != null && ReferenceEquals(index.Value, shown) ? index.Key : 0;
+    }
+
+    // Reorder mode (ZP-140, D330): the tabs and properties in one view; leaving it shows the design view again
+    private bool _reordering;
+
+    private void ToggleReorder()
+    {
+        _reordering = !_reordering;
+        _moveAnnouncement = _reordering ? L["structure_reorderStarted"] : L["structure_reorderEnded"];
+    }
+
+    private void ReorderChanged() => SortTabsKeepingSelection();
 
     private string _moveAnnouncement = string.Empty;
 
@@ -788,7 +825,9 @@
             // Remove the specified tab from the list of tabs
             ContentType.Tabs.Remove(tab);
 
-            SortTabsInOrder();   
+            SortTabsInOrder();
+            // The tab at its place now is shown, not one past the end (ZA-483)
+            SelectedTabIndex = Math.Clamp(SelectedTabIndex, 0, Math.Max(0, TabIndex.Count - 1));
         }
     }
 
@@ -807,8 +846,12 @@
             
             // Each own property on an own tab: one put on a composition's tab gets a tab of that name of the type's
             // own (Umbraco's way, ZA-383); one whose tab is gone is moved, and the notification says so
+            var shownTabs = TabPropertyOrder.MergedTabs(ContentType, SelectedCompositions).Where(x => !x.IsSystemTab).ToList();
+            var ownTabs = ContentType.Tabs.ToList();
             var (reassignedCount, fromTabs) = ContentTypeTabs.AssignTabs(ContentType, ownProperties,
                 SelectedCompositions.SelectMany(x => x.Tabs));
+            // Such a tab where the composition's was shown, not ahead of another composition's of its number (ZA-481)
+            ContentTypeTabs.KeepPlaces(ContentType, SelectedCompositions, shownTabs, ownTabs);
             if (reassignedCount > 0)
             {
                 NotificationService.Notify(new NotificationMessage
@@ -902,7 +945,8 @@
             new Dictionary<string, object>
             {
                 { nameof(AddTab.Tab), tab! },
-                { nameof(AddTab.DefaultSortOrder), tab?.SortOrder ?? ContentType.Tabs.Count(x => !x.IsSystemTab) + 1 },
+                // A new tab after every tab shown, the compositions' too (ZA-484)
+                { nameof(AddTab.DefaultSortOrder), tab?.SortOrder ?? TabPropertyOrder.NextTabSortOrder(ContentType, SelectedCompositions) },
                 { nameof(AddTab.IsComposition), ContentType.IsComposition },
                 
             });
@@ -961,9 +1005,15 @@
                     }
 
                     SortTabsInOrder();
+                    // The tab added or edited is shown, wherever its sort order put it (ZA-483)
+                    var shown = TabIndex.FirstOrDefault(x => ReferenceEquals(x.Value, newTab));
+                    if (ReferenceEquals(shown.Value, newTab))
+                    {
+                        SelectedTabIndex = shown.Key;
+                    }
                 }
-            
-                StateHasChanged();   
+
+                StateHasChanged();
             }
         }
     }

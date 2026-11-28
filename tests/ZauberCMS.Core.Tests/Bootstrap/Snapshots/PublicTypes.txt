@@ -92,6 +92,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyValidationSetting
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.SortChilden`1
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeEditor
+ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeReorder
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.AddTab
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ChangeTab
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ContentTypePropertySettingsEditor

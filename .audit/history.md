@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10z (2026-11-28, on its own branch `phase-10z` from a22b41aa, `doublecheck` and `/audit changed` over a22b41aa+wt, beside 10x and 10y, merged after 10y): Build PASS · Warnings: 0 · Tests: 2412 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2358 on its own branch, 2394 before) · Template smoke test passes (at the merge) · ZP-140, ZP-141 built (D330, D331); ZA-480 found and fixed while building; ZA-481…ZA-484, ZA-486 (Low) and ZA-485 (Medium) found by the audit and fixed, all older; ZP-170 proposed. Used: ZA-480…ZA-486, ZP-170 (ZA-487…ZA-489, ZP-171…ZP-179, D332…D339 unused, skipped, not to be filled)
 After Roadmap Phase 10y (2026-11-28, on branch `phase-10y` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10x, merged after 10x): Build PASS · Warnings: 0 · Tests: 2394 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2358 on its own branch, 2350 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees and the query (read-only), the builder's browser walk (Playwright, keyboard, axe-core): ZA-417 fixed (D320–D322); ZA-470, ZA-471 (Low, older) found and fixed while building; ZA-473 (Medium, older) found by the audit and fixed, with the phase's own edges; ZA-472 (Low, Radzen) recorded for Phase 12; ZP-160 proposed. Used: ZA-470…ZA-473, ZP-160 (ZA-474…ZA-479, ZP-161…ZP-169 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-500, ZP-190, D350 once 10z and 10y-2 land)
 After Roadmap Phase 10x (2026-11-28, on its own branch `phase-10x` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10y, merged after 10w): Build PASS · Warnings: 0 · Tests: 2350 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2324 on its own branch, 2340 before) · Template smoke test passes · a fresh diff and unit reviewer, the builder's browser walk (keyboard, axe-core): ZP-120 adopted in part and built (D310); ZA-460 and ZA-461 (Low, older) found and fixed. Used: ZA-460, ZA-461 (ZA-462…ZA-469 and ZP-150…ZP-159 unused, skipped, not to be filled)
 After Roadmap Phase 10w (2026-11-28, on its own branch `phase-10w` from 20d926e2, `doublecheck` and `/audit changed` over 20d926e2+wt, beside 10s, 10u and 10v, merged after 10s): Build PASS · Warnings: 0 · Tests: 2340 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2185 on its own branch, 2314 before) · Template smoke test passes (at the merge) · ZA-429 fixed (D300); ZA-450…ZA-459 found and fixed (four Medium, older; six Low); ZP-140, ZP-141 proposed
@@ -64,6 +65,46 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10z (2026-11-28, Reorder on the content type page, the composition order shown and set, D330,
+  D331; `doublecheck` and `/audit changed` over a22b41aa+wt on branch `phase-10z`, beside 10x and 10y; merged after 10y).** Release notes
+  and the full account in the Roadmap's "Phase 10z". The orchestrator as agent K and the browser round (Playwright,
+  keyboard, axe-core 4.10.2) on a scratch copy of the sample database, a fresh diff reviewer, a Components unit
+  reviewer. Nothing Critical or High. After the fixes: Build PASS · Warnings: 0 · Tests: 2358 (all pass, none
+  skipped; 2340 at a22b41aa), SQL Server (LocalDB), PostgreSQL and Redis.
+  At the merge: 2412 (all pass, none skipped) on the same four; template smoke test passes; Reorder's moves change what 10s's snapshot compares; the
+  async and grid guards pass.
+  - **ZP-140 built (D330)** a Reorder mode on the content type page: every tab and its properties in one view, the
+    type's own moved by a drag handle, Up/Down or the sort order, a composition's shown fixed; moves through
+    `TabPropertyOrder` on the new `MergedSortOrder<T>` core (the old property moves' tests pass unchanged); both pages'
+    tabs by `MergedTabs`. Verified: `ContentTypeReorderTests` (drops, a drop between two tied composition rows, fixed
+    rows, tab moves, typed numbers, the content page's order after a reload, every move an unsaved change); in the
+    browser on Contact Us by keyboard (Enter, Space; the focus kept and each move said), by drag, by a typed number
+    (Enter moves the row, nothing saved), a composition row not draggable, "Discard changes?" on leaving, saved and
+    reloaded, the content page in the same order; on the Meta composition's own page; axe-core found nothing (WCAG
+    2.0/2.1 A and AA) in either theme.
+  - **ZP-141 built (D331)** the composition order listed in Reorder with Up, Down and a handle; saved and read back
+    (`ContentDataTests.ZP141_…` on SQLite, PostgreSQL and SQL Server); in the browser two compositions' tabs tied at 1
+    swapped with the order, saved and reloaded.
+  - **ZA-480 fixed (Low, older; found while building)** the compositions box replaced the type's composition order,
+    and changed the tabs and properties only after the save; a property on a removed composition's tab keeps that tab
+    as the type's own (`ContentTypeReorderTests.ZA480_…`, `ZP141_the_compositions_box_keeps_…`; the browser).
+  - **ZA-481 fixed (Low, older)** the own tab the save makes for a composition's tab (D275) stays where that tab was
+    (`ContentTypeReorderTests.ZA481_…`, which shows the jump before `KeepPlaces`).
+  - **ZA-482 fixed (Low, older)** the content page takes its type's compositions again on each load (the browser: a
+    type's compositions taken off in another tab, the page saved, their tabs gone).
+  - **ZA-483 fixed (Low, older)** Add, Edit and Delete Tab show the tab they acted on (the browser: a tab added is shown, a tab given a later number stays shown, after a delete the tab at its place).
+  - **ZA-484 fixed (Low, older)** a new tab's default sort order is after every tab shown
+    (`ContentTypeReorderTests.ZA484_…`; the Add Tab panel in the browser).
+  - **ZA-485 fixed (Medium, older)** `SortableList` attaches its drag to its own element; the pickers and the tag
+    editor have no fixed list id (the Sort panel's list dragged and put back in the browser; two pickers on one page
+    read in the code, not reproduced).
+  - **ZA-486 fixed (Low, older)** a `SortableList`, and the Reorder view's lists, are destroyed when they leave the
+    page (read in the code; no heap measurement).
+  - The phase's own edges the reviewers found, fixed before the commit: Enter in a sort order box saved the type; the
+    focus jumped back after a drag; a tab's list was named by a tab id two copied tabs could share; the view's lists
+    were never let go.
+  - Proposed: ZP-170 (a move keeps the sort orders it does not have to change; refines D300, needs the owner).
 
 - **Roadmap Phase 10y (2026-11-28, a tree item past "Show more" loaded, selected and scrolled to, D320–D322;
   `doublecheck` and `/audit changed` over 539758f0+wt on branch `phase-10y`, beside 10w and 10x; merged after 10x).** Release notes and

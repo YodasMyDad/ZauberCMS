@@ -1,3 +1,4 @@
+using ZauberCMS.Components.Admin.Shared;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Shared.Models;
@@ -102,6 +103,67 @@ internal static class ContentTypeTabs
         }
 
         return (reassignedCount, propertiesByTab.Count);
+    }
+
+    /// <summary>
+    /// After <see cref="AssignTabs"/>: a tab of the type's own made for a composition's tab (D275) is put where that tab
+    /// was shown (<paramref name="shownBefore"/>, the System tab left out). It has the composition's tab's sort order,
+    /// and at an equal one the type's own comes first, so it jumped ahead of another composition's tab of that number
+    /// (ZA-481). Only the type's own tabs' sort orders are written (<see cref="TabPropertyOrder.MoveTabTo"/>).
+    /// </summary>
+    public static void KeepPlaces(ContentType contentType, IReadOnlyList<ContentType> compositions,
+        IReadOnlyList<Tab> shownBefore, IReadOnlyCollection<Tab> ownBefore)
+    {
+        ArgumentNullException.ThrowIfNull(contentType);
+        ArgumentNullException.ThrowIfNull(compositions);
+        ArgumentNullException.ThrowIfNull(shownBefore);
+        ArgumentNullException.ThrowIfNull(ownBefore);
+
+        // The order shown before, of the tabs shown now (a composition taken off took its other tabs away)
+        var shownNow = TabPropertyOrder.MergedTabs(contentType, compositions).Where(t => !t.IsSystemTab)
+            .Select(t => t.Alias).ToHashSet(StringComparer.Ordinal);
+        var order = shownBefore.Select(t => t.Alias).Where(shownNow.Contains).Distinct(StringComparer.Ordinal).ToList();
+        foreach (var tab in contentType.Tabs.Where(t => !t.IsSystemTab && !ownBefore.Any(o => ReferenceEquals(o, t))).ToList())
+        {
+            var place = order.FindIndex(alias => string.Equals(alias, tab.Alias, StringComparison.Ordinal));
+            if (place >= 0)
+            {
+                TabPropertyOrder.MoveTabTo(contentType, compositions, tab, place);
+            }
+        }
+    }
+
+    /// <summary>
+    /// After compositions were taken off in the compositions box (<paramref name="before"/> → <paramref name="now"/>):
+    /// the type's own properties on a tab only a removed one had keep that tab, as a tab of the type's own of that name
+    /// and sort order, which their save would have made (D275). The page shows a removed composition's tabs no more
+    /// (ZA-480), so they were hidden, and an unnamed one refused the save under a field no tab showed.
+    /// </summary>
+    public static void KeepTabsOfRemovedCompositions(ContentType contentType, IReadOnlyCollection<PropertyType> ownProperties,
+        IReadOnlyList<ContentType> before, IReadOnlyList<ContentType> now)
+    {
+        ArgumentNullException.ThrowIfNull(contentType);
+        ArgumentNullException.ThrowIfNull(ownProperties);
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(now);
+
+        var shown = TabPropertyOrder.MergedTabs(contentType, now).Select(t => t.Alias).ToHashSet(StringComparer.Ordinal);
+        var removedTabs = before.Where(c => now.All(n => n.Id != c.Id))
+            .SelectMany(c => c.Tabs).Where(t => !t.IsSystemTab).ToList();
+        var removedAliases = removedTabs.Select(t => t.Alias).ToHashSet(StringComparer.Ordinal);
+        var stranded = ownProperties
+            .Where(p => p.TabAlias is { } alias && !shown.Contains(alias) && removedAliases.Contains(alias))
+            .ToList();
+        if (stranded.Count == 0)
+        {
+            return;
+        }
+
+        // Where the removed composition's tab was shown, as at the save (ZA-481)
+        var shownBefore = TabPropertyOrder.MergedTabs(contentType, before).Where(t => !t.IsSystemTab).ToList();
+        var ownBefore = contentType.Tabs.ToList();
+        AssignTabs(contentType, stranded, removedTabs);
+        KeepPlaces(contentType, now, shownBefore, ownBefore);
     }
 
     /// <summary>

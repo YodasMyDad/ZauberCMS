@@ -8,7 +8,7 @@
 @implements IAsyncDisposable
 
 @* data-zauber-list: the list whose item gets the focus when one is removed (ZA-318, Shared/RemovalFocus.cs) *@
-<div id="@Id" data-zauber-list>
+<div id="@Id" data-zauber-list @ref="_element">
     @foreach (var item in Items)
     {
         @if (SortableItemTemplate is not null)
@@ -61,6 +61,8 @@
 
     private DotNetObjectReference<SortableList<T>>? selfReference;
     private IJSObjectReference? _module;
+    private IJSObjectReference? _sortable;
+    private ElementReference _element;
     private bool _disposed;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -77,7 +79,17 @@
             }
 
             _module = module;
-            await _module.InvokeVoidAsync("init", Id, Group, Pull, Put, Sort, Handle, Filter, selfReference, ForceFallback, IgnoreDomChanges);
+            // Its own element: two lists with one Id (two pickers of a kind) were both attached to the first (ZA-485)
+            var sortable = await _module.InvokeAsync<IJSObjectReference>("init", _element, Group, Pull, Put, Sort, Handle,
+                Filter, selfReference, ForceFallback, IgnoreDomChanges);
+            if (_disposed)
+            {
+                // Disposed while the list was made: nothing will destroy it later
+                await DestroyAsync(sortable);
+                return;
+            }
+
+            _sortable = sortable;
         }
     }
 
@@ -107,6 +119,12 @@
         _disposed = true;
         try
         {
+            if (_sortable is not null)
+            {
+                await DestroyAsync(_sortable);
+                _sortable = null;
+            }
+
             if (_module is not null)
             {
                 await DisposeModuleAsync(_module);
@@ -119,6 +137,21 @@
             selfReference?.Dispose();
             selfReference = null;
         }
+    }
+
+    // SortableJS keeps every list it was given until it is destroyed (ZA-486)
+    private static async ValueTask DestroyAsync(IJSObjectReference sortable)
+    {
+        try
+        {
+            await sortable.InvokeVoidAsync("destroy");
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The circuit is gone, and the list with it
+        }
+
+        await DisposeModuleAsync(sortable);
     }
 
     private static async ValueTask DisposeModuleAsync(IJSObjectReference module)

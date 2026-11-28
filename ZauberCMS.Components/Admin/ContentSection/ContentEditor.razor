@@ -566,6 +566,8 @@ else
     {
         // Get these content properties
         AllProperties = ContentType!.ContentProperties;
+        // The type as it is now: a reload kept the compositions it had, their tabs shown empty (ZA-482)
+        SelectedCompositions = [];
 
         if (!ContentType.IsComposition)
         {
@@ -592,18 +594,8 @@ else
 
     private void SortTabsInOrder()
     {
-        OrderedTabs = ContentType!.Tabs.OrderBy(x => x.SortOrder).ToList();
-        foreach (var selectedComposition in SelectedCompositions)
-        {
-            foreach (var selectedCompositionTab in selectedComposition.Tabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder))
-            {
-                if (OrderedTabs.All(x => x.Alias != selectedCompositionTab.Alias))
-                {
-                    selectedCompositionTab.IsCompositionTab = true;
-                    OrderedTabs.Add(selectedCompositionTab);
-                }
-            }
-        }
+        // The type's own and its compositions', in the order the content type page has them (D300, D330)
+        OrderedTabs = TabPropertyOrder.MergedTabs(ContentType!, SelectedCompositions);
     }
 
     private async Task SyncProperties(Content content, ContentType contentType)

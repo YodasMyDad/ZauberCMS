@@ -1,8 +1,9 @@
 # ZauberCMS Audit Report
 
-Last full run: 5668365 (2026-11-25, full) · Last changed run: 539758f0+wt (2026-11-28, Roadmap Phase 10y: a tree item past "Show more", branch `phase-10y`, beside 10w and 10x) · Mode: fix
+Last full run: 5668365 (2026-11-25, full) · Last changed run: a22b41aa+wt (2026-11-28, Roadmap Phase 10z: Reorder on the content type page, branch `phase-10z`, beside 10x and 10y) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10z (ZA-480…ZA-489, ZP-170…ZP-179, D330…D339) and 10y-2 (ZA-490…ZA-499, ZP-180…ZP-189, D340…D349); next free once all land: ZA-500, ZP-190, D350 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x, ZA-470…ZA-479 by 10y; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x, ZP-160…ZP-169 by 10y) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x), ZA-470…ZA-473 (Phase 10y) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469, ZA-474…ZA-479 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w), ZP-160 (Phase 10y); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used), ZP-161…ZP-169 (Phase 10y)
+Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10y-2 (ZA-490…ZA-499, ZP-180…ZP-189, D340…D349) and 10z-2 (ZA-500…ZA-509, ZP-190…ZP-199, D350…D359); next free once all land: ZA-510, ZP-200, D360 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x, ZA-470…ZA-479 by 10y, ZA-480…ZA-489 by 10z; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x, ZP-160…ZP-169 by 10y, ZP-170…ZP-179 by 10z; D330…D339 by 10z) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x), ZA-470…ZA-473 (Phase 10y), ZA-480…ZA-486 (Phase 10z) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469, ZA-474…ZA-479, ZA-487…ZA-489 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w; adopted and built in Phase 10z), ZP-160 (Phase 10y), ZP-170 (Phase 10z); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used), ZP-161…ZP-169 (Phase 10y), ZP-171…ZP-179 (Phase 10z)
+After Roadmap Phase 10z (2026-11-28, on its own branch `phase-10z` from a22b41aa, `doublecheck` and `/audit changed` over a22b41aa+wt, beside 10x and 10y, merged after 10y): Build PASS · Warnings: 0 · Tests: 2412 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2358 on its own branch, 2394 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Components unit reviewer, the builder's browser walk (Playwright, keyboard, axe-core): ZP-140, ZP-141 adopted and built (D330, D331); ZA-480 (Low, older) found and fixed while building; ZA-481…ZA-484, ZA-486 (Low) and ZA-485 (Medium), all older, found by the audit and fixed; the phase's own edges fixed before the commit; ZP-170 proposed. Used: ZA-480…ZA-486, ZP-170 (ZA-487…ZA-489, ZP-171…ZP-179, D332…D339 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-510, ZP-200, D360 once 10y-2 and 10z-2 land)
 After Roadmap Phase 10y (2026-11-28, on its own branch `phase-10y` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10x, merged after 10x): Build PASS · Warnings: 0 · Tests: 2394 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2358 on its own branch, 2350 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees and the query (read-only), the builder's browser walk (Playwright, keyboard, axe-core): ZA-417 fixed (D320–D322); ZA-470, ZA-471 (Low, older) found and fixed while building; ZA-473 (Medium, older) found by the audit and fixed, with the phase's own edges; ZA-472 (Low, Radzen) recorded for Phase 12; ZP-160 proposed. Used: ZA-470…ZA-473, ZP-160 (ZA-474…ZA-479, ZP-161…ZP-169 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-500, ZP-190, D350 once 10z and 10y-2 land)
 After Roadmap Phase 10x (2026-11-28, on its own branch `phase-10x` from 539758f0, `doublecheck` and `/audit changed` over 539758f0+wt, beside 10w and 10y, merged after 10w): Build PASS · Warnings: 0 · Tests: 2350 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2324 on its own branch, 2340 before) · Template smoke test passes · a fresh diff and unit reviewer, the builder's browser walk (keyboard, axe-core): ZP-120 adopted in part and built (D310: the index on a dictionary text dropped, three migrations, its 1,000 characters kept); ZA-460 (Low, older) found by the walk and ZA-461 (Low, older) by the reviewer, both fixed; no proposals. Used: ZA-460, ZA-461 (ZA-462…ZA-469 and ZP-150…ZP-159 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-490, ZP-180, D340 once 10y and 10z land)
 After Roadmap Phase 10w (2026-11-28, on its own branch `phase-10w` from 20d926e2, `doublecheck` and `/audit changed` over 20d926e2+wt, beside 10s, 10u and 10v, merged after 10s): Build PASS · Warnings: 0 · Tests: 2340 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2185 on its own branch, 2314 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Components unit reviewer, the orchestrator's browser round (Playwright, keyboard, axe-core): ZA-429 (Low, from 10t) reproduced (eight tests seen failing) and fixed (D300); ZA-451…ZA-454 (Medium, older) and ZA-450, ZA-455…ZA-459 (Low) found by the audit and fixed; ZP-140, ZP-141 proposed. Used: ZA-450…ZA-459, ZP-140, ZP-141; ZP-142…ZP-149 unused (skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-490, ZP-180, D340 once 10x, 10y and 10z land)
@@ -42,15 +43,16 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 
 ## Summary
 
-| Severity | Open | New this run (Phase 10y and its audit) | Fixed this run (Phase 10y and its audit) |
+| Severity | Open | New this run (Phase 10z and its audit) | Fixed this run (Phase 10z and its audit) |
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
-| Medium | 0 | 1 (ZA-473) | 1 (ZA-473) |
-| Low | 1 | 3 (ZA-470…ZA-472) | 3 (ZA-417 from 10s, ZA-470, ZA-471) |
+| Medium | 0 | 1 (ZA-485) | 1 (ZA-485) |
+| Low | 1 | 6 (ZA-480…ZA-484, ZA-486) | 6 (ZA-480…ZA-484, ZA-486) |
 
-Proposals: three open, ZP-160 (Phase 10y: the tree paging helper public) and ZP-140 and ZP-141 (Phase 10w: a
-Reorder mode on the content type page, the composition order shown). ZP-120 (Phase 10u: a dictionary text without a
+Proposals: two open, ZP-170 (Phase 10z: a move keeps the sort orders it does not have to change) and ZP-160 (Phase
+10y: the tree paging helper public). ZP-140 and ZP-141 (a Reorder mode on the content type page, the composition
+order shown and set) adopted and built in Phase 10z (D330, D331). ZP-120 (Phase 10u: a dictionary text without a
 length) adopted in part and built in Phase 10x (D310). ZP-040 (the unsaved-changes question in the other editors)
 adopted and built in Phase 10s (D260, D261). ZP-041 adopted and built in Phase 10u (D280). ZP-070…ZP-072 (Phase 10p)
 adopted and built in Phase 10t (D270–D274). ZP-080 and ZP-081 (crops on the Media Picker, signed image addresses)
@@ -105,27 +107,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 
 ## Improvement proposals
 
-None open.
-
-### ZP-140 [Medium/Medium] A "Reorder" mode for a content type's properties and tabs
-- Section: Structure (content types) · Lens: H · Since: 2026-11-28 (Phase 10w audit) · Needs: design
-- Today: a property moves one place per Up/Down, a tab by its sort order in its panel; reordering a long type is many
-  presses, and a composition's own page has a sort-order box per property.
-- Proposal: a "Reorder" switch on the content type page, as Umbraco's document type editor has: tabs and properties
-  dragged, or given numbers, in one view, the composition's shown but fixed; the moves go through `TabPropertyOrder`
-  (D300), so the content page shows the same. Why: Umbraco's "Reorder" mode (docs.umbraco.com, "Document Types",
-  Design view); faster for a type with many properties.
-
-### ZP-141 [Low/Small] Show which composition decides a tie on a shared tab
-- Section: Structure (content types) · Lens: G · Since: 2026-11-28 (Phase 10w audit) · Needs: nothing
-- Today: at an equal sort order two compositions' properties follow the order the type lists its compositions
-  (D300), which the compositions box does not show (a multiple select shows them in the list's order).
-- Proposal: the type's compositions listed in that order under the box, with Up/Down to change it. Why: the order
-  is now a rule an editor can see and set.
-
-ZP-120 (a dictionary text without a length) was adopted in part, Umbraco's way (the index on the text dropped,
-its 1,000 characters kept, as Umbraco's `LanguageTextDto` has them), and built in Phase 10x (D310).
-
 ### ZP-160 [Low/Small] The tree paging helper public, so a plugin's own tree pages and follows like the built-in ones
 - Section: Developer experience (admin trees) · Lens: F · Since: 2026-11-28 (Phase 10y audit) · Roadmap: 12 · Needs: owner decision (public surface, Standards §1)
 - Today: a plugin tree built on `ContentTree` or `MediaTree` that binds `Value` gets Phase 10y's reveal (D321); one of
@@ -136,6 +117,22 @@ its 1,000 characters kept, as Umbraco's `LanguageTextDto` has them), and built i
   snapshot). Why: the pluggable principle; a site's own large tree pages and follows the page shown as the built-in
   ones do, and keeps up when the rule changes. Risk to existing sites: none (additive); the types are frozen from then.
 
+### ZP-170 [Medium/Small] A move keeps every sort order it does not have to change
+- Section: Structure (content types) · Lens: G, H · Since: 2026-11-28 (Phase 10z audit) · Roadmap: 12 · Needs: owner
+  decision (it refines D300)
+- Today: a move (Up/Down, a drag in Reorder) gives the run of the type's own properties or tabs it lands in new
+  numbers (D300's `Apply`), so a move and its reverse can leave numbers changed (the page asks "Discard changes?" while
+  it looks as loaded), and one Up on a composition's own page renumbers its tabs 1, 2, 3…, which moves them on every
+  type that uses it.
+- Proposal: number only the moved row (its previous neighbour's + 1), and the rows after it only while they tie or
+  fall below it, as Umbraco's sorter does (`content-type-design-editor.element.ts`, "Adjust everyone right after, until
+  there is a gap"). Why: fewer writes, a composition's gaps kept, a move undone is no change.
+
+ZP-140 (a "Reorder" mode for a content type's tabs and properties, Umbraco's) and ZP-141 (the composition order that
+decides a tie shown and set) were adopted (Umbraco's way, needing no owner decision) and built in Phase 10z (D330,
+D331).
+ZP-120 (a dictionary text without a length) was adopted in part, Umbraco's way (the index on the text dropped,
+its 1,000 characters kept, as Umbraco's `LanguageTextDto` has them), and built in Phase 10x (D310).
 ZP-040 (ask "Discard changes?" in the other editors too) was adopted and built in Phase 10s (D260, D261).
 ZP-041 (dictionary keys looked up in any case) was adopted (Umbraco parity, needing nothing) and built in Phase
 10u (D280).
@@ -167,6 +164,18 @@ ZP-001 (every back-office user edits their own profile and password) was built i
 Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` run; the next one fills this section.
 
 ## Fixed this run / Resolved since last run
+
+Roadmap Phase 10z and its `/audit changed` (2026-11-28, a22b41aa+wt on branch `phase-10z`, beside 10x and 10y; merged after 10y);
+details in [history.md](history.md) and the Roadmap's "Phase 10z":
+- ZP-140 built (D330): a Reorder mode on the content type page. ZP-141 built (D331): the composition order that
+  decides a tie shown and set there, kept by the compositions box.
+- Medium (older): ZA-485 every picker of a kind (and the tag editor) rendered one list id and `SortableList` attached
+  its drag to the first such element: a second picker could not be dragged.
+- Low: ZA-480 (found while building, older) the compositions box replaced the type's composition order and changed
+  the tabs and properties only after the save; ZA-481 (older) the own tab the save makes for a composition's tab
+  jumped ahead at a tie; ZA-482 (older) the content page kept a type's lost compositions; ZA-483 (older) Add, Edit
+  and Delete Tab could show another tab; ZA-484 (older) a new tab's default number put it between tabs; ZA-486
+  (older) a `SortableList` that left the page was never destroyed.
 
 Roadmap Phase 10y and its `doublecheck` and `/audit changed` (2026-11-28, 539758f0+wt on branch `phase-10y`, beside
 10w and 10x; merged after 10x); details in [history.md](history.md) and the Roadmap's "Phase 10y":
@@ -439,6 +448,15 @@ This run (Phase 11 changed run, 2026-11-27); details and how each was verified i
 | Template smoke test | `tests/template-smoke.ps1` since Phase 11c, in CI's build job; passes |
 
 ## Coverage
+
+- Phase 10z changed run (2026-11-28, a22b41aa+wt): the orchestrator as agent K (the Release build, the full suite on
+  the four providers, pattern counts on the added lines: three filtered `catch` blocks round JS interop, each logged
+  or commented, and static helper methods returning lists, not defects) and the browser round (Playwright, keyboard,
+  drag, axe-core 4.10.2 in both themes); the whole diff by a fresh reviewer (`MergedSortOrder` compared line by line
+  with the code it replaced, `MergedTabs` with both pages' old tab order); the content type and content pages,
+  `ContentTypeReorder`, `TabPropertyOrder`, `MergedSortOrder`, `ContentTypeTabs`, `PropertyEditor`, `SortableList`
+  end to end by a Components unit reviewer. Not covered: a screen reader itself; Firefox and touch dragging; two
+  pickers of a kind on one page in the browser (ZA-485 read in the code); a heap measurement (ZA-486).
 
 - Phase 10y changed run (2026-11-28, 539758f0+wt): `doublecheck` and `/audit changed` by a fresh diff reviewer and a
   unit reviewer of the trees and the level query (read-only); the build and the full suite on the four providers;

@@ -227,8 +227,29 @@ compositions' in the order the type lists them (`CompositionIds`), each in its o
 own property moves it past the composition's too, giving only the type's own properties new sort orders (the
 composition's are the composition's, changed on its own page); a move past two of the composition's that share a
 sort order passes both; numbers that already rise are kept (a composition's page that only opens leaves its gaps).
-A new property, and one moved to another tab, goes at the end of the tab. A composition's rows are read-only on a
-type's page (ZA-451): the type's save writes only its own properties.
+A new property, and one moved to another tab, goes at the end of the tab, and a new tab after every tab shown, the
+compositions' too (`TabPropertyOrder.NextTabSortOrder`, ZA-484). The tab of the type's own that its save makes for a
+property on a composition's tab (D275) stays where that tab was shown (`ContentTypeTabs.KeepPlaces`, ZA-481). A
+composition's rows are read-only on a type's page (ZA-451): the type's save writes only its own properties.
+
+**Reorder (Roadmap D330, D331; Umbraco's "Reorder").** The content type page's Reorder button (not on a folder) shows
+every tab (the System tab left out) with its properties in one list, and hides Add Property, Add Tab and Edit Tab;
+"Done reordering" shows the tabs again. The type's own tab or property is moved by dragging its handle (in its own
+list: a property on its tab, a tab among the tabs; Change tab moves a property to another tab), by its Up and Down
+(the focus stays on the control, and a polite status region says the new place), or by typing its sort order
+(Umbraco's box: the sort order itself, the row going where the number puts it). A composition's tabs and properties
+are shown where they sit, with a lock, "From {composition}" and their sort order, and are never written from the
+type. Every move goes through `TabPropertyOrder` (D300): the tabs are ordered as a tab's properties are (by sort
+order; at an equal one the type's own first, then the compositions' in the type's order; `TabPropertyOrder.MergedTabs`,
+which the content page uses too), so the content page shows what Reorder showed. Above the tabs the type's
+compositions are listed in the order the type lists them (`CompositionIds`), which decides a tie between two of
+theirs, with Up, Down and a handle to change it (Umbraco has no such order, D331). The compositions box keeps that
+order, a newly chosen one last, and a composition chosen or taken off there shows or takes away its tabs and
+properties at once (ZA-480); the type's own property on a removed one's tab keeps that tab, made the type's own.
+Enter in a sort order box moves the row and does not save the type. Every move is an unsaved change ("Unsaved changes" below); a refused save whose message
+is about a property goes back to the tabs, where the message is under it. The view is
+`Admin/StructureSection/ContentTypeReorder.razor` (the page's own: the drag is SortableJS through
+`ContentTypeReorder.razor.js`, which puts the row back and lets the rule place it).
 
 ## Errors in the admin (D32)
 
@@ -784,7 +805,9 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   pages) puts the focus back on the button pressed once the row is in its new place (`IconButton.FocusAsync`, which
   a plugin's list can call after its own render), and the content type and role pages say where the row went in a
   polite status region ("Intro moved to position 2 of 5", `TabPropertyOrder.MovedAnnouncement`). At the top or the
-  bottom nothing moves.
+  bottom nothing moves. The content type page's Reorder (D330) does the same for its rows' Up, Down and sort order
+  boxes: the control last used in it gets the focus back when its row is put in its new place, and its own status
+  region says where a property, a tab ("The Form tab moved to position 1 of 3") or a composition went.
 - **Rows that repeat say which row they are (D216).** A property row's controls are named with the property's name
   ("Delete Title", "Value Required for Title"), as a block's are with its label; a list's "Remove …" with its item.
 - **Kinds and states in words (D216).** `TailwindAlert` says its kind ("Warning:") as visually hidden text before

@@ -4,7 +4,7 @@
 @using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<SortableList Id="@Alias" Items="@ContentItems" OnUpdate="@SortList" Context="item">
+<SortableList Items="@ContentItems" OnUpdate="@SortList" Context="item">
     <SortableItemTemplate>
         <div>
             <PickerItem Text="@item.Name" Icon="@item.ContentType?.Icon" Close="@(() => DeleteContent(item))"/>

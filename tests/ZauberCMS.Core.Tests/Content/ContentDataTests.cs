@@ -265,6 +265,40 @@ public class ContentDataTests : IAsyncLifetime
         Assert.Equal(["heroComposition", "seoComposition"], package.Type.CompositionAliases);
     }
 
+    // ZP-141 (Roadmap D331): the content type page's Reorder puts the compositions in another order; the save writes
+    // it and the next read has it, as the content page reads it to break a tie (a reorder is a change, not the same set)
+    [Fact]
+    public async Task ZP141_A_content_types_composition_order_is_saved_and_read_back_when_only_the_order_changed()
+    {
+        var ids = new List<Guid>();
+        foreach (var alias in new[] { "seoComposition", "heroComposition" })
+        {
+            var saved = await WithContentService(s => s.SaveContentTypeAsync(new SaveContentTypeParameters
+            {
+                ContentType = new ContentType { Name = alias, Alias = alias, IsComposition = true }
+            }, Ct));
+            Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+            ids.Add(saved.Entity!.Id);
+        }
+
+        var created = await WithContentService(s => s.SaveContentTypeAsync(new SaveContentTypeParameters
+        {
+            ContentType = new ContentType { Name = "article", Alias = "article", AllowAtRoot = true, CompositionIds = [ids[0], ids[1]] }
+        }, Ct));
+        Assert.True(created.Success, TestSite.Describe(created.Messages));
+
+        // As the page edits it: the type read, its list put in the other order, saved
+        var type = await WithContentService(s => s.GetContentTypeAsync(new GetContentTypeParameters { Id = created.Entity!.Id }, Ct));
+        type!.CompositionIds = [ids[1], ids[0]];
+        var reordered = await WithContentService(s => s.SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = type }, Ct));
+        Assert.True(reordered.Success, TestSite.Describe(reordered.Messages));
+
+        var stored = await _site.QueryDatabaseAsync(db => db.ContentTypes.AsNoTracking().SingleAsync(x => x.Id == type.Id, Ct));
+        Assert.Equal([ids[1], ids[0]], stored.CompositionIds);
+        var read = await WithContentService(s => s.GetContentTypeAsync(new GetContentTypeParameters { Id = type.Id }, Ct));
+        Assert.Equal([ids[1], ids[0]], read!.CompositionIds);
+    }
+
     [Fact]
     public async Task ZA260_Importing_a_content_type_tells_the_editor_what_the_file_names_but_the_site_lacks()
     {

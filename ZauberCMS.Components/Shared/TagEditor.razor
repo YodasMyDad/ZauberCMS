@@ -9,7 +9,7 @@
     </RadzenStack>
 
     
-    <SortableList Id="SortTags" Items="@Tags" OnUpdate="@SortList" Context="item">
+    <SortableList Items="@Tags" OnUpdate="@SortList" Context="item">
         <SortableItemTemplate>
             <div>
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" @key="item.Id" class="mb-2">

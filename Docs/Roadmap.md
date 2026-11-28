@@ -128,6 +128,9 @@
   an ancestor past its own: ZA-417, D320–D322; ZA-470 and ZA-471 found and fixed while building, ZA-473 found by its
   `/audit changed` and fixed, ZA-472 recorded for Phase 12, ZP-160 proposed; 2026-11-28, on its own branch
   `phase-10y` from `539758f0`, beside 10w and 10x, merged after 10x; see "Phase 10y").
+  **Phase 10z done** (the content type page's Reorder mode, ZP-140, D330; the composition order shown and set there,
+  ZP-141, D331; ZA-480 found and fixed while building; its `/audit changed`: ZA-481…ZA-486 found and fixed, ZP-170
+  proposed; 2026-11-28, on its own branch `phase-10z` from `a22b41aa`, beside 10x and 10y, merged after 10y; see "Phase 10z").
   **Phase 10 is complete** (10–10l).
   **1 open finding** (0 Critical, 0 High, 0 Medium, 1 Low), assigned below to a phase (12: ZA-472, as Phase 10y
   recorded it; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t,
@@ -334,6 +337,8 @@
 | D320 | **A tree level's query gives the page around an item, as Umbraco's tree "siblings" does: `TargetId` with `Before` and `After` on `ContentTreeLevelParameters` and `MediaTreeLevelParameters`.** The level is the one the other parameters name (a node's children, the root pages or the top-level media, the top of a recycle bin or what is in it below a binned item, the media types asked for); the page runs from `Before` items before the item (fewer at the start of the level) to `After` after it, in the tree's order; the result's `Skip` is how many come before the page (Umbraco's `totalBefore`; `TotalItems - Skip - Items.Count` is its `totalAfter`), so `Before = After = 0` gives the item's position. An item not in the level (moved, binned, of a type left out) gives no items; `Skip` and `Take` are not used, and with `Ids` the target is not used. The position is read from the level's own query, its ids in the order its pages are read (one column; SQLite stops at the item, SQL Server's and PostgreSQL's readers read the rest of the result as they close), so ties of the order (pages: sort order, then creation time, then id; media: name, then id; the top of a bin: time binned, newest first, then id) and each database's ordering (collation, names that are NULL, GUID order) are the pages' own. Umbraco 16's Management API has `GET /tree/document/siblings` (and media's) with `target`, `before` and `after`, answering `totalBefore` and `totalAfter`. Rejected: counting the rows that sort before the item by its keys (each provider orders NULL names and GUIDs its own way, so the count would not match the pages); `ROW_NUMBER()` in raw SQL (raw SQL only when unavoidable, Standards §4); a new service method (three parameters on the level's query are additive and serve a plugin's tree the same way). (owner delegated to Umbraco parity, Phase 10y, ZA-417) | ZA-417, D26 |
 | D321 | **The content and media trees bring each level on the way to the item they show to the node in it when that node is past the level's "Show more": the pages up to the node's when that is at most ten pages (1,000 items), else a page of 100 around it (50 before; the first page for a node on it) with a "Show previous" row above and "Show more" below; then the item is selected and the tree scrolls to it.** The item is the tree's `Value`, which the section trees set to the page shown (D262), and its `Path` gives the levels above it (a page under the 150th of 300 categories: the categories' level is brought to that category, then its own level to the page). A level that opens loads its first page and, when its node is further on, the rest as above before it is drawn; a level already drawn is brought to it at once; a navigation since wins over a reveal still loading. "Show previous" (`TreeLoadMore.Previous`, "Show 100 previous (1150 not shown)", `shared_treeShowPrevious`) loads the 100 before what is shown; a node before a page around another is reached by the pages down to it, within the same ten pages. The scroll is the browser's `scrollIntoView({ block: 'nearest' })` on the node (marked `data-zauber-tree-item` by the content and media templates; `BaseTree.ScrollToItemAsync`), once for each item shown, so a node in view does not move and only the tree's own scroll area moves. A plugin's tree on `ContentTree` or `MediaTree` that binds `Value` gets all of it; a picker, which binds no `Value`, is as before. Umbraco 16's tree shows an item deep in a large level with its siblings around it (D320) instead of loading every item before it. Rejected: always loading up to the item (a folder of 10,000 would draw 10,000 nodes); always a page around it (the usual case, an item a few pages in, would hide the items before it behind a row); a "Show previous" that loads everything before (the same 10,000). (owner delegated to Umbraco parity, Phase 10y, ZA-417) | ZA-417, D26, D262 |
 | D322 | **Items put before ones Radzen has drawn ("Show previous", a page around an item) are drawn as a new tree (`BaseTree.RebuildAsync`), the node shown first before a "Show previous" staying where it was on the screen; a level is kept while its node is open.** Radzen keeps a level's items in the order it first drew them and adds later ones after them, and its arrow keys and `aria-posinset` ("3 of 100") follow that order; it also keeps removed nodes in its list for the arrow keys, so a level cannot be redrawn in place. The new tree opens each open node again, and `ContentTree`/`MediaTree` give it the level they hold (no query; the pages loaded with "Show more" or "Show previous" kept); a node closed is dropped with the levels below it and loaded again when opened, as before, and a content or media change reloads the tree; a level that finishes loading after a reload is not kept (it was read before it). Items added after the others ("Show more", the pages up to an item) are drawn in place as before. The focus goes back to the new tree when the old one had it (ZA-318), its arrow keys starting at its first node (Radzen gives no way to set that node: ZA-472). Umbraco's tree is drawn by the browser from its list, where items put before others are simply before them; Radzen needs the new tree. Rejected: putting the items before in place (the arrow keys and `aria-posinset` would have them after the others); reloading the level as the new tree opens it (the "Show previous" pages would be lost); keeping a level after its node is closed (a closed and opened node no longer showed changes no `AppState` event brought, from another server for one); setting Radzen's focused node by reflection (its internals, unchecked across versions). (owner delegated to Umbraco parity, Phase 10y, ZA-417) | ZA-417, ZA-318, D216 |
+| D330 | **The content type page has a Reorder mode: every tab and its properties in one view, the type's own moved by dragging a handle, by Up and Down, or by typing a sort order; a composition's shown where they sit, fixed; every move through `TabPropertyOrder`, the tabs by the same rule as a tab's properties.** A "Reorder" button (not on a folder; "Done reordering" goes back) replaces the tabs with `ContentTypeReorder` (`Admin/StructureSection`, public as every Razor component is: a line in the public types; the page's, not an extension point) and hides Add Property, Add Tab and Edit Tab. The System tab is left out. A drag (SortableJS, as the admin's other sortable lists, by a handle, so the number boxes and buttons stay usable) stays in its list: a property on its tab, a tab among the tabs; the dropped row is put back and moved by `TabPropertyOrder.MoveTo`/`MoveTabTo`, so a drop between two of a composition's that share a sort order goes on past both in the direction of the drag (D300). Up and Down use the same moves, keep the focus on the control used (the browser drops the focus of a moved element: the view gives it back to the control last used) and say the new place in a polite status region; a typed number is the sort order itself and the row goes where it puts it (Enter sets it, and does not send the page's form, which would save the whole type); a drag gives no focus back (the page stays where it is). A composition's tab or property shows a lock, "From {composition}" and its number, no controls. The tabs of both pages are ordered by `TabPropertyOrder.MergedTabs` (by sort order; at an equal one the type's own first, then the compositions' in the type's order, each composition's tab whose alias the type has none of; the order both pages already gave them), and a tab move writes only the type's own tabs' sort orders (a composition's are the composition's), by the generic core D300's property moves now use (`MergedSortOrder<T>`, internal). Every move changes what the page's "Discard changes?" compares (its tabs, its properties' sort orders, `CompositionIds`, D260); a refused save whose message is about a property goes back to the tabs, where the message is under it. Umbraco's document type editor (Design view) has a "Reorder" button ("I am done reordering"): in sort mode each tab, group and property gets a grip to drag and a sort order box, an inherited one shows the merge icon and a disabled box, and it saves the numbers. Rejected: a drag alone (not usable by keyboard, D150; Umbraco has the box beside it); dropping a property on another tab (Umbraco can; here Change tab does it, and a list per tab keeps the drop rule one rule); a position box instead of the sort order (Umbraco's box is the sort order, which beside the composition's numbers says where the row goes). (owner delegated to Umbraco parity; Phase 10z) | ZP-140, D300, D150 |
+| D331 | **The type's compositions are listed in Reorder in the order the type lists them (`CompositionIds`), with Up, Down and a handle to change it; that order is saved as the list's and read back by the rule both pages use; the compositions box keeps it, a newly chosen one last.** D300 made the order of `CompositionIds` the rule between two compositions' properties, and tabs, at one sort order, but nothing showed or set it: a multiple select shows its own list's order. `TabPropertyOrder.MoveCompositionTo` moves one in the page's list and writes the ids in that order (the id of a composition that is gone keeps its place); `TakeCompositions` takes their properties into the page's list again in that order, so the view's merged tab shows the tie decided the new way. The JSON column keeps the list's order and EF's comparer counts a reordered list as a change, so a save of only the order writes it (test on the three providers); both pages read it through `InTypeOrder`. The box's `Change` gave the ids in the box's order, which replaced the type's: `KeepCompositionOrder` keeps the type's order for those still chosen and adds a new one last, and the page shows a chosen composition's tabs and properties, or takes a removed one's away, at once rather than after the save (ZA-480); the type's own property on a removed one's tab keeps that tab, made the type's own where it was shown, as its save would have made it (D275). Umbraco has no composition order: its compositions are a set chosen in a dialog, and an inherited property's place comes from its sort order alone. It is shown here because D300 made it a rule, and a rule that decides what an editor sees should be visible and settable. Rejected: a sort order per composition on the type (a schema change for what the list's order already holds); leaving the order hidden. (owner delegated to Umbraco parity; Phase 10z) | ZP-141, ZA-480, D300 |
 
 ## Working rules for the rework
 
@@ -3572,6 +3577,93 @@ the Umbraco way and recorded as D320–D322. No schema change.
     the keyboard keeps the page's node selected (ZA-471).
   - New text key `shared_treeShowPrevious_other` ("Show {0} previous ({1})"): a translation adds it.
   - Breaking: none.
+
+#### Phase 10z — Reorder on the content type page, the composition order shown — DONE (2026-11-28)
+Built on branch `phase-10z` from `a22b41aa` (rework-2026 after 10m–10w), beside 10x and 10y. Recorded as D330, D331.
+- **ZP-140 (D330)** adopted Umbraco's way: a "Reorder" button on the content type page (Umbraco's Design view
+  "Reorder") lists every tab with its properties (`ContentTypeReorder`); the type's own are moved by a drag handle
+  (SortableJS, in their own list), by Up and Down or by typing the sort order; a composition's are shown fixed with
+  "From {composition}". The moves are `TabPropertyOrder.MoveTo` and `MoveTabTo`, on a generic core
+  (`MergedSortOrder<T>`, internal) that D300's property moves now use too; the tabs of both pages are ordered by
+  `TabPropertyOrder.MergedTabs`, which gives the order they had. Up, Down and a typed number keep the focus on the
+  control (the view gives it back after the row moves) and say the new place.
+- **ZP-141 (D331)** adopted: the type's compositions listed in Reorder in the order that decides a tie, with Up, Down
+  and a handle (`MoveCompositionTo`, `TakeCompositions`); the order saved and read back (a test on the three
+  providers).
+- **ZA-480 (Low, older), found while building:** the compositions box replaced the type's composition order with the
+  order the box gave, and a composition chosen or taken off there changed the page's tabs and properties only after
+  the save (a removed one's stayed, a new one's did not show). The box keeps the type's order, a new one last, and the
+  page follows it at once; the type's own property on a removed one's tab keeps that tab, made the type's own (the
+  audit found it hidden, an unnamed one refusing the save from no tab). Tests: `ContentTypeReorderTests.ZA480_…` (two),
+  `ZP141_the_compositions_box_keeps_…`; verified in the browser.
+- **`doublecheck`, then `/audit changed`** (the orchestrator as agent K and the browser round; a fresh diff reviewer; a
+  Components unit reviewer). Nothing Critical or High. The phase's own edges, fixed before the commit: Enter in a
+  sort order box sent the page's form (the type saved); after a drag, or a box left by a click, the focus jumped back
+  to the control used before; a tab's list was named by the tab's id (two copied before ZA-454 share one); the view's
+  lists were never let go. Found and fixed:
+  - **ZA-481 (Low, older)** the tab of the type's own that the save makes for a property on a composition's tab
+    (D275) took that tab's number and, the type's own coming first at a tie, jumped ahead of another composition's tab
+    of that number on both pages: it stays where the composition's tab was (`ContentTypeTabs.KeepPlaces`, through
+    `MoveTabTo`). Test: `ContentTypeReorderTests.ZA481_…`.
+  - **ZA-482 (Low, older)** the content page kept a type's compositions after the type lost them (a reload showed
+    their tabs, empty): it takes them again each time. Verified in the browser (About, its type's compositions taken
+    off in another tab, the page saved: only System and Versions).
+  - **ZA-483 (Low, older)** Add Tab, Edit Tab and Delete Tab could show another tab (the shown one kept its number,
+    not its tab): the tab added or edited is shown, after a delete the one at its place.
+  - **ZA-484 (Low, older)** a new tab's default sort order was the type's own tab count + 1, which could put it
+    between the tabs: after every tab shown, the compositions' too (`NextTabSortOrder`, as Umbraco's last + 1). Test:
+    `ContentTypeReorderTests.ZA484_…`; the browser.
+  - **ZA-485 (Medium, older)** every content picker rendered one list id (as every media picker, and the tag editor),
+    and `SortableList` attached its drag to the first element of that id: a second picker on a page could not be
+    dragged and the first had several drags; duplicate ids fail WCAG 2.1 4.1.1. `SortableList` gives the script its
+    element, and the pickers and the tag editor no fixed id. Verified in the browser: the Sort panel's list drags (the
+    two-picker page read in the code, not reproduced).
+  - **ZA-486 (Low, older)** a `SortableList` that left the page was never destroyed, so SortableJS kept its element:
+    it is destroyed when the list is disposed (the Reorder view lets its lists go too).
+  - Proposed: **ZP-170** a move keeps every sort order it does not have to change (Umbraco's neighbour + 1): today a
+    move renumbers the run it is in (D300), so a move and its reverse can leave numbers changed ("Discard changes?" on
+    a page that looks as loaded), and one Up on a composition's own page renumbers its tabs. Needs the owner: it
+    refines D300.
+- **Verification:** Release build 0 warnings; full suite 2358 (all pass, none skipped; 2340 at `a22b41aa`) on SQLite,
+  PostgreSQL, SQL Server LocalDB and Redis; the localisation, accessibility and public-API guards pass (one new public
+  type, `ContentTypeReorder`, in `PublicTypes.txt`). Browser (the dev site on a scratch copy of `app.db`, port 5560,
+  Playwright): on Contact Us, Reorder by keyboard only (Enter, Space): a composition moved up and the tie between two
+  compositions' tabs at 1 swapped, the Form tab moved past both, the focus on the pressed button and each move said;
+  a property on the shared Content tab moved by Up, by a drag of its handle, by a typed number (Enter moved it, nothing
+  saved); a composition's row not draggable; "Done reordering" showed the tabs in the new order; "Discard changes?"
+  on leaving; saved, reloaded, the content page's tabs and properties in the same order; the Meta composition's own
+  page reordered and saved; a refused save (an unnamed property) went back to the tabs with the message focused; the
+  compositions box (ZA-480, a property kept on a removed composition's tab), the content page after its type lost its
+  compositions (ZA-482), Add, Edit and Delete Tab (ZA-483), a new tab's default (ZA-484), the Sort panel's list
+  (ZA-485); axe-core 4.10.2 found nothing (WCAG 2.0/2.1 A, AA) on Reorder in the light and the dark theme (its
+  best-practice page rules report the same three as on the tabs). Not run: the template smoke test (no csproj,
+  packaging, template or start-up change); a screen reader itself; two pickers of a kind on one page (read in the
+  code); a heap measurement for ZA-486; Firefox or touch dragging.
+- **For the merge (shared files outside the new ones):** `ContentTypeEditor.razor` (the Reorder button, the view in
+  place of the tabs, not re-indented; the compositions box; the tabs ordered by `MergedTabs`; a refused save's
+  property message leaves Reorder; Reorder off when a type loads; the save keeps a new own tab's place; Add, Edit and
+  Delete Tab), `ContentEditor.razor` (its tabs by `MergedTabs`, its compositions taken again), `TabPropertyOrder.cs`
+  (on the new core, new methods), `ContentTypeTabs.cs` (two methods), `SortableList.razor` and `.razor.js` (the
+  element, destroy), `ContentPickerProperty.razor`, `MediaPickerProperty.razor`, `TagEditor.razor` (no fixed list id),
+  `Structure.resx` (15 keys appended), `PublicTypes.txt` (one line), `ContentDataTests.cs` (one test);
+  `Docs/AdminUI.md`.
+- **At the merge** (onto 10y, after 10x): no code conflict; `PublicTypes.txt` gains `ContentTypeReorder` beside
+  10y's (which added none). Reorder writes the page's own `ContentType.Tabs`, `CompositionIds` and properties, which
+  10s's snapshot compares (`ContentTypeReorderTests.ZP140_every_move_in_reorder_is_an_unsaved_change_…`).
+  `AsyncQueryGuardTests` and `GridColumnGuardTests` pass. Tests: 2412 (all pass, none skipped).
+- **Release notes (D18):**
+  - New: a "Reorder" mode on the content type page, as Umbraco's: every tab and property in one view, the type's own
+    moved by dragging, by Up and Down or by their sort order, a composition's shown where they sit; the type's
+    compositions listed in the order that decides a tie between two of theirs, with Up and Down to change it.
+  - Changed: choosing or taking off a composition in the compositions box shows or takes away its tabs and
+    properties at once, and keeps the order the type lists its compositions in (a newly chosen one last); it was the
+    box's order. A property on a removed composition's tab keeps that tab as the type's own.
+  - Changed: a new tab's default sort order puts it after every tab shown; the tab a type gets at its save for a
+    property on a composition's tab stays where that tab was; Add, Edit and Delete Tab show the tab they acted on.
+  - Fixed: a second content or media picker (or tag editor) on a page can be reordered by dragging; their lists no
+    longer share one id. `SortableList` destroys its drag when it leaves the page.
+  - New public component: `ZauberCMS.Components.Admin.StructureSection.ContentTypeReorder` (the content type page's
+    view; not an extension point). No breaking change.
 
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
