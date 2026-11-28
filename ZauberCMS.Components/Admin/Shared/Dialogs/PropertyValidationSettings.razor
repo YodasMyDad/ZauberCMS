@@ -3,6 +3,8 @@
 @* A property's validation, as Umbraco's property settings have it (Roadmap D271): required with a message of its
    own, and a regular expression (from a preset or typed) with a message of its own. The values are the property's
    once Done is pressed; Cancel, Escape or the close button leave it as it was. A form, so Enter in a box is Done. *@
+@* "Discard changes?" before the panel's edits are dropped (ZP-040, Roadmap D260) *@
+<UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
 <form @onsubmit="DoneAsync" @onsubmit:preventDefault>
     <FormErrorSummary Validation="@_validation"/>
 
@@ -172,6 +174,13 @@
 
     // Nothing typed is no setting (ZauberCMS's message, no pattern)
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    // The panel's values against the property's, as Done would write them
+    private bool HasUnsavedChanges() =>
+        _required != Property.IsRequired ||
+        !string.Equals(Blank(_requiredMessage), Blank(Property.RequiredMessage), StringComparison.Ordinal) ||
+        !string.Equals(Blank(_pattern), Blank(Property.ValidationPattern), StringComparison.Ordinal) ||
+        !string.Equals(Blank(_patternMessage), Blank(Property.ValidationPatternMessage), StringComparison.Ordinal);
 
     private sealed record PatternPreset(string Key, string Name, string? Pattern);
 }

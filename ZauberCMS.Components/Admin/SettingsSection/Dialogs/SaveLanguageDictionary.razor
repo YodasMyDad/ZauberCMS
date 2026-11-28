@@ -4,6 +4,7 @@
 @using ZauberCMS.Core.Shared.Validation
 
 <FormErrorSummary Validation="@_validation"/>
+<UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
 
 <EditorRow>
     <LeftColumn>
@@ -89,6 +90,8 @@
             var languageText = allTextsDict.TryGetValue(lang.Id, out var value) ? value : new LanguageText { LanguageId = lang.Id, LanguageDictionaryId = LanguageDictionary.Id };
             AllLanguages.Add(lang, languageText);
         }
+
+        _edited.Remember(EditedNow());
     }
 
     private async Task Save()
@@ -116,4 +119,11 @@
 
     // The panel's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
+
+    // "Discard changes?" before the panel's edits are dropped (ZP-040)
+    private readonly EditedValues _edited = new();
+    private object EditedNow() => new
+    {
+        LanguageDictionary.Key, Texts = AllLanguages.Select(x => new { x.Key.Id, x.Value.Value }).ToList()
+    };
 }

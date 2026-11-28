@@ -1,3 +1,4 @@
+@using ZauberCMS.Components.Trees
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
 @using ZauberCMS.Core.Shared
@@ -47,9 +48,38 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
         await DataRefresh();
         TreeState.OnTreeValueChanged += TreeStateOnTreeValueChanged;
         AppState.OnMediaChanged += HandleMediaChanged;
+    }
+
+    [Inject] public Microsoft.Extensions.Logging.ILogger<MediaRecycleBinTree> Logger { get; set; } = null!;
+
+    // The bin selects the binned item shown, however it was reached, and nothing for another page (ZA-369)
+    private TreeAddressFollower? _follower;
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender && _follower != null ? _follower.FollowShownAsync() : Task.CompletedTask;
+
+    private Task FollowAsync(string path, Func<bool> isCurrent)
+    {
+        var id = TreeAddressFollower.IdAfter(path, Urls.AdminUpdateMedia, Urls.AdminMediaFolder);
+        var shown = id == null ? null : _top.Concat(_children.Values.SelectMany(x => x)).OfType<Media>()
+            .FirstOrDefault(x => x.Id == id);
+        if (!ReferenceEquals(shown, Selection) && (shown != null || Selection is Media))
+        {
+            Selection = shown;
+            _lastSelection = shown;
+            if (shown != null)
+            {
+                TreeState.TreeValue = shown;
+            }
+
+            StateHasChanged();
+        }
+
+        return Task.CompletedTask;
     }
 
     private void TreeStateOnTreeValueChanged(object? obj)
@@ -210,5 +240,6 @@
     {
         AppState.OnMediaChanged -= HandleMediaChanged;
         TreeState.OnTreeValueChanged -= TreeStateOnTreeValueChanged;
+        _follower?.Dispose();
     }
 }

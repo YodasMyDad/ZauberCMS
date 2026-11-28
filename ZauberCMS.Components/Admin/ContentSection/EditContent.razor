@@ -82,6 +82,7 @@
     // parent while that is live (Roadmap D223, as Umbraco's delete sends the open editor to the parent)
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
 
     private Task HandleContentDeleted(Content? deleted, string username) => InvokeAsync(async () =>
     {
@@ -108,7 +109,8 @@
                 : L["content_pageBinnedBy", name, username], duration: 10000);
         }
 
-        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(
+        // Without "Discard changes?": the page's edits, and its block panels', cannot be saved any more (ZA-351)
+        await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
             await EntityPages.ContentPageAfterDeleteAsync(ContentService, now?.ParentId ?? Content?.ParentId)));
     });
 

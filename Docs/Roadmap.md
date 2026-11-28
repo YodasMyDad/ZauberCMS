@@ -113,11 +113,16 @@
   column refused on every provider, dictionary keys in any case, Radzen's markup worked round; D280–D289, ZA-350,
   ZA-361, ZA-387, ZP-041; ZA-430…ZA-432 found and fixed while building, ZA-433…ZA-439 found by its `/audit changed`
   and fixed; ZP-120 proposed; 2026-11-28, on its own branch `phase-10u`, beside 10r–10t, merged after 10v; see "Phase 10u").
+  **Phase 10s done** (editor safety: "Discard changes?" in every editor and editing panel, ZP-040 adopted, D260; leaving
+  without the question when nothing can be saved, ZA-351, D261; the trees follow the page shown and a save adds no
+  history entry, ZA-369, D262; the focus when a panel's content changes, ZA-360, D263; ZA-410 found and fixed while
+  building, ZA-411…ZA-415 found by its `/audit changed` and fixed, ZA-417 recorded for Phase 12; 2026-11-28, on its own
+  branch `phase-10s`, beside 10r, 10t and 10u, merged after 10u; see "Phase 10s").
   **Phase 10 is complete** (10–10l).
-  **4 open findings** (0 Critical, 0 High, 0 Medium, 4 Low), each one assigned below to a phase (12: ZA-351, as
-  Phase 10m recorded it, ZA-360, ZA-369, as Phase 10n did, and ZA-429, as Phase 10t did; ZA-390, as Phase 10q
-  recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase
-  10v, and ZA-350, ZA-361 and ZA-387 in Phase 10u).
+  **2 open findings** (0 Critical, 0 High, 0 Medium, 2 Low), each one assigned below to a phase (12: ZA-417, as
+  Phase 10s recorded it, and ZA-429, as Phase 10t did; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r,
+  ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase
+  10u, and ZA-351, ZA-360 and ZA-369 in Phase 10s).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -292,6 +297,10 @@
 | D254 | **Views read a Media Picker with its crops through `content.GetMediaWithCropsAsync(alias, mediaService)`, which gives `MediaWithCrops`, as Umbraco's published Media Picker 3 value does.** Each pick in order, its media item loaded (cached; gone or recycled items left out), as `MediaWithCrops` (`Media`, `Url`, `LocalCrops`: an `ImageCropperValue` of the image with the pick's focal point, else the media item's, D252, and the property's crops with the pick's areas, from the content type's settings when it is loaded with the page, as `GetImageCropper` reads them), with `GetCropUrl(alias)` and `GetCropUrl(width, height)` as the cropper's (D243). With "Focal point per item" off, a pick's stored focal point is not used. `GetMediaItems`/`GetMedia` are unchanged (the media items). `media.GetResizeUrl(width, height)` is new: a media item fitted inside a size through the generator (so signed when the site signs, D255), for the hand-written `?width=`. Umbraco's `MediaWithCrops` has `Content` and `LocalCrops`, and its `GetCropUrl` takes local crops first. (owner delegated to Umbraco parity, Phase 10r, ZP-080) | ZP-080, D243 |
 | D255 | **With `Zauber:ImageResize:HmacSecretKey` set, every resize or crop address ZauberCMS writes is signed, and one without a valid signature is refused with 400, as Umbraco's `Imaging:HMACSecretKey`.** The token (`hmac`, Umbraco's and ImageSharp's name) is the first 16 bytes of an HMAC-SHA256, in Base64URL, over the image's path as the server reads it (below the path base, normalised as restricted media are matched: case, slashes, dot segments) and the commands that make the server cut or size it (`cc`, `height`, `quality`, `rmode`, `rxy`, `width`, by name, values as written); other values (`v=`) are left out, as they change nothing the server makes. `ImageResizeUrlGenerator` signs when the site's settings have a secret (its new constructor takes `IOptions<ZauberSettings>`; the parameterless one and `Default` sign nothing; `protected Sign(url)` for a subclass's own query). `ImageSignatureMiddleware` (internal) sits after the restricted-media check (a restricted or recycled image is refused for its sign-in first) and in front of the crop step and ImageResize, and checks exactly what they serve (ImageResize's content roots and extensions, `EnableMiddleware`, GET and HEAD): an address with a command and no valid signature gets 400 ("not signed, or its signature does not match"), logged at Debug only (anyone can send these); the original, with no command, needs none. A signature for the path with the path base (an absolute address) is taken too, so an address written either way works under a path base (D101). The admin's own image addresses (picker thumbnails, the media dashboard, folder and tree, the media page, the cropper) and the Open Graph image go through the generator, so turning signing on breaks nothing ZauberCMS writes; a site's hand-written `?width=` is refused, as in Umbraco, and `media.GetResizeUrl` replaces it. The setting: empty (the default) is off, so existing sites and their addresses keep working; set, it must be at least 32 characters (spaces round it not counted), or the start stops naming the setting and the length, never the value (D48: a short secret works but can be guessed, so it is a failure, not a warning). Changing it makes the addresses written before fail until their page is rendered again (Umbraco warns the same). Umbraco's ImageSharp middleware refuses an address with commands and no valid HMAC with 400, and its `ImageSharpImageUrlGenerator` adds the token; Umbraco's key is bytes from Base64, ZauberCMS's a string (its UTF-8 bytes), as its other secrets in configuration are. Rejected: serving such a request unresized (a page would show originals of any size without a word; Umbraco refuses), signing the whole query (a cache-buster or tracking value would break it), an allow-list of sizes (not Umbraco's, and each crop is its own size), and a warning for a short secret (a guessable signature is no protection). (owner delegated to Umbraco parity, Phase 10r, ZP-081) | ZP-081, D48, D101, D242, D243 |
 | D256 | **The crop helpers a view or component calls without a generator use the site's registered `IImageUrlGenerator`, in a request or a circuit; outside one, ZauberCMS's resizer as before.** D243 had them use `ImageResizeUrlGenerator.Default` unless a generator was passed, since a static helper has no services: with signing (D255) every such call would write an address the server refuses, and a site's own generator (a CDN) had to be passed to every call. The generator is set, in the flow of each request (a one-line middleware in `AddZauberCms(app)`) and each circuit activity (`ImageUrlGeneratorCircuitHandler`, as the admin's culture is, D182), in an `AsyncLocal` (`ImageUrlGeneratorScope`, internal); `GetCropUrl`, `media.GetCropUrl`/`GetResizeUrl` read it when given none. Outside a request or circuit (a test, a background job) it is `ImageResizeUrlGenerator.Default`, which signs nothing, so code there passes one. Passing a generator still wins. Umbraco's `GetCropUrl` extensions take the registered `IImageUrlGenerator` from its static service provider. Rejected: a static generator set at start-up (two hosts in one process, as the tests run them, would share it), and requiring the generator to be passed (D243's rule; the signing would fail at every call written as the docs showed). (owner delegated to Umbraco parity, Phase 10r, ZP-081) | ZP-081, D243, D182 |
+| D260 | **Every editor that saves with a button asks "Discard changes?" before its unsaved edits are dropped, and a panel's "Discard changes" discards.** Besides the content editor and the media form (D201): the content type, element type and composition page, the role page, the user page, Global Settings, "Your account" (its admin language too), Create media (files chosen), and the panels that edit something (a tab, an alias, a property editor's settings, a navigation item, a dictionary item, a language, a redirect, a sitemap, Culture and domains, Public access, Sort, a user's roles, another user's password). Each remembers what it loaded or last saved and compares at the moment: the pages and most panels with `EditedValues` (`Shared`, internal: the values the editor edits as JSON, so lists and nested values count, a value set back is no change, no text and an empty one are the same), the property settings panel by its component's `IContentPropertySettings<T>.Settings` against the settings it was given and against what it held once loaded (defaults it fills in are no change; any settings component, a plugin's too, through the interface). A change in the guard's region that does not render the editor (a content type's property row edits its own part) makes the guard's script ask it again (`UnsavedChangesGuard.RecheckChanges`, `[JSInvokable]`), so the browser's question on a reload is right too. A panel that edited the page's or the list's own object in place now edits a copy kept in a field (a tab, an alias: a panel's parameters are handed in again on every render), its caller puts the object back (a navigation item), or the list reads its rows again when the panel closes unsaved (the dictionary, redirects, sitemaps: a discarded sitemap edit was stored by the list's next save). Umbraco asks before leaving any edited workspace (document types, members, user groups, dictionary items, languages, data types) and before closing a modal with changes. (owner delegated to Umbraco parity, 2026-11-28, Phase 10s) | ZP-040, D201, D202 |
+| D261 | **A page leaves without the question when nothing on it can still be saved: its item was binned or deleted (from the page, the tree or by someone else), or it was just saved before a full page load.** `UnsavedChangesNavigation` (`Shared`, public, scoped, new) goes to an address with `NavigateWithoutAskingAsync(uri, forceLoad, replace)`: every guard on the page and in the panels over it lets that one navigation go (it is forgotten once reached, or when another navigation is asked about), and with `forceLoad` the browser's own question is not asked. The content page, the media item and folder pages (their item binned), the content type page (deleted, or reloaded after its compositions changed), the role page (deleted, the sign-in refreshed) the user page (deleted, the sign-in refreshed, your admin language changed) and "Your account" (a password changed, the admin language saved) use it; the guard takes the service when it is registered, so a host without it still renders the guard. Umbraco's workspace lets itself be left once its entity is saved, deleted or trashed (its "allow navigate away"). Rejected: a marker in the history entry's state (Back or Forward to that entry later would leave another edited page without asking), the page hiding its editor before it leaves (the panels over it would still ask). (owner delegated to Umbraco parity, 2026-11-28, Phase 10s) | ZA-351, D201, D223 |
+| D262 | **A section tree selects the page shown, however it was reached, and a save does not add a history entry.** On every navigation (a click in the tree, Back and Forward, a link in the admin, the address bar, a full page load) and after an editor kept one (Stay), the built-in section trees select the node of the address shown and open the levels above it: Content and Media read the item and mark the levels of its `Path` expanded (`TreeState.NodeExpanded`; Radzen expands a node when its `Expanded` turns true, and each level loads as it expands), Structure's three trees the folders above a type of their kind, Users, the settings trees and `GenericTree` the (top-level) node whose `Url` is the page, the recycle bins a binned item they have loaded; a tree in a dialog (the Move panel's) leaves the section's selection alone; a page with no node (the section's start, a new item, an item in a recycle bin) leaves nothing selected there and the other trees keep theirs; the node of the page shown does nothing when clicked again. This replaces Phase 10m's "node going to and shown" bookkeeping, which knew the page only when the tree went there. Two branches with one id that open different pages (a role under Users and under Roles) are two nodes (`BaseTree` compares a branch's `Url` too). A new page's address replaces the create form's history entry (`replace: true`), and a saved page no longer navigates to its own address, so Back goes where it went before; the same for a new content type. Umbraco's tree syncs to the open document ("sync tree") and its workspace replaces the "create" route once the item is saved. Rejected: the trees reading the address only on a full page load (Back and links are navigations inside the circuit). (owner delegated to Umbraco parity, 2026-11-28, Phase 10s) | ZA-369, D201 |
+| D263 | **When a panel's content changes under the focus, the focus goes to the panel, and the content editor then puts it on its name.** The element that had the focus can be rendered away with what it chose (an element type chosen in "Add block" swaps the chooser for the editor in the same panel); the focus then fell to the page, outside the panel that keeps Tab inside it (D154). `BlazoredModal.razor.js` watches the top panel while the focus is in it and, when it falls to the page, gives it to the panel (a dialog named by its title); a click elsewhere or another window keeps its own. The content editor puts it on its name once a type is chosen, in a block panel and on the page. `RemovalFocus` and a tree rebuilt in a panel take the panel's own focus as lost, so they still move it on to their next control (D216). Umbraco opens the block's workspace as a new modal, which takes the focus. (owner delegated to Umbraco parity, 2026-11-28, Phase 10s) | ZA-360, D154, D216 |
 | D270 | **A property can be required with a message of its own and have a pattern (a .NET regular expression) with a message of its own, as Umbraco's property "Validation" has them (Mandatory + custom message, Regular expression + custom message); the page's and the user's validators check them on every save.** `PropertyType.RequiredMessage`, `ValidationPattern`, `ValidationPatternMessage` live in the property's JSON (the content type's and role's column), so there is no migration and an export carries them. `ValidateContent` (pages and blocks, compositions' properties too) and `ValidateUser` (the roles' properties) refuse an empty required value and a value that does not match, keyed `ValidationFields.PropertyValue(id)`; `ValidateContentType` and `ValidateRole` refuse a pattern .NET cannot read, keyed the new `PropertyValidation(id)` (a composition's own properties are the composition's to correct). `PropertyPatterns` (Core, public, with `PatternMatch`) holds the rules: `Regex.IsMatch` as Umbraco's server-side `RegexValidator` matches (anywhere in the value unless the pattern has `^…$`), `RegexOptions.CultureInvariant`, a 2-second timeout per value (.NET's `RegularExpressionAttribute` default), and an empty value is not checked (Umbraco checks the format only on a value; empty is "Mandatory"'s). A match that times out, or a stored pattern that cannot be read (an import), refuses the value with a message saying so: the check is never skipped. A custom message is shown as written (plain text, any language; Umbraco's custom messages are not localised either); left empty, ZauberCMS's own in the admin's language. As in Umbraco (whose `ContentService` does not validate properties; the back office does), the services do not run these checks: an import or a site's code that saves directly is not checked. Rejected: anchoring every pattern (Umbraco 8–13's AngularJS `ng-pattern` did it in the editor, its server did not, and a migrated pattern would mean something else), `RegexOptions.NonBacktracking` (no lookarounds or backreferences, which such patterns use), a column per setting (a migration for what the JSON holds). (owner delegated to Umbraco parity, D234's proposal; Phase 10t) | ZP-070, D230, D234 |
 | D271 | **Each property row on a content type or role has a Validation button that opens a side panel: Value Required and its message, a pattern from Umbraco's presets or typed, and its message.** The presets are Umbraco's ("Validate as an email address", "as a number", "as a URL", "custom"), written to match the whole value (`^…$`), the URL one with a port and international host names; the row shows the pattern it has ("Pattern: Number", or the expression), the button is named with the property (D216) and described by it. A pattern .NET cannot read is marked as it is typed (with where it fails) and refused by Done; Done keeps what was set (the type is saved with its page's Save), Cancel, Escape and the close button drop it. The row keeps its "Value Required" switch; the panel's is the same setting. Umbraco's property settings panel has the same "Validation" group (Mandatory and its message, the regex drop-down with its presets and a box, its message). | ZP-070, D207, D216 |
 | D272 | **The property host checks a pattern as soon as the editor reports a value (`DynamicContentProperty.Property`), and the save checks it again.** The message (the property's own, else ZauberCMS's) is under the editor at once, as Umbraco marks a value that does not match while it is edited; required is checked by the save only. An editor needs nothing for it; the content and user pages pass the property. | ZP-070, D231 |
@@ -2883,6 +2892,132 @@ ZA-390 (recorded by 10q), ZP-080 and ZP-081 (proposed by 10q's audit), built on 
     `IOptions<ZauberSettings>` to sign.
   - Breaking: none (`MediaPickerSettings` gains a base class and two properties).
 
+#### Phase 10s — editor safety: unsaved changes everywhere, focus and tree follow-ups — DONE (2026-11-28)
+ZP-040 (adopted and built), ZA-351, ZA-360 and ZA-369, decided the Umbraco way (D260–D263). Built on branch
+`phase-10s` from `ecc42d80` (10m–10q merged), beside 10r, 10t and 10u.
+- **ZP-040, D260.** "Discard changes?" in every editor that saves with a button: the content type, element type and
+  composition page, the role and user pages, Global Settings, "Your account" (its admin language too), Create media
+  (files chosen), and the panels that edit something (a tab, an alias, a property editor's settings, a navigation
+  item, a dictionary item, a language, a redirect, a sitemap, Culture and domains, Public access, Sort, a user's
+  roles, another user's password). `EditedValues` (`Shared`, internal) remembers what an editor loaded or saved as JSON; the
+  property settings panel compares its component's `IContentPropertySettings<T>.Settings` with the stored settings
+  (`PropertySettingsChanges`, internal), so a plugin's settings component is asked about too. The guard's script asks
+  the guard again after a change that did not render the editor (`UnsavedChangesGuard.RecheckChanges`, public,
+  `[JSInvokable]`), so a property row's edit makes a reload ask. The tab and alias panels edit a copy, the navigation
+  item's caller puts the item back, and the dictionary, redirect and sitemap lists read their rows again when their
+  panel closes unsaved, so "Discard changes" discards (ZA-412). In `ContentTypeEditor.razor`: the guard line, a
+  `Remember` after the load and in the save's success branch, members at the end.
+- **ZA-351, D261.** `UnsavedChangesNavigation` (`Shared`, public, scoped, new): `NavigateWithoutAskingAsync(uri,
+  forceLoad, replace)` lets one navigation past every guard on the page and the panels over it, and past the
+  browser's question with `forceLoad`. The content page, the media item and folder pages (their item binned or
+  deleted, here or by someone else; 10o's "open the parent" kept), the content type page (deleted; reloaded after its
+  compositions changed), the role and user pages (deleted; the sign-in refreshed; your admin language changed) use it.
+- **ZA-360, D263.** When the top panel's content changes under the focus, the focus goes to the panel itself
+  (`BlazoredModal.razor.js`), and the content editor puts it on its name once a type is chosen (in a block panel and
+  on the page). `RemovalFocus` and a tree rebuilt in a panel take the panel's own focus as lost.
+- **ZA-369, D262.** The section trees follow the page shown (`Trees/TreeAddressFollower.cs`, internal): Content and
+  Media read the item and open its levels, Structure's three trees the folders above a type of their kind
+  (`StructureTreeAddress`), Users, Languages, the SEO and Advanced trees (`GenericTree`) by a node's `Url`; on every
+  navigation and after Stay. This replaces 10m's "going/shown" bookkeeping in the content and media trees, and gives
+  the Structure, Users and Settings trees the Stay handling their new guards need. A save of a page no longer
+  navigates to its own address; a new page's or content type's address replaces the create form's entry
+  (`replace: true`). `BaseTree` tells two branches with one id apart by their `Url` (a role under Users and under
+  Roles were both selected).
+- **Found while building and fixed: ZA-410** (Medium, older) renaming a tab on the content type page left its
+  properties behind (they are listed and saved by the tab's alias): they disappeared from the tab and the save moved
+  them to another one. `AddEditTab` moves them with the tab (browser-verified: Contact Us, "Form" renamed "Enquiry",
+  "Contact Form" stays on it).
+- **`doublecheck` and `/audit changed`** over the phase (a fresh diff reviewer and a unit reviewer of the changed
+  admin components; the builder's scripted browser walks). Nothing Critical or High. Fixed: **ZA-411** (Medium, the
+  phase's own) the tab panel's copy was put back by the panel's next render (a panel hands its parameters in again),
+  so Stay lost the typing and "Discard changes" kept the rename: the copy is a field; **ZA-412** (Medium, older) the
+  alias and navigation-item panels edited the caller's object, so closing them kept the edit (a raw, unslugged alias
+  the type's save stored), and a discarded sitemap or dictionary edit stayed in the list (the sitemap's stored by the
+  list's next save); **ZA-413** (Low, the phase's own) a type, role or user still loading was compared with the one
+  before it; **ZA-414** (Low, older) Update roles saved the page's unsaved edits without the site's user checks: they
+  are checked first, as the page's save does; **ZA-415** (Medium, older) after a content type's first save, deleting
+  a property did nothing on the page and the next save stored it again; and the phase's edges: your own password
+  changed and your admin language saved ("Your account") asked the browser's question as the page reloaded; "Open in
+  Users" closed "Your account" without asking; the List editor's settings asked when untouched (defaults filled in as
+  it loads); a tree rebuilt in a panel no longer took the focus back; every key press asked the server again; the
+  dictionary list went back to its first page; the Move panel's tree cleared the Structure tree's selection; the
+  recycle bins kept a node selected for a page not shown (they follow the address too), and a media bin node stayed
+  beside the media tree's; Public access, Sort, Culture and domains, Create media and the admin language had no
+  guard; the guard needed the new service (now optional). **Recorded: ZA-417** (Low, Phase 12) an item past a
+  level's "Show more" (the 101st child) is opened to but not selected: the tree would have to load that level's
+  pages up to the item as Radzen expands it, which the follow cannot do from outside the tree without a new tree
+  API.
+- **Tests:** `EditedValuesTests` (incl. the settings comparison, defaults filled in as a component loads, ZA-413's
+  forget), `TreeFollowsPageTests` (the address read below
+  the path base, each navigation and Stay followed, the latest one wins, a failed follow logged, branches by `Url`,
+  the Structure trees' kinds), `UnsavedChangesTests` (ZA-351: every guard lets the one navigation through, only that
+  one; the script's recheck); `AdminRenderer` registers the guard's services for the pages rendered in the
+  accessibility tests.
+- **Verification:** Release build 0 warnings; full suite 2074 (all pass, none skipped; 2039 before) on SQLite,
+  PostgreSQL, SQL Server LocalDB and Redis; the localisation and accessibility guards pass (no new text); the
+  `PublicApiTests` snapshot gains `UnsavedChangesNavigation`; the template smoke test passes; pattern counts on the
+  added lines: no sync-over-async, `async void`, markup, raw SQL, local time, regex or suppression; the two `_ =` are
+  the tree follower's, whose tasks catch and log; every new subscription is removed in `Dispose`.
+- **For the merge:** shared files edited beyond this part's own new files: `ContentTypeEditor.razor` (the guard line,
+  `_edited.Forget()` and `Remember` in `OnParametersSetAsync`, a `Remember` in `Save`'s success branch, the new
+  type's `replace: true`, the compositions reload and Delete through `UnsavedChanges`, `AddEditTab`'s property move,
+  `DeleteProperty`'s second remove, members before `PageType`; 10t edits `AddProperty` and the orphan step of `Save`),
+  `CultureDomains.razor` (the guard line, two lines at the end of `OnInitializedAsync`, members at the end; 10t edits
+  its rows and `Save`), `ContentEditor.razor` (`@ref` on the name box, `_focusName` in `UpdateContentTypeId`, `Save`'s
+  last navigation, `OnAfterRenderAsync` and two fields before `Dispose`), `EditContent.razor`, `UpdateMedia.razor`,
+  `Folder.razor` (the delete navigation), `RoleEditor.razor`, `UserEditor.razor`, `GlobalSettings.razor`,
+  `CurrentUserPanel.razor`, `YourAdminLanguage.razor`, the Structure, Users, Settings, content and media trees and
+  bins, `GenericTree.razor`, `BaseTree.razor(.js)`, `UnsavedChangesGuard.razor(.js)`, `BlazoredModal.razor.js`,
+  `admin-accessibility.js`, `AdminUiStartup.cs`, the panels (`AddTab`, `ChangeAlias`, `ContentTypePropertySettingsEditor`,
+  `SaveLanguageDictionary`, `CreateLanguage`, `AddEditRedirect`, `NewSitemap`, `UpdateRoles`, `ChangePassword`,
+  `RestrictAccess`, `SortChilden`, `NavigationItemEditor`), `NavigationProperty.razor`, `MultipleMediaUpload.razor`,
+  `LanguageDictionaries.razor`, `SeoRedirects.razor`, `SeoSitemaps.razor`; tests `AdminRenderer.cs`,
+  `InteractiveRenderer.cs`, `UnsavedChangesTests.cs`; `PublicTypes.txt` gains one line; docs AdminUI.md ("Unsaved
+  changes", "State & events", the panel-focus bullet) and Editors.md ("Settings round-trip"). No `.resx` change.
+- **Browser** (dev site on port 5490 on a scratch copy of `app.db`, the installer run there; a headless Chromium of
+  its own, driven by scripts): Content: a page opened by its address selected its node with its parent opened; Back
+  and Forward moved the selection; a link to a page under a collapsed parent opened it; Stay after a tree click kept
+  the page's node; Save & Publish added no history entry and kept the node; binning the open page with an unsaved
+  name went to its parent without a question. Media: the same for an item, and binning it with an unsaved name went
+  to Media without a question. Structure: a type in a nested folder selected on a full load; Stay; a name set back
+  asked nothing; a property row's name changed then a reload got the browser's question; the tab panel asked on its
+  close button and "Discard changes" left the tab's name; a new type's save went to its page without a question and
+  its node was selected; deleting a type with an unsaved name asked nothing (no browser question either); fifteen
+  property settings panels of the sample closed without a question when untouched, a numeric one asked once changed,
+  a new Block List property's settings closed without one. ZA-360: "Add New Block", Tab to an element type, Enter: the
+  focus on the new block's name in the panel; a chooser button removed under the focus left it on the panel.
+  Users: the role page and the user page asked, Stay kept the role's node, only one "Editor" node selected. Settings:
+  Global Settings asked, a save then left without one and the Languages node was selected; the dictionary panel asked
+  on its close button and "Discard changes" left the row as stored; an untouched panel closed without a question; the
+  redirect panel asked. After the audit's fixes: the tab panel's Stay kept the typed name and "Discard changes" left
+  the tab; the alias panel asked and its discard left the alias; a Checkbox List's settings closed untouched without a
+  question; Public access, Sort and Culture closed untouched without one and Culture asked with a domain typed;
+  Create media with a file chosen asked before a tree click; a binned page opened by a link selected its bin node,
+  Home cleared it and Back selected it again; the Move panel's tree left Quote selected; "Your account" asked with a
+  language picked, and a password change reloaded the page without the browser's question. Not verified in a
+  browser: the language, sitemap, roles, password and navigation-item panels (the same guard, their own
+  comparisons), Public access with a role moved (Radzen's pick list was not driven), a screen reader.
+- **At the merge** (onto 10u, after 10r, 10t and 10v): 10t's property Validation panel
+  (`PropertyValidationSettings`) gets a guard as the other editing panels (its four values against the property's);
+  Culture and domains asks against 10t's saved state (`_saved` and the language last saved), so a save that stayed
+  open for a refused domain counts only what is still not saved; the redirect and sitemap panels edit 10t's copies
+  (ZA-427), so 10s's reload of the list after a discarded edit is not needed and was left out. The dirty snapshots of
+  the content type and role pages serialise the properties whole, so 10t's `RequiredMessage`, `ValidationPattern`
+  and `ValidationPatternMessage` count; the media form's covers 10r's focal point; the property settings comparison
+  reads 10r's Image Cropper and Media Picker settings through `IContentPropertySettings<T>.Settings`.
+  `AsyncQueryGuardTests` found nothing to convert. Tests: 2314 (all pass, none skipped).
+- **Release notes (D18):**
+  - Every admin editor and editing panel asks "Discard changes?" before its unsaved edits are dropped, a property
+    editor's settings panel included (a plugin's settings component through `IContentPropertySettings<T>.Settings`:
+    keep `Settings` what the person set). New public API: `UnsavedChangesNavigation` (leave without the question when
+    nothing can be saved any more; a plugin's page whose item is gone uses it), `UnsavedChangesGuard.RecheckChanges`.
+  - The section trees select the page shown however it was reached (Back, links, the address bar) and open the
+    levels above it; `GenericTree` selects the node whose `Url` is the page. Saving a page no longer adds a history
+    entry, and a new page's or content type's address replaces the create form's.
+  - Renaming a tab on a content type keeps its properties on it; deleting a property after a save removes it; the
+    alias panel changes the alias only on Save; Update roles checks the user's unsaved edits before it saves them.
+  - When a side panel's content is replaced under the focus, the focus goes to the panel.
+
 #### Phase 10t — validation follow-ups: pattern per property, one failed-save notice, domains, composition tabs — DONE (2026-11-28)
 Built on branch `phase-10t` from `ecc42d80` (Phases 10m–10q merged), beside 10r, 10s and 10u. ZP-070 was decided
 Umbraco's way in Phase 10p (D234); ZP-071, ZP-072 and ZA-383 needed nothing. Recorded as D270–D275.
@@ -4308,15 +4443,15 @@ phase:
 - When the packages move, run axe again over Radzen's markup and report what is left to Radzen (the trees' expander,
   worked round in `BaseTree.razor.js`, D205; the HTML editor and profile menu, worked round in Phase 10u, D282, D283,
   with the report text ready in "Phase 10u").
-- From Phase 10m: **ZA-351** (Low) binning the media item open in its editor (from the tree, or by another person)
-  sends its page away through the unsaved-changes question, and Stay leaves a form that cannot save: leave without
-  asking when the item is gone (`UpdateMedia.HandleMediaDeleted`, with Phase 10o's Actions menu in that file).
-- From Phase 10n: **ZA-360** (the focus after a chooser in a side panel is answered: on the editor's first field),
-  **ZA-369** (a section tree follows the page shown; a page save does not add a history entry).
+- From Phases 10m and 10n: nothing left (ZA-351, from Phase 10m, and ZA-360, ZA-369, from Phase 10n, were done in
+  Phase 10s, D261–D263; ZA-361 in Phase 10u, D281).
 - From Phase 10p and its audit: nothing left (ZA-383 and the proposals ZP-070…ZP-072 were done in Phase 10t,
   D270–D275; ZA-387 in Phase 10u, with ZA-350 and ZA-361, D280–D289).
 - From Phase 10r: ZA-405 (media uploaded before Phase 10r keep an unturned width and height) was fixed in Phase 10v
   (D290, D291); ZA-390, as Phase 10q recorded it here, in Phase 10r (D250).
+- From Phase 10s: **ZA-417** (Low) an item past its level's "Show more" (the 101st child) is opened to but not
+  selected by the tree that follows the page (D262): `ContentTree`/`MediaTree` load a level's pages up to a given item
+  once Radzen has expanded it, then the section tree selects it.
 - From Phase 10t's audit: **ZA-429** (Low): on a tab a document type shares with a composition (D275), Up/Down move
   the type's own property only among its own: decide how its order interleaves with the composition's (Umbraco sorts
   a merged group's properties together) and let it be placed between theirs.

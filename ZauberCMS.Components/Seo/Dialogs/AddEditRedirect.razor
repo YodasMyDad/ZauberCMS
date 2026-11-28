@@ -3,6 +3,7 @@
 @using ZauberCMS.Core.Seo.Parameters
 
 <FormErrorSummary Validation="@_validation"/>
+<UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
 
 <EditorRow>
     <LeftColumn>
@@ -100,7 +101,15 @@
         }).ToList();
         
         Domains.Insert(0, new DomainChoice{Text = L["seo_anyDomain"].Value, Id = Guid.Empty });
+        _edited.Remember(EditedNow());
     }
+
+    // "Discard changes?" before the panel's edits are dropped (ZP-040)
+    private readonly EditedValues _edited = new();
+    private object EditedNow() => new
+    {
+        SelectedDomainId, Redirect.FromUrl, Redirect.ToUrl, Redirect.Name, Redirect.IsPermanent, IsRegex
+    };
         
     private bool _saving;
 

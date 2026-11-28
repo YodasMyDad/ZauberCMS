@@ -1,6 +1,8 @@
 ﻿@using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
 @typeparam T where T : ZauberCMS.Core.Shared.Interfaces.IBaseItem
 
+@* "Discard changes?" before a new order is dropped (ZP-040) *@
+<UnsavedChangesGuard HasChanges="@(() => !Items.Select(x => x.Id).SequenceEqual(_loadedOrder))"/>
 <SortableList Id="SortContentItems" Items="@Items" OnUpdate="@SortList" Context="item">
     <SortableItemTemplate>
         <div>
@@ -17,6 +19,10 @@
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
     [Parameter] public Guid ItemId { get; set; }
     [Parameter] public List<T> Items { get; set; } = [];
+
+    private List<Guid> _loadedOrder = [];
+
+    protected override void OnInitialized() => _loadedOrder = Items.Select(x => x.Id).ToList();
     
     private void SortList((int oldIndex, int newIndex) indices)
     {

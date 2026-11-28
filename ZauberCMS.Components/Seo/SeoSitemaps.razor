@@ -159,6 +159,7 @@
                     { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Where(x => !ReferenceEquals(x, selectedRow)).Select(x => x.RootContentId).ToList() }
                 });
             var sitemapDialogResult = await sitemapDialog.Result;
+            // The panel edits a copy (ZA-427), so a close that discards its edits leaves the row as it was (ZP-040)
             if (sitemapDialogResult is { Confirmed: true, Data: SeoSitemap sitemap })
             {
                 // The edited sitemap replaces the one chosen, whatever its root is now

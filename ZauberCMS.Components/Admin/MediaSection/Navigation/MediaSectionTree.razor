@@ -1,4 +1,7 @@
-﻿@using ZauberCMS.Core.Media.Models
+﻿@using Microsoft.Extensions.Logging
+@using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Media.Parameters
+@using ZauberCMS.Components.Trees
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionNav
 
 @* The tree loads its top level a page at a time and refreshes itself when media changes (Roadmap D26) *@
@@ -12,59 +15,87 @@
     private object? Selection { get; set; }
 
     [Inject] public ZauberCMS.Core.Shared.TreeState TreeState { get; set; } = null!;
+    [Inject] public ILogger<MediaSectionTree> Logger { get; set; } = null!;
 
-    // The node of the page shown: a navigation an editor keeps ("Discard changes?", Stay) selects it again (ZA-317)
-    private object? _shown;
-    private object? _going;
-    private string? _address;
+    // The tree selects the item or folder shown, however it was reached, and again after an editor kept a navigation
+    // ("Discard changes?", Stay): ZA-369, ZA-317
+    private TreeAddressFollower? _follower;
+    private Media? _shown;
 
     protected override void OnInitialized()
     {
-        TreeState.OnNavigationKept += OnNavigationKept;
-        NavigationManager.LocationChanged += OnLocationChanged;
-        _address = NavigationManager.Uri;
+        _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
     }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender && _follower != null ? _follower.FollowShownAsync() : Task.CompletedTask;
 
     // ISectionNav is IDisposable; the tree unsubscribes from AppState itself
     public void Dispose()
     {
-        TreeState.OnNavigationKept -= OnNavigationKept;
-        NavigationManager.LocationChanged -= OnLocationChanged;
+        _follower?.Dispose();
     }
 
-    // The node of the page shown is known only when this tree went there; a navigation elsewhere forgets it, one to
-    // the same address (a save that reloads its page) keeps it
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    private async Task FollowAsync(string path, Func<bool> isCurrent)
     {
-        var sameAddress = string.Equals(e.Location, _address, StringComparison.Ordinal);
-        _address = e.Location;
-        if (_going != null || !sameAddress)
+        var id = TreeAddressFollower.IdAfter(path, Urls.AdminUpdateMedia, Urls.AdminMediaFolder);
+        if (id == null)
         {
-            _shown = _going;
+            // A page with no node here (the section's start, a new item, one in the recycle bin)
+            Show(null);
+            return;
         }
 
-        _going = null;
+        if (Selection is Media selected && selected.Id == id)
+        {
+            _shown = selected;
+            return;
+        }
+
+        // Read the item again only when it is not the one already known (Stay goes back to it)
+        var media = _shown?.Id == id ? _shown : await MediaService.GetMediaAsync(new GetMediaParameters { Id = id });
+        if (!isCurrent())
+        {
+            return;
+        }
+
+        if (media is { Deleted: false })
+        {
+            // The folders above it open (the tree loads each as Radzen expands it); the node is selected by its id
+            foreach (var ancestor in media.Path.Where(x => x != media.Id))
+            {
+                TreeState.NodeExpanded(ancestor);
+            }
+        }
+
+        Show(media is { Deleted: false } ? media : null);
     }
 
-    private void OnNavigationKept()
+    private void Show(Media? media)
     {
-        _going = null;
-        if (!ReferenceEquals(Selection, _shown))
+        _shown = media;
+        if (!ReferenceEquals(Selection, media))
         {
-            Selection = _shown;
-            StateHasChanged(); // raised in this circuit, by its guard
+            Selection = media;
+            StateHasChanged();
+        }
+
+        // The media bin's node of another item is not selected beside it
+        if (media != null)
+        {
+            TreeState.TreeValue = media;
         }
     }
 
     private void OnChange()
     {
-        // Selected again after a kept navigation: that page is the one shown
-        if (_shown != null && ReferenceEquals(Selection, _shown))
+        // The item shown selected again: it is the one open
+        if (Selection is Media chosen && chosen.Id == _shown?.Id)
         {
             return;
         }
 
-        _going = Selection is Media ? Selection : null;
+        TreeState.TreeValue = Selection;
         switch (Selection)
         {
             case Media { MediaType: MediaType.Folder } folder:

@@ -344,7 +344,7 @@ the summary, so nothing is lost.
 - Forms on `EditForm` with Blazor's `DataAnnotationsValidator` or `<FluentValidationValidator/>` and
   `<ValidationMessage>` (the account pages, the navigation item dialog) keep working as they are.
 
-## Unsaved changes (ZA-317, Roadmap D201, D202)
+## Unsaved changes (ZA-317, ZP-040, Roadmap D201, D202, D260, D261)
 
 An editor that holds changes until a Save puts `<UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>`
 (`Shared/UnsavedChangesGuard.razor`) inside its markup, next to its fields. `HasChanges` is a `Func<bool>` asked each
@@ -360,10 +360,35 @@ changes" / "Stay") before:
 
 A text field typed in and not yet left counts as a change (a field sends its value when it is left), so typing
 followed straight by Back or a reload asks too (`UnsavedChangesGuard.razor.js`, which also asks the browser's
-question; a page load right after "Discard changes" is not asked about twice). Escape in a field being typed in
-still belongs to the field (D154): Tab to a button, or use the close button. `ContentEditor` (a page and a block
-panel: its values and the block edits in its scope) and the media form use it; a plugin's editor uses it the same
-way. When the page is changed elsewhere while it has unsaved changes (a tree action such as Move, another person's
+question; a page load right after "Discard changes" is not asked about twice). A change in the guard's region that
+does not render the editor (a child that edits its own part, such as a content type's property row) makes the script
+ask the guard again (`RecheckChanges`), so the browser's question is right too. Escape in a field being typed in
+still belongs to the field (D154): Tab to a button, or use the close button.
+
+Every editor that saves with a button has one (D260): `ContentEditor` (a page and a block panel: its values and the
+block edits in its scope), the media form and Create media (files chosen), the content type, element type and
+composition page, the role and user pages, Global Settings and "Your account" (its admin language too), and the
+panels that edit something (a tab, an alias, a property's settings, a navigation item, the dictionary item, a
+language, a redirect, a sitemap, Culture and domains, Public access, Sort, a user's roles, a password). The pages and most panels remember what they loaded or
+saved with `EditedValues` (`Shared`, internal: the values they edit as JSON, so a value set back is no change and no
+text and an empty one are the same) and compare it in `HasChanges`; a plugin's editor compares its own way. A panel
+that edits an object of the page below it edits a copy kept in a field (the tab and alias panels: a panel's
+parameters are handed in again on every render), its caller puts the object back when it closes unsaved (a
+navigation item), or the list below reads its rows again (the dictionary, redirects and sitemaps), so "Discard
+changes" discards. The property
+settings panel compares the settings component's `IContentPropertySettings<T>.Settings` with the settings it was given
+and with what it held once loaded (`PropertySettingsChanges`, internal), so a plugin's settings component is asked
+about too (Editors.md "Settings round-trip").
+
+**Leaving when there is nothing left to save** (D261): a page whose item was binned or deleted (from the page, the
+tree or by someone else), or that was just saved before a full page load, leaves through
+`UnsavedChangesNavigation.NavigateWithoutAskingAsync(uri, forceLoad, replace)` (`Shared`, public, scoped): every guard
+on the page and in the panels over it lets that one navigation go, and with `forceLoad` the browser does not ask
+either. The content page, the media item and folder pages, the content type, role and user pages and "Your account"
+use it; a plugin's page whose item is gone does the same. The guard takes the service when it is registered (the
+admin registers it), so a host that renders the guard without it still can.
+
+A plugin's editor uses the guard the same way. When the page is changed elsewhere while it has unsaved changes (a tree action such as Move, another person's
 save), the editor shows what is stored now with the unsaved changes kept on top and says so when something stored
 changed: a save then keeps the rest (the move) and replaces the fields you changed (ZA-372, D202); with no changes it
 reloads quietly. Clear Changes and restoring a version ask "Discard changes?" first (`ContentVersions`'
@@ -378,6 +403,19 @@ person changes it: one that rewrites its value as it loads makes the page ask be
   Who raises which event: [Services.md → AppState events](Services.md#appstate-events). Don't double-notify.
 - `TreeState` (scoped per circuit): selected node, expanded nodes, `CurrentSection`, and an old shared child cache
   (`HasChildrenCache`, `ClearChildCache`) that the built-in content, media and content-type trees no longer use.
+- **A section tree follows the page shown (ZA-369, D262).** On every navigation (a click in the tree, Back, a link,
+  the address bar, a full page load) and after an editor kept one (Stay, `TreeState.OnNavigationKept`), the built-in
+  section trees select the node of the address shown and open the levels above it (`TreeState.NodeExpanded`, which
+  Radzen expands as the tree renders): Content and Media read the item and open its `Path`, Structure opens a type's
+  folders, Users, Settings and a `GenericTree` match a (top-level) node's `Url`, the recycle bins a binned item they
+have loaded. A page with no node here (the section's start, a
+  new item, an item in a recycle bin) leaves nothing selected and the other trees keep theirs. The node of the page
+  shown does nothing when clicked again; a tree in a dialog (the Move panel's) leaves the section's selection alone.
+  An item past a level's "Show more" is opened to but not selected until that page of the level is shown (ZA-417). `Trees/TreeAddressFollower.cs` (internal) gives a tree the address, below
+  the path base and without its query; a plugin's tree that opens pages follows `NavigationManager.LocationChanged`
+  and `TreeState.OnNavigationKept` the same way, or is a `GenericTree` of nodes with a `Url`. A save of a page does not
+  add a history entry: a new page's address replaces the create form's (`replace: true`, as Umbraco's workspace
+  replaces its "create" route), a saved one stays where it is.
 
 ## Styling
 
@@ -688,7 +726,11 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   unsaved-changes guard to ask first, D201); a panel that hides its close button is not closed by Escape. Closing a
   panel whose editor has an `UnsavedChangesGuard` with changes asks "Discard changes?" first ("Unsaved changes"
   above). A panel needs nothing for this; one that wants the focus on its
-  first field calls `FocusAsync()` on it in `OnAfterRenderAsync(firstRender)`.
+  first field calls `FocusAsync()` on it in `OnAfterRenderAsync(firstRender)`. When the panel's content changes under
+  the focus (a chooser answered and replaced by the editor in the same panel) the focus goes to the panel itself
+  rather than falling to the page (ZA-360, D263; `BlazoredModal.razor.js`), and the content may move it on: the content
+  editor puts it on its name once a type is chosen, on the page and in a block panel. `RemovalFocus` and a tree
+  rebuilt in a panel take the panel's own focus as lost, so they still move it to their next control.
 - **Trees (D155).** Each tree is named (`BaseTree`'s `AriaLabel`; the built-in trees name themselves, and a tree in a
   nav group that has no name of its own takes the group's heading, which `SectionTrees` cascades). Radzen moves
   through a tree with the arrow keys, Enter or Space chooses a node; the **Menu key or Shift+F10** opens the focused

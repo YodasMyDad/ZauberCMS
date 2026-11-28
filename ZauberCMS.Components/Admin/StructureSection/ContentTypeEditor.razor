@@ -47,6 +47,7 @@
         @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
         <CascadingValue Value="@_validation" IsFixed="true">
         <FormErrorSummary/>
+        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
         <RadzenRow class="rz-pb-6">
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                          AlignItems="AlignItems.Center" class="w-full" Gap="2">
@@ -440,6 +441,8 @@
         _validation.Clear();
 
         LoadedFor = loadFor;
+        // Another type is loading: nothing of it can be lost until it is shown (ZA-413)
+        _edited.Forget();
 
         SetPageType();
 
@@ -486,6 +489,7 @@
         InitializeContentViews();
         SortTabsInOrder();
         SelectedTabIndex = 0; 
+        _edited.Remember(EditedNow());
     }
 
     protected override void OnInitialized()
@@ -716,8 +720,10 @@
         }
         else
         {
-            // Remove the specified property from the list
+            // Remove the specified property from the list, and from the page's (after a save they are two lists, and
+            // the property stayed on the page and was saved again, ZA-415)
             ContentType.ContentProperties.Remove(property);
+            AllProperties.Remove(property);
 
             // Get properties in the same tab and re-adjust their sort orders
             var propertiesInSameTab = ContentType.ContentProperties
@@ -818,6 +824,7 @@
             var result = await ContentService.SaveContentTypeAsync(saveContentTypeCommand);
             if (result.Success)
             {
+                _edited.Remember(EditedNow());
                 NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["structure_contentTypeSaved", ContentType.Name ?? string.Empty], Detail = "", Duration = 4000 });
             }
             else
@@ -844,8 +851,9 @@
             {
                 if (isNewContentType)
                 {
-                    // Navigate to the edit page for the newly created content type
-                    NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminStructureUpdateContentType}/{ContentType.Id}"));
+                    // Navigate to the edit page for the newly created content type, in place of the create form's
+                    // history entry (ZA-369)
+                    NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminStructureUpdateContentType}/{ContentType.Id}"), replace: true);
                     return;
                 }
 
@@ -853,7 +861,7 @@
                 {
                     // They have changed compositions, so need to refresh the page
                     await Task.Delay(500); // Add a 500ms delay
-                    NavigationManager.NavigateTo(NavigationManager.Uri, true);
+                    await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.Uri, forceLoad: true);
                 }
                 /*else
                 {
@@ -874,7 +882,7 @@
             {            
                 NotificationService.ShowSuccessNotification(L["structure_contentTypeDeleted"]);
                 await AppState.NotifyContentTypeDeleted(null, AuthState.User.Identity?.Name!);
-                NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl), true);
+                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl), forceLoad: true);
             }
             else
             {
@@ -933,6 +941,14 @@
                         if (index != -1)
                         {
                             ContentType.Tabs[index] = newTab;
+                            // Its properties go with it: they are shown and saved by the tab's alias, which a new
+                            // name changes, and were left behind (moved to another tab by the save, ZA-410)
+                            foreach (var property in AllProperties.Where(x => (ContentType.IsComposition || !x.IsFromComposition) &&
+                                         (x.TabId == tab.Id || x.TabAlias == tab.Alias)))
+                            {
+                                property.TabId = newTab.Id;
+                                property.TabAlias = newTab.Alias;
+                            }
                         }
                     }
                     else
@@ -994,6 +1010,21 @@
             _ => CurrentPageType // Retain the current value if no match is found
         };
     }
+
+    // "Discard changes?" before the type's unsaved edits are dropped (ZP-040): what it loaded or last saved
+    [Inject] private UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
+    private readonly EditedValues _edited = new();
+
+    private object EditedNow() => new
+    {
+        ContentType.Name, ContentType.Alias, ContentType.Description, ContentType.Icon, ContentType.BlockLabel,
+        ContentType.AllowAtRoot, ContentType.EnableListView, ContentType.IncludeChildren, ContentType.MediaId,
+        ContentType.IsElementType, ContentType.IsFolder,
+        ContentType.AvailableContentViews, ContentType.AllowedChildContentTypes, ContentType.CompositionIds,
+        ContentType.Tabs, Properties = AllProperties
+    };
+
+    private bool HasUnsavedChanges() => _edited.Differ(EditedNow());
 
     private enum PageType
     {

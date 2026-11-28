@@ -10,6 +10,8 @@
 @if (_user != null)
 {
     <section aria-labelledby="current-user-language">
+        @* "Discard changes?" before a language picked and not saved is dropped (ZP-040) *@
+        <UnsavedChangesGuard HasChanges="@(() => _picker?.HasChanged == true)"/>
         <RadzenText TextStyle="TextStyle.H6" id="current-user-language">@L["users_adminLanguage"]</RadzenText>
         <RadzenStack Gap="0.5rem">
             <AdminLanguagePicker @ref="_picker" User="@_user" Name="CurrentUserAdminLanguage" ShowLabel="false"
@@ -43,6 +45,8 @@
     {
         _user = await CurrentUser.GetUserAsync();
     }
+
+    [Inject] private UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
 
     private async Task SaveAsync()
     {
@@ -81,8 +85,9 @@
                 return;
             }
 
-            // The circuit keeps the language it started with: a full load starts the admin in the new one
-            NavigationManager.Refresh(forceReload: true);
+            // The circuit keeps the language it started with: a full load starts the admin in the new one, without
+            // the browser's question about the language just saved (ZA-351)
+            await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.Uri, forceLoad: true, replace: true);
         }
         finally
         {

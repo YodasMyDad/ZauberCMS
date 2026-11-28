@@ -6,6 +6,8 @@
 @* A refused domain's reasons are under its row's boxes, the focus on the first (Roadmap D274) *@
 <FormErrorSummary Validation="@_validation"/>
 
+@* "Discard changes?" before the language or a domain changed here is dropped (ZP-040) *@
+<UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
 <EditorRow>
     <LeftColumn>
         <PropertyInfo Name="@L["general_language"]" Description="@L["content_languageDescription"]" For="LanguageList"/>
@@ -115,6 +117,7 @@
         var allDomains = await ContentService.QueryDomainAsync(new QueryDomainParameters { OrderBy = GetDomainOrderBy.DateCreatedDescending, AmountPerPage = 200, ContentId = Content.Id });
         Domains = allDomains.Items.ToList();
         _saved = Domains.ToDictionary(x => x.Id, x => (x.Url, x.LanguageId));
+        _savedLanguage = Content.LanguageId;
     }
 
     private async Task Delete(Domain domain)
@@ -201,6 +204,8 @@
             return;
         }
 
+        _savedLanguage = Content.LanguageId;
+
         // Every new or changed domain is tried, so each refused one says why under its row (they were one message
         // each). Only a root page shows its domains; a row left as stored is not saved again, so a stored row the
         // checks would refuse (from before them) does not block the panel (ZA-426)
@@ -254,4 +259,14 @@
         await BlazoredModal.CloseAsync(ModalResult.Ok(saveContentResult.Entity ?? Content));
     }
 
+    // The page's language as last loaded or saved; the domains' are _saved. A deleted domain is gone from the store at
+    // once, and a new row with no address is nothing yet
+    private Guid? _savedLanguage;
+
+    // "Discard changes?" (ZP-040): what differs from what is stored, so a save that kept the panel open (a refused
+    // domain, D274) counts only what is still not saved
+    private bool HasUnsavedChanges() => Content.LanguageId != _savedLanguage ||
+        Domains.Any(x => _saved.TryGetValue(x.Id, out var stored)
+            ? (stored.Url ?? string.Empty, stored.LanguageId) != (x.Url ?? string.Empty, x.LanguageId)
+            : !string.IsNullOrWhiteSpace(x.Url));
 }

@@ -45,6 +45,7 @@
             @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
             <CascadingValue Value="@_validation" IsFixed="true">
             <FormErrorSummary/>
+            <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
 
             <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Center"
                          AlignItems="AlignItems.Start" Gap="0.5rem">
@@ -226,6 +227,8 @@
 
         IsLoaded = true;
         LoadedUserId = UserId;
+        // Another user is loading: nothing of it can be lost until it is shown (ZA-413)
+        _edited.Forget();
 
         AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         AllProperties = ExtensionManager.GetInstances<IContentProperty>(true);
@@ -243,6 +246,7 @@
             InitialUsername = User?.UserName;
             InitialEmail = User?.Email;
             SyncProperties();
+            RememberEdited();
         }
     }
 
@@ -340,6 +344,19 @@
                 return;
             }
 
+            // The save stores the user as the page has it, its unsaved edits too: they pass the site's user checks
+            // first, as the page's own save does (ZA-414)
+            if (IsSelf)
+            {
+                User.Email = InitialEmail;
+            }
+
+            if (!await ValidateService.CanSave(User, _validation))
+            {
+                SelectFirstInvalidTab();
+                return;
+            }
+
             var roleUpdateResult = await MembershipService.SaveUserAsync(new SaveUserParameters { User = User, Roles = roleNames! });
             if (!roleUpdateResult.Success)
             {
@@ -347,12 +364,14 @@
             }
             else
             {
+                // The save stored the user as the page has it, unsaved edits too
+                RememberEdited();
                 NotificationService.ShowSuccessNotification(L["users_rolesUpdated"]);
                 if (roleUpdateResult.RefreshSignIn)
                 {
                     // A path on this site, path base included: the refresh endpoint only returns to local addresses
                     var currentUrl = System.Net.WebUtility.UrlEncode(NavigationManager.GetReturnUrl());
-                    NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={currentUrl}&ticket={System.Net.WebUtility.UrlEncode(roleUpdateResult.RefreshSignInTicket)}"), true);
+                    await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={currentUrl}&ticket={System.Net.WebUtility.UrlEncode(roleUpdateResult.RefreshSignInTicket)}"), forceLoad: true);
                 }
             }
         }
@@ -375,7 +394,8 @@
             {
                 NotificationService.ShowSuccessNotification(L["users_userDeleted"]);
                 await AppState.NotifyUserDeleted(User, AuthState.User.Identity?.Name!);
-                NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
+                // The user is gone: nothing on the page is left to save (ZA-351)
+                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
             }
             else
             {
@@ -471,6 +491,7 @@
             var result = await MembershipService.SaveUserAsync(saveUserCommand);
             if (result.Success)
             {
+                RememberEdited();
                 NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["users_saved", User?.UserName ?? string.Empty], Detail = "", Duration = 4000 });
             }
             else
@@ -492,14 +513,33 @@
             {
                 // A path on this site, path base included: the refresh endpoint only returns to local addresses
                 var currentUrl = System.Net.WebUtility.UrlEncode(NavigationManager.GetReturnUrl());
-                NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={currentUrl}&ticket={System.Net.WebUtility.UrlEncode(result.RefreshSignInTicket)}"), true);
+                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={currentUrl}&ticket={System.Net.WebUtility.UrlEncode(result.RefreshSignInTicket)}"), forceLoad: true);
             }
             else if (result.Success && IsSelf && _adminLanguage?.HasChanged == true)
             {
                 // Your own admin language: a full load starts the admin in it (Roadmap D182)
-                NavigationManager.Refresh(forceReload: true);
+                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.Uri, forceLoad: true, replace: true);
             }
         }
     }
 
+    // "Discard changes?" before the user's unsaved edits are dropped (ZP-040): what was loaded or last saved
+    [Inject] private UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
+    private readonly EditedValues _edited = new();
+
+    private object EditedNow() => new
+    {
+        User?.UserName, User?.Email, AdminLanguage = User == null ? null : ZauberCMS.Core.Languages.AdminCulture.GetAdminLanguage(User),
+        Values = User?.PropertyData.OrderBy(x => x.ContentTypePropertyId).Select(x => new { x.ContentTypePropertyId, x.Value }).ToList()
+    };
+
+    private void RememberEdited()
+    {
+        if (User != null)
+        {
+            _edited.Remember(EditedNow());
+        }
+    }
+
+    private bool HasUnsavedChanges() => User != null && _edited.Differ(EditedNow());
 }

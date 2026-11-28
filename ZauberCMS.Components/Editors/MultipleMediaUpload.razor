@@ -10,6 +10,8 @@
 @using ZauberCMS.Core.Providers
 @implements IAsyncDisposable
 
+@* "Discard changes?" before files chosen and not saved yet are dropped (ZP-040) *@
+<UnsavedChangesGuard HasChanges="@(() => FilesToUpload.Count > 0)"/>
 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0" class="pb-1">
     @if (EnableFolderSelection)
     {

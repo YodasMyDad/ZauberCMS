@@ -9,6 +9,7 @@
 <RadzenPanel Class="rz-mx-auto">
 
     <FormErrorSummary Validation="@_validation"/>
+    <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
 
     <RadzenTabs @bind-SelectedIndex="@SelectedIndex">
         <Tabs>
@@ -186,6 +187,7 @@
     {
         GlobalSettingsModel = await DataService.GetGlobalSettings();
         _apiKeys = new ApiKeyEdits(GlobalSettingsModel.ApiKeys);
+        _edited.Remember(EditedNow());
         _configuredApiKeyNames = ZauberSettings.Value.ApiKeys
             .Where(x => !string.IsNullOrWhiteSpace(x.Key) && !string.IsNullOrEmpty(x.Value))
             .Select(x => x.Key).Order(StringComparer.OrdinalIgnoreCase).ToList();
@@ -250,8 +252,22 @@
         {
             // What was typed is saved: the boxes empty again
             _apiKeys.Load(apiKeys);
+            _edited.Remember(EditedNow());
         }
 
         NotificationService.Notify(result ? new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["settings_saved"], Duration = 4000 } : new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["shared_saveRefused"], Detail = L["settings_saveError"], Duration = 6000 });
     }
+
+    // "Discard changes?" before the settings' unsaved edits are dropped (ZP-040): what was loaded or last saved; the
+    // API keys by their names and the values typed (a saved value never comes to the page, D73)
+    private readonly EditedValues _edited = new();
+
+    private object EditedNow() => new
+    {
+        GlobalSettingsModel.SiteName, GlobalSettingsModel.DefaultLanguage, GlobalSettingsModel.MaxUploadFileSizeInBytes,
+        GlobalSettingsModel.MaxImageSizeInPixels, GlobalSettingsModel.AllowedFileTypes, GlobalSettingsModel.AllowRegistration,
+        GlobalSettingsModel.AllowedAdminIpAddress, GlobalSettingsModel.AdminEmailAddresses,
+        ApiKeys = _apiKeys.Rows.Select(x => new { x.Name, x.NewValue }).ToList(),
+        NewApiKey = new { Name = _newApiKeyName, Value = _newApiKeyValue }
+    };
 }

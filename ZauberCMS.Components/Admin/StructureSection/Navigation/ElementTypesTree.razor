@@ -1,4 +1,6 @@
-﻿@using ZauberCMS.Core.Shared
+﻿@using Microsoft.Extensions.Logging
+@using ZauberCMS.Core.Shared
+@using ZauberCMS.Components.Trees
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionNav
 @implements IDisposable
 
@@ -23,14 +25,46 @@
 
     private object? Selection { get; set; }
 
+    [Inject] public ILogger<ElementTypesTree> Logger { get; set; } = null!;
+
+    // The tree selects the type shown, however it was reached, and again after its editor kept a navigation
+    // ("Discard changes?", Stay): ZA-369, ZP-040. Not when a caller handles the choice (ValueChanged)
+    private TreeAddressFollower? _follower;
+
     protected override void OnInitialized()
     {
         TreeState.OnTreeValueChanged += TreeStateOnOnTreeValueChanged;
+        if (!ValueChanged.HasDelegate)
+        {
+            _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
+        }
     }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender && _follower != null ? _follower.FollowShownAsync() : Task.CompletedTask;
 
     public void Dispose()
     {
         TreeState.OnTreeValueChanged -= TreeStateOnOnTreeValueChanged;
+        _follower?.Dispose();
+    }
+
+    private async Task FollowAsync(string path, Func<bool> isCurrent)
+    {
+        var shown = await StructureTreeAddress.ShownAsync(ContentService, TreeState, path, Selection,
+            StructureTreeAddress.IsElementType, isCurrent);
+        if (!isCurrent() || ReferenceEquals(shown, Selection))
+        {
+            return;
+        }
+
+        Selection = shown;
+        if (shown != null)
+        {
+            TreeState.TreeValue = shown;
+        }
+
+        StateHasChanged();
     }
 
     /// <summary>
@@ -48,15 +82,23 @@
 
     private async Task OnChange()
     {
-        TreeState.TreeValue = Selection;
+        // The type shown selected again: it is the one open
+        if (_follower != null && Selection is ContentType again &&
+            TreeAddressFollower.IdAfter(_follower.Shown, Urls.AdminStructureUpdateContentType) == again.Id)
+        {
+            return;
+        }
+
         if (Selection is ContentType content)
         {
             if (ValueChanged.HasDelegate)
             {
+                // A choice in a dialog (Move): the section's trees keep the page shown selected
                 await ValueChanged.InvokeAsync(Selection);
             }
             else
             {
+                TreeState.TreeValue = Selection;
                 NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminStructureUpdateContentType}/{content.Id}"));
                 StateHasChanged();
             }

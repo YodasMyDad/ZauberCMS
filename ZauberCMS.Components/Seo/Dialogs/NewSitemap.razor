@@ -3,6 +3,7 @@
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Components.Seo.Models
 
+<UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
 <EditorRow>
     <LeftColumn>
         <PropertyInfo Name="@L["seo_selectWebsiteRoot"]" Description="@L["seo_selectWebsiteRootDescription"]" />
@@ -119,7 +120,15 @@
         
         var contentTypes = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters { OrderBy = GetContentTypesOrderBy.Name, AmountPerPage = 1000});
         ContentTypes = contentTypes.Items.ToList();
+        _edited.Remember(EditedNow());
     }
+
+    // "Discard changes?" before the panel's edits are dropped (ZP-040)
+    private readonly EditedValues _edited = new();
+    private object EditedNow() => new
+    {
+        SeoSitemap?.Name, SeoSitemap?.Domain, SeoSitemap?.RootContentId, SeoSitemap?.ContentTypeIds
+    };
 
     private async Task OnPropertySelected()
     {

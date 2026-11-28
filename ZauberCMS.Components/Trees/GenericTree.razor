@@ -1,5 +1,7 @@
 ﻿@using ZauberCMS.Core
+@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Shared
+@using ZauberCMS.Components.Trees
 @using ZauberCMS.Core.Shared.Models
 @implements IDisposable
 
@@ -61,10 +63,16 @@
         }
     }
 
+    [Inject] public ILogger<GenericTree> Logger { get; set; } = null!;
+
     protected override void OnInitialized()
     {
         TreeState.OnTreeValueChanged += TreeStateOnOnTreeValueChanged;
+        _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
     }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender && _follower != null ? _follower.FollowShownAsync() : Task.CompletedTask;
 
     /// <summary>
     /// Remove the selected state
@@ -118,6 +126,12 @@
     
     void OnChange()
     {
+        // The page shown selected again: it is the one open
+        if (Selection is TreeStub again && _follower != null && TreeAddressFollower.IsPage(_follower.Shown, again.Url))
+        {
+            return;
+        }
+
         TreeState.TreeValue = Selection;
         switch (Selection)
         {
@@ -152,6 +166,28 @@
     public void Dispose()
     {
         TreeState.OnTreeValueChanged -= TreeStateOnOnTreeValueChanged;
+        _follower?.Dispose();
+    }
+
+    // The tree selects the node of the page shown, however it was reached, and again after an editor kept a
+    // navigation ("Discard changes?", Stay): ZA-369. A node opens its page by its Url
+    private TreeAddressFollower? _follower;
+
+    private Task FollowAsync(string path, Func<bool> isCurrent)
+    {
+        var shown = InitialData.FirstOrDefault(x => TreeAddressFollower.IsPage(path, x.Url));
+        if (!ReferenceEquals(shown, Selection) && (shown != null || Selection is TreeStub))
+        {
+            Selection = shown;
+            if (shown != null)
+            {
+                TreeState.TreeValue = shown;
+            }
+
+            StateHasChanged();
+        }
+
+        return Task.CompletedTask;
     }
 
 }

@@ -20,6 +20,7 @@
 else
 {
     <RadzenStack Gap="1.5rem">
+        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
         <RadzenText TextStyle="TextStyle.Body2">
             @L["layout_rolesSetByAdmin"]
         </RadzenText>
@@ -143,6 +144,13 @@ else
     private string? _currentPassword;
     private string? _newPassword;
     private string? _confirmPassword;
+
+    [Inject] private UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
+
+    // "Discard changes?" before what is typed here is dropped (ZP-040): a name not saved, an address or a password typed
+    private bool HasUnsavedChanges() => _user != null &&
+        (!string.Equals(_name ?? string.Empty, _user.UserName ?? string.Empty, StringComparison.Ordinal) ||
+         new[] { _newEmail, _emailPassword, _currentPassword, _newPassword, _confirmPassword }.Any(x => !string.IsNullOrEmpty(x)));
 
     private (AlertType Type, string Text)? _nameMessage;
     private (AlertType Type, string Text)? _emailMessage;
@@ -329,7 +337,8 @@ else
                 // load of this page through the refresh endpoint (a path on this site; it only returns to those)
                 // Addresses relative to the base, and back to this page with its path base, so a site under one works
                 var here = System.Net.WebUtility.UrlEncode(NavigationManager.GetReturnUrl());
-                NavigationManager.NavigateTo(
+                // The passwords are cleared: the page load is not asked about (ZA-351)
+                await UnsavedChanges.NavigateWithoutAskingAsync(
                     NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={here}&ticket={System.Net.WebUtility.UrlEncode(result.RefreshSignInTicket)}"),
                     forceLoad: true);
             }
@@ -348,7 +357,12 @@ else
             return;
         }
 
-        await CloseAsync();
+        // Asks first when something typed here is not saved (ZP-040)
+        if (ModalInstance != null && !await ModalInstance.RequestCloseAsync())
+        {
+            return;
+        }
+
         NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUsersEdit}/{me.Id}"));
     }
 

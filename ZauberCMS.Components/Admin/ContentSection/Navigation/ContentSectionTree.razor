@@ -1,4 +1,7 @@
-﻿@using ZauberCMS.Core.Shared
+﻿@using Microsoft.Extensions.Logging
+@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Shared
+@using ZauberCMS.Components.Trees
 @using Content = ZauberCMS.Core.Content.Models.Content
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionNav
 @implements IDisposable
@@ -15,53 +18,85 @@
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
 
     [Inject] public TreeState TreeState { get; set; } = null!;
+    [Inject] public ILogger<ContentSectionTree> Logger { get; set; } = null!;
 
     private object? Selection { get; set; }
     private ContentTree? ContentTree { get; set; }
 
-    // The node of the page shown: a navigation an editor keeps ("Discard changes?", Stay) selects it again (ZA-317)
-    private object? _shown;
-    private object? _going;
-    private string? _address;
+    // The tree selects the page shown, however it was reached, and again after an editor kept a navigation
+    // ("Discard changes?", Stay): ZA-369, ZA-317
+    private TreeAddressFollower? _follower;
+    private Content? _shown;
 
     protected override void OnInitialized()
     {
         TreeState.OnTreeValueChanged += TreeStateOnOnTreeValueChanged;
-        TreeState.OnNavigationKept += OnNavigationKept;
-        NavigationManager.LocationChanged += OnLocationChanged;
-        _address = NavigationManager.Uri;
+        _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
     }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender && _follower != null ? _follower.FollowShownAsync() : Task.CompletedTask;
 
     public void Dispose()
     {
         TreeState.OnTreeValueChanged -= TreeStateOnOnTreeValueChanged;
-        TreeState.OnNavigationKept -= OnNavigationKept;
-        NavigationManager.LocationChanged -= OnLocationChanged;
+        _follower?.Dispose();
     }
 
-    // The node of the page shown is known only when this tree went there; a navigation elsewhere forgets it, one to
-    // the same address (a save that reloads its page) keeps it
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    private async Task FollowAsync(string path, Func<bool> isCurrent)
     {
-        var sameAddress = string.Equals(e.Location, _address, StringComparison.Ordinal);
-        _address = e.Location;
-        if (_going != null || !sameAddress)
+        var id = TreeAddressFollower.IdAfter(path, Urls.AdminUpdateContent);
+        if (id == null)
         {
-            _shown = _going;
+            // A page with no node here (the section's start, a new page, a page in the recycle bin, which the bin's
+            // tree selects): nothing selected, and the other trees keep theirs
+            _shown = null;
+            if (Selection is Content)
+            {
+                Selection = null;
+                StateHasChanged();
+            }
+
+            return;
         }
 
-        _going = null;
-    }
-
-    private void OnNavigationKept()
-    {
-        _going = null;
-        if (!ReferenceEquals(Selection, _shown))
+        if (Selection is Content selected && selected.Id == id)
         {
-            Selection = _shown;
-            TreeState.TreeValue = _shown;
-            StateHasChanged(); // raised in this circuit, by its guard
+            _shown = selected;
+            return;
         }
+
+        // Read the page again only when it is not the one already known (Stay goes back to it)
+        var content = _shown?.Id == id
+            ? _shown
+            : await ContentService.GetContentAsync(new GetContentParameters { Id = id, IncludeUnpublished = true });
+        if (!isCurrent())
+        {
+            return;
+        }
+
+        if (content == null || content.IsNestedContent || content.Deleted)
+        {
+            _shown = null;
+            if (Selection is Content)
+            {
+                Selection = null;
+                StateHasChanged();
+            }
+
+            return;
+        }
+
+        // The levels above it open (the tree loads each as Radzen expands it); the node is selected by its id
+        foreach (var ancestor in content.Path.Where(x => x != content.Id))
+        {
+            TreeState.NodeExpanded(ancestor);
+        }
+
+        _shown = content;
+        Selection = content;
+        TreeState.TreeValue = content;
+        StateHasChanged();
     }
 
     /// <summary>
@@ -79,17 +114,16 @@
 
     private void OnChange()
     {
-        // Selected again after a kept navigation: that page is the one shown
-        if (_shown != null && ReferenceEquals(Selection, _shown))
+        // The page shown selected again: it is the one open
+        if (Selection is Content content && content.Id == _shown?.Id)
         {
             return;
         }
 
         TreeState.TreeValue = Selection;
-        if (Selection is Content content)
+        if (Selection is Content chosen)
         {
-            _going = Selection;
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{content.Id}"));
+            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{chosen.Id}"));
             StateHasChanged();
         }
     }

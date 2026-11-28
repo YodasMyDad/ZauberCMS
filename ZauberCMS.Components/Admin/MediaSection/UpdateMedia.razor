@@ -27,6 +27,7 @@
     [Parameter] public Guid? MediaId { get; set; }
     
     [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
     
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
@@ -40,12 +41,12 @@
         => InvokeAsync(async () =>
         {
             // Leave when this item is gone: binned or deleted on its own, or with a folder above it; for its folder
-            // while that is live (Roadmap D223)
+            // while that is live (Roadmap D223). Without "Discard changes?": nothing is left to save (ZA-351)
             if (MediaId != null &&
                 await MediaService.GetMediaAsync(new GetMediaParameters { Id = MediaId, IncludeDeleted = true }) is var now &&
                 EntityPages.MediaPageLeaves(now))
             {
-                NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(
+                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
                     await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId)));
             }
         });

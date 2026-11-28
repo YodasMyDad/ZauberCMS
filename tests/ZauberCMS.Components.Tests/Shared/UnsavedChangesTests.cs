@@ -153,6 +153,90 @@ public class UnsavedChangesTests
     }
 
     [Fact]
+    public async Task ZA351_a_page_whose_item_is_gone_leaves_without_asking_its_guard_or_a_panel_over_it()
+    {
+        // The media item (or page) open in its editor was binned: nothing is left to save, so leaving does not ask,
+        // and Stay could only have kept a form that cannot save
+        await using var site = await Site.CreateAsync(answer: false);
+        await site.Renderer.RenderAsync<GuardedPage>(new Dictionary<string, object?>
+        {
+            [nameof(GuardedPage.HasChanges)] = (Func<bool>)(() => true)
+        });
+        var panel = await site.OpenPanelAsync(hasChanges: true);
+        var leaving = site.Renderer.Dispatcher.InvokeAsync(() =>
+            site.UnsavedChanges.NavigateWithoutAskingAsync("/admin/media"));
+        await leaving;
+        await site.WaitForAddressAsync("https://localhost/admin/media");
+
+        Assert.Equal(0, site.Prompt.Asked);
+        Assert.True((await panel.Result.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).Cancelled);
+    }
+
+    [Fact]
+    public async Task ZA351_only_that_navigation_goes_without_asking()
+    {
+        await using var site = await Site.CreateAsync(answer: false);
+        await site.Renderer.RenderAsync<GuardedPage>(new Dictionary<string, object?>
+        {
+            [nameof(GuardedPage.HasChanges)] = (Func<bool>)(() => true)
+        });
+
+        await site.Renderer.Dispatcher.InvokeAsync(() => site.UnsavedChanges.NavigateWithoutAskingAsync("/admin/media"));
+        await site.WaitForAddressAsync("https://localhost/admin/media");
+
+        // The next one, the guard still there with its changes, asks as before
+        Assert.False(await site.Renderer.Dispatcher.InvokeAsync(() => site.Navigation.NavigateAsync("/admin/settings")));
+        Assert.Equal(1, site.Prompt.Asked);
+    }
+
+    [Fact]
+    public async Task ZA351_the_address_left_for_is_let_through_by_every_guard_and_no_other()
+    {
+        var navigation = new UnmovingNavigationManager();
+        using var unsavedChanges = new UnsavedChangesNavigation(navigation, new NoJs());
+
+        await unsavedChanges.NavigateWithoutAskingAsync("/admin/media");
+
+        // Each guard of the page and its panels is asked about the one navigation
+        Assert.True(unsavedChanges.LetsThrough("https://localhost/admin/media"));
+        Assert.True(unsavedChanges.LetsThrough("/admin/media"));
+        Assert.Equal("https://localhost/admin/media", navigation.Requested);
+
+        // Another navigation asked about (the first was stopped elsewhere): it asks, and so does the first after it
+        Assert.False(unsavedChanges.LetsThrough("https://localhost/admin/settings"));
+        Assert.False(unsavedChanges.LetsThrough("https://localhost/admin/media"));
+    }
+
+    [Fact]
+    public async Task ZA351_reaching_the_address_forgets_it()
+    {
+        await using var site = await Site.CreateAsync(answer: false);
+        await site.Renderer.Dispatcher.InvokeAsync(() => site.UnsavedChanges.NavigateWithoutAskingAsync("/admin/media"));
+        await site.WaitForAddressAsync("https://localhost/admin/media");
+
+        // Back to it later (Back, a link) is an ordinary navigation again
+        Assert.False(site.UnsavedChanges.LetsThrough("https://localhost/admin/media"));
+    }
+
+    [Fact]
+    public async Task ZP040_the_guard_asked_again_by_its_script_answers_with_the_changes_now()
+    {
+        // A child that edits its own part (a content type's property row) does not render the editor: its script asks
+        // the guard again, so the browser's question on a reload is right
+        await using var site = await Site.CreateAsync(answer: false);
+        var changes = false;
+        await site.Renderer.RenderAsync<GuardedPage>(new Dictionary<string, object?>
+        {
+            [nameof(GuardedPage.HasChanges)] = (Func<bool>)(() => changes)
+        });
+        var guard = site.Renderer.Components<UnsavedChangesGuard>().Single();
+
+        Assert.False(await site.Renderer.Dispatcher.InvokeAsync(guard.RecheckChanges));
+        changes = true;
+        Assert.True(await site.Renderer.Dispatcher.InvokeAsync(guard.RecheckChanges));
+    }
+
+    [Fact]
     public async Task ZA317_the_default_prompt_asks_once_for_callers_that_ask_together()
     {
         var services = new ServiceCollection();
@@ -198,6 +282,19 @@ public class UnsavedChangesTests
         public InteractiveRenderer Renderer { get; }
         public BlazoredModalInstance? PanelInstance { get; private set; }
         public TreeState TreeState => _provider.GetRequiredService<TreeState>();
+        public UnsavedChangesNavigation UnsavedChanges => _provider.GetRequiredService<UnsavedChangesNavigation>();
+
+        /// <summary>Waits for a navigation started without being awaited (NavigateTo) to reach <paramref name="uri"/>.</summary>
+        public async Task WaitForAddressAsync(string uri)
+        {
+            var until = DateTime.UtcNow.AddSeconds(10);
+            while (Navigation.Uri != uri && DateTime.UtcNow < until)
+            {
+                await Task.Delay(10, TestContext.Current.CancellationToken);
+            }
+
+            Assert.Equal(uri, Navigation.Uri);
+        }
 
         public static async Task<Site> CreateAsync(bool answer, bool waitForAnswer = false)
         {
@@ -210,6 +307,7 @@ public class UnsavedChangesTests
             services.AddSingleton<TreeState>();
             var prompt = new FakePrompt(answer, waitForAnswer);
             services.AddSingleton<IUnsavedChangesPrompt>(prompt);
+            services.AddSingleton<UnsavedChangesNavigation>();
             AdminRenderer.AddImportedServices(services);
             var site = new Site(services.BuildServiceProvider(), prompt);
             await site.Renderer.RenderAsync<CascadingBlazoredModal>();
@@ -294,6 +392,16 @@ public class UnsavedChangesTests
     private sealed class FailingErrorBoundaryLogger : IErrorBoundaryLogger
     {
         public ValueTask LogErrorAsync(Exception exception) => throw new InvalidOperationException("A panel failed", exception);
+    }
+
+    // A navigation manager that records where it was sent and goes nowhere
+    private sealed class UnmovingNavigationManager : NavigationManager
+    {
+        public UnmovingNavigationManager() => Initialize("https://localhost/", "https://localhost/admin/content");
+
+        public string? Requested { get; private set; }
+
+        protected override void NavigateToCore(string uri, NavigationOptions options) => Requested = ToAbsoluteUri(uri).ToString();
     }
 
     private sealed class NoJs : IJSRuntime

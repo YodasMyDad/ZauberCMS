@@ -1,4 +1,6 @@
-﻿@using ZauberCMS.Core.Content.Parameters
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Trees
+@using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Shared.Models
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionNav
@@ -45,9 +47,37 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
         await DataRefresh();
         TreeState.OnTreeValueChanged += TreeStateOnOnTreeValueChanged;
         AppState.OnContentChanged += HandleContentChanged;
+    }
+
+    [Inject] public ILogger<RecycleBinTree> Logger { get; set; } = null!;
+
+    // The bin selects the binned page shown, however it was reached, and nothing for another page (ZA-369)
+    private TreeAddressFollower? _follower;
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender && _follower != null ? _follower.FollowShownAsync() : Task.CompletedTask;
+
+    private Task FollowAsync(string path, Func<bool> isCurrent)
+    {
+        var shown = _top.Concat(_children.Values.SelectMany(x => x)).OfType<TreeBranch>()
+            .FirstOrDefault(x => x.BranchType != typeof(TreeLoadMore) && TreeAddressFollower.IsPage(path, x.Url));
+        if (!ReferenceEquals(shown, Selection) && (shown != null || Selection is TreeBranch))
+        {
+            Selection = shown;
+            _lastSelection = shown;
+            if (shown != null)
+            {
+                TreeState.TreeValue = shown;
+            }
+
+            StateHasChanged();
+        }
+
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -222,5 +252,6 @@
     {
         AppState.OnContentChanged -= HandleContentChanged;
         TreeState.OnTreeValueChanged -= TreeStateOnOnTreeValueChanged;
+        _follower?.Dispose();
     }
 }

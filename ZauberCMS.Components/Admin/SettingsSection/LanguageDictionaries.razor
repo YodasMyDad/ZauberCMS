@@ -10,7 +10,7 @@
 </RadzenStack>
 
 <RadzenPanel Class="rz-mx-auto">
-    <RadzenDataGrid AllowFiltering="true"
+    <RadzenDataGrid @ref="_grid" AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.Initial"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                     AllowPaging="true"
@@ -57,6 +57,8 @@
         Layout?.SetSection(Constants.Sections.SettingsSection);
         await LoadData(new LoadDataArgs { Top = AmountPerPage });
     }
+
+    private RadzenDataGrid<LanguageDictionary> _grid = null!;
 
     async Task LoadData(LoadDataArgs args)
     {
@@ -128,11 +130,10 @@
             {
                 { nameof(SaveLanguageDictionary.LanguageDictionary), selectedRow }
             });
-            var result = await dialog.Result;
-            if (result is { Confirmed: true })
-            {
-                await LoadData(new LoadDataArgs { Top = AmountPerPage });
-            }
+            // Saved, or closed with its edits discarded: the row the panel edited shows what is stored (ZP-040), on
+            // the page, filter and order shown
+            await dialog.Result;
+            await _grid.Reload();
         }
     }
 

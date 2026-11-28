@@ -1,7 +1,9 @@
 ﻿@using ZauberCMS.Core.Membership.Models
 @using ZauberCMS.Core.Membership.Parameters
 @using ZauberCMS.Core.Shared.Models
+@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Shared
+@using ZauberCMS.Components.Trees
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionNav
 @implements IDisposable
 
@@ -18,24 +20,57 @@
     [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     
+    [Inject] public TreeState TreeState { get; set; } = null!;
+    [Inject] public ILogger<UsersSectionTree> Logger { get; set; } = null!;
+
     private IEnumerable<TreeStub> TreeItems { get; set; } = [];
     private object? Selection { get; set; }
 
+    // The tree selects the role or list shown, however it was reached, and again after an editor kept a navigation
+    // ("Discard changes?", Stay): ZA-369, ZP-040
+    private TreeAddressFollower? _follower;
+
     protected override async Task OnInitializedAsync()
     {
-        await DataRefresh();
+        _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
         AppState.OnUserChanged += HandleUsersChanged;
+        await DataRefresh();
+        Selection = ShownBranch(_follower.Shown);
     }
 
     public void Dispose()
     {
         AppState.OnUserChanged -= HandleUsersChanged;
+        _follower?.Dispose();
     }
+
+    private Task FollowAsync(string path, Func<bool> isCurrent)
+    {
+        var shown = ShownBranch(path);
+        if (!ReferenceEquals(shown, Selection))
+        {
+            Selection = shown;
+            StateHasChanged();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // The node whose page is the address shown: a role's users or a role; none for a user's page
+    private TreeBranch? ShownBranch(string path) => TreeItems
+        .SelectMany(x => x.Branches)
+        .FirstOrDefault(x => TreeAddressFollower.IsPage(path, x.Url));
 
     private Task HandleUsersChanged(User? user, string username)
         => InvokeAsync(async () =>
         {
             await DataRefresh();
+            // The new nodes: the one of the page shown again
+            if (_follower != null)
+            {
+                Selection = ShownBranch(_follower.Shown);
+            }
+
             StateHasChanged();
         });
 
@@ -98,6 +133,9 @@
     {
         switch (Selection)
         {
+            // The page shown selected again: it is the one open
+            case TreeBranch shown when _follower != null && TreeAddressFollower.IsPage(_follower.Shown, shown.Url):
+                break;
             case TreeBranch branch:
                 if (branch.Url != null) NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(branch.Url));
                 break;

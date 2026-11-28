@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10s (2026-11-28, on branch `phase-10s`, `/audit changed` over ecc42d80+wt, in parallel with 10r, 10t and 10u, merged after 10u): Build PASS · Warnings: 0 · Tests: 2314 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2074 on its own branch, 2279 before) · Template smoke test passes · ZP-040 adopted and built (D260, D261); ZA-351, ZA-360, ZA-369 fixed (D261–D263); ZA-410 found and fixed while building; a fresh diff reviewer and a unit reviewer: ZA-411…ZA-415 and the phase's edges fixed; ZA-417 recorded (Low, Phase 12). Used: ZA-410…ZA-417 (ZA-418, ZA-419 unused, skipped, not to be filled); ZP-100…ZP-109 unused (skipped, not to be filled)
 After Roadmap Phase 10u (2026-11-28, on branch `phase-10u`, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10t, merged after 10v): Build PASS · Warnings: 0 · Tests: 2279 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2124 on its own branch, 2194 before) · Template smoke test passes · ZA-350, ZA-361, ZA-387 fixed, ZP-041 built (D280–D289); ZA-430…ZA-432 found and fixed while building; a diff reviewer, a Core and a Components unit reviewer, the builder's browser walk: ZA-433 (High), ZA-435…ZA-438 (Medium), ZA-434, ZA-439 (Low) found and fixed; ZP-120 proposed (ZP-121…ZP-129 unused, skipped, not to be filled). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10v (2026-11-28, on its own branch `phase-10v` from 2f7cca4, `doublecheck` and `/audit changed` over 2f7cca4+wt, beside 10s, 10t and 10u, merged after 10t): Build PASS · Warnings: 0 · Tests: 2194 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2128 on its own branch, 2160 before) · Template smoke test passes · ZA-405 fixed (D290, D291); ZA-440 (Low) found by the audit and ZA-441 (Low) by the full test run, both fixed. ZA-442…ZA-449, ZP-130…ZP-139 unused (skipped, not to be filled)
 After Roadmap Phase 10t (2026-11-28, on its own branch `phase-10t` from ecc42d80, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10u, merged after 10r): Build PASS · Warnings: 0 · Tests: 2160 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2105 on its own branch, 2094 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Core and a Components unit reviewer, a browser walk in three rounds (Playwright, keyboard, axe-core): ZP-070…ZP-072 adopted and built (D270–D274); ZA-383 reproduced (a test seen failing) and fixed (D275); ZA-420…ZA-422 (Low) found and fixed while building; ZA-423, ZA-425, ZA-426, ZA-427 (Medium) and ZA-424, ZA-428 (Low) found by the audit and fixed; ZA-429 (Low) recorded (Phase 12). Used: ZA-420…ZA-429; ZP-110…ZP-119 unused (skipped, not to be filled)
@@ -60,6 +61,58 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10s (2026-11-28, editor safety: unsaved changes everywhere, focus and tree follow-ups, D260–D263;
+  `/audit changed` over ecc42d80+wt on branch `phase-10s`; merged after 10u).** Release notes and the full account in the Roadmap's
+  "Phase 10s". A fresh diff reviewer and a unit reviewer of the changed admin components; the builder's scripted
+  browser walks (a headless Chromium of its own, port 5490, a scratch copy of `app.db`). Nothing Critical or High.
+  After the fixes: Build PASS · Warnings: 0 · Tests: 2074 (all pass, none skipped; 2039 before), SQL Server
+  (LocalDB), PostgreSQL and Redis · Template smoke test passes.
+  At the merge: 2314 (all pass, none skipped) on the same four; template smoke test passes; 10t's property Validation panel gets the
+  guard; Culture and domains asks against 10t's saved state; the SEO panels keep 10t's copies (10s's reload after a
+  discard left out); the async guard found nothing to convert.
+  - **ZP-040 adopted and built (D260)**: "Discard changes?" in the content type, role, user, Global Settings and
+    "Your account" pages, Create media, and every editing panel (tab, alias, property settings through
+    `IContentPropertySettings<T>.Settings`, navigation item, dictionary item, language, redirect, sitemap, Culture and
+    domains, Public access, Sort, roles, password); `EditedValues`, `PropertySettingsChanges` (internal), the guard's
+    `RecheckChanges`. Verified: `EditedValuesTests`, `UnsavedChangesTests`; in the browser each page asked on a tree
+    click and Stay kept the node, a property row's change made a reload ask, fifteen untouched settings panels and an
+    untouched Checkbox List's closed silently, the panels asked when changed.
+  - **ZA-351 (Low, recorded by Phase 10m)** binning the media item open in its editor asked "Discard changes?", and
+    Stay left a form that could not save; the content page did the same: `UnsavedChangesNavigation` (public, scoped)
+    lets the page leave without the question (D261), for deletes, sign-in refreshes and reloads after a save too.
+    Verified: `UnsavedChangesTests.ZA351_…`; in the browser binning a page and a media item with an unsaved name went
+    to the parent without a question, deleting a content type with an unsaved name and a password change in "Your
+    account" reloaded without the browser's question.
+  - **ZA-360 (Low, recorded by Phase 10n)** the focus fell to the page when a panel's chooser was answered: the panel
+    takes it when its content changes under it, and the content editor puts it on its name (D263). Verified: in the
+    browser "Add New Block", Tab to an element type, Enter: the focus on the block's name; a chooser button removed
+    under the focus left it on the panel.
+  - **ZA-369 (Low, recorded by Phase 10n)** the section trees did not follow the page shown, and a save added a
+    history entry: `TreeAddressFollower` (internal) in every section tree and the bins; a save of a page does not
+    navigate, a new page's address replaces the create form's (D262). Verified: `TreeFollowsPageTests`; in the
+    browser a full load, Back, Forward and a link selected the page's node with its parents opened (a collapsed one
+    too), Stay restored it, Save & Publish added no history entry, a binned page selected its bin node.
+  - **ZA-410 (Medium, found while building)** renaming a tab on the content type page left its properties behind,
+    and the save moved them to another tab: they move with the tab. Verified in the browser ("Form" renamed
+    "Enquiry" kept "Contact Form").
+  - **ZA-411 (Medium, the phase's own)** the tab panel's copy was put back by the panel's next render: the copy is a
+    field. Verified in the browser (Stay kept the typed name; "Discard changes" left the tab).
+  - **ZA-412 (Medium)** the alias and navigation-item panels edited the caller's object, so a closed panel kept its
+    edit (a raw alias the type's save stored), and the dictionary and sitemap lists kept discarded edits (the
+    sitemap's stored by the list's next save). Verified in the browser (the alias panel's discard left the alias, the
+    dictionary row stayed as stored).
+  - **ZA-413 (Low, the phase's own)** a content type, role or user still loading was compared with the one before.
+    Verified: `EditedValuesTests.ZP040_an_item_loading_after_another_…`.
+  - **ZA-414 (Low)** Update roles saved the user page's unsaved edits without the site's user checks: they are
+    checked first. Verified by reading (no browser run with a failing validator).
+  - **ZA-415 (Medium)** after a content type's first save, deleting a property did nothing on the page and the next
+    save stored it again: it is removed from the page's list too. Verified by reading the two lists and their uses.
+  - The phase's edges, fixed: "Open in Users" closed "Your account" without asking; the List settings' empty first
+    row asked; a tree rebuilt in a panel did not take the focus back; every key press asked the server; the
+    dictionary list went to its first page; the Move panel's tree cleared the Structure tree's selection; the bins
+    and the media tree both kept a node; panels without a guard; the guard needed the new service (optional now).
+  - Recorded: **ZA-417** (Low, Phase 12) an item past its level's "Show more" is opened to but not selected.
 
 - **Roadmap Phase 10u (2026-11-28, Core and data follow-ups, D280–D289; `/audit changed` over ecc42d80+wt on branch
   `phase-10u`, beside 10r, 10s and 10t; merged after 10v).** Release notes and the full account in the Roadmap's "Phase 10u". A fresh

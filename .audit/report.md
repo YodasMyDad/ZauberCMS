@@ -1,8 +1,9 @@
 # ZauberCMS Audit Report
 
-Last full run: 5668365 (2026-11-25, full) · Last changed run: ecc42d80+wt (2026-11-28, Roadmap Phase 10u: Core and data follow-ups, branch `phase-10u`, beside 10r–10t) · Mode: fix
+Last full run: 5668365 (2026-11-25, full) · Last changed run: ecc42d80+wt (2026-11-28, Roadmap Phase 10s: editor safety, unsaved changes everywhere, focus and tree follow-ups, branch `phase-10s`, beside 10r, 10t, 10u) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10s (ZA-410…ZA-419, ZP-100…ZP-109, D260…D269) and 10w (ZA-450…ZA-459, ZP-140…ZP-149, D300…D309); next free once all land: ZA-460, ZP-150, D310 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v; ZP-090…ZP-099 by 10r, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-442…ZA-449 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-041 adopted and built in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used)
+Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10w (ZA-450…ZA-459, ZP-140…ZP-149, D300…D309), 10x (ZA-460…ZA-469, ZP-150…ZP-159, D310…D319) and 10y (ZA-470…ZA-479, ZP-160…ZP-169, D320…D329); next free once all land: ZA-480, ZP-170, D330 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used)
+After Roadmap Phase 10s (2026-11-28, on its own branch `phase-10s`, `/audit changed` over ecc42d80+wt, in parallel with 10r, 10t and 10u, merged after 10u): Build PASS · Warnings: 0 · Tests: 2314 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2074 on its own branch, 2279 before) · Template smoke test passes · a fresh diff reviewer and a unit reviewer, the builder's scripted browser walks: ZP-040 adopted and built (D260, D261), ZA-351, ZA-360, ZA-369 fixed (D261–D263); ZA-410 (Medium, older) found and fixed while building; ZA-411, ZA-412, ZA-415 (Medium) and ZA-413, ZA-414 (Low) found by the audit and fixed with the phase's edges; ZA-417 (Low) recorded for Phase 12; no proposals. Used: ZA-410…ZA-417 (ZA-418, ZA-419 unused, skipped, not to be filled); ZP-100…ZP-109 unused (skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-480, ZP-170, D330 once 10w, 10x and 10y land)
 After Roadmap Phase 10u (2026-11-28, on its own branch `phase-10u`, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10t, merged after 10v): Build PASS · Warnings: 0 · Tests: 2279 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2124 on its own branch, 2194 before) · Template smoke test passes · a diff reviewer, a Core and a Components unit reviewer, the builder's browser walk (keyboard, axe-core): ZA-350, ZA-361, ZA-387 fixed and ZP-041 adopted and built (D280–D289); ZA-430 (Low), ZA-431 (Medium), ZA-432 (Low) found and fixed while building; ZA-433 (High), ZA-435…ZA-438 (Medium) and ZA-434, ZA-439 (Low) found by the audit and fixed; ZP-120 proposed. Used: ZA-430…ZA-439, ZP-120 (ZP-121…ZP-129 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-460, ZP-150, D310 once 10s and 10w land)
 After Roadmap Phase 10v (2026-11-28, on its own branch `phase-10v` from 2f7cca4, `doublecheck` and `/audit changed` over 2f7cca4+wt, beside 10s, 10t and 10u, merged after 10t): Build PASS · Warnings: 0 · Tests: 2194 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2128 on its own branch, 2160 before) · Template smoke test passes · ZA-405 fixed (D290, D291); ZA-440 (Low, older: 10r's codec read a stream that cannot seek whole) found by the audit and ZA-441 (Low, older: the installer's settings write on Windows refused while another process holds the file; `DatabaseSetupTests` failed once, passed on the re-run) by the full test run, both fixed; the check's own edges the reviewers found fixed before the commit. Used: ZA-440, ZA-441 (ZA-442…ZA-449 and ZP-130…ZP-139 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-460, ZP-150, D310 once 10s, 10u and 10w land)
 After Roadmap Phase 10t (2026-11-28, on its own branch `phase-10t` from ecc42d80, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10u, merged after 10r): Build PASS · Warnings: 0 · Tests: 2160 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2105 on its own branch, 2094 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Core and a Components unit reviewer, a browser walk in three rounds (Playwright, keyboard, axe-core): ZP-070…ZP-072 adopted and built (D270–D274); ZA-383 reproduced (a test seen failing) and fixed (D275); ZA-420…ZA-422 (Low) found and fixed while building; ZA-423, ZA-425, ZA-426, ZA-427 (Medium) and ZA-424, ZA-428 (Low) found by the audit and fixed; ZA-429 (Low) recorded (Phase 12). Used: ZA-420…ZA-429; ZP-110…ZP-119 unused (skipped, not to be filled)
@@ -38,17 +39,17 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 
 ## Summary
 
-| Severity | Open | New this run (Phase 10u and its audit) | Fixed this run (Phase 10u and its audit) |
+| Severity | Open | New this run (Phase 10s and its audit) | Fixed this run (Phase 10s and its audit) |
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
-| High | 0 | 1 (ZA-433) | 1 (ZA-433) |
-| Medium | 0 | 5 (ZA-431, ZA-435…ZA-438) | 5 (ZA-431, ZA-435…ZA-438) |
-| Low | 4 | 4 (ZA-430, ZA-432, ZA-434, ZA-439) | 7 (ZA-350, ZA-361, ZA-387, ZA-430, ZA-432, ZA-434, ZA-439) |
+| High | 0 | 0 | 0 |
+| Medium | 0 | 0 | 4 (ZA-410, ZA-411, ZA-412, ZA-415) |
+| Low | 2 | 1 (ZA-417) | 5 (ZA-351, ZA-360, ZA-369, ZA-413, ZA-414) |
 
-Proposals: two open, ZP-120 (Phase 10u: a dictionary text without a length) and ZP-040 (Phase 10m: the
-unsaved-changes question in the other editors). ZP-041 adopted and built in Phase 10u (D280). ZP-070…ZP-072 (Phase
-10p) adopted and built in Phase 10t (D270–D274). ZP-080 and ZP-081 (crops on the Media Picker, signed image
-addresses) adopted and built in Phase 10r (D251–D256).
+Proposals: one open, ZP-120 (Phase 10u: a dictionary text without a length). ZP-040 (the unsaved-changes question
+in the other editors) adopted and built in Phase 10s (D260, D261). ZP-041 adopted and built in Phase 10u (D280).
+ZP-070…ZP-072 (Phase 10p) adopted and built in Phase 10t (D270–D274). ZP-080 and ZP-081 (crops on the Media Picker,
+signed image addresses) adopted and built in Phase 10r (D251–D256).
 ZP-022, ZP-024 and ZP-026 adopted and built in Phase 10m (D207–D209), ZP-025 at the owner's word in Phase 10n
 (D212–D215), ZP-023 in Phase 10p (D230–D234), ZP-020 in Phase 10q (D240–D244), ZP-021 in Phase 10o (D220–D224).
 ZP-010 adopted
@@ -75,9 +76,9 @@ event-unsubscribe 22 · httpcontext-accessor 5 · exception-text 11. Flat agains
 suppressed warnings 35 → 18; every hit on an added line is moved code or a suppression with its reason.
 
 **Work order and owner decisions: [Docs/Roadmap.md](../Docs/Roadmap.md).** Every open finding is assigned there to
-a phase (12: ZA-351, as Phase 10m recorded it, ZA-360, ZA-369, as Phase 10n did, and ZA-429, as Phase 10t did;
-ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase
-10r did, in Phase 10v, and ZA-350, ZA-361 and ZA-387 in Phase 10u); there is no Backlog
+a phase (12: ZA-417, as Phase 10s recorded it, and ZA-429, as Phase 10t did; ZA-390, as Phase 10q recorded it, was
+fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361
+and ZA-387 in Phase 10u, and ZA-351, ZA-360 and ZA-369 in Phase 10s); there is no Backlog
 (owner, 2026-11-27).
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
@@ -85,28 +86,13 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 
 ## Open findings
 
-### ZA-351 [Low/High] Binning the media item open in its editor asks "Discard changes?"
-- Where: `Admin/MediaSection/UpdateMedia.razor` (`HandleMediaDeleted`), `Dialogs/UpdateMediaForm.razor` · Category: G · Since: 2026-11-28 (Phase 10m audit) · Roadmap: 12
-- Issue / Trigger: edit a media item, then bin it (its tree menu, or another person): the page leaves through the
-  unsaved-changes guard, which asks; Stay leaves a form whose item is gone and cannot be saved.
-- Fix: leave without asking when the item is gone (the form's guard told its item went, or a navigation the guard
-  lets through). `UpdateMedia.razor` carries Phase 10o's Actions menu.
-
-### ZA-360 [Low/High] The focus falls to the page when a chooser in a side panel is answered
-- Where: `Admin/ContentSection/ContentEditor.razor` (the chooser `ListContentTypes` is swapped for the editor in the same panel) · Category: E · Since: 2026-11-28 (found by Phase 10n's browser walk) · Roadmap: 12
-- Issue / Fix: "Add a block before …" (or Create) opens the element-type chooser; choosing a type replaces the
-  panel's content and the focused card goes with it, so the focus is on the page until the next Tab (the panel
-  keeps Tab inside it, D154). Put the focus on the editor's first field (the name) once it is shown, or on the
-  panel itself when its content changes and the focus was in it. 10m owned `ContentEditor.razor` in this round.
-
-### ZA-369 [Low/High] A section tree does not follow the page shown, and a content save adds a history entry
-- Where: `Admin/ContentSection/Navigation/ContentSectionTree.razor`, `Admin/MediaSection/Navigation/MediaSectionTree.razor` (the tree's value), `Admin/ContentSection/ContentEditor.razor` (the `NavigateTo` after a save) · Category: G · Since: 2026-11-28 (older; found by Phase 10n's browser walk) · Roadmap: 12
-- Issue / Fix: a page reached without the tree (Back, a link in the admin, the address bar) leaves the tree
-  highlighting the item clicked last, and a click on that item does nothing (Radzen raises no change for the node
-  already selected), so it cannot be opened again until another is clicked. Set the tree's value from the page
-  shown (the address's id) on each navigation. Separately, "Save & Publish" of a page navigates to its own address,
-  so each save adds a history entry and Back needs one press more: navigate only when the address changes (a new
-  page), with `replace: true` otherwise.
+### ZA-417 [Low/High] An item past its level's "Show more" is opened to but not selected
+- Where: `Admin/ContentSection/Navigation/ContentSectionTree.razor`, `Admin/MediaSection/Navigation/MediaSectionTree.razor` (`FollowAsync`), `Trees/ContentTree.razor`, `Trees/MediaTree.razor` (a level loaded a page at a time, D26) · Category: G · Since: 2026-11-28 (Phase 10s audit) · Roadmap: 12
+- Issue / Trigger: the trees follow the page shown (D262) by opening the levels above it; a page or media item beyond
+  the first page of its level (the 101st child) is not loaded until "Show more" is used, so nothing is selected.
+- Fix: let `ContentTree`/`MediaTree` load a level's pages up to a given item once Radzen has expanded it (a method the
+  section trees call, or a query of the item's position), then select it. Not done in Phase 10s: it needs that tree
+  API and its tests.
 
 ### ZA-429 [Low/High] On a tab shared with a composition, a type's own property cannot be moved past the composition's
 - Where: `ZauberCMS.Components/Admin/StructureSection/ContentTypeEditor.razor` (`SortProperty`) · Category: G · Since: 2026-11-28 (found by Phase 10t's audit; older, more visible since ZA-383's fix) · Roadmap: 12
@@ -120,14 +106,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 
 ## Improvement proposals
 
-### ZP-040 [Medium/Medium] Ask "Discard changes?" in the other editors too
-- Section: Structure (content types), Users (users, roles), Settings · Lens: G · Since: 2026-11-28 (Phase 10m audit) · Needs: nothing
-- Today: only the content editor and the media form have an `UnsavedChangesGuard`; editing a content type's
-  properties or a role and clicking a tree item drops the edits without a question.
-- Proposal: an `UnsavedChangesGuard` in `ContentTypeEditor`, `RoleEditor`, `UserEditor` and the settings editors,
-  each comparing its fields with what it loaded (as `UpdateMediaForm` does). Why: Umbraco asks before leaving any
-  edited workspace (document types, members, dictionary), not only documents.
-
 ### ZP-120 [Low/Small] A dictionary text without a length
 - Section: Settings (dictionary) · Lens: H · Since: 2026-11-28 (Phase 10u audit) · Roadmap: 12 · Needs: nothing (a migration)
 - Today: `LanguageText.Value` is 1,000 characters and has an index of its own, so a text holds at most 850 on SQL
@@ -137,6 +115,7 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   `text` (three migrations), so a dictionary item can hold a paragraph (a legal notice, a cookie banner). Why: a
   site's dictionary holds paragraphs too, and the index on the whole text serves no lookup.
 
+ZP-040 (ask "Discard changes?" in the other editors too) was adopted and built in Phase 10s (D260, D261).
 ZP-041 (dictionary keys looked up in any case) was adopted (Umbraco parity, needing nothing) and built in Phase
 10u (D280).
 ZP-070 (a pattern check per property, with its own messages), ZP-071 (one failed-save notification on every form)
@@ -167,6 +146,19 @@ ZP-001 (every back-office user edits their own profile and password) was built i
 Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` run; the next one fills this section.
 
 ## Fixed this run / Resolved since last run
+
+Roadmap Phase 10s and its `/audit changed` (2026-11-28, ecc42d80+wt on branch `phase-10s`, beside 10r, 10t and 10u; merged after 10u);
+details in [history.md](history.md) and the Roadmap's "Phase 10s":
+- ZP-040 built (D260): "Discard changes?" in every admin editor and editing panel. ZA-351 (D261) binning the open item
+  asked; ZA-360 (D263) the focus fell to the page when a panel's chooser was answered; ZA-369 (D262) the trees did not
+  follow the page shown, and a save added a history entry.
+- Medium: ZA-410 a renamed tab left its properties behind (found while building); ZA-411 the tab panel's copy was put
+  back by the panel's next render (the phase's own); ZA-412 panels that edited the caller's object kept a discarded
+  edit (alias, navigation item, sitemap and dictionary rows); ZA-415 deleting a property after a save did nothing.
+- Low: ZA-413 an item still loading compared with the one before; ZA-414 Update roles saved unsaved edits unchecked;
+  the phase's edges (the browser's question after a password or language change, "Open in Users", the List
+  settings' defaults, focus in a rebuilt panel tree, key presses, the dictionary's page, the Move panel's tree, the
+  bins, the panels without a guard, the guard's new service optional). Recorded: ZA-417 (Low, Phase 12).
 
 Roadmap Phase 10u and its `/audit changed` (2026-11-28, ecc42d80+wt on branch `phase-10u`, beside 10r–10t; merged after 10v); details
 in [history.md](history.md) and the Roadmap's "Phase 10u":
@@ -398,6 +390,14 @@ This run (Phase 11 changed run, 2026-11-27); details and how each was verified i
 | Template smoke test | `tests/template-smoke.ps1` since Phase 11c, in CI's build job; passes |
 
 ## Coverage
+
+- Phase 10s changed run (2026-11-28, ecc42d80+wt): K by the orchestrator (build, the full suite on the four providers,
+  the template smoke test, pattern counts on the added lines: two `.Result` and two `_ =` hits, an awaited dialog
+  result, a test and the tree follower's observed tasks, none a defect; the docs checked against the code); the whole
+  diff by a fresh reviewer; the changed admin components (the guard and its script, the panel focus, the trees and
+  their follower, every newly guarded editor and panel, the delete handlers) end to end by a unit reviewer. The
+  browser walks were the builder's (scripted headless Chromium, keyboard included). Not covered: a screen reader;
+  R1 (the front-end path did not change).
 
 - Phase 10u changed run (2026-11-28, ecc42d80+wt): the build, the full suite on the four providers and the template
   smoke test by the orchestrator, with the pattern counts on the added lines (one hit: the menu button's

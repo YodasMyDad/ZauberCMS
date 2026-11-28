@@ -2,14 +2,15 @@
 @* A form, so Enter in a box saves as the button does (Docs/AdminUI.md "Accessibility": Forms) *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
     <FormErrorSummary Validation="@_validation"/>
+    <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
     <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center">
         <RadzenStack Gap="0" class="w-full">
-        <RadzenTextBox Style="width: 100%;" Name="tabName" Placeholder="@L["structure_tabName"]" @bind-Value="@Tab!.Name" Disabled="@(!IsComposition && Tab?.IsCompositionTab == true)" aria-label="@L["structure_tabName"]"
+        <RadzenTextBox Style="width: 100%;" Name="tabName" Placeholder="@L["structure_tabName"]" @bind-Value="@_tab.Name" Disabled="@(!IsComposition && _tab.IsCompositionTab)" aria-label="@L["structure_tabName"]"
                        @attributes="@_validation.InputAttributes("tabName", nameof(Tab.Name))"/>
         <FieldMessage Validation="@_validation" For="tabName" Field="@nameof(Tab.Name)"/>
         </RadzenStack>
         @* RadzenNumeric's own AriaLabel names its input; an aria-label attribute would go to its wrapper *@
-        <RadzenNumeric Style="width: 100%;" TValue="int" @bind-Value="@Tab!.SortOrder" Disabled="@(!IsComposition && Tab?.IsCompositionTab == true)" AriaLabel="@L["structure_tabSortOrder"]" />
+        <RadzenNumeric Style="width: 100%;" TValue="int" @bind-Value="@_tab.SortOrder" Disabled="@(!IsComposition && _tab.IsCompositionTab)" AriaLabel="@L["structure_tabSortOrder"]" />
     </RadzenStack>
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
         <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
@@ -22,19 +23,21 @@
     [Parameter] public int DefaultSortOrder { get; set; }
     [Parameter] public bool IsComposition { get; set; }
 
-    private bool IsEdit { get; set; }
-    
+    // The tab edited here: a copy of the one given, which Save gives back, so "Discard changes" leaves the type's tab
+    // as it was (ZP-040). Kept in a field: a panel hands its parameters in again on every render (ZA-411)
+    private Tab _tab = new();
+
     protected override void OnInitialized()
     {
-        if (Tab == null) IsEdit = true;
-        
-        // New tab
-        Tab ??= new Tab
-        {
-            SortOrder = DefaultSortOrder,
-            IsCompositionTab = IsComposition
-        };
+        _tab = Tab == null
+            ? new Tab { SortOrder = DefaultSortOrder, IsCompositionTab = IsComposition }
+            : new Tab { Id = Tab.Id, Name = Tab.Name, SortOrder = Tab.SortOrder, IsSystemTab = Tab.IsSystemTab, IsCompositionTab = Tab.IsCompositionTab };
+        _edited.Remember(EditedNow());
     }
+
+    // "Discard changes?" before the panel's edits are dropped (ZP-040)
+    private readonly EditedValues _edited = new();
+    private object EditedNow() => new { _tab.Name, _tab.SortOrder };
 
     // The panel's message, under the name (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
@@ -43,7 +46,7 @@
     {
         // A tab needs a name, as in Umbraco: it is the tab's title on every page (Roadmap D232)
         _validation.Clear();
-        if (Tab!.Name.IsNullOrWhiteSpace())
+        if (_tab.Name.IsNullOrWhiteSpace())
         {
             _validation.AddFieldError(nameof(Tab.Name), L["structure_tabNameRequired"]);
             _validation.FocusFirstError();
@@ -51,6 +54,6 @@
             return;
         }
 
-        await BlazoredModal.CloseAsync(ModalResult.Ok(Tab));
+        await BlazoredModal.CloseAsync(ModalResult.Ok(_tab));
     }
 }

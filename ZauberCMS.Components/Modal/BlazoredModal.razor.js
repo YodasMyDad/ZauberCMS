@@ -86,6 +86,7 @@ function escapeIsTheControls(target) {
 export function forgetPanels() {
     for (const panel of panels.values()) {
         panel.dialog.removeEventListener('keydown', panel.onKeyDown);
+        panel.stopKeepingFocus();
     }
 
     panels.clear();
@@ -109,6 +110,36 @@ export function rememberOpener(id) {
     }
 
     openers.set(id, active && active !== document.body ? active : null);
+}
+
+// The panel's content changes under the focus (a chooser answered and replaced by the editor in the same panel, a
+// list re-rendered): the element that had it is removed and the focus falls to the page, out of the panel, until
+// the next Tab (ZA-360). The focus then goes to the panel itself, which a screen reader names by its title, and the
+// panel's content may move it on (the content editor gives it to its name). Only for the top panel, and only when
+// the focus was in it: a click elsewhere or another window keeps its own.
+function keepFocusIn(dialog) {
+    let hadFocus = dialog.contains(document.activeElement);
+    const onFocusIn = () => { hadFocus = true; };
+    const onFocusOut = e => {
+        if (e.relatedTarget instanceof Node && !dialog.contains(e.relatedTarget)) {
+            hadFocus = false;
+        }
+    };
+    const observer = new MutationObserver(() => {
+        const active = document.activeElement;
+        if (hadFocus && (!active || active === document.body) && dialog.isConnected && isTopPanel(dialog)) {
+            dialog.focus({ preventScroll: true });
+        }
+    });
+
+    dialog.addEventListener('focusin', onFocusIn);
+    dialog.addEventListener('focusout', onFocusOut);
+    observer.observe(dialog, { childList: true, subtree: true });
+    return () => {
+        observer.disconnect();
+        dialog.removeEventListener('focusin', onFocusIn);
+        dialog.removeEventListener('focusout', onFocusOut);
+    };
 }
 
 export function panelOpened(id, dialog, instance, closeOnEscape, trapFocus) {
@@ -151,7 +182,7 @@ export function panelOpened(id, dialog, instance, closeOnEscape, trapFocus) {
     };
 
     dialog.addEventListener('keydown', onKeyDown);
-    panels.set(id, { dialog, onKeyDown });
+    panels.set(id, { dialog, onKeyDown, stopKeepingFocus: keepFocusIn(dialog) });
     if (trapFocus && !dialog.contains(document.activeElement)) {
         dialog.focus({ preventScroll: true });
     }
@@ -161,6 +192,7 @@ export function panelClosed(id) {
     const panel = panels.get(id);
     if (panel) {
         panel.dialog.removeEventListener('keydown', panel.onKeyDown);
+        panel.stopKeepingFocus();
         panels.delete(id);
     }
 

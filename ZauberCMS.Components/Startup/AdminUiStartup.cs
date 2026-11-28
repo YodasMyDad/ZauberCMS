@@ -29,6 +29,8 @@ internal sealed class AdminUiStartup : IStartupPlugin
         services.AddScoped<MediaValidationService>();
         // "Discard changes?" before unsaved changes are dropped (ZA-317); a site may ask its own way
         services.TryAddScoped<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
+        // A page whose item is gone, or that was just saved, leaves without the question (ZA-351)
+        services.TryAddScoped<UnsavedChangesNavigation>();
         // The admin's light or dark theme is kept in a cookie, so a full page load keeps it (ZA-319)
         services.AddRadzenCookieThemeService(options =>
         {

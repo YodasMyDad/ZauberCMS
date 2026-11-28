@@ -102,6 +102,10 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
 - Load: `Settings = this.GetPropertySettings();`  Save: `await this.SavePropertySettings(Settings);`
   (`ZauberCMS.Core/Extensions/PropertyExtensions.cs`). Saving closes the panel with the JSON, which is written to
   `PropertyType.Settings` and persisted **when the content type is saved**.
+- **Unsaved settings** (ZP-040, [AdminUI.md](AdminUI.md) "Unsaved changes"): closing the settings panel asks
+  "Discard changes?" while the component's `Settings` (the interface's) differ, as JSON, both from the
+  `SettingsModel` it was given and from what it held once it had loaded (so defaults filled in as it loads, such as
+  an empty first row, are no change); a plugin's settings component gets this with nothing to add.
 - Editor reads it: `var settings = Settings.FromJson<XSettingsModel>();` (string extension) or
   `this.GetPropertySettings<XSettingsModel>()`.
 - Adding a settings property: give it a default so old JSON still deserialises. Never rename/remove one without a

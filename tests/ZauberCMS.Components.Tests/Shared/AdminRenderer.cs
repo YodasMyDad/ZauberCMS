@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Radzen;
@@ -69,6 +70,17 @@ internal static class AdminRenderer
         {
             services.AddSingleton(type, AdminErrorBoundaryTests.Unused.Create(type));
         }
+
+        // What every editor's unsaved-changes guard is given (ZP-040); a test that asks registers its own
+        services.TryAddSingleton<TreeState>();
+        services.TryAddSingleton<IUnsavedChangesPrompt, NotAskedPrompt>();
+        services.TryAddScoped<UnsavedChangesNavigation>();
+    }
+
+    // Rendering a page asks nothing: a question here is a test's mistake
+    private sealed class NotAskedPrompt : IUnsavedChangesPrompt
+    {
+        public Task<bool> ConfirmDiscardAsync() => throw new InvalidOperationException("No question was expected");
     }
 
     /// <summary>

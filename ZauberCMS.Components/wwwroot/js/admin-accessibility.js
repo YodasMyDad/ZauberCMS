@@ -50,6 +50,9 @@
             null;
         pending = {
             control,
+            // The side panel it is in: when the control is rendered away the panel holds the focus itself (ZA-360),
+            // which is still lost for this
+            panel: control.closest('[data-zauber-panel]'),
             next: siblings[index + 1] ?? null,
             previous: index > 0 ? siblings[index - 1] : null,
             add,
@@ -76,7 +79,7 @@
 
         const started = performance.now();
         const check = () => {
-            if (focusIsLost()) {
+            if (focusIsLost() || (remembered.panel && document.activeElement === remembered.panel)) {
                 // The control itself when the item stayed (the confirm said no), else its neighbours
                 const target = [remembered.control, remembered.next, remembered.previous, remembered.add, remembered.after]
                     .map(current).find(usable);

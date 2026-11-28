@@ -286,6 +286,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.TagEditor
 ZauberCMS.Components: ZauberCMS.Components.Shared.TailwindAlert
 ZauberCMS.Components: ZauberCMS.Components.Shared.TreeButton
 ZauberCMS.Components: ZauberCMS.Components.Shared.UnsavedChangesGuard
+ZauberCMS.Components: ZauberCMS.Components.Shared.UnsavedChangesNavigation
 ZauberCMS.Components: ZauberCMS.Components.Shared.UnsavedChangesPrompt
 ZauberCMS.Components: ZauberCMS.Components.Shared.ZauberLogo
 ZauberCMS.Components: ZauberCMS.Components.SharedResource

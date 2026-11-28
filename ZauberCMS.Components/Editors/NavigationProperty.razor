@@ -137,6 +137,9 @@
     {
         if (ModalService != null)
         {
+            // The panel edits the item itself: closed unsaved ("Discard changes"), it is put back as it was, so the
+            // next save of the list does not store what was discarded (ZA-412)
+            var before = (item.Name, item.Url, item.ContentId, item.SortOrder, item.OpenInNewWindow);
             var dialog = ModalService.OpenSidePanel<NavigationItemEditor>(L["editors_navigationItem"],
                 new Dictionary<string, object>
                 {
@@ -147,6 +150,10 @@
             {
                 Value = JsonSerializer.Serialize(Data);
                 await ValueChanged.InvokeAsync(Value);
+            }
+            else
+            {
+                (item.Name, item.Url, item.ContentId, item.SortOrder, item.OpenInNewWindow) = before;
             }
         }
     }

@@ -4,7 +4,10 @@
 
 @if (SettingsComponent != null)
 {
-    <DynamicComponent Type="@SettingsComponent" Parameters="@SettingsParams" />
+    @* "Discard changes?" before the settings held in the panel are dropped (ZP-040): any settings component, a
+       plugin's too, by the settings it holds against the ones it was given (IContentPropertySettings<T>) *@
+    <UnsavedChangesGuard HasChanges="@(() => PropertySettingsChanges.Differ(_settings?.Instance, PropertyType.Settings, _loaded))"/>
+    <DynamicComponent @ref="_settings" Type="@SettingsComponent" Parameters="@SettingsParams" />
 }
 else
 {
@@ -21,6 +24,18 @@ else
     private Type? SettingsComponent { get; set; }
     private Dictionary<string, object> SettingsParams { get; set; } = new();
     private string? Message { get; set; }
+    private DynamicComponent? _settings;
+
+    // What the settings component held once it had loaded: defaults it fills in as it loads are no change
+    private string? _loaded;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _loaded = PropertySettingsChanges.Snapshot(_settings?.Instance);
+        }
+    }
     
     protected override void OnInitialized()
     {

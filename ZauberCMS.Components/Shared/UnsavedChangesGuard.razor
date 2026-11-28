@@ -1,5 +1,6 @@
 @using Blazored.Modal
 @using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Logging
 @implements IAsyncDisposable
 @inject IUnsavedChangesPrompt Prompt
@@ -23,6 +24,13 @@
 
     [Inject] private ILogger<UnsavedChangesGuard> Logger { get; set; } = null!;
 
+    // Navigations let through without asking (ZA-351); optional, so a host that renders the guard without the admin's
+    // services (a plugin's own tests) still can
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+    private UnsavedChangesNavigation? _leaving;
+
+    protected override void OnInitialized() => _leaving = Services.GetService<UnsavedChangesNavigation>();
+
     // The side panel this editor is in, if any: its close asks first
     [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
 
@@ -32,6 +40,7 @@
     private bool _hasChanges;
     private bool? _sentChanges;
     private bool _disposed;
+    private DotNetObjectReference<UnsavedChangesGuard>? _self;
 
     protected override void OnParametersSet()
     {
@@ -71,7 +80,10 @@
             }
 
             _module = module;
-            await _module.InvokeVoidAsync("register", _marker);
+            // The script asks again after a change in the editor's region that did not render the editor (a child
+            // that edits its own part, such as a property row of a content type), so the browser's question is right
+            _self = DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("register", _marker, _self);
             await SendChangesAsync();
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
@@ -104,6 +116,20 @@
         }
     }
 
+    /// <summary>Asked by the script after a change in the editor's region: whether the editor has changes now.</summary>
+    [JSInvokable]
+    public bool RecheckChanges()
+    {
+        if (_disposed)
+        {
+            return false;
+        }
+
+        _hasChanges = HasChanges();
+        _sentChanges = _hasChanges;
+        return _hasChanges;
+    }
+
     /// <summary>
     /// When there is something to lose, asks whether to discard it; true to go on (nothing to lose, or "Discard
     /// changes"), false to stay.
@@ -114,8 +140,9 @@
     private async Task OnBeforeInternalNavigationAsync(LocationChangingContext context)
     {
         // To the address already shown (a save that reloads its page, a tree selecting the page again): the editor
-        // stays, so nothing is lost
-        if (string.Equals(NavigationManager.ToAbsoluteUri(context.TargetLocation).AbsoluteUri,
+        // stays, so nothing is lost. Left without asking: the item is gone, or was just saved (ZA-351)
+        if (_leaving?.LetsThrough(context.TargetLocation) == true ||
+            string.Equals(NavigationManager.ToAbsoluteUri(context.TargetLocation).AbsoluteUri,
                 NavigationManager.ToAbsoluteUri(NavigationManager.Uri).AbsoluteUri, StringComparison.Ordinal) ||
             !await HasUnsavedChangesAsync())
         {
@@ -181,6 +208,9 @@
             await DisposeModuleAsync(_module);
             _module = null;
         }
+
+        _self?.Dispose();
+        _self = null;
     }
 
     private static async Task DisposeModuleAsync(IJSObjectReference module)

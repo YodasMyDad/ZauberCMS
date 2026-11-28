@@ -2,6 +2,8 @@
 
 <EditForm Model="NavigationItem" OnValidSubmit="Save">
     <DataAnnotationsValidator/>
+    @* "Discard changes?" before the item's edits are dropped (ZP-040) *@
+    <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
     <EditorRow>
         <LeftColumn>
             <PropertyInfo Name="@L["general_name"]" Description="@L["editorDialogs_navigationItemNameDescription"]" For="navigationItemName"/>
@@ -75,7 +77,16 @@
     protected override void OnInitialized()
     {
         NavigationItem ??= new NavigationItem();
+        _edited.Remember(EditedNow());
     }
+
+    private readonly EditedValues _edited = new();
+
+    private object EditedNow() => new
+    {
+        NavigationItem!.Name, NavigationItem.Url, NavigationItem.ContentId, NavigationItem.SortOrder,
+        NavigationItem.OpenInNewWindow
+    };
 
     private void RemoveContent()
     {

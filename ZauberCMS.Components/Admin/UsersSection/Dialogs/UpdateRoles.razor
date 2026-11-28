@@ -6,6 +6,8 @@
 @if (User != null)
 {
     <FormErrorSummary Validation="@_validation"/>
+    @* "Discard changes?" before the panel's choice is dropped (ZP-040) *@
+    <UnsavedChangesGuard HasChanges="@(() => !UsersRoles.ToHashSet().SetEquals(_loadedRoles))"/>
     @* The checkboxes are one group named "Roles", described by the caption that explains the disabled ones (Roadmap
        D152): Radzen's list has no attribute per checkbox *@
     <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Start"
@@ -37,13 +39,15 @@
     private User? User { get; set; }
     private IEnumerable<RoleOption> Roles { get; set; } = [];
     private IEnumerable<Guid> UsersRoles { get; set; } = [];
+    private List<Guid> _loadedRoles = [];
     protected override async Task OnInitializedAsync()
     {
         User = await MembershipService.GetUserAsync(new GetUserParameters
         {
             Id = UserId
         });
-        if (User != null) UsersRoles = User.UserRoles.Select(x => x.Role.Id);
+        if (User != null) UsersRoles = User.UserRoles.Select(x => x.Role.Id).ToList();
+        _loadedRoles = UsersRoles.ToList();
         var roles = await MembershipService.QueryRolesAsync(new QueryRolesParameters { OrderBy = GetRolesOrderBy.Name, AmountPerPage = 200});
         var editor = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
         Roles = roles.Items

@@ -38,7 +38,7 @@ else
             <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
 
             <RadzenRow class="rz-pb-2">
-                <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
+                <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
                                ValueChanged="@((string name) => { WorkingCopy.Name = name; _validation.ClearField(nameof(Content.Name)); })" aria-label="@L["general_name"]"
                                @attributes="@_validation.InputAttributes(_nameMessageFor, nameof(Content.Name))"/>
                 <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
@@ -689,6 +689,8 @@ else
             await SyncProperties(WorkingCopy!, ContentType);
             InitializeContentViews();
             RememberSavedValues();
+            // The chooser that had the focus is gone with its answer: the editor's name takes it (ZA-360)
+            _focusName = true;
         }
     }
 
@@ -852,9 +854,11 @@ else
         {
             await ContentEditorModal.CloseAsync(ModalResult.Ok(WorkingCopy));
         }
-        else
+        else if (ContentId != WorkingCopy.Id)
         {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{WorkingCopy.Id}"));
+            // A new page: to its own address, in place of the create form's (Back goes to where it was created from),
+            // as Umbraco's workspace replaces its "create" route. A saved page stays: no history entry per save (ZA-369)
+            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{WorkingCopy.Id}"), replace: true);
         }
     }
 
@@ -949,6 +953,28 @@ else
         RootScope = ContentEditScope.CreateRoot();
         RememberSavedValues();
         return true;
+    }
+
+    // The name box, which takes the focus once a type is chosen (ZA-360)
+    private RadzenTextBox? _nameBox;
+    private bool _focusName;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusName || _nameBox == null)
+        {
+            return;
+        }
+
+        _focusName = false;
+        try
+        {
+            await _nameBox.Element.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone, or the box with a render since: there is no focus to move
+        }
     }
 
     public void Dispose()

@@ -76,6 +76,7 @@
 @code {
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
+    [Inject] public UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
     [Parameter] public Guid FolderId { get; set; }
@@ -120,7 +121,8 @@
             var now = await MediaService.GetMediaAsync(new GetMediaParameters { Id = FolderId, IncludeDeleted = true });
             if (EntityPages.MediaPageLeaves(now))
             {
-                NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(
+                // A panel over it (Create Folder) holds nothing that can still be saved (ZA-351)
+                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
                     await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId)));
                 return;
             }

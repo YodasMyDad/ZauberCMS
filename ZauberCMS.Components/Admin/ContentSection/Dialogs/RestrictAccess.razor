@@ -3,6 +3,8 @@
 @using ZauberCMS.Core.Membership.Parameters
 @using ZauberCMS.Core.Shared.Comparers
 
+@* "Discard changes?" before the roles picked are dropped (ZP-040) *@
+<UnsavedChangesGuard HasChanges="@(() => !(SelectedRoles ?? []).Select(x => x.Id).ToHashSet().SetEquals(_loadedRoleIds))"/>
 <div class="font-medium mb-1">@L["content_pickRolesWithAccess"]</div>
 
 <RadzenPickList 
@@ -47,8 +49,12 @@
                 // I need to remove the roles in SelectedRoles from AllRoles
                 AllRoles = AllRoles.Except(selectedRoles, new ITreeEqualityComparer<Role>()).ToList();
             }
+
+            _loadedRoleIds = selectedRoles.Select(x => x.Id).ToList();
         }
     }
+
+    private List<Guid> _loadedRoleIds = [];
 
     private async Task Save()
     {

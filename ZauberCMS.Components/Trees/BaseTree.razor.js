@@ -64,6 +64,11 @@ function isTree(element) {
 // a side panel the action opened keeps it (D154).
 let lastFocusedHost = null;
 document.addEventListener('focusin', e => {
+    // A side panel holding the focus itself while its content changes (ZA-360) is not a move away from its tree
+    if (e.target instanceof Element && e.target.matches('[data-zauber-panel]')) {
+        return;
+    }
+
     lastFocusedHost = e.target instanceof Element ? e.target.closest('.zauber-tree') : null;
 }, true);
 
@@ -86,7 +91,9 @@ export function focusTreeIfLost(host, onlyIfItHadTheFocus) {
             return;
         }
 
-        if (focusIsLost()) {
+        // A tree in a side panel (a picker) that had the focus and was rebuilt: the panel holds it meanwhile (ZA-360)
+        const heldByItsPanel = onlyIfItHadTheFocus && document.activeElement === host.closest('[data-zauber-panel]');
+        if (focusIsLost() || heldByItsPanel) {
             const tree = host.querySelector('[role="tree"]');
             if (tree) {
                 tree.focus({ preventScroll: true });

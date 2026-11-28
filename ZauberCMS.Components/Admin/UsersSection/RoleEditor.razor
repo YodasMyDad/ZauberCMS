@@ -49,6 +49,7 @@ if (Role != null)
             @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
             <CascadingValue Value="@_validation" IsFixed="true">
             <FormErrorSummary/>
+            <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
             <RadzenRow class="rz-pb-6">
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                              AlignItems="AlignItems.Center" class="w-full" Gap="2">
@@ -258,6 +259,8 @@ if (Role != null)
 
         IsLoaded = true;
         LoadedRoleId = RoleId;
+        // Another role is loading: nothing of it can be lost until it is shown (ZA-413)
+        _edited.Forget();
         // Another role in the same page: the tabs are this role's, from the first tab (ZA-208)
         TabIndex.Clear();
         SelectedTabIndex = 0;
@@ -295,6 +298,7 @@ if (Role != null)
         }
 
         InitializeTabsAndSortOrders();
+        _edited.Remember(EditedNow());
     }
 
     private async Task SelectIcon()
@@ -470,6 +474,7 @@ if (Role != null)
             var result = await MembershipService.SaveRoleAsync(saveContentTypeCommand);
             if (result.Success)
             {
+                _edited.Remember(EditedNow());
                 NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["users_saved", Role?.Name ?? string.Empty], Detail = "", Duration = 4000 });
             }
             else
@@ -513,9 +518,9 @@ if (Role != null)
         {
             // The new role is in the sign-in only once it is issued again; then back to this role
             var back = System.Net.WebUtility.UrlEncode(NavigationManager.GetReturnUrl($"{Urls.AdminUsersEditRole}/{role.Id}"));
-            NavigationManager.NavigateTo(
+            await UnsavedChanges.NavigateWithoutAskingAsync(
                 NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={back}&ticket={System.Net.WebUtility.UrlEncode(joined.RefreshSignInTicket)}"),
-                true);
+                forceLoad: true);
         }
     }
 
@@ -540,7 +545,8 @@ if (Role != null)
         var result = await MembershipService.DeleteRoleAsync(new DeleteRoleParameters { Id = Role!.Id });
         if (result.Success)
         {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
+            // The role is gone: nothing on the page is left to save (ZA-351)
+            await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
         }
         else
         {
@@ -613,4 +619,15 @@ if (Role != null)
         }
     }
 
+    // "Discard changes?" before the role's unsaved edits are dropped (ZP-040): what it loaded or last saved
+    [Inject] private UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
+    private readonly EditedValues _edited = new();
+
+    private object EditedNow() => new
+    {
+        Role?.Name, Role?.Icon, Role?.Description, Properties = Role?.Properties, Tabs = Role?.Tabs,
+        Sections = AllowedSections.Order(StringComparer.Ordinal).ToList()
+    };
+
+    private bool HasUnsavedChanges() => Role != null && _edited.Differ(EditedNow());
 }

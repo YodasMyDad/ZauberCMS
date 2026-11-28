@@ -81,6 +81,10 @@ internal sealed class InteractiveRenderer(IServiceProvider services, ILoggerFact
         return elements;
     }
 
+    /// <summary>The components of type <typeparamref name="T"/> now rendered, in render order.</summary>
+    public IEnumerable<T> Components<T>() =>
+        _components.Order().Select(id => GetComponentState(id).Component).OfType<T>().ToList();
+
     /// <summary>Raises <paramref name="eventName"/> (<c>onclick</c>, <c>oninput</c>) on <paramref name="element"/>.</summary>
     public Task RaiseAsync(RenderedElement element, string eventName, EventArgs args) =>
         Dispatcher.InvokeAsync(() => DispatchEventAsync(element.Handlers[eventName], new EventFieldInfo(), args));

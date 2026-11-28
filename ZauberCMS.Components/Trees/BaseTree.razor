@@ -261,9 +261,13 @@
     // The item the tree's value is, by reference or, for a tree item, by its type and id
     private bool IsSelected(object item) => Value != null && (ReferenceEquals(item, Value) || IsSameItem(item, Value));
 
-    private static bool IsSameItem(object item, object other) =>
+    // Two branches with one id are two nodes when they open different pages (a role under Users lists its users, the
+    // same role under Roles edits it)
+    internal static bool IsSameItem(object item, object other) =>
         item is ITreeItem treeItem && other is ITreeItem chosen && treeItem.Id == chosen.Id &&
-        treeItem.GetType() == chosen.GetType();
+        treeItem.GetType() == chosen.GetType() &&
+        (item is not TreeBranch branch || other is not TreeBranch chosenBranch ||
+         string.Equals(branch.Url, chosenBranch.Url, StringComparison.OrdinalIgnoreCase));
 
     private object? _chosenValue;
 
