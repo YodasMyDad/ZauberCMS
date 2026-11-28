@@ -69,9 +69,8 @@ else
                             </Template>
                             <ChildContent>
                                 <RadzenStack Gap="1rem">
-                                    @foreach (var property in AllProperties
-                                                      .Where(x => x.TabAlias == tab.Alias)
-                                                      .OrderBy(x => x.SortOrder))
+                                    @* The type's own and its compositions' together, as the content type page shows them (D300) *@
+                                    @foreach (var property in TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty))
                                     {
                                         if (property.Component != null)
                                         {
@@ -570,11 +569,14 @@ else
 
         if (!ContentType.IsComposition)
         {
-            var compositions = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters { OnlyCompositions = true, AmountPerPage = 100 });
-
             if (ContentType.CompositionIds.Any())
             {
-                SelectedCompositions = compositions.Items.Where(x => ContentType.CompositionIds.Contains(x.Id)).ToList();
+                // The type's compositions, not the 100 updated last: one past them left its properties off (ZA-450)
+                var compositions = await ContentService.QueryContentTypesAsync(TabPropertyOrder.CompositionsOf(ContentType));
+
+                // In the type's order, as the content type page has them: it decides between two compositions' equal
+                // sort orders (D300)
+                SelectedCompositions = TabPropertyOrder.InTypeOrder(compositions.Items, ContentType);
 
                 // Now append any composition properties
                 foreach (var selectedComposition in SelectedCompositions)
@@ -584,6 +586,9 @@ else
             }
         }
     }
+
+    // A property of the page's type: one of a composition's is the composition's (TabPropertyOrder, D300)
+    private bool IsOwnProperty(PropertyType property) => ContentType?.IsComposition == true || !property.IsFromComposition;
 
     private void SortTabsInOrder()
     {

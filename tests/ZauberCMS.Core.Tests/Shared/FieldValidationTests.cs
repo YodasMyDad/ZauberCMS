@@ -78,6 +78,24 @@ public class FieldValidationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ZA451_a_compositions_unnamed_property_does_not_refuse_the_types_save()
+    {
+        // The type's page validates the properties it shows, a composition's too: those are the composition's to name
+        var fromComposition = new PropertyType { Alias = "heading", IsFromComposition = true };
+        var own = new PropertyType { Alias = "intro" };
+        var type = new ContentType { Name = "Article", ContentProperties = [own, fromComposition] };
+
+        var result = await new ValidateContentType(TestText.Localizer).Validate(type);
+
+        Assert.Equal([ValidationFields.PropertyName(own.Id)], result.FieldErrors.Select(x => x.Field));
+
+        // On the composition's own page every property is its own
+        var composition = new ContentType { Name = "Heading", IsComposition = true, ContentProperties = [fromComposition] };
+        Assert.Equal([ValidationFields.PropertyName(fromComposition.Id)],
+            (await new ValidateContentType(TestText.Localizer).Validate(composition)).FieldErrors.Select(x => x.Field));
+    }
+
+    [Fact]
     public async Task A_role_marks_its_name_and_each_unnamed_property()
     {
         var unnamed = new PropertyType();

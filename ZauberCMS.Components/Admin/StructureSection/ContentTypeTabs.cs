@@ -1,4 +1,5 @@
 using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Components.Admin.StructureSection;
@@ -101,5 +102,63 @@ internal static class ContentTypeTabs
         }
 
         return (reassignedCount, propertiesByTab.Count);
+    }
+
+    /// <summary>
+    /// The tab a property added on the content type page goes on: the one shown, or when that is the System tab, which
+    /// shows no properties, the first of the others (ZA-452: the property went where nobody could see or name it, and
+    /// its empty name refused every save). The page has checked there is one.
+    /// </summary>
+    public static (int Index, Tab Tab) TabForNewProperty(IReadOnlyDictionary<int, Tab> tabs, int selectedIndex)
+    {
+        ArgumentNullException.ThrowIfNull(tabs);
+
+        if (tabs.TryGetValue(selectedIndex, out var selected) && !selected.IsSystemTab)
+        {
+            return (selectedIndex, selected);
+        }
+
+        var first = tabs.Where(x => !x.Value.IsSystemTab).OrderBy(x => x.Key).First();
+        return (first.Key, first.Value);
+    }
+
+    /// <summary>
+    /// Gives a copy of a content type ids of its own for its tabs (the System tab keeps its fixed one) and properties,
+    /// each property staying on its tab. A copy kept the original's property ids, so a type with a composition and its
+    /// copy had two properties of one id, and its page and its content pages failed to render (ZA-454). A copy has no
+    /// content yet, so nothing refers to the old ids.
+    /// </summary>
+    public static void GiveNewIds(ContentType copy)
+    {
+        ArgumentNullException.ThrowIfNull(copy);
+
+        var tabIds = new Dictionary<Guid, Guid>();
+        foreach (var tab in copy.Tabs.Where(t => !t.IsSystemTab))
+        {
+            var id = Guid.NewGuid().NewSequentialGuid();
+            tabIds[tab.Id] = id;
+            tab.Id = id;
+        }
+
+        foreach (var property in copy.ContentProperties)
+        {
+            property.Id = Guid.NewGuid().NewSequentialGuid();
+            if (property.TabId is { } tabId && tabIds.TryGetValue(tabId, out var newTabId))
+            {
+                property.TabId = newTabId;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether the type's compositions are others than when the page opened: one taken off and another added keeps the
+    /// count, and the page went on showing the old one's tabs and properties (ZA-456).
+    /// </summary>
+    public static bool CompositionsChanged(IReadOnlyCollection<Guid> before, IReadOnlyCollection<Guid> now)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(now);
+
+        return !before.ToHashSet().SetEquals(now);
     }
 }

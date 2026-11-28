@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10w (2026-11-28, on its own branch `phase-10w` from 20d926e2, `doublecheck` and `/audit changed` over 20d926e2+wt, beside 10s, 10u and 10v, merged after 10s): Build PASS · Warnings: 0 · Tests: 2340 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2185 on its own branch, 2314 before) · Template smoke test passes (at the merge) · ZA-429 fixed (D300); ZA-450…ZA-459 found and fixed (four Medium, older; six Low); ZP-140, ZP-141 proposed
 After Roadmap Phase 10s (2026-11-28, on branch `phase-10s`, `/audit changed` over ecc42d80+wt, in parallel with 10r, 10t and 10u, merged after 10u): Build PASS · Warnings: 0 · Tests: 2314 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2074 on its own branch, 2279 before) · Template smoke test passes · ZP-040 adopted and built (D260, D261); ZA-351, ZA-360, ZA-369 fixed (D261–D263); ZA-410 found and fixed while building; a fresh diff reviewer and a unit reviewer: ZA-411…ZA-415 and the phase's edges fixed; ZA-417 recorded (Low, Phase 12). Used: ZA-410…ZA-417 (ZA-418, ZA-419 unused, skipped, not to be filled); ZP-100…ZP-109 unused (skipped, not to be filled)
 After Roadmap Phase 10u (2026-11-28, on branch `phase-10u`, `/audit changed` over ecc42d80+wt, beside 10r, 10s and 10t, merged after 10v): Build PASS · Warnings: 0 · Tests: 2279 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2124 on its own branch, 2194 before) · Template smoke test passes · ZA-350, ZA-361, ZA-387 fixed, ZP-041 built (D280–D289); ZA-430…ZA-432 found and fixed while building; a diff reviewer, a Core and a Components unit reviewer, the builder's browser walk: ZA-433 (High), ZA-435…ZA-438 (Medium), ZA-434, ZA-439 (Low) found and fixed; ZP-120 proposed (ZP-121…ZP-129 unused, skipped, not to be filled). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10v (2026-11-28, on its own branch `phase-10v` from 2f7cca4, `doublecheck` and `/audit changed` over 2f7cca4+wt, beside 10s, 10t and 10u, merged after 10t): Build PASS · Warnings: 0 · Tests: 2194 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (2128 on its own branch, 2160 before) · Template smoke test passes · ZA-405 fixed (D290, D291); ZA-440 (Low) found by the audit and ZA-441 (Low) by the full test run, both fixed. ZA-442…ZA-449, ZP-130…ZP-139 unused (skipped, not to be filled)
@@ -61,6 +62,43 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10w (2026-11-28, a tab shared with a composition ordered as one, D300; `/audit changed` over
+  20d926e2+wt on branch `phase-10w`, beside 10s, 10u and 10v; merged after 10s).** Release notes and the full account in the Roadmap's
+  "Phase 10w". The orchestrator as agent K and the browser round (Playwright, keyboard, axe-core 4.10.2) on a scratch
+  copy of the sample database, a fresh diff reviewer, a Components unit reviewer. Nothing Critical or High. After the
+  fixes: Build PASS · Warnings: 0 · Tests: 2185 (all pass, none skipped; 2160 at 20d926e2), SQL Server (LocalDB),
+  PostgreSQL and Redis.
+  At the merge: 2340 (all pass, none skipped) on the same four; template smoke test passes; 10s's unsaved-changes snapshot of the content type page
+  counts a `TabPropertyOrder` move (a test added); the async guard found nothing to convert.
+  - **ZA-429 fixed (D300)** Up/Down move a type's own property past a composition's on a shared tab; both pages order
+    the tab with `TabPropertyOrder`; the composition's sort orders are never written from the type. Verified: eight
+    `TabPropertyOrderTests` failed with the old ordering moved unchanged into the helper and pass now (the moves past
+    a composition's property up and down, the content page's order after a save, the equal-number rule, two own
+    properties with no number between the composition's, a run past two of theirs that share one); in the browser on
+    Contact Us by keyboard, the focus kept and the move said, the stored composition unchanged, the content page
+    showing the same order.
+  - **ZA-450 fixed (Low)** only the 100 compositions updated last were listed and used: every one is
+    (`TabPropertyOrderTests.ZA450_…`).
+  - **ZA-451 fixed (Medium, older)** a composition's property is read-only on a type's page and its empty name no
+    longer refuses the type's save (`FieldValidationTests.ZA451_…`, seen failing; `ContentTypePageFixTests.ZA451_…`;
+    the browser).
+  - **ZA-452 fixed (Medium, older)** Add Property with the System tab open goes on the first other tab
+    (`ContentTypePageFixTests.ZA452_…`; the browser).
+  - **ZA-453 fixed (Medium, older)** a gone type's address says so and goes to Structure, the type open before
+    untouched (the browser, a navigation in one circuit).
+  - **ZA-454 fixed (Medium/Medium, older)** a copied type gets its own tab and property ids
+    (`ContentTypePageFixTests.ZA454_…`; a copy made in the browser; the render failure was read in the code).
+  - **ZA-455 fixed (Low)** a composition's page keeps the gaps in its numbers until something moves
+    (`TabPropertyOrderTests.ZA455_…`).
+  - **ZA-456 fixed (Low, older)** another composition for one taken off reloads the page
+    (`ContentTypePageFixTests.ZA456_…`).
+  - **ZA-457 fixed (Low, older)** a gone editor is notified once when the type opens, and the role page shows its row
+    with Delete (the browser, a type and a role with a made-up editor).
+  - **ZA-458 fixed (Low)** the role page says where Up/Down put a row (the browser).
+  - **ZA-459 fixed (Low)** an export lists the compositions in the type's order (`ContentDataTests.ZA459_…`, seen
+    failing on PostgreSQL).
+  - **ZP-140, ZP-141 proposed** (a Reorder mode; the composition order shown).
 
 - **Roadmap Phase 10s (2026-11-28, editor safety: unsaved changes everywhere, focus and tree follow-ups, D260–D263;
   `/audit changed` over ecc42d80+wt on branch `phase-10s`; merged after 10u).** Release notes and the full account in the Roadmap's

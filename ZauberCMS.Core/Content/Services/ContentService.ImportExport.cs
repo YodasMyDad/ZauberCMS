@@ -54,10 +54,15 @@ public partial class ContentService
         // Map CompositionIds to aliases
         if (contentType.CompositionIds.Count != 0)
         {
-            exportType.CompositionAliases = await dbContext.ContentTypes
+            // In the type's order, which decides between two compositions' properties of one sort order (ZA-459)
+            var compositions = await dbContext.ContentTypes
                 .Where(ct => contentType.CompositionIds.Contains(ct.Id))
-                .Select(ct => ct.Alias!)
+                .Select(ct => new { ct.Id, ct.Alias })
                 .ToListAsync(cancellationToken);
+            exportType.CompositionAliases = compositions
+                .OrderBy(ct => contentType.CompositionIds.IndexOf(ct.Id))
+                .Select(ct => ct.Alias!)
+                .ToList();
         }
 
         // Map AllowedChildContentTypes to aliases

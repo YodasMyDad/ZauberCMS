@@ -18,8 +18,9 @@ public class ValidateContentType(IStringLocalizer<ZauberText> text) : IValidate<
             validateResult.AddFieldError(nameof(ContentType.Name), text["content_nameEmpty"]);
         }
 
-        // Under each property that has no name, as Umbraco marks the property (Roadmap D230)
-        foreach (var property in item.ContentProperties.Where(x => x.Name.IsNullOrWhiteSpace()))
+        // Under each property that has no name, as Umbraco marks the property (Roadmap D230); a composition's shown on
+        // the type is the composition's to name, and refused the type's save (ZA-451)
+        foreach (var property in item.ContentProperties.Where(x => x.Name.IsNullOrWhiteSpace() && (item.IsComposition || !x.IsFromComposition)))
         {
             validateResult.AddFieldError(ValidationFields.PropertyName(property.Id), text["content_propertyNameRequired"]);
         }

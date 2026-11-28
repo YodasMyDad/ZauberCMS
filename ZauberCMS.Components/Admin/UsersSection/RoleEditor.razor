@@ -136,8 +136,18 @@ if (Role != null)
                                             {
                                                 @foreach (var property in tabProperties)
                                                 {
+                                                    @* A property whose editor is gone (a plugin removed) threw here and the page failed (ZA-457) *@
+                                                    if (!ContentProperties.TryGetValue(property.Component ?? string.Empty, out var contentProperty))
+                                                    {
+                                                        <p>@(L["structure_editorNotFound", property.Component ?? string.Empty])</p>
+                                                        <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger"
+                                                                      Text="@L["structure_deleteThisProperty"]"
+                                                                      Click="@(() => DeleteProperty(property))"/>
+                                                        continue;
+                                                    }
+
                                                     <PropertyEditor @key="property.Id" Property="property"
-                                                                    ContentProperty="@(ContentProperties[property.Component!])"
+                                                                    ContentProperty="@contentProperty"
                                                                     OnSortUp="@(prop => SortProperty(prop, false))"
                                                                     OnSortDown="@(prop => SortProperty(prop, true))"
                                                                     OnDelete="@(prop => DeleteProperty(prop))"
@@ -164,6 +174,8 @@ if (Role != null)
                         }
                     </Tabs>
                 </RadzenTabs>
+                @* Where Up/Down put a property, for a screen reader (the focus stays on the button, ZA-458) *@
+                <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
             }
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
                          AlignItems="AlignItems.Center">
@@ -356,6 +368,7 @@ if (Role != null)
             .ToList();
 
         var index = propertiesInSameTab.IndexOf(property);
+        var moved = false;
 
         if (!moveDown && index > 0)
         {
@@ -363,6 +376,7 @@ if (Role != null)
             var previousProperty = propertiesInSameTab[index - 1];
             previousProperty.SortOrder++;
             property.SortOrder--;
+            moved = true;
         }
         else if (moveDown && index < propertiesInSameTab.Count - 1)
         {
@@ -370,10 +384,20 @@ if (Role != null)
             var nextProperty = propertiesInSameTab[index + 1];
             nextProperty.SortOrder--;
             property.SortOrder++;
+            moved = true;
+        }
+
+        if (moved)
+        {
+            // Where the row went, as the content type page says it (ZA-458)
+            _moveAnnouncement = TabPropertyOrder.MovedAnnouncement(L, property,
+                propertiesInSameTab.OrderBy(p => p.SortOrder).ToList(), _moveAnnouncement);
         }
 
         Tabs.Reload();
     }
+
+    private string _moveAnnouncement = string.Empty;
 
     private void DeleteProperty(PropertyType property)
     {

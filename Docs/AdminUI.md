@@ -202,6 +202,16 @@ and on a page for an item not saved yet. A plugin page for its own item adds
 `<EntityActionsMenu Item="@item" TreeAlias="MyTree" Section="MySection"/>` (the item as its tree gives it; the
 section defaults to the current one) and gets the same menu.
 
+**A tab shared with a composition (Roadmap D275, D300).** A content type's tab and a composition's tab of the same
+name are one tab on the content type page and the content page, and both order its properties the same way
+(`Admin/Shared/TabPropertyOrder`, internal): by sort order; at an equal one the type's own first, then the
+compositions' in the order the type lists them (`CompositionIds`), each in its own list's order. Up/Down on the type's
+own property moves it past the composition's too, giving only the type's own properties new sort orders (the
+composition's are the composition's, changed on its own page); a move past two of the composition's that share a
+sort order passes both; numbers that already rise are kept (a composition's page that only opens leaves its gaps).
+A new property, and one moved to another tab, goes at the end of the tab. A composition's rows are read-only on a
+type's page (ZA-451): the type's save writes only its own properties.
+
 ## Errors in the admin (D32)
 
 One exception in an editor, dashboard or plugin no longer ends the circuit. `ZauberCMS.Components.Shared.AdminErrorBoundary`
@@ -752,6 +762,11 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   attributes and calls `window.zauberRemovalFocus.remember()` before the removal and `.restore()` after it
   (`IJSRuntime.InvokeVoidAsync`; it waits while a Radzen confirm closes). The Block List moves the focus itself
   ([BlockListEditor.md](BlockListEditor.md) §10).
+- **Up and Down keep the focus (D300).** A property row's Up or Down (`PropertyEditor`: the content type and role
+  pages) puts the focus back on the button pressed once the row is in its new place (`IconButton.FocusAsync`, which
+  a plugin's list can call after its own render), and the content type and role pages say where the row went in a
+  polite status region ("Intro moved to position 2 of 5", `TabPropertyOrder.MovedAnnouncement`). At the top or the
+  bottom nothing moves.
 - **Rows that repeat say which row they are (D216).** A property row's controls are named with the property's name
   ("Delete Title", "Value Required for Title"), as a block's are with its label; a list's "Remove …" with its item.
 - **Kinds and states in words (D216).** `TailwindAlert` says its kind ("Warning:") as visually hidden text before

@@ -355,4 +355,12 @@
     <value>Not saved</value>
     <comment>Title of the one notification shown when a form's save is refused (Roadmap D273); its text is the reasons, or how many fields need correcting</comment>
   </data>
+  <data name="shared_propertyMoved" xml:space="preserve">
+    <value>{0} moved to position {1} of {2}</value>
+    <comment>Content type and role pages: read by screen readers after a property's Up or Down; {0} = the property's name, {1} = its new place on the tab, {2} = how many properties the tab shows (a composition's too)</comment>
+  </data>
+  <data name="shared_unnamedProperty" xml:space="preserve">
+    <value>Property</value>
+    <comment>Content type and role pages: {0} of shared_propertyMoved for a property without a name yet</comment>
+  </data>
 </root>

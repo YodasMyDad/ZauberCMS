@@ -2,7 +2,7 @@
    tooltip (title), so a screen reader says what it does and a mouse user can read it: the icon itself is hidden
    from screen readers. Write the label with L["…"], as every text the admin shows. Attributes it does not declare
    (class, style, id, …) go to the button. *@
-<RadzenButton Icon="@Icon" Click="@Click" ButtonStyle="@ButtonStyle" Variant="@Variant" Size="@Size" Shade="@Shade"
+<RadzenButton @ref="_button" Icon="@Icon" Click="@Click" ButtonStyle="@ButtonStyle" Variant="@Variant" Size="@Size" Shade="@Shade"
               ButtonType="@ButtonType" Disabled="@Disabled" IsBusy="@IsBusy"
               aria-label="@Label" title="@Label" @attributes="AdditionalAttributes"/>
 
@@ -24,4 +24,27 @@
 
     /// <summary>Other attributes, given to the button.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private RadzenButton? _button;
+
+    /// <summary>
+    /// Gives the button the focus, for a click that moved what it is on (Up and Down on a list's row, Roadmap D300);
+    /// nothing when it is not on the page or the browser is gone. Call it once the move has been rendered.
+    /// </summary>
+    public async Task FocusAsync()
+    {
+        if (_button is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _button.Element.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Not on the page any more, or the circuit is gone: there is nothing to focus
+        }
+    }
 }

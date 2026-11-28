@@ -239,6 +239,33 @@ public class ContentDataTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ZA459_An_exported_content_type_lists_its_compositions_in_its_own_order()
+    {
+        // The order decides between two compositions' properties of one sort order on a shared tab (Roadmap D300)
+        var ids = new List<Guid>();
+        foreach (var alias in new[] { "seoComposition", "heroComposition" })
+        {
+            var saved = await WithContentService(s => s.SaveContentTypeAsync(new SaveContentTypeParameters
+            {
+                ContentType = new ContentType { Name = alias, Alias = alias, IsComposition = true }
+            }, Ct));
+            Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+            ids.Add(saved.Entity!.Id);
+        }
+
+        var type = await WithContentService(s => s.SaveContentTypeAsync(new SaveContentTypeParameters
+        {
+            ContentType = new ContentType { Name = "article", Alias = "article", AllowAtRoot = true, CompositionIds = [ids[1], ids[0]] }
+        }, Ct));
+        Assert.True(type.Success, TestSite.Describe(type.Messages));
+
+        var json = await WithContentService(s => s.ExportContentTypeAsync("article"));
+
+        var package = JsonSerializer.Deserialize<ContentTypePackage>(json!)!;
+        Assert.Equal(["heroComposition", "seoComposition"], package.Type.CompositionAliases);
+    }
+
+    [Fact]
     public async Task ZA260_Importing_a_content_type_tells_the_editor_what_the_file_names_but_the_site_lacks()
     {
         await CreateTypeAsync("article", TextBox("title"));

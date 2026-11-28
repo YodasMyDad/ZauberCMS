@@ -310,16 +310,14 @@
                             <ChildContent>
                                 <RadzenStack Gap="1rem">
                                     @{
-                                        var tabProperties = AllProperties
-                                            .Where(x => x.TabAlias == tab.Alias)
-                                            .OrderBy(x => x.SortOrder)
-                                            .ToList();
+                                        // The type's own and its compositions' together, as the content page shows them (D300)
+                                        var tabProperties = TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty);
                                     }
                                     @if (tabProperties.Any())
                                     {
                                         @foreach (var property in tabProperties)
                                         {
-                                            if (ContentProperties.TryGetValue(property.Component!, out var contentProperty))
+                                            if (ContentProperties.TryGetValue(property.Component ?? string.Empty, out var contentProperty))
                                             {
                                                 <PropertyEditor @key="property.Id" Property="property"
                                                                 ContentProperty="@(contentProperty)"
@@ -333,10 +331,7 @@
                                             }
                                             else
                                             {
-                                                NotificationService.Notify(new NotificationMessage
-                                                {
-                                                    Severity = NotificationSeverity.Error, Summary = L["structure_missingEditor"], Detail = L["structure_missingEditorDetail", property.Component ?? string.Empty], Duration = 4000
-                                                });
+                                                @* Said once when the page opens (NotifyMissingEditors): here it was said again on every render (ZA-457) *@
                                                 <p>@(L["structure_editorNotFound", property.Component ?? string.Empty])</p>
                                                 <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger"
                                                               Text="@L["structure_deleteThisProperty"]"
@@ -361,6 +356,8 @@
                 }
             </Tabs>
         </RadzenTabs>
+        @* Where Up/Down put a property, for a screen reader (the focus stays on the button, D300) *@
+        <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
                      AlignItems="AlignItems.Center">
             <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
@@ -423,7 +420,7 @@
     private Dictionary<string, IContentProperty> ContentProperties { get; set; } = [];
     private AuthenticationState AuthState { get; set; } = null!;
     private PageType CurrentPageType { get; set; } = PageType.ContentTypeCreate;
-    private int InitialCompositionsAmount { get; set; }
+    private List<Guid> InitialCompositionIds { get; set; } = [];
     
     private (Guid?, Guid?, Guid?, int?)? LoadedFor { get; set; }
 
@@ -452,10 +449,16 @@
         if (ContentTypeId != null)
         {
             var contentType = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = ContentTypeId.Value });
-            if (contentType != null)
+            if (contentType == null)
             {
-                ContentType = contentType;
+                // Gone (deleted, or a stale address): the page kept the type open before, its properties cleared, and
+                // Save or Delete acted on that one (ZA-453)
+                NotificationService.ShowErrorNotification(L["content_contentTypeDoesNotExist"]);
+                NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl));
+                return;
             }
+
+            ContentType = contentType;
             ShowDeleteButton = true;
         }
         else
@@ -472,7 +475,9 @@
                 ContentType = contentTypeToCopy;
                 ContentType.Name = L["structure_copyOf", contentTypeToCopy.Name ?? string.Empty];
                 ContentType.Alias = string.Concat("CopyOf", contentTypeToCopy.Alias);
-                ContentType.Id = Guid.NewGuid().NewSequentialGuid();   
+                ContentType.Id = Guid.NewGuid().NewSequentialGuid();
+                // Its own tabs and properties too: a type with a composition and its copy had two properties of one id (ZA-454)
+                ContentTypeTabs.GiveNewIds(ContentType);
             }
         }
 
@@ -490,6 +495,20 @@
         SortTabsInOrder();
         SelectedTabIndex = 0; 
         _edited.Remember(EditedNow());
+        NotifyMissingEditors();
+    }
+
+    // A property whose editor is gone (a plugin removed): one notification per editor when the type opens
+    private void NotifyMissingEditors()
+    {
+        foreach (var component in AllProperties.Select(x => x.Component ?? string.Empty)
+                     .Where(x => !ContentProperties.ContainsKey(x)).Distinct(StringComparer.Ordinal))
+        {
+            NotificationService.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Error, Summary = L["structure_missingEditor"], Detail = L["structure_missingEditorDetail", component], Duration = 4000
+            });
+        }
     }
 
     protected override void OnInitialized()
@@ -511,18 +530,19 @@
     {
         // Get these content properties
         SelectedCompositions.Clear();
-        AllProperties.Clear();
-        
+        // The model's own list (no Clear: that emptied the type open before, ZA-453)
         AllProperties = ContentType.ContentProperties;
      
         if (!ContentType.IsComposition)
         {
-            var compositions = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters { OnlyCompositions = true, AmountPerPage = 100 });
+            // Every composition: one past the first 100 was left out of the list and its properties off the page (ZA-450)
+            var compositions = await ContentService.QueryContentTypesAsync(TabPropertyOrder.AllCompositions());
             Compositions = compositions.Items.ToList();
 
             if (ContentType.CompositionIds.Any())
             {
-                SelectedCompositions = Compositions.Where(x => ContentType.CompositionIds.Contains(x.Id)).ToList();
+                // In the type's order, as the content page has them: it decides between two compositions' equal sort orders (D300)
+                SelectedCompositions = TabPropertyOrder.InTypeOrder(Compositions, ContentType);
             
                 // Now append any composition properties
                 foreach (var selectedComposition in SelectedCompositions)
@@ -532,7 +552,7 @@
             }   
         }
 
-        InitialCompositionsAmount = SelectedCompositions.Count;
+        InitialCompositionIds = [.. ContentType.CompositionIds];
 
     }
     
@@ -616,21 +636,16 @@
             }
         }
         
-        // Now reset sort orders to be correct
+        // The type's own sort orders numbered again, the order shown kept; a composition's are the composition's: they
+        // were numbered with the type's, so the page showed an order the content page did not (ZA-429)
         foreach (var tab in allTabs)
         {
-            var contentProperties = AllProperties
-                .Where(x => x.TabAlias == tab.Alias)
-                .OrderBy(x => x.SortOrder)
-                .ToList();
-
-            for (var i = 0; i < contentProperties.Count; i++)
-            {
-                var contentProperty = contentProperties[i];
-                contentProperty.SortOrder = i + 1;
-            }
+            TabPropertyOrder.Renumber(AllProperties, tab.Alias, IsOwnProperty);
         }
     }
+
+    // A property this type owns: on a composition's own page, all of them
+    private bool IsOwnProperty(PropertyType property) => ContentType.IsComposition || !property.IsFromComposition;
 
     private void InitializeContentViews()
     {
@@ -679,32 +694,20 @@
         OrderedTabs = tabs;
     }
 
+    private string _moveAnnouncement = string.Empty;
+
     private void SortProperty(PropertyType property, bool moveDown)
     {
         // The tab as it is shown, by its alias (a property added on a composition's tab has that tab's id until the
-        // save gives it the type's own, ZA-383), among the properties this type owns: a composition's keep their order
-        var propertiesInSameTab = AllProperties
-            .Where(p => p.TabAlias == property.TabAlias && p.IsFromComposition == property.IsFromComposition)
-            .OrderBy(p => p.SortOrder)
-            .ToList();
-
-        var index = propertiesInSameTab.IndexOf(property);
-
-        if (!moveDown && index > 0)
+        // save gives it the type's own, ZA-383), with the composition's properties: the type's own goes before or
+        // after one of theirs, whose sort orders stay the composition's (ZA-429, D300). First or last: nothing moves
+        if (!TabPropertyOrder.Move(AllProperties, property, moveDown, IsOwnProperty))
         {
-            // Moving up
-            var previousProperty = propertiesInSameTab[index - 1];
-            previousProperty.SortOrder++;
-            property.SortOrder--;
-        }
-        else if (moveDown && index < propertiesInSameTab.Count - 1)
-        {
-            // Moving down
-            var nextProperty = propertiesInSameTab[index + 1];
-            nextProperty.SortOrder--;
-            property.SortOrder++;
+            return;
         }
 
+        _moveAnnouncement = TabPropertyOrder.MovedAnnouncement(L, property,
+            TabPropertyOrder.Order(AllProperties, property.TabAlias, IsOwnProperty), _moveAnnouncement);
         Tabs.Reload();
     }
 
@@ -725,16 +728,9 @@
             ContentType.ContentProperties.Remove(property);
             AllProperties.Remove(property);
 
-            // Get properties in the same tab and re-adjust their sort orders
-            var propertiesInSameTab = ContentType.ContentProperties
-                .Where(p => p.TabAlias == property.TabAlias && p.IsFromComposition == property.IsFromComposition)
-                .OrderBy(p => p.SortOrder)
-                .ToList();
-
-            for (var i = 0; i < propertiesInSameTab.Count; i++)
-            {
-                propertiesInSameTab[i].SortOrder = i + 1;
-            }
+            // The others keep their places: numbering the type's own among themselves only moved them before the
+            // composition's on a shared tab (ZA-429)
+            TabPropertyOrder.Renumber(AllProperties, property.TabAlias, IsOwnProperty);
 
             // Reload Tabs and update state
             Tabs.Reload();   
@@ -758,8 +754,14 @@
         {
             // If it's been changed then update it
             var selectedTab = tabs.FirstOrDefault(x => x.Id == newTabId);
+            if (!string.Equals(property.TabAlias, selectedTab!.Alias, StringComparison.Ordinal))
+            {
+                // At the end of the tab it goes to: its sort order put it anywhere there (ZA-429)
+                property.SortOrder = TabPropertyOrder.NextSortOrder(AllProperties, selectedTab.Alias);
+            }
+
             property.TabId = newTabId;
-            property.TabAlias = selectedTab!.Alias;
+            property.TabAlias = selectedTab.Alias;
             Tabs.Reload();
         }
     }
@@ -857,7 +859,8 @@
                     return;
                 }
 
-                if (SelectedCompositions.Count != InitialCompositionsAmount)
+                // Another composition for one taken off counts too: the page kept showing the old one (ZA-456)
+                if (ContentTypeTabs.CompositionsChanged(InitialCompositionIds, ContentType.CompositionIds))
                 {
                     // They have changed compositions, so need to refresh the page
                     await Task.Delay(500); // Add a 500ms delay
@@ -977,11 +980,14 @@
             var result = await dialog.Result;
             if (result is { Confirmed: true, Data: IContentProperty property })
             {
-                var tabToAddTo = TabIndex[SelectedTabIndex];
+                // Never the System tab, which shows no properties: the first of the others, shown (ZA-452)
+                var (tabIndex, tabToAddTo) = ContentTypeTabs.TabForNewProperty(TabIndex, SelectedTabIndex);
+                SelectedTabIndex = tabIndex;
                 AllProperties.Add(new PropertyType
                 {
                     Component = property.GetType().FullName ?? string.Empty,
-                    SortOrder = ContentType.ContentProperties.Count + 1,
+                    // At the end of the tab, after the composition's on a tab shared with one (ZA-429)
+                    SortOrder = TabPropertyOrder.NextSortOrder(AllProperties, tabToAddTo.Alias),
                     TabId = tabToAddTo.Id,
                     TabAlias = tabToAddTo.Alias,
                     FullWidth = property.FullWidth,
