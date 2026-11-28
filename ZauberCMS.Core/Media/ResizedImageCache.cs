@@ -60,9 +60,10 @@ internal sealed class ResizedImageCache(IImageCache inner, IOptions<ImageResizeO
     /// <summary>The folder that holds the resized copies of the image at <paramref name="relativePath"/>.</summary>
     internal static string FolderFor(ImageResizeOptions options, string relativePath)
     {
-        // The form ImageResize's middleware passes (the request path without its leading slash), compared as it
-        // compares paths: without case, either slash
-        var normalised = relativePath.Replace('\\', '/').TrimStart('/').ToLowerInvariant();
+        // The form ImageResize's middleware passes (the request path without its leading slash), compared as the file
+        // system finds the file: without case, either slash, and a doubled slash or a dot segment the same file
+        // (ZA-393), as restricted media are matched
+        var normalised = Services.MediaService.NormaliseMediaPath(relativePath);
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(normalised)), 0, 16);
 
         var parts = new List<string> { Path.GetFullPath(options.CacheRoot) };

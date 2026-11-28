@@ -13,6 +13,7 @@ ZauberCMS.Components.Editors.DictionaryManagerProperty
 ZauberCMS.Components.Editors.DropdownListProperty
 ZauberCMS.Components.Editors.EditorNotesProperty
 ZauberCMS.Components.Editors.GoogleMapsProperty
+ZauberCMS.Components.Editors.ImageCropperProperty
 ZauberCMS.Components.Editors.ListManagerProperty
 ZauberCMS.Components.Editors.MaterialIconsPickerProperty
 ZauberCMS.Components.Editors.MediaPickerProperty

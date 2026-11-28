@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10q (2026-11-28, on its own branch `phase-10q`, `/audit changed` over 16d98f3+wt, in parallel with 10m–10p, merged after 10o): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1901 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1872 on its own branch) · Template smoke test passes · commit-back step test 55 checks pass · a diff reviewer and a unit reviewer, the builder's browser walk (keyboard, axe-core, the front end): ZP-020 built (D240–D244); ZA-390 (Medium) found while building and recorded for Phase 12; ZA-391 (High, older: restricted media through `..%5C`), ZA-394, ZA-395 (Medium) and ZA-392, ZA-393, ZA-396, ZA-397 (Low) found by the audit and fixed; ZP-080, ZP-081 proposed; ZA-398, ZA-399 unused (skipped, not to be filled). Next free IDs: ZA-400, ZP-090 (ZA-350…ZA-399 held by the five parts of this round; 10q used ZA-390…ZA-397, ZP-080, ZP-081)
 After Roadmap Phase 10o (2026-11-28, on its own branch `phase-10o`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10p, 10q): Build PASS · Warnings: 0 · Tests: 1810 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · a diff reviewer and a unit reviewer, the orchestrator's browser walk: ZP-021 built (D220–D224); ZA-370 found and fixed while building, ZA-371 dropped; ZA-373…ZA-377, ZA-379 found by the audit and fixed; ZA-372, ZA-378 recorded (Phase 12)
 After Roadmap Phase 10k (2026-11-28, on its own branch `phase-10k`, `/audit changed` over 65af181+wt, merged after 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1781 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1669 on its own branch) · Template smoke test passes · a diff reviewer and two unit reviewers, the orchestrator's browser walk: ZP-010 built (D180–D185); ZA-330 (Medium) found and fixed while building; ZA-331 (Medium), ZA-332, ZA-334, ZA-335 (Low) found by the audit and fixed; ZA-333 (Low, needs repro) recorded for Phase 12. Used: ZA-330…ZA-335 (ZA-336…ZA-339 unused, skipped, not to be filled). **Phase 10 complete** (10–10l). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10i (2026-11-28, on branch `phase-10i`, merged after 10l): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1732 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1631 on its own branch) · Template smoke test passes · commit-back step test passes · ZA-128, ZA-194, ZA-261…ZA-264, ZA-270 fixed (D150–D156; ZA-270's text in plural forms at the merge, D170); ZA-310, ZA-312 found and fixed while building; ZA-311 recorded (Phase 12); ZP-020 proposed; `/audit changed` a diff reviewer and a product agent with the keyboard and axe, after two `doublecheck` reviewers: ZA-313 (High), ZA-314, ZA-315 (Medium) found and fixed; ZA-316…ZA-318 (Medium), ZA-319 (Low) recorded for Phase 12; ZP-021…ZP-026 proposed; ZP-027…ZP-029 unused. Phase 10 complete (10–10l; 10k, each back-office user's admin language, in progress). Next free IDs: ZA-350, ZP-034
@@ -52,6 +53,37 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10q (2026-11-28, an image cropper: crops and a focal point as data; ZP-020 adopted at the owner's
+  word, D240–D244; `/audit changed` over 16d98f3+wt on branch `phase-10q`, in parallel with 10m–10p).** Release notes
+  and the full account in the Roadmap's "Phase 10q". A fresh diff reviewer and a unit reviewer; the browser walk was
+  the builder's (own headless Chromium: keyboard, axe-core, the front end). After the fixes: Release build 0 warnings;
+  full suite 1872 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; template smoke test
+  passes. Merged after Phase 10o (conflicts only in the docs, both sides kept, no code changed): 1901 (all pass,
+  none skipped) on the same four; template smoke test and the commit-back step test pass.
+  - **ZP-020 — built.** The Image Cropper editor (`ZauberCMS.ImageCropper`), its value in Umbraco's shape, the crop
+    step in front of ImageResize (`rmode=crop`, `rxy`, `cc`), the crop helpers and `IImageUrlGenerator`. Tests:
+    `ImageCropperValueTests`, `ImageCropTests`, `ImageCropperPropertyTests`. Browser: as the Roadmap says.
+  - **ZA-391 (High, audit, older than 10q) — fixed.** Restricted or recycled media was served to anyone through a
+    `..%5C` address on Windows (the check matched the text, the file handlers resolved `..\`); seen on the dev site
+    (404 for the file, 200 through `..%5C`, by static files, ImageResize and the crop step) and refused after the fix.
+    `NormaliseMediaPath` resolves dot segments. Test: `RestrictedMediaTests.ZA391_…` (three databases).
+  - **ZA-392 (Low, audit, older) — fixed.** `.webp` is an image type. Test: `ZA392_…`.
+  - **ZA-393 (Low, audit, older, D63) — fixed.** `FolderFor` normalises as `NormaliseMediaPath`, so a `//` or dot
+    segment address keeps its copies where the purge looks. Test: `ZA393_…`.
+  - **ZA-394 (Medium, audit) — fixed.** Crop decodes limited to the processor count, the file read once, a turned
+    image replacing the decoded one, a work every waiter left dropped before its decode, a failure with nobody waiting
+    logged. Test: the one-copy test counts the decodes (`CropsMade`).
+  - **ZA-395 (Medium, audit) — fixed.** Escape on a crop's area ends its editing and is marked handled, so a block's
+    side panel stays open (D154). Browser: Escape on the page ends the crop and the focus goes to its card; in a side
+    panel by the panel's `defaultPrevented` rule (not walked).
+  - **ZA-396 (Low, audit) — fixed.** `+`/`-` one step; the cropper takes images by their file (WebP yes, SVG and TIFF
+    no); an area of another shape shown trimmed as served (test: `D244_an_area_of_another_shape_…`); the focus after
+    removing or choosing an image. Browser: each.
+  - **ZA-397 (Low, audit) — fixed.** Docs (bounds, the view sample's inject, `GetCropArea`'s size, the release note, a
+    comment) and tests (all eight EXIF orientations against a reference worked out pixel by pixel).
+  - **Recorded:** ZA-390 (Medium, found while building, Phase 12): ImageResize drops a photo's EXIF orientation.
+    **Proposed:** ZP-080 (crops on the Media Picker, a focal point on the media item), ZP-081 (signed image addresses).
 
 - **Roadmap Phase 10o (2026-11-28, an Actions menu on the content and media pages; ZP-021 adopted at the owner's
   word, D220–D224; on branch `phase-10o` from 16d98f3, beside 10m, 10n, 10p and 10q).** Release notes and the full

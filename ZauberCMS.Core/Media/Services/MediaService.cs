@@ -934,18 +934,32 @@ public class MediaService(
     }
 
     /// <summary>
-    /// The form restricted media paths are compared in: forward slashes, no leading slash, no doubled slashes,
-    /// lower case. File systems on Windows and macOS ignore case, so "/Media/A.PDF" and "/media/a.pdf" are the same
-    /// file, and the static file handler reads "/media//a.pdf" as "/media/a.pdf" (the server does not merge "//").
+    /// The form restricted media paths are compared in: forward slashes, no leading slash, no doubled slashes, no
+    /// "." or ".." segments, lower case. File systems on Windows and macOS ignore case, so "/Media/A.PDF" and
+    /// "/media/a.pdf" are the same file, and the static file handler reads "/media//a.pdf" as "/media/a.pdf" (the
+    /// server does not merge "//"). The server resolves "/../" but not "..\", which a request carries as "%5C" and
+    /// Windows reads as a separator, so "/media/x/..%5Cid/a.pdf" is "media/id/a.pdf" here too (ZA-391).
     /// </summary>
     internal static string NormaliseMediaPath(string? path)
     {
-        var normalised = (path ?? string.Empty).Replace('\\', '/');
-        while (normalised.Contains("//", StringComparison.Ordinal))
+        var segments = new List<string>();
+        foreach (var segment in (path ?? string.Empty).Replace('\\', '/').Split('/'))
         {
-            normalised = normalised.Replace("//", "/", StringComparison.Ordinal);
+            if (segment.Length == 0 || segment == ".")
+            {
+                continue;
+            }
+
+            if (segment == ".." && segments.Count > 0 && segments[^1] != "..")
+            {
+                segments.RemoveAt(segments.Count - 1);
+                continue;
+            }
+
+            // A ".." above the start stays: it matches no file, and the file handlers refuse a path out of the root
+            segments.Add(segment);
         }
 
-        return normalised.TrimStart('/').ToLowerInvariant();
+        return string.Join('/', segments).ToLowerInvariant();
     }
 }

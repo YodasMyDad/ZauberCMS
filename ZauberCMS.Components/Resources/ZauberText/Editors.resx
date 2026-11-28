@@ -923,4 +923,133 @@
     <value>Minimal</value>
     <comment>A toolbar layout</comment>
   </data>
+  <data name="editors_imageCropper" xml:space="preserve">
+    <value>Image Cropper</value>
+  </data>
+  <data name="editors_imageCropperInfo" xml:space="preserve">
+    <value>An image from the media library with a focal point and named crops</value>
+  </data>
+  <data name="editors_imageCropperNoImage" xml:space="preserve">
+    <value>No image chosen.</value>
+  </data>
+  <data name="editors_imageCropperMissing" xml:space="preserve">
+    <value>The image is no longer in the media library: it was deleted or is in the recycle bin.</value>
+  </data>
+  <data name="editors_imageCropperChooseImage" xml:space="preserve">
+    <value>Choose image</value>
+  </data>
+  <data name="editors_imageCropperChangeImage" xml:space="preserve">
+    <value>Change image</value>
+  </data>
+  <data name="editors_imageCropperRemoveImage" xml:space="preserve">
+    <value>Remove image</value>
+  </data>
+  <data name="editors_imageCropperNotAnImage" xml:space="preserve">
+    <value>Choose a JPEG, PNG, WebP, GIF or BMP image: other files cannot be cropped.</value>
+    <comment>Shown when something other than an image is picked</comment>
+  </data>
+  <data name="editors_imageCropperFocalPoint" xml:space="preserve">
+    <value>Focal point</value>
+    <comment>The name of the marker on the image</comment>
+  </data>
+  <data name="editors_imageCropperFocalPointHelp" xml:space="preserve">
+    <value>Click or drag on the image to set the focal point, or move it with the arrow keys (Shift moves further). Crops keep it in view.</value>
+  </data>
+  <data name="editors_imageCropperFocalPointMoved" xml:space="preserve">
+    <value>Focal point {0}% from the left, {1}% from the top</value>
+    <comment>Read out after a key moves it. {0} = percent from the left, {1} = percent from the top</comment>
+  </data>
+  <data name="editors_imageCropperFocalLeft" xml:space="preserve">
+    <value>Focal point from the left (%)</value>
+  </data>
+  <data name="editors_imageCropperFocalTop" xml:space="preserve">
+    <value>Focal point from the top (%)</value>
+  </data>
+  <data name="editors_imageCropperResetFocalPoint" xml:space="preserve">
+    <value>Centre the focal point</value>
+  </data>
+  <data name="editors_imageCropperCrops" xml:space="preserve">
+    <value>Crops</value>
+  </data>
+  <data name="editors_imageCropperCropSize" xml:space="preserve">
+    <value>{0} × {1} px</value>
+    <comment>A crop's size. {0} = width in pixels, {1} = height in pixels</comment>
+  </data>
+  <data name="editors_imageCropperCropFollowsFocalPoint" xml:space="preserve">
+    <value>Follows the focal point</value>
+    <comment>A crop with no area chosen by hand</comment>
+  </data>
+  <data name="editors_imageCropperCropByHand" xml:space="preserve">
+    <value>Area chosen by hand</value>
+  </data>
+  <data name="editors_imageCropperEditing" xml:space="preserve">
+    <value>Crop {0}</value>
+    <comment>The heading over a crop's fields while its area is edited. {0} = the crop's alias</comment>
+  </data>
+  <data name="editors_imageCropperCropArea" xml:space="preserve">
+    <value>Crop area for {0}</value>
+    <comment>The name of the area on the image. {0} = the crop's alias</comment>
+  </data>
+  <data name="editors_imageCropperCropHelp" xml:space="preserve">
+    <value>Drag the area, or its corner to resize it. With the keys: the arrows move it (Shift moves further), + and - make it bigger or smaller, Escape ends.</value>
+  </data>
+  <data name="editors_imageCropperCropMoved" xml:space="preserve">
+    <value>Crop area {0}% from the left, {1}% from the top, {2}% of the width</value>
+    <comment>Read out after a key moves it. {0} = percent from the left, {1} = percent from the top, {2} = its width in percent of the image's</comment>
+  </data>
+  <data name="editors_imageCropperCropLeft" xml:space="preserve">
+    <value>Area from the left (%)</value>
+  </data>
+  <data name="editors_imageCropperCropTop" xml:space="preserve">
+    <value>Area from the top (%)</value>
+  </data>
+  <data name="editors_imageCropperCropWidth" xml:space="preserve">
+    <value>Area width (% of the image)</value>
+  </data>
+  <data name="editors_imageCropperResetCrop" xml:space="preserve">
+    <value>Follow the focal point</value>
+    <comment>Clears the area chosen by hand</comment>
+  </data>
+  <data name="editors_imageCropperDone" xml:space="preserve">
+    <value>Done</value>
+    <comment>Ends editing a crop's area</comment>
+  </data>
+  <data name="editors_imageCropperSettingsCropsInfo" xml:space="preserve">
+    <value>The crops a view asks for by alias, each at its width and height in pixels.</value>
+  </data>
+  <data name="editors_imageCropperSettingsNoCrops" xml:space="preserve">
+    <value>No crops yet.</value>
+  </data>
+  <data name="editors_imageCropperSettingsWidth" xml:space="preserve">
+    <value>Width (px)</value>
+  </data>
+  <data name="editors_imageCropperSettingsHeight" xml:space="preserve">
+    <value>Height (px)</value>
+  </data>
+  <data name="editors_imageCropperSettingsWidthOf" xml:space="preserve">
+    <value>Width (px) of {0}</value>
+    <comment>{0} = the crop's alias</comment>
+  </data>
+  <data name="editors_imageCropperSettingsHeightOf" xml:space="preserve">
+    <value>Height (px) of {0}</value>
+    <comment>{0} = the crop's alias</comment>
+  </data>
+  <data name="editors_imageCropperSettingsAddCrop" xml:space="preserve">
+    <value>Add crop</value>
+  </data>
+  <data name="editors_imageCropperSettingsAliasRequired" xml:space="preserve">
+    <value>Every crop needs an alias.</value>
+  </data>
+  <data name="editors_imageCropperSettingsAliasTaken" xml:space="preserve">
+    <value>Two crops are called {0}: give each its own alias.</value>
+    <comment>{0} = the alias</comment>
+  </data>
+  <data name="editors_imageCropperSettingsSizeOutOfRange" xml:space="preserve">
+    <value>The crop {0} must be {1} to {2} pixels wide and {3} to {4} pixels high.</value>
+    <comment>{0} = the crop's alias, {1} and {2} = the smallest and largest width, {3} and {4} = the smallest and largest height</comment>
+  </data>
+  <data name="editors_imageCropperSettingsCropNumber" xml:space="preserve">
+    <value>crop {0}</value>
+    <comment>Names a crop that has no alias yet, in "Width (px) of crop 2". {0} = its number in the list</comment>
+  </data>
 </root>

@@ -183,6 +183,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.DictionaryManagerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.DropdownListProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.EditorNotesProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.GoogleMapsProperty
+ZauberCMS.Components: ZauberCMS.Components.Editors.ImageCropperProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.Interfaces.ISupportsBlockListChanges
 ZauberCMS.Components: ZauberCMS.Components.Editors.ListManagerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.MaterialIconsPickerProperty
@@ -222,6 +223,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.ContentPickerPropert
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.DatePickerPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.EditorNotePropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.GoogleMapsPropertySettings
+ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.ImageCropperPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.ListPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.MediaPickerPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.NumericPropertySettings
@@ -426,6 +428,7 @@ ZauberCMS.Core: ZauberCMS.Core.Extensions.GuidExtensions
 ZauberCMS.Core: ZauberCMS.Core.Extensions.HtmlSanitizationExtensions
 ZauberCMS.Core: ZauberCMS.Core.Extensions.HttpContextExtensions
 ZauberCMS.Core: ZauberCMS.Core.Extensions.IdentityExtensions
+ZauberCMS.Core: ZauberCMS.Core.Extensions.ImageCropperExtensions
 ZauberCMS.Core: ZauberCMS.Core.Extensions.MaterialIcons
 ZauberCMS.Core: ZauberCMS.Core.Extensions.MediaExtensions
 ZauberCMS.Core: ZauberCMS.Core.Extensions.NavigationManagerExtensions
@@ -487,8 +490,17 @@ ZauberCMS.Core: ZauberCMS.Core.Localization.IPluralStringLocalizer
 ZauberCMS.Core: ZauberCMS.Core.Localization.PluralCategory
 ZauberCMS.Core: ZauberCMS.Core.Localization.ZauberText
 ZauberCMS.Core: ZauberCMS.Core.Localization.ZauberTextPluralExtensions
+ZauberCMS.Core: ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator
 ZauberCMS.Core: ZauberCMS.Core.Media.Interfaces.IMediaService
 ZauberCMS.Core: ZauberCMS.Core.Media.Mapping.MediaMappingExtensions
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageCropDefinition
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageCropMode
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageCropperCrop
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageCropperCropCoordinates
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageCropperFocalPoint
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageCropperSettings
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageCropperValue
+ZauberCMS.Core: ZauberCMS.Core.Media.Models.ImageUrlOptions
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.Media
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.MediaType
 ZauberCMS.Core: ZauberCMS.Core.Media.Models.MediaUsage
@@ -505,6 +517,7 @@ ZauberCMS.Core: ZauberCMS.Core.Media.Parameters.MediaTreeLevelParameters
 ZauberCMS.Core: ZauberCMS.Core.Media.Parameters.QueryMediaParameters
 ZauberCMS.Core: ZauberCMS.Core.Media.Parameters.RestoreMediaParameters
 ZauberCMS.Core: ZauberCMS.Core.Media.Parameters.SaveMediaParameters
+ZauberCMS.Core: ZauberCMS.Core.Media.Services.ImageResizeUrlGenerator
 ZauberCMS.Core: ZauberCMS.Core.Media.Services.MediaService
 ZauberCMS.Core: ZauberCMS.Core.Media.SvgSanitizer
 ZauberCMS.Core: ZauberCMS.Core.Media.UploadContentCheck

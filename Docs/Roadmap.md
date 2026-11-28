@@ -80,9 +80,14 @@
   at the owner's word, D220–D224; ZA-370 found and fixed while building, ZA-372 recorded for Phase 12; its `/audit
   changed`: ZA-373…ZA-377 and ZA-379 found and fixed, ZA-378 recorded for Phase 12; 2026-11-28, on its own branch
   `phase-10o`; see "Phase 10o").
+  **Phase 10q done** (an image cropper: crops and a focal point as data, ZP-020 built at the owner's word, D240–D244;
+  ZA-390 recorded for Phase 12; its `/audit changed`: ZA-391 (High, older: restricted media through `..%5C`) and
+  ZA-392…ZA-397 found and fixed, ZP-080 and ZP-081 proposed; 2026-11-28, on its own branch `phase-10q`, in parallel
+  with 10m–10p, merged after 10o; see "Phase 10q").
   **Phase 10 is complete** (10–10l).
-  **8 open findings** (0 Critical, 0 High, 4 Medium, 4 Low), each one assigned below to a phase (12: ZA-311,
-  ZA-316…ZA-319, as Phase 10i recorded them, ZA-333, as Phase 10k did, and ZA-372, ZA-378, as Phase 10o did).
+  **9 open findings** (0 Critical, 0 High, 5 Medium, 4 Low), each one assigned below to a phase (12: ZA-311,
+  ZA-316…ZA-319, as Phase 10i recorded them, ZA-333, as Phase 10k did, ZA-372, ZA-378, as Phase 10o did, and
+  ZA-390, as Phase 10q did).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -223,6 +228,11 @@
 | D222 | **The menu acts on the stored item, read when the menu opens, as its tree gives it; never on the page's unsaved copy.** A live page or media item is read from the store (unpublished and binned items included, not cached) and given as `args.Value` with the section's and its tree's items; a page in the content recycle bin, which the bin's tree opens, is given as the bin's `TreeBranch` with the bin's items only (Restore, Delete), as the bin's tree has them (a section's item never acts on a binned item); a binned media item likewise with the media bin's. So a Move or Culture saves the stored page, not the edits on screen. Radzen builds `TreeItemContextMenuEventArgs` for its tree's nodes only (`Value` and `Text` have internal setters): `TreeContextMenuSource.ArgsFor` sets them by reflection, in one place, with a test that fails if Radzen changes them; the interface keeps its signature (changing it would break every plugin's item, D18). Umbraco's entity actions get the entity's unique id and act on the server's copy, not the workspace's unsaved values, and a trashed item's workspace offers Restore and Delete. (Phase 10o) | D220, D3 |
 | D223 | **After an action the page shows what is stored; a page whose item went to the recycle bin or was deleted, from its Actions or the tree, goes to its parent's page while the parent is live, else to the section.** The content page (`EditContent`, the editor and the list view) now listens for deletes (it showed the binned page, without Save), a media item's page and a folder's page went to the Media section; all three use `EntityPages` (internal). A page in the bin stays when another item goes to the bin, a page above it included (ZA-376: the pages binned together share one stamp). A delete made by another user says so as the page leaves ("{page} was moved to the recycle bin by {user}", ZA-375): the event reaches every editor's page, and a page that changes under someone needs a word. A permanent delete no longer reloads the admin (ZA-373). The list view loads its list again when its page or a child changes (ZA-377). A change other than a delete reloads the content editor as before (its breadcrumb shows a Move's new place), which drops unsaved edits as a change from the tree does (ZA-372, recorded); the media page's save keeps the stored folder and sort order, so it no longer undoes a Move or Sort made after it was opened (ZA-370). Umbraco 8–13's delete dialogs send the open editor to the parent when the deleted item is the one being edited (to the section's start for a root item). (Phase 10o) | D220, ZA-370, ZA-372, ZA-373, ZA-375, ZA-376, ZA-377 |
 | D224 | **The button is a WAI-ARIA menu button, and the menu is Radzen's context menu, as the tree's is.** "Actions" with a caret (the visible text is the name, WCAG 2.5.3), `aria-haspopup="menu"`, `aria-expanded` while its menu shows (from `ContextMenuService`'s open and close, which every menu of the circuit shares); Enter, Space and the arrow keys down and up open the menu below the button (a key's click has no position, so the button's is read), with its first item focused; Radzen runs it with the arrows, Enter and Escape, and Escape gives the focus back to the button. A side panel an item opens gives the focus back to the button (D154); after an action whose confirm closed or whose reload rebuilt the page round the button, the focus goes to the button (the page's new one) instead of the page. Umbraco's workspace action menu is a button with a popover menu, reached and run with the keyboard. Rejected: Radzen's `RadzenMenu` (a menubar of one item is not a menu button), a split button (there is no main action). (Phase 10o) | D150, D154, D155 |
+| D240 | **An Image Cropper property editor (`ZauberCMS.ImageCropper`) holds one image from the media library, its focal point and the crops its settings define; crops on the Media Picker are not built now (ZP-080).** The settings are Umbraco's Image Cropper data type: a list of crops, each an alias, a width and a height (`ImageCropperSettings`, in Core so a view reads them; an alias is needed and unique without case, a size inside ImageResize's bounds). Umbraco has both an Image Cropper editor (its own uploaded file) and crops on Media Picker 3 (local crops on a picked media item); ZauberCMS keeps every file in the media library (one copy, the recycle bin, restrictions, the usage search, which finds the value's media id), so its cropper picks a media item, as Media Picker 3 does, and stores the crops on the property, as the Image Cropper does. Rejected for this phase: crops on the Media Picker (its value is an id list, D30: a new shape every reader of it would have to take; and Phase 10m changes that editor in parallel), and a focal point on the media item itself (Umbraco's media `umbracoFile` cropper, which every use of the image shares: with ZP-080). Not added to the template's starter kit: it has no media to pick. (owner, 2026-11-28: build ZP-020 Umbraco-style; Phase 10q) | ZP-020, D156 |
+| D241 | **The value is Umbraco's image cropper JSON with the media id added, and reads safely whatever is stored.** `{"mediaId","src","focalPoint":{"left","top"},"crops":[{"alias","width","height","coordinates":{"x1","y1","x2","y2"}}]}`, fractions 0–1 to four places; `x2`/`y2` are measured from the right and bottom edges, as Umbraco's are (its `CropWebProcessor` reads them so), so a value moved from Umbraco reads the same; no focal point is the centre, a crop without coordinates follows the focal point; no image is an empty value. `ImageCropperValue.Parse` never throws: empty or unreadable is no image, a Media Picker's value (`["id"]` or a bare id: the editor was changed) is that image, other text is the image's address (as Umbraco's converter reads a plain string), a focal point or coordinates outside the image are dropped. The editor writes every crop of the settings; `ApplySettings` gives a read value the settings' crops in their order and sizes, keeping coordinates by alias (Umbraco's `ApplyConfiguration`); `GetImageCropper(Async)` applies them when the content's type is loaded. `src` is kept for reading without a query; the editor and `GetImageCropperAsync` take the media item's address now (a replaced file). No schema change. (owner delegated to Umbraco parity, Phase 10q) | ZP-020 |
+| D242 | **Crops are served by a crop step of ZauberCMS's in front of ImageResize, with Umbraco's query string: `rmode=crop` and `rxy=left,top` or `cc=x1,y1,x2,y2`, with `width`, `height`, `quality`.** ImageResize (the resizer since before the rework, D63) only fits an image inside a size; Umbraco's ImageSharp middleware crops with `rmode=crop`, a centre `rxy` and its `cc` processor. `ImageCropMiddleware` (internal; after the restricted-media check, so restricted and recycled media stay refused, and after the media security headers) takes a GET or HEAD under ImageResize's content roots and extensions with `rmode=crop`, or with `cc` or `rxy` and no `rmode`; everything else (`?width=`, the admin's `rmode=max`) goes on to ImageResize unchanged. Every value is checked (a whole size and a quality inside ImageResize's `Bounds`, fractions 0–1, `cc` leaving an area, one value each; 400 with the reason otherwise) and the fractions are read to four places, so the copies a visitor can make are bounded as `width` already bounds them, and the cache's `MaxCacheBytes` holds. The image (`MaxSourceBytes`, at most 100 million pixels) is turned by its EXIF orientation first, as the browser shows it and the editor chose on (Umbraco's `CropWebProcessor` turns its coordinates the same way), cut (the coordinates, then the size's shape round the focal point, or inside coordinates round their centre), scaled down to the size (never up unless `AllowUpscale`: then the shape at the area's own size) with ImageResize's Mitchell filter, and written as the original's kind (JPEG and WebP at the quality, PNG; any other kind as PNG). The copy goes through the resized-image cache (`ResizedImageCache`: in the image's own folder, removed with the image, D63), keyed by the image's path, size, quality, date and length and the crop; one copy is made at a time per key, as many at once as the server has processors (a decode holds the whole image), and one that every waiting visitor has left before it starts is dropped; it is served with ImageResize's response cache headers and an ETag (304). Rejected: a change to ImageResize (another product's release, as in D63), and ImageSharp (a second imaging library and its licence). Release notes: a URL with `rmode=crop` that ImageResize only fitted now crops. (owner delegated to Umbraco parity, Phase 10q) | ZP-020, D63 |
+| D243 | **Views write crop addresses with helpers, through a replaceable `IImageUrlGenerator`.** `value.GetCropUrl(alias)` (the crop at its size: its coordinates, else round the focal point; null for an alias the value lacks), `GetCropUrl(width, height)` (any size round the focal point), `media.GetCropUrl(width, height)` (a Media Picker's image from its centre), `GetCropArea` (the area as fractions), and `content.GetImageCropperAsync(alias, mediaService)` / `GetImageCropper(alias)` to read the value; the centre writes no `rxy`, as Umbraco's `GetCropUrl` writes none. `IImageUrlGenerator` (`ZauberCMS.Core.Media.Interfaces`) is Umbraco's interface of the same name; the default `ImageResizeUrlGenerator` (public, `Default`, virtual) writes ZauberCMS's query string and is registered as a singleton that a site replaces after `AddZauberCms` for media served from elsewhere (a CDN or bucket that resizes), and passes to the helpers (`GetCropUrl(alias, generator)`), since a static helper has no services (as D140's). The addresses are the media item's, relative to the page's base address, so they keep a path base (D101). (owner delegated to Umbraco parity, Phase 10q) | ZP-020, D101 |
+| D244 | **The editor sets the focal point and each crop's area with the pointer, the keyboard or number boxes, and previews the crops without asking the server.** Click or drag on the image for the focal point (a button: arrow keys 1%, Shift 10%; two boxes in percent); a card per crop (a button, `aria-pressed` while open) shows the area the site will show with CSS from the calculation the crop step uses (`ImageCropMath`), so a key press makes no server copy; an open crop's area is a button over the image: drag it or its corner (the shape kept), or the arrow keys to move it and `+`/`-` to resize it round its centre, or the left, top and width boxes; "Follow the focal point" clears it, "Done" or Escape closes it (Escape on the area is the editor's, so a block's side panel stays open, D154). A `role="status"` region reads out what a key changed; the focus moves to the area when a crop opens (and when its area is cleared) and back to its card when it closes. Pointer dragging is a small module (`ImageCropperProperty.razor.js`, imported from `_content`, no build chain), which also keeps the arrow and `+`/`-` keys from scrolling; the keys are handled in the component. CSS numbers are written the invariant way in any admin language. The image is shown through the crop step (1600 px wide, turned by its EXIF orientation), so the fractions are of the image as the site cuts it. Umbraco's cropper is the same in kind (a focal point to drag, a crop area with a zoom slider per crop, thumbnails of the crops); the D150–D156 keyboard and screen-reader bar is ZauberCMS's. (owner delegated to Umbraco parity, Phase 10q) | ZP-020, D150–D156 |
 
 ## Working rules for the rework
 
@@ -2202,6 +2212,112 @@ ZP-021 adopted: the owner, asked directly, answered "build it Umbraco-style". Bu
     is left out and logged instead of breaking the tree (ZA-374); saving the media page keeps the item's current
     folder and sort order (ZA-370).
 
+#### Phase 10q — an image cropper: crops and a focal point as data — DONE (2026-11-28)
+ZP-020 adopted: the owner chose on 2026-11-28 to build it Umbraco-style. Built on branch `phase-10q` from `16d98f3`,
+beside 10m, 10n, 10o and 10p; decided the Umbraco way and recorded as D240–D244.
+- **The editor (D240, D244).** `Editors/ImageCropperProperty.razor` (alias `ZauberCMS.ImageCropper`; `.razor.js` for
+  the pointer, `.razor.css`) and `Editors/Settings/ImageCropperPropertySettings.razor` (the crops: alias, width,
+  height, checked against ImageResize's bounds). The image is a media item picked or uploaded in the Media Picker's
+  panel (a JPEG, PNG, WebP, GIF or BMP file); the focal point by click, drag, arrow keys or two number boxes; a card
+  per crop previews the area the site will show (CSS, from `ImageCropMath`); an open crop's area is moved and
+  resized by pointer, keys (arrows, `+`/`-`, Escape ends) or three boxes; "Follow the focal point" clears it; a
+  status region reads out what a key changed. Keys appended to `Editors.resx` (`editors_imageCropper*`).
+- **The value (D241).** `ImageCropperValue` (Core, `ZauberCMS.Core.Media.Models`, with `ImageCropperFocalPoint`,
+  `ImageCropperCrop`, `ImageCropperCropCoordinates`, `ImageCropperSettings`, `ImageCropDefinition`): Umbraco's JSON
+  shape plus `mediaId`; `Parse` reads anything safely; `ApplySettings` is Umbraco's `ApplyConfiguration`. No schema
+  change.
+- **Serving (D242).** `ImageCropMiddleware` (internal; between the restricted-media check and ImageResize: one line
+  in `ZauberSetup`) with `ImageCropRequest` (the checks) and `ImageCropProcessor` (decode, EXIF orientation, cut,
+  Mitchell scale, encode; the copy through `ResizedImageCache`, so D63 removes it; one work per copy, as many decodes
+  at once as processors, a work every visitor left is dropped).
+- **Rendering (D243).** `ImageCropperExtensions` (`GetImageCropperAsync`, `GetImageCropper`, `Media.GetCropUrl`),
+  `ImageCropperValue.GetCropUrl(alias | width, height)`, `GetCropArea`; `IImageUrlGenerator` with the default
+  `ImageResizeUrlGenerator`, registered as a singleton (the editor shows its image through it too).
+- **Tests:** Core `Media/ImageCropperValueTests` (every stored shape read, written back, the settings, the addresses in
+  any culture, a site's generator, a page's crops from its content type, the media item's address now, an area of
+  another shape trimmed) and `Media/ImageCropTests` (focal-point and coordinates crops checked by their pixels, one
+  dimension, no upscale, JPEG and quality, all eight EXIF orientations against a reference worked out pixel by pixel,
+  what is left to ImageResize, every refused parameter, not found, out of the web root, the cache and the ETag, a
+  focal point that is not used makes no other copy, eight requests at once making one copy (`CropsMade`), a purge
+  removing the crop, the helper's address served as it describes); Components `Editors/ImageCropperPropertyTests`
+  (the image, the focal point, the cards and every field named; the styles in French; no image; a media item no longer
+  there; the settings' named fields). `PublicApiTests` gains thirteen public types; the property-editor snapshot one
+  line.
+- **Found while building:** **ZA-390 (Medium, recorded for Phase 12)** ImageResize does not apply a photo's EXIF
+  orientation: `?width=50` of a 100 × 50 JPEG marked "turn 90°" gives 50 × 25 while the browser shows the original
+  50 × 100, so every resized copy of such a phone photo (the admin's thumbnails included), and an upload larger than
+  `MaxImageSizeInPixels` (re-encoded without its EXIF), is on its side; the crop step turns it (D242). The fix is in
+  the ImageResize package (another product's release, as D63 says).
+- **`/audit changed`** over the phase (a fresh diff reviewer and a unit reviewer; the browser walk was the builder's:
+  keyboard, axe-core, the front end). Found and fixed (each with a test, the High seen live before and after):
+  - **ZA-391 (High, older than 10q)** restricted or recycled media was served to anyone through `..%5C`: the server
+    resolves `/../` but not `..\`, which Windows reads as a separator, so `RestrictedMediaMiddleware` matched
+    `media/x/..\{id}/a.png` to nothing while static files, ImageResize and the new crop step served
+    `media/{id}/a.png` (seen: 404 for the file, 200 for the `..%5C` address, on the dev site). `NormaliseMediaPath`
+    resolves `.` and `..` segments now, so the check matches every address that reaches the file. Test:
+    `RestrictedMediaTests.ZA391_…` (on the three databases).
+  - **ZA-392 (Low, older)** a WebP upload was a media item of type Unknown, so image-only pickers refused it: `.webp`
+    is an image. Items uploaded before keep Unknown; the cropper takes an image by its file. Test: `ZA392_…`.
+  - **ZA-393 (Low, older, D63)** `ResizedImageCache.FolderFor` did not read `media//a/b.png` or a dot segment as the
+    same image, so copies asked for that way were kept where a permanent delete does not look: it normalises as
+    `NormaliseMediaPath` does. Test: `ZA393_…`.
+  - **ZA-394 (Medium)** the crop step decoded any number of crops at once, each holding the file twice and the
+    image once or twice, and kept making a crop every visitor had left: decodes are limited to the processor count,
+    the file is read once into native memory, a turned image replaces the decoded one at once, a work every waiter
+    left before its decode is dropped, and a failure with nobody waiting is logged.
+  - **ZA-395 (Medium)** Escape on a crop's area in a block's side panel closed the panel and dropped the block's
+    edits: Escape there ends the crop's editing, and the script marks it handled, so the panel stays (D154).
+  - **ZA-396 (Low)** the editor's edges: `+` (Shift and `=`) grew 10% and `-` shrank 5%; the cropper refused WebP and
+    took SVG and TIFF it cannot cut; a card and the area showed an area of another shape that the site trims; the
+    focus was lost when the image was removed or chosen.
+  - **ZA-397 (Low)** docs and tests: the bounds are ImageResize's own (not a `Zauber:ImageResize` setting), the
+    view sample injects `IMediaService` (the template has no `_Imports.razor`), `GetCropArea` takes the size as
+    shown, the release note names `cc`/`rxy` without `rmode`, a stale "three middleware" comment; the one-copy test
+    could not fail (it counts the decodes now), one EXIF orientation of eight was tested.
+  - **Proposed:** **ZP-080** crops on the Media Picker and a focal point on the media item (D240); **ZP-081** signed
+    image addresses (Umbraco's `HMACSecretKey`), so visitors cannot ask for sizes and crops the site never wrote.
+- **Verification:** Release build 0 warnings; full suite 1872 (all pass, none skipped; 1781 before) on SQLite,
+  PostgreSQL, SQL Server LocalDB and Redis; template smoke test passes. Browser (dev site on port 5460, a scratch copy
+  of `app.db`, my own headless Chromium so the parallel parts' shared browser was not disturbed): the editor in "Add
+  Property"; the settings (crops added, an alias missing and two the same refused, the fields named "Width (px) of
+  crop 3"); a page: choose image by upload, click and drag the focal point, arrow keys with Shift and the live region
+  ("Focal point 51% from the left, 50% from the top"), the number boxes, a crop by keys (`+`, `-`, arrows, Escape) and
+  by dragging the area and its corner, "Follow the focal point", focus moving to the area and back to its card, to the
+  focal point after choosing and to "Choose image" after removing; axe-core (WCAG 2.1 AA tags) found nothing in either
+  mode or the settings; Save and publish; the front end (a temporary view in the sample site, removed) wrote
+  `media/…/harbour.png?rxy=0.75,0.3&rmode=crop&width=400&height=400`, `?cc=0,0,0,0.5&rmode=crop&width=1200&height=400`
+  and a crop added to the settings after the save, each served at its size; anonymous crops of restricted media 401
+  and of recycled media 404, signed in `private, no-store`; `rmode=max` thumbnails still ImageResize's; the copies in
+  each image's cache folder; a media item moved to the recycle bin shows the editor's "no longer in the media library".
+  Not verified in a browser: the editor inside a block's side panel (Escape's handling is D154's `defaultPrevented`
+  rule), a WebP or EXIF-turned upload (both in the tests), a storage provider that serves media from elsewhere.
+- **For the merge:** shared files touched outside the new ones: `ZauberSetup.cs` (two registrations after the
+  ImageResize ones, one `UseMiddleware` before `UseImageResize`, a comment), `MediaService.NormaliseMediaPath`
+  (ZA-391), `ResizedImageCache.FolderFor` (ZA-393), `MediaExtensions` (one word, ZA-392), `Editors.resx` (keys appended
+  at the end), `RestrictedMediaTests.cs` (one test added), `PublicTypes.txt` and `PropertyEditors.txt` (lines in their
+  sorted places); Docs: `Editors.md` (a section at the end), `FrontEnd.md` (a section before "Under a path base" and a
+  helpers-table row), `Services.md` (one sentence in D63's paragraph), AGENTS.md (the middleware order), this file
+  (decisions D240–D244 after D191, this section, a Status line) and `.audit/`.
+- **Merged after Phase 10o** (cherry-picked onto `rework-2026`): conflicts only in the docs (`Roadmap.md`,
+  `.audit/`), both sides kept; no code changed. The code and the snapshots merged without a conflict (10o's and 10q's
+  files do not overlap). The bookkeeping counts both parts: 9 open findings (ZA-372, ZA-378 and ZA-390 with Phase
+  10i's and 10k's), seven open proposals, next free IDs ZA-400 and ZP-090. Release build 0 warnings; full suite 1901
+  (all pass, none skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; template smoke test and
+  `tests/commit-back-test.sh` (55 checks) pass.
+- **Release notes (D18):**
+  - New: the Image Cropper property editor (`ZauberCMS.ImageCropper`); crops served by ZauberCMS (`rmode=crop` with
+    `rxy` or `cc`); `ImageCropperValue` and its types, `ImageCropperSettings`, `ImageCropDefinition`;
+    `ImageCropperExtensions` (`GetImageCropperAsync`, `GetImageCropper`, `Media.GetCropUrl`);
+    `IImageUrlGenerator`/`ImageResizeUrlGenerator` (replaceable), `ImageUrlOptions`, `ImageCropMode`.
+  - A URL with `rmode=crop` (Umbraco's habit), or with `cc` or `rxy` and no `rmode`, that ImageResize only fitted
+    inside the size now fills the size, cut from the centre or as asked. Other resize URLs (`?width=`, `rmode=max`)
+    are unchanged.
+  - Media addresses with `.` or `..` segments (also `..\`) are matched to restricted and recycled media as the file
+    they reach (ZA-391): such an address of a restricted file now needs the sign-in the file needs.
+  - A WebP upload is an image (`MediaType.Image`), so image-only pickers take it; WebP items uploaded before keep
+    `Unknown` until uploaded again (ZA-392).
+  - Breaking: none.
+
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
 button), `label for` matching real ids, focus in side panels; 10g's and 10g-2's screens; with ZA-194, ZA-261…ZA-264
@@ -3311,7 +3427,7 @@ The Phase 11 audit's four leftovers (ZA-191, ZA-192, ZA-195, ZA-196) were done i
 ZA-217, ZA-219 (from Phase 10g-2) and ZA-235 (from the Phase 11h audit) were done in Phase 11i (D100–D102).
 ZA-251 and ZA-252 (from Phase 11i) were done in Phase 11j (D140–D143).
 (ZA-264, from Phase 10h-2, moved to Phase 10i.) The only Phase 10 or 11 findings left in this phase are the five
-Phase 10i recorded and the one Phase 10k did:
+Phase 10i recorded, the one Phase 10k did, the two Phase 10o did and the one Phase 10q did:
 - From Phase 10i: **ZA-311**, Radzen's tree marks its expander `role="presentation" aria-hidden="false"` (axe:
   `aria-required-children`, critical, on every tree with an open node; the browser's accessibility tree is right).
   When the packages move, run axe on the admin's trees again (Docs/AdminUI.md "Accessibility", "Checking") and
@@ -3328,6 +3444,14 @@ Phase 10i recorded and the one Phase 10k did:
   executable, so `ZauberTextCatalog.Cultures` finds no translation and the admin-language list shows only the default
   and English; reproduce with `PublishSingleFile`, and if so probe the satellites the runtime can load instead of the
   folders (D181).
+- From Phase 10o: **ZA-372** (an action that notifies a change of the open page, from the tree or the page's
+  Actions, reloads the content editor and drops its unsaved field edits without a question; it needs ZA-317's "has
+  changes" state), **ZA-378** (the content tree's Delete raises the change event a second time after the service's;
+  removing it drops two constructor parameters of a public type, D18).
+- From Phase 10q: **ZA-390**, ImageResize does not apply a photo's EXIF orientation, so a resized copy of a phone
+  photo stored on its side (and an upload larger than `MaxImageSizeInPixels`, re-encoded) is shown on its side; fix it
+  in the ImageResize package (`SkiaCodec`: apply `SKCodec.EncodedOrigin`, as `ImageCropProcessor.Orient` does) and
+  update, or send ZauberCMS's fit requests through the crop step (D242).
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 
@@ -3357,5 +3481,7 @@ Owner instructions for this phase (2026-11-25):
 - From the Phase 10i audit (2026-11-28), proposals for the owner (full text in `.audit/report.md`):
   - **ZP-021** an Actions menu on the content and media pages with the tree's context-menu items (as Umbraco's
     workspace "Actions"): answered (owner, 2026-11-28, "build it Umbraco-style"), built in Phase 10o (D220–D224).
-  - ZP-020 (an image cropper, crops as data), ZP-022…ZP-026 (panel titles, validation by the field, page titles,
-    block labels, a full picker): smaller; recommended as one UX part after Phase 12.
+  - ZP-020 (an image cropper, crops as data; from Phase 10i): answered (owner, 2026-11-28, build it Umbraco-style),
+    built in Phase 10q (D240–D244).
+  - ZP-022…ZP-026 (panel titles, validation by the field, page titles, block labels, a full picker): smaller;
+    recommended as one UX part after Phase 12.

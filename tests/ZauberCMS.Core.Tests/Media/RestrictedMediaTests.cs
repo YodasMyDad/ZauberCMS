@@ -79,6 +79,24 @@ public class RestrictedMediaTests : IAsyncLifetime
         Assert.False(passedOn);
     }
 
+    // ZA-391: the server resolves "/../" but not "..\" (a request's "%5C"), which Windows reads as a separator, so the
+    // file handlers (static files, ImageResize, the crop step) served the file the check did not match
+    [Theory]
+    [InlineData("/media/x/..\\members/Report.pdf", true)]
+    [InlineData("/media/members/x/..\\Report.pdf", true)]
+    [InlineData("/media/x/..\\public/Logo.png", false)]
+    [InlineData("/media/members/./Report.pdf", true)]
+    public async Task ZA391_a_dot_segment_does_not_get_round_the_check(string requestPath, bool restricted)
+    {
+        await AddMediaAsync("/media/public/Logo.png", requiresAuthentication: false, deleted: true);
+        await AddMediaAsync("/media/members/Report.pdf", requiresAuthentication: true, deleted: false);
+
+        var (status, passedOn) = await RequestAsync(requestPath, signedIn: false);
+
+        Assert.Equal(restricted ? StatusCodes.Status401Unauthorized : StatusCodes.Status404NotFound, status);
+        Assert.False(passedOn);
+    }
+
     [Fact]
     public async Task An_administrator_gets_media_in_the_recycle_bin()
     {

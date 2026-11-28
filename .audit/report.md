@@ -2,7 +2,8 @@
 
 Last full run: 5668365 (2026-11-25, full) · Last changed run: 65af181+wt (2026-11-28, Roadmap Phase 10k: each back-office user's admin language, branch `phase-10k`, merged after Phase 10i) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: ZA-350 (findings) · ZP-034 (proposals) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029
+Next free IDs: ZA-400 (findings; ZA-350…ZA-399 held by the five parallel parts 10m, 10n, 10o, 10p, 10q) · ZP-090 (proposals) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-390…ZA-397 (Phase 10q) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-398, ZA-399 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-021 adopted and built in Phase 10o, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-080, ZP-081 (Phase 10q); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-060…ZP-069
+After Roadmap Phase 10q (2026-11-28, on its own branch `phase-10q`, `/audit changed` over 16d98f3+wt, in parallel with 10m–10p, merged after 10o): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1901 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1872 on its own branch) · Template smoke test passes · commit-back step test 55 checks pass · a diff reviewer and a unit reviewer, the builder's browser walk (keyboard, axe-core, the front end): ZP-020 built (D240–D244); ZA-390 (Medium) found while building and recorded for Phase 12; ZA-391 (High, older: restricted media through `..%5C`), ZA-394, ZA-395 (Medium) and ZA-392, ZA-393, ZA-396, ZA-397 (Low) found by the audit and fixed; ZP-080, ZP-081 proposed; ZA-398, ZA-399 unused (skipped, not to be filled). Next free IDs: ZA-400, ZP-090 (ZA-350…ZA-399 held by the five parts of this round; 10q used ZA-390…ZA-397, ZP-080, ZP-081)
 After Roadmap Phase 10o (2026-11-28, on its own branch `phase-10o`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10p, 10q): Build PASS · Warnings: 0 · Tests: 1810 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · a diff reviewer and a unit reviewer, the orchestrator's browser walk: ZP-021 built (D220–D224); ZA-370 found and fixed while building, ZA-371 dropped (not a defect); ZA-373…ZA-377, ZA-379 found by the audit and fixed (3 Medium, 3 Low); ZA-372 (Medium) and ZA-378 (Low) recorded for Phase 12. Used: ZA-370…ZA-379 (Phase 10o's range; ZA-371 dropped); no proposals (ZP-060…ZP-069 unused, skipped, not to be filled)
 After Roadmap Phase 10k (2026-11-28, on its own branch `phase-10k`, `/audit changed` over 65af181+wt, merged after 10i): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1781 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1669 on its own branch) · Template smoke test passes · a diff reviewer and two unit reviewers, the orchestrator's browser walk: ZP-010 built (D180–D185); ZA-330 (Medium) found and fixed while building; ZA-331 (Medium), ZA-332, ZA-334, ZA-335 (Low) found by the audit and fixed; ZA-333 (Low, needs repro) recorded for Phase 12. Used: ZA-330…ZA-335 (ZA-336…ZA-339 unused, skipped, not to be filled). **Phase 10 complete** (10–10l). Next free IDs: ZA-350, ZP-034
 After Roadmap Phase 10i (2026-11-28, on its own branch `phase-10i`, merged after 10l): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1732 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1631 on its own branch) · Template smoke test passes · commit-back step test passes · `doublecheck` self-review and `/audit changed` over the phase (a diff reviewer and a product agent with the keyboard and axe, after two `doublecheck` reviewers); browser keyboard walk and axe-core on 16 screens. ZA-128, ZA-194, ZA-261…ZA-264, ZA-270 fixed (WCAG 2.1 AA, D150–D156; ZA-270's text in plural forms at the merge, D170); ZA-310 and ZA-312 found and fixed while building (Low); ZA-311 recorded (Low, Phase 12, Radzen's markup); ZP-020 proposed; the audit's ZA-313 (High), ZA-314, ZA-315 (Medium) fixed and ZA-316…ZA-318 (Medium), ZA-319 (Low) recorded (Phase 12), ZP-021…ZP-026 proposed; ZP-027…ZP-029 unused (skipped, not to be filled). **Phase 10 complete** (10–10l; 10k, each back-office user's admin language, an extra part the owner asked for, in progress). Next free IDs: ZA-350, ZP-034
@@ -34,11 +35,12 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
-| Medium | 3 | 2 (ZA-330, ZA-331) | 2 (ZA-330, ZA-331) |
-| Low | 3 | 4 (ZA-332…ZA-335) | 3 (ZA-332, ZA-334, ZA-335) |
+| Medium | 5 | 2 (ZA-330, ZA-331) | 2 (ZA-330, ZA-331) |
+| Low | 4 | 4 (ZA-332…ZA-335) | 3 (ZA-332, ZA-334, ZA-335) |
 
-Proposals: seven open, ZP-020 (Phase 10i, an image cropper) and ZP-021…ZP-026 (the Phase 10i audit: an Actions
-menu on the pages, panel titles, validation by the field, page titles, block labels, a full picker). ZP-010 adopted
+Proposals: seven open, ZP-080 and ZP-081 (Phase 10q: crops on the Media Picker, signed image addresses) and
+ZP-022…ZP-026 (the Phase 10i audit: panel titles, validation by the field, page titles, block labels, a full picker).
+ZP-020 adopted and built in Phase 10q (D240–D244), ZP-021 in Phase 10o (D220–D224). ZP-010 adopted
 at the owner's word and built in Phase 10k (D180–D185). ZP-032 and ZP-033 adopted and built in Phase 10l (D190,
 D191); ZP-030 and ZP-031 in Phase 10j (D170–D173); ZP-002 and ZP-003 in Phase 11i (D103, D104); ZP-001 in Phase
 10g-2 (D72).
@@ -62,7 +64,8 @@ event-unsubscribe 22 · httpcontext-accessor 5 · exception-text 11. Flat agains
 suppressed warnings 35 → 18; every hit on an added line is moved code or a suppression with its reason.
 
 **Work order and owner decisions: [Docs/Roadmap.md](../Docs/Roadmap.md).** Every open finding is assigned there to
-a phase (12: ZA-311, ZA-316…ZA-319, as Phase 10i recorded them, and ZA-333, as Phase 10k did); there is no Backlog
+a phase (12: ZA-311, ZA-316…ZA-319, as Phase 10i recorded them, ZA-333, as Phase 10k did, ZA-372, ZA-378, as
+Phase 10o did, and ZA-390, as Phase 10q did); there is no Backlog
 (owner, 2026-11-27).
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
@@ -102,6 +105,17 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   removal, the tree after a context-menu confirm; (3) names with the property's or block's name; (4)
   `aria-describedby` the field's label; (5) the kind as visually hidden text; (6) Radzen's select-all text, or a
   name; (7) refresh the active node; (8) a darker card or the theme's text colour.
+
+### ZA-390 [Medium/High] A resized copy of a photo with an EXIF orientation is shown on its side
+- Where: ImageResize's `SkiaCodec.ResizeAsync` (the `ImageResize` package); every `?width=`/`?height=` address,
+  the admin's thumbnails (`rmode=max`) included · Category: B · Since: 2026-11-28 (Phase 10q, older) · Roadmap: 12
+- Issue: ImageResize decodes with `SKBitmap.Decode`, which does not apply the EXIF orientation, and the copy keeps no
+  EXIF, so a phone photo stored on its side with an orientation tag is shown on its side in every resized copy, while
+  the original is shown upright by the browser. Seen: a 100 × 50 JPEG marked "turn 90° clockwise" (orientation 6),
+  `?width=50` gives 50 × 25. An upload larger than `MaxImageSizeInPixels` is re-encoded the same way, so its stored
+  file loses the tag and is on its side for good. The crop step (D242) turns the image first.
+- Fix: in ImageResize, apply `SKCodec.EncodedOrigin` before resizing (as `ImageCropProcessor.Orient` does) and
+  release it; or send ZauberCMS's fit requests through the crop step too (a `max` mode there).
 
 ### ZA-311 [Low/High] Radzen's markup: the tree's expander and the colour picker's nested button
 - Where: Radzen.Blazor's `RadzenTree` (`div.rz-expander[role=presentation][aria-hidden=false]`), every `BaseTree` with an open node; `RadzenColorPicker` (a button inside a `role=button`, `Editors/ColourPickerProperty.razor`) · Category: E · Since: 2026-11-28 (found by Phase 10i's axe run and its audit) · Roadmap: 12
@@ -174,17 +188,29 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Today: with one image picked (maximum 1) "Add Media" still opens the picker, and choosing says "You can only pick
   1". Proposal: disable the button at the maximum (or let a single picker replace its value).
 
-### ZP-020 [Low/Medium] An image-cropper property editor: crops and a focal point as data
-- Section: Media and property editors · Lens: H · Since: 2026-11-28 · Needs: owner decision
-- Today: an image is resized when it is served (`?width=&height=&rmode=`, ImageSharp); there is no way to choose a
-  crop or a focal point. The unfinished `EditImage`, which tried to, was removed (ZA-264, D156).
-- Proposal: an "Image Cropper" property editor (and an option on the media picker) that stores the focal point and
-  named crops (alias, width, height, coordinates) as the property's value, and a helper that writes the image URL
-  with ImageSharp's crop and resize query strings; the stored file is never changed. Keyboard: arrow keys move the
-  focal point and the crop box, with the values also in number boxes.
-- Why: Umbraco's Image Cropper keeps crops and a focal point as data on the property and renders them through
-  ImageSharp; editors expect it (Umbraco's documentation: the built-in property editors, "Image Cropper").
+### ZP-080 [Medium/Medium] Crops on the Media Picker, and a focal point on the media item
+- Section: Media and property editors · Lens: H · Since: 2026-11-28 (Phase 10q) · Needs: nothing (Umbraco parity)
+- Today: crops and a focal point are the Image Cropper's (D240); a Media Picker's image is cut from its centre
+  (`media.GetCropUrl(width, height)`).
+- Proposal: Umbraco's Media Picker 3 crops (crops in the picker's settings, a focal point and areas per picked item,
+  stored with the pick) and a focal point on the media item itself (Umbraco's media `umbracoFile` cropper, used when a
+  pick has none). The picker's value changes from an id list (D30) to objects, so its readers (`ToPickerIds`,
+  `GetMediaItems`, the usage search) must take both shapes; the cropper's area and focal-point UI can be reused.
+- Why: Umbraco editors crop the image where they pick it; today a site needs a second property for that.
 
+### ZP-081 [Medium/Small] Signed image addresses
+- Section: Media (resizer and crop step) · Lens: D, H · Since: 2026-11-28 (Phase 10q audit) · Needs: nothing
+- Today: any visitor can ask for any size (`?width=`) and, since D242, any crop (`rxy`, `cc`) of a public image; the
+  bounds, the four-place fractions and the cache's `MaxCacheBytes` limit the cost, and the crop step makes as many at
+  once as the server has processors (ZA-394).
+- Proposal: an optional secret (`Zauber:ImageResize:HmacSecret`): `ImageResizeUrlGenerator` adds a token over the
+  path and query, and the crop step and the resizer refuse an address without a valid one. Off by default, so
+  existing addresses keep working.
+- Why: Umbraco signs its ImageSharp addresses with `HMACSecretKey` for the same reason (its documentation: "Imaging
+  settings", `HMACSecretKey`).
+
+ZP-020 (an image cropper: crops and a focal point as data) was adopted (the owner chose on 2026-11-28 to build it
+Umbraco-style) and built in Phase 10q (D240–D244).
 ZP-021 (an Actions menu on the content and media pages with the tree's context menus) was adopted at the owner's word
 ("build it Umbraco-style", 2026-11-28) and built in Phase 10o (D220–D224).
 ZP-010 (each back-office user chooses the admin's language) was adopted at the owner's word ("Build it, Umbraco-style",
@@ -200,6 +226,14 @@ ZP-001 (every back-office user edits their own profile and password) was built i
 Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` run; the next one fills this section.
 
 ## Fixed this run / Resolved since last run
+
+Roadmap Phase 10q (its `/audit changed`, 2026-11-28, 16d98f3+wt on branch `phase-10q`, in parallel with 10m–10p);
+details in [history.md](history.md) and the Roadmap's "Phase 10q":
+- ZP-020 built (D240–D244): an Image Cropper editor, crops served by ZauberCMS, crop helpers, `IImageUrlGenerator`.
+- High: ZA-391 restricted or recycled media served through a `..%5C` address on Windows (older than 10q).
+- Medium: ZA-394 crop decodes unbounded and kept after everyone left; ZA-395 Escape on a crop's area closed a block's
+  side panel. Low: ZA-392 WebP uploads were not images; ZA-393 resized copies of a `//` address escaped the purge;
+  ZA-396 the editor's edges; ZA-397 docs and tests. Recorded: ZA-390 (Medium, Phase 12, ImageResize and EXIF).
 
 Roadmap Phase 10o and its `/audit changed` (2026-11-28, 16d98f3+wt on branch `phase-10o`, in parallel with 10m, 10n,
 10p, 10q); details in [history.md](history.md) and the Roadmap's "Phase 10o":

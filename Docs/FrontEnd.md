@@ -207,11 +207,67 @@ rather than render a 404, so the built-in page is sent; that shows in the log as
 | `GetValue<T>(alias)` | Property value converted via `ToValue<T>` (JSON for complex types) |
 | `GetBlocks(alias, contentService)` | Block-list items, one level, in order; unpublished excluded |
 | `GetMediaItems` / `GetMedia` | Media picker values |
+| `GetImageCropperAsync` / `GetImageCropper` | Image Cropper values (`ImageCropperValue`), below "Images and crops" |
 | `GetContentItems` / `GetContent` | Content picker values |
 | `GetUsers` / `GetUser` | User picker values |
 | `NavigationItems`, `Content.Url` | Menus and links (`Content.Url` is the stored form, `blog`; `NavigationManager.ToSiteUrl(content)` gives the link, `/blog`, or `/site/blog` under a path base; `ContentUrl.SiteRelative(content)` is the site path `/blog`; the `Url()` extension is obsolete, D57) |
 
 Use `Cached = true` on every `QueryContentAsync`/`GetContentAsync` on the request path.
+
+## Images and crops (Roadmap D242, D243)
+
+ZauberCMS resizes an image when it is served (ImageResize, `Zauber:ImageResize`): `media/…/photo.jpg?width=800`
+fits it inside the size, never bigger than the original unless `AllowUpscale`. A **crop** fills the size instead,
+cut from the image: `rmode=crop` with the size, and `rxy=left,top` (the focal point, fractions) or
+`cc=x1,y1,x2,y2` (an area, Umbraco's coordinates: from the left, top, right and bottom edges). ZauberCMS's crop step
+serves those (in front of ImageResize, after the restricted-media check, so restricted and recycled media stay
+refused); every other query is ImageResize's as before. Every value is checked (a size inside ImageResize's bounds,
+fractions 0–1, an area left, one value each: 400 otherwise), the image's EXIF orientation is applied first, the
+copy keeps the original's kind (JPEG, PNG, WebP; any other becomes a PNG) and is kept with the image's other
+resized copies, so a permanent delete removes it (D63). As many crops are made at once as the server has
+processors, and one nobody waits for any more is not started. A URL with `rmode=crop`, or with `cc` or `rxy` and no
+`rmode`, that only fitted before now crops (release notes).
+
+Write the addresses with the helpers, not by hand. A view reads an Image Cropper property:
+
+```razor
+@* Leave this out where the site's _Imports.razor injects it already *@
+@inject IMediaService MediaService
+
+@if (_hero != null)
+{
+    <img src="@_hero.GetCropUrl("banner")" alt="@_hero.Media?.AltTag" width="1200" height="400"/>
+    <img src="@_hero.GetCropUrl(640, 360)" alt=""/>   @* any size, round the focal point *@
+}
+
+@code {
+    [Parameter] public Content? Content { get; set; }
+    private ImageCropperValue? _hero;   // ZauberCMS.Core.Media.Models
+
+    protected override async Task OnInitializedAsync()
+        => _hero = await Content!.GetImageCropperAsync("heroImage", MediaService);
+}
+```
+
+- `GetImageCropperAsync(alias, mediaService)` loads the media item (cached): `Src` is its address now and `Media` its
+  name and alt text; null when there is no image or the item is gone or recycled. `GetImageCropper(alias)` reads the
+  stored value without a query (null when there is no image). Both give the crops the property's settings define
+  when the content's type is loaded with it (the page a request shows has it), so a crop added to the settings later
+  follows the focal point until an editor chooses its area; without it, the crops stored with the value.
+  `GetValue<ImageCropperValue>(alias)` is the stored JSON as it is.
+- `GetCropUrl(alias)` is the crop at its width and height: the area chosen by hand, else round the focal point; null
+  for an alias the value does not have. `GetCropUrl(width, height)` is any size round the focal point (a thumbnail,
+  `srcset`). Both take an optional `quality`. `GetCropArea(crop, width, height)`, given the image's size as it is
+  shown (turned as its EXIF orientation says), gives the area a crop shows as fractions (for an `object-position` of
+  your own).
+- A media item (a Media Picker's) cut from its centre: `media.GetCropUrl(400, 300)`.
+- The addresses are the media item's, relative to the page's base address (`media/…`), so they keep a path base
+  (D101). Don't start them with `/`.
+- **Media served from elsewhere** (a storage provider whose files are on a CDN or a bucket that resizes): register an
+  `IImageUrlGenerator` of your own (`ZauberCMS.Core.Media.Interfaces`, Umbraco's `IImageUrlGenerator`) as a singleton
+  after `AddZauberCms`, writing that service's query string from `ImageUrlOptions` (size, quality, mode, focal point,
+  crop area), and pass it: `@inject IImageUrlGenerator Images` … `_hero.GetCropUrl("banner", Images)`. The helpers
+  use ZauberCMS's own (`ImageResizeUrlGenerator.Default`) when they are not given one; subclass it to add a parameter.
 
 ## Under a path base (Roadmap D101, D140–D143)
 

@@ -137,6 +137,10 @@ public static class ZauberSetup
             ActivatorUtilities.CreateInstance<ImageResizerService>(sp,
                 new ResizedImageCache(sp.GetRequiredService<IImageCache>(),
                     sp.GetRequiredService<IOptions<ImageResizeOptions>>()))));
+        // Crops (rmode=crop, cc, rxy: Roadmap D242), which ImageResize does not do, in the same cache; and the
+        // replaceable writer of image addresses the crop helpers use (D243)
+        builder.Services.AddSingleton<ImageCropProcessor>();
+        builder.Services.AddSingleton<IImageUrlGenerator, Media.Services.ImageResizeUrlGenerator>();
 
         // IHttpClientFactory for sites and plugins; an injected HttpClient is the factory's default client. ZauberCMS's
         // own scoped HttpClient is gone (ZA-121): its base address was the request's (from the Host header the sender
@@ -670,11 +674,15 @@ public static class ZauberSetup
         app.UseAuthentication();
 
         // Adds nosniff (and a sandboxing CSP for SVG) to responses from the upload folder. It only registers a
-        // callback, so it sits in front of the three middleware that can serve those files.
+        // callback, so it sits in front of the middleware that can serve those files (crops, ImageResize, static files).
         app.UseMiddleware<MediaSecurityHeadersMiddleware>();
 
         // Our middleware must run before ImageResize to check restricted media
         app.UseMiddleware<RestrictedMediaMiddleware>();
+
+        // Crops (D242), after the restricted-media check and in front of ImageResize, which only fits an image in a
+        // size; every request that is not a crop goes on to ImageResize unchanged
+        app.UseMiddleware<Media.Middleware.ImageCropMiddleware>();
 
         // ImageResize must run before UseStaticFiles to intercept image requests from media folders
         app.UseImageResize();

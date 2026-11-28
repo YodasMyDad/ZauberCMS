@@ -229,7 +229,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   `media/{id}/` folder, and the image's resized copies (D63): ZauberCMS gives ImageResize's resizer a cache
   (`ResizedImageCache`) that keeps each image's copies in a folder named by a hash of its path
   (`{CacheRoot}/{shards}/{hash}/…`), so `DeleteFile` removes that folder; writing a file over one of the same name
-  removes the old copies too. Binning keeps them (a restore brings the image back; a binned file is not served). Only
+  removes the old copies too; the crops ZauberCMS's crop step makes (`rmode=crop`, D242) are kept in the same folder.
+  Binning keeps them (a restore brings the image back; a binned file is not served). Only
   the copies on the server that deletes are removed: a web farm with a cache per server keeps the others' (they are
   never served again through a resize URL, since the original is gone), as does a site that replaced
   `IImageResizerService`. A storage provider of a site's own removes whatever it derived from a file in its

@@ -139,3 +139,43 @@ content types **and** roles. An editor in a separate class library appears only 
 - Theme is bound and starts light (the admin is light); `Auto` would follow the OS.
 - `InsertContentLinkItem` selects the whole existing link *before* it opens the dialog, so the saved selection
   covers it and the edited link replaces the old one.
+
+## Image Cropper (`ZauberCMS.ImageCropper`, Roadmap D240–D244)
+
+`Editors/ImageCropperProperty.razor` (+ `.razor.js`, `.razor.css`) and `Editors/Settings/ImageCropperPropertySettings.razor`;
+the value and settings types are in Core (`ZauberCMS.Core.Media.Models`), so a view reads them without the admin.
+
+- **What it holds**: one image from the media library (picked, or uploaded, in the media panel the Media Picker
+  uses; only a JPEG, PNG, WebP, GIF or BMP file is taken: an SVG or TIFF cannot be cut), its focal point and the crops
+  the settings define. The stored file is never
+  changed: crops are data and the site cuts the image when it serves it (D156, as Umbraco's Image Cropper). Crops on
+  the Media Picker (Umbraco's Media Picker crops) are not built (ZP-080).
+- **Settings** (`ImageCropperSettings`): a list of crops, each an alias a view asks for and the width and height in
+  pixels of the image it gives (Umbraco's Image Cropper data type). An alias is needed and unique (without case); a
+  size must be inside ImageResize's `Bounds` (16–4096 by default; a site sets them on `ImageResizeOptions` itself,
+  they are not a `Zauber:ImageResize` setting), or the resizer would refuse it.
+- **Value** (`ImageCropperValue`, JSON in Umbraco's shape with the media id added):
+  `{"mediaId":"…","src":"media/…/photo.jpg","focalPoint":{"left":0.5,"top":0.3},"crops":[{"alias":"banner","width":1200,"height":400,"coordinates":{"x1":0,"y1":0.1,"x2":0,"y2":0.4}}]}`.
+  Fractions 0–1 (four places); a crop's `coordinates` are Umbraco's: `x1`/`y1` from the left and top edges, `x2`/`y2`
+  from the **right and bottom** edges; a crop without them follows the focal point (no focal point is the centre).
+  The editor writes every crop of the settings (one the settings dropped goes at the next write); no image is an
+  empty value. `ImageCropperValue.Parse` never throws: empty or unreadable is no image, a Media Picker's value (`["id"]`
+  or a bare id: the property's editor was changed) is that image, other text is the image's address, and a focal point
+  or coordinates outside the image are dropped. `src` is the media item's address when the value was written; the
+  editor and `GetImageCropperAsync` read the media item's address now.
+- **Editing**: click or drag on the image to set the focal point, or move the focal point button with the arrow keys
+  (1%, Shift 10%), or type it in the two boxes. Each crop has a card (a button, `aria-pressed` while open) that shows
+  the area the site will show (CSS, no server copy per key press); opening one shows its area over the image: drag it
+  or its corner (the area keeps the crop's shape), or with the focus on it the arrow keys move it (1%, Shift 10%),
+  `+`/`-` make it bigger or smaller round its centre (5%) and Escape ends its editing (inside a block's side panel too:
+  Escape on the area does not close the panel), or type left, top and width in the boxes; "Follow the focal point"
+  removes the area chosen by hand, "Done" goes back to the focal point. An area of another shape (the crop's size
+  changed since) is shown, and served, trimmed to the crop's shape round its centre. What a key changes is read out
+  (a `role="status"` region); the focus goes to the area when a crop opens and back to its card when it closes, to
+  the focal point when an image is chosen and to "Choose image" when it is removed. The
+  image shown is the media item's through the crop step at 1600 px wide (written by the site's `IImageUrlGenerator`),
+  so it is turned as its EXIF orientation says (the fractions are of the image as shown, as the site cuts it). The script only follows the pointer and keeps the
+  arrow and `+`/`-` keys from scrolling the page; the keys are handled in the component.
+- The editor needs no `Scripts`/`Styles` entry: its module is imported from `_content/ZauberCMS.Components/` and its
+  CSS is in the package's scoped stylesheet.
+- Rendering: [FrontEnd.md](FrontEnd.md) "Images and crops".

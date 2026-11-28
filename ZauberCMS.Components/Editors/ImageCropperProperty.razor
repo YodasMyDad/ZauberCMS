@@ -1,0 +1,590 @@
+@using System.Globalization
+@using ImageResize.Core.Configuration
+@using Microsoft.Extensions.Logging
+@using Microsoft.Extensions.Options
+@using ZauberCMS.Components.Editors.Settings
+@using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Media.Parameters
+@implements ZauberCMS.Core.Content.Interfaces.IContentProperty
+@implements IAsyncDisposable
+@* The Image Cropper (Roadmap D240-D244, ZP-020): an image from the media library, its focal point and the crops the
+   settings define. The stored file is never changed; the value is data, and the site cuts the image when it serves
+   it (ImageCropperValue.GetCropUrl). Pointer dragging is in ImageCropperProperty.razor.js; the keys are here. *@
+
+<div class="zauber-cropper" @ref="_root">
+    @if (_missing)
+    {
+        <p class="zauber-cropper-help" role="status">@L["editors_imageCropperMissing"]</p>
+    }
+    @if (!_value.HasImage)
+    {
+        <p class="zauber-cropper-help">@L["editors_imageCropperNoImage"]</p>
+        <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Text="@L["editors_imageCropperChooseImage"]"/>
+    }
+    else
+    {
+        <div class="zauber-cropper-toolbar">
+            <span class="zauber-cropper-name">@(_media?.Name ?? _value.Src)</span>
+            <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["editors_imageCropperChangeImage"]"/>
+            <RadzenButton Click="@RemoveImage" Variant="Variant.Text" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Text="@L["editors_imageCropperRemoveImage"]"/>
+        </div>
+
+        <div class="zauber-cropper-stage" data-mode="@(EditingCrop == null ? "focal" : "crop")">
+            @* The image the crop is chosen on: the alt text is the media item's name, shown above *@
+            <img @ref="_image" src="@DisplayUrl" alt="" draggable="false" class="zauber-cropper-image" @onload="ReadImageSizeAsync"/>
+            @if (EditingCrop is { } crop)
+            {
+                <div class="zauber-cropper-box" style="@BoxStyle(crop)">
+                    <button type="button" class="zauber-cropper-move" data-cropper-keys
+                            aria-label="@L["editors_imageCropperCropArea", crop.Alias ?? string.Empty]"
+                            aria-describedby="@($"{_id}-help")" @onkeydown="CropKeyDownAsync"></button>
+                    <span class="zauber-cropper-handle" aria-hidden="true"></span>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="zauber-cropper-focal" style="@FocalStyle" data-cropper-keys
+                        aria-label="@L["editors_imageCropperFocalPoint"]" aria-describedby="@($"{_id}-help")"
+                        @onkeydown="FocalKeyDownAsync"></button>
+            }
+        </div>
+        <p id="@($"{_id}-help")" class="zauber-cropper-help">
+            @(EditingCrop == null ? L["editors_imageCropperFocalPointHelp"] : L["editors_imageCropperCropHelp"])
+        </p>
+        <div class="zauber-cropper-live" role="status" aria-live="polite">@_announcement</div>
+
+        @if (EditingCrop is { } editing)
+        {
+            var area = Area(editing);
+            <p class="zauber-cropper-editing">@L["editors_imageCropperEditing", editing.Alias ?? string.Empty]</p>
+            <div class="zauber-cropper-fields">
+                <div class="zauber-cropper-field">
+                    <label for="@($"{_id}-cropLeft")">@L["editors_imageCropperCropLeft"]</label>
+                    <RadzenNumeric TValue="decimal" Value="@Percent(area.X1)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)v / 100, (double)area.Y1, (double)area.Width, announce: false))"
+                                   Min="0" Max="100" Step="1" Name="@($"{_id}-cropLeft")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperCropLeft"])"/>
+                </div>
+                <div class="zauber-cropper-field">
+                    <label for="@($"{_id}-cropTop")">@L["editors_imageCropperCropTop"]</label>
+                    <RadzenNumeric TValue="decimal" Value="@Percent(area.Y1)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)area.X1, (double)v / 100, (double)area.Width, announce: false))"
+                                   Min="0" Max="100" Step="1" Name="@($"{_id}-cropTop")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperCropTop"])"/>
+                </div>
+                <div class="zauber-cropper-field">
+                    <label for="@($"{_id}-cropWidth")">@L["editors_imageCropperCropWidth"]</label>
+                    <RadzenNumeric TValue="decimal" Value="@Percent(area.Width)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)area.X1, (double)area.Y1, (double)v / 100, announce: false))"
+                                   Min="1" Max="100" Step="1" Name="@($"{_id}-cropWidth")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperCropWidth"])"/>
+                </div>
+                <RadzenButton Click="@(() => ResetCropAsync(editing))" Variant="Variant.Text" Disabled="@(editing.Coordinates == null)" Text="@L["editors_imageCropperResetCrop"]"/>
+                <RadzenButton Click="@(() => EditCrop(null))" ButtonStyle="ButtonStyle.Primary" Text="@L["editors_imageCropperDone"]"/>
+            </div>
+        }
+        else
+        {
+            <div class="zauber-cropper-fields">
+                <div class="zauber-cropper-field">
+                    <label for="@($"{_id}-focalLeft")">@L["editors_imageCropperFocalLeft"]</label>
+                    <RadzenNumeric TValue="decimal" Value="@Percent(FocalLeft)" ValueChanged="@((decimal v) => SetFocalPointAsync((double)v / 100, FocalTop, announce: false))"
+                                   Min="0" Max="100" Step="1" Name="@($"{_id}-focalLeft")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperFocalLeft"])"/>
+                </div>
+                <div class="zauber-cropper-field">
+                    <label for="@($"{_id}-focalTop")">@L["editors_imageCropperFocalTop"]</label>
+                    <RadzenNumeric TValue="decimal" Value="@Percent(FocalTop)" ValueChanged="@((decimal v) => SetFocalPointAsync(FocalLeft, (double)v / 100, announce: false))"
+                                   Min="0" Max="100" Step="1" Name="@($"{_id}-focalTop")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperFocalTop"])"/>
+                </div>
+                <RadzenButton Click="@ResetFocalPointAsync" Variant="Variant.Text" Disabled="@(!_value.HasFocalPoint())" Text="@L["editors_imageCropperResetFocalPoint"]"/>
+            </div>
+        }
+
+        @if (_value.Crops.Count > 0)
+        {
+            <p id="@($"{_id}-crops")" class="zauber-cropper-editing">@L["editors_imageCropperCrops"]</p>
+            <ul class="zauber-cropper-crops" aria-labelledby="@($"{_id}-crops")">
+                @for (var i = 0; i < _value.Crops.Count; i++)
+                {
+                    var card = _value.Crops[i];
+                    <li>
+                        <button type="button" class="zauber-plain-button zauber-cropper-crop" data-crop-index="@i"
+                                aria-pressed="@(ReferenceEquals(card, EditingCrop) ? "true" : "false")" @onclick="@(() => EditCrop(card))">
+                            <span class="zauber-cropper-preview" style="@PreviewStyle(card)">
+                                <img src="@DisplayUrl" alt="" style="@PreviewImageStyle(card)"/>
+                            </span>
+                            <span class="zauber-cropper-crop-alias">@card.Alias</span>
+                            <span class="zauber-cropper-crop-info">@L["editors_imageCropperCropSize", card.Width, card.Height]</span>
+                            <span class="zauber-cropper-crop-info">@(card.Coordinates == null ? L["editors_imageCropperCropFollowsFocalPoint"] : L["editors_imageCropperCropByHand"])</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</div>
+
+@code {
+    [Inject] private NotificationService NotificationService { get; set; } = null!;
+    [Inject] private IJSRuntime JsRuntime { get; set; } = null!;
+    [Inject] private IOptions<ImageResizeOptions> ResizeOptions { get; set; } = null!;
+    [Inject] private IImageUrlGenerator ImageUrls { get; set; } = null!;
+    [Inject] private ILogger<ImageCropperProperty> Logger { get; set; } = null!;
+
+    private readonly IStringLocalizer<ZauberText> _text;
+
+    /// <summary>For code that only reads the editor's alias or type (a starter kit): its text is ZauberCMS's English.</summary>
+    public ImageCropperProperty() : this(Models.EditorText.English)
+    {
+    }
+
+    [Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
+    public ImageCropperProperty(IStringLocalizer<ZauberText> text) => _text = text;
+
+    // Settable, as the other editors are (a subclass or a site may rename the editor); unset, ZauberCMS's text
+    private string? _name;
+    private string? _description;
+
+    public string Name { get => _name ?? _text["editors_imageCropper"].Value; set => _name = value; }
+    public string Alias { get; set; } = ImageCropperValue.EditorAlias;
+    public string Description { get => _description ?? _text["editors_imageCropperInfo"].Value; set => _description = value; }
+    public string Icon { get; set; } = "crop";
+    public Type? SettingsComponent { get; set; } = typeof(ImageCropperPropertySettings);
+    public List<string> Scripts { get; set; } = [];
+    public List<string> Styles { get; set; } = [];
+    public bool FullWidth { get; set; }
+
+    [Parameter] public string? Value { get; set; } = string.Empty;
+    [Parameter] public string? Settings { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public Content? Content { get; set; }
+    [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    // The width the image is shown at to choose on (the crop step turns it as its EXIF orientation says, as the site
+    // serves the crops); the fractions do not depend on it
+    private const int DisplayWidth = 1600;
+
+    // Keyboard steps, as fractions of the image: an arrow 1%, with Shift 10%; + and - change a crop's width by 5%,
+    // Escape ends the crop's editing
+    private const double Step = 0.01;
+    private const double BigStep = 0.1;
+    private const double SizeStep = 0.05;
+    private const double MinCropWidth = 0.02;
+
+    private readonly string _id = "zcrop" + Guid.NewGuid().ToString("N")[..12];
+    private ImageCropperValue _value = new();
+    private ImageCropperSettings _settings = new();
+    private Media? _media;
+    private bool _missing;
+    private double _imageWidth;
+    private double _imageHeight;
+    private ImageCropperCrop? _editing;
+    private string _announcement = string.Empty;
+    private string? _focusAfterRender;
+    private IModalReference? _modal;
+
+    private ElementReference _root;
+    private ElementReference _image;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<ImageCropperProperty>? _self;
+    private bool _disposed;
+
+    private ImageCropperCrop? EditingCrop => _editing != null && _value.Crops.Contains(_editing) ? _editing : null;
+    private double FocalLeft => (double)(_value.FocalPoint?.Left ?? 0.5m);
+    private double FocalTop => (double)(_value.FocalPoint?.Top ?? 0.5m);
+
+    // Through the site's writer of image addresses: media served from elsewhere is shown from there
+    private string? DisplayUrl => ImageUrls.GetImageUrl(new ImageUrlOptions
+    {
+        ImageUrl = _value.Src,
+        Width = Math.Clamp(DisplayWidth, ResizeOptions.Value.Bounds.MinWidth, ResizeOptions.Value.Bounds.MaxWidth),
+        Mode = ImageCropMode.Crop
+    });
+
+    protected override async Task OnInitializedAsync()
+    {
+        _settings = ReadSettings(Settings);
+        _value = ImageCropperValue.Parse(Value).ApplySettings(_settings);
+        if (_value.MediaId is { } mediaId)
+        {
+            // The media item's address now: its file may have been replaced since the value was saved
+            var result = await MediaService.QueryMediaAsync(new QueryMediaParameters { Ids = [mediaId], AmountPerPage = 1 });
+            _media = result.Items.FirstOrDefault(m => m.Id == mediaId);
+            if (_media is { Url: { Length: > 0 } url })
+            {
+                _value.Src = url;
+                SetImageSize(_media.Width, _media.Height);
+            }
+            else
+            {
+                _missing = true;
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var module = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
+                "./_content/ZauberCMS.Components/Editors/ImageCropperProperty.razor.js");
+            if (_disposed)
+            {
+                await DisposeModuleAsync(module);
+                return;
+            }
+
+            _module = module;
+            _self = DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("init", _root, _self);
+            // The image may have loaded before the script did
+            await ReadImageSizeAsync();
+        }
+
+        if (_focusAfterRender is { } selector && _module != null)
+        {
+            _focusAfterRender = null;
+            await _module.InvokeVoidAsync("focus", _root, selector);
+        }
+    }
+
+    private static ImageCropperSettings ReadSettings(string? settings)
+    {
+        try
+        {
+            return settings.FromJson<ImageCropperSettings>();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return new ImageCropperSettings();
+        }
+    }
+
+    private void SetImageSize(double width, double height)
+    {
+        if (width > 0 && height > 0)
+        {
+            _imageWidth = width;
+            _imageHeight = height;
+        }
+    }
+
+    // The size of the image as shown (turned as its EXIF orientation says): the shape a crop's area has to keep
+    private async Task ReadImageSizeAsync()
+    {
+        if (_module == null || !_value.HasImage)
+        {
+            return;
+        }
+
+        var size = await _module.InvokeAsync<double[]>("naturalSize", _image);
+        if (size is [> 0 and var width, > 0 and var height] && (width != _imageWidth || height != _imageHeight))
+        {
+            SetImageSize(width, height);
+            StateHasChanged();
+        }
+    }
+
+    private void ChooseImage()
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            { nameof(MediaTreeWithUpload.ValueChanged), EventCallback.Factory.Create<object>(this, OnMediaChosenAsync) },
+        };
+
+        _modal = ModalService?.OpenSidePanel<MediaTreeWithUpload>(L["editors_chooseMedia"], parameters);
+    }
+
+    private async Task OnMediaChosenAsync(object value)
+    {
+        // A folder opens in the tree; only an image is taken
+        if (value is not Media media || media.MediaType == MediaType.Folder)
+        {
+            return;
+        }
+
+        if (!CanCrop(media))
+        {
+            NotificationService.ShowErrorNotification(L["editors_imageCropperNotAnImage"]);
+            return;
+        }
+
+        // A new image starts with the centre and no areas: the old ones were chosen on another picture
+        _media = media;
+        _missing = false;
+        _editing = null;
+        _imageWidth = 0;
+        _imageHeight = 0;
+        SetImageSize(media.Width, media.Height);
+        _value = new ImageCropperValue { MediaId = media.Id, Src = media.Url }.ApplySettings(_settings);
+        _modal?.Close();
+        // The keys go on with the new image's focal point
+        _focusAfterRender = ".zauber-cropper-focal";
+        await SaveAsync();
+    }
+
+    // An image the crop step can cut: by its file, since a WebP uploaded before v5 is stored as Unknown, and an SVG
+    // or TIFF, stored as Image, cannot be cut (ImageResize's extensions that SkiaSharp decodes)
+    private static readonly string[] CroppableExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"];
+
+    private bool CanCrop(Media media)
+    {
+        if (string.IsNullOrWhiteSpace(media.Url))
+        {
+            return false;
+        }
+
+        var extension = Path.GetExtension(media.Url.Split('?', '#')[0]);
+        return CroppableExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase) &&
+               ResizeOptions.Value.AllowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private async Task RemoveImage()
+    {
+        _value = new ImageCropperValue().ApplySettings(_settings);
+        _media = null;
+        _missing = false;
+        _editing = null;
+        // The button that was pressed is gone: the focus goes to "Choose image"
+        _focusAfterRender = "button";
+        await SaveAsync();
+    }
+
+    private async Task FocalKeyDownAsync(KeyboardEventArgs e)
+    {
+        var (dx, dy) = Arrow(e);
+        if (dx != 0 || dy != 0)
+        {
+            await SetFocalPointAsync(FocalLeft + dx, FocalTop + dy, announce: true);
+        }
+    }
+
+    private async Task CropKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (EditingCrop is not { } crop)
+        {
+            return;
+        }
+
+        if (e.Key == "Escape")
+        {
+            // Escape ends the crop's editing (the script keeps it from closing a side panel the editor is in)
+            EditCrop(null);
+            return;
+        }
+
+        var area = Area(crop);
+        double left = (double)area.X1, top = (double)area.Y1, width = (double)area.Width, height = (double)area.Height;
+        var (dx, dy) = Arrow(e);
+        // One step whatever Shift says: + is Shift and = on many keyboards
+        var grow = e.Key switch
+        {
+            "+" or "=" => SizeStep,
+            "-" or "_" => -SizeStep,
+            _ => 0d
+        };
+
+        if (grow != 0)
+        {
+            // Bigger or smaller round its centre
+            var newWidth = width + grow;
+            var newHeight = width > 0 ? height * newWidth / width : height;
+            left -= (newWidth - width) / 2;
+            top -= (newHeight - height) / 2;
+            width = newWidth;
+        }
+        else if (dx != 0 || dy != 0)
+        {
+            left += dx;
+            top += dy;
+        }
+        else
+        {
+            return;
+        }
+
+        await SetCropAreaAsync(crop, left, top, width, announce: true);
+    }
+
+    private static (double X, double Y) Arrow(KeyboardEventArgs e)
+    {
+        var step = e.ShiftKey ? BigStep : Step;
+        return e.Key switch
+        {
+            "ArrowLeft" => (-step, 0),
+            "ArrowRight" => (step, 0),
+            "ArrowUp" => (0, -step),
+            "ArrowDown" => (0, step),
+            _ => (0, 0)
+        };
+    }
+
+    /// <summary>The focal point dragged or clicked to (fractions of the image), from the script.</summary>
+    [JSInvokable]
+    public Task SetFocalPointFromPointer(double left, double top) =>
+        RunFromScriptAsync(() => SetFocalPointAsync(left, top, announce: false));
+
+    /// <summary>The crop area dragged or resized to (fractions of the image), from the script.</summary>
+    [JSInvokable]
+    public Task SetCropAreaFromPointer(double left, double top, double width) =>
+        RunFromScriptAsync(() => EditingCrop is { } crop
+            ? SetCropAreaAsync(crop, left, top, width, announce: false)
+            : Task.CompletedTask);
+
+    private async Task RunFromScriptAsync(Func<Task> change)
+    {
+        try
+        {
+            await change();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            // The browser only sees a rejected promise
+            Logger.LogError(ex, "Image cropper: a change from the pointer could not be applied");
+            throw;
+        }
+    }
+
+    private async Task SetFocalPointAsync(double left, double top, bool announce)
+    {
+        left = Fraction(left);
+        top = Fraction(top);
+        _value.FocalPoint = new ImageCropperFocalPoint { Left = Round(left), Top = Round(top) };
+        if (announce)
+        {
+            _announcement = L["editors_imageCropperFocalPointMoved", Percent(left), Percent(top)];
+        }
+
+        await SaveAsync();
+    }
+
+    private async Task ResetFocalPointAsync()
+    {
+        _value.FocalPoint = null;
+        _announcement = L["editors_imageCropperFocalPointMoved", Percent(0.5), Percent(0.5)];
+        await SaveAsync();
+    }
+
+    private async Task SetCropAreaAsync(ImageCropperCrop crop, double left, double top, double width, bool announce)
+    {
+        // The area keeps the crop's shape on this image: its height follows its width
+        var shape = ImageShapeFor(crop);
+        var maxWidth = Math.Min(1, 1 / shape);
+        width = Math.Clamp(double.IsNaN(width) ? maxWidth : width, Math.Min(MinCropWidth, maxWidth), maxWidth);
+        var height = Math.Min(1, width * shape);
+        left = Math.Clamp(double.IsNaN(left) ? 0 : left, 0, 1 - width);
+        top = Math.Clamp(double.IsNaN(top) ? 0 : top, 0, 1 - height);
+
+        crop.Coordinates = ImageCropperCropCoordinates.FromArea(left, top, width, height);
+        if (announce)
+        {
+            _announcement = L["editors_imageCropperCropMoved", Percent(left), Percent(top), Percent(width)];
+        }
+
+        await SaveAsync();
+    }
+
+    private async Task ResetCropAsync(ImageCropperCrop crop)
+    {
+        crop.Coordinates = null;
+        _announcement = L["editors_imageCropperCropFollowsFocalPoint"];
+        // The button turns itself off: the keys go on with the area
+        _focusAfterRender = ".zauber-cropper-move";
+        await SaveAsync();
+    }
+
+    private void EditCrop(ImageCropperCrop? crop)
+    {
+        var index = _editing == null ? -1 : _value.Crops.IndexOf(_editing);
+        _editing = crop == null || ReferenceEquals(crop, _editing) ? null : crop;
+        // Keys go on working where the eye is: the area when a crop opens, its card when it closes
+        _focusAfterRender = _editing != null
+            ? ".zauber-cropper-move"
+            : index >= 0 ? $"[data-crop-index=\"{index.ToString(CultureInfo.InvariantCulture)}\"]" : null;
+    }
+
+    // Raised, not written to the parameter: the parent owns Value (ZA-127)
+    private Task SaveAsync() => ValueChanged.InvokeAsync(_value.ToJson());
+
+    // The height of an area of the crop's shape as a fraction of the image's height, per fraction of its width
+    private double ImageShapeFor(ImageCropperCrop crop)
+    {
+        var ratio = crop is { Width: > 0, Height: > 0 } ? (double)crop.Width / crop.Height : 1;
+        var imageRatio = _imageWidth > 0 && _imageHeight > 0 ? _imageWidth / _imageHeight : 1;
+        return imageRatio / ratio;
+    }
+
+    private ImageCropperCropCoordinates Area(ImageCropperCrop crop) =>
+        _value.GetCropArea(crop, _imageWidth > 0 ? _imageWidth : 1, _imageHeight > 0 ? _imageHeight : 1);
+
+    private string FocalStyle => Css($"left:{FocalLeft * 100:0.##}%;top:{FocalTop * 100:0.##}%");
+
+    private string BoxStyle(ImageCropperCrop crop)
+    {
+        var area = Area(crop);
+        return Css($"left:{area.X1 * 100:0.##}%;top:{area.Y1 * 100:0.##}%;width:{area.Width * 100:0.##}%;height:{area.Height * 100:0.##}%");
+    }
+
+    private static string PreviewStyle(ImageCropperCrop crop) =>
+        crop is { Width: > 0, Height: > 0 } ? Css($"aspect-ratio:{crop.Width}/{crop.Height}") : "aspect-ratio:1/1";
+
+    // The whole image scaled so that the crop's area fills the card, as the site will show it
+    private string PreviewImageStyle(ImageCropperCrop crop)
+    {
+        var area = Area(crop);
+        var width = (double)area.Width;
+        var height = (double)area.Height;
+        // 0 - x, not -x: a negative zero would be written "-0"
+        return Css($"width:{100 / width:0.###}%;height:{100 / height:0.###}%;left:{0 - (double)area.X1 / width * 100:0.###}%;top:{0 - (double)area.Y1 / height * 100:0.###}%");
+    }
+
+    // CSS numbers are written the invariant way, whatever the admin's language (a comma would end the value)
+    private static string Css(FormattableString style) => style.ToString(CultureInfo.InvariantCulture);
+
+    private static double Fraction(double value) => Math.Clamp(double.IsNaN(value) ? 0.5 : value, 0, 1);
+
+    private static decimal Round(double fraction) =>
+        Math.Round((decimal)fraction, 4, MidpointRounding.AwayFromZero);
+
+    // A percentage to two places, written without trailing zeros (77, not 77.00), in the boxes and read out
+    private static decimal Percent(double fraction) =>
+        (decimal)Math.Round(fraction * 100, 2, MidpointRounding.AwayFromZero);
+
+    private static decimal Percent(decimal fraction) => Percent((double)fraction);
+
+    private static Dictionary<string, object> Named(string label) => new() { { "aria-label", label } };
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try
+        {
+            if (_module != null)
+            {
+                try
+                {
+                    await _module.InvokeVoidAsync("dispose", _root);
+                }
+                catch (JSDisconnectedException)
+                {
+                    // The circuit is gone, and the page with it
+                }
+
+                await DisposeModuleAsync(_module);
+                _module = null;
+            }
+        }
+        finally
+        {
+            _self?.Dispose();
+            _self = null;
+        }
+    }
+
+    private static async ValueTask DisposeModuleAsync(IJSObjectReference module)
+    {
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, and the module with it
+        }
+    }
+}

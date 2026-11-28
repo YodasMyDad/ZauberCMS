@@ -16,7 +16,7 @@ public static class MediaExtensions
 
         return extension switch
         {
-            ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".tiff" or ".svg" => MediaType.Image,
+            ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".tiff" or ".svg" or ".webp" => MediaType.Image,
             ".mp4" or ".avi" or ".mov" or ".wmv" or ".flv" or ".mkv" or ".webm" or ".mpeg" => MediaType.Video,
             ".mp3" or ".wav" or ".aac" or ".flac" or ".ogg" or ".wma" or ".m4a" => MediaType.Audio,
             ".pdf" => MediaType.Pdf,

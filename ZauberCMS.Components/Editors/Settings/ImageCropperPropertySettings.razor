@@ -1,0 +1,114 @@
+@using ImageResize.Core.Configuration
+@using Microsoft.Extensions.Options
+@using ZauberCMS.Core.Media.Models
+@implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ImageCropperSettings>
+@* The Image Cropper's crops (Roadmap D240): an alias a view asks for and the size of the image it gives, as
+   Umbraco's Image Cropper data type defines them. *@
+
+<EditorRow>
+    <LeftColumn>
+        <PropertyInfo Name="@L["editors_imageCropperCrops"]" Description="@L["editors_imageCropperSettingsCropsInfo"]" LabelId="imageCropperSettingsCropsLabel"/>
+    </LeftColumn>
+    <CentreColumn>
+        <div role="group" aria-labelledby="imageCropperSettingsCropsLabel">
+            @if (Settings.Crops.Count == 0)
+            {
+                <p class="rz-mb-2">@L["editors_imageCropperSettingsNoCrops"]</p>
+            }
+            @for (var i = 0; i < Settings.Crops.Count; i++)
+            {
+                var crop = Settings.Crops[i];
+                var row = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                // What the row's fields and button are named by: the alias, or the crop's number before it has one
+                var named = string.IsNullOrWhiteSpace(crop.Alias) ? L["editors_imageCropperSettingsCropNumber", i + 1].Value : crop.Alias;
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.End" Gap="0.75rem" class="rz-mb-2" Wrap="FlexWrap.Wrap">
+                    <RadzenStack Gap="0.25rem">
+                        <label for="@($"imageCropperSettingsAlias{row}")">@L["general_alias"]</label>
+                        <RadzenTextBox @bind-Value="@crop.Alias" Name="@($"imageCropperSettingsAlias{row}")" Style="width: 12rem;"/>
+                    </RadzenStack>
+                    <RadzenStack Gap="0.25rem">
+                        <label for="@($"imageCropperSettingsWidth{row}")">@L["editors_imageCropperSettingsWidth"]</label>
+                        <RadzenNumeric TValue="int" @bind-Value="@crop.Width" Min="@Bounds.MinWidth" Max="@Bounds.MaxWidth" Name="@($"imageCropperSettingsWidth{row}")"
+                                       Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperSettingsWidthOf", named])"/>
+                    </RadzenStack>
+                    <RadzenStack Gap="0.25rem">
+                        <label for="@($"imageCropperSettingsHeight{row}")">@L["editors_imageCropperSettingsHeight"]</label>
+                        <RadzenNumeric TValue="int" @bind-Value="@crop.Height" Min="@Bounds.MinHeight" Max="@Bounds.MaxHeight" Name="@($"imageCropperSettingsHeight{row}")"
+                                       Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperSettingsHeightOf", named])"/>
+                    </RadzenStack>
+                    <IconButton Icon="delete" Variant="Variant.Text" ButtonStyle="ButtonStyle.Danger"
+                                Label="@L["general_removeNamed", named]" Click="@(() => Settings.Crops.Remove(crop))"/>
+                </RadzenStack>
+            }
+            <RadzenButton Variant="Variant.Text" Icon="add" Text="@L["editors_imageCropperSettingsAddCrop"]" Click="@AddCrop"/>
+        </div>
+    </CentreColumn>
+</EditorRow>
+
+<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
+    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Text="@L["editors_storeSettings"]" Click="Save"/>
+</RadzenStack>
+
+@code {
+    [Parameter] public string? SettingsModel { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Inject] private NotificationService NotificationService { get; set; } = null!;
+    [Inject] private IOptions<ImageResizeOptions> ResizeOptions { get; set; } = null!;
+
+    public ImageCropperSettings Settings { get; set; } = new();
+
+    // A crop's size must be one the resizer serves (Zauber:ImageResize, ImageResize's bounds)
+    private ImageResizeOptions.BoundsOptions Bounds => ResizeOptions.Value.Bounds;
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            Settings = this.GetPropertySettings();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            Settings = new ImageCropperSettings();
+        }
+    }
+
+    private void AddCrop() => Settings.Crops.Add(new ImageCropDefinition
+    {
+        Width = Math.Clamp(800, Bounds.MinWidth, Bounds.MaxWidth),
+        Height = Math.Clamp(600, Bounds.MinHeight, Bounds.MaxHeight)
+    });
+
+    private async Task Save()
+    {
+        foreach (var crop in Settings.Crops)
+        {
+            crop.Alias = crop.Alias?.Trim();
+        }
+
+        if (Settings.Crops.Any(c => string.IsNullOrWhiteSpace(c.Alias)))
+        {
+            NotificationService.ShowErrorNotification(L["editors_imageCropperSettingsAliasRequired"]);
+            return;
+        }
+
+        var taken = Settings.Crops.GroupBy(c => c.Alias!, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1);
+        if (taken != null)
+        {
+            NotificationService.ShowErrorNotification(L["editors_imageCropperSettingsAliasTaken", taken.Key]);
+            return;
+        }
+
+        var outside = Settings.Crops.FirstOrDefault(c => c.Width < Bounds.MinWidth || c.Width > Bounds.MaxWidth ||
+                                                         c.Height < Bounds.MinHeight || c.Height > Bounds.MaxHeight);
+        if (outside != null)
+        {
+            NotificationService.ShowErrorNotification(L["editors_imageCropperSettingsSizeOutOfRange", outside.Alias!,
+                Bounds.MinWidth, Bounds.MaxWidth, Bounds.MinHeight, Bounds.MaxHeight]);
+            return;
+        }
+
+        await this.SavePropertySettings(Settings);
+    }
+
+    private static Dictionary<string, object> Named(string label) => new() { { "aria-label", label } };
+}

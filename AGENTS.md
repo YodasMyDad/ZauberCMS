@@ -73,7 +73,7 @@ initialise and the culture query).
 A site whose `Zauber:DatabaseProvider` / `ConnectionString` are empty starts **without a database** and serves only
 the installer (→ [Docs/Installer.md](Docs/Installer.md)). Middleware order there is deliberate
 (forwarded headers when enabled → path-base cookies (D143) → error page outside Development (D33) → installer → authentication → media security headers → restricted-media →
-image-resize → static files → routing → redirect → culture → admin access → rate limiter → authz → antiforgery);
+image-crop (D242) → image-resize → static files → routing → redirect → culture → admin access → rate limiter → authz → antiforgery);
 don't reorder without a reason written in the commit.
 
 ## Non-negotiable rules
