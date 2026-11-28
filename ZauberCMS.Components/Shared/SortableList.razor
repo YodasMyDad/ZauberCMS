@@ -7,7 +7,8 @@
 @typeparam T
 @implements IAsyncDisposable
 
-<div id="@Id">
+@* data-zauber-list: the list whose item gets the focus when one is removed (ZA-318, Shared/RemovalFocus.cs) *@
+<div id="@Id" data-zauber-list>
     @foreach (var item in Items)
     {
         @if (SortableItemTemplate is not null)

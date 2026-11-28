@@ -1,8 +1,11 @@
 ﻿@typeparam TItem
 
-<div>
+@* After a removal the focus goes to the next row's remove button, else the previous one's, else the new value's box
+   (ZA-318, Shared/RemovalFocus.cs) *@
+<div data-zauber-list>
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="">
-        <RadzenTextBox @bind-Value="_newItem" Placeholder="@L["shared_addValuePlaceholder"]" aria-label="@L["shared_newValue"]" Style="width: 100%"/>
+        <RadzenTextBox @bind-Value="_newItem" Placeholder="@L["shared_addValuePlaceholder"]" aria-label="@L["shared_newValue"]" Style="width: 100%"
+                       data-zauber-list-add="listValue"/>
         <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
     </RadzenStack>
 
@@ -16,7 +19,8 @@
                which throws and ends the circuit (ZA-127). Rows are plain text boxes, so position is enough. *@
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem">
                 <RadzenTextBox Value="@item" ValueChanged="@(value => OnValueChanged(value, index))" class="w-full" aria-label="@L["general_value"]"/>
-                <IconButton Click="@(() => RemoveItem(index))" Icon="remove" Label="@L["general_removeNamed", item]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+                <IconButton Click="@(() => RemoveItem(index))" Icon="remove" Label="@L["general_removeNamed", item]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"
+                            data-zauber-remove="listValue"/>
             </RadzenStack>
         }
     </div>
@@ -41,15 +45,20 @@
         }
     }
 
+    [Inject] public IJSRuntime JS { get; set; } = null!;
+
     // By position: the row clicked, not the first row with its value
     private async Task RemoveItem(int index)
     {
+        await RemovalFocus.RememberAsync(JS);
         if (index >= 0 && index < Value.Count)
         {
             Value.RemoveAt(index);
             await ValueChanged.InvokeAsync(Value);
             StateHasChanged();
         }
+
+        await RemovalFocus.RestoreAsync(JS);
     }
 
     private async Task OnValueChanged(string newValue, int index)

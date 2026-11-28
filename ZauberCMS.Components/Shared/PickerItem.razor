@@ -27,7 +27,10 @@
         @if (Close.HasDelegate)
         {
             <div class="pl-3">
-                <IconButton Click="@Close" Size="ButtonSize.Small" Icon="close" Label="@L["general_removeNamed", Text ?? string.Empty]" class="rz-border-radius-10"/>
+                @* After the removal the focus goes to the next item's remove button, else the previous one's, else what
+                   follows the list (the picker's add button), never to the page (ZA-318, Shared/RemovalFocus.cs) *@
+                <IconButton Click="@OnClose" Size="ButtonSize.Small" Icon="close" Label="@L["general_removeNamed", Text ?? string.Empty]" class="rz-border-radius-10"
+                            data-zauber-remove="pickerItem"/>
             </div>
         }
     </div>
@@ -53,11 +56,15 @@
     // parameter grew by " cursor-grab" on every render when the parent passed none (ZA-127).
     private string BoxClasses => ShowDragIcon ? CustomClasses ?? string.Empty : $"{CustomClasses} cursor-grab";
 
+    [Inject] public IJSRuntime JS { get; set; } = null!;
+
     private async Task OnClose()
     {
         if (Close.HasDelegate)
         {
+            await RemovalFocus.RememberAsync(JS);
             await Close.InvokeAsync();
+            await RemovalFocus.RestoreAsync(JS);
         }
     }
 

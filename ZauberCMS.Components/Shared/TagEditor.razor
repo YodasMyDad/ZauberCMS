@@ -3,7 +3,8 @@
 @using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
 <div>
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="mb-4">
-        <RadzenTextBox @bind-Value="_newItem.TagName" Placeholder="@L["shared_addTagPlaceholder"]" aria-label="@L["shared_newTag"]" Style="width: 100%"/>
+        <RadzenTextBox @bind-Value="_newItem.TagName" Placeholder="@L["shared_addTagPlaceholder"]" aria-label="@L["shared_newTag"]" Style="width: 100%"
+                       data-zauber-list-add="tag"/>
         <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
     </RadzenStack>
 
@@ -17,7 +18,10 @@
                         <RadzenIcon Icon="drag_indicator"/>
                     </div>
                     <RadzenTextBox Value="@item.TagName" ValueChanged="@(value => OnValueChanged(value, item))" class="w-full" aria-label="@L["shared_tagName"]"/>
-                    <IconButton Click="@(() => RemoveItem(item))" Icon="remove" Label="@L["general_removeNamed", item.TagName ?? string.Empty]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+                    @* After a removal the focus goes to the next tag's remove button, else the previous one's, else
+                       the new tag's box (ZA-318, Shared/RemovalFocus.cs) *@
+                    <IconButton Click="@(() => RemoveItem(item))" Icon="remove" Label="@L["general_removeNamed", item.TagName ?? string.Empty]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"
+                                data-zauber-remove="tag" id="@($"tagRemove{item.Id:N}")"/>
                 </RadzenStack>
             </div>
         </SortableItemTemplate>
@@ -56,8 +60,12 @@
         }
     }
 
+    [Inject] public IJSRuntime JS { get; set; } = null!;
+
     private async Task RemoveItem(Tag item)
     {
+        // Before the confirm takes the focus
+        await RemovalFocus.RememberAsync(JS);
         var delete = await DialogService.Confirm(L["general_areYouSure"], L["general_delete"], new ConfirmOptions { OkButtonText = L["general_yes"], CancelButtonText = L["general_no"] });
         if (delete == true)
         {
@@ -67,9 +75,11 @@
             {
                 Tags.Remove(item);
                 await SetSortOrders();
-                StateHasChanged();    
+                StateHasChanged();
             }
         }
+
+        await RemovalFocus.RestoreAsync(JS);
     }
 
     private async Task OnValueChanged(string newValue, Tag tag)

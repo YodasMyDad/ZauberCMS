@@ -160,6 +160,8 @@ public static class ZauberSetup
         // Register Service Interfaces and Implementations
         builder.Services.AddScoped<IContentService, ContentService>();
         builder.Services.AddScoped<IContentVersioningService, ContentVersioningService>();
+        // A block's label from its element type's template (Docs/BlockListEditor.md "Block labels"); replaceable
+        builder.Services.AddScoped<IBlockLabelService, BlockLabelService>();
         builder.Services.AddScoped<IMembershipService, MembershipService>();
         builder.Services.AddScoped<IMediaService, MediaService>();
         builder.Services.AddScoped<ILanguageService, LanguageService>();

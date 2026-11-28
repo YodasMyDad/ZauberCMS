@@ -16,6 +16,16 @@
             _ => ("bg-gray-50", "text-gray-800", "text-gray-700", "")
         };
     }
+
+    // The kind in words before the title: the colour and the icon alone do not say it (WCAG 1.4.1, ZA-318)
+    private string? KindText => Type switch
+    {
+        AlertType.Error => L["shared_alertError"].Value,
+        AlertType.Success => L["shared_alertSuccess"].Value,
+        AlertType.Warning => L["shared_alertWarning"].Value,
+        AlertType.Info => L["shared_alertInformation"].Value,
+        _ => null
+    };
 }
 
 @{
@@ -24,9 +34,17 @@
 
 <div class="rounded-md @bgColor p-4">
     <div class="flex">
-        <div class="shrink-0">@((MarkupString)icon)</div>
+        @* The icon only repeats the kind, which the title starts with for screen readers *@
+        <div class="shrink-0" aria-hidden="true">@((MarkupString)icon)</div>
         <div class="ml-3">
-            <div class="font-medium @textColor">@Title</div>
+            <div class="font-medium @textColor">
+                @if (KindText != null)
+                {
+                    @* The space keeps the kind and the title two words for a screen reader *@
+                    <span class="rz-sr-only">@KindText&nbsp;</span>
+                }
+                @Title
+            </div>
             @if (!DefaultMessage.IsNullOrWhiteSpace())
             {
                 <div class="text-sm @textColor">@DefaultMessage</div>   

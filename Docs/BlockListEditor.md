@@ -144,6 +144,7 @@ preview shows the unsaved level below before anything is saved, cancel at level 
    open a block's editor with `ContentEditor` (`IsBlockList = true`, `EditScope = Scope.BeginChild()`), then
    `Commit()` on Ok and `Rollback()` otherwise; change only your value (`ValueChanged`) for adds, removes and order.
 4. For previews use `BlockPreview` with `Scope.CreatePreviewCopy(block)`.
+5. For a block's name use `IBlockLabelService.GetBlockLabelAsync` (§9), falling back to the block's name.
 
 Don't save blocks yourself, and don't use the obsolete `ISupportsBlockListChanges` / `BlockListChanges` /
 `ContentEditor.OnBlockListChanges` (they are never called).
@@ -154,4 +155,61 @@ Don't save blocks yourself, and don't use the obsolete `ISupportsBlockListChange
 inside a nested panel → save → reload: order, values, deletions and the cancel all hold; no orphan rows; front end
 matches; "Save only" leaves the live page alone and the editor shows the draft; "Clear changes" drops it; restoring
 an older version restores its blocks; previews update before save; two block-list properties on one type both
-persist. Tests: `ContentTreeSaveTests` (Core, all three databases), `ContentEditScopeTests`, `BlockListStateTests`.
+persist; with the keyboard only: add a block between two others, move one up and down (the focus stays on the
+button, the move is announced), delete one (the focus goes to the next block); a type with a label template shows
+it. Tests: `ContentTreeSaveTests` (Core, all three databases), `ContentEditScopeTests`, `BlockListStateTests`,
+`BlockLabelTests` (Core, all three databases), `BlockListKeyboardTests`.
+
+## 9. Block labels (Roadmap D212–D214, ZP-025)
+
+A block is named in the list by its **label**: its element type's template (`ContentType.BlockLabel`, Structure >
+the element type > System tab > "Block label"), else the block's name, else its place in words ("Block two"). The label is shown above
+the block's preview, names the block's group and is in its buttons' names ("Edit …", "Move … up").
+
+- **Syntax.** Text with property aliases in double braces: `Q: {{question}}`. An alias (matched ignoring case, the
+  element type's own properties and its compositions') shows the block's value for it as plain text; `{{$index}}` is
+  the block's place from 0, `{{$position}}` from 1 (another `{{$…}}` is empty); an alias the block has no
+  property for is empty; the rest is kept as written. A value is found by its property's id, so a renamed alias
+  still finds the values saved under the old one. A template that names properties none of which has a value yet (a new block) gives no label, so
+  the block's name shows instead.
+- **Plain text, never markup.** A value's HTML tags are removed (a script's or style's content too; a "<" that
+  starts no tag, as in "x < 5", stays), entities are decoded, control characters and runs of white space become
+  one space, invisible formatting characters are dropped (the zero-width joiners kept), and the label is cut at
+  `BlockLabelText.MaxLength` (150) characters at a word, followed by "…". Blazor shows it as text, so whatever a value or
+  a formatter holds cannot add markup to the admin.
+- **How a value becomes text.** By the discovered `IBlockLabelValueFormatter` for the property's editor alias
+  (`EditorAlias`; a site's or plugin's own wins over ZauberCMS's, a public class in a scanned assembly, constructor
+  injection works; of two of a site's or plugins' own for one editor the first is used and a warning logged, and
+  one whose constructor throws is logged and left out). ZauberCMS ships three: the content picker (the picked pages' names), the media picker (the
+  media items' names) and the date picker (the date, and the time when it has one, or only the time for a
+  time-only picker, in the admin's culture). Any
+  other editor's value goes through `BlockLabelText.FromValue`: its plain text; a JSON list's words (texts,
+  numbers, true/false) joined with ", "; nothing for an id or a JSON object. A formatter that throws is logged and
+  the value is shown as `FromValue` would. An editor whose value means something else to a person (a code, a
+  colour, a reference) ships a formatter of its own; `BlockLabelText.PlainText` and `Normalise` are there for it.
+- **Replaceable.** `IBlockLabelService` (Core, scoped; default `BlockLabelService`, whose `FormatValueAsync` is
+  virtual) writes the label; a site registers its own after `AddZauberCms` for other rules. The compositions'
+  properties are read through the cache (`ContentType` prefix). The list writes every label when it loads, the
+  edited block's after an edit, and after a move, an add or a delete only the labels that show a place.
+- **Stored** in a column of the content types table (migration `AddContentTypeBlockLabel`, three providers); an
+  export carries it, and an import of a package made before it (no `BlockLabel`) keeps the type's own.
+- Not used for the element-type chooser: it lists types, not blocks, and searches them by name.
+
+Umbraco keeps a label per block type in the Block List data type, in Umbraco Flavored Markdown (`{=alias}`,
+`{umbValue: alias | stripHtml | truncate:30}`, `{umbContentName: picker}`); ZauberCMS has no shared data types, so the
+element type is the one place every list that uses it shares, and its `{{alias}}` is Umbraco's earlier label syntax,
+with the stripping and the cut done for every value.
+
+## 10. The keyboard (Roadmap D210, D211, ZA-318)
+
+- Each block is a group named by its label, with **Move … up** and **Move … down** (the first cannot move up, the
+  last cannot move down), **Edit …** and **Delete …**. Dragging still sorts with the mouse.
+- The place above each block is a **button**, "Add a block before …" (it shows its + when the keyboard is on it, as
+  when the mouse is); "Add New Block" below the list adds at the end. Both open the element-type chooser in a side
+  panel, which gives the focus back to the button when it closes (D154).
+- After a move the focus stays on the button that was pressed, on the block in its new place (on the other move
+  button at the top or the bottom); after a delete it goes to the block that took its place, else the one before
+  it, else "Add New Block". A status region (`role="status"`, visually hidden) says "… moved to position 2 of 5",
+  "… added at position 3 of 4", "… removed".
+- An unpublished block says "Unpublished" in words beside its label (not by its colour alone), and its Edit button
+  is described by it.

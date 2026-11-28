@@ -219,6 +219,10 @@ namespace ZauberCMS.Core.Data.Migrations.PostgreSql
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
+                    b.Property<string>("BlockLabel")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("CompositionIds")
                         .IsRequired()
                         .HasMaxLength(2000)

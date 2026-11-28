@@ -219,6 +219,10 @@ namespace ZauberCMS.Core.Data.Migrations.SqlServer
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<string>("BlockLabel")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("CompositionIds")
                         .IsRequired()
                         .HasMaxLength(2000)

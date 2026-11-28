@@ -39,6 +39,7 @@ public partial class ContentService
             Alias = contentType.Alias ?? string.Empty,
             Icon = contentType.Icon ?? "description",
             IsElementType = contentType.IsElementType,
+            BlockLabel = contentType.BlockLabel ?? string.Empty,
             AllowAtRoot = contentType.AllowAtRoot,
             EnableListView = contentType.EnableListView,
             IncludeChildren = contentType.IncludeChildren,
@@ -164,6 +165,12 @@ public partial class ContentService
         contentType.Description = export.Description;
         contentType.Icon = export.Icon;
         contentType.IsElementType = export.IsElementType;
+        // A package made before block labels has none (null): the type keeps its own; empty clears it
+        if (export.BlockLabel != null)
+        {
+            contentType.BlockLabel = export.BlockLabel.IsNullOrWhiteSpace() ? null : export.BlockLabel;
+        }
+
         contentType.AllowAtRoot = export.AllowAtRoot;
         contentType.EnableListView = export.EnableListView;
         contentType.IncludeChildren = export.IncludeChildren;

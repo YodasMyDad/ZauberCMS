@@ -41,6 +41,8 @@
        asset keeps its address. *@
     <script src="@Assets["_content/ZauberCMS.Components/lib/sortablejs/Sortable.min.js"]"></script>
     <script src="@Assets["_content/ZauberCMS.Components/js/block-preview.js"]"></script>
+    @* The focus after a list item is removed, and names Radzen leaves out (ZA-318) *@
+    <script src="@Assets["_content/ZauberCMS.Components/js/admin-accessibility.js"]"></script>
     @foreach (var script in PageScripts)
     {
         <script src="@Assets[script]"></script>

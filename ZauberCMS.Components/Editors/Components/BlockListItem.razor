@@ -1,6 +1,11 @@
+@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Content.Models
 
+@* One block: a group named by its label, with its preview, and buttons to move it up or down (the keyboard's way to
+   sort, besides dragging), edit and delete it, each named with the label (ZA-318, Roadmap D210, D211) *@
 <div class="block-list-item @(IsDragging ? "dragging" : "") @(IsDropTarget ? "drop-target" : "")"
+     role="group"
+     aria-label="@Name"
      draggable="true"
      @ondragstart="HandleDragStart"
      @ondragend="HandleDragEnd"
@@ -9,40 +14,76 @@
      @ondragover="HandleDragOver"
      @ondragover:preventDefault
      @ondrop="HandleDrop">
-    
+
     <div class="w-full flex justify-between items-start border @(Content.Published ? "border-gray-200" : "border-orange-300 bg-orange-50") border-solid my-1 transition-all duration-200 @(IsDragging ? "opacity-40 scale-95" : "") @(IsDropTarget ? "border-blue-400 border-2 bg-blue-50" : "") overflow-hidden">
         <!-- Drag Handle Icon with visual feedback -->
-        <div class="p-3 flex items-center justify-center relative cursor-grab active:cursor-grabbing transition-transform hover:scale-110 flex-shrink-0">
-            <RadzenIcon Icon="@(IsDragging ? "drag_indicator" : ContentType.Icon ?? "layers")" Style="font-size: 2rem" class="@(IsDragging ? "text-blue-500 transition-colors" : "text-slate-600 transition-colors")"/>
+        <div class="p-3 flex items-center justify-center relative cursor-grab active:cursor-grabbing transition-transform hover:scale-110 flex-shrink-0 @IconColourClass">
+            <RadzenIcon Icon="@(IsDragging ? "drag_indicator" : ContentType.Icon ?? "layers")" Style="font-size: 2rem" class="@(IsDragging ? "text-blue-500 transition-colors" : "transition-colors")"/>
             @if (!Content.Published)
             {
                 <RadzenIcon Icon="unpublished" Style="font-size: 1rem; position: absolute; top: 0; right: 0;" class="text-orange-600"/>
             }
         </div>
-        
+
         <!-- Preview Content -->
         <div class="p-3 flex-1 min-w-0 col-span-8 border border-y-0 @(Content.Published ? "border-gray-200" : "border-orange-200") border-solid overflow-hidden">
+            <div class="block-list-item-label @(Content.Published ? "" : "block-list-item-draft")">
+                <span class="block-list-item-name">@Name</span>
+                @if (!Content.Published)
+                {
+                    <span class="block-list-item-unpublished" id="@UnpublishedId">@L["editors_blockUnpublished"]</span>
+                }
+            </div>
             <BlockPreview Content="@(PreviewContent ?? Content)" ContentType="@ContentType" Stylesheets="@Stylesheets"/>
         </div>
-        
+
+        <!-- Move up and down: the keyboard's way to sort (offered when the list handles them) -->
+        @if (OnMoveUp.HasDelegate || OnMoveDown.HasDelegate)
+        {
+        <div class="flex flex-col flex-shrink-0 @IconColourClass">
+            <button type="button" class="block-list-item-move" @ref="_moveUp"
+                    hidden="@(!OnMoveUp.HasDelegate)"
+                    draggable="false"
+                    disabled="@(Index <= 0)"
+                    aria-label="@L["editors_moveBlockUp", Name]"
+                    title="@L["editors_moveBlockUp", Name]"
+                    @onclick="HandleMoveUp"
+                    @onclick:stopPropagation>
+                <RadzenIcon Icon="keyboard_arrow_up" Style="font-size: 1.5rem"/>
+            </button>
+            <button type="button" class="block-list-item-move" @ref="_moveDown"
+                    hidden="@(!OnMoveDown.HasDelegate)"
+                    draggable="false"
+                    disabled="@(Index >= Count - 1)"
+                    aria-label="@L["editors_moveBlockDown", Name]"
+                    title="@L["editors_moveBlockDown", Name]"
+                    @onclick="HandleMoveDown"
+                    @onclick:stopPropagation>
+                <RadzenIcon Icon="keyboard_arrow_down" Style="font-size: 1.5rem"/>
+            </button>
+        </div>
+        }
+
         <!-- Edit Button -->
-        <button type="button" class="p-3 flex items-center justify-center cursor-pointer hover:bg-gray-100 flex-shrink-0 border-0 bg-transparent"
+        <button type="button" class="p-3 flex items-center justify-center cursor-pointer flex-shrink-0 border-0 bg-transparent @IconColourClass"
+                @ref="_edit"
                 draggable="false"
-                aria-label="@L["editors_editItem", Content.Name ?? string.Empty]"
+                aria-label="@L["editors_editItem", Name]"
+                aria-describedby="@(Content.Published ? null : UnpublishedId)"
                 title="@L["general_edit"]"
                 @onclick="HandleEdit"
                 @onclick:stopPropagation>
-            <RadzenIcon Icon="edit" Style="font-size: 2rem" class="text-slate-600"/>
+            <RadzenIcon Icon="edit" Style="font-size: 2rem"/>
         </button>
-        
+
         <!-- Delete Button -->
-        <button type="button" class="p-3 flex items-center justify-center cursor-pointer hover:bg-gray-100 flex-shrink-0 border-0 bg-transparent"
+        <button type="button" class="p-3 flex items-center justify-center cursor-pointer flex-shrink-0 border-0 bg-transparent @IconColourClass"
                 draggable="false"
-                aria-label="@L["editors_deleteItem", Content.Name ?? string.Empty]"
+                aria-label="@L["editors_deleteItem", Name]"
                 title="@L["general_delete"]"
                 @onclick="HandleDelete"
                 @onclick:stopPropagation>
-            <RadzenIcon Icon="delete" Style="font-size: 2rem" class="text-slate-600"/>
+            <RadzenIcon Icon="delete" Style="font-size: 2rem"/>
         </button>
     </div>
 </div>
@@ -56,59 +97,116 @@
     [Parameter, EditorRequired] public ContentType ContentType { get; set; } = null!;
     [Parameter, EditorRequired] public int Index { get; set; }
     [Parameter] public List<string> Stylesheets { get; set; } = [];
-    
+
+    /// <summary>What the block is called in the list and in its buttons' names: its label (its element type's
+    /// template, Docs/BlockListEditor.md "Block labels") or its name. Unset: the block's name.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>How many blocks the list has: the last one cannot move down. Unset: moving down is not offered.</summary>
+    [Parameter] public int Count { get; set; }
+
     [Parameter] public EventCallback<int> OnEdit { get; set; }
     [Parameter] public EventCallback<int> OnDelete { get; set; }
+    [Parameter] public EventCallback<int> OnMoveUp { get; set; }
+    [Parameter] public EventCallback<int> OnMoveDown { get; set; }
     [Parameter] public EventCallback<int> OnDropOnItem { get; set; }
     [Parameter] public EventCallback<int> OnDragStart { get; set; }
     [Parameter] public EventCallback OnDragEnd { get; set; }
-    
+
+    [Inject] public ILogger<BlockListItem> Logger { get; set; } = null!;
+
+    /// <summary>The block's controls the list puts the focus on after a move or a removal.</summary>
+    internal enum FocusTarget { Edit, MoveUp, MoveDown }
+
+    private ElementReference _edit;
+    private ElementReference _moveUp;
+    private ElementReference _moveDown;
+
     private bool IsDragging { get; set; }
     private bool IsDropTarget { get; set; }
-    
+
+    private string Name => Label.IsNullOrWhiteSpace() ? Content.Name ?? string.Empty : Label!;
+
+    // The buttons' icons: the theme's colour on a published block, a dark one on an unpublished block's light
+    // background, which it keeps in either theme (3:1 for the icons, WCAG 1.4.11)
+    private string IconColourClass => Content.Published ? "block-list-item-icon" : "block-list-item-icon-draft";
+
+    // A block appears once on the page (a panel's lists hold the blocks below it), so its id makes the id unique
+    private string UnpublishedId => $"blockUnpublished{Content.Id:N}";
+
+    /// <summary>Puts the focus on one of the block's buttons; a disabled one gives it to the other move button.</summary>
+    internal async Task FocusAsync(FocusTarget target)
+    {
+        var element = target switch
+        {
+            FocusTarget.MoveUp => Index > 0 ? _moveUp : _moveDown,
+            FocusTarget.MoveDown => Index < Count - 1 ? _moveDown : _moveUp,
+            _ => _edit
+        };
+
+        try
+        {
+            await element.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // The block is gone from the page, or the browser is: there is nothing to focus
+            Logger.LogDebug(ex, "The block's button was not focused");
+        }
+    }
+
     private async Task HandleDragStart(DragEventArgs e)
     {
         IsDragging = true;
         await OnDragStart.InvokeAsync(Index);
     }
-    
+
     private async Task HandleDragEnd(DragEventArgs e)
     {
         IsDragging = false;
         await OnDragEnd.InvokeAsync();
     }
-    
+
     private void HandleDragOver(DragEventArgs e)
     {
         // This is called continuously while dragging over - no logging to avoid spam
         // The @ondragover:preventDefault handles the actual prevention
     }
-    
+
     private void HandleDragEnter(DragEventArgs e)
     {
         IsDropTarget = true;
     }
-    
+
     private void HandleDragLeave(DragEventArgs e)
     {
         IsDropTarget = false;
     }
-    
+
     private async Task HandleDrop(DragEventArgs e)
     {
         IsDropTarget = false;
         // Just pass the target index - parent will use its stored source index
         await OnDropOnItem.InvokeAsync(Index);
     }
-    
+
     private async Task HandleEdit()
     {
         await OnEdit.InvokeAsync(Index);
     }
-    
+
     private async Task HandleDelete()
     {
         await OnDelete.InvokeAsync(Index);
     }
-}
 
+    private async Task HandleMoveUp()
+    {
+        await OnMoveUp.InvokeAsync(Index);
+    }
+
+    private async Task HandleMoveDown()
+    {
+        await OnMoveDown.InvokeAsync(Index);
+    }
+}

@@ -28,7 +28,8 @@ else if (Access != null)
 {
 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center"
              Gap="5" Style="margin-top: -5px; padding-top: 0; padding-bottom: 10px;">
-    <RadzenButton Variant="Variant.Filled" Text="@L["users_addProperty"]" Click="@(AddProperty)"/>
+    @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
+    <RadzenButton Variant="Variant.Filled" Text="@L["users_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
     <RadzenButton Variant="Variant.Filled" Text="@L["users_addTab"]" Click="@(() => AddEditTab(null))"/>
     @if (TabIndex.Count > 1 && !TabIndex[SelectedTabIndex].IsSystemTab)
     {

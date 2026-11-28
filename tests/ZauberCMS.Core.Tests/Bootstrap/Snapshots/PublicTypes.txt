@@ -312,6 +312,8 @@ ZauberCMS.Core: ZauberCMS.Core.Constants+Sections
 ZauberCMS.Core: ZauberCMS.Core.Constants+Sections+SectionNavGroups
 ZauberCMS.Core: ZauberCMS.Core.Constants+Sections+Trees
 ZauberCMS.Core: ZauberCMS.Core.Content.ContentUrl
+ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockLabelService
+ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockLabelValueFormatter
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlock
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlockPreview
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlockView
@@ -330,6 +332,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentPropertyValueMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentTypeMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.DomainMappingExtensions
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockLabelValueContext
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockListChanges
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockListContentSnapshot
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.Content
@@ -369,6 +372,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.DeleteContentParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.DeleteContentTypeParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.DeleteContentVersionParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.DeleteDomainParameters
+ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetBlockLabelParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentFromRequestParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentLanguagesParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentParameters
@@ -391,9 +395,14 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.SaveContentParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.SaveContentTypeParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.SaveDomainParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.SetContentRolesParameters
+ZauberCMS.Core: ZauberCMS.Core.Content.Services.BlockLabelService
+ZauberCMS.Core: ZauberCMS.Core.Content.Services.BlockLabelText
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.BlockListNestedContentReferenceProvider
+ZauberCMS.Core: ZauberCMS.Core.Content.Services.ContentPickerBlockLabelFormatter
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.ContentService
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.ContentVersioningService
+ZauberCMS.Core: ZauberCMS.Core.Content.Services.DatePickerBlockLabelFormatter
+ZauberCMS.Core: ZauberCMS.Core.Content.Services.MediaPickerBlockLabelFormatter
 ZauberCMS.Core: ZauberCMS.Core.Content.Validation.ValidateContent
 ZauberCMS.Core: ZauberCMS.Core.Content.Validation.ValidateContentType
 ZauberCMS.Core: ZauberCMS.Core.Data.DatabaseProviders

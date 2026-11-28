@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10n (2026-11-28, on branch `phase-10n`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10o, 10p and 10q, merged after 10o, 10q and 10p): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1971 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1819 on its own branch) · Template smoke test passes · a fresh diff reviewer, two unit reviewers (Core, Components), a browser walk: ZA-318 fixed, ZP-025 adopted and built (D210–D216); ZA-362…ZA-368 found by the audit and fixed; ZA-360, ZA-361, ZA-369 recorded (Low, Phase 12); ZP-050…ZP-059 unused (skipped, not to be filled). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10p (2026-11-28, on its own branch `phase-10p`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10o and 10q, merged after 10o and 10q): Build PASS · Warnings: 0 · Tests: 1933 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1812 on its own branch) · Template smoke test passes · agent K, a diff reviewer, two unit reviewers; a browser walk (Playwright, axe-core) in two rounds: ZP-023 adopted and built (D230–D234); ZA-380, ZA-381 (Low) and ZA-382 (Medium) found and fixed while building; ZA-384, ZA-385 (Medium) and ZA-386 (Low) found by the audit and fixed; ZA-383 and ZA-387 (Low) recorded (Phase 12); ZP-070…ZP-072 proposed. Used: ZA-380…ZA-387 (ZA-388, ZA-389 unused, skipped, not to be filled), ZP-070…ZP-072 (ZP-073…ZP-079 unused, skipped, not to be filled). Next free IDs: ZA-400, ZP-090
 After Roadmap Phase 10q (2026-11-28, on its own branch `phase-10q`, `/audit changed` over 16d98f3+wt, in parallel with 10m–10p, merged after 10o): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Tests: 1901 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis (1872 on its own branch) · Template smoke test passes · commit-back step test 55 checks pass · a diff reviewer and a unit reviewer, the builder's browser walk (keyboard, axe-core, the front end): ZP-020 built (D240–D244); ZA-390 (Medium) found while building and recorded for Phase 12; ZA-391 (High, older: restricted media through `..%5C`), ZA-394, ZA-395 (Medium) and ZA-392, ZA-393, ZA-396, ZA-397 (Low) found by the audit and fixed; ZP-080, ZP-081 proposed; ZA-398, ZA-399 unused (skipped, not to be filled). Next free IDs: ZA-400, ZP-090 (ZA-350…ZA-399 held by the five parts of this round; 10q used ZA-390…ZA-397, ZP-080, ZP-081)
 After Roadmap Phase 10o (2026-11-28, on its own branch `phase-10o`, `/audit changed` over 16d98f3+wt, in parallel with 10m, 10n, 10p, 10q): Build PASS · Warnings: 0 · Tests: 1810 (all pass, none skipped), SQL Server (LocalDB), PostgreSQL and Redis · a diff reviewer and a unit reviewer, the orchestrator's browser walk: ZP-021 built (D220–D224); ZA-370 found and fixed while building, ZA-371 dropped; ZA-373…ZA-377, ZA-379 found by the audit and fixed; ZA-372, ZA-378 recorded (Phase 12)
@@ -54,6 +55,42 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10n (2026-11-28, the Block List by keyboard and block labels per element type; ZA-318, ZP-025,
+  D210–D216; `/audit changed` over 16d98f3+wt on branch `phase-10n`).** Release notes and the full account in the
+  Roadmap's "Phase 10n". A fresh diff reviewer and two unit reviewers (Core; Components), and a browser walk on
+  a scratch copy of `app.db` (keyboard; the accessibility tree). Nothing Critical; one High, the phase's own. After
+  the fixes: Release build 0 warnings; full suite 1819 (all pass, none skipped) on SQLite, PostgreSQL, SQL
+  Server LocalDB and Redis; template smoke test passes. Merged after Phases 10o, 10q and 10p (the migrations applied without a conflict; conflicts in the docs, three `.resx` files and `BaseTree.razor`, where the focus going back to the tree after a menu item follows 10o's `TreeContextMenuSource`; 10q's Image Cropper settings given the removal-focus rule): 1971 (all pass, none skipped) on the same four; template smoke test passes.
+  - **ZA-318 (Medium) — fixed.** (1) the Block List: "Move {label} up/down" on each block, the place between blocks a
+    button ("Add a block before {label}"), the focus kept after a move and moved to the next block after a delete,
+    a status region (D210); (2) the focus after a tree's context-menu action and after a removal in the shared
+    lists (D216); (3) property rows and blocks named with their name, a block's unpublished state in words (D211,
+    D216); (4) the Open Graph picker and the navigation tree tied to their field; (5) `TailwindAlert`'s kind as
+    text; (6) Radzen's select-all box named; (7) a rebuilt tree is a new `RadzenTree`, its items selected by type
+    and id; (8) the editor card's text colour. The guard test's drop-zone exemption is removed. Tests:
+    `BlockListKeyboardTests`, `TreeSelectionTests`, the guard tests. Browser: as the Roadmap says.
+  - **ZP-025 — adopted (owner, 2026-11-28) and built.** `ContentType.BlockLabel` (three migrations), set on the
+    element type's System tab; `{{alias}}`, `{{$index}}`, `{{$position}}` as plain text; `IBlockLabelService`
+    (replaceable) and the discovered `IBlockLabelValueFormatter` (D212–D215). Tests: `BlockLabelTests` (the three
+    databases), `BlockListKeyboardTests`.
+  - **ZA-362 (High, the phase's own) — fixed.** Selecting a tree's items by id made Radzen raise `Change` for the
+    new node of the chosen item at a reload and at the first render; the sections open what a change names, so a
+    save would have reopened the last item clicked over another open page. Test: `ZA318_selecting_the_reloaded_…`
+    (seen failing without the fix).
+  - **ZA-363 (Medium, the phase's own) — fixed.** The list wrote its labels before its value, so a save in that
+    moment saved the old order. **ZA-364 (Medium) — fixed.** Every change re-wrote every label and read a
+    composition's properties per block: cached, and a move re-writes only the labels that show a place (no test
+    for the order of two calls; a move or a delete, then an immediate save and reload, checked in the browser).
+  - **ZA-365…ZA-368 (Low) — fixed.** A formatter that cannot be built is left out with a warning (two of a site's
+    own: the first, warned); the removal focus waits for a confirm to close and finds a tag's button by its id;
+    label text keeps a "<" that starts no tag, drops soft hyphens, shows a time-only date's time and finds a value
+    saved under an old alias; `BlockListItem` offers moves only when they are handled, its icons in the theme's
+    text colour. Tests in `BlockLabelTests` (`UnbuildableFormatter`, the plain-text rules, the time-only picker and
+    the renamed alias).
+  - **Recorded:** ZA-360 (Low, Phase 12) the focus after answering a chooser in a side panel; ZA-361 (Low, Phase 12)
+    an imported content type longer than its columns; ZA-369 (Low, Phase 12, older) a section tree that does not
+    follow the page shown (Back, a link), and a content save that adds a history entry.
 
 - **Roadmap Phase 10p (2026-11-28, validation next to the field, ZP-023, D230–D234).** Release notes in the
   Roadmap's "Phase 10p"; on its own branch (`phase-10p`, from 16d98f3), beside 10m, 10n, 10o and 10q. Full suite

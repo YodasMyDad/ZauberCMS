@@ -27,7 +27,8 @@
 
 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center"
              Gap="5" Style="margin-top: -5px; padding-top: 0; padding-bottom: 10px;">
-    <RadzenButton Variant="Variant.Filled" Text="@L["structure_addProperty"]" Click="@(AddProperty)"/>
+    @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
+    <RadzenButton Variant="Variant.Filled" Text="@L["structure_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
     <RadzenButton Variant="Variant.Filled" Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))"/>
     @if (TabIndex.Count > 1 && SelectedTabIndex < TabIndex.Count && !TabIndex[SelectedTabIndex].IsSystemTab)
     {
@@ -125,6 +126,7 @@
                                                        TextProperty="Name"
                                                        ValueProperty="FullName"
                                                        Multiple="true"
+                                                       SelectAllText="@L["shared_selectAll"]"
                                                        AllowClear="true"
                                                        Placeholder="@L["structure_selectContentViews"]"
                                                        Style="width: 100%; height: 250px"
@@ -149,6 +151,7 @@
                                                        TextProperty="Name"
                                                        ValueProperty="Id"
                                                        Multiple="true"
+                                                       SelectAllText="@L["shared_selectAll"]"
                                                        AllowClear="true"
                                                        Placeholder="@L["structure_selectContentTypes"]"
                                                        Style="width: 100%; height: 250px"
@@ -175,6 +178,7 @@
                                                        TextProperty="Name"
                                                        ValueProperty="Id"
                                                        Multiple="true"
+                                                       SelectAllText="@L["shared_selectAll"]"
                                                        Value="@ContentType.CompositionIds"
                                                        Change="@(args => CompositionSelected(args))"
                                                        AllowClear="true"
@@ -216,6 +220,20 @@
                                                 Settings="@(JsonSerializer.Serialize(new MediaPickerSettings { MaxAllowed = 1 }))"
                                                 ValueChanged="@(e => ContentType.MediaIdAsString = e)"/>
                                         </div>
+                                    </CentreColumn>
+                                </EditorRow>
+
+                                @* How a block of this type is named in a block list (ZP-025, Roadmap D212) *@
+                                <EditorRow>
+                                    <LeftColumn>
+                                        <PropertyInfo Name="@L["structure_blockLabel"]"
+                                                      Description="@L["structure_blockLabelDescription"]"
+                                                      For="contentTypeBlockLabel" DescriptionId="contentTypeBlockLabelDescription"/>
+                                    </LeftColumn>
+                                    <CentreColumn>
+                                        <RadzenTextBox Name="contentTypeBlockLabel" @bind-Value="@ContentType.BlockLabel" MaxLength="1000"
+                                                       Style="width: 100%;"
+                                                       aria-describedby="contentTypeBlockLabelDescription"/>
                                     </CentreColumn>
                                 </EditorRow>
                             }

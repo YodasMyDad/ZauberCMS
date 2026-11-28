@@ -221,4 +221,12 @@
     <value>Enter a name for the tab</value>
     <comment>Tab panel: shown under the name when it is empty</comment>
   </data>
+  <data name="structure_blockLabel" xml:space="preserve">
+    <value>Block label</value>
+    <comment>Element type editor, System tab: the label template of the blocks of this type</comment>
+  </data>
+  <data name="structure_blockLabelDescription" xml:space="preserve">
+    <value>How a block of this type is named in a block list. Write property aliases in double braces, such as {{question}}: each shows its value as text. {{$position}} is the block's place in the list (from 1), {{$index}} the same from 0. Empty: the block's name.</value>
+    <comment>Element type editor, System tab; keep the double braces and the aliases as they are</comment>
+  </data>
 </root>

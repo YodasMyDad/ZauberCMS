@@ -637,6 +637,27 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   through a tree with the arrow keys, Enter or Space chooses a node; the **Menu key or Shift+F10** opens the focused
   node's context menu (where a right-click opens it), which Radzen's menu runs with the arrow keys, Enter and Escape.
   A tree built on `BaseTree` gets this, a plugin's `ITreeContextMenu` too.
+- **The focus never falls to the page (D216, ZA-318).** After a context-menu item has run (its menu and any confirm
+  it opened are gone), a tree whose focus was lost takes it back; a side panel the item opened keeps it (D154). A
+  tree whose top level is rebuilt with new items (a save reloads it) is a new `RadzenTree` (Radzen kept the removed
+  nodes and its `aria-activedescendant` pointed at one), and it takes the focus back when it had it; its items, a
+  folder's children too, are selected by type and id, not by reference, so the item that is open stays selected. A list whose
+  items are removed one by one marks the removing control `data-zauber-remove="kind"`, the list `data-zauber-list`
+  and its add control `data-zauber-list-add="kind"`, and calls `RemovalFocus.RememberAsync` before the removal and
+  `RestoreAsync` after it (`Shared/RemovalFocus.cs`, internal; `wwwroot/js/admin-accessibility.js`, which App.razor
+  loads for the admin): when the focus went with the item it goes to the next item's same control, else the
+  previous one's, else the add control. `PickerItem`, `ListEditor`, `TagEditor`, `SortableList`,
+  `MultipleMediaUpload`, the content type and role pages' property rows and the Image Cropper's crops do; a plugin's list uses the same
+  attributes and calls `window.zauberRemovalFocus.remember()` before the removal and `.restore()` after it
+  (`IJSRuntime.InvokeVoidAsync`; it waits while a Radzen confirm closes). The Block List moves the focus itself
+  ([BlockListEditor.md](BlockListEditor.md) §10).
+- **Rows that repeat say which row they are (D216).** A property row's controls are named with the property's name
+  ("Delete Title", "Value Required for Title"), as a block's are with its label; a list's "Remove …" with its item.
+- **Kinds and states in words (D216).** `TailwindAlert` says its kind ("Warning:") as visually hidden text before
+  its title (Radzen's `rz-sr-only`); its icon is hidden. A block that is not published says "Unpublished".
+- **Select-all boxes (D216).** A `RadzenListBox` with `Multiple` shows a select-all check box whose focusable part
+  Radzen 13 leaves unnamed (it puts `SelectAllText` on a hidden input): give it
+  `SelectAllText="@L["shared_selectAll"]"`, and the admin's script names the box with it.
 - **Forms**: fields that are sent together (a password change) are in a `<form>` (`EditForm`, or a `<form>` whose
   submit button is `ButtonType.Submit`), so Enter sends them, and password boxes carry `autocomplete`
   (`current-password`, `new-password`). A message after an action is `role="status"` (it worked) or `role="alert"`

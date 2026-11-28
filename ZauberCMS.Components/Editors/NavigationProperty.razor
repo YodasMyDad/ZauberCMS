@@ -3,11 +3,14 @@
 @using ZauberCMS.Core
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Core.Shared
+@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
+@* The tree is named by its field (the property's name on a page, as the page's group round the editor is), so its
+   items are tied to the field's name; used on its own it is "Navigation items" (ZA-318) *@
 <BaseTree
     TreeAlias="@Constants.Sections.Trees.NavigationPropertyTree"
-    AriaLabel="@L["editors_navigationItems"]"
+    AriaLabel="@Host.InputName(L["editors_navigationItems"])"
     T="NavigationItem"
     Data="@Data"
     Expand="@OnExpandHandler"
@@ -57,6 +60,9 @@
     [Parameter] public Content? Content { get; set; }
     
     [CascadingParameter] public IModalService? ModalService { get; set; }
+
+    /// <summary>The page's wrapper round the editor: the property's name names the tree (Docs/AdminUI.md "Accessibility").</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
 
     private object Selection { get; set; } = new();
     private List<NavigationItem> Data { get; set; } = [];

@@ -12,7 +12,7 @@
         <PropertyInfo Name="@L["editors_imageCropperCrops"]" Description="@L["editors_imageCropperSettingsCropsInfo"]" LabelId="imageCropperSettingsCropsLabel"/>
     </LeftColumn>
     <CentreColumn>
-        <div role="group" aria-labelledby="imageCropperSettingsCropsLabel">
+        <div role="group" aria-labelledby="imageCropperSettingsCropsLabel" data-zauber-list>
             @if (Settings.Crops.Count == 0)
             {
                 <p class="rz-mb-2">@L["editors_imageCropperSettingsNoCrops"]</p>
@@ -53,11 +53,12 @@
                     <RadzenStack Gap="0.25rem">
                         <span aria-hidden="true">&nbsp;</span>
                         <IconButton Icon="delete" Variant="Variant.Text" ButtonStyle="ButtonStyle.Danger"
-                                    Label="@L["general_removeNamed", named]" Click="@(() => RemoveCrop(crop))"/>
+                                    Label="@L["general_removeNamed", named]" Click="@(() => RemoveCrop(crop))" data-zauber-remove="crop"/>
                     </RadzenStack>
                 </RadzenStack>
             }
-            <RadzenButton Variant="Variant.Text" Icon="add" Text="@L["editors_imageCropperSettingsAddCrop"]" Click="@AddCrop"/>
+            <RadzenButton Variant="Variant.Text" Icon="add" Text="@L["editors_imageCropperSettingsAddCrop"]" Click="@AddCrop"
+                          data-zauber-list-add="crop"/>
         </div>
     </CentreColumn>
 </EditorRow>
@@ -70,6 +71,7 @@
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Inject] private IOptions<ImageResizeOptions> ResizeOptions { get; set; } = null!;
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     public ImageCropperSettings Settings { get; set; } = new();
 
@@ -97,11 +99,18 @@
         Height = Math.Clamp(600, Bounds.MinHeight, Bounds.MaxHeight)
     });
 
-    private void RemoveCrop(ImageCropDefinition crop)
+    private async Task RemoveCrop(ImageCropDefinition crop)
     {
+        // The focus goes to the next crop's Remove, else the previous one's, else Add crop (Docs/AdminUI.md
+        // "Accessibility", D216)
+        await RemovalFocus.RememberAsync(JS);
+
         // The messages are keyed by a crop's place in the list, which a removal changes
         Settings.Crops.Remove(crop);
         _validation.Clear();
+        StateHasChanged();
+
+        await RemovalFocus.RestoreAsync(JS);
     }
 
     private async Task Save()

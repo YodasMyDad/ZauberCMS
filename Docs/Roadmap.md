@@ -88,10 +88,13 @@
   found and fixed while building, ZA-384…ZA-386 found by its `/audit changed` and fixed; ZA-383 and ZA-387 recorded
   for Phase 12; ZP-070…ZP-072 proposed; 2026-11-28, on its own branch `phase-10p`, in parallel with 10m, 10n, 10o
   and 10q, merged after 10o and 10q; see "Phase 10p").
+  **Phase 10n done** (the Block List by keyboard and block labels per element type, D210–D216; ZA-318 fixed, ZP-025
+  adopted and built; ZA-362…ZA-368 found by its `/audit changed` and fixed, ZA-360, ZA-361 and ZA-369 recorded for Phase 12;
+  2026-11-28, on its own branch `phase-10n`, in parallel with 10m, 10o, 10p and 10q, merged after 10o, 10q and 10p; see "Phase 10n").
   **Phase 10 is complete** (10–10l).
-  **11 open findings** (0 Critical, 0 High, 5 Medium, 6 Low), each one assigned below to a phase (12: ZA-311,
-  ZA-316…ZA-319, as Phase 10i recorded them, ZA-333, as Phase 10k did, ZA-372, ZA-378, as Phase 10o did, ZA-383,
-  ZA-387, as Phase 10p did, and ZA-390, as Phase 10q did).
+  **13 open findings** (0 Critical, 0 High, 4 Medium, 9 Low), each one assigned below to a phase (12: ZA-311,
+  ZA-316, ZA-317, ZA-319, as Phase 10i recorded them, ZA-333, as Phase 10k did, ZA-360, ZA-361, ZA-369, as Phase
+  10n did, ZA-372, ZA-378, as Phase 10o did, ZA-383, ZA-387, as Phase 10p did, and ZA-390, as Phase 10q did).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -227,6 +230,13 @@
 | D185 | **A plugin or language pack does nothing for its language to be offered but ship its `ZauberText` translations (D90); the list and the choice are replaceable.** A language pack's satellite (`fr/MyPack.resources.dll`) in an assembly the site passes to `AddZauberCms` adds French to every user's list at the next start; a plugin's admin pages and components run in the user's language as every admin page does (their `IStringLocalizer<ZauberText>`, or a plain `IStringLocalizer<T>` of their own, follows `CultureInfo.CurrentUICulture`). A site registers its own `IAdminLanguageService` after `AddZauberCms` for another list or another place to keep the choice, and reads or sets a user's choice in code with `AdminCulture.GetAdminLanguage`/`SetAdminLanguage` (an import of users). Umbraco packages add `lang/*.xml` files and the language appears in the users' list. (owner delegated to Umbraco parity, Phase 10k) | D90, D180 |
 | D190 | **A text file's plural form of a category its language does not have is read as before and logged as never shown: one warning per form, when the file is read.** A key that ends in `_zero`, `_one`, `_two`, `_few` or `_many` is a form (D170 reserves the suffixes); when `AssemblyTextLayer` reads a culture's files of one assembly, a form whose category is not among the language's is logged with its key, the resource (`MySite.ZauberText.ContextMenus.fr.resources`), the assembly, the culture and the forms the language has, in the catalog's category (`ZauberCMS.Core.Localization.ZauberTextCatalog`), as D162's warning. The files with no culture are English (D170), so they are checked by English's forms. A table is read once per start (a `Lazy` per table, ZA-340), so each form is logged once, not per lookup; nothing is checked when the category's warnings are off. CLDR's file is therefore read at the first text file with forms (ZauberCMS's English has `_one`s), not at the first count as D171 had it: one 25 KB file, once. The forms come from the registered rules: `IPluralRules.GetCategories(culture)` (new, a default interface member returning every category, so rules of a site's own that do not say warn about nothing; `CldrPluralRules` returns CLDR's); rules whose `GetCategories` throws leave the file read and unchecked, with a warning. ZauberCMS's own files are refused such a form by the guard (D94) when the tests run; this is the same check for a site's, a plugin's and a language pack's files. Rejected: stopping the start (a translation's slip must not take a site down; D48 keeps a stop for what fails at first use), checking at each `Plural` call (logged only when such a count comes up, and once per key and count), CLDR's categories whatever rules are registered (wrong warnings for a site that changed a language), and a required interface member (every site's rules would have to list categories to keep compiling). Umbraco's language files write a count as a function (D170), so a wrong branch there is a code review matter and there is nothing to follow. (owner delegated to Umbraco parity, 2026-11-28, Phase 10l, ZP-032) | D162, D170, D171 |
 | D191 | **The role-delete refusal names what the role restricts: a sentence for pages only (`membership_roleRestrictsPages`, by the pages), media only (`membership_roleRestrictsMedia`, by the media items) and both (`membership_roleRestrictsContent`, by the two together, with D172's counted phrases), chosen by which count is 0.** "Editors restricts 1 page and 0 media items" becomes "Editors restricts one page to its members; …". The both-sentence's count is always 2 or more, so its English has `_other` only (D172); its `_one` is removed (never shown), and its placeholders are unchanged. The choice is by a count of 0, not by `count == 1` (the guard's rule, D170): a form is still the language's rule. Umbraco's delete dialogs name what is affected (the items that refer to the one being deleted), not what is not. (owner delegated to Umbraco parity, 2026-11-28, Phase 10l, ZP-033) | D172, ZA-202 |
+| D210 | **The Block List is sorted and added to with the keyboard: a "Move … up" and "Move … down" button on each block, and a button above each block that adds one there.** The drop zone between blocks is a `<button>` ("Add a block before {label}") that shows its + when the keyboard reaches it as when the mouse does, and is still where a dragged block is dropped; the first block cannot move up and the last cannot move down. After a move the focus stays on the pressed button, on the block in its new place (the other move button at an end of the list); after a delete it goes to the block that took the deleted one's place, else the one before it, else "Add New Block"; a visually hidden status region says what happened ("… moved to position 2 of 5", "… added at position 3 of 4", "… removed"). Dragging still sorts with the mouse. Umbraco's Block List has an inline "add" button between blocks that is a real, focusable button (`uui-button-inline-create`); a reorder the keyboard can do is what WCAG 2.1.1 asks, given here by buttons rather than a keyboard drag mode, which would take the arrow keys from the page and Radzen. The guard test's exemption for the drop zone is removed. (owner delegated to Umbraco parity, 2026-11-28, Phase 10n) | ZA-318 |
+| D211 | **Each block is a group named by its label, and every button of a block says which block it is for; an unpublished block says so in words.** The label (D212, else the block's name, else "Block two") is shown above the block's preview and names its `role="group"`; Edit, Delete and the move buttons are "Edit {label}", "Delete {label}", "Move {label} up"; an unpublished block shows "Unpublished" beside its label (it was told by colour and an unnamed icon only), and its Edit button is described by it. `BlockListItem` gains `Label`, `Count`, `OnMoveUp` and `OnMoveDown` (additive). Umbraco names each block in its list by its label and marks an unpublished one with a tag. (owner delegated to Umbraco parity, 2026-11-28, Phase 10n) | ZA-318, ZP-025 |
+| D212 | **A block's label template is a setting of its element type (`ContentType.BlockLabel`, a nullable column, migration `AddContentTypeBlockLabel` on the three providers), set in Structure > the element type > System tab > "Block label".** It is copied by `MapTo` (so a save and a copy of the type keep it), carried by an export, and an import of a package made before it (no `BlockLabel`) keeps the type's own; an empty one in a package clears it. Umbraco keeps the label on the block type in the Block List data type; ZauberCMS has no shared data types (each property has its own editor settings), so the element type is the one place every list that uses it shares. Rejected: a label per element type in each block list's settings (no migration, but set again on every property that lists the type), and a JSON field of the type (it has none; the column is typed and exported as the other settings are). (owner, 2026-11-28: build ZP-025 Umbraco-style; place decided here) | ZP-025 |
+| D213 | **The template is text with property aliases in double braces, `Q: {{question}}`, shown as plain text: an alias (ignoring case; the type's and its compositions' properties) is the block's value for it, `{{$index}}` the block's place from 0 and `{{$position}}` from 1, the rest as written.** A value's HTML tags are removed (scripts' and styles' content too; a "<" that starts no tag stays), entities decoded, control characters and runs of white space made one space, invisible formatting characters dropped (the zero-width joiners kept), and the label is cut at 150 characters at a word, ending "…" (`BlockLabelText`); Blazor shows it as text, so neither a value nor a formatter can add markup. A template that names properties, none of which has a value yet (a new block), gives no label, so the block's name is shown: "Q:" alone says nothing. Umbraco 14+ writes labels in Umbraco Flavored Markdown (`{=alias}`, `{umbValue: alias | stripHtml | truncate:30}`, `${ … }` expressions); `{{alias}}` is its earlier (AngularJS) label syntax, which the owner named, and ZauberCMS strips and cuts every value itself instead of filters. Filters and expressions can be added to the same syntax later without changing stored templates. (owner delegated to Umbraco parity, 2026-11-28, Phase 10n) | ZP-025 |
+| D214 | **A value becomes label text through a discovered `IBlockLabelValueFormatter` for its editor's alias (a site's or plugin's own wins over ZauberCMS's; of two of its own the first, with a warning; one that cannot be built is logged and left out), else `BlockLabelText.FromValue`; the label is written by `IBlockLabelService`, scoped and replaceable.** `IBlockLabelValueFormatter` (Core, `Content.Interfaces`: `EditorAlias`, `FormatAsync(BlockLabelValueContext)`) is found as `INestedContentReferenceProvider` is (public, scanned assemblies, constructor injection); ZauberCMS ships the content picker's (the pages' names), the media picker's (the items' names) and the date picker's (the date in the admin's culture). The default shows a value's plain text, a JSON list's words joined with ", ", nothing for an id or a JSON object. A formatter that throws is logged and the value shown as the default would. `IBlockLabelService.GetBlockLabelAsync(GetBlockLabelParameters)` (default `BlockLabelService`, `FormatValueAsync` virtual). Umbraco renders picked items' names in a label with its `{umbContentName: alias}` component, and packages add UFM components and filters of their own. (owner delegated to Umbraco parity, 2026-11-28, Phase 10n) | ZP-025 |
+| D215 | **The element-type chooser does not search by the label.** Umbraco's Add Block dialog searches by the block type's label; ZauberCMS's chooser lists element types (a template is aliases, not words someone types) and keeps searching them by name, as Umbraco does when no label is set; it is Phase 10m's (ZA-316) in this round. (owner delegated to Umbraco parity, 2026-11-28, Phase 10n) | ZP-025, ZA-316 |
+| D216 | **The focus never falls to the page, rows that repeat say which row they are, and kinds and states are in words (the rest of ZA-318).** After a tree's context-menu item has run, a tree whose focus was lost takes it back (a side panel the item opened keeps it, D154); a tree whose top level is rebuilt with new items is a new `RadzenTree` (Radzen kept removed nodes, and `aria-activedescendant` named one after a media save) and takes the focus back when it had it, and its items, a folder's children too, are selected by type and id (a save reloads them as new objects, and the open item stays selected); a removed list item hands the focus to the next item's same control, else the previous one's, else the list's add control (`data-zauber-remove`/`data-zauber-list`/`data-zauber-list-add` and `RemovalFocus`, read by the admin's `admin-accessibility.js`, which a plugin's list can use); a property row's controls are named with the property's name (the content type and role pages); the Open Graph image picker and the navigation editor's tree are tied to their field's name; `TailwindAlert` says its kind as visually hidden text; Radzen 13's select-all check box is named with `SelectAllText` (copied by the admin's script onto the focusable box, which Radzen leaves unnamed); the editor card's text uses the theme's `--rz-on-base` (5.25:1 in the dark theme, 3.97:1 before). Umbraco's back office returns the focus to the item or list after a delete and names each row's actions with the item. (owner delegated to Umbraco parity, 2026-11-28, Phase 10n) | ZA-318 |
 | D220 | **The content and media pages have an "Actions" menu with the tree's context menus for their item, and the tree and the page take them from one place.** The button is in the page's header (`Admin/Shared/EntityActionsMenu.razor`): the content editor (right of the "Last updated" line under the name), the list view (beside "Edit"), the media item and the media folder (beside "Create Folder"); not in a side panel (a block, the list view's "Edit") and not for an item not saved yet. Its items are the discovered `ITreeContextMenu`s, through `TreeContextMenuSource` (internal), which `BaseTree` now uses too: the items the user may use (a type with `[Authorize]` only for those who pass it, D67), the section's then those listing the item's tree (`ContentTree`, `MediaTree`), each group by `SortOrder` and each item once (a tree listed an item for both twice), an item whose constructor or access check throws left out and logged once (ZA-374: it took the tree, and now every page, with it), `CanShowContextMenu` asked for the item, and the action run with the same handling (logged, "Action failed", ZA-081), so a plugin's item is in both places with nothing registered (rule 3). A plugin page for its own item uses the component with `Item`, `TreeAlias` and `Section`. Umbraco registers an entity action once for its entity type and lists it in the tree's "…" menu and in the workspace's "Actions" menu (Umbraco 14+'s workspace entity action menu; Umbraco 8–13's editor "Actions" menu was the tree's menu for the node). Rejected: a second interface for page actions (a plugin would write each item twice; Umbraco has one), a button per action in the header (it fills the header; Umbraco has one menu). (owner, 2026-11-28: asked directly, "build ZP-021 Umbraco-style"; Phase 10o) | ZP-021, D67, D155 |
 | D221 | **An item says whether it is in the page's menu with `ITreeContextMenu.ShowInActionsMenu`, a default interface member that is true; the built-in Refresh items are the only ones that set it false.** Additive (D18): every existing item, a plugin's included, is in both places without a change, and a test pins which built-ins opt out. C# maps a default member on the class that lists the interface, so items that share a base class put `public virtual bool ShowInActionsMenu => true;` on the base and override it (ZA-379). Refresh clears the tree's cached nodes and reloads them, which a page does not show. Umbraco has no switch (an entity action is listed wherever its entity type's actions are, and its conditions decide); ZauberCMS's `CanShowContextMenu` cannot tell where it is asked from, so a property says it. Rejected: a method with the item (`CanShowInActionsMenu(args)`: `CanShowContextMenu` already decides per item, and nothing built in needs it per item), an attribute (a property is found and documented with the interface). (Phase 10o) | D220, D18 |
 | D222 | **The menu acts on the stored item, read when the menu opens, as its tree gives it; never on the page's unsaved copy.** A live page or media item is read from the store (unpublished and binned items included, not cached) and given as `args.Value` with the section's and its tree's items; a page in the content recycle bin, which the bin's tree opens, is given as the bin's `TreeBranch` with the bin's items only (Restore, Delete), as the bin's tree has them (a section's item never acts on a binned item); a binned media item likewise with the media bin's. So a Move or Culture saves the stored page, not the edits on screen. Radzen builds `TreeItemContextMenuEventArgs` for its tree's nodes only (`Value` and `Text` have internal setters): `TreeContextMenuSource.ArgsFor` sets them by reflection, in one place, with a test that fails if Radzen changes them; the interface keeps its signature (changing it would break every plugin's item, D18). Umbraco's entity actions get the entity's unique id and act on the server's copy, not the workspace's unsaved values, and a trashed item's workspace offers Restore and Delete. (Phase 10o) | D220, D3 |
@@ -2102,6 +2112,110 @@ from `65af181`, beside 10i and 10j; decided the Umbraco way and recorded as D180
     `UserManager.UpdateSecurityStampAsync`. The save keeps a pending address change as stored (ZA-331), and returns
     the failure when a save hook refuses the profile values (ZA-332; it reported success).
 
+#### Phase 10n — Block List: keyboard access and block labels — DONE (2026-11-28)
+ZA-318 (the Phase 10i audit's accessibility leftovers, all of it) and ZP-025 (block labels; the owner, asked
+directly, chose to build it Umbraco-style). Built on branch `phase-10n` from `16d98f3`, beside 10m, 10o, 10p and 10q;
+decided the Umbraco way and recorded as D210–D216.
+- **Block List by keyboard (D210, D211; ZA-318 (1), (3)).** `BlockListDropZone` is a `<button>` ("Add a block before
+  {label}", its + shown on focus as on hover; still the drop target); `BlockListItem` gains "Move {label} up/down"
+  (`OnMoveUp`, `OnMoveDown`, `Count`, offered only when the list handles them), is a `role="group"` named by its label,
+  shows the label above its preview and "Unpublished" in words (its Edit button `aria-describedby` it). After a move
+  the focus stays on the pressed button (the other at an end), after a delete it goes to the next block's Edit, else
+  the previous one's, else "Add New Block"; a visually hidden `role="status"` region says what happened. The guard
+  test's exemption for the drop zone is removed.
+- **Block labels (D212–D215; ZP-025).** `ContentType.BlockLabel` (migration `AddContentTypeBlockLabel` on the three
+  providers; `MapTo`, export and import carry it), set in Structure > the element type > System tab > "Block label".
+  `{{alias}}` (ignoring case, compositions included, by the property's id), `{{$index}}`, `{{$position}}`; values as
+  plain text (`BlockLabelText`), cut at 150 characters; a template whose values are all empty falls back to the
+  block's name. `IBlockLabelService`/`BlockLabelService` (scoped, replaceable; `GetBlockLabelParameters`) and the
+  discovered `IBlockLabelValueFormatter` (`BlockLabelValueContext`; ZauberCMS's for the content, media and date
+  pickers). The element-type chooser is unchanged (D215).
+- **The rest of ZA-318 (D216).** (2) the focus after a tree's context-menu action (`BaseTree.razor.js`
+  `focusTreeIfLost`, waiting while Radzen's confirm closes) and after a removal in `PickerItem`, `ListEditor`,
+  `TagEditor`, `SortableList`, `MultipleMediaUpload` and the property rows (`RemovalFocus`, `admin-accessibility.js`,
+  `data-zauber-remove`/`-list`/`-list-add`); (3) property rows named with the property's name (`PropertyEditor`, the
+  content type and role pages); (4) the Open Graph picker and the navigation editor's tree tied to their field;
+  (5) `TailwindAlert`'s kind as hidden text; (6) Radzen's select-all box named (`SelectAllText`, copied by the script);
+  (7) a tree whose top level is rebuilt is a new `RadzenTree`, and its items (a folder's too) are selected by type and
+  id; (8) the editor card's text `--rz-on-base`.
+- **Found by its `/audit changed`** (a fresh diff reviewer, a Core and a Components unit reviewer, the browser walk)
+  and fixed, each with a test seen failing without its fix where one could be:
+  - **ZA-362 (High, this phase's own)** selecting a tree's items by id made Radzen select the new node of the chosen
+    item at a reload and at the tree's first render and raise `Change`, which the sections take as a click: a save
+    anywhere would have opened the last item clicked in the tree, even over another open page. `BaseTree` passes on
+    no change to the item already chosen (a click on the selected node raises none: Radzen's `SelectItem`). Test:
+    `TreeSelectionTests.ZA318_selecting_the_reloaded_copy_…`.
+  - **ZA-363 (Medium, this phase's own)** the list wrote its labels before its value: a save in that moment saved the
+    old order, or a removed block. The value is changed first. **ZA-364 (Medium)** every change re-wrote every label,
+    and a label naming a composition's property read the compositions from the database for each block: the
+    compositions are cached (`ContentType` prefix) and a move re-writes only the labels that show a place.
+  - **ZA-365 (Low)** a formatter whose constructor threw, or one with no alias, stopped every label: each is built on
+    its own and left out with a warning; of two of a site's own for one editor the first is used, with a warning (as
+    `INestedContentReferenceProvider`). Test: `UnbuildableFormatter`.
+  - **ZA-366 (Low)** the removal focus looked once, while a Radzen confirm still had it (a tag's "Remove?"), and a
+    tag's remove button had no id to be found again by; it waits now, the tag button has an id, and AdminUI.md says
+    a plugin's list calls `window.zauberRemovalFocus.remember()`/`.restore()`.
+  - **ZA-367 (Low)** label text: any `<…>` was taken for a tag ("x < 5 and y > 3" lost words), a soft hyphen became a
+    space, a time-only date picker showed a date, a value saved under a property's old alias was not found. Tests in
+    `BlockLabelTests`.
+  - **ZA-368 (Low)** `BlockListItem` offered move buttons to a caller that handles no moves, and its icons were a fixed
+    slate (2.2:1 in the dark theme): the theme's text colour on a published block.
+  - **Recorded for Phase 12:** **ZA-360 (Low)** after choosing a type in the element-type (or content-type) chooser the
+    side panel swaps its content and the focus falls to the page until the next Tab (`ContentEditor.razor`, 10m's in
+    this round); **ZA-361 (Low)** an imported content type's name, description or block label over its column's length
+    fails the save on SQL Server and PostgreSQL instead of being refused with a message; **ZA-369 (Low, older)** a
+    section tree keeps the item clicked last selected when a page is reached by Back or a link (a click on it then does
+    nothing), and a page's "Save & Publish" navigates to its own address, adding a history entry.
+- **Verification:** Release build 0 warnings; full suite 1819 (all pass, none skipped) on SQLite, PostgreSQL, SQL
+  Server LocalDB and Redis (1813 with the first build); `BlockLabelTests` on the three databases; the localisation and
+  accessibility guards pass; `PublicApiTests` gains the nine new Core types; template smoke test passes. Browser (dev
+  site on a scratch copy of `app.db`, port 5430, keyboard only where it applies): the Block label field saved and
+  kept; Home's FAQ blocks named "Q: Opening hours? #2"; Tab to "Add a block before …" (visible focus), Enter opened the
+  chooser, Escape gave the focus back, a block added there; "Move … down" kept the focus on the moved block and the
+  status read "… moved to position 2 of 5", at the end the focus moved to "Move … up", the order kept after Save &
+  Publish and a reload; a delete put the focus on the next block's Edit ("… removed"); dragging still sorts; a media
+  item and a page deleted from their trees' menus by Shift+F10 left the focus on the tree; saving a nested media item
+  and a nested page kept them selected, and saving a page or media item opened without the tree stayed on it
+  (ZA-362); a move or a delete, then an immediate save and reload, kept the order (ZA-363); property rows, the Open Graph group, the SEO results' kind, the select-all
+  names and the dark-theme card checked. Not verified in a browser: a screen reader itself (the names and the status
+  region were read from the accessibility tree), a time-only date label.
+- **For the merge with 10m, 10o, 10p, 10q:** shared files, each edit small: `ContentTypeEditor.razor` (an attribute on
+  "Add Property", `SelectAllText` on three list boxes, the "Block label" row after the preview image),
+  `BlockListEditorProperty.razor` (the `OpenSidePanel` title line untouched, for 10m's panel titles; `LabelOf(index)`
+  is there for it), `PropertyEditor.razor`, `RoleEditor.razor` (one attribute), `PickerItem`, `ListEditor`,
+  `TagEditor`, `SortableList`, `MultipleMediaUpload`, `SeoProperty`, `NavigationProperty`, `CheckboxListProperty`,
+  `BlockListEditorSettings`, `TinyMcePropertySettings`, `NewSitemap`, `TailwindAlert`, `BaseTree.razor`(+`.js`),
+  `Modal/BlazoredModal.razor.js` (the opener found again by id), `ZauberCMS/Components/App.razor` (one script line),
+  Core's `ContentType`, `ContentTypeExport`, `ContentTypeDbMapping`, `ContentTypeMappingExtensions`,
+  `ContentService.ImportExport`, `ZauberSetup` (one registration), `ExtensionManager` (one discovery line), the three
+  migration snapshots (a new migration each); keys appended to `Editors.resx`, `Shared.resx`, `Structure.resx`.
+- **Merged after Phases 10o, 10q and 10p** (cherry-picked onto `rework-2026`): the migrations and their snapshots
+  applied without a conflict (no other part added one), so nothing was regenerated. Conflicts in the docs, the three
+  `.resx` files (both sides' keys kept) and `BaseTree.razor`: 10o's tree takes its menus from
+  `TreeContextMenuSource` (D220), so the focus going back to the tree after an item has run (D216) follows
+  `TreeContextMenuSource.RunAsync`, after a failure too; the page's Actions menu gives the focus back to its own
+  button (D224). `ContentTypeEditor`, `PropertyEditor`, `RoleEditor` and `App.razor` merged without a conflict: the
+  rows' names (D216) sit beside 10p's field messages. 10q's Image Cropper settings follow the removal-focus rule for
+  their crops (`data-zauber-list`, `data-zauber-remove="crop"`, `RemovalFocus`; render test). The bookkeeping counts
+  all four parts: 13 open findings, eight open proposals, next free IDs ZA-400 and ZP-090. Release build 0 warnings;
+  full suite 1971 (all pass, none skipped) on SQLite, PostgreSQL, SQL Server LocalDB and Redis, the migration
+  tests (no model change missing from the migrations, an empty database migrated) on all three providers included;
+  template smoke test passes.
+- **Release notes (D18):**
+  - The Block List is used with the keyboard: move buttons on each block, a button between blocks to add one there,
+    the focus kept after a move or a delete, a status message for screen readers; each block is named by its label.
+  - Block labels: an element type's "Block label" template (`{{alias}}`, `{{$index}}`, `{{$position}}`) names its
+    blocks in the list. New: `ContentType.BlockLabel` (a column: the migration `AddContentTypeBlockLabel` runs at
+    start-up), `ContentTypeExport.BlockLabel`, `IBlockLabelService`/`BlockLabelService`, `GetBlockLabelParameters`,
+    `IBlockLabelValueFormatter` (discovered; a plugin editor can supply its value's text), `BlockLabelValueContext`,
+    `BlockLabelText`, the content, media and date picker formatters.
+  - `BlockListItem` gains `Label`, `Count`, `OnMoveUp`, `OnMoveDown`; `BlockListDropZone` gains `Label` and is a
+    `<button>` (a site's CSS that targets `div.block-drop-zone` must drop the `div`).
+  - Trees select their items by type and id (a reload keeps the open item selected) and pass on no change for the
+    item already chosen; a tree whose top level is replaced is rebuilt. A plugin tree's `Expand` that sets
+    `args.Children.Selected` keeps it (or-ed with ZauberCMS's).
+  - The admin loads `admin-accessibility.js`; `NavigationProperty` gains the cascading `Host`.
+
 #### Phase 10o — an Actions menu on the content and media pages — DONE (2026-11-28)
 ZP-021 adopted: the owner, asked directly, answered "build it Umbraco-style". Built on branch `phase-10o` from
 `16d98f3`, beside 10m, 10n, 10p and 10q; decided the Umbraco way and recorded as D220–D224.
@@ -3558,10 +3672,11 @@ Phase 10i recorded, the one Phase 10k did, the two Phase 10o did and the one Pha
 - From the Phase 10i audit: **ZA-316** (the Add Property and block-type choosers commit on Radzen's type-ahead:
   commit on a click or Enter), **ZA-317** (a question before unsaved changes are dropped, decided Umbraco's way:
   "Discard changes?" on leaving an edited page or panel; then Escape may close from a text box again, D154),
-  **ZA-318** (the accessibility leftovers: the block list by keyboard first, then the focus after a removal, names
-  per row and block, pickers tied to their field, alert kinds, Radzen's select-all, the stale tree node, the dark
-  info card), **ZA-319** (the empty media create menu, duplicate dictionary keys, the dark theme remembered, delete
+  (ZA-318 was done in Phase 10n), **ZA-319** (the empty media create menu, duplicate dictionary keys, the dark theme remembered, delete
   questions naming the item).
+- From Phase 10n: **ZA-360** (the focus after a chooser in a side panel is answered: on the editor's first field),
+  **ZA-361** (an imported content type longer than its columns: refused with a message, not a database error),
+  **ZA-369** (a section tree follows the page shown; a page save does not add a history entry).
 - From the Phase 10k audit: **ZA-333** (needs a repro): a single-file publish has no culture folders beside the
   executable, so `ZauberTextCatalog.Cultures` finds no translation and the admin-language list shows only the default
   and English; reproduce with `PublishSingleFile`, and if so probe the satellites the runtime can load instead of the
@@ -3608,5 +3723,6 @@ Owner instructions for this phase (2026-11-25):
     workspace "Actions"): answered (owner, 2026-11-28, "build it Umbraco-style"), built in Phase 10o (D220–D224).
   - ZP-020 (an image cropper, crops as data; from Phase 10i): answered (owner, 2026-11-28, build it Umbraco-style),
     built in Phase 10q (D240–D244).
-  - ZP-022…ZP-026 (panel titles, validation by the field, page titles, block labels, a full picker): smaller;
-    recommended as one UX part after Phase 12.
+  - ZP-022, ZP-024, ZP-026 (panel titles, page titles, a full picker): smaller; recommended as one UX part after
+    Phase 12. ZP-023 (validation by the field) was built in Phase 10p (D230–D234), ZP-025 (block labels) in Phase
+    10n (D212–D215).

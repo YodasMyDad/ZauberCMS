@@ -1,0 +1,76 @@
+/* The block's label above its preview, and its unpublished state as text (not by colour alone) */
+.block-list-item-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+/* An unpublished block keeps its light background in either theme: dark text on it */
+.block-list-item-label.block-list-item-draft {
+    color: #1f2937;
+}
+
+.block-list-item-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.block-list-item-unpublished {
+    padding: 0 0.4rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background-color: #9a3412;
+    color: #ffffff;
+}
+
+/* Move up / move down: small buttons in a column, a focus ring for the keyboard */
+.block-list-item-move {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.block-list-item-icon {
+    color: var(--rz-text-color);
+}
+
+.block-list-item-icon-draft {
+    color: #475569;
+}
+
+/* The pointer's highlight: the theme's surface on a published block, a light grey on an unpublished one */
+button.block-list-item-icon:hover,
+.block-list-item-icon > button:hover:not(:disabled) {
+    background-color: var(--rz-base-200);
+}
+
+button.block-list-item-icon-draft:hover,
+.block-list-item-icon-draft > button:hover:not(:disabled) {
+    background-color: #e5e7eb;
+}
+
+
+.block-list-item-move:disabled {
+    cursor: default;
+    opacity: 0.35;
+}
+
+.block-list-item-move:focus-visible {
+    outline: 2px solid var(--rz-primary);
+    outline-offset: -2px;
+}
+
+/* A move the list does not handle is not offered (display: flex above would show it) */
+.block-list-item-move[hidden] {
+    display: none;
+}

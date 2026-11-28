@@ -269,6 +269,7 @@ public class ExtensionManager(IServiceProvider serviceProvider)
         "ZauberCMS.Core.Content.Interfaces.IContentProperty",
         "ZauberCMS.Core.Content.Interfaces.IContentPropertySettings`1",
         "ZauberCMS.Core.Content.Interfaces.INestedContentReferenceProvider",
+        "ZauberCMS.Core.Content.Interfaces.IBlockLabelValueFormatter",
         "ZauberCMS.Core.Content.Interfaces.ICustomContentComponent",
         "ZauberCMS.Core.Content.Interfaces.IContentFinder",
         "ZauberCMS.Core.Content.Interfaces.IDataListSource",

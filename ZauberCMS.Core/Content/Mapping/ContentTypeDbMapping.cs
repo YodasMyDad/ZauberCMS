@@ -16,6 +16,7 @@ internal class ContentTypeDbMapping : IEntityTypeConfiguration<ContentType>
         builder.Property(x => x.Description).HasMaxLength(1500);
         builder.Property(x => x.Alias).HasMaxLength(1000);
         builder.Property(x => x.Icon).HasMaxLength(100);
+        builder.Property(x => x.BlockLabel).HasMaxLength(1000);
         builder.Property(x => x.DateCreated).IsRequired();
         builder.Property(x => x.DateUpdated).IsRequired();
         builder.Property(e => e.AllowedChildContentTypes).ToJsonConversion(2000);

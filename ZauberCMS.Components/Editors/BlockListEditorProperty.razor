@@ -15,7 +15,8 @@
         <BlockListDropZone Index="0"
                           OnInsert="HandleInsert"
                           OnDrop="HandleDropAtIndex"
-                          IsDragging="@IsDragging" />
+                          IsDragging="@IsDragging"
+                          Label="@L["editors_addBlockBefore", LabelOf(0)]" />
 
         @for (var i = 0; i < State.Items.Count; i++)
         {
@@ -25,13 +26,18 @@
             @if (State.ContentTypes.TryGetValue(item.ContentTypeId, out var contentType))
             {
                 <BlockListItem @key="item.Id"
+                              @ref="_itemRefs[item.Id]"
                               Content="@item"
                               PreviewContent="@GetPreviewContent(item)"
                               ContentType="@contentType"
                               Index="@itemIndex"
+                              Count="@State.Items.Count"
+                              Label="@LabelOf(itemIndex)"
                               Stylesheets="@SettingsModel.Stylesheets"
                               OnEdit="HandleEdit"
                               OnDelete="HandleDelete"
+                              OnMoveUp="@(index => HandleMove(index, -1))"
+                              OnMoveDown="@(index => HandleMove(index, 1))"
                               OnDropOnItem="HandleDropOnItem"
                               OnDragStart="HandleDragStart"
                               OnDragEnd="HandleDragEnd" />
@@ -42,7 +48,8 @@
                     <BlockListDropZone Index="@(itemIndex + 1)"
                                       OnInsert="HandleInsert"
                                       OnDrop="HandleDropAtIndex"
-                                      IsDragging="@IsDragging" />
+                                      IsDragging="@IsDragging"
+                                      Label="@L["editors_addBlockBefore", LabelOf(itemIndex + 1)]" />
                 }
             }
         }
@@ -51,11 +58,14 @@
     <!-- Add New Block Button -->
     <RadzenStack Orientation="Orientation.Vertical" Gap="0.2rem" class="rz-pt-3"
                  JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center">
-        <RadzenButton Icon="add" Size="ButtonSize.Medium"
+        <RadzenButton @ref="_addButton" Icon="add" Size="ButtonSize.Medium"
                      Click="@(() => HandleInsert(State.Items.Count))"
                      class="rz-border-radius-10" aria-label="@L["editors_addNewBlock"]" />
         <div class="text-sm">@L["editors_addNewBlock"]</div>
     </RadzenStack>
+
+    @* What a move, an add or a removal did, for screen readers (the list changes where the focus is not) *@
+    <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
 </div>
 
 @code {
@@ -95,6 +105,7 @@
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public DialogService DialogService { get; set; } = null!;
     [Inject] public ILogger<BlockListEditorProperty> Logger { get; set; } = null!;
+    [Inject] public IBlockLabelService BlockLabelService { get; set; } = null!;
 
     private BlockListState State { get; set; } = new();
     private BlockListEditorSettingsModel SettingsModel { get; set; } = new();
@@ -108,6 +119,16 @@
 
     // Preview copies (with the unsaved blocks inside each block), rebuilt when the list changes
     private readonly Dictionary<Guid, Content> _previews = new();
+
+    // Each block's label from its element type's template (null: none, the block's name is used), by block id
+    private Dictionary<Guid, string?> _labels = new();
+    private int _labelsGeneration;
+
+    // The blocks on the page, for the focus after a move or a removal (ZA-318)
+    private readonly Dictionary<Guid, BlockListItem> _itemRefs = new();
+    private RadzenButton? _addButton;
+    private (Guid? BlockId, BlockListItem.FocusTarget Target)? _pendingFocus;
+    private string _announcement = string.Empty;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -196,6 +217,119 @@
 
         State = State with { Items = orderedItems };
         _previews.Clear();
+        foreach (var gone in _itemRefs.Keys.Where(id => orderedItems.All(x => x.Id != id)).ToList())
+        {
+            _itemRefs.Remove(gone);
+        }
+
+        await RefreshLabelsAsync();
+    }
+
+    /// <summary>
+    /// What the block at <paramref name="index"/> is called: its label (its element type's template), else its name,
+    /// else "Block {n}" (Docs/BlockListEditor.md "Block labels").
+    /// </summary>
+    private string LabelOf(int index)
+    {
+        if (index < 0 || index >= State.Items.Count) return L["editors_addNewBlock"];
+
+        var item = State.Items[index];
+        var label = _labels.GetValueOrDefault(item.Id);
+        if (!label.IsNullOrWhiteSpace()) return label!;
+        return item.Name.IsNullOrWhiteSpace() ? L["editors_blockDefaultName", (index + 1).ToWords()] : item.Name!;
+    }
+
+    /// <summary>
+    /// Writes the labels again: of every block (<paramref name="rewrite"/> null), or of the blocks it picks; the
+    /// others keep the label they have. A move only changes the labels that show a block's place.
+    /// </summary>
+    private async Task RefreshLabelsAsync(Func<Content, bool>? rewrite = null)
+    {
+        // The list as it is now: a change made while a label is being written starts a newer refresh, which wins
+        var generation = ++_labelsGeneration;
+        var items = State.Items;
+        var previous = _labels;
+        var labels = new Dictionary<Guid, string?>();
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            if (!State.ContentTypes.TryGetValue(item.ContentTypeId, out var elementType) ||
+                elementType.BlockLabel.IsNullOrWhiteSpace())
+            {
+                continue;
+            }
+
+            if (rewrite != null && !rewrite(item) && previous.TryGetValue(item.Id, out var kept))
+            {
+                labels[item.Id] = kept;
+                continue;
+            }
+
+            try
+            {
+                labels[item.Id] = await BlockLabelService.GetBlockLabelAsync(new GetBlockLabelParameters
+                {
+                    Block = item,
+                    ElementType = elementType,
+                    Index = i
+                });
+            }
+            catch (Exception ex)
+            {
+                // A label is a convenience: the block keeps its name
+                Logger.LogWarning(ex, "The label of block {BlockId} could not be written", item.Id);
+            }
+        }
+
+        if (generation == _labelsGeneration)
+        {
+            _labels = labels;
+        }
+    }
+
+    /// <summary>Whether the block's label shows its place in the list (<c>{{$index}}</c>, <c>{{$position}}</c>).</summary>
+    private bool LabelShowsPlace(Content item) =>
+        State.ContentTypes.TryGetValue(item.ContentTypeId, out var elementType) &&
+        elementType.BlockLabel is { } template &&
+        (template.Contains("$index", StringComparison.OrdinalIgnoreCase) ||
+         template.Contains("$position", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Says the block's new place to a screen reader, once its label is written.</summary>
+    private void AnnounceMoved(Guid blockId)
+    {
+        var position = State.Items.FindIndex(x => x.Id == blockId);
+        if (position < 0) return;
+        Announce(L["editors_blockMoved", LabelOf(position), position + 1, State.Items.Count]);
+    }
+
+    /// <summary>Says what happened to a screen reader through the list's status region.</summary>
+    private void Announce(string message)
+    {
+        // The same words twice in a row are a change too (a second move down): the region is read when its text changes
+        _announcement = _announcement == message ? message + "\u00A0" : message;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingFocus is not { } focus) return;
+        _pendingFocus = null;
+
+        if (focus.BlockId is { } blockId && _itemRefs.TryGetValue(blockId, out var item) &&
+            State.Items.Any(x => x.Id == blockId))
+        {
+            await item.FocusAsync(focus.Target);
+        }
+        else if (_addButton != null)
+        {
+            try
+            {
+                await _addButton.Element.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+            {
+                Logger.LogDebug(ex, "The Add button was not focused");
+            }
+        }
     }
 
     private Content GetPreviewContent(Content item)
@@ -237,9 +371,36 @@
         if (confirmed == true)
         {
             // Only the list changes; the save deletes the block (and the blocks inside it) once nothing lists it
+            var label = LabelOf(index);
             State = State.DeleteItem(content.Id);
+            _itemRefs.Remove(content.Id);
+
+            // The focus goes to the block that took its place, else the one before it, else the Add button
+            var next = index < State.Items.Count ? State.Items[index] : index > 0 ? State.Items[index - 1] : null;
+            _pendingFocus = (next?.Id, BlockListItem.FocusTarget.Edit);
+            Announce(L["editors_blockRemoved", label]);
+            // The value first: a save made while the labels are written saves the list as it is shown
             await NotifyChanges();
+            await RefreshLabelsAsync(LabelShowsPlace);
+            StateHasChanged();
         }
+    }
+
+    /// <summary>Moves the block at <paramref name="index"/> one place up (-1) or down (1): the keyboard's way to sort.</summary>
+    private async Task HandleMove(int index, int step)
+    {
+        var target = index + step;
+        if (index < 0 || index >= State.Items.Count || target < 0 || target >= State.Items.Count) return;
+
+        var moved = State.Items[index];
+        State = State.ReorderItems(index, target);
+
+        // The focus stays on the button that was pressed (on the other one at the top or the bottom of the list)
+        _pendingFocus = (moved.Id, step < 0 ? BlockListItem.FocusTarget.MoveUp : BlockListItem.FocusTarget.MoveDown);
+        await NotifyChanges();
+        await RefreshLabelsAsync(LabelShowsPlace);
+        AnnounceMoved(moved.Id);
+        StateHasChanged();
     }
 
     private void HandleDragStart(int sourceIndex)
@@ -263,8 +424,12 @@
         DragSourceIndex = null;
         if (sourceIndex.HasValue && sourceIndex.Value != targetIndex)
         {
+            var moved = State.Items[sourceIndex.Value].Id;
             State = State.ReorderItems(sourceIndex.Value, targetIndex);
             await NotifyChanges();
+            await RefreshLabelsAsync(LabelShowsPlace);
+            AnnounceMoved(moved);
+            StateHasChanged();
         }
     }
 
@@ -280,8 +445,12 @@
 
             if (sourceIndex.Value != adjustedTarget)
             {
+                var moved = State.Items[sourceIndex.Value].Id;
                 State = State.ReorderItems(sourceIndex.Value, adjustedTarget);
                 await NotifyChanges();
+                await RefreshLabelsAsync(LabelShowsPlace);
+                AnnounceMoved(moved);
+                StateHasChanged();
             }
         }
     }
@@ -373,6 +542,17 @@
         // Only this block's preview changed (it, or a block inside it, was edited)
         _previews.Remove(saved.Id);
         await NotifyChanges();
+
+        // The edited block's label; an added block moves the ones after it, so the labels that show a place too
+        var added = contentToEdit == null;
+        await RefreshLabelsAsync(x => x.Id == saved.Id || (added && LabelShowsPlace(x)));
+        if (added)
+        {
+            var position = State.Items.FindIndex(x => x.Id == saved.Id);
+            Announce(L["editors_blockAdded", LabelOf(position), position + 1, State.Items.Count]);
+        }
+
+        StateHasChanged();
     }
 
     private async Task NotifyChanges()

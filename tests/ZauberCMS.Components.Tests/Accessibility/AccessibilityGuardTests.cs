@@ -19,9 +19,6 @@ public class AccessibilityGuardTests
     [
         // The overlay behind a side panel: a click on it closes the panel; the keyboard has Escape and the close button
         "ZauberCMS.Components/Modal/BlazoredModalInstance.razor: div",
-        // A drop zone between blocks for dragging and clicking; the keyboard adds blocks at the end with the "Add"
-        // button (inserting between blocks and moving them by keyboard: ZA-318, Phase 12)
-        "ZauberCMS.Components/Editors/Components/BlockListDropZone.razor: div",
     ];
 
     [Fact]

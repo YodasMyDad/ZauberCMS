@@ -80,6 +80,10 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   for values written before D31.
 - An editor that reads files with `InputFile` must copy each file when it is chosen (`StagedBrowserFile`, used by
   `MultipleMediaUpload`): Blazor's `IBrowserFile` can't be read after the input's next change.
+- **In a block's label** (an element type's `{{alias}}`, [BlockListEditor.md](BlockListEditor.md) §9) a value is shown
+  as its plain text (HTML removed, a JSON list's words joined, ids left out). An editor whose value means something
+  else to a person (picked items, a code, a reference) implements `IBlockLabelValueFormatter` for its alias, as the
+  content, media and date pickers do (discovered; a site's own wins).
 
 ## Settings round-trip
 

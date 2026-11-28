@@ -23,6 +23,7 @@ public static class ContentTypeMappingExtensions
         target.Alias = source.Alias;
         target.Icon = source.Icon;
         target.IsElementType = source.IsElementType;
+        target.BlockLabel = source.BlockLabel;
         target.AllowAtRoot = source.AllowAtRoot;
         target.EnableListView = source.EnableListView;
         target.IncludeChildren = source.IncludeChildren;

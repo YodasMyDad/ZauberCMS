@@ -214,6 +214,10 @@ namespace ZauberCMS.Core.Data.Migrations.SqLite
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BlockLabel")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CompositionIds")
                         .IsRequired()
                         .HasMaxLength(2000)

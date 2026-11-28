@@ -25,6 +25,53 @@ function isTree(element) {
     return element instanceof Element && element.getAttribute('role') === 'tree';
 }
 
+// ZA-318: the focus goes back to the tree when it was lost (it is on the page itself, or on an element that is gone):
+// after a context-menu action, whose menu item and any confirm opened from it are gone, and after the tree was
+// rebuilt (BaseTree gives it a new RadzenTree), when the focus was last in it. It never moves from anywhere else, so
+// a side panel the action opened keeps it (D154).
+let lastFocusedHost = null;
+document.addEventListener('focusin', e => {
+    lastFocusedHost = e.target instanceof Element ? e.target.closest('.zauber-tree') : null;
+}, true);
+
+function focusIsLost() {
+    const active = document.activeElement;
+    return !active || active === document.body || active === document.documentElement || !active.isConnected;
+}
+
+export function focusTreeIfLost(host, onlyIfItHadTheFocus) {
+    if (!host) {
+        return;
+    }
+
+    // Radzen's confirm closes after the action has gone on (its YES button keeps the focus until the dialog is taken
+    // away), and the render that removes the menu or the old tree comes after the call: look again for a short while,
+    // and stop as soon as the focus is somewhere that is not going away (ZA-318)
+    const started = performance.now();
+    const check = () => {
+        if (!host.isConnected || (onlyIfItHadTheFocus && lastFocusedHost !== host)) {
+            return;
+        }
+
+        if (focusIsLost()) {
+            const tree = host.querySelector('[role="tree"]');
+            if (tree) {
+                tree.focus({ preventScroll: true });
+            }
+
+            return;
+        }
+
+        const active = document.activeElement;
+        const inClosingLayer = active instanceof Element &&
+            active.closest('.rz-dialog-wrapper, .rz-dialog, .rz-context-menu, .rz-popup') !== null;
+        if (inClosingLayer && performance.now() - started < 2000) {
+            setTimeout(check, 50);
+        }
+    };
+    setTimeout(check, 0);
+}
+
 export function attach(host) {
     if (!host || listeners.has(host)) {
         return;

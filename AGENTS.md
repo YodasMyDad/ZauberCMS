@@ -121,6 +121,7 @@ don't reorder without a reason written in the commit.
 | `IContentBlockView` / `IContentBlockPreview` | Block render on site / preview in admin (matched by `ContentTypeAlias`) |
 | `IContentProperty` (+ `IContentPropertySettings<T>`) | Property editor (+ its settings UI) |
 | `INestedContentReferenceProvider` | Which blocks an editor's value owns (by editor alias), so they are saved, deleted, versioned and copied with the page |
+| `IBlockLabelValueFormatter` | An editor's value as plain text in a block's label (`{{alias}}` in the element type's `BlockLabel`), by editor alias; a site's own wins |
 | `ISection`, `ISectionNavGroup`, `ISectionNav`, `ISectionNavGroupAction`, `ISectionDashboard` | Admin sections, nav groups, nav items, group "…" actions, dashboard tabs; which roles may open a section is set on the role (D66); a nav item, group action, dashboard or tree context menu with `[Authorize]` shows only to users who pass it |
 | `ITreeContextMenu` | Admin tree right-click menu items, also in the item page's "Actions" menu (`ShowInActionsMenu`) |
 | `ICustomContentComponent`, `IDataListSource`, `ISeoCheck`, `IAccountLayout` | Components an editor picks for a page (given its `ContentId`, not the page), list-editor data sources, SEO checks, account-page layout |

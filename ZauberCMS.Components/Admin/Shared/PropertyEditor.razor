@@ -18,23 +18,31 @@
                     style="color: var(--rz-text-secondary-color);"
                     aria-label="@L["shared_changeAliasOf", Property.Alias]" @onclick=@(args => ChangeAlias())>@Property.Alias</button>
         }
+        @* Every row's controls are named with the property's name (one without a name yet: the plain words), so a
+           screen reader's list of controls tells the rows apart (ZA-318); each name starts with its visible label *@
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
             @* Names unique on the page: a content type shows one of these per property *@
-            <RadzenSwitch @bind-Value="@Property.IsRequired" Name="@($"propertyIsRequired{Property.Id:N}")"/>
+            <RadzenSwitch @bind-Value="@Property.IsRequired" Name="@($"propertyIsRequired{Property.Id:N}")"
+                          InputAttributes="@SwitchName(RowName is { } requiredOf ? L["shared_valueRequiredFor", requiredOf] : null)"/>
             <RadzenLabel Text="@L["shared_valueRequired"]" Style="font-size: 13px;" Component="@($"propertyIsRequired{Property.Id:N}")"/>
         </RadzenStack>
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
-            <RadzenSwitch @bind-Value="@Property.FullWidth" Name="@($"propertyFullWidth{Property.Id:N}")"/>
+            <RadzenSwitch @bind-Value="@Property.FullWidth" Name="@($"propertyFullWidth{Property.Id:N}")"
+                          InputAttributes="@SwitchName(RowName is { } fullWidthOf ? L["shared_fullWidthFor", fullWidthOf] : null)"/>
             <RadzenLabel Text="@L["shared_fullWidth"]" Style="font-size: 13px;" Component="@($"propertyFullWidth{Property.Id:N}")"/>
         </RadzenStack>
-        <RadzenTextArea Style="font-size: 12px;" @bind-Value="@Property.Description" Placeholder="@L["shared_descriptionPlaceholder"]" aria-label="@L["shared_propertyDescription"]"/>
+        <RadzenTextArea Style="font-size: 12px;" @bind-Value="@Property.Description" Placeholder="@L["shared_descriptionPlaceholder"]"
+                        aria-label="@(RowName is { } descriptionOf ? L["shared_propertyDescriptionOf", descriptionOf] : L["shared_propertyDescription"])"/>
         @if (ContentTypeIsComposition && Property.IsFromComposition)
         {
-            <RadzenNumeric Style="font-size: 12px;" @bind-Value="@Property.SortOrder" AriaLabel="@L["shared_propertySortOrder"]"/>
+            <RadzenNumeric Style="font-size: 12px;" @bind-Value="@Property.SortOrder"
+                           AriaLabel="@(RowName is { } sortOrderOf ? L["shared_propertySortOrderOf", sortOrderOf] : L["shared_propertySortOrder"])"/>
         }
     </LeftColumn>
     <CentreColumn>
-        <RadzenCard class="rz-background-color-base-200" Style="height: 100%; display: flex; justify-content: center; align-items: center;">
+        @* The theme's on-base colour on base-200: 13.9:1 in the light theme (#212121 on #eeeeee), 5.25:1 in the dark
+           (#ffffff on #6c6c6c); the text colour it inherited was 3.97:1 there (#e0e0e0, ZA-318) *@
+        <RadzenCard class="rz-background-color-base-200" Style="height: 100%; display: flex; justify-content: center; align-items: center; color: var(--rz-on-base);">
             <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Gap="0.2rem">
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.2rem">
                     @if (ContentProperty.Icon.IsNullOrWhiteSpace() == false)
@@ -55,11 +63,14 @@
         }
         else
         {
-            <IconButton Icon="keyboard_arrow_up" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@L["shared_moveUp"]" Click="@(() => OnSortUp.InvokeAsync(Property))"/>
-            <IconButton Icon="clear" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@L["general_delete"]" Click="@(() => OnDelete.InvokeAsync(Property))"/>
-            <IconButton Icon="keyboard_arrow_down" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@L["shared_moveDown"]" Click="@(() => OnSortDown.InvokeAsync(Property))"/>
-            <IconButton Icon="low_priority" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@L["shared_changeTab"]" Click="@(() => OnChangeTab.InvokeAsync(Property))"/>
-            <IconButton Icon="settings" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@L["shared_editSettings"]" Click="@(() => OnSettings.InvokeAsync(Property))"/>
+            <IconButton Icon="keyboard_arrow_up" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } upName ? L["shared_moveUpNamed", upName] : L["shared_moveUp"])" Click="@(() => OnSortUp.InvokeAsync(Property))"/>
+            @* After a delete the focus goes to the next row's delete button, else the previous one's, else the page's
+               "Add Property" (ZA-318, Shared/RemovalFocus.cs) *@
+            <IconButton Icon="clear" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } deleteName ? L["shared_deleteNamed", deleteName] : L["general_delete"])" Click="@DeleteAsync"
+                        data-zauber-remove="property" id="@($"propertyDelete{Property.Id:N}")"/>
+            <IconButton Icon="keyboard_arrow_down" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } downName ? L["shared_moveDownNamed", downName] : L["shared_moveDown"])" Click="@(() => OnSortDown.InvokeAsync(Property))"/>
+            <IconButton Icon="low_priority" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } tabName ? L["shared_changeTabOf", tabName] : L["shared_changeTab"])" Click="@(() => OnChangeTab.InvokeAsync(Property))"/>
+            <IconButton Icon="settings" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } settingsName ? L["shared_editSettingsOf", settingsName] : L["shared_editSettings"])" Click="@(() => OnSettings.InvokeAsync(Property))"/>
         }
     </RightColumn>
 </EditorRow>
@@ -75,6 +86,21 @@
     [Parameter, EditorRequired] public SlugHelper SlugHelper { get; set; } = null!;
     [Parameter] public bool ContentTypeIsComposition { get; set; }
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
+    [Inject] public IJSRuntime JS { get; set; } = null!;
+
+    // The property's name for its controls' names; null while it has none
+    private string? RowName => string.IsNullOrWhiteSpace(Property.Name) ? null : Property.Name.Trim();
+
+    // A switch named with the property's name; with none, its label names it
+    private static Dictionary<string, object> SwitchName(LocalizedString? name) =>
+        name is null ? new Dictionary<string, object>() : new Dictionary<string, object> { ["aria-label"] = name.Value };
+
+    private async Task DeleteAsync()
+    {
+        await RemovalFocus.RememberAsync(JS);
+        await OnDelete.InvokeAsync(Property);
+        await RemovalFocus.RestoreAsync(JS);
+    }
 
     /// <summary>The content type's or role's validation, for messages about this property's name (Roadmap D232).</summary>
     [CascadingParameter] public FormValidation? Validation { get; set; }

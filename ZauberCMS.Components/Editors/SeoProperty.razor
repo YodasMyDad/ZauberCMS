@@ -55,13 +55,18 @@
             <EditorRow>
                 <LeftColumn>
                     <PropertyInfo Name="@L["editors_seoOpenGraphImage"]"
-                                  Description="@L["editors_seoOpenGraphImageInfo"]"/>
+                                  Description="@L["editors_seoOpenGraphImageInfo"]"
+                                  LabelId="@($"{_fieldPrefix}OpenGraphImageLabel")" DescriptionId="@($"{_fieldPrefix}OpenGraphImageDescription")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <MediaPickerProperty
-                        Value="@(Meta.OpenGraphImage != null ? Meta.OpenGraphImage.ToString() : string.Empty)"
-                        Settings="@OpenGraphImagePickerSettings"
-                        ValueChanged="@(e => SetOpenGraphMedia(e))"/>
+                    @* A picker has several controls ("Add Media", "Remove …"): they are one group, named by the row's
+                       name and described by its description (ZA-318) *@
+                    <div role="group" aria-labelledby="@($"{_fieldPrefix}OpenGraphImageLabel")" aria-describedby="@($"{_fieldPrefix}OpenGraphImageDescription")">
+                        <MediaPickerProperty
+                            Value="@(Meta.OpenGraphImage != null ? Meta.OpenGraphImage.ToString() : string.Empty)"
+                            Settings="@OpenGraphImagePickerSettings"
+                            ValueChanged="@(e => SetOpenGraphMedia(e))"/>
+                    </div>
                 </CentreColumn>
             </EditorRow>
 

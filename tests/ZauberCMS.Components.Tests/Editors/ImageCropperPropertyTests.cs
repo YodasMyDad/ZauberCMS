@@ -126,6 +126,10 @@ public class ImageCropperPropertyTests
         AssertEveryFieldIsNamed(html);
         // The panel's summary is there from the start, a live region for a refused save (Roadmap D232)
         Assert.Contains("class=\"zauber-form-errors-empty\" role=\"alert\"", html);
+        // A removed crop's focus goes to the next crop's Remove, else Add crop (D216)
+        Assert.Contains("data-zauber-list", html);
+        Assert.Equal(2, Regex.Count(html, "data-zauber-remove=\"crop\""));
+        Assert.Contains("data-zauber-list-add=\"crop\"", html);
     }
 
     [Fact]

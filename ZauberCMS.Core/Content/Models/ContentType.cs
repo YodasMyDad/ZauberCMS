@@ -38,7 +38,15 @@ public class ContentType : ITreeItem
     /// Whether this content is used in BlockList or another modular way
     /// </summary>
     public bool IsElementType { get; set; }
-    
+
+    /// <summary>
+    /// For an element type: how a block of this type is named in a block list, its label template. Text with
+    /// property aliases in double braces (<c>{{question}}</c>), each shown as its value in plain text, and
+    /// <c>{{$index}}</c> (from 0) or <c>{{$position}}</c> (from 1) for the block's place in its list. Empty: the
+    /// block's name. Docs/BlockListEditor.md "Block labels".
+    /// </summary>
+    public string? BlockLabel { get; set; }
+
     /// <summary>
     /// Is this content type allowed at the tree route
     /// </summary>

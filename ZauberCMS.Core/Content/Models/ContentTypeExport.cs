@@ -15,6 +15,10 @@ public class ContentTypeExport
     public string Alias { get; set; } = string.Empty;
     public string Icon { get; set; } = "description";
     public bool IsElementType { get; set; }
+
+    /// <summary>The element type's block label template; empty for none. Null in a package made before it existed:
+    /// an import then keeps the type's own.</summary>
+    public string? BlockLabel { get; set; }
     public bool AllowAtRoot { get; set; }
     public bool EnableListView { get; set; }
     public bool IncludeChildren { get; set; }

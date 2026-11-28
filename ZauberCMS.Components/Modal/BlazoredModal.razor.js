@@ -174,8 +174,10 @@ export function panelClosed(id) {
         return;
     }
 
-    if (opener && opener.isConnected && isVisible(opener)) {
-        opener.focus({ preventScroll: true });
+    // An opener rendered again while the panel was open (a tree rebuilt after a save) is found by its id (ZA-318)
+    const target = opener && !opener.isConnected && opener.id ? document.getElementById(opener.id) : opener;
+    if (target && target.isConnected && isVisible(target)) {
+        target.focus({ preventScroll: true });
         return;
     }
 

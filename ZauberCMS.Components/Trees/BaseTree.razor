@@ -11,7 +11,9 @@
 @* The tree is named (AriaLabel); Radzen moves through it with the arrow keys and Enter chooses a node. The Menu key
    or Shift+F10 opens the focused node's context menu, as a right-click does (Roadmap D155) *@
 <div @ref="_host" class="zauber-tree">
-<RadzenTree @ref="Tree" 
+@* A new RadzenTree when the top level is rebuilt (_treeKey, ZA-318); its id stays, so a side panel opened from the
+   tree finds it again when it closes *@
+<RadzenTree @ref="Tree" @key="_treeKey" id="@_treeId"
             AriaLabel="@(AriaLabel ?? NavGroupHeading)"
             Data="@Data" 
             Expand="@OnExpandHandler" 
@@ -19,8 +21,11 @@
             Collapse="@OnCollapseHandler"
             @bind-Value="@Value"
             ItemContextMenu="@OnItemContextMenuHandler">
+    @* Selected by the item's id, not by the object: a save reloads the tree with new objects, and the item that was
+       open stays selected (ZA-318) *@
     <RadzenTreeLevel Expanded="@ShouldBeExpanded" 
                      HasChildren="@(e => HasChildren(e))"
+                     Selected="@IsSelected"
                      Text="@TreeExtensions.TreeNodeText(L)">
         <Template>
             @if (Template != null)
@@ -76,6 +81,17 @@
     // The context menus are built from it as discovery builds them (constructor injection)
     [Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
 
+    // Radzen keeps a tree's items, their order and its focused index when Data changes, and a node that is gone
+    // stays in that list: once the top level is rebuilt with new objects (a save refreshes the tree) the tree's
+    // aria-activedescendant named a removed node and the arrow keys walked removed nodes. A rebuilt top level gets
+    // a new RadzenTree, which starts again with nothing stale; a new list of the same objects ("Show more")
+    // keeps it (ZA-318)
+    private readonly string _treeId = $"zauberTree{Guid.NewGuid():N}";
+    private int _treeKey;
+    private IEnumerable<T>? _shownData;
+    private HashSet<object> _shownItems = new(ReferenceEqualityComparer.Instance);
+    private bool _rebuilt;
+
     protected override async Task OnInitializedAsync()
     {
         // The section's items and the tree's, those with [Authorize] only for users who pass it (Roadmap D67); the
@@ -87,10 +103,39 @@
             DisableSectionOnlyContextMenu ? null : TreeState.CurrentSection ?? "", TreeAlias, actionsMenu: false);
     }
 
+    protected override void OnParametersSet()
+    {
+        // The value the caller holds: what a change is compared with
+        _chosenValue = Value;
+
+        if (ReferenceEquals(Data, _shownData))
+        {
+            return;
+        }
+
+        _shownData = Data;
+        // A caller may pass null, which Radzen shows as an empty tree
+        var items = new HashSet<object>(Data?.OfType<object>() ?? [], ReferenceEqualityComparer.Instance);
+        if (_shownItems.Count > 0 && !_shownItems.Overlaps(items))
+        {
+            _treeKey++;
+            _rebuilt = true;
+        }
+
+        _shownItems = items;
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
         {
+            if (_rebuilt)
+            {
+                // The tree that had the focus was replaced: the new one gets it
+                _rebuilt = false;
+                await FocusTreeIfLostAsync(onlyIfItHadTheFocus: true);
+            }
+
             return;
         }
 
@@ -148,6 +193,14 @@
                 TreeState.NodeExpanded(treeItem.Id);
             }
         }
+
+        // The children the tree's own Expand gave are selected by id too (a folder's item after a save, ZA-318); a
+        // tree that chooses its own selection keeps it
+        var ownSelected = args.Children?.Selected;
+        if (args.Children != null)
+        {
+            args.Children.Selected = item => IsSelected(item) || (ownSelected?.Invoke(item) ?? false);
+        }
     }
     
     private async Task OnCollapseHandler(TreeEventArgs args)
@@ -167,6 +220,16 @@
 
     private async Task OnChangeHandler()
     {
+        // Radzen selects a new node for the item already chosen (IsSelected: the tree's first render, a reload's copy)
+        // and raises Change for it, which is not a choice: passing it on would open that item again, even while
+        // another page is open (ZA-318). A click on the node already selected raises nothing (Radzen's SelectItem)
+        var previous = _chosenValue;
+        _chosenValue = Value;
+        if (Value != null && previous != null && (ReferenceEquals(Value, previous) || IsSameItem(Value, previous)))
+        {
+            return;
+        }
+
         await ValueChanged.InvokeAsync(Value);
         if (Change.HasDelegate)
         {
@@ -195,6 +258,15 @@
         }
     }
 
+    // The item the tree's value is, by reference or, for a tree item, by its type and id
+    private bool IsSelected(object item) => Value != null && (ReferenceEquals(item, Value) || IsSameItem(item, Value));
+
+    private static bool IsSameItem(object item, object other) =>
+        item is ITreeItem treeItem && other is ITreeItem chosen && treeItem.Id == chosen.Id &&
+        treeItem.GetType() == chosen.GetType();
+
+    private object? _chosenValue;
+
     private static bool IsLoadMoreRow(object? value) =>
         value is TreeLoadMore || (value is TreeBranch branch && branch.BranchType == typeof(TreeLoadMore));
 
@@ -206,6 +278,28 @@
                 NotificationService, Logger, L))
         {
             StateHasChanged();
+        }
+
+        // The menu's item, and a confirm opened from it, are gone and the focus went with them (to the page): it
+        // goes back to the tree, for every menu item (a plugin's too), also after a failure. A side panel the action
+        // opened keeps it (D154), even one still open now (ZA-318)
+        await FocusTreeIfLostAsync(onlyIfItHadTheFocus: false);
+    }
+
+    private async Task FocusTreeIfLostAsync(bool onlyIfItHadTheFocus)
+    {
+        if (_keyboard is null || _disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await _keyboard.InvokeVoidAsync("focusTreeIfLost", _host, onlyIfItHadTheFocus);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone: there is no focus to put back
         }
     }
 }
