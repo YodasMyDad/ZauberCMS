@@ -474,9 +474,9 @@ compositions' too (`TabPropertyOrder.NextTabSortOrder`, ZA-484). The tab of the 
 property on a composition's tab (D275) stays where that tab was shown (`ContentTypeTabs.KeepPlaces`, ZA-481). A
 composition's rows are read-only on a type's page (ZA-451): the type's save writes only its own properties.
 
-**Reorder (Roadmap D330, D331; Umbraco's "Reorder").** The content type page's Reorder button (not on a folder) shows
-every tab (the System tab left out) with its properties in one list, and hides Add Property, Add Tab and Edit Tab;
-"Done reordering" shows the tabs again. The type's own tab or property is moved by dragging its handle (in its own
+**Reorder (Roadmap D330, D331; Umbraco's "Reorder").** On the content type's Design view, Reorder (not on a folder)
+shows every property tab (the settings views are left out) with its properties in one list, and hides Add property,
+Add tab and Edit tab; "Done reordering" shows the tabs again. The type's own tab or property is moved by dragging its handle (in its own
 list: a property on its tab, a tab among the tabs; Change tab moves a property to another tab), by its Up and Down
 (the focus stays on the control, and a polite status region says the new place), or by typing its sort order
 (Umbraco's box: the sort order itself, the row going where the number puts it; only that row is written). A composition's tabs and properties
@@ -813,10 +813,12 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   row's name a `GridRowName` ("Accessibility", Grids, D432); a **section's start page** has
   the section's name, Create in `Actions` and its dashboards as tabs in one `AdminBox` (`SectionDashboards`), each
   dashboard's parts headed `AdminHeading` (h2); an **editor** (the content type, role and user pages) puts the header
-  inside its `EditForm` (Enter in the name box saves, the name's message shows under it; the summary stays first),
-  its icon chooser, name, description and alias in `TitleContent`, its tools (Reorder, Add property, Add tab; Update
-  roles, Change password) in `Actions` (Base, outlined, as D372 has a page's other actions) with the item's
-  `EntityActionsMenu` last (D441), Delete among its items (D473), the rest in one `AdminBox` ending in
+  inside its `EditForm` (Enter in the name box saves, the name's message shows under it; the summary stays first).
+  A content type's `TitleContent` is the icon, the name field with the alias at its end, and the description; its
+  `Actions` are the workspace views (Design, Structure, Templates, Settings; a folder has Settings only) and the
+  item's `EntityActionsMenu` last (D441), Delete among its items (D473). Add tab, Edit tab, Reorder and Add property
+  are on the Design view, Add property at the end of that row. A role or user page keeps its tools (Update roles,
+  Change password) in `Actions` with the menu last. The rest of an editor is one `AdminBox` ending in
   `AdminFooterActions`. An editor opened for an item that is not there says so and goes back to its section once the
   page is drawn (`OnAfterRender`: a navigation in the circuit's first render reloads the browser's page, and a
   notification shown before it is lost; D442).
@@ -866,23 +868,30 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
 - **Only class names that exist:** Radzen's utilities (`material-base.css`: `rz-p-2`, `rz-color-success`,
   `rz-text-align-center`), the compiled Tailwind layout utilities, or `zauber-*`. Bootstrap names (`text-muted`,
   `d-flex`) and invented `rz-*` ones do nothing here.
-- **Buttons** (D372): Save and Cancel as above (the content editor's Save and publish is the same Success button); a
-  page's main action (Create) `ButtonStyle.Primary`, filled, at the end of its header; every other action of a page or
-  a box (Actions, Edit, Refresh, Unpublish, Add …) `Variant.Outlined` with `ButtonStyle.Base`, the Actions button's
-  look; a grid row's actions `Variant.Text`, small; Close in Cancel's look. No colour for an action's kind (Secondary,
-  Info, Warning): it reads as a status.
+- **Buttons** (D372): Save and Cancel as above. On a content page, Save (a draft, outlined, Base) sits beside
+  Save and publish (Success); Unpublish is that button's menu, not a button of its own. A page's main action (Create)
+  is `ButtonStyle.Primary`, filled, at the end of its header; every other action of a page or a box (Actions, Edit,
+  Refresh, Add …) is `Variant.Outlined` with `ButtonStyle.Base`, the Actions button's look; a grid row's actions and a
+  property row's move, settings and delete are `Variant.Text`, small; Close is Cancel's look. No colour for an
+  action's kind (Secondary, Info, Warning, Danger): it reads as a status.
 - **An editor that also opens in a side panel** (the content editor, the media form; D370) gives the page its header
   and its box itself; in a panel it draws no box, no h1 and no Actions, the panel's title being its heading (the
   content editor keeps its name box at the top, the media form starts with its tabs). It tells by the cascading
   `BlazoredModalInstance`, which only a panel gives. A site page that shows either one outside a panel gets that
   header and box too.
 
-The content editor's name is one row: the name field, then Content and Info (the workspace views) and Actions,
-the same height, at the end of that row. Published, Not published or Unpublished changes, and when it was last
-updated, are the line under the name. The footer keeps the path on the left; Save and Save and publish are the end
-of the row (Save outlined, Save and publish the success button, Unpublish on its menu). A content type's name row
-is the icon, the name and the alias, with Design, Structure, Templates and Settings and Actions at the end of that
-row. Its properties are design rows.
+**The content and content-type workspaces.** A content page's name is one row: the name field, then Content and
+Info and Actions, the same height, at the end of that row. Under the name, on one line, is the publish state
+(Published, Not published, or Unpublished changes) and when it was last updated. Content is the property tabs.
+Info is Page (template, URL, hide from navigation, internal redirect) and Details (id, dates, who updated it),
+then version history. The footer keeps the path on the left; Save and Save and publish are the end of the row and
+do not wrap under the path. A content type's name field holds the alias at its end (a lock and the alias). Design,
+Structure, Templates and Settings, then Actions, are the end of that row. Design is the property tabs: each property
+is a row of its name and alias, the editor, and its move, settings and delete; the description and switches sit
+under the name. Structure is allow at root, allowed children and list view. Templates is the allowed views.
+Settings is compositions, whether it is an element type, and for an element type the preview image and block label,
+then created and last updated. A folder has Settings only. The same publish state is a mark on a content-tree row
+and a column on a list view.
 
 **A plugin page** uses the same parts and classes: it references `ZauberCMS.Components`, gets `admin-type.css` with
 the admin's layout, and needs no Tailwind build. A plugin with a layout of its own links

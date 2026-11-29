@@ -163,7 +163,7 @@ it. Tests: `ContentTreeSaveTests` (Core, all three databases), `ContentEditScope
 ## 9. Block labels (Roadmap D212–D214, ZP-025)
 
 A block is named in the list by its **label**: its element type's template (`ContentType.BlockLabel`, Structure >
-the element type > System tab > "Block label"), else the block's name, else its place in words ("Block two"). The label is shown above
+the element type > Settings > "Block label"), else the block's name, else its place in words ("Block two"). The label is shown above
 the block's preview, names the block's group and is in its buttons' names ("Edit …", "Move … up").
 
 - **Syntax.** Text with property aliases in double braces: `Q: {{question}}`. An alias (matched ignoring case, the
