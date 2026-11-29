@@ -3,7 +3,7 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenNumeric TValue="double" Value="@SavedValue" Change="@(args => OnChange(args))" class="w-full"
+<RadzenNumeric TValue="double" Value="@SavedValue" Change="@(args => OnChange(args))" class="w-full" ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"
                InputAttributes="@Host.InputAttributes(L["editors_numericValue"])"
                @attributes="GetAdditionalAttributes()" />
 
@@ -37,6 +37,9 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>
@@ -51,6 +54,11 @@
 
     private async Task OnChange(double changedValue)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         SavedValue = changedValue;
         // Stored in the invariant culture, so every page culture reads it the same (ZA-027)
         await ValueChanged.InvokeAsync(SavedValue.ToString(CultureInfo.InvariantCulture));

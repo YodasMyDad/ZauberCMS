@@ -3,6 +3,8 @@
 @using Microsoft.Extensions.DependencyInjection
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<EditorNotesSettingsModel>
 
+@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 <EditorRow>
     <LeftColumn>
         <PropertyInfo Name="@L["editors_noteTitle"]" Description="@L["editors_noteTitleInfo"]" For="noteSettingsTitle"/>
@@ -66,9 +68,12 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
     [Inject] public IModalService DialogService { get; set; } = null!;
     // Radzen's text bridge (D93), when the site has one: a site's translation of Radzen's own table tool titles
     [Inject] private IServiceProvider ServiceProvider { get; set; } = null!;

@@ -4,7 +4,7 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
 @* One input: named by the property (Docs/AdminUI.md "Accessibility"); Radzen puts InputAttributes on the text box *@
-<RadzenDatePicker Value="@DateValue" ValueChanged="@((DateTime? value) => SaveDate(value))"
+<RadzenDatePicker Value="@DateValue" ValueChanged="@((DateTime? value) => SaveDate(value))" ReadOnly="@ReadOnly"
                   InputAttributes="@Host.InputAttributes(L["editors_datePicker"])"
                   @attributes="GetAdditionalAttributes()" />
 
@@ -34,6 +34,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>
@@ -53,6 +56,11 @@
 
     private async Task SaveDate(DateTime? value)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         DateValue = value;
         // Stored as an invariant, sortable date and time ("s"): every page culture reads it the same, and the time
         // part is kept (a long date string dropped it, so the time-only picker could not work) (ZA-027)

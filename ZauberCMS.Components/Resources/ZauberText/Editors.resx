@@ -1160,4 +1160,8 @@
     <value>Split cell</value>
     <comment>Radzen HTML editor (Editor Notes settings): the name of a table tool's toolbar button (Radzen's own words; a site's radzen_HtmlEditorTable_SplitCell wins)</comment>
   </data>
+  <data name="editors_openItem" xml:space="preserve">
+    <value>Open {0}</value>
+    <comment>Block List editor, read-only (a page in the recycle bin): the name of a block's one button, which opens the block to read; {0} = the block's label or name</comment>
+  </data>
 </root>

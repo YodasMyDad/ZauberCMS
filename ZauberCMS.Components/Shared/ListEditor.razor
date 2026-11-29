@@ -3,11 +3,15 @@
 @* After a removal the focus goes to the next row's remove button, else the previous one's, else the new value's box
    (ZA-318, Shared/RemovalFocus.cs) *@
 <div data-zauber-list>
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="">
-        <RadzenTextBox @bind-Value="_newItem" Placeholder="@L["shared_addValuePlaceholder"]" aria-label="@L["shared_newValue"]" Style="width: 100%"
-                       data-zauber-list-add="listValue"/>
-        <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
-    </RadzenStack>
+    @* Read-only (D460): the values to read, no box to add one, no remove *@
+    @if (!ReadOnly)
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="">
+            <RadzenTextBox @bind-Value="_newItem" Placeholder="@L["shared_addValuePlaceholder"]" aria-label="@L["shared_newValue"]" Style="width: 100%"
+                           data-zauber-list-add="listValue"/>
+            <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+        </RadzenStack>
+    }
 
     <div class="pt-3 grid gap-2 grid-cols-1">
         @for (var i = 0; i < Value.Count; i++)
@@ -18,9 +22,12 @@
             @* No @key on the value: two equal values (or editing one to match another) gave two siblings one key,
                which throws and ends the circuit (ZA-127). Rows are plain text boxes, so position is enough. *@
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem">
-                <RadzenTextBox Value="@item" ValueChanged="@(value => OnValueChanged(value, index))" class="w-full" aria-label="@L["general_value"]"/>
-                <IconButton Click="@(() => RemoveItem(index))" Icon="remove" Label="@L["general_removeNamed", item]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"
-                            data-zauber-remove="listValue"/>
+                <RadzenTextBox Value="@item" ValueChanged="@(value => OnValueChanged(value, index))" class="w-full" aria-label="@L["general_value"]" ReadOnly="@ReadOnly"/>
+                @if (!ReadOnly)
+                {
+                    <IconButton Click="@(() => RemoveItem(index))" Icon="remove" Label="@L["general_removeNamed", item]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"
+                                data-zauber-remove="listValue"/>
+                }
             </RadzenStack>
         }
     </div>
@@ -30,10 +37,21 @@
     [Parameter] public List<string> Value { get; set; } = [];
     [Parameter] public EventCallback<List<string>> ValueChanged { get; set; }
 
+    /// <summary>
+    /// True when the list cannot be changed now (Roadmap D460): its values are shown in read-only boxes, with nothing
+    /// to add, remove or change one, and <see cref="ValueChanged"/> is not raised.
+    /// </summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     private string _newItem = string.Empty;
 
     private async Task AddItem()
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         var newItem = _newItem.Trim();
         _newItem = string.Empty;
         // A value already in the list adds nothing
@@ -50,6 +68,11 @@
     // By position: the row clicked, not the first row with its value
     private async Task RemoveItem(int index)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         await RemovalFocus.RememberAsync(JS);
         if (index >= 0 && index < Value.Count)
         {
@@ -63,7 +86,7 @@
 
     private async Task OnValueChanged(string newValue, int index)
     {
-        if (index >= 0 && index < Value.Count)
+        if (!ReadOnly && index >= 0 && index < Value.Count)
         {
             Value[index] = newValue;
             await ValueChanged.InvokeAsync(Value);

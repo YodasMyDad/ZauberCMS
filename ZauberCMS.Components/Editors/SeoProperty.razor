@@ -16,7 +16,7 @@
                 </LeftColumn>
                 <CentreColumn>
                     <RadzenTextBox Change="@(async () => await NotifyValueChanged())"
-                                   @bind-Value="@Meta.PageTitle"
+                                   @bind-Value="@Meta.PageTitle" ReadOnly="@ReadOnly"
                                    Name="@($"{_fieldPrefix}PageTitle")" aria-describedby="@($"{_fieldPrefix}PageTitleDescription")"
                                    class="w-full"
                                    MaxLength="80"/>
@@ -40,7 +40,7 @@
                     <RadzenTextArea
                         oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';"
                         Change="@(async () => await NotifyValueChanged())"
-                        @bind-Value="@Meta.MetaDescription"
+                        @bind-Value="@Meta.MetaDescription" ReadOnly="@ReadOnly"
                         Name="@($"{_fieldPrefix}MetaDescription")" aria-describedby="@($"{_fieldPrefix}MetaDescriptionDescription")"
                         class="w-full" MaxLength="160"/>
                     <div class="mt-1" role="status">
@@ -65,6 +65,7 @@
                         <MediaPickerProperty
                             Value="@(Meta.OpenGraphImage != null ? Meta.OpenGraphImage.ToString() : string.Empty)"
                             Settings="@OpenGraphImagePickerSettings"
+                            ReadOnly="@ReadOnly"
                             ValueChanged="@(e => SetOpenGraphMedia(e))"/>
                     </div>
                 </CentreColumn>
@@ -76,7 +77,7 @@
                                   Description="@L["editors_seoHideFromSearchEnginesInfo"]" For="@($"{_fieldPrefix}HideFromSearchEngines")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenSwitch @bind-Value="@Meta.HideFromSearchEngines" Name="@($"{_fieldPrefix}HideFromSearchEngines")"
+                    <RadzenSwitch @bind-Value="@Meta.HideFromSearchEngines" Name="@($"{_fieldPrefix}HideFromSearchEngines")" ReadOnly="@ReadOnly"
                                   Change="@(async () => await NotifyValueChanged())"
                                   InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_seoHideFromSearchEngines"].Value } })"/>
                 </CentreColumn>
@@ -89,7 +90,7 @@
                                   Description="@L["editors_seoExcludeFromSitemapInfo"]" For="@($"{_fieldPrefix}ExcludeFromSitemap")"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenSwitch @bind-Value="@Meta.ExcludeFromSitemap" Name="@($"{_fieldPrefix}ExcludeFromSitemap")"
+                    <RadzenSwitch @bind-Value="@Meta.ExcludeFromSitemap" Name="@($"{_fieldPrefix}ExcludeFromSitemap")" ReadOnly="@ReadOnly"
                                   Change="@(async () => await NotifyValueChanged())"
                                   InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_seoExcludeFromSitemap"].Value } })"/>
                 </CentreColumn>
@@ -106,7 +107,7 @@
                         Data="ChangeFrequencyOptions"
                         TextProperty="Text"
                         ValueProperty="Value"
-                        Name="@($"{_fieldPrefix}ChangeFrequency")" aria-label="@L["editors_seoChangeFrequency"]"
+                        Name="@($"{_fieldPrefix}ChangeFrequency")" aria-label="@L["editors_seoChangeFrequency"]" ReadOnly="@ReadOnly"
                         Change="@(async () => await NotifyValueChanged())"
                         Style="width: 100%;" />
                 </CentreColumn>
@@ -120,7 +121,7 @@
                 <CentreColumn>
                     @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
                     @* Both report the change, as the other fields do: a page saved after changing only one of them kept the old value (ZA-312) *@
-                    <RadzenNumeric Style="width: 100%;" TValue="double" @bind-Value="@Meta.Priority" Name="@($"{_fieldPrefix}Priority")"
+                    <RadzenNumeric Style="width: 100%;" TValue="double" @bind-Value="@Meta.Priority" Name="@($"{_fieldPrefix}Priority")" ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"
                                    AriaLabel="@L["editors_seoPriority"]" Change="@(async () => await NotifyValueChanged())"/>
                 </CentreColumn>
             </EditorRow>
@@ -161,9 +162,13 @@
     private readonly string _fieldPrefix = $"seo{Guid.NewGuid():N}";
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public Content? Content { get; set; }
-    
+
+    // Every field is read-only then, the image picker too; the checker's tab still reads the page
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     [CascadingParameter] public IModalService? ModalService { get; set; }
-    
+
     private Meta Meta { get; set; } = new();
 
     /// <summary>The Open Graph image picker's settings: one image, never a folder or another kind of media, as an
@@ -195,6 +200,11 @@
     
     private async Task SetOpenGraphMedia(string? e)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         // The picker stores a JSON array of ids (Roadmap D30); this one holds at most one
         var ids = e.ToPickerIds();
         Meta.OpenGraphImage = ids.Count == 0 ? null : ids[0];
@@ -218,6 +228,11 @@
 
     private async Task NotifyValueChanged()
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         // Serialize Meta object to JSON and notify parent
         var jsonValue = JsonSerializer.Serialize(Meta);
         await ValueChanged.InvokeAsync(jsonValue);

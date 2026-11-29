@@ -28,6 +28,9 @@ public class ListPropertyBaseComponent : ComponentBase
     [Parameter] public string? PropertyAlias { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     protected IEnumerable<string> SelectedValues { get; set; } = [];
     protected string SelectedValue { get; set; } = string.Empty;
     protected ListPropertySettingsModel SettingsModel { get; set; } = new();
@@ -64,6 +67,11 @@ public class ListPropertyBaseComponent : ComponentBase
 
     protected async Task OnChange(string args)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         SelectedValue = args;
         Value = args;
         await ValueChanged.InvokeAsync(Value);
@@ -76,6 +84,11 @@ public class ListPropertyBaseComponent : ComponentBase
 
     protected async Task OnChange(IEnumerable<string> args, bool restrictMax)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         var selectedValues = args.ToList();
         if (restrictMax && SettingsModel.MaxAmount > 0 && selectedValues.Count > SettingsModel.MaxAmount)
         {

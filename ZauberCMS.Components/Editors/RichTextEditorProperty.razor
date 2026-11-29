@@ -3,8 +3,10 @@
 @using ZauberCMS.Components.Editors.Dialogs.RichTextEditor
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
+@* Read-only (D460) it is disabled: Radzen's editor has no ReadOnly; Disabled makes the text not editable and turns
+   every tool off (ZauberCMS's link and image tools are Radzen editor buttons too) *@
 <RadzenHtmlEditor @bind-Value="@Value" style="height: 300px;" Input="@OnInput" Change="@OnChange" Paste="@OnPaste"
-                  Execute="@OnExecute">
+                  Execute="@OnExecute" Disabled="@ReadOnly">
 
     @if (HasUndoRedoTools())
     {
@@ -187,6 +189,11 @@
     // sanitised again (OnParametersSet): that would redraw it under the cursor
     Task OnChange(string html)
     {
+        if (ReadOnly)
+        {
+            return Task.CompletedTask;
+        }
+
         _given = html;
         return ValueChanged.InvokeAsync(html);
     }
@@ -222,9 +229,12 @@
     [Parameter] public string? Settings { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
-    
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     [CascadingParameter] public IModalService? ModalService { get; set; }
-    
+
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];
     public bool FullWidth { get; set; }

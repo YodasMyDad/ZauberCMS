@@ -4,7 +4,9 @@
 @* Named by the property on a page, by the editor's name in a settings screen: Radzen gives the picker no name *@
 @* No arrow button: it is a button inside the picker's own role="button" (axe: nested-interactive, ZA-311); the
    swatch opens the picker by click, Enter or Space *@
+@* Read-only (D460) it is disabled: Radzen's colour picker has no ReadOnly; the swatch still shows the colour *@
 <RadzenColorPicker @bind-Value="@Value" ShowHSV="@ShowHsv" ShowRGBA="@ShowRgba" ShowColors="@ShowColors" ShowButton="@ShowButton" Change="@OnChange" ShowArrow="false"
+                   Disabled="@ReadOnly"
                    aria-label="@Host.InputName(L["editors_colourPicker"])"/>
 
 @code {
@@ -32,6 +34,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>
@@ -42,6 +47,11 @@
 
     private async Task OnChange(string value)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         Value = value;
         await ValueChanged.InvokeAsync(Value);
     }

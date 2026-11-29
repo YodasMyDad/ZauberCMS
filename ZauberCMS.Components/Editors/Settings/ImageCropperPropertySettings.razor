@@ -6,6 +6,8 @@
    Umbraco's Image Cropper data type defines them. A refused save shows each message under its crop's field
    (Docs/AdminUI.md "Validation next to the field", Roadmap D232). *@
 
+@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 <FormErrorSummary Validation="@_validation"/>
 <EditorRow>
     <LeftColumn>
@@ -17,9 +19,12 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Inject] private IOptions<ImageResizeOptions> ResizeOptions { get; set; } = null!;

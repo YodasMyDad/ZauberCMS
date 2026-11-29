@@ -32,6 +32,8 @@ public class UploadMediaContextMenu(IStringLocalizer<ZauberText> text) : ITreeCo
         var uploadParams = new Dictionary<string, object>
         {
             { nameof(MultipleMediaUpload.ParentId), media.Id },
+            // The panel is the upload: Cancel beside Save closes it (D465)
+            { nameof(MultipleMediaUpload.ShowCancel), true },
             {
                 nameof(MultipleMediaUpload.ValueChanged),
                 EventCallback.Factory.Create<List<Media>>(this, OnUploadMedia)

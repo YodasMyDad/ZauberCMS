@@ -9,13 +9,15 @@
         <p class="zauber-help" id="@_hintId">@L["editors_maxAllowed", SettingsModel.MaxAmount]</p>
     </div>
 }
+@* Read-only (D460), the choices are shown as text: Radzen's chips keep their remove button under ReadOnly *@
 <RadzenDropDown @ref="DropDown"
                 Data="@SettingsModel.Items"
                 @bind-Value="@SelectedValues"
                 Change="@(args => OnChange(true))"
                 TextProperty="Name"
                 ValueProperty="Value"
-                Multiple="true" AllowClear="true" Placeholder="@L["editors_selectItems"]" Chips="true" Style="width: 100%;"
+                Multiple="true" AllowClear="true" Placeholder="@L["editors_selectItems"]" Chips="@(!ReadOnly)" Style="width: 100%;"
+                ReadOnly="@ReadOnly"
                 aria-label="@Host.InputName(L["editors_selectItems"])" aria-invalid="@Host?.AriaInvalid"
                 aria-describedby="@Host.DescribedBy(SettingsModel.MaxAmount > 0 ? _hintId : null)"
                 @attributes="GetAdditionalAttributes()" />

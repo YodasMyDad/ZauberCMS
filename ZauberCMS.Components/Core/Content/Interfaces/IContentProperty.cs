@@ -19,4 +19,15 @@ public interface IContentProperty
     List<string> Scripts { get; set; }
     List<string> Styles { get; set; }
     public bool FullWidth { get; set; }
+
+    /// <summary>
+    /// True when the value cannot be changed now (a page in the recycle bin; Roadmap D460, as Umbraco's property
+    /// editor UIs take <c>readonly</c>): the editor shows its value so it can be read, scrolled and copied, and offers
+    /// nothing that changes it (boxes read-only, no add, remove or drag, a rich text area not editable; a list of
+    /// items opens them to read). An editor honours it by declaring it as a parameter,
+    /// <c>[Parameter] public bool ReadOnly { get; set; }</c>: <c>DynamicContentProperty</c> passes it only to an editor
+    /// that does, so an editor written before it keeps working, read-only only as far as the page's
+    /// <c>ReadOnlyFields</c> disables its native boxes and buttons (Docs/Editors.md "Editor contract").
+    /// </summary>
+    bool ReadOnly => false;
 }

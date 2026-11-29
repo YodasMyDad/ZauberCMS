@@ -4,8 +4,8 @@
 
 @* One input: named by the property (Docs/AdminUI.md "Accessibility"), the length limit is its description *@
 <RadzenTextArea oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';"
-                Value="@Value" 
-                ValueChanged="@((string value) => ValueChanged.InvokeAsync(value))"
+                Value="@Value" ReadOnly="@ReadOnly"
+                ValueChanged="@((string value) => ReadOnly ? Task.CompletedTask : ValueChanged.InvokeAsync(value))"
                ValueExpression="@(() => Value)" class="w-full" aria-label="@Host.InputName()" aria-invalid="@Host?.AriaInvalid"
                aria-describedby="@Host.DescribedBy(SettingsModel.MaxLength != null ? _hintId : null)" @attributes="GetAdditionalAttributes()"/>
 
@@ -44,6 +44,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>

@@ -58,6 +58,9 @@
 
     /// <summary>More buttons for the item, before its remove button (a Media Picker's crops, Roadmap D253).</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>False when the item is not in a list that drags (a read-only picker, Roadmap D460): no grab cursor.</summary>
+    [Parameter] public bool Draggable { get; set; } = true;
     private bool HideLeftSection { get; set; }
     private bool HasIcon { get; set; }
     private bool HasImage { get; set; }
@@ -86,7 +89,7 @@
 
     // Without its own drag icon the whole box is the handle. Computed, not appended to CustomClasses: that
     // parameter grew by " cursor-grab" on every render when the parent passed none (ZA-127).
-    private string BoxClasses => ShowDragIcon ? CustomClasses ?? string.Empty : $"{CustomClasses} cursor-grab";
+    private string BoxClasses => ShowDragIcon || !Draggable ? CustomClasses ?? string.Empty : $"{CustomClasses} cursor-grab";
 
     [Inject] public IJSRuntime JS { get; set; } = null!;
 

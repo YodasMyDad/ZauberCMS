@@ -1,33 +1,29 @@
 ﻿@typeparam T where T : ZauberCMS.Core.Shared.Interfaces.IBaseItem
+@using System.Globalization
 
 @* The Sort panel of a page's or a folder's children and of the root pages (Roadmap D440): a row is moved by dragging
-   it or by its Up and Down, the keyboard's way (WCAG 2.1.1, ZA-546). The button pressed keeps the focus and a polite
-   status says where the row went, as the content type page's Reorder does (D300, D330). A move writes only the sort
-   orders it has to (D350, SortChildrenOrder), and Save gives back the items whose sort order changed, to be saved.
-   A form, with Cancel beside Save (ZP-231). *@
+   it or by its Up and Down, the keyboard's way (WCAG 2.1.1, ZA-546; the rows are SortRows). The button pressed keeps
+   the focus and a polite status says where the row went, as the content type page's Reorder does (D300, D330). The
+   rows can be put in order by name or by date created, either way, in one step, as Umbraco's Sort dialog sorts by a
+   column (ZP-281, D464). A move writes only the sort orders it has to (D350, SortChildrenOrder), and Save gives back
+   the items whose sort order changed, to be saved. A form, with Cancel beside Save (ZP-231). *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
     @* "Discard changes?" before a new order is dropped (ZP-040) *@
     <UnsavedChangesGuard HasChanges="@(() => _order.HasChanges)"/>
-    <SortableList Id="SortContentItems" Items="@_shown" OnUpdate="@Dropped" Context="item">
-        <SortableItemTemplate>
-            @{
-                var name = item.Name ?? string.Empty;
-            }
-            <div @key="item">
-                <PickerItem Text="@name">
-                    <Actions>
-                        <IconButton @ref="_up[item.Id]" Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
-                                    Size="ButtonSize.Small" Label="@L["shared_moveUpNamed", name]" Click="@(() => Move(item, -1))"/>
-                        <IconButton @ref="_down[item.Id]" Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
-                                    Size="ButtonSize.Small" Label="@L["shared_moveDownNamed", name]" Click="@(() => Move(item, 1))"/>
-                    </Actions>
-                </PickerItem>
-            </div>
-        </SortableItemTemplate>
-    </SortableList>
-
-    @* Where a row went, for a screen reader: the focus stays on the button pressed (D300) *@
-    <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
+    <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" Gap="0.5rem"
+                 class="rz-mb-4" role="group" aria-labelledby="@_sortById">
+        <span class="zauber-label" id="@_sortById">@L["shared_sortBy"]</span>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                      Text="@L["shared_sortByNameAscending"]" Click="@(() => SortByName(false))"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                      Text="@L["shared_sortByNameDescending"]" Click="@(() => SortByName(true))"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                      Text="@L["shared_sortByDateCreatedAscending"]" Click="@(() => SortByDateCreated(false))"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                      Text="@L["shared_sortByDateCreatedDescending"]" Click="@(() => SortByDateCreated(true))"/>
+    </RadzenStack>
+    <SortRows @ref="_rows" TItem="T" Id="SortContentItems" Items="@_shown" Name="@(item => item.Name ?? string.Empty)"
+              Move="@_order.Move" MoveTo="@_order.MoveTo" Changed="@Moved"/>
 
     <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
@@ -46,13 +42,8 @@
 
     private SortChildrenOrder<T> _order = new([]);
     private List<T> _shown = [];
-    private string _announcement = string.Empty;
-
-    // Each row's Up and Down, to give the pressed one the focus back in the row's new place: the row is drawn again
-    // there, so its buttons are looked up once it is
-    private readonly Dictionary<Guid, IconButton> _up = [];
-    private readonly Dictionary<Guid, IconButton> _down = [];
-    private (Guid Id, bool Up)? _focusAfterMove;
+    private SortRows<T>? _rows;
+    private readonly string _sortById = $"zauberSortBy{Guid.NewGuid():N}";
 
     // Once: a side panel hands its parameters in again on every render (ZA-411)
     protected override void OnInitialized()
@@ -61,46 +52,23 @@
         _shown = [.. _order.Shown];
     }
 
-    private void Move(T item, int step)
-    {
-        if (!_order.Move(item, step))
-        {
-            return;
-        }
+    private void Moved() => _shown = [.. _order.Shown];
 
-        _focusAfterMove = (item.Id, step < 0);
-        Moved(item);
-    }
+    // Names in the admin's language's order, ignoring case, as a person reads a list
+    private void SortByName(bool descending) =>
+        SortBy(item => item.Name ?? string.Empty, StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true),
+            descending, descending ? "shared_sortByNameDescending" : "shared_sortByNameAscending");
 
-    // A row dropped by the drag script: where it was and where it was dropped, in the order shown
-    private void Dropped((int oldIndex, int newIndex) indices)
-    {
-        var item = _shown.ElementAtOrDefault(indices.oldIndex);
-        if (item != null && _order.MoveTo(indices.oldIndex, indices.newIndex))
-        {
-            Moved(item);
-        }
-    }
+    private void SortByDateCreated(bool descending) =>
+        SortBy(item => item.DateCreated, Comparer<DateTime>.Default, descending,
+            descending ? "shared_sortByDateCreatedDescending" : "shared_sortByDateCreatedAscending");
 
-    private void Moved(T item)
+    // The rows in that order at once (D464); the focus stays on the button pressed, and the status says what was done
+    private void SortBy<TKey>(Func<T, TKey> key, IComparer<TKey> comparer, bool descending, string sortKey)
     {
-        _shown = [.. _order.Shown];
-        var message = L["shared_sortItemMoved", item.Name ?? string.Empty, _order.IndexOf(item) + 1, _shown.Count].Value;
-        // The region is read when its text changes: the same words again get a no-break space
-        _announcement = message == _announcement ? message + "\u00A0" : message;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        // The row is in its new place: the browser drops the focus of an element moved in the page
-        if (_focusAfterMove is { } moved)
-        {
-            _focusAfterMove = null;
-            if ((moved.Up ? _up : _down).GetValueOrDefault(moved.Id) is { } button)
-            {
-                await button.FocusAsync();
-            }
-        }
+        _order.SortBy(key, comparer, descending);
+        Moved();
+        _rows?.Announce(L["shared_rowsSorted", L[sortKey].Value].Value);
     }
 
     private async Task Save()

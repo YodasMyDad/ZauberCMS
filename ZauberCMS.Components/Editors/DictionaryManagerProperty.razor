@@ -2,14 +2,17 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
 
-<DictionaryEditor TItem="string" Value="@Model" 
-                  ValueChanged="@(value => ValueChanged.InvokeAsync(JsonSerializer.Serialize(value)))"/>
+<DictionaryEditor TItem="string" Value="@Model" ReadOnly="@ReadOnly"
+                  ValueChanged="@(value => ReadOnly ? Task.CompletedTask : ValueChanged.InvokeAsync(JsonSerializer.Serialize(value)))"/>
 
 @code {
     [Parameter] public string? Value { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];

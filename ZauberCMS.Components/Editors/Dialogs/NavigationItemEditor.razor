@@ -1,6 +1,8 @@
 ﻿@using ZauberCMS.Core.Shared.Models
 
-@* Enter in a box saves, as before; the messages are each under their field, tied to its box (ZA-537, Roadmap D232) *@
+@* Enter in a box saves, as before; the messages are each under their field, tied to its box (ZA-537, Roadmap D232).
+   A form with Cancel beside its submit Save (ZP-231, D443); read-only (a page in the recycle bin, D460) it shows the
+   item to read and Close *@
 <EditForm Model="NavigationItem" OnSubmit="Save">
     <FormErrorSummary Validation="@_validation"/>
     @* "Discard changes?" before the item's edits are dropped (ZP-040) *@
@@ -15,15 +17,15 @@
                 <div class="zauber-meta">@L["editorDialogs_navigationItemId", NavigationItem.Id]</div>
             }
             <div class="flex justify-between items-center">
-                <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="w-full" Name="navigationItemName"
+                <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="w-full" Name="navigationItemName" ReadOnly="@ReadOnly"
                                @bind-Value:after="@(() => _validation.ClearField(nameof(NavigationItem.Name)))"
                                @attributes="@_validation.InputAttributes("navigationItemName", nameof(NavigationItem.Name))"/>
-                @if (NavigationItem?.ContentId != null)
+                @if (!ReadOnly && NavigationItem?.ContentId != null)
                 {
                     <IconButton Icon="remove_circle_outline" Variant="Variant.Text" Click="RemoveContent" class="ml-1"
                                 Label="@L["editorDialogs_removeLinkedPage"]"/>
                 }
-                else
+                else if (!ReadOnly)
                 {
                     <IconButton Icon="add_circle_outline" Variant="Variant.Text" Click="OpenContentPicker" class="ml-1"
                                 Label="@L["editorDialogs_chooseContent"]"/>
@@ -38,7 +40,7 @@
             <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_navigationItemUrlDescription"]" For="navigationItemUrl"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox @bind-Value="@NavigationItem!.Url" class="w-full flex-1" Name="navigationItemUrl" ReadOnly="@(NavigationItem?.ContentId != null)"
+            <RadzenTextBox @bind-Value="@NavigationItem!.Url" class="w-full flex-1" Name="navigationItemUrl" ReadOnly="@(ReadOnly || NavigationItem?.ContentId != null)"
                            @bind-Value:after="@(() => _validation.ClearField(nameof(NavigationItem.Url)))"
                            @attributes="@_validation.InputAttributes("navigationItemUrl", nameof(NavigationItem.Url))"/>
             <FieldMessage Validation="@_validation" For="navigationItemUrl" Field="@nameof(NavigationItem.Url)"/>
@@ -52,7 +54,8 @@
         </LeftColumn>
         <CentreColumn>
             @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
-            <RadzenNumeric @bind-Value="@NavigationItem!.SortOrder" Name="navigationItemSortOrder" AriaLabel="@L["editorDialogs_sortOrder"]"/>
+            <RadzenNumeric @bind-Value="@NavigationItem!.SortOrder" Name="navigationItemSortOrder" AriaLabel="@L["editorDialogs_sortOrder"]"
+                           ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"/>
         </CentreColumn>
     </EditorRow>
 
@@ -61,14 +64,20 @@
             <PropertyInfo Name="@L["editorDialogs_openInNewWindow"]" Description="@L["editorDialogs_openInNewWindowDescription"]" For="navigationItemOpenInNewWindow"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenSwitch @bind-Value="@NavigationItem!.OpenInNewWindow" Name="navigationItemOpenInNewWindow"/>
+            <RadzenSwitch @bind-Value="@NavigationItem!.OpenInNewWindow" Name="navigationItemOpenInNewWindow" ReadOnly="@ReadOnly"/>
         </CentreColumn>
     </EditorRow>
 
-    @* The form's submit button is its Save (AdminFooterActions' own Save is a plain button) *@
-    <AdminFooterActions>
-        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" />
-    </AdminFooterActions>
+    @if (ReadOnly)
+    {
+        <AdminFooterActions>
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_close"]" Click="@(() => BlazoredModal.RequestCloseAsync())"/>
+        </AdminFooterActions>
+    }
+    else
+    {
+        <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+    }
 </EditForm>
 
 @code
@@ -76,7 +85,13 @@
     [Parameter] public NavigationItem? NavigationItem { get; set; }
     [Parameter] public NavigationItem? ParentNavigationItem { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
-    [CascadingParameter] BlazoredModalInstance NavigationItemEditorModal { get; set; } = null!;
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
+    /// <summary>
+    /// True to show the item to read (Roadmap D460: the navigation editor of a page in the recycle bin): its boxes are
+    /// read-only, no page is chosen or removed, and the panel closes with Close, not Save.
+    /// </summary>
+    [Parameter] public bool ReadOnly { get; set; }
 
     // The item's [ZauberRequired] messages read the admin's language from the services (D130)
     [Inject] private IServiceProvider Services { get; set; } = null!;
@@ -135,6 +150,11 @@
 
     private async Task Save()
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         // The item's own checks (a name and an address), each under its field, the focus on the first (D232)
         _validation.Clear();
         foreach (var (field, message) in Problems(NavigationItem!, Services))
@@ -156,7 +176,7 @@
             return;
         }
 
-        await NavigationItemEditorModal.CloseAsync(ModalResult.Ok(NavigationItem));
+        await BlazoredModal.CloseAsync(ModalResult.Ok(NavigationItem));
     }
 
     /// <summary>What the item's DataAnnotations find, by the field each is about (ZA-537).</summary>

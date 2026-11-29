@@ -33,6 +33,8 @@
 <RadzenTabs @bind-SelectedIndex="@SelectedIndex">
     <Tabs>
         <RadzenTabsItem Text="@(IsUpdate ? L["general_update"] : L["general_create"])">
+            @* A form: Enter in a box saves; in a side panel Cancel is beside Save (ZP-231, Roadmap D465) *@
+            <form @onsubmit="Save" @onsubmit:preventDefault>
             @* Validation next to the field (Roadmap D232) *@
             <FormErrorSummary Validation="@_validation"/>
 
@@ -152,8 +154,9 @@
                item in the recycle bin, whose notice offers Restore, as the content editor has none *@
             @if (!Media.Deleted)
             {
-                <AdminFooterActions Save="Save" Breadcrumb="@footerBreadcrumb"/>
+                <AdminFooterActions SaveSubmitsForm="true" Breadcrumb="@footerBreadcrumb" Cancel="@PanelCancel"/>
             }
+            </form>
 
         </RadzenTabsItem>
         @if (IsUpdate)
@@ -266,6 +269,11 @@ else
     [Inject] public ValidateService<Media> ValidateService { get; set; } = null!;
     [CascadingParameter] public IModalService? ModalService { get; set; }
     [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
+
+    // In a side panel (Create folder), Cancel beside Save closes it, asking first after an edit (D465); none on the page
+    private EventCallback<MouseEventArgs> PanelCancel => Panel is { } panel
+        ? EventCallback.Factory.Create<MouseEventArgs>(this, () => panel.RequestCloseAsync())
+        : default;
     [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
     [Inject] private Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions { get; set; } = null!;
 
@@ -523,6 +531,12 @@ else
 
     private async Task Save()
     {
+        // An item in the recycle bin is read-only (D421): nothing is saved from it
+        if (Media.Deleted)
+        {
+            return;
+        }
+
         if (await ValidateService.CanSave(Media!, _validation))
         {
             if (IsUpdate)

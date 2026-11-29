@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2h (2026-11-29, on its own branch `phase-10ui-2h` from 2e0a607c, `doublecheck` and `/audit changed` over 2e0a607c+wt): Build PASS · Warnings: 0 · Tests: 2728 (2726 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · the builder's browser walk (Playwright, both themes, keyboard, axe-core) on a scratch copy of the sample database · D460–D465; ZA-571 (Medium, as Phase 10ui-2d recorded it) fixed; ZP-260 and ZP-281 adopted and built; the remainder of ZP-231 built; ZA-610 (Low, older) found and fixed while building; the Block List Open control, a button the disabled fieldset could not press, found in the browser and fixed; ZA-611 and ZA-612 (Medium) recorded, open for the next part, not Phase 12. Used: ZA-610…ZA-612, D460…D465 (ZA-613…ZA-619, ZP-300…ZP-309, D466…D469 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2i (2026-11-29, on its own branch `phase-10ui-2i` from 2e0a607c, `doublecheck` and `/audit changed` over 2e0a607c+wt, beside 10ui-2g and 10ui-2h): Build PASS · Warnings: 0 · Tests: 2705 (2703 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2659 at 2e0a607c) · the finisher's review of the diff and the browser walk (Playwright, the dark theme, axe-core, the keyboard, ZA-598 in two sessions): D470–D473; ZP-262 and ZP-280 adopted and built; ZA-597 and ZA-598 fixed; ZA-620, ZA-622 (Medium) and ZA-621 (Low) found and fixed while building. Used: ZA-620…ZA-622, D470…D473 (ZA-623…ZA-629, ZP-310…ZP-319, D474…D479 unused, skipped, not to be filled). Next free IDs: held ranges in the report's header
 After Roadmap Phase 10ui-2g (2026-11-29, on its own branch `phase-10ui-2g` from ae3949aa, `doublecheck` and `/audit changed` over ae3949aa+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2626 (2624 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (both themes, three widths, axe-core, the keyboard, two tabs as two admins) · D450–D453 · ZA-585…ZA-587 fixed; ZP-270 adopted and built; the audit's Medium and nine Lows in the phase's own work fixed before the commit; ZA-600…ZA-603 recorded for Phase 12; ZP-290 proposed
 After Roadmap Phase 10ui-2f (2026-11-29, on its own branch `phase-10ui-2f` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2e, merged after 10ui-2d): Build PASS · Warnings: 0 · Tests: 2659 (2657 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2578 on its own branch, 2614 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (Playwright, both themes, axe-core, the keyboard): D440–D445; ZA-546 (Medium) and ZA-549 (Low), as Phase 10ui-2c recorded them, fixed; ZP-230 and ZP-231 adopted and built; ZA-590…ZA-592 found and fixed while building, ZA-594…ZA-596 found by the audit and fixed; ZA-593, ZA-597, ZA-598 recorded for Phase 12; ZP-280, ZP-281 proposed. Next free IDs: held ranges in the report's header
@@ -77,6 +78,30 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-2h (2026-11-29, read-only property editors, the navigation Sort by keyboard, sort by name or
+  date, the Editors and Media panels as forms, D460–D465; `doublecheck` and `/audit changed` over 2e0a607c+wt on
+  branch `phase-10ui-2h`).** Release notes and the full account in the Roadmap's "Phase 10ui-2h". The builder's
+  browser walk (Playwright, both themes, the keyboard, axe-core) on a scratch copy of the sample database, and a
+  read of the whole diff with the audit lenses. Build PASS · Warnings: 0 · Tests: 2728 (2726 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis
+  - **ZA-571 (Medium, as Phase 10ui-2d recorded it)** the navigation editor's Sort panel was sorted only by dragging
+    (WCAG 2.1.1): Up and Down per row, named with the item, the focus kept, a polite status, through the public
+    `SortRows<TItem>` that the content Sort uses too (D463). Tests: `ReadOnlyEditorsAndSortTests.ZA571_…`; the
+    browser (Tab, Enter, the status, Cancel leaving the order).
+  - **ZA-610 (Low, older)** the tag editor listed a tag it had just added with a new id, so the next rename or sort
+    saved a second tag: after an add it reloads the tags as stored. Test: `ZA610_…`.
+  - ZP-260 adopted and built (D460–D462): `IContentProperty.ReadOnly` is a default member, every built-in editor
+    honours it, a read-only Block List opens its blocks to be read. Tests: `ZP260_…`.
+  - ZP-281 adopted and built (D464): sort by name or by date created, handing the existing sort orders out again.
+    Tests: `ZP281_…`.
+  - The remainder of ZP-231 built (D465): the Editors' and Media's editing panels are forms with Cancel. Tests:
+    `ZP231_…`.
+  - The phase's own, found in the browser and fixed: a binned page's Block List Open was a button inside the disabled
+    fieldset, so it could not be pressed. It is a link (`role="button"`). Test: `ZP260_a_read_only_block_list_…`.
+    The browser, after the fix, in the dark theme: the block opens, Close, no Save.
+  - Recorded, open for the next part (not Phase 12): ZA-611 (Medium) the tag editor's sort is drag-only. Fix with
+    `SortRows`, as D440 and D463 do. ZA-612 (Medium) a binned page's property boxes are disabled by the fieldset, so
+    the text cannot be selected or copied (D461); the fieldset stays for editors written before `ReadOnly` (D460).
 
 - **Roadmap Phase 10ui-2i (2026-11-29, restore to a chosen place, media in sort order, Delete on the trees, D470–D473;
   `doublecheck` and `/audit changed` over 2e0a607c+wt on branch `phase-10ui-2i`, beside 10ui-2g and 10ui-2h).**

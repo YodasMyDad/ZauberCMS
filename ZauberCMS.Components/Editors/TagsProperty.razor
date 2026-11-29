@@ -6,7 +6,9 @@
 @using ZauberCMS.Core.Tags.Services
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@if (SettingsModel.AllowTagEditing)
+@* Read-only (D460): no "Edit tags", and the chosen tags are shown as text (Radzen's chips keep their remove button
+   under ReadOnly) *@
+@if (SettingsModel.AllowTagEditing && !ReadOnly)
 {
     <div class="mb-2">
         <RadzenButton Variant="Variant.Text" Shade="Shade.Light" Click=@(OpenTagEditor) Text="@L["editors_editTags"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Medium" />
@@ -19,9 +21,10 @@
                 Change="@(args => OnChange())"
                 TextProperty="TagName"
                 ValueProperty="Id"
+                ReadOnly="@ReadOnly"
                 Multiple="true" 
                 AllowClear="false" 
-                Placeholder="@L["editors_selectTags"]" Chips="true" Style="width: 100%;"
+                Placeholder="@L["editors_selectTags"]" Chips="@(!ReadOnly)" Style="width: 100%;"
                 aria-label="@Host.InputName(L["editors_selectTags"])"/>
 
 @code {
@@ -52,6 +55,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>
@@ -92,12 +98,22 @@
     
     private async Task OnChange()
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         // Raised, not written to the parameter: the parent owns Value (ZA-127)
         await ValueChanged.InvokeAsync(JsonSerializer.Serialize(SelectedValues));
     }
     
     private async Task OpenTagEditor()
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         var modalRef = ModalService!.OpenSidePanel<TagEditor>(L["editors_editTags"]);
         var result = await modalRef.Result;
         // Refresh tags regardless of whether they saved or cancelled

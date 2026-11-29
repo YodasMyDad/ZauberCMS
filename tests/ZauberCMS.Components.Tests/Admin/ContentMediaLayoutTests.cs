@@ -246,9 +246,12 @@ public class ContentMediaLayoutTests
         // The footer's Save, as it is drawn now
         RenderedElement SaveButton() => renderer.Elements().Single(e => e.Name == "button" && e["class"]?.Contains("rz-success", StringComparison.Ordinal) == true);
 
-        // Saved twice (a rename, a double click): the second is an update of the same folder, not a second insert
-        await renderer.RaiseAsync(SaveButton(), "onclick", new MouseEventArgs());
-        await renderer.RaiseAsync(SaveButton(), "onclick", new MouseEventArgs());
+        // Saved twice (a rename, a double click): the second is an update of the same folder, not a second insert.
+        // The Save is the form's submit (ZP-231, Roadmap D465)
+        Assert.Equal("submit", SaveButton()["type"]);
+        RenderedElement Form() => renderer.Elements().Single(e => e.Name == "form");
+        await renderer.RaiseAsync(Form(), "onsubmit", EventArgs.Empty);
+        await renderer.RaiseAsync(Form(), "onsubmit", EventArgs.Empty);
         Assert.Equal([false, true], saves);
 
         // And the page went to the folder's own page, in place of the create form's

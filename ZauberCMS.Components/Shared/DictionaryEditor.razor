@@ -1,19 +1,26 @@
 ﻿@typeparam TItem
 
 <div>
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="">
-        <RadzenTextBox @bind-Value="_newKey" Placeholder="@L["general_key"]" aria-label="@L["shared_newKey"]" Style="width: 100%"/>
-        <RadzenTextBox @bind-Value="_newValue" Placeholder="@L["general_value"]" aria-label="@L["shared_newValue"]" Style="width: 100%"/>
-        <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
-    </RadzenStack>
+    @* Read-only (D460): the keys and values to read, no boxes to add one, no remove *@
+    @if (!ReadOnly)
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="">
+            <RadzenTextBox @bind-Value="_newKey" Placeholder="@L["general_key"]" aria-label="@L["shared_newKey"]" Style="width: 100%"/>
+            <RadzenTextBox @bind-Value="_newValue" Placeholder="@L["general_value"]" aria-label="@L["shared_newValue"]" Style="width: 100%"/>
+            <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+        </RadzenStack>
+    }
 
     <div class="pt-3 grid gap-2 grid-cols-1">
         @foreach (var item in Value.ToList())
         {
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" @key="item.Key">
-                <RadzenTextBox Value="@item.Key" ValueChanged="@(newKey => OnKeyChanged(newKey, item.Key))" class="w-full" aria-label="@L["general_key"]"/>
-                <RadzenTextBox Value="@item.Value" ValueChanged="@(newValue => OnValueChanged(newValue, item.Key))" class="w-full" aria-label="@L["general_value"]"/>
-                <IconButton Click="@(() => RemoveItem(item.Key))" Icon="remove" Label="@L["general_removeNamed", item.Key]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+                <RadzenTextBox Value="@item.Key" ValueChanged="@(newKey => OnKeyChanged(newKey, item.Key))" class="w-full" aria-label="@L["general_key"]" ReadOnly="@ReadOnly"/>
+                <RadzenTextBox Value="@item.Value" ValueChanged="@(newValue => OnValueChanged(newValue, item.Key))" class="w-full" aria-label="@L["general_value"]" ReadOnly="@ReadOnly"/>
+                @if (!ReadOnly)
+                {
+                    <IconButton Click="@(() => RemoveItem(item.Key))" Icon="remove" Label="@L["general_removeNamed", item.Key]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+                }
             </RadzenStack>
         }
     </div>
@@ -23,11 +30,22 @@
     [Parameter] public Dictionary<string, string> Value { get; set; } = new();
     [Parameter] public EventCallback<Dictionary<string, string>> ValueChanged { get; set; }
 
+    /// <summary>
+    /// True when the dictionary cannot be changed now (Roadmap D460): its keys and values are shown in read-only boxes,
+    /// with nothing to add, remove or change one, and <see cref="ValueChanged"/> is not raised.
+    /// </summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     private string _newKey = string.Empty;
     private string _newValue = string.Empty;
 
     private async Task AddItem()
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         if (!string.IsNullOrWhiteSpace(_newKey) && !Value.ContainsKey(_newKey))
         {
             Value[_newKey] = _newValue;
@@ -44,7 +62,7 @@
 
     private async Task RemoveItem(string key)
     {
-        if (Value.ContainsKey(key))
+        if (!ReadOnly && Value.ContainsKey(key))
         {
             Value.Remove(key);
             await ValueChanged.InvokeAsync(Value);
@@ -54,7 +72,7 @@
 
     private async Task OnValueChanged(string newValue, string key)
     {
-        if (Value.ContainsKey(key))
+        if (!ReadOnly && Value.ContainsKey(key))
         {
             Value[key] = newValue;
             await ValueChanged.InvokeAsync(Value);
@@ -64,7 +82,7 @@
 
     private async Task OnKeyChanged(string newKey, string oldKey)
     {
-        if (string.IsNullOrWhiteSpace(newKey) || (newKey != oldKey && Value.ContainsKey(newKey)))
+        if (ReadOnly || string.IsNullOrWhiteSpace(newKey) || (newKey != oldKey && Value.ContainsKey(newKey)))
         {
             // Optionally handle duplicate or empty keys
             return;

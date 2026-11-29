@@ -36,10 +36,12 @@
     private List<Tag> Tags { get; set; } = [];
     private Tag _newItem = new();
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadTagsAsync();
+
+    private async Task LoadTagsAsync()
     {
         var tags = await TagService.QueryTagAsync(new QueryTagParameters { AmountPerPage = 200, OrderBy = GetTagOrderBy.SortOrder});
-        Tags = tags.Items.ToList(); 
+        Tags = tags.Items.ToList();
     }
 
     private async Task AddItem()
@@ -49,7 +51,9 @@
             var result = await TagService.SaveTagAsync(new SaveTagParameters { TagName = _newItem.TagName, SortOrder = Tags.Count + 1});
             if (result.Success)
             {
-                Tags.Add(_newItem);
+                // The tags as stored: the new one has the id the service gave it (or is the one that had the name
+                // already), so renaming or sorting it next saves that tag, not a second one (ZA-610)
+                await LoadTagsAsync();
                 _newItem = new Tag(); // Create a new Tag instance
                 StateHasChanged();
             }

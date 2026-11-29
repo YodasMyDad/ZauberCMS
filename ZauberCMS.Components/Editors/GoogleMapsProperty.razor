@@ -64,6 +64,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public Content? Content { get; set; }
 
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     private GoogleMapsSettingsModel SettingsModel { get; set; } = new();
@@ -95,9 +98,11 @@
         _keyLoaded = true;
     }
 
+    // Read-only (D460) a click does not move the marker; the map still pans and zooms to read the place. The marker
+    // is not draggable and there is no search, so the click is the only change
     private async Task OnMapClick(GoogleMapClickEventArgs args)
     {
-        if (args.Position is null)
+        if (ReadOnly || args.Position is null)
         {
             return;
         }

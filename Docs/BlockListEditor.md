@@ -213,3 +213,12 @@ with the stripping and the cut done for every value.
   "… added at position 3 of 4", "… removed".
 - An unpublished block says "Unpublished" in words beside its label (not by its colour alone), and its Edit button
   is described by it.
+
+## 11. Read-only (Roadmap D460–D462, ZP-260)
+
+On a page in the recycle bin (or wherever its host passes `ReadOnly`, Docs/Editors.md "Editor contract") the list
+shows its blocks and their previews with no "Add New Block", no places between them, no Move, no Delete and no drag.
+Each block's one button is **Open …** (`editors_openItem`), which opens the block in the side panel as `ContentEditor`
+with `ReadOnly`: its fields read-only (the nested lists in it too, through `ReadOnlyFields`), Close in place of Save
+and the Published switch, nothing asked on closing and nothing kept: the child scope is rolled back, as a Cancel's is.
+Umbraco's Block List in a read-only workspace opens its blocks the same way.

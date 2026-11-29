@@ -19,7 +19,7 @@
     @if (!_value.HasImage)
     {
         <p class="zauber-help zauber-cropper-help">@L["editors_imageCropperNoImage"]</p>
-        @if (!FixedImage)
+        @if (!FixedImage && !ReadOnly)
         {
             <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Text="@L["editors_imageCropperChooseImage"]"/>
         }
@@ -28,14 +28,15 @@
     {
         <div class="zauber-cropper-toolbar">
             <span class="zauber-label zauber-cropper-name">@(_media?.Name ?? _value.Src)</span>
-            @if (!FixedImage)
+            @if (!FixedImage && !ReadOnly)
             {
                 <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["editors_imageCropperChangeImage"]"/>
                 <RadzenButton Click="@RemoveImage" Variant="Variant.Text" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Text="@L["editors_imageCropperRemoveImage"]"/>
             }
         </div>
 
-        <div class="zauber-cropper-stage" data-mode="@(EditingCrop == null ? "focal" : "crop")">
+        @* Read-only (Roadmap D460): the focal point is shown, not a control, and the script moves nothing *@
+        <div class="zauber-cropper-stage" data-mode="@(ReadOnly ? "readonly" : EditingCrop == null ? "focal" : "crop")">
             @* The image the crop is chosen on: the alt text is the media item's name, shown above *@
             <img @ref="_image" src="@DisplayUrl" alt="" draggable="false" class="zauber-cropper-image" @onload="ReadImageSizeAsync"/>
             @if (EditingCrop is { } crop)
@@ -47,6 +48,10 @@
                     <span class="zauber-cropper-handle" aria-hidden="true"></span>
                 </div>
             }
+            else if (AllowFocalPoint && ReadOnly)
+            {
+                <span class="zauber-cropper-focal" style="@FocalStyle" aria-hidden="true"></span>
+            }
             else if (AllowFocalPoint)
             {
                 <button type="button" class="zauber-cropper-focal" style="@FocalStyle" data-cropper-keys
@@ -54,7 +59,7 @@
                         @onkeydown="FocalKeyDownAsync"></button>
             }
         </div>
-        <p id="@($"{_id}-help")" class="zauber-help zauber-cropper-help">
+        <p id="@($"{_id}-help")" class="zauber-help zauber-cropper-help" hidden="@ReadOnly">
             @(EditingCrop != null ? L["editors_imageCropperCropHelp"] : AllowFocalPoint ? L["editors_imageCropperFocalPointHelp"] : L["editors_imageCropperChooseCropHelp"])
         </p>
         <div class="zauber-cropper-live" role="status" aria-live="polite">@_announcement</div>
@@ -83,7 +88,7 @@
                 <RadzenButton Click="@(() => EditCrop(null))" ButtonStyle="ButtonStyle.Primary" Text="@L["editors_imageCropperDone"]"/>
             </div>
         }
-        else if (AllowFocalPoint)
+        else if (AllowFocalPoint && !ReadOnly)
         {
             <div class="zauber-cropper-fields">
                 <div class="zauber-cropper-field">
@@ -108,7 +113,7 @@
                 {
                     var card = _value.Crops[i];
                     <li>
-                        <button type="button" class="zauber-plain-button zauber-cropper-crop" data-crop-index="@i"
+                        <button type="button" class="zauber-plain-button zauber-cropper-crop" data-crop-index="@i" disabled="@ReadOnly"
                                 aria-pressed="@(ReferenceEquals(card, EditingCrop) ? "true" : "false")" @onclick="@(() => EditCrop(card))">
                             <span class="zauber-cropper-preview" style="@PreviewStyle(card)">
                                 <img src="@DisplayUrl" alt="" style="@PreviewImageStyle(card)"/>
@@ -175,6 +180,12 @@
     /// <summary>Whether the focal point can be set here (a Media Picker that gives picks none of their own: false).</summary>
     [Parameter] public bool AllowFocalPoint { get; set; } = true;
 
+    /// <summary>
+    /// True when the value cannot be changed now (Roadmap D460): the image, its focal point and its crops are shown to
+    /// read; nothing is chosen, removed, moved or reset.
+    /// </summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     // The width the image is shown at to choose on (the crop step turns it as its EXIF orientation says, as the site
     // serves the crops); the fractions do not depend on it
     private const int DisplayWidth = 1600;
@@ -204,7 +215,7 @@
     private DotNetObjectReference<ImageCropperProperty>? _self;
     private bool _disposed;
 
-    private ImageCropperCrop? EditingCrop => _editing != null && _value.Crops.Contains(_editing) ? _editing : null;
+    private ImageCropperCrop? EditingCrop => _editing != null && !ReadOnly && _value.Crops.Contains(_editing) ? _editing : null;
     private ImageCropperFocalPoint? FocalPoint => _value.FocalPoint ?? InheritedFocalPoint;
     private double FocalLeft => (double)(FocalPoint?.Left ?? 0.5m);
     private double FocalTop => (double)(FocalPoint?.Top ?? 0.5m);
@@ -524,7 +535,7 @@
     }
 
     // Raised, not written to the parameter: the parent owns Value (ZA-127)
-    private Task SaveAsync() => ValueChanged.InvokeAsync(_value.ToJson());
+    private Task SaveAsync() => ReadOnly ? Task.CompletedTask : ValueChanged.InvokeAsync(_value.ToJson());
 
     // The height of an area of the crop's shape as a fraction of the image's height, per fraction of its width
     private double ImageShapeFor(ImageCropperCrop crop)

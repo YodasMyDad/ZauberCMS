@@ -24,7 +24,8 @@ public class EditorTypographyTests
 
         var footer = Regex.Match(html, "<div class=\"zauber-footer-actions\">.*", RegexOptions.Singleline).Value;
         Assert.NotEqual(string.Empty, footer);
-        var save = Regex.Match(footer, "<button [^>]*>").Value;
+        // The form's submit (ZP-231, Roadmap D465), after Cancel
+        var save = Regex.Match(footer, "<button [^>]*type=\"submit\"[^>]*>").Value;
         Assert.Contains("rz-success", save);
         Assert.Contains(">save</i>", footer);
         Assert.Contains("Save", footer);
@@ -42,8 +43,9 @@ public class EditorTypographyTests
         Assert.All(panels, panel =>
         {
             var markup = File.ReadAllText(panel);
-            Assert.True(markup.Contains("<AdminFooterActions Save=\"Save\"/>", StringComparison.Ordinal),
-                $"{Path.GetFileName(panel)} saves with its own button: use <AdminFooterActions Save=\"Save\"/>");
+            // A form whose footer's Save is its submit, Cancel beside it (ZP-231, Roadmap D465)
+            Assert.True(markup.Contains("<AdminFooterActions SaveSubmitsForm=\"true\" Cancel=\"@(() => BlazoredModal.RequestCloseAsync())\"/>", StringComparison.Ordinal),
+                $"{Path.GetFileName(panel)} saves with its own button: use <AdminFooterActions SaveSubmitsForm=\"true\" Cancel=\"…\"/> in its form");
             Assert.DoesNotContain("ButtonStyle.Success", markup);
         });
     }

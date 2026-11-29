@@ -174,7 +174,8 @@ public class EditorAndMediaFixesTests
 
         var list = site.Renderer.Components<SortableList<NavigationItem>>().Single();
         await site.Renderer.Dispatcher.InvokeAsync(() => list.OnUpdateJS(0, 2));
-        await site.Renderer.RaiseAsync(site.SaveButton(), "onclick", new MouseEventArgs());
+        // Save is the form's submit (ZP-231, Roadmap D465)
+        await site.Renderer.RaiseAsync(site.Renderer.Elements().Single(e => e.Name == "form"), "onsubmit", EventArgs.Empty);
 
         var result = await panel.Result.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(0, site.Prompt.Asked);

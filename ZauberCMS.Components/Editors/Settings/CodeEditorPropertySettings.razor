@@ -1,5 +1,7 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ZauberCMS.Components.Editors.Models.CodeEditorPropertySettingsModel>
+@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 <EditorRow>
     <LeftColumn>
         <PropertyInfo Name="@L["editors_codeHeight"]" Description="@L["editors_codeHeightInfo"]" For="codeSettingsHeight"/>
@@ -21,9 +23,12 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public CodeEditorPropertySettingsModel Settings { get; set; } = new();

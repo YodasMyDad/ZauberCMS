@@ -2,7 +2,11 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
 <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
-    <IconButton Click="@(() => PickIcon())" Icon="add" Label="@L["general_chooseIcon"]"/>
+    @* Read-only (D460): the chosen icon only, nothing to choose another *@
+    @if (!ReadOnly)
+    {
+        <IconButton Click="@(() => PickIcon())" Icon="add" Label="@L["general_chooseIcon"]"/>
+    }
     @if (!Value.IsNullOrWhiteSpace())
     {
         @* The chosen icon, said by its name: Radzen hides icons from screen readers *@
@@ -38,10 +42,18 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     private async Task PickIcon()
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         if (ModalService != null)
         {
             var dialog = ModalService.OpenSidePanel<ListMaterialIconsDialog>(L["editors_chooseIcon"]);

@@ -1,18 +1,28 @@
-﻿@using ZauberCMS.Components.Editors.Models
+﻿@using System.Globalization
+@using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Core.Shared.Models
 @using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
 
-@* "Discard changes?" before an order not saved is dropped (ZA-539) *@
-<UnsavedChangesGuard HasChanges="@HasChanges"/>
-<SortableList Id="sortable" Items="@_items" OnUpdate="@SortList" Context="item">
-    <SortableItemTemplate>
-        <div>
-            <PickerItem Text="@item.Name"/>
-        </div>
-    </SortableItemTemplate>
-</SortableList>
+@* The navigation editor's Sort panel: a row is moved by dragging it or by its Up and Down, the keyboard's way, with the
+   focus kept and a polite status, as the content Sort panel's rows (SortRows; ZA-571, Roadmap D463); the rows can be
+   put in order by name, either way, in one step (ZP-281, D464). It orders a copy, applied on Save (ZA-539). A form,
+   with Cancel beside Save (ZP-231). *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
+    @* "Discard changes?" before an order not saved is dropped (ZA-539) *@
+    <UnsavedChangesGuard HasChanges="@HasChanges"/>
+    <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" Gap="0.5rem"
+                 class="rz-mb-4" role="group" aria-labelledby="@_sortById">
+        <span class="zauber-label" id="@_sortById">@L["shared_sortBy"]</span>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                      Text="@L["shared_sortByNameAscending"]" Click="@(() => SortByName(false))"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                      Text="@L["shared_sortByNameDescending"]" Click="@(() => SortByName(true))"/>
+    </RadzenStack>
+    <SortRows @ref="_rows" TItem="NavigationItem" Id="sortable" Items="@_items" Name="@(item => item.Name ?? string.Empty)"
+              Move="@Move" MoveTo="@MoveTo" Changed="@(() => { })"/>
 
-<AdminFooterActions Save="Save"/>
+    <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
     /// <summary>
@@ -23,11 +33,13 @@
     [Parameter, EditorRequired] public List<NavigationItem> Items { get; set; } = null!;
     [Parameter] public string PropertyAlias { get; set; } = "NavigationItemSort";
     [CascadingParameter] public IModalService? ModalService { get; set; }
-    [CascadingParameter] BlazoredModalInstance NavigationItemEditorModal { get; set; } = null!;
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
 
     // The order being made, kept in a field: a panel's parameters are handed in again on every render
     private List<NavigationItem> _items = [];
     private List<NavigationItem> _given = [];
+    private SortRows<NavigationItem>? _rows;
+    private readonly string _sortById = $"zauberSortBy{Guid.NewGuid():N}";
 
     protected override void OnInitialized()
     {
@@ -37,10 +49,39 @@
 
     private bool HasChanges() => !_items.SequenceEqual(_given);
 
-    private void SortList((int oldIndex, int newIndex) indices)
+    // One place up (-1) or down (+1); false when it is first or last already
+    private bool Move(NavigationItem item, int step)
     {
-        TupleExtensions.SortList(indices, _items);
-        StateHasChanged();
+        var from = _items.IndexOf(item);
+        var to = from + step;
+        if (from < 0 || to < 0 || to >= _items.Count)
+        {
+            return false;
+        }
+
+        return MoveTo(from, to);
+    }
+
+    // A drag: from one place of the order shown to another
+    private bool MoveTo(int from, int to)
+    {
+        if (from < 0 || from >= _items.Count || from == Math.Clamp(to, 0, _items.Count - 1))
+        {
+            return false;
+        }
+
+        TupleExtensions.SortList((from, Math.Clamp(to, 0, _items.Count - 1)), _items);
+        return true;
+    }
+
+    // Names in the admin's language's order, ignoring case; a tie keeps the order shown (D464)
+    private void SortByName(bool descending)
+    {
+        var comparer = StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true);
+        _items = descending
+            ? [.. _items.OrderByDescending(x => x.Name ?? string.Empty, comparer)]
+            : [.. _items.OrderBy(x => x.Name ?? string.Empty, comparer)];
+        _rows?.Announce(L["shared_rowsSorted", L[descending ? "shared_sortByNameDescending" : "shared_sortByNameAscending"].Value].Value);
     }
 
     private async Task Save()
@@ -48,6 +89,6 @@
         // The order goes on the list given only now
         _given.Clear();
         _given.AddRange(_items);
-        await NavigationItemEditorModal.CloseAsync(ModalResult.Ok(_items));
+        await BlazoredModal.CloseAsync(ModalResult.Ok(_items));
     }
 }

@@ -715,9 +715,14 @@ binned item uses the same two parts: `<RecycledItemNotice Binned="…" Restore="
 `<ReadOnlyFields ReadOnly="…">` round each tab's fields (not round the tabs: Radzen's tabs are buttons, which a
 disabled fieldset disables). `ReadOnlyFields` disables every native box and button in it and takes the pointer off
 Radzen's switches, drop-downs and check boxes (the content editor's own drop-down and switch are disabled too); a
-rich text area keeps the pointer, so a long text can be scrolled and copied. A property editor's own widgets and keys
-are not stopped by it (an editor's read-only state is ZP-260), which is why the page also shows no Save and reports
-no unsaved changes. The Versions tab of a binned page compares versions and restores none (`ContentVersions`
+rich text area keeps the pointer, so a long text can be scrolled and copied. The property editors in it are
+read-only too (ZP-260, D460): `ReadOnlyFields` cascades its state to each `DynamicContentProperty`, which gives its
+editor `ReadOnly` (an editor that declares it: every built-in one) and drops any change an editor reports anyway, so
+the page also shows no Save and reports no unsaved changes. Each built-in editor shows its value to read (boxes
+read-only, not disabled, so a value can be selected and copied; drop-downs and lists that do not open; the rich text
+editors not editable; no add, remove, sort or drag in the pickers, the navigation tree, the tags and the lists), and
+the Block List opens its blocks in a read-only panel (`ContentEditor.ReadOnly`: their fields read-only, Close in
+place of Save, nothing kept), as Umbraco's readonly property editors do (Editors.md "Editor contract"). The Versions tab of a binned page compares versions and restores none (`ContentVersions`
 `ReadOnly`). The page follows a restore made anywhere (its Actions, the bin's tree, someone else, a page or folder
 above it restored): it reloads and is editable again, the focus on its name.
 
@@ -825,7 +830,8 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
 - **A field** is an `EditorRow` with a `PropertyInfo` (label, alias, description: the label, meta and help roles).
 - **A property editor** is drawn inside that field, so it uses the same roles: a hint under its input in the help
   role, a fact in the meta role, its own dialogs with the panel title and `AdminFooterActions`; its settings panel
-  ends with `<AdminFooterActions Save="Save"/>` ([Editors.md](Editors.md) "Settings round-trip", D380).
+  is a form ending with `<AdminFooterActions SaveSubmitsForm="true" Cancel="…"/>` ([Editors.md](Editors.md)
+  "Settings round-trip", D380, D465).
 - **Save and Cancel** go at the bottom in `<AdminFooterActions Save="…" Cancel="…">`: Save is `ButtonStyle.Success`
   with the `save` icon and `general_save`, Cancel `ButtonStyle.Base` with `Variant.Text` and `general_cancel`; other
   buttons go in its content, before them, and a `Breadcrumb` at the start (Umbraco's workspace footer: the content
@@ -841,7 +847,13 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   (`wwwroot/js/admin-accessibility.js`, for every admin form: an editor page's `EditForm` too). Something a panel
   deletes at once, not on Save (Culture and domains' stored domain), asks first, by its name (ZA-596). Every editing panel of Structure, Users, Settings, SEO, Content's dialogs and the
   shared ones is (Sort, Change alias, Validation, Create language, Dictionary item, Add tab, Move, Change password,
-  Update roles, Copy, Culture and domains, Public access, Add redirect, New sitemap).
+  Update roles, Copy, Culture and domains, Public access, Add redirect, New sitemap), and those of Editors and Media
+  (D465): every property editor's settings panel, the link panel (`ContentLinkDialog`, its two tabs), the navigation
+  editor's item and Sort panels, Move media, the media form in a panel (Create folder; on the page it is a form
+  without Cancel) and Upload media (`MultipleMediaUpload.ShowCancel`, set by the Upload menu: on a page or inside a
+  chooser the panel round it is not the upload's). Not forms: the panels that change nothing on Save (a media pick's
+  crops, which apply as they are made and close with Done; the tag manager, which saves each change at once; the
+  choosers).
 - **A message** is a `TailwindAlert` (the name is kept; its colours are the theme's, `.zauber-alert`), or Radzen's
   notifications.
 - **Colours** are the theme's: `--rz-*` tokens, Radzen's `rz-color-*` and `rz-background-color-*` classes, never
@@ -1240,7 +1252,12 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   the order shown (the tree breaks a tie by date created, so a tie left would show another order), and gives back the
   items whose sort order changed. A page's Sort lists every child, the unpublished ones too, and is offered on an
   unpublished page; the root pages' Sort lists every root page (ZA-594). At the top or the
-  bottom nothing moves. The content type page's Reorder (D330) does the same for its rows' Up, Down and sort order
+  bottom nothing moves. "Sort by" buttons above the rows put every row in one order at once (Name, A to Z or Z to A;
+  Date created, oldest or newest first; ZP-281, D464), as Umbraco's Sort dialog sorts by a column: the focus stays
+  on the button, the status says "Rows sorted: Name, A to Z", and Save stores it as any move (the sort orders the
+  rows had, handed out in the new order). The rows are `SortRows<TItem>` (`Shared`, public), which the navigation
+  editor's Sort panel uses too (ZA-571, D463: Up, Down and the name sort) and a plugin's Sort panel can: give it the
+  rows in the order shown, their names, `Move` and `MoveTo` (each says whether anything moved) and `Changed`. The content type page's Reorder (D330) does the same for its rows' Up, Down and sort order
   boxes: the control last used in it gets the focus back when its row is put in its new place, and its own status
   region says where a property, a tab ("The Form tab moved to position 1 of 3") or a composition went.
 - **Rows that repeat say which row they are (D216).** A property row's controls are named with the property's name

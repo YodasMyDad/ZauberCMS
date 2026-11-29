@@ -7,13 +7,15 @@
 @using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenDropDown 
+@* Read-only (D460), the choices are shown as text: Radzen's chips keep their remove button under ReadOnly *@
+<RadzenDropDown
                 Data="@Items"
                 @bind-Value="@SelectedValues"
                 Change="@(_ => OnChange())"
                 TextProperty="Name"
                 ValueProperty="Value"
-                Multiple="true" AllowClear="true" Placeholder="@L["editors_selectComponents"]" Chips="true" Style="width: 100%;"
+                ReadOnly="@ReadOnly"
+                Multiple="true" AllowClear="true" Placeholder="@L["editors_selectComponents"]" Chips="@(!ReadOnly)" Style="width: 100%;"
                 aria-label="@Host.InputName(L["editors_selectComponents"])"/>
 
 @code {
@@ -43,6 +45,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>
@@ -76,6 +81,11 @@
     
     private async Task OnChange()
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         Value = JsonSerializer.Serialize(SelectedValues);
         await ValueChanged.InvokeAsync(Value);
     }

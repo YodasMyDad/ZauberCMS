@@ -11,12 +11,16 @@
 <div class="block-list-editor @(IsDragging ? "dragging-active" : "")">
     @if (State.Items.Any())
     {
+        @* Read-only (a page in the recycle bin, Roadmap D460): the blocks to read and open; no add, move, drag or delete *@
+        @if (!ReadOnly)
+        {
         <!-- Top drop zone -->
         <BlockListDropZone Index="0"
                           OnInsert="HandleInsert"
                           OnDrop="HandleDropAtIndex"
                           IsDragging="@IsDragging"
                           Label="@L["editors_addBlockBefore", LabelOf(0)]" />
+        }
 
         @for (var i = 0; i < State.Items.Count; i++)
         {
@@ -40,10 +44,11 @@
                               OnMoveDown="@(index => HandleMove(index, 1))"
                               OnDropOnItem="HandleDropOnItem"
                               OnDragStart="HandleDragStart"
-                              OnDragEnd="HandleDragEnd" />
+                              OnDragEnd="HandleDragEnd"
+                              ReadOnly="@ReadOnly" />
 
                 <!-- Drop zone between items -->
-                @if (itemIndex < State.Items.Count - 1)
+                @if (!ReadOnly && itemIndex < State.Items.Count - 1)
                 {
                     <BlockListDropZone Index="@(itemIndex + 1)"
                                       OnInsert="HandleInsert"
@@ -55,6 +60,8 @@
         }
     }
 
+    @if (!ReadOnly)
+    {
     <!-- Add New Block Button -->
     <RadzenStack Orientation="Orientation.Vertical" Gap="0.2rem" class="rz-pt-3"
                  JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center">
@@ -63,6 +70,7 @@
                      class="rz-border-radius-10" aria-label="@L["editors_addNewBlock"]" />
         <div class="zauber-help">@L["editors_addNewBlock"]</div>
     </RadzenStack>
+    }
 
     @* What a move, an add or a removal did, for screen readers (the list changes where the focus is not) *@
     <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
@@ -98,6 +106,12 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
     [Parameter] public string? PropertyAlias { get; set; }
+
+    /// <summary>
+    /// True when the list cannot be changed now (Roadmap D460): its blocks are shown and open in a read-only panel to be
+    /// read (Close, no Save); none is added, moved, dragged or deleted.
+    /// </summary>
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>The scope of the content editor this list sits in; block edits go into child scopes of it.</summary>
     [CascadingParameter] public ContentEditScope? Scope { get; set; }
@@ -346,6 +360,11 @@
 
     private async Task HandleInsert(int insertIndex)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         await OpenContentEditor(null, insertIndex);
     }
 
@@ -359,7 +378,7 @@
 
     private async Task HandleDelete(int index)
     {
-        if (index < 0 || index >= State.Items.Count) return;
+        if (ReadOnly || index < 0 || index >= State.Items.Count) return;
 
         var content = State.Items[index];
         var confirmed = await DialogService.Confirm(
@@ -390,7 +409,7 @@
     private async Task HandleMove(int index, int step)
     {
         var target = index + step;
-        if (index < 0 || index >= State.Items.Count || target < 0 || target >= State.Items.Count) return;
+        if (ReadOnly || index < 0 || index >= State.Items.Count || target < 0 || target >= State.Items.Count) return;
 
         var moved = State.Items[index];
         State = State.ReorderItems(index, target);
@@ -422,6 +441,10 @@
         // Snapshot the source index in case another event mutates DragSourceIndex while we await.
         var sourceIndex = DragSourceIndex;
         DragSourceIndex = null;
+        if (ReadOnly)
+        {
+            return;
+        }
         if (sourceIndex.HasValue && sourceIndex.Value != targetIndex)
         {
             var moved = State.Items[sourceIndex.Value].Id;
@@ -438,6 +461,10 @@
         // Snapshot to avoid races with concurrent drag/drop events
         var sourceIndex = DragSourceIndex;
         DragSourceIndex = null;
+        if (ReadOnly)
+        {
+            return;
+        }
         if (sourceIndex.HasValue)
         {
             // Adjust target index if dragging down (because drop zone index is +1 of the item before it)
@@ -472,6 +499,12 @@
             { nameof(ContentEditor.EditScope), blockScope }
         };
 
+        // Read-only, the block opens to be read: its fields read-only, Close and no Save, and nothing it does is kept
+        if (ReadOnly)
+        {
+            contentParams.Add(nameof(ContentEditor.ReadOnly), true);
+        }
+
         // Filter allowed element types if configured
         if (SettingsModel.AllowedElementTypeIds.Any())
         {
@@ -490,7 +523,10 @@
         ModalResult result;
         try
         {
-            result = await ModalService.OpenSidePanel<ContentEditor>(contentToEdit != null ? L["editors_editBlock", contentToEdit.Name ?? string.Empty] : L["editors_addBlock"], contentParams).Result;
+            var title = contentToEdit == null ? L["editors_addBlock"].Value
+                : ReadOnly ? contentToEdit.Name ?? string.Empty
+                : L["editors_editBlock", contentToEdit.Name ?? string.Empty].Value;
+            result = await ModalService.OpenSidePanel<ContentEditor>(title, contentParams).Result;
         }
         catch
         {
@@ -498,7 +534,7 @@
             throw;
         }
 
-        if (result is not { Confirmed: true, Data: ZauberCMS.Core.Content.Models.Content savedBlock })
+        if (ReadOnly || result is not { Confirmed: true, Data: ZauberCMS.Core.Content.Models.Content savedBlock })
         {
             // Cancelled or closed: nothing done in that editor is kept
             blockScope.Rollback();

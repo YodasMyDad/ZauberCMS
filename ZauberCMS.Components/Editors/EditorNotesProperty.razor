@@ -68,9 +68,13 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public Content? Content { get; set; }
-    
+
+    // Nothing to change here: the note is the property's settings, not a value; it is shown, and opened, to read
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     [CascadingParameter] public IModalService? ModalService { get; set; }
-    
+
     private EditorNotesSettingsModel SettingsModel { get; set; } = new();
     
     protected override void OnInitialized()

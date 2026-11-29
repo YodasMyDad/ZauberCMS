@@ -1,7 +1,7 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenSwitch @bind-Value="@Selected" Change=@(args => OnChange(args, "Switch")) InputAttributes="@(new Dictionary<string,object>{ { "aria-label", Host.InputName(L["editors_switchValue"])! }})" />
+<RadzenSwitch @bind-Value="@Selected" ReadOnly="@ReadOnly" Change=@(args => OnChange(args, "Switch")) InputAttributes="@(new Dictionary<string,object>{ { "aria-label", Host.InputName(L["editors_switchValue"])! }})" />
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;
@@ -32,6 +32,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>
@@ -47,6 +50,11 @@
     
     private async Task OnChange(bool? value, string name)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         if (value != null)
         {
             Value = value.Value.ToString();

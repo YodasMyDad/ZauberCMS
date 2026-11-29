@@ -295,6 +295,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.PageScript
 ZauberCMS.Components: ZauberCMS.Components.Shared.PickerItem
 ZauberCMS.Components: ZauberCMS.Components.Shared.PropertyInfo
 ZauberCMS.Components: ZauberCMS.Components.Shared.ReadOnlyFields
+ZauberCMS.Components: ZauberCMS.Components.Shared.SortRows`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.SortableList`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.TagEditor
 ZauberCMS.Components: ZauberCMS.Components.Shared.TailwindAlert

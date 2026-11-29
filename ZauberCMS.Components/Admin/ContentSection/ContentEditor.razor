@@ -43,7 +43,7 @@ else
                              Actions="@(ContentEditorModal == null ? PageActions : null)">
                 <TitleContent>
                     <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
-                                   ReadOnly="@WorkingCopy.Deleted"
+                                   ReadOnly="@IsReadOnly"
                                    ValueChanged="@((string name) => { WorkingCopy.Name = name; _validation.ClearField(nameof(Content.Name)); })" aria-label="@L["general_name"]"
                                    @attributes="@_validation.InputAttributes(_nameMessageFor, nameof(Content.Name))"/>
                     <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
@@ -76,7 +76,7 @@ else
                                 <FieldErrorCount Fields="@PropertyValueFields(tab)"/>
                             </Template>
                             <ChildContent>
-                                <ReadOnlyFields ReadOnly="@WorkingCopy.Deleted">
+                                <ReadOnlyFields ReadOnly="@IsReadOnly">
                                 <RadzenStack Gap="1rem">
                                     @* The type's own and its compositions' together, as the content type page shows them (D300) *@
                                     @foreach (var property in TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty))
@@ -126,7 +126,7 @@ else
                         <RadzenTabsItem>
                             <Template Context="systemTabContext">@L["content_systemTab"]<FieldErrorCount Fields="@SystemTabFields"/></Template>
                             <ChildContent>
-                            <ReadOnlyFields ReadOnly="@WorkingCopy.Deleted">
+                            <ReadOnlyFields ReadOnly="@IsReadOnly">
                             <EditorRow>
                                 <LeftColumn>
                                     <PropertyInfo Name="@L["content_id"]"/>
@@ -146,7 +146,7 @@ else
                                 </LeftColumn>
                                 <CentreColumn>
                                     <RadzenDropDown @bind-Value="@WorkingCopy.ViewComponent"
-                                                    Disabled="@WorkingCopy.Deleted"
+                                                    Disabled="@IsReadOnly"
                                                     Data="@ContentViews"
                                                     TextProperty="Name"
                                                     ValueProperty="FullName"
@@ -177,7 +177,7 @@ else
                                 </LeftColumn>
                                 <CentreColumn>
                                     <RadzenSwitch Name="HideFromNavigation" @bind-Value="@WorkingCopy.HideFromNavigation"
-                                                  Disabled="@WorkingCopy.Deleted"/>
+                                                  Disabled="@IsReadOnly"/>
                                 </CentreColumn>
                             </EditorRow>
 
@@ -193,7 +193,8 @@ else
                                         <ContentPickerProperty
                                             Value="@WorkingCopy.InternalRedirectIdAsString"
                                             Settings="@(JsonSerializer.Serialize(new ContentPickerSettings { MaxAllowed = 1 }))"
-                                            ValueChanged="@(e => WorkingCopy.InternalRedirectIdAsString = e)"/>
+                                            ValueChanged="@(e => WorkingCopy.InternalRedirectIdAsString = e)"
+                                            ReadOnly="@IsReadOnly"/>
                                     </div>
                                 </CentreColumn>
                             </EditorRow>
@@ -204,7 +205,8 @@ else
                                 </LeftColumn>
                                 <CentreColumn>
                                     <RadzenDatePicker @bind-Value="@WorkingCopy.DateCreated" Name="ContentDateCreated"
-                                                      DateFormat="@(CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern)"/>
+                                                      DateFormat="@(CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern)"
+                                                      ReadOnly="@IsReadOnly"/>
                                 </CentreColumn>
                             </EditorRow>
 
@@ -245,7 +247,14 @@ else
                     }
                 </Tabs>
             </RadzenTabs>
-            @if (!WorkingCopy.Deleted)
+            @if (IsReadOnly && IsBlockList == true)
+            {
+                @* A block opened to read (D460): Close, in Cancel's look *@
+                <AdminFooterActions>
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_close"]" Click="@Cancel"/>
+                </AdminFooterActions>
+            }
+            else if (!IsReadOnly)
             {
                 @* The workspace's footer (Roadmap D370): where the page is at the start, Save at the end *@
                 @if (IsBlockList == true)
@@ -376,6 +385,16 @@ else
     /// there; the editor that opened it commits or rolls the scope back. A page editor makes its own root scope.
     /// </summary>
     [Parameter] public ContentEditScope? EditScope { get; set; }
+
+    /// <summary>
+    /// True to show the page or block to read (Roadmap D460: a block of a page in the recycle bin, opened from its Block
+    /// List): its fields read-only (each editor's <c>ReadOnly</c>), Close in place of Save. A page in the recycle bin is
+    /// read-only without it (D421).
+    /// </summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    // Read-only: asked for, or the page is in the recycle bin
+    private bool IsReadOnly => ReadOnly || WorkingCopy?.Deleted == true;
 
     private EditForm ContentForm { get; set; } = null!;
     private ContentType? ContentType { get; set; }
@@ -821,6 +840,12 @@ else
 
     private async Task Save(RadzenSplitButtonItem? item, bool unpublish)
     {
+        // Nothing is saved from a read-only page or block (D421, D460): it shows no Save
+        if (IsReadOnly)
+        {
+            return;
+        }
+
         if (!await ValidateService.CanSave(WorkingCopy!, _validation))
         {
             SelectFirstInvalidTab();
@@ -992,7 +1017,7 @@ else
     // Changed values, or block edits waiting in this editor's scope; none for a page in the recycle bin, which has no
     // Save (ZA-524)
     private bool HasUnsavedChanges() =>
-        !Loading && WorkingCopy?.Deleted != true && (_savedValues.HasChanges(WorkingCopy) || CurrentScope.Drafts.Count > 0);
+        !Loading && !IsReadOnly && (_savedValues.HasChanges(WorkingCopy) || CurrentScope.Drafts.Count > 0);
 
     [Inject] private ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
 

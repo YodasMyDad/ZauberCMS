@@ -6,7 +6,7 @@
    settings never sees it. *@
 
 <RadzenDropDown TValue="string" Value="@_selectedName" Data="@_names" Change="@(args => OnValueChanged(args))"
-                AllowClear="true" Placeholder="@L["editors_apiKeyPickerPlaceholder"]" Style="width: 100%;"
+                ReadOnly="@ReadOnly" AllowClear="true"Placeholder="@L["editors_apiKeyPickerPlaceholder"]" Style="width: 100%;"
                 aria-label="@Host.InputName(L["editors_apiKeyPickerLabel"])" aria-describedby="@(_unknownValue ? _hintId : null)"/>
 @if (_unknownValue)
 {
@@ -41,6 +41,9 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public string? Settings { get; set; }
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>
@@ -70,13 +73,17 @@
         }
 
         // Saved before v5, the value is the key itself: show the key it belongs to, and store its name from now on
-        // (the page or settings keep the old value until they are saved)
+        // (the page or settings keep the old value until they are saved); read-only, it is only shown (D460)
         foreach (var name in _names)
         {
             if (string.Equals(await ApiKeyService.GetApiKeyAsync(name), Value, StringComparison.Ordinal))
             {
                 _selectedName = name;
-                await ValueChanged.InvokeAsync(name);
+                if (!ReadOnly)
+                {
+                    await ValueChanged.InvokeAsync(name);
+                }
+
                 return;
             }
         }
@@ -86,6 +93,11 @@
 
     private async Task OnValueChanged(object? value)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         _selectedName = value as string;
         _unknownValue = false;
         // Through ValueChanged only: the parent owns Value (Docs/Editors.md)

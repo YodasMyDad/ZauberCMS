@@ -1,5 +1,7 @@
 ﻿@using ZauberCMS.Core.Media.Models
-@* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362) *@
+@* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362). A form, with
+   Cancel beside Save (ZP-231, D465) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 <p class="zauber-help">@L["media_chooseWhereToMove", Item.Name ?? string.Empty]</p>
 
 <EditorRow>
@@ -15,7 +17,8 @@
 </EditorRow>
 
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 
 @code {

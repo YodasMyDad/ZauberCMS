@@ -60,6 +60,20 @@
     /// </summary>
     [Parameter] public PropertyType? Property { get; set; }
 
+    /// <summary>
+    /// True when the value cannot be changed now (Roadmap D460, Umbraco's <c>readonly</c> property): the editor is given
+    /// it as its <c>ReadOnly</c> parameter when it declares one (<see cref="ZauberCMS.Core.Content.Interfaces.IContentProperty.ReadOnly"/>),
+    /// and a change it reports anyway is not passed on. The fields this editor sits in (<see cref="ReadOnlyFields"/>)
+    /// make it read-only too.
+    /// </summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>The fields round this editor (a page in the recycle bin): while they are read-only, so is the editor.</summary>
+    [CascadingParameter] public ReadOnlyFields? Fields { get; set; }
+
+    /// <summary>Whether the editor is read-only now: <see cref="ReadOnly"/>, or the fields round it are.</summary>
+    public bool IsReadOnly => ReadOnly || Fields?.ReadOnly == true;
+
     /// <summary><c>"true"</c> while the property has a validation message, else null: an editor's single input's <c>aria-invalid</c>.</summary>
     public string? AriaInvalid => IsInvalid ? "true" : null;
 
@@ -129,9 +143,13 @@
         var parameters = new Dictionary<string, object>
         {
             ["Value"] = Value,
-            ["ValueChanged"] = _validation == null
-                ? ValueChanged
-                : EventCallback.Factory.Create<string>(this, OnValueChangedAsync),
+            // Read-only, a change an editor reports anyway (one written before ReadOnly) is not taken: the value stays
+            // as loaded, and the page has nothing to ask about when it is left (D460)
+            ["ValueChanged"] = IsReadOnly
+                ? default(EventCallback<string>)
+                : _validation == null
+                    ? ValueChanged
+                    : EventCallback.Factory.Create<string>(this, OnValueChangedAsync),
             ["Settings"] = Settings,
             ["Content"] = Content!
         };
@@ -147,6 +165,37 @@
             }
         }
 
+        // ReadOnly only to an editor that declares it as a parameter: an editor written before it has none, and
+        // DynamicComponent throws on a parameter its component lacks (D460)
+        if (ComponentType != null && TakesReadOnly(ComponentType))
+        {
+            parameters[nameof(ReadOnly)] = IsReadOnly;
+        }
+
         return parameters;
     }
+
+    private Type? _readOnlyCheckedFor;
+    private bool _takesReadOnly;
+
+    private bool TakesReadOnly(Type componentType)
+    {
+        if (_readOnlyCheckedFor != componentType)
+        {
+            _readOnlyCheckedFor = componentType;
+            _takesReadOnly = DeclaresReadOnly(componentType);
+        }
+
+        return _takesReadOnly;
+    }
+
+    /// <summary>
+    /// True when <paramref name="componentType"/> takes a <c>bool ReadOnly</c> parameter (a public settable property with
+    /// <c>[Parameter]</c>), which <c>DynamicContentProperty</c> sets (Roadmap D460).
+    /// </summary>
+    internal static bool DeclaresReadOnly(Type componentType) =>
+        componentType.GetProperty(nameof(ReadOnly), System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+            is { PropertyType: var type, CanWrite: true } property
+        && type == typeof(bool)
+        && Attribute.IsDefined(property, typeof(ParameterAttribute));
 }

@@ -35,6 +35,18 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   `ZauberCMS.` prefix.
 - Required `[Parameter]`s — `DynamicContentProperty` always passes them and throws if one is missing:
   `string? Value`, `EventCallback<string> ValueChanged`, `string? Settings`, `Content? Content`.
+- **Read-only** (ZP-260, Roadmap D460; Umbraco's property editor UIs take `readonly`): declare
+  `[Parameter] public bool ReadOnly { get; set; }` (`IContentProperty.ReadOnly` documents it; its default `=> false`
+  keeps an editor written before it compiling). `DynamicContentProperty` passes it only to an editor that declares it,
+  true when its own `ReadOnly` is set or it sits in a read-only `ReadOnlyFields` (the page of an item in the recycle
+  bin, a block opened from one), and while it is true drops any `ValueChanged` the editor raises. Honour it as the
+  built-in editors do: show the value to read (Radzen's `ReadOnly` where the component has it, so the value can be
+  selected and copied, `Disabled` where it has not; a native box `readonly`), offer nothing that changes it (no add,
+  remove, choose, clear or sort buttons, no drag, a rich text editor not editable), raise no `ValueChanged`, and let
+  what only reads stay (open an item to read it, as the Block List opens its blocks in a read-only panel and the
+  navigation tree its items). Read it on every render: a page restored from the bin is editable again. An editor that
+  takes no `ReadOnly` keeps working: the fieldset still disables its native boxes and buttons, and its changes are not
+  taken.
 - Optional: `[Parameter] string? PropertyAlias`. An editor that holds blocks (nested content) takes the cascading
   `ContentEditScope` and registers an `INestedContentReferenceProvider` for its alias
   (see [BlockListEditor.md](BlockListEditor.md) §7). `ISupportsBlockListChanges` is obsolete and never called.
@@ -107,9 +119,13 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   `SettingsModel` it was given and from what it held once it had loaded (so defaults filled in as it loads, such as
   an empty first row, are no change); a plugin's settings component gets this with nothing to add.
 - **The panel's look** (Roadmap D380, [AdminUI.md](AdminUI.md) "Typography and page layout"): each setting is an
-  `EditorRow` with a `PropertyInfo`, and the component ends with `<AdminFooterActions Save="Save"/>`, the admin's one
-  Save (Success, the save icon, "Save"), whose `Save` runs `SavePropertySettings`. A plugin's settings component does
-  the same, so its panel looks like ZauberCMS's own.
+  `EditorRow` with a `PropertyInfo`, and the component is a form (ZP-231, D465): `<form @onsubmit="Save"
+  @onsubmit:preventDefault>` round its rows, ending in `<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() =>
+  BlazoredModal.RequestCloseAsync())"/>` (`[CascadingParameter] BlazoredModalInstance BlazoredModal`): the admin's one
+  Save (Success, the save icon, "Save") is the form's submit, so Enter in a box saves, and `Save` runs
+  `SavePropertySettings`; Cancel beside it asks "Discard changes?" after an edit. A plugin's settings component does
+  the same, so its panel looks and works like ZauberCMS's own (one with `<AdminFooterActions Save="Save"/>` still
+  works, without Enter or Cancel).
 - **An editor's own text** uses the admin's roles, as the content editor's fields do: a hint under an input (a limit,
   "the most allowed", an unknown key) is `<p class="zauber-help">` with an id the input's `aria-describedby` names; a
   small fact (a size, an alias) `zauber-meta`; a name over a box `zauber-label`; a heading `AdminHeading`. Never
@@ -196,6 +212,10 @@ does on load; a colour in a `style` is written in the sanitiser's form (`rgba(�
   its Sort panel orders a copy and closes with the ordered list on Save (`ModalResult.Ok(List<NavigationItem>)`),
   asking "Discard changes?" when closed with a new order (ZA-539). The list it was given takes the new order on Save
   only (it was reordered while it was dragged), so a caller that opened `NavigationItemSort` itself keeps working.
+  Each row has an Up and a Down named with the item beside the drag, the focus kept and the place said politely, and
+  "Sort by" Name, A to Z or Z to A (ZA-571, ZP-281, D463, D464; the content Sort panel's `SortRows`). Both panels are
+  forms with Cancel beside Save (D465); read-only (`NavigationItemEditor.ReadOnly`, a page in the recycle bin) the
+  item panel shows the item to read and Close.
 - The upload's Save and Clear are disabled with no file chosen (ZA-537).
 - The icon chooser (`ListMaterialIconsDialog`) matches its search in any case, names that start with it first and
   then those that contain it, a space standing for the names' underscore; it draws 200 icons at a time with "Show

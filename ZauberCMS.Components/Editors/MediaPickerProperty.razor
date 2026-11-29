@@ -6,6 +6,21 @@
 @using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
+@if (ReadOnly)
+{
+    @* Read-only (Roadmap D460): the picked items to read; no drag, no remove, no crops to change, no add *@
+    @foreach (var item in MediaItems)
+    {
+        <div>
+            <PickerItem Text="@item.Name"
+                        Icon="@item.MediaType.GetIcon()"
+                        Image="@(item.MediaType == MediaType.Image ? item.Url : string.Empty)"
+                        Draggable="false"/>
+        </div>
+    }
+}
+else
+{
 <SortableList Items="@MediaItems" OnUpdate="@SortList" Context="item">
     <SortableItemTemplate>
         <div>
@@ -27,6 +42,7 @@
         <p class="zauber-help" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</p>
     }
 </RadzenStack>
+}
 
 @code {
     [Inject] NotificationService NotificationService { get; set; } = null!;
@@ -55,7 +71,10 @@
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];
     public bool FullWidth { get; set; }
-    
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): the picked items are listed to read, with no add, remove, drag or crops.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     [Parameter] public string? Value { get; set; } = string.Empty;
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
@@ -157,6 +176,11 @@
 
     private async Task SaveAndUpdate()
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         // One shape for any count: a JSON array of ids (Roadmap D30), or of picks once one has crops of its own (D251)
         // Raised, not written to the parameter: the parent owns Value (ZA-127)
         await ValueChanged.InvokeAsync(MediaPickerValue.ToJson(MediaItems.Select(PickFor)));

@@ -3,6 +3,8 @@
 @using ZauberCMS.Core.Plugins
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ListPropertySettingsModel>
 
+@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 <RadzenTabs TabPosition="TabPosition.Top" RenderMode="TabRenderMode.Client">
     <Tabs>
         <RadzenTabsItem Text="@L["general_settings"]">
@@ -53,9 +55,12 @@
     </Tabs>
 </RadzenTabs>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
 
     [Parameter] public string? SettingsModel { get; set; }

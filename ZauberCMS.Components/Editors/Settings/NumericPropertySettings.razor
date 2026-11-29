@@ -1,6 +1,8 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<NumericPropertySettingsModel>
 
+@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 <EditorRow>
     <LeftColumn>
         <PropertyInfo Name="@L["editors_numericMin"]" Description="@L["editors_numericMinInfo"]" For="numericSettingsMin"/>
@@ -55,9 +57,12 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public NumericPropertySettingsModel Settings { get; set; } = new();

@@ -415,4 +415,28 @@
     <value>{0} will be restored in {1}.</value>
     <comment>Restore to another place: the status once a page or folder is chosen; {0} = the item's name, {1} = the chosen page's or folder's name</comment>
   </data>
+  <data name="shared_sortBy" xml:space="preserve">
+    <value>Sort by</value>
+    <comment>Sort panels (a page's children, a media folder's, a navigation editor's items): the name of the group of buttons that put every row in one order at once</comment>
+  </data>
+  <data name="shared_sortByNameAscending" xml:space="preserve">
+    <value>Name, A to Z</value>
+    <comment>Sort panels: a button under shared_sortBy that orders the rows by name, A first</comment>
+  </data>
+  <data name="shared_sortByNameDescending" xml:space="preserve">
+    <value>Name, Z to A</value>
+    <comment>Sort panels: a button under shared_sortBy that orders the rows by name, Z first</comment>
+  </data>
+  <data name="shared_sortByDateCreatedAscending" xml:space="preserve">
+    <value>Date created, oldest first</value>
+    <comment>Sort panel (a page's or a folder's children): a button under shared_sortBy that orders the rows by the date each was created, the oldest first</comment>
+  </data>
+  <data name="shared_sortByDateCreatedDescending" xml:space="preserve">
+    <value>Date created, newest first</value>
+    <comment>Sort panel (a page's or a folder's children): a button under shared_sortBy that orders the rows by the date each was created, the newest first</comment>
+  </data>
+  <data name="shared_rowsSorted" xml:space="preserve">
+    <value>Rows sorted: {0}</value>
+    <comment>Sort panels: read by screen readers after a shared_sortBy button; {0} = the button's words (shared_sortByNameAscending and the others)</comment>
+  </data>
 </root>

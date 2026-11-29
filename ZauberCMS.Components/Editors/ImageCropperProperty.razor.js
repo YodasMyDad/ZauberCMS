@@ -66,7 +66,8 @@ function start(state, root, event) {
     }
 
     const stage = event.target.closest('.zauber-cropper-stage');
-    if (!stage || !root.contains(stage)) {
+    // A read-only cropper (Roadmap D460) shows its focal point and moves nothing
+    if (!stage || !root.contains(stage) || stage.dataset.mode === 'readonly') {
         return;
     }
 

@@ -85,6 +85,49 @@ internal sealed class SortChildrenOrder<T> where T : IBaseItem
     }
 
     /// <summary>
+    /// Puts every row in the order of <paramref name="key"/> (<paramref name="descending"/> for the other way), rows with
+    /// the same key in the order shown, as Umbraco's Sort dialog sorts by a column (ZP-281, Roadmap D464). The sort
+    /// orders the items were given are handed out again, low to high, in the new order (each one above the one before),
+    /// so a row that keeps its place keeps its number; the order first shown gives every row back its own, so it is no
+    /// change. Nothing is written to the items until <see cref="Apply"/>. False when the order is already that.
+    /// </summary>
+    public bool SortBy<TKey>(Func<T, TKey> key, IComparer<TKey> comparer, bool descending)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(comparer);
+
+        // OrderBy is stable: a tie keeps the order shown
+        var wanted = (descending ? Shown.OrderByDescending(key, comparer) : Shown.OrderBy(key, comparer)).ToList();
+        if (wanted.Cast<object>().SequenceEqual(Shown.Cast<object>(), ReferenceEqualityComparer.Instance))
+        {
+            return false;
+        }
+
+        var rowOf = _rows.ToDictionary(r => (object)r.Item, ReferenceEqualityComparer.Instance);
+        if (wanted.Select(x => x.Id).SequenceEqual(_initial))
+        {
+            foreach (var row in _rows)
+            {
+                row.SortOrder = row.Item.SortOrder;
+                row.Moved = false;
+            }
+        }
+        else
+        {
+            var numbers = _rows.Select(r => r.Item.SortOrder).Order().ToList();
+            for (var i = 0; i < wanted.Count; i++)
+            {
+                var row = rowOf[wanted[i]];
+                row.SortOrder = i == 0 ? numbers[0] : Math.Max(numbers[i], rowOf[wanted[i - 1]].SortOrder + 1);
+                row.Moved = row.SortOrder != row.Item.SortOrder;
+            }
+        }
+
+        Shown = _sorter.Order(_rows).Select(r => r.Item).ToList();
+        return true;
+    }
+
+    /// <summary>
     /// Writes the new sort orders to the items, and returns the items whose sort order changed, in the order shown:
     /// the ones to save. Rows that still share a sort order (pages never sorted, a copy beside its original) are given
     /// the order shown first, each the one before's + 1 until a gap: what is stored is the sort order alone, and every

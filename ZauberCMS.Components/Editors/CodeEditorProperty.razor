@@ -9,7 +9,7 @@
 </style>
 
 <div>
- <StandaloneCodeEditor @ref="_editor" OnDidChangeModelContent="@(e => OnChangeEditor(e))" ConstructionOptions="EditorConstructionOptions" />
+ <StandaloneCodeEditor @ref="_editor" OnDidInit="@OnEditorInit" OnDidChangeModelContent="@(e => OnChangeEditor(e))" ConstructionOptions="EditorConstructionOptions" />
 </div>
 
 @code {
@@ -17,6 +17,9 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>
@@ -53,20 +56,52 @@
     public List<string> Styles { get; set; } = [];
 
     private CodeEditorPropertySettingsModel SettingsModel { get; set; } = new();
+
+    // Read-only (D460): Monaco's own readOnly option, given when the editor is made and changed with the page
+    // (a page restored becomes editable again); the editor in the browser has it once it has started
+    private bool _editorStarted;
+    private bool _shownReadOnly;
+
     protected override void OnInitialized()
     {
         SettingsModel = Settings.FromJson<CodeEditorPropertySettingsModel>();
     }
-    
+
+    protected override Task OnParametersSetAsync() => _editorStarted ? ShowReadOnlyAsync() : Task.CompletedTask;
+
+    private Task OnEditorInit()
+    {
+        _editorStarted = true;
+        return ShowReadOnlyAsync();
+    }
+
+    private async Task ShowReadOnlyAsync()
+    {
+        if (_shownReadOnly == ReadOnly)
+        {
+            return;
+        }
+
+        _shownReadOnly = ReadOnly;
+        await _editor.UpdateOptions(new EditorUpdateOptions { ReadOnly = ReadOnly });
+    }
+
     private async Task OnChangeEditor(ModelContentChangedEvent e)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         Code = await _editor.GetValue();
     }
     
     private StandaloneEditorConstructionOptions EditorConstructionOptions(StandaloneCodeEditor editor)
     {
+        _shownReadOnly = ReadOnly;
         return new StandaloneEditorConstructionOptions
         {
+            ReadOnly = ReadOnly,
             AutomaticLayout = true,
             GlyphMargin = true,
             Value = Code,
@@ -82,7 +117,7 @@
         get => Value;
         set
         {
-            if (Value != value)
+            if (!ReadOnly && Value != value)
             {
                 Value = value;
                 ValueChanged.InvokeAsync(Value);

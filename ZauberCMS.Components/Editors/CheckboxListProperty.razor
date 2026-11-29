@@ -10,7 +10,8 @@
     </div>
 }
 
-<RadzenListBox Data="@SettingsModel.Items" 
+@* Read-only (D460) it is disabled too: Radzen's list box still takes a click on an item under ReadOnly alone *@
+<RadzenListBox Data="@SettingsModel.Items"
                Value="@SelectedValues" 
                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                FilterOperator="StringFilterOperator.StartsWith"
@@ -20,6 +21,7 @@
                Multiple="true"
                SelectAllText="@L["shared_selectAll"]"
                AllowClear="true"
+               ReadOnly="@ReadOnly" Disabled="@ReadOnly"
                Change="@(args => Changed(args))"
                Placeholder="@L["general_search"]" 
                Style="width: 100%; max-height: 400px"

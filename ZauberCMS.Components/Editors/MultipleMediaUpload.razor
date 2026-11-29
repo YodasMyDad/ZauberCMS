@@ -10,6 +10,8 @@
 @using ZauberCMS.Core.Providers
 @implements IAsyncDisposable
 
+@* A form: its Save is the submit, with Cancel beside it in a panel of its own (ZP-231, Roadmap D465) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 @* "Discard changes?" before files chosen and not saved yet are dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => FilesToUpload.Count > 0)"/>
 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0" class="pb-1">
@@ -48,7 +50,7 @@
 @* The one Save (Docs/AdminUI.md "Typography and page layout"), disabled while files are read or saved (not IsBusy:
    Radzen's busy button shows no text, so it would have no name) and while no file is chosen (it did nothing then,
    ZA-537), Clear beside it *@
-<AdminFooterActions Save="Save" SaveDisabled="@(_busy || FilesToUpload.Count == 0)">
+<AdminFooterActions SaveSubmitsForm="true" SaveDisabled="@(_busy || FilesToUpload.Count == 0)" Cancel="@CancelCallback">
     <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="@Clear" Disabled="@(_busy || FilesToUpload.Count == 0)" Text="@L["general_clear"]"/>
 </AdminFooterActions>
 
@@ -60,6 +62,7 @@
         </RadzenAlert>
     }
 </RadzenStack>
+</form>
 
 @code {
     [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
@@ -74,6 +77,18 @@
     [Parameter] public int MaxAllowedFiles { get; set; } = 30; // Only allow 30 max at a time, should be setting
     [Parameter] public bool OnlyImages { get; set; }
     [Parameter] public bool EnableFolderSelection { get; set; }
+
+    /// <summary>
+    /// True when the upload is a side panel of its own (Upload media): Cancel beside Save closes it, asking first while
+    /// files are chosen (ZP-231, Roadmap D465). Off on a page, and inside a chooser, whose panel is not the upload's.
+    /// </summary>
+    [Parameter] public bool ShowCancel { get; set; }
+
+    [CascadingParameter] private BlazoredModalInstance? BlazoredModal { get; set; }
+
+    private EventCallback<MouseEventArgs> CancelCallback => ShowCancel && BlazoredModal is { } panel
+        ? EventCallback.Factory.Create<MouseEventArgs>(this, () => panel.RequestCloseAsync())
+        : default;
     [Parameter] public EventCallback<List<Media>> ValueChanged { get; set; }
     [Parameter] public EventCallback<List<IBrowserFile>> OnSave { get; set; }
     [Parameter] public List<IBrowserFile> FilesToUpload { get; set; } = [];
@@ -246,6 +261,11 @@
     {
         // A copy of the list: a pick during the save adds to the next batch, not to this loop
         var files = FilesToUpload.ToList();
+        if (files.Count == 0 || _busy)
+        {
+            return;
+        }
+
         if (OnSave.HasDelegate)
         {
             await OnSave.InvokeAsync(FilesToUpload);

@@ -16,17 +16,21 @@
     Data="@Data"
     Expand="@OnExpandHandler"
     Change="@OnChange"
-    ItemContextMenu="@ItemContextMenu"
+    ItemContextMenu="@(ReadOnly ? default : EventCallback.Factory.Create<TreeItemContextMenuEventArgs>(this, ItemContextMenu))"
     @bind-Value="@Selection"
     HasChildren="@(e => HasChildren(e))"
     ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
     Template="@(CreateTreeTemplate<object>())">
 </BaseTree>
 
+@* Read-only (Roadmap D460): the tree to read, an item opened to read; no menu, Add or Sort *@
+@if (!ReadOnly)
+{
 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Start" Gap="5" Style="margin-top: 0; padding-bottom: 0; padding-top: 10px;">
     <RadzenButton Variant="Variant.Text" Text="@L["editors_addItem"]" Click="@(() => AddNavigationItem())"/>
     <RadzenButton Variant="Variant.Text" Text="@L["editors_sortItems"]" Click="@(() => SortChildren(Data))"/>
 </RadzenStack>
+}
 
 @code {
     [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
@@ -59,7 +63,13 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
-    
+
+    /// <summary>
+    /// True when the value cannot be changed now (Roadmap D460): the tree is shown, an item opens read-only to be read,
+    /// and nothing is added, deleted or sorted.
+    /// </summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's wrapper round the editor: the property's name names the tree (Docs/AdminUI.md "Accessibility").</summary>
@@ -157,10 +167,11 @@
             var dialog = ModalService.OpenSidePanel<NavigationItemEditor>(L["editors_navigationItem"],
                 new Dictionary<string, object>
                 {
-                    { nameof(NavigationItemEditor.NavigationItem), item }
+                    { nameof(NavigationItemEditor.NavigationItem), item },
+                    { nameof(NavigationItemEditor.ReadOnly), ReadOnly }
                 });
             var result = await dialog.Result;
-            if (result is { Confirmed: true })
+            if (result is { Confirmed: true } && !ReadOnly)
             {
                 Value = JsonSerializer.Serialize(Data);
                 await ValueChanged.InvokeAsync(Value);

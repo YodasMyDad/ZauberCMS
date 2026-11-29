@@ -2,12 +2,14 @@
 @using ZauberCMS.Components.Editors.Settings
 @inherits ZauberCMS.Components.Editors.Models.ListPropertyBaseComponent
 
+@* Read-only (D460) it is disabled: Radzen's radio list has no ReadOnly; the chosen one is still marked *@
 <RadzenRadioButtonList Data="@SettingsModel.Items" 
                        Value="@SelectedValue" 
                        Orientation="Orientation.Vertical"
                        TValue="string" 
                        TextProperty="Name" 
                        ValueProperty="Value"
+                       Disabled="@ReadOnly"
                        Change="@(args => OnChange(args))"/>
 
 @code {

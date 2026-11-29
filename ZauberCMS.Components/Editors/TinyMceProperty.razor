@@ -5,6 +5,7 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
 @* Not before the key is known: the editor loads TinyMCE's script with the key in its address on its first render *@
+@* Read-only (D460): TinyMCE's readonly mode (the text shown, not editable, its tools off); changed with the page *@
 @if (_keyLoaded)
 {
     <Editor
@@ -12,6 +13,7 @@
         Conf="@EditorConf"
         Value="@Value"
         ApiKey="@ApiKey"
+        Readonly="@ReadOnly"
         ValueChanged="@(s => OnChange(s))"
     />
 }
@@ -22,12 +24,15 @@
     [Parameter] public string? Settings { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
-    
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     /// <summary>The page's host of this editor: its property name names the input.</summary>
     [CascadingParameter] public DynamicContentProperty? Host { get; set; }
-    
+
     private readonly IStringLocalizer<ZauberText> _text;
 
     /// <summary>For code that only reads the editor's alias or type (a starter kit): its text is ZauberCMS's English.</summary>
@@ -82,6 +87,11 @@
 
     void OnChange(string html)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         Value = html;
         ValueChanged.InvokeAsync(html);
     }

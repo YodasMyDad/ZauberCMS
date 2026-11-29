@@ -8,8 +8,9 @@
     @foreach (var colour in SettingsModel.HexColours)
     {
         var selected = Value?.Equals(colour, StringComparison.OrdinalIgnoreCase) == true;
+        @* Read-only (D460) the colours are disabled: the chosen one is still marked *@
         <button type="button" class="zauber-plain-button" style="margin: 0.75rem;" aria-label="@colour"
-                aria-pressed="@(selected ? "true" : "false")" @onclick="@(() => Changed(colour))">
+                aria-pressed="@(selected ? "true" : "false")" disabled="@ReadOnly" @onclick="@(() => Changed(colour))">
             <span class="zauber-colour-swatch @(selected ? "zauber-colour-swatch-selected" : "")" style="background-color: @(colour);"></span>
         </button>
     }
@@ -42,6 +43,9 @@
     [Parameter] public string? Settings { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public Content? Content { get; set; }
+
+    /// <summary>True when the value cannot be changed now (Roadmap D460): shown to read, nothing offered that changes it.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
     
     public List<string> Scripts { get; set; } = [];
@@ -58,6 +62,11 @@
     
     private async Task Changed(string colour)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         Value = colour;
         await ValueChanged.InvokeAsync(colour);
         StateHasChanged();
