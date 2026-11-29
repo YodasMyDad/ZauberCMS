@@ -12,10 +12,9 @@
         @* RadzenNumeric's own AriaLabel names its input; an aria-label attribute would go to its wrapper *@
         <RadzenNumeric Style="width: 100%;" TValue="int" @bind-Value="@_tab.SortOrder" Disabled="@(!IsComposition && _tab.IsCompositionTab)" AriaLabel="@L["structure_tabSortOrder"]" />
     </RadzenStack>
-    @* The form's submit button in the footer (Docs/AdminUI.md "Typography and page layout"): Enter in a box saves too *@
-    <AdminFooterActions>
-        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
-    </AdminFooterActions>
+    @* The form's submit button in the footer, Cancel beside it (Docs/AdminUI.md "Typography and page layout", ZP-231):
+       Enter in a box saves too *@
+    <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;

@@ -404,4 +404,8 @@
     <value>The page's language was saved; the domains with a message were not.</value>
     <comment>Culture and domains: in the "Not saved" notification when the page's language was saved and domains were refused</comment>
   </data>
+  <data name="content_deleteDomainConfirm" xml:space="preserve">
+    <value>Delete the domain {0}? It is deleted now, with the redirects made for it, whether or not the panel is saved.</value>
+    <comment>Culture and domains panel: asked before a stored domain's Delete. {0} = the domain (or the row's number when it has none)</comment>
+  </data>
 </root>

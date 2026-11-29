@@ -232,4 +232,16 @@
     <value>Delete the sitemap {0}? This can't be undone.</value>
     <comment>Sitemaps page: the question before a sitemap is deleted (ZA-545). {0} = the sitemap's name</comment>
   </data>
+  <data name="seo_checksRunning" xml:space="preserve">
+    <value>Running the SEO checks</value>
+    <comment>SEO checker: read by screen readers when the checks start (a polite status)</comment>
+  </data>
+  <data name="seo_checksDone_one" xml:space="preserve">
+    <value>One check done: the result is below</value>
+    <comment>SEO checker: read by screen readers when the checks are done (a polite status). Plural form (one check). {0} = the number of checks. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
+  </data>
+  <data name="seo_checksDone_other" xml:space="preserve">
+    <value>{0} checks done: the results are below</value>
+    <comment>SEO checker: read by screen readers when the checks are done (a polite status). Plural form (any other number). {0} = the number of checks</comment>
+  </data>
 </root>

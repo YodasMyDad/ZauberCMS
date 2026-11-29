@@ -3,6 +3,9 @@
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Components.Seo.Models
 
+@* A form, so Enter in a box saves as Save does; Cancel beside it, Save once a root page is chosen (ZP-231, Roadmap
+   D443) *@
+<form @onsubmit="OnPropertySelected" @onsubmit:preventDefault>
 <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
 <EditorRow>
     <LeftColumn>
@@ -61,9 +64,10 @@
             <FieldMessage Validation="@_validation" For="sitemapContentTypes" Field="@nameof(SeoSitemap.ContentTypeIds)"/>
         </CentreColumn>
     </EditorRow>
-    
-    <AdminFooterActions Save="OnPropertySelected"/>
 }
+
+<AdminFooterActions SaveSubmitsForm="true" SaveDisabled="@(SelectedRootContentIdAsString == null)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
     [Inject] NotificationService NotificationService { get; set; } = null!;
@@ -130,6 +134,12 @@
 
     private async Task OnPropertySelected()
     {
+        if (SelectedRootContentIdAsString == null)
+        {
+            // Nothing to save until a root page is chosen
+            return;
+        }
+
         // Each missing field says so under it, the focus on the first (Roadmap D232)
         _validation.Clear();
         if (SeoSitemap!.Name.IsNullOrWhiteSpace())

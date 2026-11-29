@@ -1,41 +1,110 @@
-﻿@using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
-@typeparam T where T : ZauberCMS.Core.Shared.Interfaces.IBaseItem
+﻿@typeparam T where T : ZauberCMS.Core.Shared.Interfaces.IBaseItem
 
-@* "Discard changes?" before a new order is dropped (ZP-040) *@
-<UnsavedChangesGuard HasChanges="@(() => !Items.Select(x => x.Id).SequenceEqual(_loadedOrder))"/>
-<SortableList Id="SortContentItems" Items="@Items" OnUpdate="@SortList" Context="item">
-    <SortableItemTemplate>
-        <div>
-            <PickerItem Text="@item.Name"/>
-        </div>
-    </SortableItemTemplate>
-</SortableList>
+@* The Sort panel of a page's or a folder's children and of the root pages (Roadmap D440): a row is moved by dragging
+   it or by its Up and Down, the keyboard's way (WCAG 2.1.1, ZA-546). The button pressed keeps the focus and a polite
+   status says where the row went, as the content type page's Reorder does (D300, D330). A move writes only the sort
+   orders it has to (D350, SortChildrenOrder), and Save gives back the items whose sort order changed, to be saved.
+   A form, with Cancel beside Save (ZP-231). *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
+    @* "Discard changes?" before a new order is dropped (ZP-040) *@
+    <UnsavedChangesGuard HasChanges="@(() => _order.HasChanges)"/>
+    <SortableList Id="SortContentItems" Items="@_shown" OnUpdate="@Dropped" Context="item">
+        <SortableItemTemplate>
+            @{
+                var name = item.Name ?? string.Empty;
+            }
+            <div @key="item">
+                <PickerItem Text="@name">
+                    <Actions>
+                        <IconButton @ref="_up[item.Id]" Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                                    Size="ButtonSize.Small" Label="@L["shared_moveUpNamed", name]" Click="@(() => Move(item, -1))"/>
+                        <IconButton @ref="_down[item.Id]" Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                                    Size="ButtonSize.Small" Label="@L["shared_moveDownNamed", name]" Click="@(() => Move(item, 1))"/>
+                    </Actions>
+                </PickerItem>
+            </div>
+        </SortableItemTemplate>
+    </SortableList>
 
-<AdminFooterActions Save="Save"/>
+    @* Where a row went, for a screen reader: the focus stays on the button pressed (D300) *@
+    <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
+
+    <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
+    /// <summary>The page or folder whose children are sorted; none for the root pages.</summary>
     [Parameter] public Guid ItemId { get; set; }
+
+    /// <summary>
+    /// The items to sort, by their sort order. They are not changed until Save, which gives back (as the panel's
+    /// result) those whose sort order it changed, in their new order, with it set: the items to save.
+    /// </summary>
     [Parameter] public List<T> Items { get; set; } = [];
 
-    private List<Guid> _loadedOrder = [];
+    private SortChildrenOrder<T> _order = new([]);
+    private List<T> _shown = [];
+    private string _announcement = string.Empty;
 
-    protected override void OnInitialized() => _loadedOrder = Items.Select(x => x.Id).ToList();
-    
-    private void SortList((int oldIndex, int newIndex) indices)
+    // Each row's Up and Down, to give the pressed one the focus back in the row's new place: the row is drawn again
+    // there, so its buttons are looked up once it is
+    private readonly Dictionary<Guid, IconButton> _up = [];
+    private readonly Dictionary<Guid, IconButton> _down = [];
+    private (Guid Id, bool Up)? _focusAfterMove;
+
+    // Once: a side panel hands its parameters in again on every render (ZA-411)
+    protected override void OnInitialized()
     {
-        TupleExtensions.SortList(indices, Items);
-        StateHasChanged();
+        _order = new SortChildrenOrder<T>(Items);
+        _shown = [.. _order.Shown];
+    }
+
+    private void Move(T item, int step)
+    {
+        if (!_order.Move(item, step))
+        {
+            return;
+        }
+
+        _focusAfterMove = (item.Id, step < 0);
+        Moved(item);
+    }
+
+    // A row dropped by the drag script: where it was and where it was dropped, in the order shown
+    private void Dropped((int oldIndex, int newIndex) indices)
+    {
+        var item = _shown.ElementAtOrDefault(indices.oldIndex);
+        if (item != null && _order.MoveTo(indices.oldIndex, indices.newIndex))
+        {
+            Moved(item);
+        }
+    }
+
+    private void Moved(T item)
+    {
+        _shown = [.. _order.Shown];
+        var message = L["shared_sortItemMoved", item.Name ?? string.Empty, _order.IndexOf(item) + 1, _shown.Count].Value;
+        // The region is read when its text changes: the same words again get a no-break space
+        _announcement = message == _announcement ? message + "\u00A0" : message;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The row is in its new place: the browser drops the focus of an element moved in the page
+        if (_focusAfterMove is { } moved)
+        {
+            _focusAfterMove = null;
+            if ((moved.Up ? _up : _down).GetValueOrDefault(moved.Id) is { } button)
+            {
+                await button.FocusAsync();
+            }
+        }
     }
 
     private async Task Save()
     {
-        @for (var i = 0; i < Items.Count; i++)
-        {
-            var content = Items[i];
-            content.SortOrder = i + 1;
-        }
-        
-        await BlazoredModal.CloseAsync(ModalResult.Ok(Items));
+        await BlazoredModal.CloseAsync(ModalResult.Ok(_order.Apply()));
     }
 }

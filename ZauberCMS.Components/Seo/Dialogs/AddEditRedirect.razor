@@ -2,6 +2,8 @@
 @using ZauberCMS.Core.Seo.Models
 @using ZauberCMS.Core.Seo.Parameters
 
+@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 <FormErrorSummary Validation="@_validation"/>
 <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
 
@@ -65,7 +67,8 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
 

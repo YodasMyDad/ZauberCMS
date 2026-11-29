@@ -178,14 +178,21 @@
   while building, ZA-572 (High, older: stored script in the Radzen editor) and ZA-573…ZA-576 found by its `/audit
   changed` and fixed; ZA-571 recorded for Phase 12, ZP-260, ZP-262 proposed, ZP-261 adopted and built; 2026-11-29, on
   its own branch `phase-10ui-2d` from `d800898e`, beside 10ui-2e and 10ui-2f, merged after 10ui-2e; see "Phase 10ui-2d").
+  **Phase 10ui-2f done** (editor and panel fixes: the Sort panel by keyboard with minimal sort-order writes, ZA-546,
+  D440; the Actions menu on the content type, role and user pages, ZP-230 adopted, D441; every editing side panel a
+  form with Cancel, ZP-231 adopted, D443; ZA-549's gaps, D442, D444, D445; ZA-590…ZA-592 found and fixed while
+  building, ZA-594…ZA-596 (Medium) found by its `/audit changed` and fixed, ZA-593, ZA-597 (Medium) and ZA-598
+  recorded for Phase 12, ZP-280, ZP-281 proposed; 2026-11-29, on its own branch `phase-10ui-2f` from `d800898e`,
+  beside 10ui-2d and 10ui-2e, merged after 10ui-2d; see "Phase 10ui-2f").
   **Phase 10 is complete** (10–10l).
-  **14 open findings** (0 Critical, 0 High, 4 Medium, 10 Low), assigned below to a phase (12: ZA-472, as Phase 10y
+  **15 open findings** (0 Critical, 0 High, 5 Medium, 10 Low), assigned below to a phase (12: ZA-472, as Phase 10y
   recorded it and Phase 10y-2 kept it, D341, ZA-519, as Phase 10ui-1 recorded it, ZA-525, as Phase 10ui-2a did,
-  ZA-532…ZA-534, as Phase 10ui-2b did, ZA-546 and ZA-549, as Phase 10ui-2c did, ZA-571, as Phase 10ui-2d did, and
-  ZA-580, ZA-581 and ZA-585…ZA-587, as Phase 10ui-2e did; ZA-524, ZA-531 and ZA-537…ZA-539 were fixed in Phase 10ui-2d,
-  ZA-545 and ZA-548 in Phase 10ui-2e; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p
-  did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360
-  and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
+  ZA-532…ZA-534, as Phase 10ui-2b did, ZA-571, as Phase 10ui-2d did, ZA-580, ZA-581 and ZA-585…ZA-587, as Phase
+  10ui-2e did, and ZA-593, ZA-597 and ZA-598, as Phase 10ui-2f did; ZA-524, ZA-531 and ZA-537…ZA-539 were fixed in
+  Phase 10ui-2d, ZA-545 and ZA-548 in Phase 10ui-2e, ZA-546 and ZA-549 in Phase 10ui-2f; ZA-390, as Phase 10q recorded
+  it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350,
+  ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and
+  ZA-417, as Phase 10s did, in Phase 10y).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -422,6 +429,12 @@
 | D431 | **A list row's Delete asks first, with the item's name and what goes with it, as Umbraco asks before every delete: Languages, Dictionary, Redirects and Sitemaps.** Radzen's confirm (`DialogService.Confirm`), titled "Delete {name}" (`shared_deleteNamed`), the buttons Delete and Cancel as the role page's; the language's question counts its dictionary texts ("Delete the language French (France) and its texts in 2 dictionary items? The items keep their other languages."), the dictionary item's says its texts in every language go, the redirect's names both addresses. Each row's Delete is named with its item ("Delete German (Germany)"), carries `data-zauber-remove` and an id from the item, and the page's Create `data-zauber-list-add`, so the focus goes to the next row's Delete when the row is gone (D216), else the previous one's, else Create; a cancelled question leaves it on the Delete. The grids reload in place (`Reload()`: the page, filter and order shown; they went back to the first page with no filter while the pager kept the old one, ZA-588). A deleted redirect says so. Umbraco's collection and settings views confirm a delete in a dialog naming the item. Rejected: a recycle bin for these (Umbraco has none for languages, dictionary items or redirects). (Umbraco parity, Phase 10ui-2e) | ZA-545, ZA-588, D216 |
 | D432 | **A list's row is opened by a named control, its name, as Umbraco's collection views make the name a link; the grid is named with the page's title.** `GridRowName` (`ZauberCMS.Components.Shared`, public) draws the row's name as a link to the item's page (`Url`, under the path base) or, with `OnClick`, a button that opens its side panel; it looks like the text it replaces, shows a focus ring, and stops its click and keys so the row (`RowSelect`, kept for the mouse) and the grid's own Enter do not open the item again; with an `Id` the button takes the focus back when the grid draws its rows again after the panel. Used by Languages, Dictionary, Redirects (the From URL), Sitemaps, a role's users, the content list view and the dashboards (latest content types, media, users, roles; the content dashboard's two parts). Radzen 13.3 has no parameter for the name of the grid's `role="grid"` part (an unknown attribute lands on its outer `div`), so a grid carries `data-zauber-grid-label` and the admin's script (`admin-accessibility.js`) copies it there; the D216 focus loops end when the person presses a key or the pointer, or a newer loop starts. Umbraco's list view and its tables in the settings sections link each item's name. Rejected: `aria-label` on the grid (an attribute on a `div` with no role, axe's `aria-prohibited-attr`); a named button per row besides the name (two controls that do the same, and a column that adds nothing for sighted users). (coordinator's decision, Umbraco parity, ZP-232 adopted, Phase 10ui-2e) | ZP-232, D150, D153, D216 |
 | D433 | **A language whose culture is changed in place (en-US to en-GB) stays the same language: its pages, domains and dictionary texts point at it by id, and what holds it by its code follows in the same save, Global Settings' default language and the cached domains and dictionary.** Before, the default language kept the old code and the cached domain list the old culture (its `Domain` cache was never cleared), so pages on its domains, and every page with no language of its own when it was the default, lost their culture and dictionary texts until a restart (ZA-583). Umbraco 14's language update identifies a language by its ISO code and does not change it (a new language is made instead). Rejected here: refusing the change (the Edit language panel, another part's, offers it; a refusal would be a workflow change for the panel's owner to make with it). (Umbraco-informed, Phase 10ui-2e audit) | ZA-583, D430 |
+| D440 | **The Sort panel (a page's or a folder's children, the root pages) is sorted with the keyboard too: every row has an Up and a Down `IconButton` named with the item ("Move Blog up") beside the drag; the button pressed keeps the focus in the row's new place and a polite status says where it went ("Blog moved to position 2 of 4"), as Reorder does (D300, D330). A move writes only the sort orders it has to (D350's rule, through `MergedSortOrder` in `SortChildrenOrder`, internal): the moved item its previous neighbour's + 1 (0 when it is first), then each after it that ties or falls below one more, until a gap; a move undone is no change. Nothing is written until Save, which also numbers the rows that still share a sort order in the order shown (each list breaks a tie its own way: the tree by date created), and gives back, as the panel's result, the items whose sort order changed, in the new order; the Sort menus save those (they renumbered and saved every child 1…n). The rows are shown by sort order whatever order they are given, a tie in the tree's order (the menus give them by sort order, date created, id). A page's Sort lists every child, the unpublished ones too, and is offered on an unpublished page; the root pages' Sort lists every root page in sort order (ZA-594).** Umbraco's Sort children dialog orders by drag and its content service writes only the items whose sort order changed (`ContentService.Sort` skips an item already at its number), every child listed, published or not; WCAG 2.1.1 asks for a way without a pointer, which the content type page's Reorder already has. Rejected: Umbraco's numbering by place on every Save (a first sort rewrites every child numbered from 1, and a move undone still writes); the arrow keys on a focused row (a row is not a control: buttons are found and named); a sort order box per row (the panel shows no numbers; Reorder's box is for numbers an editor sees). (coordinator's decision, Umbraco parity, Phase 10ui-2f) | ZA-546, D300, D330, D350 |
+| D441 | **The content type page (a content type, element type, composition or folder), the role page and the user page have the item's Actions menu at the end of their header's tools, from their tree's `ITreeContextMenu`s, a plugin's included; the editing tools stay beside it (Reorder, Add property, Add tab, Edit tab; Update roles, Change password), Base and outlined as D372 has a page's other actions, Delete in the danger colour.** `EntityActionsMenu` gets `LoadItem` (`Func<Task<object?>>`): a page that edits its item passes a function that reads the stored item, as its tree gives it, each time the menu opens (D222), so an action changes what is stored and never saves the page's unsaved copy. The content type page gives the stored `ContentType` with its tree (`StructureContentTypeTree`, `StructureElementTypeTree` or `StructureCompositionsTree`) and the Structure section: Create and Create Folder on a folder, Copy, Move; the role page the role's node under Roles (a `TreeBranch` with `BranchType` `Role`, `UsersSectionTree.RoleNode`); the user page the stored `User`, which the Users tree has no node for; both with `UsersTree` and the Users section. A page whose tree and section have no item for it shows no button (the Users tree has none built in: a plugin's item listing `UsersTree` or the Users section brings it), on a plugin page with `Item` too: a menu that can only say "No actions" is not offered. Their trees have no Delete, so Delete stays a tool (proposed: ZP-280). The content type page's Save keeps the parent the type is stored under, so a Move from the menu or the tree is not undone by the page (ZA-590). Umbraco's workspaces have the entity's actions in the header (Umbraco 14+'s workspace entity action menu: a document type's Duplicate, Move, Delete; a user group's Delete; a user's Change password, Disable, Delete), with the workspace's own tools beside them. Rejected: the page's own copy as `Item` (a Move would save the unsaved edits, D222); a button that opens an empty menu; a Delete item added to the trees now (it would be a new tree action with its own page flows: ZP-280). (coordinator's decision, Umbraco parity, ZP-230 adopted, Phase 10ui-2f) | ZP-230, D220, D222, D372 |
+| D442 | **A new element type, composition or folder is titled as what it is ("Create Element Type", "Create Composition", "Create Folder"; `structure_create…`), on the page and its browser tab; a role or user that is not there is said ("Role not found", "User not found") and the page goes back to Users, as the content type page goes back to Structure (ZA-453); all three say it once the page is drawn (`OnAfterRender`) and leave in place of the address (`replace: true`).** The role and user pages showed an empty page with nothing said. A navigation in the circuit's first render (the address opened or reloaded) loads the browser's page again, and a notification shown before it went with it, so the content type page's notice was lost too (ZA-592); Back no longer returns to an address that only sends you on. Umbraco names a create workspace by what it creates and, for an entity that is not there, shows a "not found" view or a notification instead of an empty workspace. Rejected: an empty page with a message (the section is where to go next, as the content type page already does). (coordinator's decision, Umbraco parity, ZA-549, Phase 10ui-2f) | ZA-549, ZA-453, ZA-592 |
+| D443 | **Every editing side panel is a form: `<form @onsubmit="Save" @onsubmit:preventDefault>` round its fields, ending in `<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>`, so Enter in a box saves as Save does and Cancel, beside it, goes through the panel's "Discard changes?".** `AdminFooterActions` gets `SaveSubmitsForm` (public, additive): its Save is then the form's submit button (Cancel before it), not a button calling `Save`, so a form saves once. Converted: Sort, Change alias, the property's Validation, Create language, Dictionary item, Add tab, Move content type, Change password, Update roles, Copy, Move, Culture and domains, Public access, Add redirect, New sitemap (Editors' and Media's panels are 10ui-2d's). No other button in a panel is a submit button (Culture and domains' Add domain was one); a panel that saves through a service saves once at a time (Create language, Dictionary item and Change password got the flag Add redirect and Culture and domains had); New sitemap shows Cancel from the start and Save disabled until a root page is chosen (it showed neither before); Enter in a Radzen list box's filter filters and sends no form (`admin-accessibility.js`, every admin form: an editor page's list box filters saved the whole type); a stored domain, which Culture and domains deletes at once, is deleted only once its name is confirmed (ZA-596). Umbraco's sidebar modals end with Close and a positive Submit in the body layout's footer, and its forms submit on Enter. Rejected: Save always a submit button (D361: a form with `OnValidSubmit` would save twice); a Cancel written in each panel's content (fifteen copies of one order the footer already keeps). (coordinator's decision, Umbraco parity, ZP-231 adopted, Phase 10ui-2f) | ZP-231, D361, D260 |
+| D444 | **The Settings start page shows the dashboards the user may open, counted as the box shows them (`SectionDashboards.ForSectionAsync`, internal: a dashboard whose `SectionAlias` is the section's in any case, with `[Authorize]` only when the user passes it); with none, an administrator goes to Global Settings (in place of the start page) and anyone else is told to choose from the navigation.** It counted every dashboard of the section's exact alias, so one the user may not open left the page empty, and one whose alias differed in case was shown but not counted (an administrator was sent away from it). Umbraco filters a section's dashboards by the user's access (13's dashboard access rules, 14+'s conditions) and shows those left; its Settings section opens on its first dashboard. Rejected: an empty box; Global Settings for anyone else (administrators only, D70). (coordinator's decision, Umbraco parity, ZA-549, Phase 10ui-2f) | ZA-549, D67, D70 |
+| D445 | **The SEO checker says in a polite status region that its checks are running ("Running the SEO checks") and when they are done ("12 checks done: the results are below", a plural form); a run that fails says why in its alert and clears the status.** Its results came in below with nothing said to a screen reader (WCAG 4.1.3 Status Messages). Umbraco announces the end of a long action (a health check, a publish) in a notification, which is a live region. Rejected: a notification per run (the results are on the page, and the checker is also inside a page's SEO editor); announcing each result as it comes (eleven announcements a run). (coordinator's decision, Umbraco parity, ZA-549, Phase 10ui-2f) | ZA-549, D150 |
 
 ## Working rules for the rework
 
@@ -4614,6 +4627,111 @@ files). Recorded as D430–D433.
     `settings_deleteLanguageWithTextsConfirm_*`, `settings_deleteDictionaryItemConfirm`, `seo_deleteRedirectConfirm`,
     `seo_redirectDeleted`, `seo_deleteSitemapConfirm`, `shared_noName`.
 
+#### Phase 10ui-2f — editor and panel fixes: the Sort panel by keyboard, Actions on the editors, panels as forms — DONE (2026-11-29)
+Built on branch `phase-10ui-2f` from `d800898e`, beside 10ui-2d (Editors, MediaSection) and 10ui-2e (the Settings,
+SEO and Users list pages). The items Phase 10ui-2c recorded, each decided Umbraco's way (D440–D445): fixes, so
+behaviour changes; every screen touched in the convention of Docs/AdminUI.md "Typography and page layout", the
+typography guard's list still empty.
+- **ZA-546 (Medium), D440:** the Sort panel (`Admin/Shared/SortChilden.razor`) has an Up and a Down per row, named with
+  the item, beside the drag; the pressed button keeps the focus, a polite status says where the row went; the moves
+  write only the sort orders they have to (`SortChildrenOrder`, internal, through `MergedSortOrder`), Save numbers the
+  rows still tied in the order shown and returns the items whose sort order changed, which the menus save.
+- **ZP-230 (adopted), D441:** the content type, role and user pages end their header's tools with the item's Actions
+  menu (`EntityActionsMenu.LoadItem`, the stored item read when it opens); a page whose tree has no item for it shows
+  no button (the Users tree, until a plugin adds one); the tools in the Base outlined look.
+- **ZP-231 (adopted), D443:** fifteen editing side panels are forms with Cancel beside the submit Save
+  (`AdminFooterActions.SaveSubmitsForm`); Enter saves, Cancel asks "Discard changes?".
+- **ZA-549 (Low), D442, D444, D445:** a new element type, composition or folder is titled as what it is; a role or user
+  that is not there is said and the page goes back to Users; the Settings start page counts the dashboards the user
+  sees; the SEO checker says its progress in a polite status.
+- **Found and fixed while building** (all older):
+  - **ZA-590 (Medium)** the content type page's Save put back the parent the type had when the page opened, so a Move
+    from the tree (and now its Actions) was undone by the next Save: the Save keeps the stored parent. Test:
+    `EditorPanelFixesTests.ZA590_…` (a guard on the Save; verified in the browser: Move into the Shared folder from
+    Actions, then Enter in the description box: the parent stays).
+  - **ZA-591 (Low)** the Move content type panel moved the type to the root when Save was pressed with no folder
+    chosen, and had no way to say the root: the menu passes the current parent, and "Move To Root" is there for a type
+    in a folder, as the content's Move has it. Test: `ZA591_…`; verified in the browser.
+  - **ZA-592 (Low)** the content type page's "Content Type does not exist" (ZA-453) was lost when the address was
+    opened or reloaded: a navigation in the circuit's first render reloads the browser's page. Said and left after the
+    first render (D442). Verified in the browser on the three editors, opened directly and from inside the admin.
+- **`doublecheck`, then `/audit changed`** (a fresh diff reviewer and a unit reviewer of the screens, read-only; the
+  builder's browser walk). Nothing Critical or High. The phase's own, fixed: rows that shared a sort order stayed tied
+  after a Sort, so the tree could show another order than the panel (Medium; Save numbers them, D440); items given out
+  of sort order were moved by the wrong row (the panel shows them by sort order); Enter in New sitemap's content type
+  filter saved the panel (seen in the browser; `admin-accessibility.js`, which also stops it saving a whole content
+  type from the page's list boxes); Change password had no one-save flag; the missing-item and Settings start page
+  navigations now replace the address; the editors' tools in D372's look beside the Actions button; release notes.
+  Older, found and fixed:
+  - **ZA-594 (Medium)** a page's Sort left out its unpublished children (a draft kept its number and landed anywhere)
+    and was not offered on an unpublished page; the root Sort listed the 100 published root pages updated last. Every
+    child and root page now, in sort order. Tests: `ZA594_…` (what the menus read).
+  - **ZA-595 (Medium)** a content type folder could be moved into itself or a folder below it, which took it and every
+    type in it out of the Structure trees: `SaveContentTypeAsync` refuses it, as a page's move below itself is refused
+    (`content_contentTypeCannotMoveBelowItself`, Core). Tests: `ContentTypeFolderMoveTests`.
+  - **ZA-596 (Medium)** Culture and domains deleted a stored domain, and its redirects, at once with no question, and
+    the panel's Cancel did not bring it back: it asks first, by the domain's name. Verified in the browser (Cancel
+    keeps it, the focus back on its Delete; Delete removes it); test `ZA596_…`.
+  Not reproduced, dropped: Change tab choosing on the first arrow key (Radzen 13.3's list box moves without choosing;
+  Enter chooses).
+- **Recorded for Phase 12** (older; the coordinator reassigns):
+  - **ZA-593 (Medium)** Radzen's notification titles fail contrast in the light theme (a success title #4caf50 on
+    #e2f2e3, 2.38:1, axe `color-contrast`, seen on "Image Saved"); the theme's notification colours are shared CSS for
+    10ui-3's final check.
+  - **ZA-597 (Medium)** a media folder's Sort writes sort orders nothing in the admin reads: the media tree and lists
+    are in name order (D320). Umbraco orders media by sort order; deciding it changes the media tree (Media, 10ui-2d's
+    part, and Core's media levels).
+  - **ZA-598 (Low)** the content type page's Save writes the whole type as the page has it, so a stored change an
+    Actions item makes other than the parent (a plugin's rename, say) is undone by the next Save; the content page
+    reloads on a change (D223), this page does not.
+  - Proposals: **ZP-280** (Low/Medium) Delete as a tree action of the Structure and Users trees, so it is in the trees'
+    menus and moves into the editors' Actions, as Umbraco's entity actions have it; **ZP-281** (Low/Small) a sort by
+    name or by date created in the Sort panel, in one step, as Umbraco's Sort dialog has.
+- **Verification:** Release build 0 warnings; full suite 2578 (2576 pass, 2 skipped: the ZA-472 tests; 2533 at d800898e) on SQLite, PostgreSQL, SQL Server LocalDB and Redis;
+  the typography guard passes with the list empty; the localisation, accessibility and public-API guards pass. Browser
+  (the dev site on a scratch copy of the sample database, port 5680, Playwright, Chromium, both themes, axe-core 4.10.2:
+  nothing on any panel or page of this part): the Sort panel by keyboard (Tab to Up, Enter and Space: the focus stays,
+  the status says the place; first and last do nothing; three Downs back to the order loaded and Escape closes with no
+  question), by a drag, and its Save (the numbers stored as D440 says, the tree in the new order), with a draft child;
+  the Actions menu on a content type, an element type and a folder (Move, Copy; Create Element Type, Create Folder),
+  opened with ArrowDown and closed with Escape back on the button; no button on the role and user pages; the create
+  titles; the missing role, user and content type opened directly; every converted panel (form, Cancel beside the
+  submit Save, Enter saving and refused under the box, Cancel asking after an edit), Create language's drop-down
+  filter (Enter picks, does not save); the SEO checker's status; the Settings start page (an administrator goes to
+  Global Settings); the editors' header at 1280, 1440 and 1920. Not run: the Settings start page for a
+  non-administrator with dashboards they may not open (a test of `ForSectionAsync`), the role and user pages' Actions
+  with a plugin's item (a test of the source), a media folder's Sort (ZA-597), a screen reader, Firefox or Safari.
+- **For the merge (shared files outside this part's):** `Shared/AdminFooterActions.razor` (`SaveSubmitsForm`),
+  `Admin/Shared/EntityActionsMenu.razor` (`LoadItem`, no button without items), `Admin/Layout/SectionDashboards.razor`
+  (`ForSectionAsync`), `wwwroot/js/admin-accessibility.js` (part 5), `Admin/ContentSection/Dialogs/` (four panels as
+  forms), `ContextMenus/` (the Sort and Move menus), Core's `ContentService.ContentTypes.cs` and its Content and
+  Membership `.resx` (a key; two comments), Components' Shared, Structure, Seo and Content `.resx` (keys at the end; two
+  comments in Shared), `Docs/AdminUI.md`. Editors' and Media's panels (10ui-2d's) are not forms yet: the same two lines
+  each.
+- **At the merge** (onto 10ui-2d, after 10ui-2e): the content type page had two after-render hooks for a type not
+  stored (2d's ZA-570 `_leaveTo`, this part's ZA-592 `_missing`): one is kept, this part's, which says the
+  notification and leaves with `replace` once drawn, and both parts' tests (`ZA570_…`, `ZA549_ZA592_…`) pass;
+  `admin-accessibility.js` keeps 2e's grid names (5) and this part's list-box Enter (now 6); `Seo.resx` and
+  `Shared.resx` keep both sides' keys. The typography list stays empty; the grid, async and resx guards pass. Tests:
+  2659 (2657 pass, 2 skipped: the ZA-472 tests).
+- **Release notes (D18):**
+  - Changed: the Sort panel has Up and Down buttons on every row and lists unpublished pages; a Sort writes only the
+    sort orders that change (and numbers pages that shared one); the content type, role and user pages have an Actions
+    menu; every editing side panel has Cancel beside Save, and Enter in a box saves; a new element type, composition or
+    folder is titled as what it is; the editors' header buttons are outlined.
+  - Fixed: a content type page no longer undoes a Move made after it was opened; Move content type no longer moves a
+    type to the root when Save is pressed without a choice; a folder can no longer be moved into itself; a domain is
+    deleted only once confirmed; a role or user that is not there says so; the Settings start page shows the
+    dashboards the user may open; the SEO checker's progress is announced; Enter in a list box's filter no longer saves
+    the form.
+  - Breaking (plugins): `SortChilden<T>`'s result (`ModalResult.Data`) is the items whose sort order changed, in the
+    new order, not every item, and `Items` is no longer reordered as rows move; `EntityActionsMenu` shows no button
+    when no `ITreeContextMenu` lists its tree or section (with `Item` too). Added: `EntityActionsMenu.LoadItem`,
+    `AdminFooterActions.SaveSubmitsForm`.
+  - Text: new keys `shared_sortItemMoved`, `structure_createElementType`, `structure_createComposition`,
+    `structure_createFolder`, `seo_checksRunning`, `seo_checksDone_one`/`_other`, `content_deleteDomainConfirm`, and
+    Core's `content_contentTypeCannotMoveBelowItself`.
+
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
 button), `label for` matching real ids, focus in side panels; 10g's and 10g-2's screens; with ZA-194, ZA-261…ZA-264
@@ -5761,12 +5879,8 @@ phase:
   close "×" in Arial 24px; **ZA-533** (Low) `AdminFooterActions`' `IsBusy` Save shows no text, so it has no name while
   busy; **ZA-534** (Low) `Tailwind/input.css` keeps fixed colours the typography guard does not scan (the drop zone's
   line, the Block List's dragging blue, the error container's red).
-- From Phase 10ui-2c: **ZA-546** (Medium) the Sort
-  panel (`SortChilden`) is sorted only by dragging (WCAG 2.1.1): Up and Down per row with a status, as Reorder has.
-  **ZA-549** (Low) a new element type, composition or folder titled "Create Content Type"; a
-  role or user that does not exist shows an empty page; the Settings start page empty when its only dashboards are
-  ones the user may not open; the SEO checker's results not announced (WCAG 4.1.3). The coordinator reassigns.
-  (ZA-545 and ZA-548 were fixed in Phase 10ui-2e, D430, D431.)
+- From Phase 10ui-2c: nothing left (ZA-545 and ZA-548 were fixed in Phase 10ui-2e, D430, D431; ZA-546 and ZA-549 in
+  Phase 10ui-2f, D440, D442, D444, D445).
 - From Phase 10ui-2d: **ZA-571** (Medium, older) the navigation editor's Sort panel is sorted only by dragging (WCAG
   2.1.1): Up and Down per row with a status, the same fix as ZA-546 (10ui-2f builds it for `SortChilden`; take its
   component); proposals **ZP-260** (a read-only state for property editors, so a binned page's editors and Block List
@@ -5779,6 +5893,11 @@ phase:
   (`SaveContentAsync`). **ZA-586** (Low) a deleted or renamed sitemap's file stays in the web root and is served.
   **ZA-587** (Low) the Sitemaps page saves its own copy of the whole list, losing another admin's change. Proposal
   **ZP-270** (Low/Small): the Languages list shows the default language and what uses each, as Umbraco's does.
+- From Phase 10ui-2f: **ZA-593** (Medium) Radzen's notification titles below the contrast minimum in the light theme
+  (10ui-3's final check); **ZA-597** (Medium) a media folder's Sort writes sort orders nothing in the admin reads
+  (Umbraco orders media by sort order: a change to the media tree); **ZA-598** (Low) the content type page's Save
+  undoes a stored change an Actions item made other than the parent; proposals **ZP-280**, **ZP-281** (see "Phase
+  10ui-2f"). The coordinator reassigns.
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 

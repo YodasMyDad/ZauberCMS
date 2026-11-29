@@ -1,4 +1,6 @@
-﻿<p class="zauber-help">@(L["content_chooseWhereToMove", Item.Name ?? string.Empty])</p>
+﻿@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
+<p class="zauber-help">@(L["content_chooseWhereToMove", Item.Name ?? string.Empty])</p>
 
 <EditorRow>
     <CentreColumn>
@@ -13,7 +15,8 @@
 </EditorRow>
 
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 
 @code {

@@ -1,5 +1,7 @@
 ﻿@using ZauberCMS.Core.Content.Parameters
 
+@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 @* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362) *@
 <p class="zauber-help">@(L["content_chooseWhereToCopy", Content.Name ?? string.Empty])</p>
 
@@ -18,7 +20,8 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 
 @code {

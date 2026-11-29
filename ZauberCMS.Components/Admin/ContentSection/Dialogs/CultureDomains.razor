@@ -3,6 +3,8 @@
 @using ZauberCMS.Core.Languages.Models
 @using ZauberCMS.Core.Shared.Models
 
+@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 @* A refused domain's reasons are under its row's boxes, the focus on the first (Roadmap D274) *@
 <FormErrorSummary Validation="@_validation"/>
 
@@ -82,18 +84,20 @@
 
             @* A part's other action in the Actions button's look (Roadmap D372) *@
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" class="rz-mt-3">
-                <RadzenButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add"
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add"
                               Text="@L["content_addDomain"]" Click="AddDomain" data-zauber-list-add="domain"/>
             </RadzenStack>
         </CentreColumn>
     </EditorRow>
 }
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public IJSRuntime JS { get; set; } = null!;
+    [Inject] public DialogService ConfirmService { get; set; } = null!;
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
 
     [Parameter, EditorRequired] public Content Content { get; set; } = null!;
@@ -123,6 +127,15 @@
     {
         // The focus goes to the next row's Delete, else the previous one's, else Add domain (D216, Shared/RemovalFocus.cs)
         await RemovalFocus.RememberAsync(JS);
+
+        // A stored domain is deleted now, with its redirects, not on Save: asked first, by its name, as Umbraco asks
+        // before a delete that cannot be cancelled (ZA-596; Cancel does not bring it back)
+        if (_saved.ContainsKey(domain.Id) && await ConfirmService.Confirm(L["content_deleteDomainConfirm", DeleteTarget(domain)],
+                L["general_delete"], new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] }) != true)
+        {
+            await RemovalFocus.RestoreAsync(JS);
+            return;
+        }
 
         // Its messages are about a row that is gone; they would move to the summary (ZA-386's kind)
         _validation.ClearField(RowField(domain, nameof(Domain.Url)));

@@ -118,7 +118,10 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   only). A controller or minimal API the admin calls carries `[AuthorizeSection(...)]` or
   `.RequireAuthorization(SectionPolicies.ForSections(...))`.
 - **Administrators only, whoever else may open Settings (D70):** Global Settings (who gets in, uploads, API keys): its
-  page and nav item carry `[Authorize(Roles = Admin)]`. Its API keys show names only (D73): a saved value is never
+  page and nav item carry `[Authorize(Roles = Admin)]`. The Settings start page shows the dashboards the user may
+  open (an `ISectionDashboard` whose `SectionAlias` is the section's in any case, `[Authorize]` passed, as
+  `SectionDashboards` shows them); with none, an administrator goes to Global Settings and anyone else is told to
+  choose from the navigation (D444). Its API keys show names only (D73): a saved value is never
   sent back to the page, an empty box keeps it, a typed one replaces it; keys set in configuration
   (`Zauber:ApiKeys`, which win) are listed by name.
 - **Users and roles without widening access (D68), as Umbraco's user and user-group editors check:** someone who may
@@ -416,7 +419,20 @@ deleted, from its Actions or the tree, goes to its parent's page while the paren
 reloads the admin (ZA-373). Not offered: in a side panel (a block, the list view's "Edit"),
 and on a page for an item not saved yet. A plugin page for its own item adds
 `<EntityActionsMenu Item="@item" TreeAlias="MyTree" Section="MySection"/>` (the item as its tree gives it; the
-section defaults to the current one) and gets the same menu.
+section defaults to the current one) and gets the same menu; a page that edits its item passes
+`LoadItem="@LoadStoredAsync"` instead (a `Func<Task<object?>>` that reads the stored item, as its tree gives it, each
+time the menu opens; null when it is gone), so an action never saves the page's unsaved copy.
+
+The content type page (a content type, element type, composition or folder), the role page and the user page have it
+too (Roadmap D441, ZP-230), at the end of their header's tools, from their tree's items: the content type page's item
+is the stored `ContentType` with its tree (`StructureContentTypeTree`, `StructureElementTypeTree` or
+`StructureCompositionsTree`) and the Structure section (Create and Create Folder on a folder, Copy, Move); the role
+page's the role's node under Roles (a `TreeBranch` with `BranchType` `Role`, `UsersSectionTree.RoleNode`); the user
+page's the stored `User` (the Users tree has no node for a user), both with `UsersTree` and the Users section. A page
+whose tree has no item for it shows no button: the Users tree has none built in, so the role and user pages show it
+once a plugin's `ITreeContextMenu` lists `UsersTree` or the Users section. Their trees have no Delete, so Delete stays
+one of the page's tools. The content type page's Save keeps the parent the type is stored under, so a Move from the
+menu or the tree is not undone by the page (ZA-590).
 
 **A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same
 name are one tab on the content type page and the content page, and both order its properties the same way
@@ -758,7 +774,11 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   dashboard's parts headed `AdminHeading` (h2); an **editor** (the content type, role and user pages) puts the header
   inside its `EditForm` (Enter in the name box saves, the name's message shows under it; the summary stays first),
   its icon chooser, name, description and alias in `TitleContent`, its tools (Reorder, Add property, Add tab, Delete)
-  in `Actions`, the rest in one `AdminBox` ending in `AdminFooterActions`.
+  in `Actions` (Base, outlined, as D372 has a page's other actions; Delete in the danger colour) with the item's
+  `EntityActionsMenu` last (D441), the rest in one `AdminBox` ending in
+  `AdminFooterActions`. An editor opened for an item that is not there says so and goes back to its section once the
+  page is drawn (`OnAfterRender`: a navigation in the circuit's first render reloads the browser's page, and a
+  notification shown before it is lost; D442).
 - **A section of a page** is an `<AdminBox Headline="…">` (a Radzen card; `HeaderActions` at the end of the
   headline's row; `HeadlineLevel` when it sits deeper than under the page's h1). Umbraco's `uui-box`.
 - **A heading anywhere else** is `<AdminHeading Role="AdminHeadingRole.Group">`: the **role** is how it looks, the
@@ -779,6 +799,16 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   editor's pages above, the media item's folders above, ZP-211). A form whose
   Save is its submit button (`OnValidSubmit`) puts that button in the content instead: the footer's Save is a plain
   button.
+- **A side panel that edits something is a form** (D443, ZP-231; Umbraco's sidebar modals end with Close and
+  Submit): `<form @onsubmit="Save" @onsubmit:preventDefault>` round its fields, ending in
+  `<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>`: Save is the
+  form's submit button, so Enter in a box saves, and Cancel goes through the panel's "Discard changes?". No other
+  button in it is `ButtonType.Submit` (it would save the panel), and a panel that saves through a service saves once
+  at a time (a `_saving` flag). Enter in a Radzen list box's filter box filters and sends no form
+  (`wwwroot/js/admin-accessibility.js`, for every admin form: an editor page's `EditForm` too). Something a panel
+  deletes at once, not on Save (Culture and domains' stored domain), asks first, by its name (ZA-596). Every editing panel of Structure, Users, Settings, SEO, Content's dialogs and the
+  shared ones is (Sort, Change alias, Validation, Create language, Dictionary item, Add tab, Move, Change password,
+  Update roles, Copy, Culture and domains, Public access, Add redirect, New sitemap).
 - **A message** is a `TailwindAlert` (the name is kept; its colours are the theme's, `.zauber-alert`), or Radzen's
   notifications.
 - **Colours** are the theme's: `--rz-*` tokens, Radzen's `rz-color-*` and `rz-background-color-*` classes, never
@@ -1170,7 +1200,13 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
 - **Up and Down keep the focus (D300).** A property row's Up or Down (`PropertyEditor`: the content type and role
   pages) puts the focus back on the button pressed once the row is in its new place (`IconButton.FocusAsync`, which
   a plugin's list can call after its own render), and the content type and role pages say where the row went in a
-  polite status region ("Intro moved to position 2 of 5", `TabPropertyOrder.MovedAnnouncement`). At the top or the
+  polite status region ("Intro moved to position 2 of 5", `TabPropertyOrder.MovedAnnouncement`). The Sort panel (a
+  page's or folder's children, the root pages; D440) has an Up and a Down on every row, named with the item ("Move
+  Blog up"), beside the drag: the same focus and status ("Blog moved to position 2 of 4"); its moves write only the
+  sort orders they have to, as the content type page's (D350), Save numbers the rows that still share a sort order in
+  the order shown (the tree breaks a tie by date created, so a tie left would show another order), and gives back the
+  items whose sort order changed. A page's Sort lists every child, the unpublished ones too, and is offered on an
+  unpublished page; the root pages' Sort lists every root page (ZA-594). At the top or the
   bottom nothing moves. The content type page's Reorder (D330) does the same for its rows' Up, Down and sort order
   boxes: the control last used in it gets the focus back when its row is put in its new place, and its own status
   region says where a property, a tab ("The Form tab moved to position 1 of 3") or a composition went.
@@ -1205,8 +1241,10 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   says the state in visually hidden words after the name (", unpublished", ", has unpublished changes").
 - **Forms**: fields that are sent together (a password change) are in a `<form>` (`EditForm`, or a `<form>` whose
   submit button is `ButtonType.Submit`), so Enter sends them, and password boxes carry `autocomplete`
-  (`current-password`, `new-password`). A message after an action is `role="status"` (it worked) or `role="alert"`
-  (it did not); Radzen's notifications already are. A validation message is under its field and the focus goes to the
+  (`current-password`, `new-password`); a side panel that edits something is a form with Cancel beside its submit
+  Save (D443). A message after an action is `role="status"` (it worked) or `role="alert"` (it did not); Radzen's
+  notifications already are. Work that ends without a notification says so in a polite status region: the SEO
+  checker says when its checks start and how many are done (D445, WCAG 4.1.3). A validation message is under its field and the focus goes to the
   first one ("Validation next to the field", WCAG 3.3.1 and 3.3.3).
 - **Grids (D432, ZP-232).** A grid whose row opens an item names itself with the page's title (a dashboard's with its
   tab or part heading): `data-zauber-grid-label="@L["…"]"` on the `RadzenDataGrid`, which the admin's script copies to

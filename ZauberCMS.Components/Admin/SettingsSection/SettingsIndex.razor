@@ -1,5 +1,6 @@
 ﻿@attribute [Route(Url)]
 @layout SectionLayout
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using ZauberCMS.Core.Sections.Interfaces
 @using ZauberCMS.Core.Plugins
@@ -44,6 +45,8 @@ else
     [Inject] private ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] private IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
     [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] private IAuthorizationService AuthorizationService { get; set; } = null!;
+    [Inject] private IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
 
     private bool _hasDashboards = true;
     private bool _mayOpenStructure;
@@ -54,15 +57,17 @@ else
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
         _mayOpenStructure = await BackOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.StructureSection);
 
-        // See if we have any dashboards for settings
-        var dashboards = ExtensionManager.GetInstances<ISectionDashboard>(true);
-        _hasDashboards = dashboards.Any(x => x.Value.SectionAlias == Constants.Sections.SettingsSection);
+        // The dashboards this user sees, as the box below would show them (in any case of the alias, those with
+        // [Authorize] only when they pass it): one the user may not open left the page empty (ZA-549, D444)
+        _hasDashboards = (await SectionDashboards.ForSectionAsync(ExtensionManager, Alias, user, AuthorizationService,
+            AuthorizationPolicyProvider)).Count > 0;
 
         // Without one, an administrator starts at the global settings. They are for administrators only (Roadmap
         // D70), so anyone else stays here and picks from the navigation.
         if (!_hasDashboards && user.IsInRole(Constants.Roles.AdminRoleName))
         {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminSettingsGlobalSettings));
+            // In place of the start page: Back does not come here to be sent on again
+            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminSettingsGlobalSettings), replace: true);
         }
     }
 }

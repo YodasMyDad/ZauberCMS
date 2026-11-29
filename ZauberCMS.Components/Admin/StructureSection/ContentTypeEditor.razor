@@ -24,7 +24,7 @@
 @layout SectionLayout
 
 @* The browser title names the content type being edited (ZP-024) *@
-<PageTitle>@(ContentType.Name is { Length: > 0 } name ? L["structure_pageTitle", name] : L["structure_createContentType"])</PageTitle>
+<PageTitle>@(ContentType.Name is { Length: > 0 } name ? L["structure_pageTitle", name] : CreateTitle)</PageTitle>
 
 @* Umbraco's workspace (Docs/AdminUI.md "Typography and page layout"): the icon, name, description and alias in the
    page's header with the page's tools at the end of its row, the tabs in a box, Save at the bottom. All in the form,
@@ -34,7 +34,7 @@
     <CascadingValue Value="@_validation" IsFixed="true">
     <FormErrorSummary/>
     <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-    <AdminPageHeader Title="@(ContentType.Name is { Length: > 0 } headerName ? headerName : L["structure_createContentType"])">
+    <AdminPageHeader Title="@(ContentType.Name is { Length: > 0 } headerName ? headerName : CreateTitle)">
         <TitleContent>
             <RadzenStack Gap="0.5rem" class="w-full">
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
@@ -76,23 +76,29 @@
             @* Reorder: every tab and property in one view, Umbraco's (ZP-140, Roadmap D330); its label says how to leave it *@
             @if (!ContentType.IsFolder)
             {
-                <RadzenButton Variant="Variant.Outlined" Icon="swap_vert" Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])"
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="swap_vert" Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])"
                               Click="@ToggleReorder"/>
             }
             @if (!_reordering)
             {
                 @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
-                <RadzenButton Variant="Variant.Filled" Text="@L["structure_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
-                <RadzenButton Variant="Variant.Filled" Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))"/>
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["structure_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))"/>
                 @if (TabIndex.Count > 1 && SelectedTabIndex < TabIndex.Count && !TabIndex[SelectedTabIndex].IsSystemTab)
                 {
-                    <RadzenButton Variant="Variant.Filled" Text="@L["structure_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
+                    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["structure_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
                 }
             }
             @if (ShowDeleteButton)
             {
                 <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]"
                               Click="@(DeleteContentType)"/>
+            }
+            @* The tree's context menus for the stored type, a plugin's too, as the content page has them (ZP-230,
+               Roadmap D441); the editing tools stay beside it *@
+            @if (ContentTypeId != null)
+            {
+                <EntityActionsMenu LoadItem="@LoadStoredTypeAsync" TreeAlias="@TreeAlias" Section="@Constants.Sections.StructureSection"/>
             }
         </Actions>
     </AdminPageHeader>
@@ -445,6 +451,29 @@
     
     private (Guid?, Guid?, Guid?, int?)? LoadedFor { get; set; }
 
+    // A new type's title says what it is (ZA-549): a folder, a composition and an element type were "Create Content Type"
+    private string CreateTitle => ContentType switch
+    {
+        { IsFolder: true } => L["structure_createFolder"],
+        { IsComposition: true } => L["structure_createComposition"],
+        { IsElementType: true } => L["structure_createElementType"],
+        _ => L["structure_createContentType"]
+    };
+
+    // The tree the type is shown in, whose context menus are its Actions (D441)
+    private string TreeAlias => ContentType switch
+    {
+        { IsComposition: true } => Constants.Sections.Trees.StructureCompositionsTree,
+        { IsElementType: true } => Constants.Sections.Trees.StructureElementTypeTree,
+        _ => Constants.Sections.Trees.StructureContentTypeTree
+    };
+
+    // The stored type, read when the Actions menu opens: an action (Move) changes what is stored, never saves the
+    // page's unsaved edits (D222)
+    private async Task<object?> LoadStoredTypeAsync() => ContentTypeId is { } id
+        ? await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = id })
+        : null;
+
     protected override async Task OnParametersSetAsync()
     {
         // Parameters are set again whenever a parent re-renders. Reloading then would replace the model being
@@ -476,10 +505,9 @@
             {
                 // Gone (deleted, or a stale address): the page kept the type open before, its properties cleared, and
                 // Save or Delete acted on that one (ZA-453)
-                NotificationService.ShowErrorNotification(L["content_contentTypeDoesNotExist"]);
-                // Once drawn, in place of this address: on a full page load the navigation loaded the start in full
-                // and the notification went with it (ZA-570)
-                _leaveTo = NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl);
+                // Said and left once the page is drawn: on a full page load a navigation in the first draw loaded the
+                // start in full and the notification went with it (ZA-570, ZA-592)
+                _missing = L["content_contentTypeDoesNotExist"];
                 return;
             }
 
@@ -847,6 +875,13 @@
             }
             
             ContentType.ContentProperties = ownProperties;
+            if (!isNewContentType && await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = ContentType.Id }) is { } stored)
+            {
+                // Where the type is stored: a Move from the Actions menu or the tree since the page opened is kept,
+                // the page has no place of its own to give it (ZA-590)
+                ContentType.ParentId = stored.ParentId;
+            }
+
             var saveContentTypeCommand = new SaveContentTypeParameters { ContentType = ContentType };
             var result = await ContentService.SaveContentTypeAsync(saveContentTypeCommand);
             if (result.Success)
@@ -1050,6 +1085,22 @@
         };
     }
 
+    // An item that is not there: said and left once the page is drawn. A navigation in the circuit's first render
+    // (the address opened or reloaded) loads the browser's page again, and the notification went with it (ZA-592)
+    private string? _missing;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_missing is not { } message)
+        {
+            return;
+        }
+
+        _missing = null;
+        NotificationService.ShowErrorNotification(message);
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl), replace: true);
+    }
+
     // "Discard changes?" before the type's unsaved edits are dropped (ZP-040): what it loaded or last saved
     [Inject] private UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
     private readonly EditedValues _edited = new();
@@ -1075,17 +1126,5 @@
         ElementTypeCreate,
         CompositionCreate,
         Folder
-    }
-
-    // Where the page goes once drawn: a type that is not stored (ZA-453, ZA-570)
-    private string? _leaveTo;
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (_leaveTo is { } address)
-        {
-            _leaveTo = null;
-            NavigationManager.NavigateTo(address, replace: true);
-        }
     }
 }

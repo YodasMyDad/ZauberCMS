@@ -57,15 +57,22 @@ else if (Access != null && Role != null)
             </TitleContent>
             <Actions>
                 @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
-                <RadzenButton Variant="Variant.Filled" Text="@L["users_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
-                <RadzenButton Variant="Variant.Filled" Text="@L["users_addTab"]" Click="@(() => AddEditTab(null))"/>
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_addTab"]" Click="@(() => AddEditTab(null))"/>
                 @if (TabIndex.Count > 1 && TabIndex.TryGetValue(SelectedTabIndex, out var selectedTab) && !selectedTab.IsSystemTab)
                 {
-                    <RadzenButton Variant="Variant.Filled" Text="@L["users_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
+                    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
                 }
                 @if (ShowDeleteButton)
                 {
                     <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]" Click="@(DeleteRole)"/>
+                }
+                @* The Users tree's context menus for the stored role, a plugin's (none are built in, so no button
+                   until one lists the tree), as the content page has them (ZP-230, Roadmap D441) *@
+                @if (RoleId != null)
+                {
+                    <EntityActionsMenu LoadItem="@LoadStoredRoleAsync" TreeAlias="@Constants.Sections.Trees.UsersTree"
+                                       Section="@Constants.Sections.UsersSection"/>
                 }
             </Actions>
         </AdminPageHeader>
@@ -300,6 +307,14 @@ else if (Access != null)
         if (RoleId != null)
         {
             Role = await MembershipService.GetRoleAsync(new GetRoleParameters { Id = RoleId.Value });
+            if (Role == null)
+            {
+                // Gone (deleted, or a stale address): said, and back to the section, as the content type page does
+                // (ZA-549, ZA-453); the page was empty
+                _missing = L["membership_roleNotFound"];
+                return;
+            }
+
             IsAdminRole = string.Equals(Role?.Name, Constants.Roles.AdminRoleName, StringComparison.Ordinal);
             ShowDeleteButton = Role != null && !IsAdminRole;
         }
@@ -656,6 +671,33 @@ else if (Access != null)
                 Tabs.Reload();
             }
         }
+    }
+
+    // An item that is not there: said and left once the page is drawn. A navigation in the circuit's first render
+    // (the address opened or reloaded) loads the browser's page again, and the notification went with it (ZA-592)
+    private string? _missing;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_missing is not { } message)
+        {
+            return;
+        }
+
+        _missing = null;
+        NotificationService.ShowErrorNotification(message);
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl), replace: true);
+    }
+
+    /// <summary>
+    /// The stored role as the Users tree gives it to its context menus (its node under Roles), read when the Actions
+    /// menu opens (D441, D222); null when it is gone.
+    /// </summary>
+    private async Task<object?> LoadStoredRoleAsync()
+    {
+        return RoleId is { } id && await MembershipService.GetRoleAsync(new GetRoleParameters { Id = id }) is { } stored
+            ? Navigation.UsersSectionTree.RoleNode(stored)
+            : null;
     }
 
     // "Discard changes?" before the role's unsaved edits are dropped (ZP-040): what it loaded or last saved

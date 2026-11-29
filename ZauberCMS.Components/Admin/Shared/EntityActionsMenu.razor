@@ -15,8 +15,9 @@
 @* The page's "Actions" (Roadmap D220-D224, Umbraco's workspace entity actions): the tree context menus of the item
    the page shows, from the same discovery and with the same checks as its tree, run on the stored item. A menu
    button: Enter, Space and the arrow keys open it, Radzen's menu runs with the arrows, Enter and Escape, and Escape
-   gives the focus back to the button. *@
-@if (HasItem)
+   gives the focus back to the button. A page for an item of a tree that has no items for it (the Users tree, until a
+   plugin adds one) shows no button (Roadmap D441). *@
+@if (HasItem && HasMenus)
 {
     <span @attributes="AdditionalAttributes">
         <RadzenButton @ref="_button" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Click="@OpenAsync"
@@ -43,10 +44,19 @@
     /// </summary>
     [Parameter] public object? Item { get; set; }
 
-    /// <summary>With <see cref="Item"/>: the alias of the tree that shows it.</summary>
+    /// <summary>
+    /// A page's own item read from the store each time the menu opens (Roadmap D441), as its tree gives it to its
+    /// context menus, when neither <see cref="ContentId"/>, <see cref="MediaId"/> nor <see cref="Item"/> is set; with
+    /// <see cref="TreeAlias"/> and <see cref="Section"/>. An editor page passes it rather than the copy it edits, so an
+    /// action changes what is stored and never saves the page's unsaved edits (D222). Null: the item is not there.
+    /// </summary>
+    [Parameter] public Func<Task<object?>>? LoadItem { get; set; }
+
+    /// <summary>With <see cref="Item"/> or <see cref="LoadItem"/>: the alias of the tree that shows it.</summary>
     [Parameter] public string? TreeAlias { get; set; }
 
-    /// <summary>With <see cref="Item"/>: the section whose items are offered; the current section when not set.</summary>
+    /// <summary>With <see cref="Item"/> or <see cref="LoadItem"/>: the section whose items are offered; the current
+    /// section when not set.</summary>
     [Parameter] public string? Section { get; set; }
 
     /// <summary>Attributes for the element round the button (a <c>class</c> that places it in the page's header).</summary>
@@ -79,7 +89,13 @@
     private bool _opening;
     private bool _disposed;
 
-    private bool HasItem => ContentId != null || MediaId != null || Item != null;
+    private bool HasItem => ContentId != null || MediaId != null || Item != null || LoadItem != null;
+
+    // A content or media page always has items (its tree's built-in ones); a page of another tree only when an item
+    // lists that tree or the section, so no page offers a menu that can only say "No actions" (D441)
+    private bool HasMenus => ContentId != null || MediaId != null ||
+                             TreeContextMenuSource.Select(_usable, Section ?? TreeState.CurrentSection,
+                                 TreeAlias ?? Constants.Sections.Trees.BaseTree, actionsMenu: true).Count > 0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -139,8 +155,8 @@
         try
         {
             // The stored item, read now: an action changes what is stored, never the page's unsaved copy (D222)
-            var target = await ResolveTargetAsync(ContentId, MediaId, Item, TreeAlias, Section ?? TreeState.CurrentSection,
-                ContentService, MediaService);
+            var target = await ResolveTargetAsync(ContentId, MediaId, Item ?? (LoadItem == null ? null : await LoadItem()),
+                TreeAlias, Section ?? TreeState.CurrentSection, ContentService, MediaService);
             if (target == null)
             {
                 NotificationService.ShowErrorNotification(L["shared_actionsItemNotFound"]);

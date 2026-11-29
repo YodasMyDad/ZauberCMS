@@ -2,7 +2,9 @@
    Umbraco's workspace footer): the breadcrumb at the start, the actions at the end. Given Save, it shows the one
    Save button (Success, the save icon, "Save"); given Cancel, a Cancel before it (Base, text). Other buttons go in
    ChildContent, before them. In a form whose Save is its submit button (an EditForm's OnValidSubmit), put that button
-   in ChildContent instead of giving Save: a Save here is a plain button, so the form is not sent twice. *@
+   in ChildContent instead of giving Save: a Save here is a plain button, so the form is not sent twice. A side panel
+   that is a form (Enter in a box saves) sets SaveSubmitsForm: its Save is the form's submit button, Cancel before it
+   (ZP-231, Roadmap D443). *@
 <div class="zauber-footer-actions">
     @if (Breadcrumb != null)
     {
@@ -17,7 +19,13 @@
             <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_cancel"]"
                           Click="@Cancel" Disabled="@IsBusy"/>
         }
-        @if (Save.HasDelegate)
+        @if (SaveSubmitsForm)
+        {
+            @* The form's submit: the form's own submit handler saves, so Save is not called here too *@
+            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"
+                          IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
+        }
+        else if (Save.HasDelegate)
         {
             <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"
                           Click="@Save" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
@@ -34,6 +42,13 @@
 
     /// <summary>When set, the Save button is shown and runs it.</summary>
     [Parameter] public EventCallback<MouseEventArgs> Save { get; set; }
+
+    /// <summary>
+    /// True when the footer is inside a form whose submit saves (a side panel's <c>&lt;form @onsubmit&gt;</c>): Save is
+    /// then the form's submit button, so Enter in a box saves as the button does, after Cancel. <see cref="Save"/> is not
+    /// called by it: the form's submit handler is the save.
+    /// </summary>
+    [Parameter] public bool SaveSubmitsForm { get; set; }
 
     /// <summary>When set, the Cancel button is shown and runs it (a side panel's <c>RequestCloseAsync</c>).</summary>
     [Parameter] public EventCallback<MouseEventArgs> Cancel { get; set; }

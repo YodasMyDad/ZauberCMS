@@ -31,7 +31,12 @@ public class SortRootContentContextMenu(IContentService contentService, IMembers
         // If there is only one root, show message
         
         // Open the sort dialog
-        var rootItems = await contentService.QueryContentAsync(new QueryContentParameters { RootContentOnly = true, AmountPerPage = 100 });
+        // Every root page, the unpublished ones too, in sort order: it listed the 100 published ones updated last (ZA-594)
+        var rootItems = await contentService.QueryContentAsync(new QueryContentParameters
+        {
+            RootContentOnly = true, IncludeUnpublished = true, OrderBy = GetContentsOrderBy.SortOrder,
+            AmountPerPage = int.MaxValue
+        });
         var currentUser = await membershipService.GetCurrentUser();
         if (rootItems.Items.Count() <= 1)
         {
@@ -48,7 +53,8 @@ public class SortRootContentContextMenu(IContentService contentService, IMembers
             var dialog = modalService.OpenSidePanel<SortChilden<Content>>(text["contextMenus_sortRootItems"],
                 new Dictionary<string, object>
                 {
-                    { nameof(SortChilden<Content>.Items), rootItems.Items.OrderBy(x => x.SortOrder).ToList() }
+                    // In the tree's order: a tie of sort orders by date created (D440)
+                    { nameof(SortChilden<Content>.Items), rootItems.Items.OrderBy(x => x.SortOrder).ThenBy(x => x.DateCreated).ThenBy(x => x.Id).ToList() }
                 });
             var result = await dialog.Result;
             if (result is { Confirmed: true, Data: List<Content> sortedContent })

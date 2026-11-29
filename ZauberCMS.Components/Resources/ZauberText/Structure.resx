@@ -293,4 +293,16 @@
     <value>{0} moved to position {1} of {2} in the compositions</value>
     <comment>Content type page, Reorder: read by screen readers after a composition moved in the type's list; {0} = the composition's name, {1} = its new place, {2} = how many compositions the type has</comment>
   </data>
+  <data name="structure_createElementType" xml:space="preserve">
+    <value>Create Element Type</value>
+    <comment>Content type editor: page title of a new element type</comment>
+  </data>
+  <data name="structure_createComposition" xml:space="preserve">
+    <value>Create Composition</value>
+    <comment>Content type editor: page title of a new composition</comment>
+  </data>
+  <data name="structure_createFolder" xml:space="preserve">
+    <value>Create Folder</value>
+    <comment>Content type editor: page title of a new folder (of content types, element types or compositions)</comment>
+  </data>
 </root>

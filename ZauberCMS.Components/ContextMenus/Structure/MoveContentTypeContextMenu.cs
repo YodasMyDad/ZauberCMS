@@ -47,6 +47,8 @@ public class MoveContentTypeContextMenu(NotificationService notificationService,
         var parameters = new Dictionary<string, object>
         {
             { nameof(MoveContentType.Item), baseItem },
+            // Where it is now: Save with no folder chosen leaves it there (it went to the root, ZA-591)
+            { nameof(MoveContentType.ParentId), baseItem.ParentId! },
             { nameof(MoveContentType.IsElementType), baseItem.IsElementType },
             { nameof(MoveContentType.IsComposition), baseItem.IsComposition }
         };

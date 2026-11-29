@@ -33,19 +33,30 @@
     private int SelectedIndex { get; set; }
     protected override async Task OnInitializedAsync()
     {
-        // A dashboard with [Authorize] shows only to users who pass it (Roadmap D67)
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        Dashboards = await ForSectionAsync(ExtensionManager, SectionAlias, user, AuthorizationService, AuthorizationPolicyProvider);
+    }
+
+    /// <summary>
+    /// The dashboards of a section that <paramref name="user"/> sees: those whose <c>SectionAlias</c> is the section's,
+    /// in any case, and with <c>[Authorize]</c> only when they pass it (Roadmap D67). A section's start page asks the
+    /// same to know whether it has any to show (ZA-549, D444).
+    /// </summary>
+    internal static async Task<Dictionary<string, ISectionDashboard>> ForSectionAsync(ExtensionManager extensionManager,
+        string? sectionAlias, System.Security.Claims.ClaimsPrincipal user, IAuthorizationService authorizationService,
+        IAuthorizationPolicyProvider policyProvider)
+    {
         var dashboards = new Dictionary<string, ISectionDashboard>();
-        foreach (var (key, dashboard) in ExtensionManager.GetInstances<ISectionDashboard>(true))
+        foreach (var (key, dashboard) in extensionManager.GetInstances<ISectionDashboard>(true))
         {
-            if (dashboard.SectionAlias.Equals(SectionAlias, StringComparison.OrdinalIgnoreCase) &&
-                await AdminExtensionAccess.MayUseAsync(dashboard.GetType(), user, AuthorizationService, AuthorizationPolicyProvider))
+            if (string.Equals(dashboard.SectionAlias, sectionAlias, StringComparison.OrdinalIgnoreCase) &&
+                await AdminExtensionAccess.MayUseAsync(dashboard.GetType(), user, authorizationService, policyProvider))
             {
                 dashboards[key] = dashboard;
             }
         }
 
-        Dashboards = dashboards;
+        return dashboards;
     }
 
 }

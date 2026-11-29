@@ -209,11 +209,11 @@
   </data>
   <data name="shared_moveUpNamed" xml:space="preserve">
     <value>Move {0} up</value>
-    <comment>Property row button (icon only: its accessible name and tooltip) on the content type and role pages; {0} = the property's name</comment>
+    <comment>Row button (icon only: its accessible name and tooltip): a property on the content type and role pages, a composition in Reorder, an item in the Sort panel; {0} = the row's name</comment>
   </data>
   <data name="shared_moveDownNamed" xml:space="preserve">
     <value>Move {0} down</value>
-    <comment>Property row button (icon only: its accessible name and tooltip); {0} = the property's name</comment>
+    <comment>Row button (icon only: its accessible name and tooltip): a property, a composition in Reorder, an item in the Sort panel; {0} = the row's name</comment>
   </data>
   <data name="shared_deleteNamed" xml:space="preserve">
     <value>Delete {0}</value>
@@ -378,5 +378,9 @@
   <data name="shared_recycledItemText" xml:space="preserve">
     <value>It cannot be changed here.</value>
     <comment>Under shared_recycledItemTitle when the user may not restore the item</comment>
+  </data>
+  <data name="shared_sortItemMoved" xml:space="preserve">
+    <value>{0} moved to position {1} of {2}</value>
+    <comment>Sort panel (a page's or a folder's children, the root pages): read by screen readers after a row's Up or Down, or a drag; {0} = the item's name, {1} = its new place, {2} = how many items the panel lists</comment>
   </data>
 </root>

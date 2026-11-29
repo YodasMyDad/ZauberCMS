@@ -1,8 +1,9 @@
 # ZauberCMS Audit Report
 
-Last full run: 5668365 (2026-11-25, full) · Last changed run: d800898e+wt (2026-11-29, Roadmap Phase 10ui-2d: the editor and media items, branch `phase-10ui-2d`, beside 10ui-2e and 10ui-2f) · Mode: fix
+Last full run: 5668365 (2026-11-25, full) · Last changed run: d800898e+wt (2026-11-29, Roadmap Phase 10ui-2f: editor and panel fixes, branch `phase-10ui-2f`, beside 10ui-2d and 10ui-2e) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10ui-2f (ZA-590…ZA-599, ZP-280…ZP-289, D440…D449), 10ui-2g (ZA-600…ZA-609, ZP-290…ZP-299, D450…D459), 10ui-2h (ZA-610…ZA-619, ZP-300…ZP-309, D460…D469) and 10ui-3 (ZA-550…ZA-559, ZP-240…ZP-249, D400…D409); next free once all land: ZA-620, ZP-310, D470 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x, ZA-470…ZA-479 by 10y, ZA-480…ZA-489 by 10z, ZA-490…ZA-499 by 10y-2, ZA-500…ZA-509 by 10z-2, ZA-510…ZA-519 by 10ui-1, ZA-520…ZA-529 by 10ui-2a, ZA-530…ZA-539 by 10ui-2b, ZA-540…ZA-549 by 10ui-2c, ZA-560…ZA-569 by 10y-3, ZA-570…ZA-579 by 10ui-2d, ZA-580…ZA-589 by 10ui-2e; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x, ZP-160…ZP-169 by 10y, ZP-170…ZP-179 by 10z, ZP-180…ZP-189 by 10y-2, ZP-190…ZP-199 by 10z-2, ZP-200…ZP-209 by 10ui-1, ZP-210…ZP-219 by 10ui-2a, ZP-220…ZP-229 by 10ui-2b, ZP-230…ZP-239 by 10ui-2c, ZP-250…ZP-259 by 10y-3, ZP-260…ZP-269 by 10ui-2d, ZP-270…ZP-279 by 10ui-2e; D330…D339 by 10z, D340…D349 by 10y-2, D350…D359 by 10z-2, D360…D369 by 10ui-1, D370…D379 by 10ui-2a, D380…D389 by 10ui-2b, D390…D399 by 10ui-2c, D410…D419 by 10y-3, D420…D429 by 10ui-2d, D430…D439 by 10ui-2e) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x), ZA-470…ZA-473 (Phase 10y), ZA-480…ZA-486 (Phase 10z), ZA-490…ZA-492 (Phase 10y-2), ZA-510…ZA-519 (Phase 10ui-1), ZA-520…ZA-525 (Phase 10ui-2a), ZA-530…ZA-539 (Phase 10ui-2b), ZA-540…ZA-549 (Phase 10ui-2c), ZA-560…ZA-562 (Phase 10y-3), ZA-570…ZA-577 (Phase 10ui-2d), ZA-580…ZA-588 (Phase 10ui-2e) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469, ZA-474…ZA-479, ZA-487…ZA-489, ZA-493…ZA-499, ZA-500…ZA-509, ZA-526…ZA-529, ZA-563…ZA-569, ZA-578, ZA-579, ZA-589 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w; adopted and built in Phase 10z), ZP-160 (Phase 10y; adopted and built in Phase 10y-2), ZP-170 (Phase 10z; adopted and built in Phase 10z-2), ZP-180, ZP-181 (Phase 10y-2; adopted and built in Phase 10y-3), ZP-210, ZP-211 (Phase 10ui-2a; ZP-211 adopted and built in Phase 10ui-2d), ZP-230…ZP-232 (Phase 10ui-2c; ZP-232 adopted and built in Phase 10ui-2e), ZP-260…ZP-262 (Phase 10ui-2d; ZP-261 adopted and built in it), ZP-270 (Phase 10ui-2e); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used), ZP-161…ZP-169 (Phase 10y), ZP-171…ZP-179 (Phase 10z), ZP-182…ZP-189 (Phase 10y-2), ZP-190…ZP-199 (Phase 10z-2, none used), ZP-200…ZP-209 (Phase 10ui-1, none used), ZP-212…ZP-219 (Phase 10ui-2a), ZP-220…ZP-229 (Phase 10ui-2b, none used), ZP-233…ZP-239 (Phase 10ui-2c), ZP-250…ZP-259 (Phase 10y-3, none used), ZP-263…ZP-269 (Phase 10ui-2d), ZP-271…ZP-279 (Phase 10ui-2e)
+Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10ui-2g (ZA-600…ZA-609, ZP-290…ZP-299, D450…D459), 10ui-2h (ZA-610…ZA-619, ZP-300…ZP-309, D460…D469), 10ui-2i (ZA-620…ZA-629, ZP-310…ZP-319, D470…D479) and 10ui-3 (ZA-550…ZA-559, ZP-240…ZP-249, D400…D409); next free once all land: ZA-630, ZP-320, D480 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x, ZA-470…ZA-479 by 10y, ZA-480…ZA-489 by 10z, ZA-490…ZA-499 by 10y-2, ZA-500…ZA-509 by 10z-2, ZA-510…ZA-519 by 10ui-1, ZA-520…ZA-529 by 10ui-2a, ZA-530…ZA-539 by 10ui-2b, ZA-540…ZA-549 by 10ui-2c, ZA-560…ZA-569 by 10y-3, ZA-570…ZA-579 by 10ui-2d, ZA-580…ZA-589 by 10ui-2e, ZA-590…ZA-599 by 10ui-2f; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x, ZP-160…ZP-169 by 10y, ZP-170…ZP-179 by 10z, ZP-180…ZP-189 by 10y-2, ZP-190…ZP-199 by 10z-2, ZP-200…ZP-209 by 10ui-1, ZP-210…ZP-219 by 10ui-2a, ZP-220…ZP-229 by 10ui-2b, ZP-230…ZP-239 by 10ui-2c, ZP-250…ZP-259 by 10y-3, ZP-260…ZP-269 by 10ui-2d, ZP-270…ZP-279 by 10ui-2e, ZP-280…ZP-289 by 10ui-2f; D330…D339 by 10z, D340…D349 by 10y-2, D350…D359 by 10z-2, D360…D369 by 10ui-1, D370…D379 by 10ui-2a, D380…D389 by 10ui-2b, D390…D399 by 10ui-2c, D410…D419 by 10y-3, D420…D429 by 10ui-2d, D430…D439 by 10ui-2e, D440…D449 by 10ui-2f) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x), ZA-470…ZA-473 (Phase 10y), ZA-480…ZA-486 (Phase 10z), ZA-490…ZA-492 (Phase 10y-2), ZA-510…ZA-519 (Phase 10ui-1), ZA-520…ZA-525 (Phase 10ui-2a), ZA-530…ZA-539 (Phase 10ui-2b), ZA-540…ZA-549 (Phase 10ui-2c), ZA-560…ZA-562 (Phase 10y-3), ZA-570…ZA-577 (Phase 10ui-2d), ZA-580…ZA-588 (Phase 10ui-2e), ZA-590…ZA-598 (Phase 10ui-2f) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469, ZA-474…ZA-479, ZA-487…ZA-489, ZA-493…ZA-499, ZA-500…ZA-509, ZA-526…ZA-529, ZA-563…ZA-569, ZA-578, ZA-579, ZA-589, ZA-599 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w; adopted and built in Phase 10z), ZP-160 (Phase 10y; adopted and built in Phase 10y-2), ZP-170 (Phase 10z; adopted and built in Phase 10z-2), ZP-180, ZP-181 (Phase 10y-2; adopted and built in Phase 10y-3), ZP-210, ZP-211 (Phase 10ui-2a; ZP-211 adopted and built in Phase 10ui-2d), ZP-230…ZP-232 (Phase 10ui-2c; ZP-232 adopted and built in Phase 10ui-2e, ZP-230 and ZP-231 in Phase 10ui-2f), ZP-260…ZP-262 (Phase 10ui-2d; ZP-261 adopted and built in it), ZP-270 (Phase 10ui-2e), ZP-280, ZP-281 (Phase 10ui-2f); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used), ZP-161…ZP-169 (Phase 10y), ZP-171…ZP-179 (Phase 10z), ZP-182…ZP-189 (Phase 10y-2), ZP-190…ZP-199 (Phase 10z-2, none used), ZP-200…ZP-209 (Phase 10ui-1, none used), ZP-212…ZP-219 (Phase 10ui-2a), ZP-220…ZP-229 (Phase 10ui-2b, none used), ZP-233…ZP-239 (Phase 10ui-2c), ZP-250…ZP-259 (Phase 10y-3, none used), ZP-263…ZP-269 (Phase 10ui-2d), ZP-271…ZP-279 (Phase 10ui-2e), ZP-282…ZP-289 (Phase 10ui-2f)
+After Roadmap Phase 10ui-2f (2026-11-29, on its own branch `phase-10ui-2f` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2e, merged after 10ui-2d): Build PASS · Warnings: 0 · Tests: 2659 (2657 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2578 on its own branch, 2614 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the changed screens (read-only), the builder's browser walk (Playwright, both themes, axe-core, the keyboard): D440–D445 (the Sort panel by keyboard, ZA-546; the Actions menu on the content type, role and user pages, ZP-230 adopted; every editing side panel a form with Cancel, ZP-231 adopted; ZA-549's gaps); ZA-590 (Medium), ZA-591, ZA-592 (Low), all older, found and fixed while building; ZA-594…ZA-596 (Medium, older) found by the audit and fixed; ZA-593, ZA-597 (Medium) and ZA-598 (Low), older, recorded for Phase 12; ZP-280, ZP-281 proposed. Used: ZA-590…ZA-598, ZP-280, ZP-281, D440…D445 (ZA-599, ZP-282…ZP-289, D446…D449 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-630, ZP-320, D480 once 10ui-2g, 10ui-2h, 10ui-2i and 10ui-3 land)
 After Roadmap Phase 10ui-2d (2026-11-29, on its own branch `phase-10ui-2d` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2e and 10ui-2f, merged after 10ui-2e): Build PASS · Warnings: 0 · Tests: 2614 (2612 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2565 on its own branch, 2582 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a U11–U14 unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core): ZA-524, ZA-531, ZA-537…ZA-539 fixed and ZP-211 built (D420–D425); ZA-570, ZA-577 (Low, older) found and fixed while building; ZA-572 (High, older, reproduced, D426) and ZA-573…ZA-576 (Low, older) found by the audit and fixed; ZA-571 (Medium, older) recorded for Phase 12; ZP-260, ZP-262 proposed, ZP-261 adopted and built (D421). Used: ZA-570…ZA-577, ZP-260…ZP-262, D420…D426 (ZA-578, ZA-579, ZP-263…ZP-269, D427…D429 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-620, ZP-310, D470 once 10ui-2f, 10ui-2g, 10ui-2h and 10ui-3 land)
 After Roadmap Phase 10ui-2e (2026-11-29, on its own branch `phase-10ui-2e` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2582 (2580 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes (at the merge, run anyway) · a fresh diff reviewer and a unit reviewer of the language service and the list screens (read-only), the builder's browser walk (Playwright, both themes, three widths, axe-core, the keyboard on every list): D430–D433 (the language delete Umbraco's way for a CMS without variants, a question before a list row's delete, a named control per row and a named grid, a language's culture change followed); ZA-545 and ZA-548 (Medium, from 10ui-2c) fixed; ZP-232 adopted and built; ZA-582, ZA-583, ZA-588 (Medium, older) and ZA-584 (Low) found by the audit and fixed; ZA-581 (Medium, older), ZA-580 and ZA-585…ZA-587 (Low) recorded for Phase 12; ZP-270 proposed. Used: ZA-580…ZA-588, ZP-270, D430…D433 (ZA-589, ZP-271…ZP-279, D434…D439 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-610, ZP-300, D460 once 10ui-2d, 10ui-2f, 10ui-2g and 10ui-3 land)
 After Roadmap Phase 10ui-2a (2026-11-29, on its own branch `phase-10ui-2a` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2b, 10ui-2c and 10y-3, merged after 10ui-2c): Build PASS · Warnings: 0 · Tests: 2533 (2531 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2498 on its own branch, 2526 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Content and Media unit reviewer, the builder's browser walk (Playwright, both themes, three widths, axe-core): D370–D372 (consistent fonts and UI: the Content and Media screens; the known-offenders list 212 → 141, both folders 0); ZA-520, ZA-521 (Low, older) found and fixed while building; ZA-522 (Medium, older, reproduced) and ZA-523 (Low, older) found by the audit and fixed; ZA-524, ZA-525 (Low, older) recorded for Phase 12; ZP-210, ZP-211 proposed; the phase's own edges fixed before the commit; one finding dropped after checking. Used: ZA-520…ZA-525, ZP-210, ZP-211, D370…D372 (ZA-526…ZA-529, ZP-212…ZP-219, D373…D379 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-600, ZP-290, D450 once 10ui-2d, 10ui-2e, 10ui-2f and 10ui-3 land); the known-offenders list is empty after this merge
@@ -52,20 +53,21 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 
 ## Summary
 
-| Severity | Open | New this run (Phase 10ui-2d and its audit) | Fixed this run (Phase 10ui-2d and its audit) |
+| Severity | Open | New this run (Phase 10ui-2f and its audit) | Fixed this run (Phase 10ui-2f and its audit) |
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
-| High | 0 | 1 (ZA-572) | 1 (ZA-572) |
-| Medium | 4 | 1 (ZA-571) | 2 (ZA-531, ZA-539) |
-| Low | 10 | 6 (ZA-570, ZA-573…ZA-577) | 9 (ZA-524, ZA-537, ZA-538, ZA-570, ZA-573…ZA-577) |
+| High | 0 | 0 | 0 |
+| Medium | 5 | 6 (ZA-590, ZA-593…ZA-597) | 5 (ZA-546, ZA-590, ZA-594…ZA-596) |
+| Low | 10 | 3 (ZA-591, ZA-592, ZA-598) | 3 (ZA-549, ZA-591, ZA-592) |
 
-Proposals: six open, ZP-260 and ZP-262 (Phase 10ui-2d: a read-only state for property editors, Restore to another
-place), ZP-270 (Phase 10ui-2e: the Languages list shows the default language and what uses each), ZP-230 and ZP-231
-(Phase 10ui-2c: the item's Actions menu on the content type, role and user pages, every editing panel a form with
-Cancel) and ZP-210 (Phase 10ui-2a: one link colour with the theme's contrast). ZP-211 (the media item's footer
-breadcrumb) adopted and built in Phase 10ui-2d (D425), and ZP-261 (the media bin's tree opens a binned item's page),
-proposed by its audit, with D421. ZP-232 (Phase 10ui-2c: a named control to open a list's row) adopted and built in
-Phase 10ui-2e (D432). ZP-180 and ZP-181 (Phase
+Proposals: six open, ZP-280 and ZP-281 (Phase 10ui-2f: Delete as a tree action of the Structure and Users trees, a
+sort by name or date in the Sort panel), ZP-270 (Phase 10ui-2e: the Languages list shows the default language and
+what uses each), ZP-260 and ZP-262 (Phase 10ui-2d: a read-only state for property editors, Restore to another place)
+and ZP-210 (Phase 10ui-2a: one link colour with the theme's contrast). ZP-230 and ZP-231 (Phase 10ui-2c: the item's
+Actions menu on the content type, role and user pages, every editing panel a form with Cancel) adopted and built in
+Phase 10ui-2f (D441, D443). ZP-211 (the media item's footer breadcrumb) adopted and built in Phase 10ui-2d (D425), and
+ZP-261 (the media bin's tree opens a binned item's page), proposed by its audit, with D421. ZP-232 (Phase 10ui-2c: a
+named control to open a list's row) adopted and built in Phase 10ui-2e (D432). ZP-180 and ZP-181 (Phase
 10y-2: the address follower and the level position read public for a plugin's own tree) adopted and built in Phase
 10y-3 (D410, D411). ZP-170 (a move keeps the sort orders it does not have to change) adopted and built in Phase 10z-2
 (D350). ZP-160 (Phase 10y: the tree paging helper public) adopted and built in Phase 10y-2 (D340). ZP-140 and ZP-141
@@ -101,10 +103,10 @@ event-unsubscribe 22 · httpcontext-accessor 5 · exception-text 11. Flat agains
 suppressed warnings 35 → 18; every hit on an added line is moved code or a suppression with its reason.
 
 **Work order and owner decisions: [Docs/Roadmap.md](../Docs/Roadmap.md).** Every open finding is assigned there to
-a phase (12: ZA-571, as Phase 10ui-2d recorded it, ZA-580, ZA-581 and ZA-585…ZA-587, as Phase 10ui-2e did, ZA-546
-and ZA-549, as Phase 10ui-2c did (ZA-545 and ZA-548 fixed in Phase 10ui-2e), ZA-532…ZA-534, as Phase 10ui-2b did
-(ZA-531 and ZA-537…ZA-539 fixed in Phase 10ui-2d), ZA-525, as Phase 10ui-2a did (ZA-524 fixed in Phase 10ui-2d),
-ZA-519, as Phase 10ui-1 did, and ZA-472, as Phase 10y
+a phase (12: ZA-593, ZA-597 and ZA-598, as Phase 10ui-2f recorded them, ZA-571, as Phase 10ui-2d did, ZA-580, ZA-581
+and ZA-585…ZA-587, as Phase 10ui-2e did (ZA-545 and ZA-548, as Phase 10ui-2c recorded them, fixed there, ZA-546 and
+ZA-549 in Phase 10ui-2f), ZA-532…ZA-534, as Phase 10ui-2b did (ZA-531 and ZA-537…ZA-539 fixed in Phase 10ui-2d),
+ZA-525, as Phase 10ui-2a did (ZA-524 fixed in Phase 10ui-2d), ZA-519, as Phase 10ui-1 did, and ZA-472, as Phase 10y
 recorded it and Phase 10y-2 kept it, D341; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase
 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360
 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y); there is no Backlog
@@ -115,18 +117,31 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 
 ## Open findings
 
-### ZA-546 [Medium/High] The Sort panel is sorted only by dragging
-- Where: `Admin/Shared/SortChilden.razor` (`SortableList`), opened by the content and media Sort menus · Category: E (WCAG 2.1.1, D150) · Unit: U-admin shared · Since: 2026-11-28 (Phase 10ui-2c audit) · Roadmap: Phase 12
-- Issue / Trigger: with the keyboard only, a page's or a folder's children cannot be put in order.
-- Fix: an Up and a Down `IconButton` per row (named with the item), the focus kept on the button pressed and a polite
-  status, as the content type page's Reorder has (D300, D330). Not fixed in 10ui-2c: new controls and text.
-
 ### ZA-571 [Medium/High] The navigation editor's Sort panel is sorted only by dragging
 - Where: `ZauberCMS.Components/Editors/Dialogs/NavigationItemSort.razor` (`SortableList`) · Category: E (WCAG 2.1.1, D150) · Unit: U13 · Since: 2026-11-29 (Phase 10ui-2d, older) · Roadmap: Phase 12
 - Issue / Trigger: with the keyboard only, a navigation tree's items cannot be put in order (the panel itself orders a
   copy and asks before closing since ZA-539).
 - Fix: Up and Down per row with a polite status and the focus kept, the same as ZA-546's for `SortChilden` (10ui-2f
   builds it): take that component. Not fixed in 10ui-2d: the shared design is being built beside it.
+
+### ZA-593 [Medium/High] Radzen's notification titles are below the contrast minimum in the light theme
+- Where: Radzen material's notification styles (`.rz-notification-success .rz-notification-title` and the other
+  severities), every admin notification · Category: E (WCAG 1.4.3, D150) · Unit: U-admin layout · Since: 2026-11-29 (Phase 10ui-2f, seen by axe) · Roadmap: Phase 12 (10ui-3's final check)
+- Issue / Trigger: a success notification's title ("Image Saved") is #4caf50 on #e2f2e3, 2.38:1 (16px bold needs
+  4.5:1); axe `color-contrast` flags it whenever a notification is on screen. The other severities and the dark theme
+  not measured.
+- Fix: the titles in a `color-mix` of the severity's colour and the text colour, as `validation.css` mixes its error
+  colour (D382), measured in both themes for the four severities; with ZA-519's theme choice.
+
+### ZA-597 [Medium/High] A media folder's Sort writes sort orders nothing in the admin reads
+- Where: `ContextMenus/MediaMenus/SortMediaContextMenu.cs` (opens the Sort panel, D440) · Core's media levels in name
+  order (`MediaService` tree levels, Roadmap D320; `GetMediaOrderBy` has no sort order) · Category: G · Unit: U-media · Since: 2026-11-29 (Phase 10ui-2f audit) · Roadmap: Phase 12
+- Issue / Trigger: Sort on a media folder saves `Media.SortOrder`, but the Media tree and the folder's list show the
+  items by name or date, so after Save nothing the editor sees has changed; only a site's own view reading
+  `SortOrder` notices.
+- Fix: Umbraco orders media by sort order in its tree: order the media levels by sort order then name (D320's paged
+  read and its target position with it), or take Sort off media. A change to the Media tree (10ui-2d's part held
+  Media; Core's media levels).
 
 ### ZA-519 [Medium/High] Radzen material's own colours fail WCAG AA contrast in places, in the admin and on the account pages
 - Where: Radzen 13.3 `material-base.css` / `material-dark-base.css` (`App.razor`'s `RadzenTheme`, `Pages/BlankLayout.razor`) · Category: E (D150) · Unit: U-admin layout · Since: 2026-11-28 · Roadmap: Phase 12 (fits 10ui-3; the coordinator reassigns)
@@ -147,15 +162,14 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: with ZA-519's theme decision (Radzen's WCAG theme, or the notification's text in the theme's on-danger or text
   colour over the tint). Not fixed in 10ui-2e: theme-wide, ZA-519's decision.
 
-### ZA-549 [Low/High] Small gaps of the Structure, Users, Settings and SEO screens
-- Where: `Admin/StructureSection/ContentTypeEditor.razor` (title), `Admin/UsersSection/RoleEditor.razor` and `UserEditor.razor` (not found), `Admin/SettingsSection/SettingsIndex.razor` (`_hasDashboards`), `Seo/SeoChecker.razor` (results) · Category: E/G · Unit: U-admin · Since: 2026-11-28 (Phase 10ui-2c audit) · Roadmap: Phase 12
-- Issue / Trigger: a new element type, composition or folder is titled "Create Content Type"; a role or user that does
-  not exist shows an empty page (the content type page says so and goes back, ZA-453); the Settings start page is
-  empty when its only dashboards are ones the user may not open (or differ in case); the SEO checker's results appear
-  with nothing said to a screen reader (WCAG 4.1.3). Fixed in 10ui-2c: the error bar's Dismiss (a named button) and
-  the Redirects list's paging (20 a page).
-- Fix: new text keys for the create titles; notify and leave as the content type page does; decide with
-  `AdminExtensionAccess.MayUseAsync`; a polite status with the count of checks.
+### ZA-598 [Low/Medium] The content type page's Save undoes a stored change an Actions item made, other than the parent
+- Where: `Admin/StructureSection/ContentTypeEditor.razor` (`Save` writes the whole type as the page has it; the
+  parent is kept since ZA-590) · Category: C · Unit: U-structure · Since: 2026-11-29 (Phase 10ui-2f audit) · Roadmap: Phase 12
+- Issue / Trigger: a plugin's Actions item (or a tree item) that changes the stored type while its page is open (a
+  rename, say) is overwritten by the page's next Save; the built-in items only navigate or move. The content page
+  reloads on a change (D223); this page does not.
+- Fix: listen for the type's change (`AppState.OnContentTypeChanged`) and read it again when the page has no unsaved
+  edits, else say it changed (Umbraco's workspace reloads an entity an action changed).
 
 ### ZA-472 [Low/High] A tree drawn again starts its arrow keys at its first node, and a removed "Show more" row stays a dead stop for them
 - Where: `ZauberCMS.Components/Trees/BaseTree.razor` (`RebuildAsync`, the ZA-318 rebuild), `Trees/TreeLevelPages.cs` (`Splice`) · Radzen 13.3 `RadzenTree` (`focusedIndex`, set only by keys; `OnInitialized` starts it at 0) and `RadzenTreeItem.Dispose` (a child leaves only its parent's list) · Category: E (D150, D155) · Since: 2026-11-28 (Phase 10y; the rebuild since ZA-318, the dead stop since D26) · Roadmap: 12
@@ -253,22 +267,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Proposal: Restore asks where to put it when the original parent is binned or gone (a tree of live places), as
   Umbraco's "Restore" dialog offers another location. Why: one step instead of two, and an item whose parent was
   deleted for good can come back. Risk to existing sites: none.
-### ZP-230 [Low/Small] The item's Actions menu on the content type, role and user pages
-- Section: Structure, Users and access · Lens: H · Since: 2026-11-28 (Phase 10ui-2c) · Roadmap: 12 · Needs: nothing (Umbraco's way)
-- Today: a content or media page has the tree's context menus as an Actions menu (`EntityActionsMenu`, D220) in its
-  header; the content type, role and user pages have their own buttons there (Reorder, Add property, Add tab, Delete;
-  Update roles, Change password, Delete) and their tree's menu only in the tree.
-- Proposal: the same Actions menu at the end of their header (`AdminPageHeader` `Actions`), from their tree's
-  `ITreeContextMenu`s, a plugin's too, the editing tools beside it. Why: one place for an item's actions on every page
-  (the UI survey's §2g), as Umbraco's workspaces have their entity actions in the header. Risk: none (additive).
-
-### ZP-231 [Low/Small] Every editing side panel a form with Cancel beside Save
-- Section: Developer experience (admin panels) · Lens: G · Since: 2026-11-28 (Phase 10ui-2c audit) · Roadmap: 12 · Needs: nothing
-- Today: only the validation panel has Cancel; Enter saves only in Add tab, Change password and the validation panel
-  (forms). Change alias, Create language, Dictionary item, Add redirect and New sitemap are not forms.
-- Proposal: each a `<form>` with its submit Save in `AdminFooterActions` and `Cancel="@(() => BlazoredModal.RequestCloseAsync())"`
-  (which keeps "Discard changes?"). Why: Umbraco's sidebar modals have Close beside Submit; AdminUI.md "Accessibility":
-  Forms. Risk: none.
 
 ### ZP-270 [Low/Small] The Languages list shows the default language and what uses each
 - Section: Settings · Lens: G · Since: 2026-11-29 (Phase 10ui-2e audit) · Roadmap: 12 · Needs: design
@@ -278,6 +276,25 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   `LanguageUsage`. Why: Umbraco's language list shows Default and Mandatory beside each language
   (https://docs.umbraco.com/umbraco-cms/fundamentals/backoffice/variants: one default language, each one may be mandatory). Risk: none.
 
+### ZP-280 [Low/Medium] Delete as a tree action of the Structure and Users trees
+- Section: Structure, Users and access · Lens: H · Since: 2026-11-29 (Phase 10ui-2f) · Roadmap: 12 · Needs: nothing (Umbraco's way)
+- Today: the content type, role and user pages delete with a button of their own; their trees have no Delete, so the
+  editors' Actions menus (D441) have none and the trees' menus cannot delete.
+- Proposal: a Delete `ITreeContextMenu` for content types (and folders), roles and users, with the pages' checks
+  (D68), and the pages leaving when their item is deleted (as D223's content pages do); Delete then moves into the
+  editors' Actions, as on the content page. Why: Umbraco's entity actions include Delete for document types, user
+  groups and users, in the tree and the workspace alike. Risk: none (additive).
+
+### ZP-281 [Low/Small] A sort by name or by date created in the Sort panel
+- Section: Content · Lens: G · Since: 2026-11-29 (Phase 10ui-2f audit) · Roadmap: 12 · Needs: nothing
+- Today: the Sort panel (D440) orders a page's children one row at a time (a drag, Up, Down).
+- Proposal: buttons that order the rows by name or by date created (each way) in one step, saved with Save as any
+  move. Why: Umbraco's Sort dialog sorts by a column's header
+  ([Sorting Pages](https://docs.umbraco.com/umbraco-cms/get-started/backoffice-essentials/sorting-pages)). Risk: none.
+
+ZP-230 (the item's Actions menu on the content type, role and user pages) and ZP-231 (every editing side
+panel a form with Cancel beside Save) were adopted (the coordinator's decision, Umbraco parity) and built in
+Phase 10ui-2f (D441, D443).
 ZP-232 (a named control to open a list's row) was adopted (the coordinator's decision, Umbraco parity: its collection
 views make the name a link) and built in Phase 10ui-2e (D432).
 ZP-180 (the address follower public) and ZP-181 (the level position read public) were adopted (the coordinator's
@@ -322,6 +339,17 @@ ZP-001 (every back-office user edits their own profile and password) was built i
 Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` run; the next one fills this section.
 
 ## Fixed this run / Resolved since last run
+
+Roadmap Phase 10ui-2f and its `doublecheck` and `/audit changed` (2026-11-29, d800898e+wt on branch `phase-10ui-2f`,
+beside 10ui-2d and 10ui-2e; merged after 10ui-2d); details in [history.md](history.md) and the Roadmap's "Phase 10ui-2f":
+- D440–D445 built: the Sort panel by keyboard with minimal sort-order writes (ZA-546); the Actions menu on the content
+  type, role and user pages (ZP-230); every editing side panel a form with Cancel (ZP-231); ZA-549's gaps.
+- Medium: ZA-546; ZA-590 (older) the content type page's Save undid a Move; ZA-594 (older) Sort left out unpublished
+  pages; ZA-595 (older) a content type folder could be moved into itself; ZA-596 (older) a stored domain deleted with
+  no question.
+- Low: ZA-549; ZA-591 (older) Move content type went to the root on an empty Save; ZA-592 (older) the missing-item
+  notice lost on a direct address.
+- Recorded: ZA-593, ZA-597 (Medium), ZA-598 (Low) for Phase 12; ZP-280, ZP-281 proposed.
 
 Roadmap Phase 10ui-2d and its `doublecheck` and `/audit changed` (2026-11-29, d800898e+wt on branch `phase-10ui-2d`,
 beside 10ui-2e and 10ui-2f; merged after 10ui-2e); details in [history.md](history.md) and the Roadmap's "Phase 10ui-2d":
@@ -680,6 +708,12 @@ This run (Phase 11 changed run, 2026-11-27); details and how each was verified i
 | Template smoke test | `tests/template-smoke.ps1` since Phase 11c, in CI's build job; passes |
 
 ## Coverage
+
+- Phase 10ui-2f changed run (2026-11-29, d800898e+wt): K by the orchestrator (the Release build, the full suite on the
+  four providers); the whole diff by a fresh reviewer, the changed screens, panels and their menus by a unit reviewer
+  (read-only); the builder's browser walk (Playwright, both themes, axe-core 4.10.2, the keyboard on the Sort panel,
+  the Actions menus and every converted panel; the editors' header at 1280/1440/1920), and again after the audit's
+  fixes. Not covered: a screen reader; Firefox and Safari; a media folder's Sort (ZA-597).
 
 - Phase 10ui-2d changed run (2026-11-29, d800898e+wt): `doublecheck` and `/audit changed` by a fresh diff reviewer
   and a U11–U14 unit reviewer (read-only); the build and the full suite on the four providers; the builder's browser

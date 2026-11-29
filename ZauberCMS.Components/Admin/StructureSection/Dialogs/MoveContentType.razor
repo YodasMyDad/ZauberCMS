@@ -1,9 +1,18 @@
 ﻿@using ZauberCMS.Components.Admin.StructureSection.Navigation
+@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 @* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362) *@
 <p class="zauber-help" id="moveContentTypeInstruction">@(L["structure_chooseWhereToMove", Item.Name ?? string.Empty])</p>
 
 <EditorRow>
     <CentreColumn>
+        @* The root, said as the content's Move says it: Save with nothing chosen leaves the type where it is (ZA-591) *@
+        @if (Item.ParentId != null)
+        {
+            <div class="pb-2">
+                <TreeButton Icon="start" Name="@L["content_moveToRoot"]" OnClick="SetAsRoot"/>
+            </div>
+        }
         @* The tree is the group the instruction names (Roadmap D152, D155) *@
         <div role="group" aria-labelledby="moveContentTypeInstruction">
             @if (IsElementType)
@@ -28,7 +37,8 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 
 @code {
@@ -66,5 +76,10 @@
     private async Task Save()
     {
         await BlazoredModal.CloseAsync(ModalResult.Ok(ParentId ?? Guid.Empty));
+    }
+
+    private async Task SetAsRoot()
+    {
+        await BlazoredModal.CloseAsync(ModalResult.Ok(Guid.Empty));
     }
 }

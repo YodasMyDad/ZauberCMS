@@ -3,6 +3,8 @@
 @using ZauberCMS.Core.Membership.Parameters
 @using ZauberCMS.Core.Shared.Comparers
 
+@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 @* "Discard changes?" before the roles picked are dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => !(SelectedRoles ?? []).Select(x => x.Id).ToHashSet().SetEquals(_loadedRoleIds))"/>
 @* The instruction in the help role, the lists' names as labels, Save in the footer (Docs/AdminUI.md "Typography and
@@ -24,7 +26,8 @@
     </Template>
 </RadzenPickList>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 
 @code {

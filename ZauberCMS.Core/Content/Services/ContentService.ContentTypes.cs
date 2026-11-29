@@ -64,6 +64,15 @@ public partial class ContentService
             parameters.ContentType.Alias = parameters.ContentType.Name.ToAlias();
         }
 
+        // A folder can't be put in itself or in a folder below it: it and every type in it would leave the trees, which
+        // start at the types with no parent (ZA-595), as a page can't be moved below itself
+        if (parameters.ContentType.ParentId is { } parentId &&
+            await IsBelowItselfAsync(dbContext, parameters.ContentType.Id, parentId, cancellationToken))
+        {
+            handlerResult.AddMessage(text["content_contentTypeCannotMoveBelowItself"], ResultMessageType.Error);
+            return handlerResult;
+        }
+
         // Each page reads its values by alias: two properties with one alias (on the type, or through its
         // compositions) would make one value hide the other (ZA-028). Refused, as Umbraco does.
         var aliasClash = await FindPropertyAliasClashAsync(dbContext, parameters.ContentType, cancellationToken);
@@ -109,6 +118,28 @@ public partial class ContentService
         }
 
         return savedType;
+    }
+
+    /// <summary>
+    /// True when <paramref name="parentId"/> is the type <paramref name="id"/> itself or a folder below it, read up the
+    /// stored parents (content types are few). A loop already stored elsewhere ends the walk.
+    /// </summary>
+    private static async Task<bool> IsBelowItselfAsync(IZauberDbContext dbContext, Guid id, Guid parentId,
+        CancellationToken cancellationToken)
+    {
+        var parents = await dbContext.ContentTypes.AsNoTracking()
+            .Select(x => new { x.Id, x.ParentId })
+            .ToDictionaryAsync(x => x.Id, x => x.ParentId, cancellationToken);
+        var seen = new HashSet<Guid>();
+        for (Guid? current = parentId; current is { } at && seen.Add(at); current = parents.GetValueOrDefault(at))
+        {
+            if (at == id)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

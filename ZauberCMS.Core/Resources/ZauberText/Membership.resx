@@ -278,7 +278,7 @@
   </data>
   <data name="membership_roleNotFound" xml:space="preserve">
     <value>Role not found</value>
-    <comment>Deleting a role that does not exist</comment>
+    <comment>Deleting a role that does not exist, and the role page opened for one (it goes back to Users)</comment>
   </data>
   <data name="membership_restrictedMedia_one" xml:space="preserve">
     <value>{0} media item</value>
@@ -338,7 +338,7 @@
   </data>
   <data name="membership_userNotFound" xml:space="preserve">
     <value>User not found</value>
-    <comment>Account pages and user changes: the user does not exist</comment>
+    <comment>Account pages, user changes and the user page: the user does not exist</comment>
   </data>
   <data name="membership_adminLanguageNotListed" xml:space="preserve">
     <value>{0} is not one of the admin's languages.</value>

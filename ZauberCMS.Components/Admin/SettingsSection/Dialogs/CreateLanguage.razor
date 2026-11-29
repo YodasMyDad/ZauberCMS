@@ -2,6 +2,8 @@
 @using ZauberCMS.Core.Languages.Parameters
 @using ZauberCMS.Core.Languages.Models
 
+@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 <FormErrorSummary Validation="@_validation"/>
 @* "Discard changes?" before the panel's choice is dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => !string.Equals(Selected, _loadedSelection, StringComparison.Ordinal))"/>
@@ -27,7 +29,8 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
@@ -73,7 +76,28 @@
     // The panel's messages, under the drop-down (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
 
+    private bool _saving;
+
     private async Task Save()
+    {
+        // One save at a time: Enter again while the first runs would add the language twice
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            await SaveAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task SaveAsync()
     {
         _validation.Clear();
         // Is this an update, and if so, have they changed the language

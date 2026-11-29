@@ -3,6 +3,8 @@
 @using ZauberCMS.Core.Shared.Services
 @using ZauberCMS.Core.Shared.Validation
 
+@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 <FormErrorSummary Validation="@_validation"/>
 <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
 
@@ -68,7 +70,8 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
     [Inject] public ValidateService<LanguageDictionary> ValidateService { get; set; } = null!;
@@ -92,7 +95,28 @@
         _edited.Remember(EditedNow());
     }
 
+    private bool _saving;
+
     private async Task Save()
+    {
+        // One save at a time: Enter again while the first runs would add the item twice
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            await SaveAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task SaveAsync()
     {
         // Save all the language text onto the language dictionary
         var allTexts = AllLanguages.Select(x => x.Value).ToList();

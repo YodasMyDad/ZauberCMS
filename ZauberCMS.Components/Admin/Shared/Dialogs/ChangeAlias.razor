@@ -1,4 +1,6 @@
 ﻿@using ZauberCMS.Core.Shared.Models
+@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
 @* "Discard changes?" before the alias typed is dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => !string.Equals(_alias ?? string.Empty, PropertyType.Alias ?? string.Empty, StringComparison.Ordinal))"/>
 <div class="pb-2">
@@ -15,7 +17,8 @@
     </CentreColumn>
 </EditorRow>
 
-<AdminFooterActions Save="Save"/>
+<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
 
 @code {
     [Parameter, EditorRequired] public PropertyType PropertyType { get; set; } = null!;

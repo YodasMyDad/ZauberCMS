@@ -63,11 +63,8 @@
     </EditorRow>
 
     @* The panel's Cancel and Save in the footer's look and words (Docs/AdminUI.md "Typography and page layout"); Save
-       is the form's submit button, so it goes in the footer's content with Cancel before it *@
-    <AdminFooterActions>
-        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_cancel"]" Click="@(() => BlazoredModal.RequestCloseAsync())"/>
-        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
-    </AdminFooterActions>
+       is the form's submit button, Cancel before it (ZP-231) *@
+    <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 
 @code {

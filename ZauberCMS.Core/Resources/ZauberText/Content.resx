@@ -227,4 +227,8 @@
     <value>The package's content was not imported: the type is an element type, and a block is imported with its page.</value>
     <comment>Content type import: a package of an element type that carries content (made before the export left blocks out); the type is imported, its blocks are not</comment>
   </data>
+  <data name="content_contentTypeCannotMoveBelowItself" xml:space="preserve">
+    <value>A folder can't be moved into itself or into a folder inside it</value>
+    <comment>Moving a content type folder (Structure): the folder chosen is the one moved or one below it</comment>
+  </data>
 </root>

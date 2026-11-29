@@ -114,20 +114,24 @@
 
         foreach (var role in allRoles.Items)
         {
-            rolesTree.Branches.Add(new TreeBranch
-            {
-                Icon = "person_add",
-                Id = role.Id,
-                Name = role.Name,
-                Url = $"{Urls.AdminUsersEditRole}/{role.Id}",
-                BranchType = typeof(Role)
-            });
+            rolesTree.Branches.Add(RoleNode(role));
         }
 
         tree.Add(usersTree);
         tree.Add(rolesTree);
         TreeItems = tree;
     }
+
+    /// <summary>A role's node under Roles, as its context menus get it (<c>args.Value</c>); the role page's Actions
+    /// menu gives its menus the same (Roadmap D441).</summary>
+    internal static TreeBranch RoleNode(Role role) => new()
+    {
+        Icon = "person_add",
+        Id = role.Id,
+        Name = role.Name,
+        Url = $"{Urls.AdminUsersEditRole}/{role.Id}",
+        BranchType = typeof(Role)
+    };
 
     private void OnChange()
     {

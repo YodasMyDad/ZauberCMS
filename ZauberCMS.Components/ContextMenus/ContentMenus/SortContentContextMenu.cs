@@ -25,12 +25,8 @@ public class SortContentContextMenu(IContentService contentService, IMembershipS
 
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args)
     {
-        if (args.Value is Content content)
-        {
-            return content.Published;
-        }
-
-        return false;
+        // An unpublished page's children are sorted too, as Umbraco sorts any node's (ZA-594)
+        return args.Value is Content;
     }
 
     public async Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e,
@@ -38,7 +34,10 @@ public class SortContentContextMenu(IContentService contentService, IMembershipS
         ContextMenuService contextMenuService, IModalService modalService)
     {
         var content = (Content)args.Value!;
-        var dbContent = await contentService.GetContentAsync(new GetContentParameters { Id = content.Id, IncludeChildren = true });
+        // Every child, the unpublished ones too, as the tree shows them: a draft was left out and kept its number, so it
+        // landed anywhere among those sorted (ZA-594)
+        var dbContent = await contentService.GetContentAsync(new GetContentParameters
+            { Id = content.Id, IncludeChildren = true, IncludeUnpublished = true });
         var currentUser = await membershipService.GetCurrentUser();
         if (dbContent!.Children.Count == 0)
         {
@@ -56,7 +55,8 @@ public class SortContentContextMenu(IContentService contentService, IMembershipS
                 new Dictionary<string, object>
                 {
                     { nameof(SortChilden<Content>.ItemId), dbContent.Id },
-                    { nameof(SortChilden<Content>.Items), dbContent.Children.OrderBy(x => x.SortOrder).ToList() }
+                    // In the tree's order: a tie of sort orders by date created (D440)
+                    { nameof(SortChilden<Content>.Items), dbContent.Children.OrderBy(x => x.SortOrder).ThenBy(x => x.DateCreated).ThenBy(x => x.Id).ToList() }
                 });
             var result = await dialog.Result;
             if (result is { Confirmed: true, Data: List<Content> sortedContent })

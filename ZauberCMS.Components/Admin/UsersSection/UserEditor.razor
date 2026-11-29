@@ -52,9 +52,13 @@ else if (Access != null && User != null)
                 </RadzenStack>
             </TitleContent>
             <Actions>
-                <RadzenButton Variant="Variant.Filled" Text="@L["users_updateRoles"]" Click="@(UpdateRoles)"/>
-                <RadzenButton Variant="Variant.Filled" Text="@L["users_changePassword"]" Click="@(ChangePassword)"/>
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_updateRoles"]" Click="@(UpdateRoles)"/>
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_changePassword"]" Click="@(ChangePassword)"/>
                 <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]" Click="@(DeleteUser)"/>
+                @* The Users tree's context menus for the stored user (the tree has no node for one: a plugin's item
+                   gets the User), none built in, so no button until one lists the tree (ZP-230, Roadmap D441) *@
+                <EntityActionsMenu LoadItem="@LoadStoredUserAsync" TreeAlias="@Constants.Sections.Trees.UsersTree"
+                                   Section="@Constants.Sections.UsersSection"/>
             </Actions>
         </AdminPageHeader>
         <AdminBox>
@@ -243,6 +247,14 @@ else
             }
 
             User = await MembershipService.GetUserAsync(new GetUserParameters { Id = UserId.Value });
+            if (User == null)
+            {
+                // Gone (deleted, or a stale address): said, and back to the section, as the content type page does
+                // (ZA-549, ZA-453); the page was empty
+                _missing = L["membership_userNotFound"];
+                return;
+            }
+
             InitialUsername = User?.UserName;
             InitialEmail = User?.Email;
             SyncProperties();
@@ -522,6 +534,28 @@ else
             }
         }
     }
+
+    // An item that is not there: said and left once the page is drawn. A navigation in the circuit's first render
+    // (the address opened or reloaded) loads the browser's page again, and the notification went with it (ZA-592)
+    private string? _missing;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_missing is not { } message)
+        {
+            return;
+        }
+
+        _missing = null;
+        NotificationService.ShowErrorNotification(message);
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl), replace: true);
+    }
+
+    // The stored user, read when the Actions menu opens: an action changes what is stored, never saves the page's
+    // unsaved edits (D441, D222); null when it is gone
+    private async Task<object?> LoadStoredUserAsync() => UserId is { } id
+        ? await MembershipService.GetUserAsync(new GetUserParameters { Id = id })
+        : null;
 
     // "Discard changes?" before the user's unsaved edits are dropped (ZP-040): what was loaded or last saved
     [Inject] private UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;

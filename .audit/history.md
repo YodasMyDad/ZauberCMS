@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2f (2026-11-29, on its own branch `phase-10ui-2f` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2e, merged after 10ui-2d): Build PASS · Warnings: 0 · Tests: 2659 (2657 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2578 on its own branch, 2614 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (Playwright, both themes, axe-core, the keyboard): D440–D445; ZA-546 (Medium) and ZA-549 (Low), as Phase 10ui-2c recorded them, fixed; ZP-230 and ZP-231 adopted and built; ZA-590…ZA-592 found and fixed while building, ZA-594…ZA-596 found by the audit and fixed; ZA-593, ZA-597, ZA-598 recorded for Phase 12; ZP-280, ZP-281 proposed. Next free IDs: held ranges in the report's header
 After Roadmap Phase 10ui-2d (2026-11-29, on its own branch `phase-10ui-2d` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2e and 10ui-2f, merged after 10ui-2e): Build PASS · Warnings: 0 · Tests: 2614 (2612 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2565 on its own branch, 2582 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a U11–U14 unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core): ZA-524, ZA-531, ZA-537…ZA-539 fixed, ZP-211 built (D420–D425); ZA-570, ZA-577 (Low, older) found and fixed while building; ZA-572 (High, older, reproduced: stored script in the Radzen editor, D426) and ZA-573…ZA-576 (Low, older) found by the audit and fixed; ZA-571 (Medium, older) recorded for Phase 12; ZP-260, ZP-262 proposed, ZP-261 adopted and built; the phase's own edges fixed before the commit. Used: ZA-570…ZA-577, ZP-260…ZP-262, D420…D426 (ZA-578, ZA-579, ZP-263…ZP-269, D427…D429 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2e (2026-11-29, on its own branch `phase-10ui-2e` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2582 (2580 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (both themes, three widths, axe-core, the keyboard) · D430–D433 · ZA-545, ZA-548 fixed; ZP-232 adopted and built; ZA-582…ZA-584, ZA-588 found by the audit and fixed; ZA-580, ZA-581, ZA-585…ZA-587 recorded for Phase 12; ZP-270 proposed
 After Roadmap Phase 10ui-2a (2026-11-29, on its own branch `phase-10ui-2a` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2b, 10ui-2c and 10y-3, merged after 10ui-2c): Build PASS · Warnings: 0 · Tests: 2533 (2531 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2498 on its own branch, 2526 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Content and Media unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, axe-core): D370–D372; ZA-520…ZA-523 fixed (ZA-522 Medium); ZA-524, ZA-525 recorded for Phase 12; ZP-210, ZP-211 proposed
@@ -74,6 +75,49 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-2f (2026-11-29, editor and panel fixes: the Sort panel by keyboard, the Actions menu on the
+  editors, every editing panel a form, D440–D445; `doublecheck` and `/audit changed` over d800898e+wt on branch
+  `phase-10ui-2f`, beside 10ui-2d and 10ui-2e; merged after 10ui-2d).** Release notes and the full account in the Roadmap's "Phase 10ui-2f".
+  The builder's browser walk (Playwright, both themes, axe-core 4.10.2, the keyboard on the Sort panel, the Actions
+  menus and every converted panel) on a scratch copy of the sample database, again after the audit's fixes; a fresh
+  diff reviewer and a unit reviewer of the screens (read-only). Build PASS · Warnings: 0 · Tests: 2578 (2576 pass, 2 skipped: the ZA-472 tests; 2533 at d800898e), SQL Server
+  (LocalDB), PostgreSQL and Redis · the typography guard passes with its list empty.
+  At the merge: 2659 (2657 pass, 2 skipped: the ZA-472 tests) on the same four; template smoke test passes; the content type page keeps one after-render hook for a type
+  not stored (this part's; 2d's test passes with it); the typography list stays empty.
+  - **ZA-546 (Medium, as Phase 10ui-2c recorded it)** the Sort panel was sorted only by dragging (WCAG 2.1.1): Up and
+    Down per row, named with the item, the focus kept, a polite status; minimal sort-order writes, ties numbered on
+    Save (D440). Tests: `EditorPanelFixesTests.ZA546_…`, `D440_…` (the panel by the interactive renderer, the order
+    by `SortChildrenOrder`); the browser (Tab, Enter, Space, a drag, Escape with the order back as loaded).
+  - **ZA-549 (Low, as Phase 10ui-2c recorded it)** a new element type, composition or folder titled "Create Content
+    Type"; a role or user that is not there an empty page; the Settings start page empty when its only dashboards are
+    ones the user may not open (or differ in case); the SEO checker's results not announced: D442, D444, D445. Tests:
+    `ZA549_…` and `EditorPanelDiscoveryTests.ZA549_…` (`ForSectionAsync` with a dashboard for administrators only and
+    one whose alias is in lower case); the browser on each.
+  - **ZA-590 (Medium, older)** the content type page's Save put back the parent the type had when it was opened, so a
+    Move from the tree or its Actions was undone: the Save keeps the stored parent. Test: `ZA590_…` (a guard on the
+    Save); the browser (Move into a folder from Actions, then Enter in the description box: the parent stays).
+  - **ZA-591 (Low, older)** Move content type moved the type to the root when Save was pressed with no folder chosen,
+    and had no root choice: the current parent is passed, "Move To Root" offered. Test: `ZA591_…`; the browser.
+  - **ZA-592 (Low, older)** the "does not exist" notice (ZA-453) was lost when an editor's address was opened
+    directly: said and left once the page is drawn, the address replaced. Test: `ZA549_ZA592_…`; the browser (each of
+    the three editors, opened directly and from inside the admin).
+  - **ZA-594 (Medium, older)** Sort left out a page's unpublished children and was not offered on an unpublished page;
+    the root Sort listed the 100 published root pages updated last: every child and root page, in sort order. Tests:
+    `ZA594_…` (what the menus read); the browser (a draft child listed, sorted and shown in the tree's new order).
+  - **ZA-595 (Medium, older)** a content type folder could be moved into itself or a folder below it, taking it and
+    its types out of the Structure trees: `SaveContentTypeAsync` refuses it. Tests: `ContentTypeFolderMoveTests`.
+  - **ZA-596 (Medium, older)** Culture and domains deleted a stored domain and its redirects at once, unasked: it
+    asks first, by name. Test: `ZA596_…`; the browser (Cancel keeps it with the focus back on its Delete).
+  - The phase's own, found by the audit and fixed: ties left after a Sort; items given out of order moved by the wrong
+    row; Enter in New sitemap's list box filter saved the panel (and the content type page's list box filters saved the
+    type: `admin-accessibility.js`); Change password without a one-save flag; the editors' tools in D372's look.
+  - Dropped after checking: Change tab chooses on the first arrow key (Radzen 13.3's list box moves the focus; Enter
+    chooses; tried in the browser with two tabs).
+  - ZP-230 and ZP-231 adopted (the coordinator's decision, Umbraco parity) and built (D441, D443).
+  - Recorded: ZA-593 (Medium) Radzen's notification titles below the contrast minimum; ZA-597 (Medium) a media
+    folder's Sort that nothing reads; ZA-598 (Low) the content type page's Save over a change an Actions item made;
+    ZP-280, ZP-281 proposed. Phase 12.
 
 - **Roadmap Phase 10ui-2d (2026-11-29, the editor and media items of 10ui-2a and 10ui-2b, D420–D426; `doublecheck`
   and `/audit changed` over d800898e+wt on branch `phase-10ui-2d`, beside 10ui-2e and 10ui-2f; merged after 10ui-2e).**

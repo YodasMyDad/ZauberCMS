@@ -5,6 +5,8 @@
 
 @if (User != null)
 {
+    @* A form, with Cancel beside Save (ZP-231, Roadmap D443) *@
+    <form @onsubmit="Save" @onsubmit:preventDefault>
     <FormErrorSummary Validation="@_validation"/>
     @* "Discard changes?" before the panel's choice is dropped (ZP-040) *@
     <UnsavedChangesGuard HasChanges="@(() => !UsersRoles.ToHashSet().SetEquals(_loadedRoles))"/>
@@ -24,7 +26,8 @@
         }
     </RadzenStack>
     <FieldMessage Validation="@_validation" For="updateRoles" Field="@RolesField"/>
-    <AdminFooterActions Save="Save"/>
+    <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+    </form>
 }
                     
 @code

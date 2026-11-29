@@ -21,6 +21,10 @@
     </RadzenProgressBarCircular>
 </RadzenStack>
 
+@* That the checks run and how many are done, for a screen reader (WCAG 4.1.3, ZA-549): the results come in below
+   with nothing else said; a failed run is the alert's *@
+<div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_status</div>
+
 @if (!string.IsNullOrEmpty(ErrorMessage))
 {
     <div class="mt-2" role="alert">
@@ -55,6 +59,7 @@
     private CancellationTokenSource? _run;
 
     private List<SeoCheckResult> SeoCheckResults { get; set; } = [];
+    private string _status = string.Empty;
     private bool ShowLoader { get; set; }
     private string? ErrorMessage { get; set; }
 
@@ -88,6 +93,7 @@
         var results = new List<SeoCheckResult>();
         SeoCheckResults = results;
         ErrorMessage = null;
+        _status = string.Empty;
 
         if (!SeoHttp.IsHttpUrl(_url, out var pageUri))
         {
@@ -103,6 +109,7 @@
         var token = run.Token;
 
         ShowLoader = true;
+        _status = L["seo_checksRunning"];
         try
         {
             // The SEO client refuses private addresses, follows a few redirects only and has a timeout (SeoHttp).
@@ -117,6 +124,11 @@
                 results.Add(await RunCheckAsync(seoCheck.Value, pageUri!.ToString(), doc, token));
                 // Each result shows as it arrives
                 StateHasChanged();
+            }
+
+            if (ReferenceEquals(_run, run))
+            {
+                _status = L.Plural("seo_checksDone", results.Count);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -147,6 +159,11 @@
                 // Not a newer run's state
                 ShowLoader = false;
                 _stopped = false;
+                if (ErrorMessage != null)
+                {
+                    // The alert says why it stopped
+                    _status = string.Empty;
+                }
             }
         }
     }
