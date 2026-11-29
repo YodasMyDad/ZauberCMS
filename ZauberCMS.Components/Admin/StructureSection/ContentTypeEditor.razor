@@ -22,6 +22,7 @@
 @using ZauberCMS.Core.Shared.Validation
 
 @layout SectionLayout
+@implements IDisposable
 
 @* The browser title names the content type being edited (ZP-024) *@
 <PageTitle>@(ContentType.Name is { Length: > 0 } name ? L["structure_pageTitle", name] : CreateTitle)</PageTitle>
@@ -89,19 +90,28 @@
                     <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["structure_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
                 }
             }
-            @if (ShowDeleteButton)
-            {
-                <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]"
-                              Click="@(DeleteContentType)"/>
-            }
             @* The tree's context menus for the stored type, a plugin's too, as the content page has them (ZP-230,
-               Roadmap D441); the editing tools stay beside it *@
+               Roadmap D441), Delete among them (ZP-280, D473); the editing tools stay beside it *@
             @if (ContentTypeId != null)
             {
                 <EntityActionsMenu LoadItem="@LoadStoredTypeAsync" TreeAlias="@TreeAlias" Section="@Constants.Sections.StructureSection"/>
             }
         </Actions>
     </AdminPageHeader>
+    @* Changed elsewhere (an Actions item, the tree, another person) while this page has unsaved edits: said, with a
+       way to show what is stored (ZA-598, Roadmap D472). A polite region, there before the notice, so it is read *@
+    <div role="status">
+        @if (_changedElsewhereBy != null)
+        {
+            <RadzenStack Gap="0.5rem" AlignItems="AlignItems.Start" class="rz-mb-4">
+                <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning"
+                               Title="@L["structure_changedElsewhere", ContentType.Name ?? string.Empty, _changedElsewhereBy]"
+                               DefaultMessage="@L["structure_changedElsewhereDetail"]"/>
+                <RadzenButton Icon="refresh" Text="@L["structure_showStoredType"]" ButtonStyle="ButtonStyle.Base"
+                              Variant="Variant.Outlined" Click="@ShowStoredTypeAsync"/>
+            </RadzenStack>
+        }
+    </div>
     <AdminBox>
         @if (_reordering)
         {
@@ -441,7 +451,6 @@
     private List<PropertyType> AllProperties { get; set; } = [];
     private List<Tab> OrderedTabs { get; set; } = [];
     private Dictionary<int, Tab> TabIndex { get; set; } = new();
-    private bool ShowDeleteButton { get; set; }
     private int SelectedTabIndex { get; set; }
     private RadzenTabs Tabs { get; set; } = null!;
     private Dictionary<string, IContentProperty> ContentProperties { get; set; } = [];
@@ -512,7 +521,9 @@
             }
 
             ContentType = contentType;
-            ShowDeleteButton = true;
+            // What is stored, as the page loaded it: a change made elsewhere is told from the page's own (ZA-598)
+            _stored.Remember(StoredValues(contentType));
+            _changedElsewhereBy = null;
         }
         else
         {
@@ -567,7 +578,109 @@
     protected override void OnInitialized()
     {
         Layout?.SetSection(Constants.Sections.StructureSection);
+        AppState.OnContentTypeChanged += HandleContentTypeChanged;
     }
+
+    public void Dispose()
+    {
+        AppState.OnContentTypeChanged -= HandleContentTypeChanged;
+    }
+
+    // What the page edits of the stored type, to tell a change made elsewhere: not where it is (a Move is kept by
+    // Save, ZA-590) nor when or by whom it was saved
+    private static object StoredValues(ContentType type) => new
+    {
+        type.Name, type.Alias, type.Description, type.Icon, type.BlockLabel, type.AllowAtRoot, type.EnableListView,
+        type.IncludeChildren, type.MediaId, type.IsElementType, type.IsComposition, type.IsFolder,
+        type.AvailableContentViews, type.AllowedChildContentTypes, type.CompositionIds, type.Tabs,
+        type.ContentProperties
+    };
+
+    // The stored type as the page last loaded or saved it
+    private readonly EditedValues _stored = new();
+
+    // Who changed the stored type while the page had unsaved edits: the notice shows (ZA-598)
+    private string? _changedElsewhereBy;
+
+    /// <summary>
+    /// The stored type changed (Roadmap D472, as Umbraco's workspace reloads an entity an action changed, and the
+    /// content page does, D202, D223): deleted, the page goes to its folder while that is there, else the section;
+    /// changed in what the page shows, a page without unsaved edits shows the stored type, one with them says so.
+    /// Raised on the thread of whoever changed it, in every circuit.
+    /// </summary>
+    private Task HandleContentTypeChanged(ContentType? changed, string username) => InvokeAsync(async () =>
+    {
+        // Only this type's change (a delete may name none); a page for a new type has nothing stored
+        if (ContentTypeId is not { } id || (changed != null && changed.Id != id) || !_stored.IsRemembered)
+        {
+            return;
+        }
+
+        var stored = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = id });
+        if (ContentTypeId != id || !_stored.IsRemembered)
+        {
+            // Another type opened meanwhile
+            return;
+        }
+
+        if (stored == null)
+        {
+            await LeaveDeletedAsync(username);
+            return;
+        }
+
+        // Where it is now (a Move): the folder a later delete sends the page to; its Save reads it again (ZA-590)
+        ContentType.ParentId = stored.ParentId;
+        if (!_stored.Differ(StoredValues(stored)))
+        {
+            // The page's own save, or a change of what the page does not show (a Move)
+            return;
+        }
+
+        if (!HasUnsavedChanges())
+        {
+            await ShowStoredTypeAsync();
+            return;
+        }
+
+        _changedElsewhereBy = string.IsNullOrEmpty(username) ? L["structure_someoneElse"].Value : username;
+        StateHasChanged();
+    });
+
+    // Deleted from the Actions menu, the tree or by someone else: nothing on the page can be saved any more (ZA-351)
+    private async Task LeaveDeletedAsync(string username)
+    {
+        var me = AuthState?.User.Identity?.Name;
+        if (EntityPages.ByAnotherUser(username, me))
+        {
+            NotificationService.ShowWarningNotification(
+                L["structure_contentTypeDeletedBy", ContentType.Name ?? string.Empty, username], duration: 10000);
+        }
+
+        _stored.Forget();
+        var leaveTo = ContentType.ParentId is { } folderId &&
+                      await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = folderId }) != null
+            ? $"{Urls.AdminStructureUpdateContentType}/{folderId}"
+            : Urls.AdminStructureBaseUrl;
+        await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(leaveTo));
+    }
+
+    // The stored type read again, on the tab that was open; asked first when the page has unsaved edits
+    private async Task ShowStoredTypeAsync()
+    {
+        if (HasUnsavedChanges() && !await UnsavedChangesPrompt.ConfirmDiscardAsync())
+        {
+            return;
+        }
+
+        var tab = SelectedTabIndex;
+        LoadedFor = null;
+        await OnParametersSetAsync();
+        SelectedTabIndex = Math.Clamp(tab, 0, Math.Max(0, TabIndex.Count - 1));
+        StateHasChanged();
+    }
+
+    [Inject] private IUnsavedChangesPrompt UnsavedChangesPrompt { get; set; } = null!;
     
     private void CompositionSelected(object data)
     {
@@ -888,6 +1001,13 @@
             {
                 _edited.Remember(EditedNow());
                 _rememberedSortOrders.Remember(ContentType, AllProperties);
+                // What this save stored, so its own change event is not taken for one made elsewhere (ZA-598)
+                if (await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = ContentType.Id }) is { } saved)
+                {
+                    _stored.Remember(StoredValues(saved));
+                }
+
+                _changedElsewhereBy = null;
                 NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["structure_contentTypeSaved", ContentType.Name ?? string.Empty], Detail = "", Duration = 4000 });
             }
             else
@@ -932,26 +1052,6 @@
                     SelectedTabIndex = 0;
                 }*/
             }
-        }
-    }
-
-    private async Task DeleteContentType()
-    {
-        var delete = await DialogService.Confirm(L["structure_deleteContentTypeConfirm"], L["general_delete"], new ConfirmOptions { OkButtonText = L["general_yes"], CancelButtonText = L["general_no"] });
-        if (delete == true)
-        {
-            // Only once confirmed: it was deleted before the question, whatever the answer (ZA-281)
-            var result = await ContentService.DeleteContentTypeAsync(new DeleteContentTypeParameters { ContentTypeId = ContentType.Id });
-            if (result.Success)
-            {            
-                NotificationService.ShowSuccessNotification(L["structure_contentTypeDeleted"]);
-                await AppState.NotifyContentTypeDeleted(null, AuthState.User.Identity?.Name!);
-                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl), forceLoad: true);
-            }
-            else
-            {
-                NotificationService.ShowNotifications(result.Messages, L);
-            }   
         }
     }
 

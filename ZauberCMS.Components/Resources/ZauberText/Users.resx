@@ -140,10 +140,6 @@
     <value>{0} Saved</value>
     <comment>User and role pages: notification after saving. {0} = the user's or role's name</comment>
   </data>
-  <data name="users_saveError" xml:space="preserve">
-    <value>{0} Error</value>
-    <comment>User and role pages: notification when saving or deleting failed. {0} = the user's or role's name</comment>
-  </data>
   <data name="users_sections" xml:space="preserve">
     <value>Sections</value>
     <comment>Role page: heading of the box of sections the role opens</comment>
@@ -211,5 +207,13 @@
   <data name="users_userPageTitle" xml:space="preserve">
     <value>{0} - Users</value>
     <comment>Browser tab title of the user page. {0} = the user's name</comment>
+  </data>
+  <data name="users_roleDeletedBy" xml:space="preserve">
+    <value>{0} was deleted by {1}</value>
+    <comment>Notification when another user deleted the open role and the admin opens Users instead. {0} = the role's name; {1} = the other user's name</comment>
+  </data>
+  <data name="users_userDeletedBy" xml:space="preserve">
+    <value>{0} was deleted by {1}</value>
+    <comment>Notification when another user deleted the open user and the admin opens Users instead. {0} = the deleted user's name; {1} = the other user's name</comment>
   </data>
 </root>

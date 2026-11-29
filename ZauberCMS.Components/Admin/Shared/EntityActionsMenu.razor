@@ -49,6 +49,9 @@
     /// context menus, when neither <see cref="ContentId"/>, <see cref="MediaId"/> nor <see cref="Item"/> is set; with
     /// <see cref="TreeAlias"/> and <see cref="Section"/>. An editor page passes it rather than the copy it edits, so an
     /// action changes what is stored and never saves the page's unsaved edits (D222). Null: the item is not there.
+    /// With <see cref="Item"/> or this, the button shows only when one of the items is for the item as it is when the
+    /// menu is first drawn (D441, D473): a page that shows another item in the same component gives the menu a
+    /// <c>@key</c> of the item's id.
     /// </summary>
     [Parameter] public Func<Task<object?>>? LoadItem { get; set; }
 
@@ -92,10 +95,14 @@
     private bool HasItem => ContentId != null || MediaId != null || Item != null || LoadItem != null;
 
     // A content or media page always has items (its tree's built-in ones); a page of another tree only when an item
-    // lists that tree or the section, so no page offers a menu that can only say "No actions" (D441)
+    // lists that tree or the section, and one of them is for the page's item as it was when the page opened (the
+    // Admin role has no Delete, D473), so no page offers a menu that can only say "No actions" (D441)
     private bool HasMenus => ContentId != null || MediaId != null ||
-                             TreeContextMenuSource.Select(_usable, Section ?? TreeState.CurrentSection,
-                                 TreeAlias ?? Constants.Sections.Trees.BaseTree, actionsMenu: true).Count > 0;
+                             (!_noneForItem && TreeContextMenuSource.Select(_usable, Section ?? TreeState.CurrentSection,
+                                 TreeAlias ?? Constants.Sections.Trees.BaseTree, actionsMenu: true).Count > 0);
+
+    // The page's own item had no item when the page opened
+    private bool _noneForItem;
 
     protected override async Task OnInitializedAsync()
     {
@@ -109,6 +116,22 @@
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
         _usable = await TreeContextMenuSource.GetUsableAsync(ExtensionManager, ServiceProvider, Logger, user,
             AuthorizationService, AuthorizationPolicyProvider);
+        if (ContentId == null && MediaId == null && (Item != null || LoadItem != null))
+        {
+            try
+            {
+                var menus = TreeContextMenuSource.Select(_usable, Section ?? TreeState.CurrentSection,
+                    TreeAlias ?? Constants.Sections.Trees.BaseTree, actionsMenu: true);
+                var item = menus.Count == 0 ? null : Item ?? await LoadItem!();
+                _noneForItem = item != null &&
+                               TreeContextMenuSource.Items(menus, TreeContextMenuSource.ArgsFor(item, null, 0, 0)).Count == 0;
+            }
+            catch (Exception ex)
+            {
+                // A plugin's item that throws on its text or CanShowContextMenu: the button stays, and opening it says so
+                Logger.LogDebug(ex, "The Actions menu's items could not be counted");
+            }
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

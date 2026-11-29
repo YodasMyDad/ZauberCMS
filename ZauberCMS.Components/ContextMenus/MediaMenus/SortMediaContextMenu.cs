@@ -52,11 +52,15 @@ public class SortMediaContextMenu(IMembershipService membershipService, IMediaSe
         else
         {
             contextMenuService.Close();
+            // In the tree's order, as the database sorts the names (sort order, then name: ZA-597, Roadmap D471), so the
+            // rows that tie are shown, and numbered on Save, as the tree shows them (D440)
+            var level = await mediaService.GetMediaTreeLevelAsync(new MediaTreeLevelParameters
+                { ParentId = dbContent.Id, Take = int.MaxValue });
             var dialog = modalService.OpenSidePanel<SortChilden<Media>>(text["contextMenus_sortChildren"],
                 new Dictionary<string, object>
                 {
                     { nameof(SortChilden<Media>.ItemId), dbContent.Id },
-                    { nameof(SortChilden<Media>.Items), dbContent.Children.OrderBy(x => x.SortOrder).ToList() }
+                    { nameof(SortChilden<Media>.Items), level.Items }
                 });
             var result = await dialog.Result;
             if (result is { Confirmed: true, Data: List<Media> sortedMedia })

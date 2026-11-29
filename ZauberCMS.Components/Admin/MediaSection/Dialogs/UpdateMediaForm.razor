@@ -421,8 +421,17 @@ else
 
     private async Task RestoreAsync()
     {
-        // Through the service, as the bin's Restore: the folders above it must be live (media_restoreParentFirst)
-        var result = await MediaService.RestoreMediaAsync(new RestoreMediaParameters { MediaId = Media.Id });
+        // Through the service, as the bin's Restore: inside a folder still in the bin (or gone) it asks where to put
+        // it, as Umbraco's Restore does (ZP-262, D470)
+        var place = ModalService == null
+            ? RestorePlace.Original
+            : await RecycleBinRestore.ChooseMediaPlaceAsync(MediaService, ModalService, L, Media.Id);
+        if (place == null)
+        {
+            return;
+        }
+
+        var result = await MediaService.RestoreMediaAsync(RecycleBinRestore.MediaParameters(Media.Id, place));
         if (result.Success)
         {
             NotificationService.ShowSuccessNotification(L["contextMenus_itemRestored", Media.Name ?? string.Empty]);

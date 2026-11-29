@@ -194,15 +194,20 @@
   sitemap at a time on the stored list, ZA-587, D452; the Languages list's Default and Used by columns, ZP-270
   adopted, D450; ZA-600…ZA-603 (Low) recorded for Phase 12, ZP-290 proposed; 2026-11-29, on its own branch `phase-10ui-2g` from
   `ae3949aa`, beside 10ui-2d and 10ui-2f; see "Phase 10ui-2g").
+  **Phase 10ui-2i done** (restore to a chosen place when the parent is binned or gone, ZP-262, D470; media in sort
+  order, then name, ZA-597, D471; the content type page reloads or warns when the stored type changes, ZA-598, D472;
+  Delete as a tree action for content types, roles and users, ZP-280, D473; ZA-620…ZA-622 found and fixed while
+  building; 2026-11-29, on its own branch `phase-10ui-2i` from `2e0a607c`, beside 10ui-2g and 10ui-2h; see "Phase 10ui-2i").
   **Phase 10 is complete** (10–10l).
-  **16 open findings** (0 Critical, 0 High, 5 Medium, 11 Low), assigned below to a phase (12: ZA-472, as Phase 10y
+  **14 open findings** (0 Critical, 0 High, 4 Medium, 10 Low), assigned below to a phase (12: ZA-472, as Phase 10y
   recorded it and Phase 10y-2 kept it, D341, ZA-519, as Phase 10ui-1 recorded it, ZA-525, as Phase 10ui-2a did,
   ZA-532…ZA-534, as Phase 10ui-2b did, ZA-571, as Phase 10ui-2d did, ZA-580 and ZA-581, as Phase 10ui-2e did (its
-  ZA-585…ZA-587 fixed in Phase 10ui-2g), ZA-593, ZA-597 and ZA-598, as Phase 10ui-2f did, and ZA-600…ZA-603, as Phase
-  10ui-2g did; ZA-524, ZA-531 and ZA-537…ZA-539 were fixed in Phase 10ui-2d, ZA-545 and ZA-548 in Phase 10ui-2e,
-  ZA-546 and ZA-549 in Phase 10ui-2f; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p
-  did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360
-  and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
+  ZA-585…ZA-587 fixed in Phase 10ui-2g), ZA-593, as Phase 10ui-2f did (its ZA-597 and ZA-598 fixed in Phase 10ui-2i),
+  and ZA-600…ZA-603, as Phase 10ui-2g did; ZA-524, ZA-531 and ZA-537…ZA-539 were fixed in Phase 10ui-2d, ZA-545 and
+  ZA-548 in Phase 10ui-2e, ZA-546 and ZA-549 in Phase 10ui-2f, ZA-620…ZA-622 in Phase 10ui-2i; ZA-390, as Phase 10q
+  recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v,
+  ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w,
+  and ZA-417, as Phase 10s did, in Phase 10y).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -450,6 +455,10 @@
 | D452 | **The Sitemaps page changes one sitemap at a time on the stored list, as Umbraco saves each item on its own.** Each add, edit (found by the root page the sitemap had when it was opened) or delete reads the stored list from the database, applies itself and saves (`SeoSitemapList`, internal); one server's changes take turns, so a read and its save are not split by another change on that server. A name whose file another sitemap writes (two names that made one file wrote over each other) or that makes no file name (no letter a-z or digit) is refused under the name in the panel, which stays open, as its taken root page is (ZA-421). Refused by the change, with a message, the list then showing what is stored: an edit of a sitemap deleted meanwhile ("The sitemap Blog is no longer there: someone else deleted it"), a root page or file name taken meanwhile, a stored list that cannot be read (never saved over); a delete of one already gone succeeds. A sitemap is known by its root page (it has no id), so an edit of one deleted and made again for the same root replaces the new one; changes made on two servers at the same moment can still lose one. The stored list keeps no copy of each root page any more (the page loaded them for its rows and saved them back with the list). Checked the other list pages: Redirects are rows saved one at a time (`ISeoService`), Languages and Dictionary too; Global Settings is one item saved whole, the last save winning, as with any Umbraco item (ZA-601 recorded for the default language a culture change follows, D433). Umbraco takes no optimistic lock when an item is saved: the later of two saves of one item wins. Rejected: refusing a stale list by its `DateUpdated` (the second admin would lose an edit to another sitemap, and `GlobalData` has no concurrency token, so an exact check needs a migration). (coordinator's decision, Umbraco parity, Phase 10ui-2g) | ZA-587 |
 | D453 | **A page saved with a language that is not one is refused under its language box; a version restore keeps a block's own language when its snapshot's language is gone.** `StageContentAsync`, which every page and block a save writes goes through, looks the language up when it is new or changed and refuses one that is not there: "Language not found" keyed `LanguageId` (D230); Culture & Domains shows it under its language box and reads the languages again. One deleted between the check and the save (Culture & Domains' path) gets the same message, never the database's. `PublishVersionAsync` restores a block's snapshot language only when it still exists (one query for every language the snapshots name); otherwise the block keeps the language it has, and one made again has none, so it takes its page's; the page's own language is never restored (ZA-075). Umbraco checks a save's cultures against its languages and shows its own message, never a database error; a rollback copies only what the item can still hold. (coordinator's rule, Phase 10ui-2g) | ZA-585, D230, D430 |
 
+| D470 | **Restore of a page or a media item whose parent is in the recycle bin, or gone, asks where to put it and restores it there; while that parent is live it goes back where it was, with no question.** The side panel `RestoreToPlace` (public) offers the live tree — the pages, or the media folders — and the top level (a page only when its type may be at the root; media always). Nothing is saved until a place is chosen; Cancel discards it. The choice is said in a polite status. Content goes through `SaveContentAsync` with the new `ParentId` (the save checks the place is live and not below the page, and rewrites the paths below it). Media takes `RestoreMediaParameters.ChangeParent` and `ParentId` (null is the top level): a live folder, not the item or a folder below it, and the paths below it are rewritten. The recycle bin's Restore, the page's and the media item's Restore, all use it (`RecycleBinRestore`). Umbraco's Restore dialog offers another location when the original parent is in the recycle bin or has been deleted ([Recycle Bin](https://docs.umbraco.com/umbraco-cms/fundamentals/data/recycle-bin)). Rejected: "restore the parent first" as the only way (an item whose parent was deleted for good could not come back, ZP-262); dropping it at the top level with no choice. (coordinator's decision, Umbraco parity, ZP-262 adopted, Phase 10ui-2i) | ZP-262, D421, D48 |
+| D471 | **The media tree and a folder's list are in sort order, then name, then id, so a folder's Sort is what they show. A new item in a folder someone has sorted (the highest sort order above 0) goes after the others (that highest + 1); a folder never sorted, every item 0, stays in name order.** The bin's top stays the most recently binned first. `GetMediaOrderBy.SortOrder` is that order, for a site's own query. The media tree and the lists were in name order, so a Sort wrote numbers nothing in the admin read (ZA-597, D320). Umbraco orders a media folder by sort order, and a new item is placed at the end of a sorted folder. Rejected: leaving the tree in name order and taking Sort off media (the Sort panel is already there, D440); numbering every unsorted folder from 1 (it would reshuffle a site that has never sorted). (coordinator's decision, Umbraco parity, ZA-597, Phase 10ui-2i) | ZA-597, D320, D440 |
+| D472 | **The content type page follows the stored type. Deleted, it goes to the type's folder while that folder is there, else to Structure, and says who when someone else deleted it. Changed in what the page shows, a page with no unsaved edits shows the stored type (the tab that was open stays); a page with unsaved edits says who changed it and offers "Show the stored type", which asks before the edits are dropped. A Move, and the page's own save, are not that notice: the Save keeps the stored parent (ZA-590), and the page remembers what it just stored before it hears its own change.** It compares the name, alias, description, icon, the lists and the properties, not where the type sits or when it was saved. Umbraco's document-type workspace reloads the entity when an action, or another user, has changed what is stored, and does not throw away unsaved work to do it. Rejected: always reloading (the unsaved edits would go); the next Save writing the page's copy over the stored change with nothing said (ZA-598). (coordinator's decision, Umbraco parity, ZA-598, Phase 10ui-2i) | ZA-598, ZA-590, D223, D441 |
+| D473 | **Delete is a tree action for a content type, an element type, a composition and a folder, for a role and for a user, so it is in those trees' menus and in the editors' Actions (D441); the pages' own Delete buttons are gone.** Asked first, and the content type and the role are named. A folder that still holds a type, an element type, a composition or a folder is refused, so they are not left out of every Structure tree (ZA-622). The Admin role is not offered. A role is deleted only when `CanDeleteRoleAsync` allows it; a user only when `CanEditUserAsync` allows it, and the service still refuses your own account and the last administrator. The open page leaves when its item is gone: a content type to its folder, else Structure; a role or a user to Users; someone else's delete is said. The Users tree has no user node, so a user's Delete is on the user page's Actions, and on a plugin's tree that gives the `User`. Umbraco's entity actions include Delete for document types, user groups and users, in the tree and in the workspace ([Workspaces](https://docs.umbraco.com/umbraco-cms/customizing/extending-overview/extension-types/workspaces)). Rejected: a Delete button on the page as well as the menu (two controls for one action; the header tools stay the editing ones, D441). (coordinator's decision, Umbraco parity, ZP-280 adopted, Phase 10ui-2i) | ZP-280, D68, D441, ZA-622 |
 ## Working rules for the rework
 
 1. One phase (or one finding group) per change; keep diffs reviewable. **Commit to `rework-2026` at the end of each
@@ -4833,6 +4842,68 @@ file record is `GlobalData`. Recorded as D450–D453.
   - Text: new keys `settings_languageDefault`, `settings_languageIsDefault`, `settings_languageUsedBy`,
     `settings_languageNotUsed`, `settings_languageUsage*`, `seo_sitemapDeletedMeanwhile`, `seo_sitemapFileNameTaken`,
     `seo_sitemapNameNoFileName`, `seo_sitemapsUnreadable`.
+
+#### Phase 10ui-2i — restore to a chosen place, media in sort order, Delete on the trees — DONE (2026-11-29)
+Built on branch `phase-10ui-2i` from `2e0a607c`, beside 10ui-2g (languages and sitemaps) and 10ui-2h (read-only
+editors, sorting, panel forms). The items Phase 10ui-2d and 10ui-2f recorded, each decided Umbraco's way
+(D470–D473): behaviour changes; every screen touched stays in the convention of Docs/AdminUI.md "Typography and page
+layout", the typography guard's list still empty.
+- **ZP-262 (adopted), D470:** Restore of a page or a media item whose parent is binned or gone asks where to put it
+  (`Admin/Shared/Dialogs/RestoreToPlace.razor`, a form with Cancel). Content is saved with the new parent
+  (`SaveContentAsync`); media uses `RestoreMediaParameters.ChangeParent` and `ParentId`. A live parent is unchanged,
+  and the restore goes back there with no question.
+- **ZA-597 (Medium), D471:** a media folder's level, and `GetMediaOrderBy.SortOrder`, are sort order then name then
+  id. A new item in a folder that has been sorted takes the next sort order; a folder of zeroes stays in name order.
+- **ZA-598 (Low), D472:** the content type page listens for `OnContentTypeChanged`. A clean page shows the stored
+  type; a dirty page says who changed it and can show the stored type after "Discard changes?". Its own save and a
+  Move do not raise that notice. Deleted, the page leaves for the folder or Structure.
+- **ZP-280 (adopted), D473:** `DeleteContentTypeContextMenu`, `DeleteRoleContextMenu` and `DeleteUserContextMenu`.
+  The content type, role and user pages no longer have their own Delete button; Delete is in Actions. The Admin role
+  has none. The open page leaves when the item is gone.
+- **Found and fixed while building:**
+  - **ZA-620 (Medium)** a media move into its own folder, or a folder below it, left it and everything in it in no
+    tree, and the paths below a move were left stale. `SaveMedia` refuses that place and rewrites the paths below,
+    as a page's move does. Tests: `MediaOrderAndPlacesTests`.
+  - **ZA-621 (Low)** saving a role did not tell the Users tree, so the new name stayed the old one until a reload.
+    The role page notifies `OnUserChanged` after a save. Seen in the browser (a new role in the tree).
+  - **ZA-622 (Medium)** deleting a content type folder that still held element types, compositions or folders
+    succeeded and those types left every Structure tree: the delete query's defaults had left them out.
+    `DeleteContentTypeAsync` refuses a folder that still holds any type. Tests: `ContentTypeFolderDeleteTests`.
+    Seen in the browser before the fix.
+- **`doublecheck`, then `/audit changed`** over `2e0a607c` (the diff read against the audit lenses; the changed
+  files and their callers). Nothing Critical or High, and nothing Medium left in this part's own work. The phase's
+  edges that were wrong are ZA-620 and ZA-622, fixed before the commit, with tests. Not reproduced as still open:
+  the content type page's own save is not taken for a change made elsewhere (the page remembers what it stored
+  before it notifies); a user delete leaves the user page (`GetUserAsync` does not return a deleted user).
+- **Verification:** the full suite was re-run first. The notes' two guard failures were already fixed in the working
+  commit and did not recur: Release build 0 warnings; 2705 tests (2703 pass, 2 skipped: the ZA-472 tests; 2659 at
+  `2e0a607c`) on SQLite, PostgreSQL, SQL Server LocalDB and Redis. The typography, grid, async, localisation and
+  public-API guards pass. Browser, on a scratch copy of the sample database, port 5710, Playwright, Chromium,
+  axe-core 4.10.2: ZA-598 with two sessions of one administrator (a clean content type page reloaded to the new
+  name, the tree with it, and said nothing; a dirty page kept "Unsaved note" and said "Home page was changed by
+  Admin after you opened it", with "Show the stored type"); the dark theme (`material-dark-base.css`) of Restore
+  (Deutsch, whose parent About was binned, asked where to put it; the keyboard moved the tree and Enter on Save
+  restored it under Blog; the status said the place; the dialog's title is the page-title role, 20px/500, the help
+  the help role, 14px/400, on the dialog background; axe reported nothing) and of Delete (the Language content
+  type's Actions, opened from the keyboard, asked "Delete the content type Language?"; the confirm is the dark
+  dialog colours; axe reported nothing; Cancel left it; the Admin role's menu has no Delete, the Editor role's has
+  it). Not run: a screen reader, Firefox or Safari, a second administrator's session (the two sessions were two
+  circuits of one account), a media restore in the dark theme (the content one was; the media path is the same
+  panel, and the light-theme media restore was done while building).
+- **Release notes (D18):**
+  - Changed: Restore of a page or a media item whose parent is in the recycle bin or gone asks where to put it.
+    Media in the admin is in sort order, then name. The content type page reloads, or warns, when the stored type
+    changes. Delete of a content type, a role and a user is in the tree's Actions, not a button on the page.
+  - Fixed: a media item can no longer be moved into its own folder; a content type folder that still holds types
+    can no longer be deleted; saving a role updates the Users tree.
+  - Added (public, no break): `RestoreToPlace`; `DeleteContentTypeContextMenu`, `DeleteRoleContextMenu`,
+    `DeleteUserContextMenu`; `RestoreMediaParameters.ChangeParent` and `ParentId`; `GetMediaOrderBy.SortOrder`.
+  - Text: `shared_restoreTitle`, `shared_restoreParentInBin`, `shared_restoreParentGone`, `shared_restoreToTopLevel`,
+    `shared_restorePlaceNotChosen`, `shared_restorePlaceNotChosenInTree`, `shared_restorePlaceTopLevel`,
+    `shared_restorePlaceChosen`, `structure_deleteContentTypeNamedConfirm`, `structure_deleteFolderConfirm`,
+    `structure_cannotDeleteContentType`, `structure_contentTypeDeletedBy`, `structure_changedElsewhere`,
+    `structure_changedElsewhereDetail`, `structure_showStoredType`, `structure_someoneElse`, `users_roleDeletedBy`,
+    `users_userDeletedBy`, and Core's `media_restoreToFolderNotLive`, `media_cannotMoveBelowItself`.
 
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree

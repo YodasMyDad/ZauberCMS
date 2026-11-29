@@ -1,0 +1,91 @@
+@using ZauberCMS.Core.Media.Models
+@* Restore to another place (ZP-262, Roadmap D470; Umbraco's Restore offers another location when the original one is
+   in the recycle bin or gone): the live tree (the pages, or the media folders) and the top level, one of them chosen
+   and said in a polite status, then Save. A form, so Enter saves as Save does; Cancel beside it (ZP-231, D443). The
+   result is the chosen parent's id, Guid.Empty for the top level, as the Move panels give it. *@
+<form @onsubmit="Save" @onsubmit:preventDefault>
+@* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362) *@
+<p class="zauber-help">@(ParentName is { Length: > 0 } parent
+                             ? L["shared_restoreParentInBin", ItemName, parent]
+                             : L["shared_restoreParentGone", ItemName])</p>
+
+<EditorRow>
+    <CentreColumn>
+        @if (AllowTopLevel)
+        {
+            <div class="pb-2">
+                <TreeButton Icon="start" Name="@L["shared_restoreToTopLevel"]" OnClick="ChooseTopLevel"/>
+            </div>
+        }
+        @if (IsMedia)
+        {
+            <MediaTree ValueChanged="Choose" DisableContextMenu="@(true)" MediaTypes="@_folders"/>
+        }
+        else
+        {
+            <ContentTree ValueChanged="Choose" DisableContextMenu="@(true)"/>
+        }
+        <p class="zauber-help" role="status">@ChosenText</p>
+    </CentreColumn>
+</EditorRow>
+
+<AdminFooterActions SaveSubmitsForm="true" SaveDisabled="@(_chosen == null)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
+
+@code {
+    /// <summary>The name of the item being restored.</summary>
+    [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
+
+    /// <summary>The name of the page or folder it was in, which is in the recycle bin; null when that is gone.</summary>
+    [Parameter] public string? ParentName { get; set; }
+
+    /// <summary>A media item: the media folders are offered; otherwise the pages.</summary>
+    [Parameter] public bool IsMedia { get; set; }
+
+    /// <summary>Whether the top level is offered (a page whose type is not allowed at the root is not).</summary>
+    [Parameter] public bool AllowTopLevel { get; set; } = true;
+
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
+    private readonly List<MediaType> _folders = [MediaType.Folder];
+
+    // The parent chosen: Guid.Empty for the top level, null while nothing is chosen
+    private Guid? _chosen;
+    private string? _chosenName;
+
+    private string ChosenText => _chosen switch
+    {
+        null => AllowTopLevel ? L["shared_restorePlaceNotChosen"] : L["shared_restorePlaceNotChosenInTree"],
+        { } id when id == Guid.Empty => L["shared_restorePlaceTopLevel", ItemName],
+        _ => L["shared_restorePlaceChosen", ItemName, _chosenName ?? string.Empty]
+    };
+
+    private void ChooseTopLevel()
+    {
+        _chosen = Guid.Empty;
+        _chosenName = null;
+    }
+
+    private void Choose(object value)
+    {
+        switch (value)
+        {
+            case Content page:
+                _chosen = page.Id;
+                _chosenName = page.Name;
+                break;
+            case Media { MediaType: MediaType.Folder } folder:
+                _chosen = folder.Id;
+                _chosenName = folder.Name;
+                break;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (_chosen is { } parentId)
+        {
+            await BlazoredModal.CloseAsync(ModalResult.Ok(parentId));
+        }
+    }
+}

@@ -415,10 +415,10 @@ public partial class ContentService
                 cancellationToken);
         }
 
-        var children =
-            await QueryContentTypesAsync(new QueryContentTypesParameters { ParentId = parameters.ContentTypeId },
-                cancellationToken);
-        if (children.Items.Any())
+        // Any type in it: an element type, a composition or a folder too. The query's defaults left those out, so a
+        // folder holding them was deleted and they went out of every Structure tree (ZA-622)
+        if (await dbContext.ContentTypes.AsNoTracking()
+                .AnyAsync(x => x.ParentId == parameters.ContentTypeId, cancellationToken))
         {
             handlerResult.Success = false;
             handlerResult.AddMessage(text["content_contentTypeHasChildren"], ResultMessageType.Warning);

@@ -1011,7 +1011,14 @@ else
         }
 
         var name = WorkingCopy.Name ?? string.Empty;
-        var result = await RecycleBinRestore.RestoreContentAsync(ContentService, MembershipService, AppState, WorkingCopy.Id);
+        // Under a page still in the bin (or gone): asked where to put it, as Umbraco's Restore does (ZP-262, D470)
+        var place = await RecycleBinRestore.ChooseContentPlaceAsync(ContentService, ModalService, L, WorkingCopy.Id);
+        if (place == null)
+        {
+            return;
+        }
+
+        var result = await RecycleBinRestore.RestoreContentAsync(ContentService, MembershipService, AppState, WorkingCopy.Id, place);
         if (result == null)
         {
             NotificationService.ShowErrorNotification(L["content_unableToLoadContent"]);

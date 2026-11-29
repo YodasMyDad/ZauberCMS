@@ -102,6 +102,10 @@ internal static class AdminRenderer
             throw new InvalidOperationException($"{method.Name} was not expected")));
         services.AddSingleton<AuthenticationStateProvider>(new SignedInAdministrator());
         services.AddAuthorizationCore();
+        // The Delete items of the Structure and Users trees check access when run (ZP-280, Roadmap D473); a test that
+        // runs one registers its own
+        services.TryAdd(ServiceDescriptor.Singleton(typeof(ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService),
+            AdminErrorBoundaryTests.Unused.Create(typeof(ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService))));
     }
 
     /// <summary>A service provider with what every component is given (<see cref="RenderAsync{TComponent}"/>'s) and

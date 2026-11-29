@@ -143,6 +143,7 @@ public class MediaService(
                         result.AddMessage(text["media_useDeleteToRecycle"], ResultMessageType.Warning);
                     }
 
+                    var storedParentId = dbMedia.ParentId;
                     result.Entity.MapTo(dbMedia);
                     dbMedia.Deleted = false;
                     result.Entity.Deleted = false;
@@ -154,8 +155,27 @@ public class MediaService(
                         return result;
                     }
 
+                    // A move: never into itself or a folder below it, where it and everything in it would be in no
+                    // tree; what is below it gets its new path (ZA-620, as a page's move does, ZA-079)
+                    List<Models.Media>? below = null;
+                    if (dbMedia.ParentId != storedParentId)
+                    {
+                        below = await GetDescendantsAsync(dbContext, dbMedia.Id, cancellationToken);
+                        if (dbMedia.ParentId is { } newParentId &&
+                            (newParentId == dbMedia.Id || below.Any(x => x.Id == newParentId)))
+                        {
+                            result.AddMessage(text["media_cannotMoveBelowItself"], ResultMessageType.Error);
+                            result.Success = false;
+                            return result;
+                        }
+                    }
+
                     // Calculate and set the Path property
                     dbMedia.Path = await result.Entity.BuildPathAsync(dbContext, parameters.IsUpdate, settings, cancellationToken);
+                    if (below != null)
+                    {
+                        StorePathsBelow(dbMedia, below);
+                    }
                     var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
                     await user.AddAudit(result.Entity, result.Entity.Name, AuditExtensions.AuditAction.Update, auditService,
                         cancellationToken);
@@ -174,6 +194,20 @@ public class MediaService(
             }
             else
             {
+                if (result.Entity.SortOrder == 0)
+                {
+                    // A new item goes after the others in a folder someone has sorted, as Umbraco's new media does; in
+                    // one never sorted (every item 0) it stays in name order (ZA-597, Roadmap D471)
+                    var entity = result.Entity;
+                    var highest = await dbContext.Medias.AsNoTracking()
+                        .Where(m => m.ParentId == entity.ParentId && !m.Deleted)
+                        .MaxAsync(m => (int?)m.SortOrder, cancellationToken) ?? 0;
+                    if (highest > 0)
+                    {
+                        entity.SortOrder = highest + 1;
+                    }
+                }
+
                 // Calculate and set the Path property
                 result.Entity.Path = await result.Entity.BuildPathAsync(dbContext, parameters.IsUpdate, settings, cancellationToken);
                 dbContext.Medias.Add(result.Entity);
@@ -313,10 +347,28 @@ public class MediaService(
             return handlerResult;
         }
 
-        if (media.ParentId is { } parentId &&
+        var descendants = await GetDescendantsAsync(dbContext, media.Id, cancellationToken);
+        if (parameters.ChangeParent)
+        {
+            // Another place, as Umbraco's Restore offers when the folder it was in is binned or gone (ZP-262, Roadmap
+            // D470): a live folder, not the item itself or a folder that went to the bin inside it
+            if (parameters.ParentId is { } newParentId &&
+                (newParentId == media.Id || descendants.Any(x => x.Id == newParentId) ||
+                 !await dbContext.Medias.AsNoTracking().AnyAsync(
+                     x => x.Id == newParentId && !x.Deleted && x.MediaType == Models.MediaType.Folder, cancellationToken)))
+            {
+                handlerResult.AddMessage(text["media_restoreToFolderNotLive"], ResultMessageType.Error);
+                return handlerResult;
+            }
+
+            media.ParentId = parameters.ParentId;
+            media.Path = await media.BuildPathAsync(dbContext, true, settings, cancellationToken);
+            StorePathsBelow(media, descendants);
+        }
+        else if (media.ParentId is { } parentId &&
             await dbContext.Medias.AsNoTracking().AnyAsync(x => x.Id == parentId && x.Deleted, cancellationToken))
         {
-            // It would be live inside a folder that is not, and in neither tree
+            // It would be live inside a folder that is not, and in neither tree: the admin asks where to put it
             handlerResult.AddMessage(text["media_restoreParentFirst"], ResultMessageType.Error);
             return handlerResult;
         }
@@ -328,7 +380,7 @@ public class MediaService(
 
         // Nearest first, so an item comes back only when its own parent is back
         var live = new HashSet<Guid> { media.Id };
-        foreach (var descendant in await GetDescendantsAsync(dbContext, media.Id, cancellationToken))
+        foreach (var descendant in descendants)
         {
             if (!descendant.Deleted)
             {
@@ -537,6 +589,25 @@ public class MediaService(
 
     private sealed record UsageToken(string Value);
 
+    /// <summary>
+    /// The stored paths of everything below a media item from its new one, nearest first (tracked, so saved with it),
+    /// after it moved to another folder (ZA-620): the trees open the levels on the way to an item from its path, and a
+    /// page leaves on the delete of a folder in it.
+    /// </summary>
+    private static void StorePathsBelow(Models.Media media, IEnumerable<Models.Media> descendants)
+    {
+        var paths = new Dictionary<Guid, List<Guid>> { [media.Id] = media.Path };
+        foreach (var descendant in descendants)
+        {
+            if (descendant.ParentId is { } parentId && paths.TryGetValue(parentId, out var parentPath))
+            {
+                descendant.Path = [.. parentPath, descendant.Id];
+            }
+
+            paths[descendant.Id] = descendant.Path;
+        }
+    }
+
     /// <summary>Everything below a media item, nearest first, tracked.</summary>
     private static async Task<List<Models.Media>> GetDescendantsAsync(IZauberDbContext dbContext, Guid mediaId,
         CancellationToken cancellationToken)
@@ -710,10 +781,12 @@ public class MediaService(
             query = live.Where(m => m.ParentId == parameters.ParentId);
         }
 
-        // The top of the bin shows the most recently binned first; a folder's level is in name order
+        // The top of the bin shows the most recently binned first; a folder's level is in its sort order, then name
+        // order, as Umbraco's media tree is (ZA-597, Roadmap D471): a folder's Sort is what the tree and the folder's
+        // list show, and media never sorted (all 0) stay in name order
         var ordered = inBin && parameters.ParentId == null && parameters.Ids == null
             ? query.OrderByDescending(m => m.DateUpdated).ThenBy(m => m.Id)
-            : query.OrderBy(m => m.Name).ThenBy(m => m.Id);
+            : query.OrderBy(m => m.SortOrder).ThenBy(m => m.Name).ThenBy(m => m.Id);
         var (skip, take) = (parameters.Skip, parameters.Take);
         if (parameters.TargetId is { } targetId && parameters.Ids == null)
         {
@@ -935,6 +1008,8 @@ public class MediaService(
             GetMediaOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated),
             GetMediaOrderBy.Name => query.OrderBy(p => p.Name),
             GetMediaOrderBy.NameDescending => query.OrderByDescending(p => p.Name),
+            // The media tree's order (ZA-597, Roadmap D471)
+            GetMediaOrderBy.SortOrder => query.OrderBy(p => p.SortOrder).ThenBy(p => p.Name).ThenBy(p => p.Id),
             _ => query.OrderByDescending(p => p.DateUpdated)
         };
 

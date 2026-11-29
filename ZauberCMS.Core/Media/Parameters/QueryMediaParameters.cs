@@ -29,5 +29,12 @@ public enum GetMediaOrderBy
     DateCreated,
     DateCreatedDescending,
     Name,
-    NameDescending
+    NameDescending,
+
+    /// <summary>
+    /// By sort order, then name: the order of the media tree and a folder's list in the admin, which a folder's Sort
+    /// sets (ZA-597, Roadmap D471; Umbraco's media are in their sort order). Media never sorted all have 0, so they are
+    /// in name order.
+    /// </summary>
+    SortOrder
 }

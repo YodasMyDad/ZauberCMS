@@ -64,10 +64,6 @@
     <value>Can't find content property?</value>
     <comment>Property settings side panel: the property's editor is not installed</comment>
   </data>
-  <data name="structure_contentTypeDeleted" xml:space="preserve">
-    <value>Content Type Deleted</value>
-    <comment>Content type editor: notification</comment>
-  </data>
   <data name="structure_contentTypeSaved" xml:space="preserve">
     <value>{0} Saved</value>
     <comment>Content type editor: notification. {0} = the content type's name</comment>
@@ -79,10 +75,6 @@
   <data name="structure_createContentType" xml:space="preserve">
     <value>Create Content Type</value>
     <comment>Content type editor: page title</comment>
-  </data>
-  <data name="structure_deleteContentTypeConfirm" xml:space="preserve">
-    <value>Do you really want to delete content type?</value>
-    <comment>Content type editor: delete confirmation</comment>
   </data>
   <data name="structure_deleteThisProperty" xml:space="preserve">
     <value>Delete This Property</value>
@@ -304,5 +296,37 @@
   <data name="structure_createFolder" xml:space="preserve">
     <value>Create Folder</value>
     <comment>Content type editor: page title of a new folder (of content types, element types or compositions)</comment>
+  </data>
+  <data name="structure_deleteContentTypeNamedConfirm" xml:space="preserve">
+    <value>Delete the content type {0}? This cannot be undone.</value>
+    <comment>Delete of a content type, element type or composition (the Structure trees and the type's Actions, Roadmap D473): the question; {0} = the type's name</comment>
+  </data>
+  <data name="structure_deleteFolderConfirm" xml:space="preserve">
+    <value>Delete the folder {0}? This cannot be undone.</value>
+    <comment>Delete of a content type folder (the Structure trees and the folder's Actions, Roadmap D473): the question; {0} = the folder's name</comment>
+  </data>
+  <data name="structure_cannotDeleteContentType" xml:space="preserve">
+    <value>You cannot delete content types: you may not open Structure.</value>
+    <comment>Delete of a content type refused: the user may not open the Structure section (a plugin page showing the Structure trees' items)</comment>
+  </data>
+  <data name="structure_contentTypeDeletedBy" xml:space="preserve">
+    <value>{0} was deleted by {1}</value>
+    <comment>Notification when another user deleted the open content type and the admin opens its folder or Structure instead. {0} = the type's name; {1} = the other user's name</comment>
+  </data>
+  <data name="structure_changedElsewhere" xml:space="preserve">
+    <value>{0} was changed by {1} after you opened it</value>
+    <comment>Content type page (Roadmap D472): the notice's title when the stored type changed while the page has unsaved edits. {0} = the type's name; {1} = who changed it (a user name, or structure_someoneElse)</comment>
+  </data>
+  <data name="structure_changedElsewhereDetail" xml:space="preserve">
+    <value>Saving writes this page's version over that change. To see what is stored now, show the stored type: your unsaved changes are then lost.</value>
+    <comment>Content type page: the notice's text under structure_changedElsewhere</comment>
+  </data>
+  <data name="structure_showStoredType" xml:space="preserve">
+    <value>Show the stored type</value>
+    <comment>Content type page: the notice's button that reads the type again (asks "Discard changes?" first)</comment>
+  </data>
+  <data name="structure_someoneElse" xml:space="preserve">
+    <value>someone else</value>
+    <comment>Content type page: {1} of structure_changedElsewhere when the change names no user (a job)</comment>
   </data>
 </root>

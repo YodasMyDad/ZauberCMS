@@ -219,6 +219,10 @@ rather than render a 404, so the built-in page is sent; that shows in the log as
 
 Use `Cached = true` on every `QueryContentAsync`/`GetContentAsync` on the request path.
 
+A media folder's items in the order the admin shows them (a folder's Sort, then name; Roadmap D471): `QueryMediaAsync`
+with `WhereClause = m => m.ParentId == folderId`, `OrderBy = GetMediaOrderBy.SortOrder` and
+`Cached = true` (a page's children are in `SortOrder` too, `GetContentsOrderBy.SortOrder`).
+
 ## Images and crops (Roadmap D242, D243, D250–D256)
 
 ZauberCMS resizes an image when it is served (ImageResize, `Zauber:ImageResize`): `media/…/photo.jpg?width=800`

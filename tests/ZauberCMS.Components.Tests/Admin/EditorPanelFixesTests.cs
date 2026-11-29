@@ -481,11 +481,19 @@ public class EditorPanelDiscoveryTests
         try
         {
             var contentType = await RenderMenuAsync(Constants.Sections.Trees.StructureContentTypeTree, Constants.Sections.StructureSection);
-            var role = await RenderMenuAsync(Constants.Sections.Trees.UsersTree, Constants.Sections.UsersSection);
+            var role = await RenderMenuAsync(Constants.Sections.Trees.UsersTree, Constants.Sections.UsersSection,
+                RoleNode("Editor"));
+            var adminRole = await RenderMenuAsync(Constants.Sections.Trees.UsersTree, Constants.Sections.UsersSection,
+                RoleNode(Constants.Roles.AdminRoleName));
+            var none = await RenderMenuAsync("PluginTreeWithNoItems", "pluginSectionWithNoItems");
 
             Assert.Contains("aria-haspopup=\"menu\"", contentType, StringComparison.Ordinal);
-            // The Users tree has no built-in items: a button that could only say "No actions" is not shown
-            Assert.DoesNotContain("<button", role, StringComparison.Ordinal);
+            // The Users tree has its Delete items now (ZP-280, D473), so the role and user pages have the button
+            Assert.Contains("aria-haspopup=\"menu\"", role, StringComparison.Ordinal);
+            // A tree with no items, or none for the item (nobody deletes Admin): a button that could only say "No
+            // actions" is not shown
+            Assert.DoesNotContain("<button", none, StringComparison.Ordinal);
+            Assert.DoesNotContain("<button", adminRole, StringComparison.Ordinal);
         }
         finally
         {
@@ -534,10 +542,13 @@ public class EditorPanelDiscoveryTests
     private static ClaimsPrincipal Person(string role) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.Name, "someone"), new Claim(ClaimTypes.Role, role)], "Test"));
 
-    private static Task<string> RenderMenuAsync(string treeAlias, string section) =>
+    private static ZauberCMS.Core.Shared.Models.TreeBranch RoleNode(string name) => new()
+        { Id = Guid.NewGuid(), Name = name, BranchType = typeof(ZauberCMS.Core.Membership.Models.Role) };
+
+    private static Task<string> RenderMenuAsync(string treeAlias, string section, object? item = null) =>
         AdminRenderer.RenderAsync<EntityActionsMenu>(AdminRenderer.AddActionsMenuServices, new Dictionary<string, object?>
         {
-            [nameof(EntityActionsMenu.LoadItem)] = (Func<Task<object?>>)(() => Task.FromResult<object?>(new ContentType())),
+            [nameof(EntityActionsMenu.LoadItem)] = (Func<Task<object?>>)(() => Task.FromResult<object?>(item ?? new ContentType())),
             [nameof(EntityActionsMenu.TreeAlias)] = treeAlias,
             [nameof(EntityActionsMenu.Section)] = section
         });

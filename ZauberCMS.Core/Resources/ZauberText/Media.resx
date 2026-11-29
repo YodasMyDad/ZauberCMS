@@ -95,4 +95,12 @@
   <data name="media_useDeleteToRecycle" xml:space="preserve">
     <value>Use Delete to move media to the recycle bin; the save left it where it is</value>
   </data>
+  <data name="media_restoreToFolderNotLive" xml:space="preserve">
+    <value>Choose a folder that is not in the recycle bin to restore it to</value>
+    <comment>Restore to another place (Roadmap D470) refused: the folder chosen is in the recycle bin, gone, not a folder, or the item itself or a folder inside it</comment>
+  </data>
+  <data name="media_cannotMoveBelowItself" xml:space="preserve">
+    <value>A folder can't be moved into itself or a folder inside it</value>
+    <comment>Move media refused (ZA-620): the folder chosen is the item being moved or below it</comment>
+  </data>
 </root>

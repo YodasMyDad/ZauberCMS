@@ -383,4 +383,36 @@
     <value>{0} moved to position {1} of {2}</value>
     <comment>Sort panel (a page's or a folder's children, the root pages): read by screen readers after a row's Up or Down, or a drag; {0} = the item's name, {1} = its new place, {2} = how many items the panel lists</comment>
   </data>
+  <data name="shared_restoreTitle" xml:space="preserve">
+    <value>Restore {0}</value>
+    <comment>Side panel title of Restore to another place (Roadmap D470), opened when the page or folder an item was in is in the recycle bin or gone; {0} = the item's name</comment>
+  </data>
+  <data name="shared_restoreParentInBin" xml:space="preserve">
+    <value>{0} was in {1}, which is in the recycle bin. Choose where to restore it.</value>
+    <comment>Restore to another place: the instruction; {0} = the item's name, {1} = the name of the page or folder it was in</comment>
+  </data>
+  <data name="shared_restoreParentGone" xml:space="preserve">
+    <value>The place {0} was in no longer exists. Choose where to restore it.</value>
+    <comment>Restore to another place: the instruction when the page or folder the item was in is gone; {0} = the item's name</comment>
+  </data>
+  <data name="shared_restoreToTopLevel" xml:space="preserve">
+    <value>The top level</value>
+    <comment>Restore to another place: the choice above the tree that puts the item at the top of the tree (no parent)</comment>
+  </data>
+  <data name="shared_restorePlaceNotChosen" xml:space="preserve">
+    <value>Choose the top level or an item in the tree.</value>
+    <comment>Restore to another place: the status while nothing is chosen (Save is disabled)</comment>
+  </data>
+  <data name="shared_restorePlaceNotChosenInTree" xml:space="preserve">
+    <value>Choose a page in the tree.</value>
+    <comment>Restore to another place: the status while nothing is chosen and the page's type is not allowed at the top level (Save is disabled)</comment>
+  </data>
+  <data name="shared_restorePlaceTopLevel" xml:space="preserve">
+    <value>{0} will be restored at the top level.</value>
+    <comment>Restore to another place: the status once the top level is chosen; {0} = the item's name</comment>
+  </data>
+  <data name="shared_restorePlaceChosen" xml:space="preserve">
+    <value>{0} will be restored in {1}.</value>
+    <comment>Restore to another place: the status once a page or folder is chosen; {0} = the item's name, {1} = the chosen page's or folder's name</comment>
+  </data>
 </root>

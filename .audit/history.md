@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2i (2026-11-29, on its own branch `phase-10ui-2i` from 2e0a607c, `doublecheck` and `/audit changed` over 2e0a607c+wt, beside 10ui-2g and 10ui-2h): Build PASS · Warnings: 0 · Tests: 2705 (2703 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2659 at 2e0a607c) · the finisher's review of the diff and the browser walk (Playwright, the dark theme, axe-core, the keyboard, ZA-598 in two sessions): D470–D473; ZP-262 and ZP-280 adopted and built; ZA-597 and ZA-598 fixed; ZA-620, ZA-622 (Medium) and ZA-621 (Low) found and fixed while building. Used: ZA-620…ZA-622, D470…D473 (ZA-623…ZA-629, ZP-310…ZP-319, D474…D479 unused, skipped, not to be filled). Next free IDs: held ranges in the report's header
 After Roadmap Phase 10ui-2g (2026-11-29, on its own branch `phase-10ui-2g` from ae3949aa, `doublecheck` and `/audit changed` over ae3949aa+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2626 (2624 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (both themes, three widths, axe-core, the keyboard, two tabs as two admins) · D450–D453 · ZA-585…ZA-587 fixed; ZP-270 adopted and built; the audit's Medium and nine Lows in the phase's own work fixed before the commit; ZA-600…ZA-603 recorded for Phase 12; ZP-290 proposed
 After Roadmap Phase 10ui-2f (2026-11-29, on its own branch `phase-10ui-2f` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2e, merged after 10ui-2d): Build PASS · Warnings: 0 · Tests: 2659 (2657 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2578 on its own branch, 2614 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (Playwright, both themes, axe-core, the keyboard): D440–D445; ZA-546 (Medium) and ZA-549 (Low), as Phase 10ui-2c recorded them, fixed; ZP-230 and ZP-231 adopted and built; ZA-590…ZA-592 found and fixed while building, ZA-594…ZA-596 found by the audit and fixed; ZA-593, ZA-597, ZA-598 recorded for Phase 12; ZP-280, ZP-281 proposed. Next free IDs: held ranges in the report's header
 After Roadmap Phase 10ui-2d (2026-11-29, on its own branch `phase-10ui-2d` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2e and 10ui-2f, merged after 10ui-2e): Build PASS · Warnings: 0 · Tests: 2614 (2612 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2565 on its own branch, 2582 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a U11–U14 unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core): ZA-524, ZA-531, ZA-537…ZA-539 fixed, ZP-211 built (D420–D425); ZA-570, ZA-577 (Low, older) found and fixed while building; ZA-572 (High, older, reproduced: stored script in the Radzen editor, D426) and ZA-573…ZA-576 (Low, older) found by the audit and fixed; ZA-571 (Medium, older) recorded for Phase 12; ZP-260, ZP-262 proposed, ZP-261 adopted and built; the phase's own edges fixed before the commit. Used: ZA-570…ZA-577, ZP-260…ZP-262, D420…D426 (ZA-578, ZA-579, ZP-263…ZP-269, D427…D429 unused, skipped, not to be filled)
@@ -76,6 +77,34 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-2i (2026-11-29, restore to a chosen place, media in sort order, Delete on the trees, D470–D473;
+  `doublecheck` and `/audit changed` over 2e0a607c+wt on branch `phase-10ui-2i`, beside 10ui-2g and 10ui-2h).**
+  Release notes and the full account in the Roadmap's "Phase 10ui-2i". The finisher's review of the diff, and the
+  browser walk (Playwright, Chromium, the dark theme, axe-core 4.10.2, the keyboard) on a scratch copy of the sample
+  database: ZA-598 with two sessions (a clean content type page reloaded, a dirty one warned and kept its edits);
+  Restore of a page whose parent was binned, chosen with the keyboard and saved under another page; Delete on a
+  content type's Actions and on a role, with no Delete on the Admin role. Build PASS · Warnings: 0 · Tests: 2705
+  (2703 pass, 2 skipped: the ZA-472 tests; 2659 at 2e0a607c), SQL Server (LocalDB), PostgreSQL and Redis. The notes'
+  two guard failures were already fixed in the working commit; this run did not reproduce them.
+  - **ZP-262 (adopted), D470** Restore asks where to put a page or a media item whose parent is binned or gone
+    (`RestoreToPlace`; content through `SaveContentAsync`, media through `RestoreMediaParameters.ChangeParent` and
+    `ParentId`). Tests: `ContentRestorePlaceTests`, `RestoreAndDeleteActionsTests`. Verified in the browser, dark
+    theme, keyboard, axe.
+  - **ZA-597 (Medium, as Phase 10ui-2f recorded it), D471** the media tree and a folder's list follow sort order,
+    then name; a new item in a sorted folder goes last. Tests: `MediaOrderAndPlacesTests` (three databases).
+  - **ZA-598 (Low, as Phase 10ui-2f recorded it), D472** the content type page reloads when the stored type changes
+    and it has no unsaved edits, and warns when it has. Tests: `RestoreAndDeleteActionsTests.ZA598_…`. Verified in
+    the browser with two sessions.
+  - **ZP-280 (adopted), D473** Delete is a tree action for content types, roles and users; the pages' Delete buttons
+    are gone; the open page leaves. Tests: `RestoreAndDeleteActionsTests.ZP280_…`. Verified in the browser, dark
+    theme (the confirm names the content type; the Admin role has no Delete).
+  - **ZA-620 (Medium)** a media move into its own folder, and stale paths below a move. Refused, and the paths
+    rewritten. Tests: `MediaOrderAndPlacesTests`.
+  - **ZA-621 (Low)** a role save was not shown in the Users tree. The page notifies after a save. Seen in the
+    browser while building.
+  - **ZA-622 (Medium)** deleting a content type folder that still held element types orphaned them. The delete
+    refuses any child type. Tests: `ContentTypeFolderDeleteTests`. Seen in the browser before the fix.
 
 - **Roadmap Phase 10ui-2g (2026-11-29, a language deleted meanwhile, the sitemap files and list, the Languages list's
   uses, D450–D453; `doublecheck` and `/audit changed` over ae3949aa+wt on branch `phase-10ui-2g`, beside 10ui-2d and

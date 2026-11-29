@@ -215,12 +215,18 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   Restoring a page whose parent is still in the bin is refused.
   Permanent delete takes the recycled pages below with it and is refused while any page below is live. Descendants
   are found by walking `ParentId` (`GetDescendantsAsync`), not by the stored `Path`. A save that changes the parent
-  rewrites the `Path` of everything below and refuses a move under the page's own descendant.
+  rewrites the `Path` of everything below and refuses a move under the page's own descendant. A restore to another
+  place (Roadmap D470, Umbraco's Restore when the parent is binned or gone) is the same save with `Deleted = false` and
+  the new `ParentId` (`IsRootContent` for the root): the pages with the stamp come back and every one gets its path.
 - Media and its tree (Phase 8, D3) work the same way, with their own methods instead of a save:
   `DeleteMediaAsync` bins an item with everything below it (one `DateUpdated` stamp); `RestoreMediaAsync` brings back
-  that group and is refused while the parent folder is in the bin. `SaveMediaAsync` never changes `Deleted`, refuses
+  that group and is refused while the parent folder is in the bin, unless it is given another place
+  (`RestoreMediaParameters.ChangeParent` with `ParentId`, null for the top level; D470): a live folder, not the item
+  or a folder below it, and everything restored gets its path. `SaveMediaAsync` never changes `Deleted`, refuses
   to change an item that is in the bin (that would move its stamp off the group) and refuses to put anything into a
-  binned folder; included `Children` never contain binned items. `DeleteMediaAsync` with `MoveToRecycleBin = false`
+  binned folder; a move refuses a folder below the item (or the item itself) and rewrites the `Path` of everything
+  below it (ZA-620); a new item in a folder someone has sorted (a sort order above 0) goes after the others (its
+  highest + 1), in one never sorted it keeps 0 (D471); included `Children` never contain binned items. `DeleteMediaAsync` with `MoveToRecycleBin = false`
   deletes the rows (refused while anything below is live) and the files (`DeleteFile`, default true) together: the
   files go before the commit, and one that can't be removed rolls the rows back, because a file left without its row
   is served to anyone. A file another media row still points at is kept. `EmptyMediaRecycleBinAsync` does the same
@@ -401,7 +407,9 @@ per site; a run stopped by a shutdown carries on at the next one. Today there is
 
 - Services raise: content deletes, media saves/deletes/restores (after the save succeeded, once — ZA-013).
 - Admin components raise after a successful service call: content saves, content-type and user events
-  (`ContentEditor`, `ContentTypeEditor`, `UserEditor`, context menus).
+  (`ContentEditor`, `ContentTypeEditor`, `UserEditor`, context menus). A role's save and delete raise
+  `NotifyUserChanged(null, …)` (Users has one event; the Users tree and an open role page listen to it, D473); the
+  Structure trees' Delete raises `NotifyContentTypeDeleted` with the type, which an open page of it leaves on.
 - Don't raise the same event in both places. When adding a service-side notify, remove the component-side one.
 
 ## Validation

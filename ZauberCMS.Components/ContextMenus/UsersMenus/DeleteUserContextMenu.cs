@@ -1,0 +1,74 @@
+using Blazored.Modal.Services;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Localization;
+using Radzen;
+using ZauberCMS.Core;
+using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Membership.Interfaces;
+using ZauberCMS.Core.Membership.Models;
+using ZauberCMS.Core.Membership.Parameters;
+using ZauberCMS.Core.Sections.Interfaces;
+using ZauberCMS.Core.Shared;
+
+namespace ZauberCMS.Components.ContextMenus.UsersMenus;
+
+/// <summary>
+/// Deletes a user from the user page's Actions, and from a plugin's tree that gives the <see cref="User"/> to its
+/// context menus (ZP-280, Roadmap D473; Umbraco's user entity actions include Delete). Asked first, naming them, after
+/// <see cref="IBackOfficeAccessService.CanEditUserAsync"/> (someone who manages Users deletes no administrator nor a
+/// user with a section they lack, D68); the service refuses your own account and the last administrator. The user's
+/// open page leaves for the Users section (D223).
+/// </summary>
+public class DeleteUserContextMenu(IMembershipService membershipService, IBackOfficeAccessService backOfficeAccess,
+    AuthenticationStateProvider authenticationStateProvider, DialogService confirmService,
+    NotificationService notificationService, AppState appState, IStringLocalizer<ZauberText> text) : ITreeContextMenu
+{
+    public List<string> Sections { get; } = [];
+    public List<string> TreeAlias { get; } = [Constants.Sections.Trees.UsersTree];
+    public string Text(TreeItemContextMenuEventArgs args) => text["general_delete"];
+    public string Icon(TreeItemContextMenuEventArgs args) => "close";
+    public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
+
+    public bool CanShowContextMenu(TreeItemContextMenuEventArgs args) => args.Value is User;
+
+    public async Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e,
+        NavigationManager navigationManager, ContextMenuService contextMenuService, IModalService modalService)
+    {
+        contextMenuService.Close();
+        if (args.Value is not User target)
+        {
+            return;
+        }
+
+        // The caller checks access, not the service (Roadmap D27, D68), as the user page did
+        var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var mayDelete = await backOfficeAccess.CanEditUserAsync(user, target.Id);
+        if (!mayDelete.Allowed)
+        {
+            notificationService.ShowErrorNotification(mayDelete.Reason ?? text["users_cannotChangeUser"].Value);
+            return;
+        }
+
+        var confirmed = await confirmService.Confirm(text["users_deleteUserConfirm"], text["users_deleteUser"],
+            new ConfirmOptions { OkButtonText = text["general_delete"], CancelButtonText = text["general_cancel"] });
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await membershipService.DeleteUserAsync(new DeleteUserParameters { Id = target.Id });
+        if (!result.Success)
+        {
+            notificationService.ShowNotifications(result.Messages, text);
+            return;
+        }
+
+        notificationService.ShowSuccessNotification(text["users_userDeleted"]);
+        // The Users lists and tree reload, and the user's open page leaves (UserEditor)
+        await appState.NotifyUserDeleted(target, user.Identity?.Name ?? string.Empty);
+    }
+
+    public int SortOrder => 150;
+}

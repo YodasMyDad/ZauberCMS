@@ -87,6 +87,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection.SettingsIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.SettingsSection._Imports
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.Dialogs.ChangeAlias
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.Dialogs.PropertyValidationSettings
+ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.Dialogs.RestoreToPlace
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.EntityActionsMenu
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyValidationSetting
@@ -158,7 +159,10 @@ ZauberCMS.Components: ZauberCMS.Components.ContextMenus.SettingsMenus.CreateLang
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.CopyContentTypeContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.CreateContentTypeContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.CreateContentTypeFolderContextMenu
+ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.DeleteContentTypeContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.MoveContentTypeContextMenu
+ZauberCMS.Components: ZauberCMS.Components.ContextMenus.UsersMenus.DeleteRoleContextMenu
+ZauberCMS.Components: ZauberCMS.Components.ContextMenus.UsersMenus.DeleteUserContextMenu
 ZauberCMS.Components: ZauberCMS.Components.Controllers.AuthController
 ZauberCMS.Components: ZauberCMS.Components.DataSources.ContentTypesDataSource
 ZauberCMS.Components: ZauberCMS.Components.DataSources.ContentViewsDataSource

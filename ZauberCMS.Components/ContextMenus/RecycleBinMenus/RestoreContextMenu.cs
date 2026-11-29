@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Admin.Shared;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Extensions;
@@ -37,9 +38,16 @@ public class RestoreContextMenu(IContentService contentService, IMembershipServi
         }
 
         contextMenuService.Close();
+        // Under a page still in the bin (or gone): asked where to put it, as Umbraco's Restore does (ZP-262, D470)
+        var place = await RecycleBinRestore.ChooseContentPlaceAsync(contentService, modalService, text, branch.Id);
+        if (place == null)
+        {
+            return;
+        }
+
         // Also restores the items that went to the bin with this one, as the page's own Restore does (ZA-524)
-        var saveResult = await ZauberCMS.Components.Admin.Shared.RecycleBinRestore.RestoreContentAsync(contentService,
-            membershipService, appState, branch.Id);
+        var saveResult = await RecycleBinRestore.RestoreContentAsync(contentService, membershipService, appState,
+            branch.Id, place);
         if (saveResult is null)
         {
             // Gone meanwhile (deleted for good, or the bin emptied): said, as the media bin's Restore says it

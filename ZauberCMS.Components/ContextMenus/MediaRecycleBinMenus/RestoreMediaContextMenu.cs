@@ -2,12 +2,12 @@ using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Admin.Shared;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Media.Interfaces;
 using ZauberCMS.Core.Media.Models;
-using ZauberCMS.Core.Media.Parameters;
 
 namespace ZauberCMS.Components.ContextMenus.MediaRecycleBinMenus;
 
@@ -31,8 +31,15 @@ public class RestoreMediaContextMenu(IMediaService mediaService, NotificationSer
             return;
         }
 
+        // Inside a folder still in the bin (or gone): asked where to put it, as Umbraco's Restore does (ZP-262, D470)
+        var place = await RecycleBinRestore.ChooseMediaPlaceAsync(mediaService, modalService, text, media.Id);
+        if (place == null)
+        {
+            return;
+        }
+
         // The service raises the media events, so both trees refresh
-        var result = await mediaService.RestoreMediaAsync(new RestoreMediaParameters { MediaId = media.Id });
+        var result = await mediaService.RestoreMediaAsync(RecycleBinRestore.MediaParameters(media.Id, place));
         if (result.Success)
         {
             notificationService.ShowSuccessNotification(text["contextMenus_itemRestored", media.Name ?? string.Empty]);

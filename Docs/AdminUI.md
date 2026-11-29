@@ -180,6 +180,11 @@ before a "Show previous" stays where it was on the screen): Radzen keeps a level
 them, which the arrow keys and `aria-posinset` follow; the new tree's arrow keys start at its first node, and after
 "Show more" chosen by the keyboard in an opened node the focus is on the removed row (no node shows it) until an arrow
 key moves it, the next one down being the first item loaded (ZA-472, Radzen, D341).
+A media level (a folder's children, the top level, what is in a binned folder) is in its sort order, then name order
+(ZA-597, Roadmap D471; Umbraco's media tree is in sort order): a folder's Sort shows in the Media tree, the pickers and
+the folder's list, and media never sorted (all 0) are in name order; a new item in a sorted folder goes last. The
+folder's Sort panel gets the children in that order. A site lists a folder the same way with
+`QueryMediaParameters.OrderBy = GetMediaOrderBy.SortOrder` (Docs/FrontEnd.md).
 A root page with pages opens by itself until the editor closes it (ZA-473). `BaseTree.ScrollToItemAsync(id)` scrolls
 to a node marked with `TreeExtensions.TreeItemAttribute` (`data-zauber-tree-item`; the content, media and standard
 templates mark theirs, a `TreeStub` or `TreeBranch` by its `Id`); a plugin's tree on `ContentTree` or `MediaTree`
@@ -385,8 +390,14 @@ carry no property values: a context menu that needs them loads the item by id. A
 Recycle bins: Content has `RecycleBinTree`, Media has `MediaRecycleBinTree` (`Admin/MediaSection/Navigation/`).
 Both load through the same tree-level methods with `InRecycleBin = true` (ZA-156): the top of the bin (items whose
 parent is not binned) a page at a time, most recently binned first, with "Show more"; a binned page or folder opens to
-show what is in the bin below it. Restoring an item whose parent is still in the bin is refused by the service
-("Restore the parent … first"); a permanent delete removes the item and everything below it.
+show what is in the bin below it. Restore of an item whose parent is still in the bin, or gone, asks where to put it
+(ZP-262, Roadmap D470; Umbraco's Restore offers another location): a side panel, `Admin/Shared/Dialogs/RestoreToPlace`
+(public), says where it was and offers the live tree (the pages, or the media folders) and the top level (not for a
+page whose type is not allowed at the root, as Move refuses it), says the choice in a polite status and saves only
+once one is made; the item comes back there with what went to the bin with it, each with its new path. The bin's
+Restore and the item page's do the same (`RecycleBinRestore`, internal); without a place the service still refuses
+("Restore the parent … first"), and a media place must be a live folder, not the item or one below it. A permanent
+delete removes the item and everything below it.
 Both set `DisableSectionOnlyContextMenu`, so only menus listing their `TreeAlias` show there — a section-wide menu
 (`Sections = [MediaSection]`, such as Delete or Move) never acts on a binned item. A plugin menu for binned media
 adds `Constants.Sections.Trees.MediaRecycleBinTree` to its `TreeAlias`; the item is the `Media` (root:
@@ -429,9 +440,17 @@ is the stored `ContentType` with its tree (`StructureContentTypeTree`, `Structur
 `StructureCompositionsTree`) and the Structure section (Create and Create Folder on a folder, Copy, Move); the role
 page's the role's node under Roles (a `TreeBranch` with `BranchType` `Role`, `UsersSectionTree.RoleNode`); the user
 page's the stored `User` (the Users tree has no node for a user), both with `UsersTree` and the Users section. A page
-whose tree has no item for it shows no button: the Users tree has none built in, so the role and user pages show it
-once a plugin's `ITreeContextMenu` lists `UsersTree` or the Users section. Their trees have no Delete, so Delete stays
-one of the page's tools. The content type page's Save keeps the parent the type is stored under, so a Move from the
+whose tree has no item for it shows no button (a plugin's tree with none). Delete is a tree action of the Structure and
+Users trees (ZP-280, Roadmap D473; Umbraco's entity actions include Delete for document types, user groups and users),
+so it is in the trees' menus and these pages' Actions, and the pages have no Delete button of their own:
+`DeleteContentTypeContextMenu` (`ContextMenus/Structure`: a type, element type, composition or folder; Structure access
+asked first), `DeleteRoleContextMenu` and `DeleteUserContextMenu` (`ContextMenus/UsersMenus`: a role's node under
+Roles, never Admin, after `CanDeleteRoleAsync`; the `User` the user page gives, after `CanEditUserAsync`, D68). Each asks
+first, naming the item, and shows the service's reason when it refuses (a type in use, a folder with types in it, a
+role pages are restricted to, your own account, the last administrator). A page whose item is deleted, from its Actions,
+the tree or by someone else, leaves without asking, as D223's content pages do: the content type page for its folder
+while that is there, else Structure; the role and user pages for Users; someone else's delete is said ("{name} was
+deleted by {user}"). The content type page's Save keeps the parent the type is stored under, so a Move from the
 menu or the tree is not undone by the page (ZA-590).
 
 **A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same
@@ -685,8 +704,9 @@ read-only with "in the Recycle Bin" and Restore). The content page and the media
 `IncludeDeleted`: one in the bin opens with `RecycledItemNotice` (`Admin/Shared`, public: "This item is in the recycle
 bin", and Restore when the page passes `Restore`, which it does for a user who may open the section whose bin it is,
 `IBackOfficeAccessService.CanOpenSectionAsync`), its fields in `ReadOnlyFields` (`Shared`, public), no Save and no
-Create; its Actions are the bin's (Restore, Delete). Restore takes it out with what went to the bin with it (a media
-item inside a binned folder is refused until the folder is back) and the page is editable again. A list-view page in
+Create; its Actions are the bin's (Restore, Delete). Restore takes it out with what went to the bin with it (an item
+whose page or folder is still in the bin, or gone, asks where to put it, D470: "Recycle bins" above) and the page is
+editable again. A list-view page in
 the bin opens in the editor, and a folder page for a binned folder opens the folder's item page. An id not stored
 says so ("not found", "unable to load") and the page goes to the section's start in place of the address; it leaves
 once it is drawn (`OnAfterRender`), since a navigation while a full page load draws its first page loads the next one
@@ -705,7 +725,12 @@ A plugin's editor uses the guard the same way. When the page is changed elsewher
 save), the editor shows what is stored now with the unsaved changes kept on top and says so when something stored
 changed: a save then keeps the rest (the move) and replaces the fields you changed (ZA-372, D202); with no changes it
 reloads quietly. Clear Changes and restoring a version ask "Discard changes?" first (`ContentVersions`'
-`ConfirmRestoreAsync`). The question is `IUnsavedChangesPrompt` (scoped, replaceable: register your own after `AddZauberCms`); guards
+`ConfirmRestoreAsync`). The content type page follows its stored type too (ZA-598, Roadmap D472, as Umbraco's workspace
+reloads an entity an action changed): on `AppState.OnContentTypeChanged` for its type, with no unsaved edits it reads the
+type again (on the tab that was open); with them it keeps them and says above its box, in a polite region, who changed
+the type, with "Show the stored type" (which asks "Discard changes?" first); a change of what it does not show (a
+Move: its Save keeps the stored parent, ZA-590) and its own save say nothing. It compares what it edits of the type as
+stored when it loaded or last saved it. The question is `IUnsavedChangesPrompt` (scoped, replaceable: register your own after `AddZauberCms`); guards
 asking for one navigation share its one question. A property editor reports a value through `ValueChanged` when the
 person changes it: one that rewrites its value as it loads makes the page ask before it is left (Editors.md).
 
@@ -781,9 +806,9 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   the section's name, Create in `Actions` and its dashboards as tabs in one `AdminBox` (`SectionDashboards`), each
   dashboard's parts headed `AdminHeading` (h2); an **editor** (the content type, role and user pages) puts the header
   inside its `EditForm` (Enter in the name box saves, the name's message shows under it; the summary stays first),
-  its icon chooser, name, description and alias in `TitleContent`, its tools (Reorder, Add property, Add tab, Delete)
-  in `Actions` (Base, outlined, as D372 has a page's other actions; Delete in the danger colour) with the item's
-  `EntityActionsMenu` last (D441), the rest in one `AdminBox` ending in
+  its icon chooser, name, description and alias in `TitleContent`, its tools (Reorder, Add property, Add tab; Update
+  roles, Change password) in `Actions` (Base, outlined, as D372 has a page's other actions) with the item's
+  `EntityActionsMenu` last (D441), Delete among its items (D473), the rest in one `AdminBox` ending in
   `AdminFooterActions`. An editor opened for an item that is not there says so and goes back to its section once the
   page is drawn (`OnAfterRender`: a navigation in the circuit's first render reloads the browser's page, and a
   notification shown before it is lost; D442).
