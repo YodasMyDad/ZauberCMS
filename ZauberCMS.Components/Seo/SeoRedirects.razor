@@ -15,12 +15,13 @@
    "Typography and page layout") *@
 <AdminPageHeader Title="@L["seo_redirects"]" Icon="undo">
     <Actions>
-        <RadzenButton Variant="Variant.Filled" Text="@L["seo_createRedirect"]" Click="@(() => OpenEditor(null))"/>
+        <RadzenButton Variant="Variant.Filled" Text="@L["seo_createRedirect"]" Click="@(() => OpenEditor(null))" data-zauber-list-add="redirect"/>
     </Actions>
 </AdminPageHeader>
 
 <AdminBox>
-    <RadzenDataGrid @ref="Grid" AllowFiltering="true"
+    @* Named with the page's title; a row's From URL is the control that opens it (Roadmap D432, ZP-232) *@
+    <RadzenDataGrid @ref="Grid" data-zauber-grid-label="@L["seo_redirects"]" AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.Initial"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                     AllowPaging="true"
@@ -52,7 +53,7 @@
             </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="FromUrl" Title="@L["seo_fromUrl"]">
                 <Template Context="data">
-                    @data.FromUrl
+                    <GridRowName Name="@data.FromUrl" Id="@($"redirectOpen-{data.Id}")" OnClick="@(() => OpenEditor(data))"/>
                 </Template>
             </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="IsRegex" Title="@L["seo_match"]" Sortable="false" Filterable="false">
@@ -79,7 +80,11 @@
                 <Template Context="data">
                     @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
                     <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]" Click="@(() => Delete(data.Id))"/>
+                        @* Asks first, with where it redirects from and to (ZA-545);
+                           the id finds the next row's Delete for the focus once the rows are drawn again *@
+                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                                      aria-label="@L["shared_deleteNamed", data.FromUrl ?? string.Empty]"
+                                      id="@($"redirectDelete-{data.Id}")" data-zauber-remove="redirect" Click="@(() => Delete(data))"/>
                     </span>
                 </Template>
             </RadzenDataGridColumn>
@@ -91,6 +96,8 @@
     [CascadingParameter] IModalService ModalService { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [Inject] public IJSRuntime JS { get; set; } = null!;
     
     // A page at a time, as the other lists: with none set every redirect was read and drawn at once (ZA-549)
     private int AmountPerPage { get; set; } = 20;
@@ -172,17 +179,35 @@
         }
     }
     
-    private async Task Delete(Guid id)
+    private async Task Delete(SeoRedirect redirect)
     {
-        var deleteRedirectResult = await SeoService.DeleteRedirectAsync(new DeleteRedirectParameters { Id = id });
-        if (!deleteRedirectResult.Success)
+        // Before the question takes the focus: it goes to the next row's Delete once the row is gone (D216)
+        await RemovalFocus.RememberAsync(JS);
+        var (question, title) = DeleteQuestion(L, redirect);
+        var confirmed = await ConfirmService.Confirm(question, title,
+            new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] });
+        if (confirmed == true)
         {
-            NotificationService.ShowNotifications(deleteRedirectResult.Messages, L);
+            var deleteRedirectResult = await SeoService.DeleteRedirectAsync(new DeleteRedirectParameters { Id = redirect.Id });
+            if (!deleteRedirectResult.Success)
+            {
+                NotificationService.ShowNotifications(deleteRedirectResult.Messages, L);
+            }
+            else
+            {
+                await Grid.Reload();
+                NotificationService.ShowSuccessNotification(L["seo_redirectDeleted"]);
+                StateHasChanged();
+            }
         }
-        else
-        {
-            await Grid.Reload();
-        }
+
+        await RemovalFocus.RestoreAsync(JS);
     }
+
+    /// <summary>The question before a redirect is deleted, with where it redirects from and to (ZA-545), and its
+    /// title.</summary>
+    internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, SeoRedirect redirect) =>
+        (text["seo_deleteRedirectConfirm", redirect.FromUrl ?? string.Empty, redirect.ToUrl ?? string.Empty].Value,
+            text["shared_deleteNamed", redirect.FromUrl ?? string.Empty].Value);
 
 }

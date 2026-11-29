@@ -220,4 +220,16 @@
     <value>Edit redirect: {0}</value>
     <comment>Side panel title when a redirect is opened from the list. {0} = the address it redirects from</comment>
   </data>
+  <data name="seo_deleteRedirectConfirm" xml:space="preserve">
+    <value>Delete the redirect from {0} to {1}? This can't be undone.</value>
+    <comment>Redirects page: the question before a redirect is deleted (ZA-545). {0} = the address it redirects from; {1} = where it sends the visitor</comment>
+  </data>
+  <data name="seo_redirectDeleted" xml:space="preserve">
+    <value>Redirect deleted</value>
+    <comment>Redirects page: notification after a redirect is deleted</comment>
+  </data>
+  <data name="seo_deleteSitemapConfirm" xml:space="preserve">
+    <value>Delete the sitemap {0}? This can't be undone.</value>
+    <comment>Sitemaps page: the question before a sitemap is deleted (ZA-545). {0} = the sitemap's name</comment>
+  </data>
 </root>

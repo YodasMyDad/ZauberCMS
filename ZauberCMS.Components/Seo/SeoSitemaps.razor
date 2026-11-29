@@ -15,12 +15,13 @@
    "Typography and page layout") *@
 <AdminPageHeader Title="@L["seo_sitemapsTitle"]" Icon="account_tree">
     <Actions>
-        <RadzenButton Variant="Variant.Filled" Text="@L["seo_addSitemap"]" Click="@(args => AddNewSitemap())"/>
+        <RadzenButton Variant="Variant.Filled" Text="@L["seo_addSitemap"]" Click="@(args => AddNewSitemap())" data-zauber-list-add="sitemap"/>
     </Actions>
 </AdminPageHeader>
 
 <AdminBox>
-    <RadzenDataGrid AllowFiltering="false"
+    @* Named with the page's title; a row's name is the control that opens it (Roadmap D432, ZP-232) *@
+    <RadzenDataGrid data-zauber-grid-label="@L["seo_sitemapsTitle"]" AllowFiltering="false"
                     AllowPaging="false"
                     PageSize="100"
                     AllowSorting="false"
@@ -34,7 +35,11 @@
                     @data.RootContent?.Name
                 </Template>
             </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Name" Title="@L["seo_fileName"]"/>
+            <RadzenDataGridColumn Property="Name" Title="@L["seo_fileName"]">
+                <Template Context="data">
+                    <GridRowName Name="@data.Name" Id="@($"sitemapOpen-{data.RootContentId}")" OnClick="@(() => OnRowSelect(data))"/>
+                </Template>
+            </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="FileName" Title="@L["seo_filePath"]">
                 <Template Context="data">
                     @($"/{data.FileName}.xml")
@@ -44,8 +49,11 @@
                 <Template Context="data">
                     @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
                     <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                        @* Asks first, with the sitemap's name (ZA-545);
+                           the id finds the next row's Delete for the focus once the rows are drawn again *@
                         <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
-                                      Click="@(() => Delete(data.RootContentId))"/>
+                                      aria-label="@L["shared_deleteNamed", data.Name ?? string.Empty]"
+                                      id="@($"sitemapDelete-{data.RootContentId}")" data-zauber-remove="sitemap" Click="@(() => Delete(data))"/>
                     </span>
                 </Template>
             </RadzenDataGridColumn>
@@ -56,6 +64,8 @@
 @code {
     [Inject] NotificationService NotificationService { get; set; } = null!;
     [Inject] public IModalService DialogService { get; set; } = null!;
+    [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [Inject] public IJSRuntime JS { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     private List<SeoSitemap> Sitemaps { get; set; } = [];
 
@@ -80,16 +90,31 @@
         await LoadData(new LoadDataArgs());
     }
 
-    private async Task Delete(Guid rootContentId)
+    private async Task Delete(SeoSitemap sitemap)
     {
-        var existingSitemap = Sitemaps.FirstOrDefault(x => x.RootContentId == rootContentId);
-        if (existingSitemap != null)
+        // Before the question takes the focus: it goes to the next row's Delete once the row is gone (D216)
+        await RemovalFocus.RememberAsync(JS);
+        var (question, title) = DeleteQuestion(L, sitemap.Name);
+        var confirmed = await ConfirmService.Confirm(question, title,
+            new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] });
+        if (confirmed == true)
         {
-            Sitemaps.Remove(existingSitemap);
+            var existingSitemap = Sitemaps.FirstOrDefault(x => x.RootContentId == sitemap.RootContentId);
+            if (existingSitemap != null)
+            {
+                Sitemaps.Remove(existingSitemap);
+            }
+
+            await Save();
+            StateHasChanged();
         }
 
-        await Save();
+        await RemovalFocus.RestoreAsync(JS);
     }
+
+    /// <summary>The question before a sitemap is deleted, with its name (ZA-545), and its title.</summary>
+    internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, string? name) =>
+        (text["seo_deleteSitemapConfirm", name ?? string.Empty].Value, text["shared_deleteNamed", name ?? string.Empty].Value);
 
     private async Task UpdateSitemaps(SeoSitemap sitemap)
     {
@@ -120,6 +145,8 @@
         else
         {
             NotificationService.ShowNotifications(saveResult.Messages, L);
+            // The list shows what is stored: a refused delete or edit had changed it already
+            await LoadData(new LoadDataArgs());
         }
     }
 

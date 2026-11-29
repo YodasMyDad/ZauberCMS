@@ -16,11 +16,18 @@ internal static class RemovalFocus
 
     public static Task RestoreAsync(IJSRuntime js) => InvokeAsync(js, "zauberRemovalFocus.restore");
 
-    private static async Task InvokeAsync(IJSRuntime js, string identifier)
+    /// <summary>
+    /// After what a control opened has closed and its list has been drawn again (a grid reloaded when its side panel
+    /// closes, <see cref="GridRowName"/>): the control with <paramref name="id"/> takes the focus back when the focus
+    /// was lost with its old element (Roadmap D432).
+    /// </summary>
+    public static Task KeepAsync(IJSRuntime js, string id) => InvokeAsync(js, "zauberRemovalFocus.keep", id);
+
+    private static async Task InvokeAsync(IJSRuntime js, string identifier, params object?[] arguments)
     {
         try
         {
-            await js.InvokeVoidAsync(identifier);
+            await js.InvokeVoidAsync(identifier, arguments);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
         {

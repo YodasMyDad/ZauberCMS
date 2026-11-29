@@ -363,4 +363,8 @@
     <value>Show {0} previous ({1})</value>
     <comment>The first row of a tree node or media folder shown from an item far down its list (Roadmap D321): loads the items before those shown. Plural form (English has one for every count), by the page it loads. {0} = how many it loads; {1} = how many come before those shown (shared_treeNotShown)</comment>
   </data>
+  <data name="shared_noName" xml:space="preserve">
+    <value>(no name)</value>
+    <comment>A list's row whose item has no name: the text of the control that opens it (GridRowName, Roadmap D432)</comment>
+  </data>
 </root>

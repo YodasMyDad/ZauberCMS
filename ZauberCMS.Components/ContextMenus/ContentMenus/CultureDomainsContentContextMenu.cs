@@ -34,14 +34,9 @@ public class CultureDomainsContentContextMenu(
 
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
-    public bool CanShowContextMenu(TreeItemContextMenuEventArgs args)
-    {
-        if(args.Value is Content content)
-        {
-            return content.Published;
-        }
-        return false;
-    }
+    // Every page, published or not, as Umbraco offers Culture and Hostnames on every document: a page not published yet
+    // gets its language before it goes live, and a language a draft page has can be freed (Roadmap D430, ZA-582)
+    public bool CanShowContextMenu(TreeItemContextMenuEventArgs args) => args.Value is Content;
 
     public async Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e,
         NavigationManager navigationManager,

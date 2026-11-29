@@ -24,6 +24,14 @@
     const listOf = element => element.closest('[data-zauber-list]');
     let pending = null;
 
+    // The loops below look again for a short while; a newer one, or the person pressing a key or the pointer, ends
+    // the older one, so the focus is never put back after the person has moved on
+    let watch = 0;
+    const ownWatch = () => ++watch;
+    for (const type of ['pointerdown', 'keydown']) {
+        document.addEventListener(type, () => { watch++; }, true);
+    }
+
     function nextFocusableAfter(element) {
         return Array.from(document.querySelectorAll(focusableSelector)).find(candidate =>
             !element.contains(candidate) && candidate.tabIndex >= 0 && usable(candidate) &&
@@ -78,26 +86,66 @@
         }
 
         const started = performance.now();
+        const mine = ownWatch();
         const check = () => {
+            if (mine !== watch) {
+                return;
+            }
+
             if (focusIsLost() || (remembered.panel && document.activeElement === remembered.panel)) {
                 // The control itself when the item stayed (the confirm said no), else its neighbours
                 const target = [remembered.control, remembered.next, remembered.previous, remembered.add, remembered.after]
                     .map(current).find(usable);
                 if (target) {
                     target.focus();
+                    // A grid may draw its rows once more as its data comes back (Radzen's LoadData): the control,
+                    // found again by its id, keeps the focus (D432)
+                    if (target.id) {
+                        keep(target.id);
+                    }
                 }
 
                 return;
             }
 
-            if (inClosingLayer() && performance.now() - started < 2000) {
+            // Still on the control: its item may be rendered away a little later (a grid that draws its rows once its
+            // data is back, D432), so look again for a short while
+            const onControl = remembered.control.isConnected && remembered.control.contains(document.activeElement);
+            if ((inClosingLayer() || onControl) && performance.now() - started < 2000) {
                 setTimeout(check, 50);
             }
         };
         check();
     }
 
-    window.zauberRemovalFocus = { remember, restore };
+    // A control whose row is drawn again after what it opened has closed (a list reloaded when its side panel closes,
+    // GridRowName, Roadmap D432) takes the focus back, found by its id, when the focus was lost with its old element.
+    // The new rows may be drawn a little after the call: look again for a short while. The focus is only moved when
+    // it was lost, never taken from where the person has put it.
+    function keep(id) {
+        const started = performance.now();
+        const mine = ownWatch();
+        const check = () => {
+            if (mine !== watch) {
+                return;
+            }
+
+            if (focusIsLost()) {
+                const target = id ? document.getElementById(id) : null;
+                if (usable(target)) {
+                    target.focus();
+                    return;
+                }
+            }
+
+            if (performance.now() - started < 1500) {
+                setTimeout(check, 50);
+            }
+        };
+        check();
+    }
+
+    window.zauberRemovalFocus = { remember, restore, keep };
 
     // 2. A Radzen list box with select-all (Multiple, AllowSelectAll is on by default) puts its SelectAllText only on a
     //    hidden input; the check box the keyboard reaches (role="checkbox") has no name (axe: aria-toggle-field-name).
@@ -204,6 +252,21 @@
         }
     });
 
+    // 5. Radzen's DataGrid puts the attributes it does not declare on its outer element, and the part the keyboard reaches
+    //    (role="grid") has no name. A grid given data-zauber-grid-label="…" (the page's title, Roadmap D432) names that
+    //    part with it; a calendar in a column's filter (also role="grid") keeps its own.
+    const gridLabelSelector = '[data-zauber-grid-label]';
+
+    function nameGrids() {
+        for (const outer of document.querySelectorAll(gridLabelSelector)) {
+            const name = outer.getAttribute('data-zauber-grid-label');
+            const grid = outer.querySelector(':scope > [role="grid"]');
+            if (grid && name && grid.getAttribute('aria-label') !== name) {
+                grid.setAttribute('aria-label', name);
+            }
+        }
+    }
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {
@@ -216,11 +279,13 @@
             nameSelectAllBoxes();
             nameEditorColourPickers();
             makeToolbars();
+            nameGrids();
         });
     };
 
-    // A tool that becomes disabled (Undo with nothing to undo) leaves the Tab order to another: "disabled" is watched too
+    // A tool that becomes disabled (Undo with nothing to undo) leaves the Tab order to another: "disabled" is watched too,
+    // and a grid's name, which changes with the admin's language
     new MutationObserver(schedule).observe(document.body ?? document.documentElement,
-        { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+        { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'data-zauber-grid-label'] });
     schedule();
 })();

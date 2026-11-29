@@ -223,4 +223,20 @@
     <value>Values</value>
     <comment>Language dictionary items page: column title (how many languages have a value)</comment>
   </data>
+  <data name="settings_deleteLanguageConfirm" xml:space="preserve">
+    <value>Delete the language {0}? This can't be undone.</value>
+    <comment>Languages page: the question before a language with no dictionary texts is deleted (Roadmap D430). {0} = the language's name</comment>
+  </data>
+  <data name="settings_deleteLanguageWithTextsConfirm_one" xml:space="preserve">
+    <value>Delete the language {1} and its text in a dictionary item? The item keeps its other languages. This can't be undone.</value>
+    <comment>Plural form: the question before a language is deleted with its dictionary texts (Roadmap D430). {0} = how many dictionary items have a text in it (not shown in English); {1} = the language's name. English's one is only 1, so it leaves the number out; where your language's one has other numbers too, write {0}</comment>
+  </data>
+  <data name="settings_deleteLanguageWithTextsConfirm_other" xml:space="preserve">
+    <value>Delete the language {1} and its texts in {0} dictionary items? The items keep their other languages. This can't be undone.</value>
+    <comment>Plural form: the question before a language is deleted with its dictionary texts (Roadmap D430). {0} = how many dictionary items have a text in it; {1} = the language's name</comment>
+  </data>
+  <data name="settings_deleteDictionaryItemConfirm" xml:space="preserve">
+    <value>Delete the dictionary item {0} and its text in every language? This can't be undone.</value>
+    <comment>Language dictionary items page: the question before an item is deleted (ZA-545). {0} = the item's key</comment>
+  </data>
 </root>

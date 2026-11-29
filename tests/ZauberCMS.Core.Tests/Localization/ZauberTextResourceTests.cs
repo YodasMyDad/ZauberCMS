@@ -248,6 +248,8 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Core/Languages/Services/LanguageService.cs: Language ({language.LanguageCultureName})",
         "ZauberCMS.Core/Languages/Services/LanguageService.cs: Language Dictionary ({langDictionary.Key})",
         "ZauberCMS.Core/Languages/Services/LanguageService.cs: Language Dictionary ({langDict.Key})",
+        // staged in the delete's own change (Phase 10ui-2e, D430)
+        "ZauberCMS.Core/Languages/Services/LanguageService.cs: {user.Name} Deleted Language ({language.LanguageCultureName})",
         "ZauberCMS.Core/Membership/Services/MembershipService.Profile.cs: {caller.Name} {what}",
         "ZauberCMS.Core/Tags/Services/TagService.cs: Tag ({tag.TagName})",
         "ZauberCMS.Core/Tags/Services/TagService.cs: Created Tag Item (TagId: {tagId}) added",

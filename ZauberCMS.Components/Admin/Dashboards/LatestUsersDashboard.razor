@@ -2,7 +2,8 @@
 @using ZauberCMS.Core.Membership.Models
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionDashboard
 
-<RadzenDataGrid AllowFiltering="true"
+@* Named with the dashboard's name; a row's name is a link to the item (Roadmap D432, ZP-232) *@
+<RadzenDataGrid data-zauber-grid-label="@L["dashboards_latestUsers"]" AllowFiltering="true"
                 FilterPopupRenderMode="PopupRenderMode.Initial"
                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                 AllowPaging="true"
@@ -17,7 +18,11 @@
                 PagerHorizontalAlign="HorizontalAlign.Center">
     @*@bind-Value="@SelectedContent"*@
     <Columns>
-        <RadzenDataGridColumn Property="Username" Title="@L["general_username"]"/>
+        <RadzenDataGridColumn Property="Username" Title="@L["general_username"]">
+            <Template Context="data">
+                <GridRowName Name="@data.UserName" Url="@($"{Urls.AdminUsersEdit}/{data.Id}")"/>
+            </Template>
+        </RadzenDataGridColumn>
         <RadzenDataGridColumn Property="Email" Title="@L["general_email"]"/>
         <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
             <Template Context="data">

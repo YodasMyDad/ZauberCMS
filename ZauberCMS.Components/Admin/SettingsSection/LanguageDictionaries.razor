@@ -9,12 +9,13 @@
    "Typography and page layout") *@
 <AdminPageHeader Title="@L["settings_languageDictionaryItems"]" Icon="menu_book">
     <Actions>
-        <RadzenButton Variant="Variant.Filled" Text="@L["settings_createDictionary"]" Click="@CreateLanguageDictionary"/>
+        <RadzenButton Variant="Variant.Filled" Text="@L["settings_createDictionary"]" Click="@CreateLanguageDictionary" data-zauber-list-add="dictionaryItem"/>
     </Actions>
 </AdminPageHeader>
 
 <AdminBox>
-    <RadzenDataGrid @ref="_grid" AllowFiltering="true"
+    @* Named with the page's title; a row's name is the control that opens it (Roadmap D432, ZP-232) *@
+    <RadzenDataGrid @ref="_grid" data-zauber-grid-label="@L["settings_languageDictionaryItems"]" AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.Initial"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                     AllowPaging="true"
@@ -29,7 +30,11 @@
                     PagerHorizontalAlign="HorizontalAlign.Center">
 
         <Columns>
-            <RadzenDataGridColumn Property="Key" Title="@L["general_key"]"/>
+            <RadzenDataGridColumn Property="Key" Title="@L["general_key"]">
+                <Template Context="data">
+                    <GridRowName Name="@data.Key" Id="@($"dictionaryItemOpen-{data.Id}")" OnClick="@(() => OnRowSelect(data))"/>
+                </Template>
+            </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["settings_values"]">
                 <Template Context="data">
                     @data.Texts.Count
@@ -39,7 +44,11 @@
                 <Template Context="data">
                     @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
                     <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]" Click="@(() => Delete(data.Id))"/>
+                        @* Asks first, with the item's key (ZA-545);
+                           the id finds the next row's Delete for the focus once the rows are drawn again *@
+                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                                      aria-label="@L["shared_deleteNamed", data.Key]"
+                                      id="@($"dictionaryItemDelete-{data.Id}")" data-zauber-remove="dictionaryItem" Click="@(() => Delete(data))"/>
                     </span>
                 </Template>
             </RadzenDataGridColumn>
@@ -50,6 +59,8 @@
 @code {
     [Inject] public IModalService DialogService { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [Inject] public IJSRuntime JS { get; set; } = null!;
     [Parameter] public int AmountPerPage { get; set; } = 20;
     [Parameter] public bool RefreshPage { get; set; }
 
@@ -111,23 +122,39 @@
         var result = await dialog.Result;
         if (result is { Confirmed: true })
         {
-            await LoadData(new LoadDataArgs { Top = AmountPerPage });
+            await _grid.Reload();
         }
     }
 
-    private async Task Delete(Guid id)
+    private async Task Delete(LanguageDictionary item)
     {
-        var result = await LanguageService.DeleteLanguageDictionaryAsync(new DeleteLanguageDictionaryParameters { Id = id });
-        if (result.Success)
+        // Before the question takes the focus: it goes to the next row's Delete once the row is gone (D216)
+        await RemovalFocus.RememberAsync(JS);
+        var (question, title) = DeleteQuestion(L, item.Key);
+        var confirmed = await ConfirmService.Confirm(question, title,
+            new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] });
+        if (confirmed == true)
         {
-            await LoadData(new LoadDataArgs { Top = AmountPerPage });
-            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["settings_deleted"], Duration = 4000 });
+            var result = await LanguageService.DeleteLanguageDictionaryAsync(new DeleteLanguageDictionaryParameters { Id = item.Id });
+            if (result.Success)
+            {
+                // On the page, filter and order shown: the first page with no filter left the pager and the rows apart
+                await _grid.Reload();
+                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["settings_deleted"], Duration = 4000 });
+                StateHasChanged();
+            }
+            else
+            {
+                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["general_error"], Detail = result.Messages.MessagesAsString(), Duration = 10000 });
+            }
         }
-        else
-        {
-            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["general_error"], Detail = result.Messages.MessagesAsString(), Duration = 4000 });
-        }
+
+        await RemovalFocus.RestoreAsync(JS);
     }
+
+    /// <summary>The question before a dictionary item is deleted, with its key (ZA-545), and its title.</summary>
+    internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, string? key) =>
+        (text["settings_deleteDictionaryItemConfirm", key ?? string.Empty].Value, text["shared_deleteNamed", key ?? string.Empty].Value);
 
     private async Task OnRowSelect(object value)
     {

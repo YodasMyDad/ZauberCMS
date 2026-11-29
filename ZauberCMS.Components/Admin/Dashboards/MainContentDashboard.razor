@@ -33,7 +33,8 @@
             <p class="zauber-help">@L["dashboards_recentActivityHelp"]</p>
         </div>
         <div class="p-2">
-            <RadzenDataGrid AllowFiltering="true"
+            @* Named with its part's heading; a row's name is a link to the page (Roadmap D432, ZP-232) *@
+            <RadzenDataGrid data-zauber-grid-label="@L["dashboards_recentActivity"]" AllowFiltering="true"
                             FilterPopupRenderMode="PopupRenderMode.Initial"
                             FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                             AllowPaging="true"
@@ -48,7 +49,11 @@
                             PagerHorizontalAlign="HorizontalAlign.Center">
                 @*@bind-Value="@SelectedContent"*@
                 <Columns>
-                    <RadzenDataGridColumn Property="Name" Title="@L["general_name"]"/>
+                    <RadzenDataGridColumn Property="Name" Title="@L["general_name"]">
+                        <Template Context="data">
+                            <GridRowName Name="@data.Name" Url="@($"{Urls.AdminUpdateContent}/{data.Id}")"/>
+                        </Template>
+                    </RadzenDataGridColumn>
                     <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
                         <Template Context="data">
                             @data.DateUpdated.Humanize()
@@ -72,7 +77,8 @@
             <p class="zauber-help">@L["dashboards_yourActivityHelp"]</p>
         </div>
         <div class="p-2">
-            <RadzenDataGrid AllowFiltering="true"
+            @* Named with its part's heading; a row's name is a link to the page (Roadmap D432, ZP-232) *@
+            <RadzenDataGrid data-zauber-grid-label="@L["dashboards_yourActivity"]" AllowFiltering="true"
                             FilterPopupRenderMode="PopupRenderMode.Initial"
                             FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                             AllowPaging="true"
@@ -87,7 +93,11 @@
                             PagerHorizontalAlign="HorizontalAlign.Center">
                 @*@bind-Value="@SelectedContent"*@
                 <Columns>
-                    <RadzenDataGridColumn Property="Name" Title="@L["general_name"]"/>
+                    <RadzenDataGridColumn Property="Name" Title="@L["general_name"]">
+                        <Template Context="data">
+                            <GridRowName Name="@data.Name" Url="@($"{Urls.AdminUpdateContent}/{data.Id}")"/>
+                        </Template>
+                    </RadzenDataGridColumn>
                     <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
                         <Template Context="data">
                             @data.DateUpdated.Humanize()

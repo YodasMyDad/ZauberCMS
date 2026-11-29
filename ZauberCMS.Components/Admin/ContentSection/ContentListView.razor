@@ -18,7 +18,9 @@
 </AdminPageHeader>
 
 <AdminBox>
-    <RadzenDataGrid AllowFiltering="true"
+    @* Named with the page's name, its h1; a row's name is a link to the page (Roadmap D432, ZP-232; Umbraco's list view
+       makes the name a link) *@
+    <RadzenDataGrid @ref="_grid" data-zauber-grid-label="@(Content?.Name ?? string.Empty)" AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.Initial"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                     AllowPaging="true"
@@ -33,7 +35,11 @@
                     PagerHorizontalAlign="HorizontalAlign.Center">
         @*@bind-Value="@SelectedContent"*@
         <Columns>
-            <RadzenDataGridColumn Property="Name" Title="@L["general_name"]"/>
+            <RadzenDataGridColumn Property="Name" Title="@L["general_name"]">
+                <Template Context="data">
+                    <GridRowName Name="@data.Name" Url="@($"{Urls.AdminUpdateContent}/{data.Id}")"/>
+                </Template>
+            </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
                 <Template Context="data">
                     @data.DateUpdated.Humanize()
@@ -98,7 +104,7 @@
 
         if (result.Success)
         {
-            await LoadAllUserData(new LoadDataArgs { Top = AmountPerPage });
+            await ReloadAsync();
             NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["content_movedToRecycleBin"], Duration = 4000 });
         }
         else
@@ -173,7 +179,7 @@
             if (result.Confirmed)
             {
                 // Refresh the data grid if content was updated
-                await LoadAllUserData(new LoadDataArgs { Top = AmountPerPage });
+                await ReloadAsync();
             }
         }
     }
@@ -213,10 +219,16 @@
     {
         if (ListChangedBy(ContentId, changed))
         {
-            await LoadAllUserData(new LoadDataArgs { Top = AmountPerPage });
+            await ReloadAsync();
             StateHasChanged();
         }
     });
+
+    private RadzenDataGrid<Content>? _grid;
+
+    // On the page, filter and order the grid shows: the first page with no filter left the pager and the rows apart.
+    // Before the grid is drawn there is only the first page
+    private Task ReloadAsync() => _grid != null ? _grid.Reload() : LoadAllUserData(new LoadDataArgs { Top = AmountPerPage });
 
     /// <summary>Whether a change of <paramref name="changed"/> (null: many items, a bin emptied) can change the list of
     /// <paramref name="pageId"/>'s children: it is the page (its children sorted) or one of its children.</summary>

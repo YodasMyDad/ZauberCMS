@@ -137,7 +137,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   host, port, query string or spelling of the path (ZA-187, D64), so every host on no domain shares one entry and a
   visitor cannot grow the cache by making addresses up. Under the Content prefix, at most 5 minutes (the key carries
   a 5-minute time window); a lookup that finds no page is not cached (`GetSetCachedItemAsync` with `shouldCache`). Domain, content
-  type, role and language saves clear the Content prefix too: the cached page holds its type, roles and language. Its language keys and the default-language fallback are applied outside that cache, so dictionary
+  type, role and language saves clear the Content prefix too: the cached page holds its type, roles and language. A
+  language whose culture changes also clears the Domain and LanguageDictionary prefixes and takes Global Settings'
+  default language with it when it was that language (D433). Its language keys and the default-language fallback are applied outside that cache, so dictionary
   and settings changes show at once. `GetBlocks` (without pending changes), `GetMedia`/`GetMediaItems` and
   `AnyContentAsync` (the 404 check; recycled content doesn't count) are cached as well; the items are shared, so
   don't change them. View, block-view and editor types are discovered once per app (`GetImplementations`, a static
@@ -310,6 +312,17 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   Deleting a domain deletes its redirects in the same change, as tracked deletes with an audit row each, so the
   save hooks see them, one veto keeps the domain and all of them, and the `SeoRedirect` cache is cleared (ZA-193;
   the database cascade is only a backstop).
+- A language (Roadmap D430, ZA-548): `DeleteLanguageAsync` refuses the site's default language (Global Settings'
+  `DefaultLanguage`, else `Zauber:AdminDefaultLanguage`) and a language a page or block has as its own
+  (`Content.LanguageId`, the recycle bin's too) or a domain has, with one message that names them (the first five,
+  then "and N more"); nothing is deleted. A page here is never a variant of another, so deleting the language would
+  delete the page itself, which Umbraco never does. Otherwise the language goes with its dictionary texts as
+  tracked deletes in one change with its audit row (the save hooks see them, one veto keeps all of it) and the
+  `Content` and `LanguageDictionary` caches are cleared. `CanDeleteLanguageAsync` answers the same question first,
+  with what uses the language (`LanguageUsage`: the page and domain counts and first names, how many dictionary texts
+  go), so a screen can refuse without asking or say what goes in its question. A page or domain given the language between the
+  check and the save is named the same way; any other failure of the save says so in words (`languages_deleteFailed`,
+  the reason in the log): never the database's message. A language that is not there is "Language not found".
 - Everything else (ContentType, Domain, Role, Language, Tag, Redirect, ContentVersion, Audit): hard delete.
 - Recycle-bin code paths must pass `IncludeDeleted = true` (Get, queries) or `OnlyDeleted = true` (`QueryContentParameters`, bin only).
   That includes the admin editor that opens an item from the bin (`EditContent`, `ContentEditor`).

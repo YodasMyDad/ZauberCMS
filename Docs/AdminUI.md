@@ -492,6 +492,13 @@ if (result is { Confirmed: true, Data: MyType value }) { … }
   asks "Discard changes?" first when an `UnsavedChangesGuard` in the panel has changes (below); a panel's own Cancel
   button calls it too. `CloseAsync`/`CancelAsync` close without asking (a save, or code that is done).
 - Yes/no: Radzen `DialogService.Confirm(...)`.
+- A list row's Delete asks first (Roadmap D431, ZA-545; Umbraco asks before every delete): the question names the item
+  and says what goes with it ("Delete the language French (France) and its texts in 2 dictionary items?"), its title
+  is `shared_deleteNamed` ("Delete French (France)"), its buttons `general_delete` and `general_cancel`, as the role
+  page's. When the service can say in advance that the delete will be refused (a language in use,
+  `ILanguageService.CanDeleteLanguageAsync`, D430), the page shows the service's reason and asks nothing. The row's
+  Delete is named with its item (`aria-label="@L["shared_deleteNamed", name]"`) and keeps the focus in the list
+  ("Accessibility", Grids).
 - Notifications: `NotificationService.ShowSuccessNotification/ShowErrorNotification/ShowWarningNotification/
   ShowNotifications(handlerResult.Messages, L)` (`ZauberCMS.Components/Core/Extensions/NotificationServiceExtensions.cs`;
   with `L` the summary is the message type in the admin's language, "Localisation" below); a refused save:
@@ -718,7 +725,8 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   item's `EntityActionsMenu`) at the end of the same row: the title is the page's `<h1>` (Umbraco's workspace
   header). An editor gives its name box as `TitleContent`; its `Title` is then the h1 for screen readers only.
   The shapes in use (Phase 10ui-2c, D390, D391): a **list or settings page** (Languages, Audit Log, Redirects) has
-  its title and its nav item's icon, Create in `Actions` and the grid in an `AdminBox`; a **section's start page** has
+  its title and its nav item's icon, Create in `Actions` and the grid in an `AdminBox`, named with the title and each
+  row's name a `GridRowName` ("Accessibility", Grids, D432); a **section's start page** has
   the section's name, Create in `Actions` and its dashboards as tabs in one `AdminBox` (`SectionDashboards`), each
   dashboard's parts headed `AdminHeading` (h2); an **editor** (the content type, role and user pages) puts the header
   inside its `EditForm` (Enter in the name box saves, the name's message shows under it; the summary stays first),
@@ -1127,7 +1135,7 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   `RestoreAsync` after it (`Shared/RemovalFocus.cs`, internal; `wwwroot/js/admin-accessibility.js`, which App.razor
   loads for the admin): when the focus went with the item it goes to the next item's same control, else the
   previous one's, else the add control. `PickerItem`, `ListEditor`, `TagEditor`, `SortableList`,
-  `MultipleMediaUpload`, the content type and role pages' property rows and the Image Cropper's crops do; a plugin's list uses the same
+  `MultipleMediaUpload`, the content type and role pages' property rows, the Image Cropper's crops and the list pages' rows (Grids, below) do; a plugin's list uses the same
   attributes and calls `window.zauberRemovalFocus.remember()` before the removal and `.restore()` after it
   (`IJSRuntime.InvokeVoidAsync`; it waits while a Radzen confirm closes). The Block List moves the focus itself
   ([BlockListEditor.md](BlockListEditor.md) §10).
@@ -1172,6 +1180,20 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   (`current-password`, `new-password`). A message after an action is `role="status"` (it worked) or `role="alert"`
   (it did not); Radzen's notifications already are. A validation message is under its field and the focus goes to the
   first one ("Validation next to the field", WCAG 3.3.1 and 3.3.3).
+- **Grids (D432, ZP-232).** A grid whose row opens an item names itself with the page's title (a dashboard's with its
+  tab or part heading): `data-zauber-grid-label="@L["…"]"` on the `RadzenDataGrid`, which the admin's script copies to
+  the grid's `role="grid"` part (Radzen 13 puts the attributes it does not declare on its outer element and has no
+  parameter for that name). The row's name is the control that opens it, as Umbraco's collection views make the name a
+  link: `<GridRowName Name="@data.Name" Url="@(…)"/>` (`Shared/GridRowName.razor`, public) is a link to the item's
+  page (under the path base), `OnClick="…"` makes it a button that opens a side panel; it looks like the text it
+  replaces, shows a focus ring, and stops its click and keys so the row and the grid's Enter do not open it again.
+  `RowSelect` stays for the mouse. Give the button an `Id` unique on the page (`languageOpen-{id}`) when the grid draws
+  its rows again after the panel (a reload): the focus comes back to it (`zauberRemovalFocus.keep`). A row's Delete
+  carries `data-zauber-remove="kind"` and an id from the item (`languageDelete-{id}`), the page's Create
+  `data-zauber-list-add="kind"`, and calls `RemovalFocus` round the question and the delete: the focus goes to the
+  next row's Delete once the rows are drawn again, else the previous one's, else Create; the script
+  stops looking as soon as the person presses a key or the pointer. A grid's own Tab stop (its
+  header cells) comes first, then each row's name and Delete in turn.
 - **Checking**: keyboard only (Tab, Shift+Tab, Enter, Space, the arrows, Escape) and the browser's accessibility tree
   (Playwright's snapshot); axe-core finds most of the rest.
 

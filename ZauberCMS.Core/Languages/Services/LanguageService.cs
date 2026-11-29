@@ -111,6 +111,8 @@ public class LanguageService(
                 return handlerResult;
             }
 
+            // The code it had: what holds the language by its code follows the change (below)
+            var previousCode = isUpdate ? language.LanguageIsoCode : null;
             language.LanguageCultureName = parameters.CultureInfo.EnglishName;
             language.LanguageIsoCode = parameters.CultureInfo.Name;
 
@@ -132,6 +134,10 @@ public class LanguageService(
             {
                 // Cached front-end pages hold their language
                 cacheService.ClearCachedItemsWithPrefix(nameof(Content.Models.Content));
+                if (previousCode != null)
+                {
+                    await FollowCodeChangeAsync(scope.ServiceProvider, previousCode, language.LanguageIsoCode);
+                }
             }
 
             return saved;
@@ -197,7 +203,9 @@ public class LanguageService(
     }
 
     /// <summary>
-    /// Deletes a language by id or ISO code. Logs audit.
+    /// Deletes a language by id or ISO code, with its dictionary texts, in one change; logs audit. Refused, with a
+    /// message that says why, for the site's default language and while a page or a domain has it (Roadmap D430):
+    /// a page here is never a variant of another, so a delete would remove the page itself, which Umbraco never does.
     /// </summary>
     /// <param name="parameters">Id or ISO code to delete.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
@@ -206,46 +214,212 @@ public class LanguageService(
     {
         using var scope = serviceScopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+        var handlerResult = new HandlerResult<Language?>();
+
+        var language = await FindLanguageAsync(dbContext.Languages, parameters, cancellationToken);
+        if (language == null)
+        {
+            handlerResult.AddMessage(text["languages_languageNotFound"], ResultMessageType.Error);
+            return handlerResult;
+        }
+
+        var refusal = DeleteRefusal(await GetUsageAsync(scope.ServiceProvider, dbContext, language, cancellationToken));
+        if (refusal != null)
+        {
+            handlerResult.AddMessage(refusal, ResultMessageType.Error);
+            return handlerResult;
+        }
+
+        // Its dictionary texts go with it, in the same change, so their save hooks run (Umbraco deletes a language's
+        // dictionary values with it); the dictionary items stay, with their texts in the other languages
+        var texts = await dbContext.LanguageTexts.Where(x => x.LanguageId == language.Id).ToListAsync(cancellationToken);
+        dbContext.LanguageTexts.RemoveRange(texts);
+
+        // The audit row is part of the change, so a refused or failed delete leaves none (AGENTS.md rule 5)
         var user = await currentUserAccessor.GetUserAsync(cancellationToken);
-        var handlerResult = new HandlerResult<Language>();
-
-        Language? language = null;
-        if (parameters.Id != null)
+        if (user != null)
         {
-            language =
-                await dbContext.Languages.FirstOrDefaultAsync(l => l.Id == parameters.Id,
-                    cancellationToken: cancellationToken);
-            if (language != null)
+            dbContext.Audits.Add(new Audit.Models.Audit
             {
-                var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-                await user.AddAudit(language, $"Language ({language.LanguageCultureName})",
-                    AuditExtensions.AuditAction.Delete, auditService,
-                    cancellationToken);
-                dbContext.Languages.Remove(language);
-            }
-        }
-        else
-        {
-            language = await dbContext.Languages.FirstOrDefaultAsync(
-                l => l.LanguageIsoCode == parameters.LanguageIsoCode, cancellationToken: cancellationToken);
-            if (language != null)
-            {
-                var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-                await user.AddAudit(language, $"Language ({language.LanguageCultureName})",
-                    AuditExtensions.AuditAction.Delete, auditService,
-                    cancellationToken);
-                dbContext.Languages.Remove(language);
-            }
+                Description = $"{user.Name} Deleted Language ({language.LanguageCultureName})"
+            });
         }
 
-        var deleted = (await dbContext.SaveChangesAndLog(language, handlerResult, cacheService, extensionManager, cancellationToken))!;
+        dbContext.Languages.Remove(language);
+
+        var deleted = await dbContext.SaveChangesAndLog(language, handlerResult, cacheService, extensionManager, cancellationToken);
         if (deleted.Success)
         {
-            // Cached front-end pages hold their language
+            // Cached front-end pages hold their language, and the cached dictionary holds every language's texts
             cacheService.ClearCachedItemsWithPrefix(nameof(Content.Models.Content));
+            cacheService.ClearCachedItemsWithPrefix(nameof(LanguageDictionary));
+            return deleted;
         }
 
-        return deleted!;
+        // A page or domain given the language since the check fails the save on its foreign key: say what uses it,
+        // never the database's words (ZA-548). A save hook's refusal and a conflict keep their own messages; anything
+        // else the save met is in the log
+        var now = DeleteRefusal(await GetUsageAsync(scope.ServiceProvider, dbContext, language, cancellationToken));
+        string[] ownMessages = [text["shared_saveAbandoned"].Value, text["shared_changedBySomeoneElse"].Value];
+        if (now != null)
+        {
+            deleted.Messages = [new ResultMessage(now, ResultMessageType.Error)];
+        }
+        else if (deleted.Messages.Any(m => !ownMessages.Contains(m.Message, StringComparer.Ordinal)))
+        {
+            deleted.Messages = [new ResultMessage(text["languages_deleteFailed",
+                language.LanguageCultureName ?? language.LanguageIsoCode ?? string.Empty].Value, ResultMessageType.Error)];
+        }
+
+        return deleted;
+    }
+
+    /// <summary>
+    /// Whether <see cref="DeleteLanguageAsync"/> would delete the language, and what it would delete with it (Roadmap
+    /// D430). The entity is what uses the language, also when the delete is refused (null when there is no such
+    /// language); the message says why it is refused, in the caller's language.
+    /// </summary>
+    /// <param name="parameters">Id or ISO code of the language.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public async Task<HandlerResult<LanguageUsage>> CanDeleteLanguageAsync(DeleteLanguageParameters parameters, CancellationToken cancellationToken = default)
+    {
+        using var scope = serviceScopeFactory.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+        var handlerResult = new HandlerResult<LanguageUsage>();
+
+        var language = await FindLanguageAsync(dbContext.Languages.AsNoTracking(), parameters, cancellationToken);
+        if (language == null)
+        {
+            handlerResult.AddMessage(text["languages_languageNotFound"], ResultMessageType.Error);
+            return handlerResult;
+        }
+
+        var usage = await GetUsageAsync(scope.ServiceProvider, dbContext, language, cancellationToken);
+        handlerResult.Entity = usage;
+        var refusal = DeleteRefusal(usage);
+        if (refusal != null)
+        {
+            handlerResult.AddMessage(refusal, ResultMessageType.Error);
+            return handlerResult;
+        }
+
+        handlerResult.Success = true;
+        return handlerResult;
+    }
+
+    // A language whose culture changed (en-US to en-GB) is still the one its pages, domains and dictionary texts point at
+    // by id; what holds it by its code follows (ZA-583): the default language setting, the cached domains (each with
+    // its language) and the cached dictionary (by code)
+    private async Task FollowCodeChangeAsync(IServiceProvider services, string previousCode, string? newCode)
+    {
+        var dataService = services.GetRequiredService<Data.Interfaces.IDataService>();
+        var globalSettings = await dataService.GetGlobalSettings();
+        if (newCode != null && string.Equals(globalSettings.DefaultLanguage?.Trim(), previousCode, StringComparison.OrdinalIgnoreCase))
+        {
+            globalSettings.DefaultLanguage = newCode;
+            await dataService.SaveGlobalSettings(globalSettings);
+        }
+
+        cacheService.ClearCachedItemsWithPrefix(nameof(Content.Models.Domain));
+        cacheService.ClearCachedItemsWithPrefix(nameof(LanguageDictionary));
+    }
+
+    // How many names a refusal lists before "and N more"
+    private const int UsageNamesShown = 5;
+
+    private static Task<Language?> FindLanguageAsync(IQueryable<Language> languages, DeleteLanguageParameters parameters,
+        CancellationToken cancellationToken) =>
+        parameters.Id != null
+            ? languages.FirstOrDefaultAsync(l => l.Id == parameters.Id, cancellationToken)
+            : parameters.LanguageIsoCode != null
+                ? languages.FirstOrDefaultAsync(l => l.LanguageIsoCode == parameters.LanguageIsoCode, cancellationToken)
+                : Task.FromResult<Language?>(null);
+
+    // What uses the language: the default language setting, pages (Content.LanguageId), domains, dictionary texts. These
+    // are the only rows that refer to a language
+    private static async Task<LanguageUsage> GetUsageAsync(IServiceProvider services, IZauberDbContext dbContext,
+        Language language, CancellationToken cancellationToken)
+    {
+        var globalSettings = await services.GetRequiredService<Data.Interfaces.IDataService>().GetGlobalSettings();
+        var defaultLanguage = string.IsNullOrWhiteSpace(globalSettings.DefaultLanguage)
+            ? services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Settings.ZauberSettings>>().Value.AdminDefaultLanguage
+            : globalSettings.DefaultLanguage;
+
+        var pages = dbContext.Contents.AsNoTracking().Where(c => c.LanguageId == language.Id);
+        var pageCount = await pages.CountAsync(cancellationToken);
+        var shownPages = pageCount == 0
+            ? []
+            : await pages.OrderBy(c => c.Deleted).ThenBy(c => c.Name).ThenBy(c => c.Id)
+                .Take(UsageNamesShown)
+                .Select(c => new LanguageUsagePage(c.Id, c.Name, c.Deleted))
+                .ToListAsync(cancellationToken);
+
+        var domains = dbContext.Domains.AsNoTracking().Where(d => d.LanguageId == language.Id);
+        var domainCount = await domains.CountAsync(cancellationToken);
+        var shownDomains = domainCount == 0
+            ? []
+            : await domains.OrderBy(d => d.Url).ThenBy(d => d.Id)
+                .Take(UsageNamesShown)
+                .Select(d => d.Url ?? string.Empty)
+                .ToListAsync(cancellationToken);
+
+        return new LanguageUsage
+        {
+            Language = language,
+            IsDefaultLanguage = string.Equals(language.LanguageIsoCode?.Trim(), defaultLanguage?.Trim(),
+                StringComparison.OrdinalIgnoreCase),
+            PageCount = pageCount,
+            RecycleBinPageCount = pageCount == 0 ? 0 : await pages.CountAsync(c => c.Deleted, cancellationToken),
+            Pages = shownPages,
+            DomainCount = domainCount,
+            DomainUrls = shownDomains,
+            DictionaryTextCount = await dbContext.LanguageTexts.AsNoTracking()
+                .CountAsync(t => t.LanguageId == language.Id, cancellationToken)
+        };
+    }
+
+    // Why the language may not be deleted, in the caller's language; null when it may
+    private string? DeleteRefusal(LanguageUsage usage)
+    {
+        var name = usage.Language.LanguageCultureName ?? usage.Language.LanguageIsoCode ?? string.Empty;
+        if (usage.IsDefaultLanguage)
+        {
+            return text["languages_deleteRefusedDefault", name].Value;
+        }
+
+        var usedBy = new List<string>();
+        if (usage.PageCount > 0)
+        {
+            var pageNames = usage.Pages.Select(p =>
+            {
+                var pageName = string.IsNullOrWhiteSpace(p.Name) ? text["languages_usageNoName"].Value : p.Name;
+                return p.InRecycleBin ? text["languages_usageInRecycleBin", pageName].Value : pageName;
+            });
+            usedBy.Add(text.Plural("languages_usagePages", usage.PageCount, Names(pageNames, usage.PageCount)).Value);
+        }
+
+        if (usage.DomainCount > 0)
+        {
+            usedBy.Add(text.Plural("languages_usageDomains", usage.DomainCount, Names(usage.DomainUrls, usage.DomainCount)).Value);
+        }
+
+        if (usedBy.Count == 0)
+        {
+            return null;
+        }
+
+        var what = usedBy.Count == 1 ? usedBy[0] : text["languages_usagePagesAndDomains", usedBy[0], usedBy[1]].Value;
+        // Culture & Domains is not in the recycle bin's menu: a page there keeps the language until it is deleted
+        return usage.RecycleBinPageCount > 0
+            ? text["languages_deleteRefusedInUseRecycleBin", name, what].Value
+            : text["languages_deleteRefusedInUse", name, what].Value;
+    }
+
+    private string Names(IEnumerable<string> shown, int total)
+    {
+        var list = shown.ToList();
+        var names = string.Join(", ", list);
+        return total > list.Count ? text.Plural("languages_usageNamesAndMore", total - list.Count, names).Value : names;
     }
 
     /// <summary>
@@ -286,7 +460,10 @@ public class LanguageService(
                 }
             }
 
-            var langTexts = parameters.LanguageDictionary.Texts;
+            // A text in a language deleted since the panel opened has nowhere to go: it is left out, not refused by the
+            // database's foreign key half-way through the save, after the item (ZA-584)
+            var languageIds = await dbContext.Languages.AsNoTracking().Select(x => x.Id).ToListAsync(cancellationToken);
+            var langTexts = parameters.LanguageDictionary.Texts.Where(t => languageIds.Contains(t.LanguageId)).ToList();
 
             // The texts are saved one by one after the item: one longer than its column is refused before anything is
             // written, under its language's box (ZA-361, D281), not after the item and the texts before it are saved

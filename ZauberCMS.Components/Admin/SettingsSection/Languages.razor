@@ -2,6 +2,8 @@
 @using ZauberCMS.Core.Data.Parameters
 @using ZauberCMS.Core.Languages.Parameters
 @using ZauberCMS.Core.Languages.Models
+@using ZauberCMS.Core.Languages.Interfaces
+@using ZauberCMS.Core.Shared.Models
 @layout SectionLayout
 
 <PageTitle>@L["settings_languages"]</PageTitle>
@@ -10,12 +12,13 @@
    "Typography and page layout") *@
 <AdminPageHeader Title="@L["settings_languages"]" Icon="language">
     <Actions>
-        <RadzenButton Variant="Variant.Filled" Text="@L["settings_createLanguage"]" Click="@CreateLanguage"/>
+        <RadzenButton Variant="Variant.Filled" Text="@L["settings_createLanguage"]" Click="@CreateLanguage" data-zauber-list-add="language"/>
     </Actions>
 </AdminPageHeader>
 
 <AdminBox>
-    <RadzenDataGrid AllowFiltering="true"
+    @* Named with the page's title; a row's name is the control that opens it (Roadmap D432, ZP-232) *@
+    <RadzenDataGrid @ref="_grid" data-zauber-grid-label="@L["settings_languages"]" AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.Initial"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                     AllowPaging="true"
@@ -30,7 +33,11 @@
                     PagerHorizontalAlign="HorizontalAlign.Center">
 
         <Columns>
-            <RadzenDataGridColumn Property="LanguageCultureName" Title="@L["general_name"]"/>
+            <RadzenDataGridColumn Property="LanguageCultureName" Title="@L["general_name"]">
+                <Template Context="data">
+                    <GridRowName Name="@data.LanguageCultureName" Id="@($"languageOpen-{data.Id}")" OnClick="@(() => OnRowSelect(data))"/>
+                </Template>
+            </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="LanguageIsoCode" Title="@L["settings_isoCode"]"/>
             <RadzenDataGridColumn Property="DateCreated" Title="@L["general_created"]">
                 <Template Context="data">
@@ -41,7 +48,11 @@
                 <Template Context="data">
                     @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
                     <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]" Click="@(() => Delete(data.Id))"/>
+                        @* Asks first, with what goes with it, and says why when it may not go (ZA-545, ZA-548, Roadmap D430);
+                           the id finds the next row's Delete for the focus once the rows are drawn again *@
+                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                                      aria-label="@L["shared_deleteNamed", data.LanguageCultureName ?? string.Empty]"
+                                      id="@($"languageDelete-{data.Id}")" data-zauber-remove="language" Click="@(() => Delete(data))"/>
                     </span>
                 </Template>
             </RadzenDataGridColumn>
@@ -53,12 +64,15 @@
 @code {
     [Inject] public IModalService DialogService { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [Inject] public IJSRuntime JS { get; set; } = null!;
     [Parameter] public int AmountPerPage { get; set; } = 20;
     [Parameter] public bool RefreshPage { get; set; }
     
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     
     private IEnumerable<Language> AllLanguages { get; set; } = [];
+    private RadzenDataGrid<Language> _grid = null!;
     private int Count { get; set; } 
     private bool IsLoading { get; set; }
     
@@ -108,24 +122,69 @@
         var result = await dialog.Result;
         if (result is { Confirmed: true })
         {
-            await LoadData(new LoadDataArgs {Top = AmountPerPage});       
-        }       
+            await _grid.Reload();
+        }
     }
 
-    private async Task Delete(Guid id)
+    private async Task Delete(Language language)
     {
-        var result = await LanguageService.DeleteLanguageAsync(new DeleteLanguageParameters {Id = id});
-        if (result.Success)
+        // Before the question takes the focus: it goes to the next row's Delete once the row is gone (D216)
+        await RemovalFocus.RememberAsync(JS);
+        var result = await DeleteLanguageAsync(LanguageService, L, language,
+            (question, title) => ConfirmService.Confirm(question, title,
+                new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] }),
+            // Why it may not go, said by the service in the admin's language: long enough to read
+            refused => NotificationService.ShowNotifications(refused, L, 10000));
+        if (result is { Success: true })
         {
-            await LoadData(new LoadDataArgs {Top = AmountPerPage});
+            // On the page, filter and order shown: the first page with no filter left the pager and the rows apart
+            await _grid.Reload();
             NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["settings_deleted"], Duration = 4000 });
+            StateHasChanged();
         }
-        else
+        else if (result != null)
         {
-            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["general_error"], Detail = result.Messages.MessagesAsString(), Duration = 4000 });
+            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["general_error"], Detail = result.Messages.MessagesAsString(), Duration = 10000 });
         }
+
+        await RemovalFocus.RestoreAsync(JS);
     }
-    
+
+    /// <summary>
+    /// A row's Delete (ZA-545, ZA-548, Roadmap D430): asks the service first whether the language may go, and gives
+    /// <paramref name="refused"/> its reasons without asking when it may not (the default language, or pages or domains
+    /// have it); else asks with <paramref name="ask"/> (the question, its title), which says what goes with it, and
+    /// deletes only on yes. Null when nothing was deleted.
+    /// </summary>
+    internal static async Task<HandlerResult<Language?>?> DeleteLanguageAsync(ILanguageService languages,
+        IStringLocalizer<ZauberText> text, Language language, Func<string, string, Task<bool?>> ask,
+        Action<List<ResultMessage>> refused)
+    {
+        var check = await languages.CanDeleteLanguageAsync(new DeleteLanguageParameters { Id = language.Id });
+        if (!check.Success)
+        {
+            refused(check.Messages);
+            return null;
+        }
+
+        var (question, title) = DeleteQuestion(text, language.LanguageCultureName, check.Entity?.DictionaryTextCount ?? 0);
+        if (await ask(question, title) != true)
+        {
+            return null;
+        }
+
+        return await languages.DeleteLanguageAsync(new DeleteLanguageParameters { Id = language.Id });
+    }
+
+    /// <summary>The question before a language is deleted, named, with how many dictionary texts go with it, and its
+    /// title.</summary>
+    internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, string? name,
+        int dictionaryTexts) =>
+        (dictionaryTexts == 0
+                ? text["settings_deleteLanguageConfirm", name ?? string.Empty].Value
+                : text.Plural("settings_deleteLanguageWithTextsConfirm", dictionaryTexts, name ?? string.Empty).Value,
+            text["shared_deleteNamed", name ?? string.Empty].Value);
+
     private async Task OnRowSelect(object value)
     {
         if (value is Language selectedRow)
@@ -137,7 +196,7 @@
             var result = await dialog.Result;
             if (result is { Confirmed: true })
             {
-                await LoadData(new LoadDataArgs {Top = AmountPerPage});      
+                await _grid.Reload();
             }
         }
     }

@@ -165,11 +165,17 @@
   known-offenders list 212 → 141, both folders 0; ZA-520, ZA-521 found and fixed while building, ZA-522 (Medium) and
   ZA-523 found by its `/audit changed` and fixed, ZA-524, ZA-525 recorded for Phase 12, ZP-210, ZP-211 proposed;
   2026-11-29, on its own branch `phase-10ui-2a` from `41b81275`, beside 10ui-2b, 10ui-2c and 10y-3, merged after 10ui-2c; see "Phase 10ui-2a").
+  **Phase 10ui-2e done** (the lists: Languages, Dictionary, Redirects and Sitemaps ask before a delete, with the item's
+  name, ZA-545, D431; a language that pages or domains have, or the default one, is refused with a message naming
+  them, else deleted with its dictionary texts in one change, ZA-548, D430; a named control per list row and a named
+  grid, ZP-232 adopted, D432; ZA-582…ZA-584 and ZA-588 found by its `/audit changed` and fixed, D433; ZA-580,
+  ZA-581 and ZA-585…ZA-587 recorded for Phase 12, ZP-270 proposed; 2026-11-29, on its own branch `phase-10ui-2e` from
+  `d800898e`, beside 10ui-2d and 10ui-2f; see "Phase 10ui-2e").
   **Phase 10 is complete** (10–10l).
-  **15 open findings** (0 Critical, 0 High, 6 Medium, 9 Low), assigned below to a phase (12: ZA-472, as Phase 10y
+  **18 open findings** (0 Critical, 0 High, 5 Medium, 13 Low), assigned below to a phase (12: ZA-472, as Phase 10y
   recorded it and Phase 10y-2 kept it, D341, ZA-519, as Phase 10ui-1 recorded it, ZA-524 and ZA-525, as Phase 10ui-2a
-  did, ZA-531…ZA-534 and ZA-537…ZA-539, as Phase 10ui-2b did, and ZA-545, ZA-546, ZA-548 and ZA-549, as Phase 10ui-2c
-  did; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as
+  did, ZA-531…ZA-534 and ZA-537…ZA-539, as Phase 10ui-2b did, ZA-546 and ZA-549, as Phase 10ui-2c did (its ZA-545 and
+  ZA-548 fixed in Phase 10ui-2e), and ZA-580, ZA-581 and ZA-585…ZA-587, as Phase 10ui-2e did; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as
   Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase 10s, ZA-429,
   as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
@@ -397,6 +403,10 @@
 | D393 | **The rest of the text on these screens is in the roles of `admin-type.css` and the theme's colours.** The property row on the content type and role pages: its boxes in the theme's input size (12–13px before), "Value required" and "Full width" in the help role (13px), the alias in the meta role (a 14px Tailwind size), the editor's card name, alias and description in the label, meta and help roles in the card's on-base colour (`PropertyEditor.razor.css`; ZA-318's contrast kept); the user page's property rows `PropertyInfo` (copies of its old inline numbers); the admin language picker's label the label role (16px/400); Radzen's captions that explain (12px) the help role; the role's Sections legend the box-title role (16px/400 before; still the checkboxes' fieldset); the sidebar's group headings the box-title role (still a `div` with its id: the page's own headings are the outline); the Reorder view's headings `AdminHeading` (h2, a tab's name an h3 in the box role), its text the help, label and meta tokens; the validation panel's pattern box `zauber-code` (an inline monospace); the content dashboard's count Radzen's info colour, its frame the theme's border; the SEO checker's buttons the box's size beside it (they were small); the redirect panel's link the theme's primary (ZA-542); the header's logo the header's on-colour, the profile button's hover a mix of it, Blazor's lost-connection bar the theme's warning over its background (ZA-541) and the dialog error's shadow Radzen's. Umbraco's `umb-property-layout` and UUI's tokens are the same on every screen. Rejected: a new class for a switch's or checkbox's own label in `admin-type.css` (the help role reads as it should beside the switch, and the parts running beside this one would each add one). (Phase 10ui-2c) | D360, D363, ZA-318, ZA-540…ZA-542 |
 | D410 | **The address follower is public, so a plugin's section tree follows the page shown as the built-in ones do, Stay included: `TreeAddressFollower` in `ZauberCMS.Components.Trees` (ZP-180 adopted).** A tree makes one in `OnInitialized` with a function, calls `FollowShownAsync` once it is first drawn and disposes it with itself; the function is given the address shown (relative to the site, the path base taken off, without its query and fragment) on every navigation and after an editor kept one ("Discard changes?", Stay, `TreeState.OnNavigationKept`), with whether that is still the latest, which `TreeLevelPages.RevealAsync` takes as its `isCurrent`. `IdAfter(path, prefixes)` reads an item's id from the address and `IsPage(path, url)` matches a node's `Url`. Tidied before it freezes: `Shown` is `ShownPath` (the address, as the function is given it); a follow still loading when the tree is disposed is told it is no longer the latest, and nothing is followed after `Dispose`; `IdAfter` takes a prefix with or without a slash at either end; the address is given unescaped, and `IsPage` takes a node's address escaped or not, with a slash at either end or none, and leaves its query and fragment out (a plugin's node `Url` with a space or a query matched nothing); a canceled follow is logged too, at the debug level, as the docs promise every failed follow is; the arguments are checked; every member has XML docs. A tree makes it before its first await, and a tree that matches nodes it loads after its first draw follows again once they are in (the recycle bins did not, ZA-560). It stays a sealed class each tree owns (two subscriptions and its own "latest" count), with a `Func<bool>` for "still the latest" as D340's helper has, not a token. Docs/AdminUI.md "Tree data": the plugin's product tree follows the product page shown with it, Stay included (its `@code` is `ExampleProductTree`, a test keeping them the same). Umbraco syncs a package's tree to the open workspace the same way: in Umbraco 13 a package's editor called the public `navigationService.syncTree`, and since Umbraco 14 the tree item context a package's tree item builds on marks the item of the open workspace active on each navigation. Rejected: leaving it internal (a plugin follows `NavigationManager.LocationChanged` and `TreeState.OnNavigationKept` itself, with its own address parsing, path base and race, against the pluggable principle); a scoped service (one per circuit, while each tree needs its own subscriptions and count); an event on `TreeState` with the address (every tree would parse the address and number its follows again); a `CancellationToken` in place of `isCurrent` (a token source per navigation to create and dispose, and `RevealAsync` takes `isCurrent`); following the address in the constructor (the tree is not drawn yet, so its node cannot be selected). (coordinator's decision, Umbraco parity, Phase 10y-3) | ZP-180, D262, D340 |
 | D411 | **The level position read is public, so a plugin's own EF Core tree query answers `TreeLevelRequest.TargetId` as the content and media levels do: `TreeLevelTarget.IndexOfAsync(orderedIds, targetId, cancellationToken)` in `ZauberCMS.Core.Shared` (ZP-181 adopted).** It reads the level's own ordered query of ids up to the item (D320), so ties of its order and each database's ordering (collation, NULLs, GUID order) are the pages' own, on SQLite, SQL Server and PostgreSQL; -1 when the item is not in the level. Tidied before it freezes: the parameter is `targetId`, the token is last with `= default` (Standards §11), a null query is refused, and a source EF Core does not run (a list in memory) is refused by EF's `AsAsyncEnumerable`, as its docs say; `Around` (the `Before`/`After` arithmetic of the content and media parameters, which `TreeLevelRequest` does not carry, D340) stays internal. Docs/AdminUI.md "Tree data": the example tree's query on a plugin's own `DbContext`, answering a page and a `TargetId` with it (`ExampleProductQuery`, run as written on all three databases with names that tie in all but case or outright, a test keeping the docs and it the same), with a context per call from `IDbContextFactory`: the tree asks again before an answer is in (its first follow, "Show more" meanwhile), and one context for the circuit refuses the second query on SQL Server and PostgreSQL (seen failing). Umbraco's paged tree data sources are public for package trees: its client's tree server data source base and the Management API's tree controller bases page by skip and take, and since Umbraco 16 answer the siblings around a target (`target`, `before`, `after`). Rejected: leaving it internal (a plugin would count the rows before the item by its keys, which disagrees with its pages on SQL Server and PostgreSQL, D320); a service method (it is a query helper over the plugin's own `DbContext`, not ZauberCMS's data); an overload on `IOrderedQueryable<T>` with an id selector (more frozen surface for one `Select`); a synchronous read of a non-EF source (the packaged code never runs a query synchronously, and a list in memory has its index already). (coordinator's decision, Umbraco parity, Phase 10y-3) | ZP-181, D320, D340 |
+| D430 | **A language is deleted Umbraco's way for a CMS without language variants: never the default language, never while a page or a domain has it, otherwise with its dictionary texts in one change; the service says why it refuses, in words, never the database's.** ZauberCMS ties content to a language through a page's own language (`Content.LanguageId`, which its descendants take), a domain's language (`Domain.LanguageId`, required) and the dictionary texts (`LanguageText`); the default is Global Settings' `DefaultLanguage`, else `Zauber:AdminDefaultLanguage`. A page here is never a variant of another item, so the language's content is whole pages: `DeleteLanguageAsync` refuses while any page or block has the language (the recycle bin's too, said so: Culture & Domains is not in the bin's menu) or a domain has it, naming them (the first five, then "and N more"), and refuses the default language; otherwise it deletes the language, its dictionary texts and its audit row as one `SaveChangesAndLog` (the hooks see the texts go, one veto keeps all of it) and clears the `Content` and `LanguageDictionary` caches. A page or domain given the language between the check and the save is named the same way; any other failure says so in words (`languages_deleteFailed`). `CanDeleteLanguageAsync` (new on `ILanguageService`, with the public `LanguageUsage` and `LanguageUsagePage`) answers first, so the Languages page shows the refusal without asking and its question counts the texts that go. Culture & Domains is offered on every page, published or not (ZA-582), so a draft page's language can be changed. Umbraco deletes a language's variant data, dictionary values and tags with it after a warning (its `LanguageRepository` delete clauses), never a node, and refuses the default language ("Cannot delete the default language"); its `umbracoDomain.domainDefaultLanguage` has no foreign key, so a hostname stays with no culture, which a required `Domain.LanguageId` cannot do without a migration, so ZauberCMS keeps the domain and refuses. Rejected: deleting the pages that have the language (Umbraco never removes nodes); clearing their `LanguageId` silently (their language would change unannounced); deleting the domains with it (the hostname would stop working, where Umbraco keeps it). (coordinator's rule, Umbraco parity, Phase 10ui-2e) | ZA-548, ZA-582 |
+| D431 | **A list row's Delete asks first, with the item's name and what goes with it, as Umbraco asks before every delete: Languages, Dictionary, Redirects and Sitemaps.** Radzen's confirm (`DialogService.Confirm`), titled "Delete {name}" (`shared_deleteNamed`), the buttons Delete and Cancel as the role page's; the language's question counts its dictionary texts ("Delete the language French (France) and its texts in 2 dictionary items? The items keep their other languages."), the dictionary item's says its texts in every language go, the redirect's names both addresses. Each row's Delete is named with its item ("Delete German (Germany)"), carries `data-zauber-remove` and an id from the item, and the page's Create `data-zauber-list-add`, so the focus goes to the next row's Delete when the row is gone (D216), else the previous one's, else Create; a cancelled question leaves it on the Delete. The grids reload in place (`Reload()`: the page, filter and order shown; they went back to the first page with no filter while the pager kept the old one, ZA-588). A deleted redirect says so. Umbraco's collection and settings views confirm a delete in a dialog naming the item. Rejected: a recycle bin for these (Umbraco has none for languages, dictionary items or redirects). (Umbraco parity, Phase 10ui-2e) | ZA-545, ZA-588, D216 |
+| D432 | **A list's row is opened by a named control, its name, as Umbraco's collection views make the name a link; the grid is named with the page's title.** `GridRowName` (`ZauberCMS.Components.Shared`, public) draws the row's name as a link to the item's page (`Url`, under the path base) or, with `OnClick`, a button that opens its side panel; it looks like the text it replaces, shows a focus ring, and stops its click and keys so the row (`RowSelect`, kept for the mouse) and the grid's own Enter do not open the item again; with an `Id` the button takes the focus back when the grid draws its rows again after the panel. Used by Languages, Dictionary, Redirects (the From URL), Sitemaps, a role's users, the content list view and the dashboards (latest content types, media, users, roles; the content dashboard's two parts). Radzen 13.3 has no parameter for the name of the grid's `role="grid"` part (an unknown attribute lands on its outer `div`), so a grid carries `data-zauber-grid-label` and the admin's script (`admin-accessibility.js`) copies it there; the D216 focus loops end when the person presses a key or the pointer, or a newer loop starts. Umbraco's list view and its tables in the settings sections link each item's name. Rejected: `aria-label` on the grid (an attribute on a `div` with no role, axe's `aria-prohibited-attr`); a named button per row besides the name (two controls that do the same, and a column that adds nothing for sighted users). (coordinator's decision, Umbraco parity, ZP-232 adopted, Phase 10ui-2e) | ZP-232, D150, D153, D216 |
+| D433 | **A language whose culture is changed in place (en-US to en-GB) stays the same language: its pages, domains and dictionary texts point at it by id, and what holds it by its code follows in the same save, Global Settings' default language and the cached domains and dictionary.** Before, the default language kept the old code and the cached domain list the old culture (its `Domain` cache was never cleared), so pages on its domains, and every page with no language of its own when it was the default, lost their culture and dictionary texts until a restart (ZA-583). Umbraco 14's language update identifies a language by its ISO code and does not change it (a new language is made instead). Rejected here: refusing the change (the Edit language panel, another part's, offers it; a refusal would be a workflow change for the panel's owner to make with it). (Umbraco-informed, Phase 10ui-2e audit) | ZA-583, D430 |
 
 ## Working rules for the rework
 
@@ -4417,6 +4427,89 @@ change only: the same buttons, text keys (one gone, D392), ids, focus and behavi
     Redirects list is paged.
   - Text: the key `shared_done` is removed (a translation that had it keeps an unused line).
 
+#### Phase 10ui-2e — the lists: a question before a delete, a language in use refused, a named control per row — DONE (2026-11-29)
+Built on branch `phase-10ui-2e` from `d800898e` (rework-2026 after 10ui-2a), beside 10ui-2d (Editors and Media) and
+10ui-2f (the Sort panel, Actions menus, the editing panels as forms). It fixes the list and delete items 10ui-2c
+recorded, each decided Umbraco's way by the coordinator; behaviour changes allowed (fixes, not a visual pass), the UI
+in the convention of Docs/AdminUI.md "Typography and page layout" (the typography guard's list stays empty for these
+files). Recorded as D430–D433.
+- **ZA-548 (Medium), D430:** deleting a language that content used showed "SQLite Error 19: 'FOREIGN KEY constraint
+  failed'". `DeleteLanguageAsync` refuses the default language and a language a page (the recycle bin's too) or a domain
+  has, naming them; otherwise the language goes with its dictionary texts and its audit row in one
+  `SaveChangesAndLog`. New `ILanguageService.CanDeleteLanguageAsync` (with `LanguageUsage`, `LanguageUsagePage`): the
+  Languages page shows the service's reason without asking. Never the database's words: a page given the language
+  meanwhile is named, any other failure is `languages_deleteFailed`. Tests: `Languages/LanguageDeleteTests` (11, on
+  SQLite, PostgreSQL and SQL Server; the race made by a save hook that gives a page the language mid-delete).
+- **ZA-545 (Medium), D431:** Languages, Dictionary, Redirects and Sitemaps deleted a row at once. Each asks with the
+  item's name and what goes with it; the Delete is named with its row; the focus goes to the next row's Delete
+  (`RemovalFocus`, ids from the items). Tests: `Admin/ListDeleteAndOpenTests` (the questions, the language helper's
+  refusal, yes, no and Escape, the named and identified buttons).
+- **ZP-232 (adopted), D432:** a named control to open a list's row: `GridRowName` (public) on the name column of the
+  four lists, a role's users, the content list view and the dashboards; each grid named with its page's title through
+  `data-zauber-grid-label` (Radzen 13.3 has no parameter for it; the admin's script names the `role="grid"` part).
+  Tests: the link under a path base, the button, a row with no name, the Languages grid rendered, a guard that every
+  admin grid with `RowSelect` is named and has a `GridRowName` (Media's folder list excepted: ZA-580, 10ui-2d's screen).
+- **Found and fixed while building:** the admin script's D216 restore stopped while the focus was still on a removed
+  row's control that the grid drew away a moment later (the Sitemaps page), so the focus fell to the page: it watches
+  on while the focus stays on the control, finds the next control again by its id when the grid draws its rows once
+  more, and its loops end when the person presses a key or the pointer; the Sitemaps page reloads what is stored after
+  a refused save (its list had dropped the row already); a deleted redirect says so.
+- **`doublecheck`, then `/audit changed`** (a fresh diff reviewer and a unit reviewer of the language service and the
+  list screens, read-only, `audit-d800898-10ui2e`). Nothing Critical or High. Found and fixed:
+  - the delete's audit row was saved on its own before the delete (a refused or failed delete left "Deleted Language"
+    in the log): it is part of the change (AGENTS.md rule 5).
+  - **ZA-582 (Medium, older condition)** Culture & Domains was offered only on published pages, so the refusal's advice
+    could not be followed for a draft page: it is on every page, as Umbraco's Culture and Hostnames is (D430); a page in
+    the recycle bin gets its own wording.
+  - **ZA-583 (Medium, older)** a language whose culture was changed in place left the default language and the cached
+    domains on the old code (D433). Test: `ZA583_…`.
+  - **ZA-584 (Low)** a dictionary text in a language deleted since its panel opened failed on the foreign key after the
+    item was saved: it is left out. Test: `LanguageDictionaryTests.ZA584_…`.
+  - **ZA-588 (Medium, older)** the Languages, Dictionary and content list view grids went back to the first page with no
+    filter after a change while the pager kept the old page: they reload in place (D431). Verified in the browser (a
+    delete on page 2 stays on page 2; emptying it goes back to page 1).
+  - `GridRowName` reads its `Id` before the panel opens (a grid that redraws by position could have given it another
+    row's).
+- **Recorded for Phase 12:** **ZA-580 (Low)** Media's folder list opens a row only by `RowSelect` (10ui-2d's screen, the
+  coordinator may hand it to 10ui-2d); **ZA-581 (Medium, older)** Radzen material's error notification is red on a red
+  tint, 2.8:1 (axe `color-contrast` on every error message, both themes; with ZA-519's theme decision); **ZA-585 (Low)**
+  a page's language or a block restored to a language deleted meanwhile fails with the database's message
+  (`SaveContentAsync`, high-risk file); **ZA-586 (Low)** a deleted or renamed sitemap's file stays in the web root and is
+  served; **ZA-587 (Low, older)** the Sitemaps page saves its own copy of the whole list, losing another admin's change.
+  Proposal **ZP-270** (Low/Small): the Languages list shows which language is the default and what uses each, as
+  Umbraco's language list shows Default and Mandatory.
+- **Verification:** Release build 0 warnings; full suite 2582 (2580 pass, 2 skipped: the ZA-472 tests) on SQLite, PostgreSQL, SQL Server LocalDB and Redis; the localisation, accessibility, typography,
+  grid-column and public-API guards pass (three new public types in the snapshot). Browser (the dev site on a scratch
+  copy of the sample database, port 5670, Playwright, Chromium; `10ui2e-browser`): Languages, Dictionary, Redirects,
+  Sitemaps, a role's users, the Users, Structure, Media and Content dashboards and the Blog list view, in both themes at
+  1280, 1440 and 1920 (axe-core on each page, each question and the refusal), by keyboard: Tab from Create to the first
+  row's name (one stop of Radzen's own on the grid first), Enter and Space open the panel, Escape gives the focus back
+  to the name; Delete on German and on the default language shows the service's reason and asks nothing; Escape on the
+  question leaves the focus on Delete; a delete moves it to the next row's Delete; Enter on a user's name opens the
+  user. axe: none on these screens but Radzen's error notification (ZA-581). Not verified in the browser: a grid's
+  column filter kept after a delete (Radzen's `Reload()` passes it; the probe's filter popup selector failed), Culture &
+  Domains opened on a draft page (a one-line condition), the language panel's culture change (tests).
+- **Shared files** outside this part's own: `Docs/AdminUI.md` ("Dialogs", the list-page shape, "Accessibility"),
+  `Docs/Services.md` ("Deletes"), `admin-accessibility.js` (section 1 and a new section 5), `RemovalFocus.cs`,
+  `CultureDomainsContentContextMenu.cs`, `ContentListView.razor` (the name link, `Reload()`), the resx files (keys
+  appended: Core `Languages`, Components `Settings`, `Seo`, `Shared`), `PublicTypes.txt`.
+- **Release notes (D18):**
+  - **Breaking:** `ILanguageService` has a new member, `CanDeleteLanguageAsync` (a site's own implementation adds it).
+    `DeleteLanguageAsync` refuses the default language and a language that pages or domains have (it failed with a
+    database error before), and returns "Language not found" for a language that is not there (it returned success).
+  - Changed: Languages, Dictionary, Redirects and Sitemaps ask before a row is deleted; a language goes with its
+    dictionary texts; a list's row name is a link or button (the row's click still works); Culture & Domains is on
+    unpublished pages too; changing a language's culture updates Global Settings' default language when it was that
+    language; the grids stay on their page and filter after a change.
+  - Added: `GridRowName` (a plugin's grid can name its rows the same way, with `data-zauber-grid-label` on its grid);
+    `LanguageUsage`, `LanguageUsagePage`.
+  - Fixed: a deleted language's texts no longer stay in the cached dictionary; a dictionary text in a language deleted
+    meanwhile no longer fails the save half-way.
+  - Text: new keys `languages_deleteRefusedDefault`, `languages_deleteRefusedInUse`, `languages_deleteRefusedInUseRecycleBin`,
+    `languages_deleteFailed`, `languages_usage*`, `settings_deleteLanguageConfirm`,
+    `settings_deleteLanguageWithTextsConfirm_*`, `settings_deleteDictionaryItemConfirm`, `seo_deleteRedirectConfirm`,
+    `seo_redirectDeleted`, `seo_deleteSitemapConfirm`, `shared_noName`.
+
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree
 button), `label for` matching real ids, focus in side panels; 10g's and 10g-2's screens; with ZA-194, ZA-261…ZA-264
@@ -5570,13 +5663,19 @@ phase:
   (a typed link's Save waits for the box to lose focus, the navigation item's messages are not tied to their inputs,
   the upload's Save is enabled with nothing chosen); **ZA-538** (Low) the icon chooser's search is case-sensitive and
   draws all 2,235 icons on every key.
-- From Phase 10ui-2c: **ZA-545** (Medium) the Languages, Dictionary, Redirects and Sitemaps grids delete a row with no
-  question (WCAG 3.3.4): a confirm with the item's name, as the role and user pages ask. **ZA-546** (Medium) the Sort
+- From Phase 10ui-2c: **ZA-546** (Medium) the Sort
   panel (`SortChilden`) is sorted only by dragging (WCAG 2.1.1): Up and Down per row with a status, as Reorder has.
-  **ZA-548** (Medium) deleting a language that content uses fails with the database's own message (a foreign key):
-  Core's language delete. **ZA-549** (Low) a new element type, composition or folder titled "Create Content Type"; a
+  **ZA-549** (Low) a new element type, composition or folder titled "Create Content Type"; a
   role or user that does not exist shows an empty page; the Settings start page empty when its only dashboards are
   ones the user may not open; the SEO checker's results not announced (WCAG 4.1.3). The coordinator reassigns.
+  (ZA-545 and ZA-548 were fixed in Phase 10ui-2e, D430, D431.)
+- From Phase 10ui-2e: **ZA-581** (Medium, with ZA-519) Radzen material's error notification is red on a red tint,
+  2.8:1 (axe `color-contrast` on every error message, both themes). **ZA-580** (Low) Media's folder list opens a row
+  only by `RowSelect` (D432's `GridRowName` and grid name; 10ui-2d's screen). **ZA-585** (Low) a page's language (or a
+  block restored from a version) set to a language deleted meanwhile fails with the database's message
+  (`SaveContentAsync`). **ZA-586** (Low) a deleted or renamed sitemap's file stays in the web root and is served.
+  **ZA-587** (Low) the Sitemaps page saves its own copy of the whole list, losing another admin's change. Proposal
+  **ZP-270** (Low/Small): the Languages list shows the default language and what uses each, as Umbraco's does.
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 

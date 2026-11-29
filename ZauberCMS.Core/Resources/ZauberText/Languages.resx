@@ -36,4 +36,52 @@
     <value>A dictionary item with the key {0} already exists</value>
     <comment>Saving a dictionary item whose key another one has (in any case). {0} = the key</comment>
   </data>
+  <data name="languages_deleteRefusedDefault" xml:space="preserve">
+    <value>{0} is the site's default language, so it cannot be deleted. Choose another default language in Global Settings first.</value>
+    <comment>Deleting a language (Roadmap D430). {0} = the language's name</comment>
+  </data>
+  <data name="languages_deleteRefusedInUse" xml:space="preserve">
+    <value>{0} cannot be deleted: it is the language of {1}. Choose another language in Culture &amp; Domains first.</value>
+    <comment>Deleting a language that pages or domains have (Roadmap D430): nothing is deleted. {0} = the language's name; {1} = what has it (languages_usagePages, languages_usageDomains, or both in languages_usagePagesAndDomains). Culture &amp; Domains is the page's menu item (contextMenus_cultureAndDomains)</comment>
+  </data>
+  <data name="languages_usagePages_one" xml:space="preserve">
+    <value>the page {1}</value>
+    <comment>Plural form, inside languages_deleteRefusedInUse. {0} = how many pages and blocks (not shown in English); {1} = its name. English's one is only 1, so it leaves the number out; where your language's one has other numbers too, write {0}</comment>
+  </data>
+  <data name="languages_usagePages_other" xml:space="preserve">
+    <value>{0} pages ({1})</value>
+    <comment>Plural form, inside languages_deleteRefusedInUse. {0} = how many pages and blocks; {1} = their names, separated by commas (languages_usageNamesAndMore when there are more)</comment>
+  </data>
+  <data name="languages_usageDomains_one" xml:space="preserve">
+    <value>the domain {1}</value>
+    <comment>Plural form, inside languages_deleteRefusedInUse. {0} = how many domains (not shown in English); {1} = its address. English's one is only 1, so it leaves the number out; where your language's one has other numbers too, write {0}</comment>
+  </data>
+  <data name="languages_usageDomains_other" xml:space="preserve">
+    <value>{0} domains ({1})</value>
+    <comment>Plural form, inside languages_deleteRefusedInUse. {0} = how many domains; {1} = their addresses, separated by commas (languages_usageNamesAndMore when there are more)</comment>
+  </data>
+  <data name="languages_usagePagesAndDomains" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>Inside languages_deleteRefusedInUse. {0} = the pages (languages_usagePages); {1} = the domains (languages_usageDomains)</comment>
+  </data>
+  <data name="languages_usageInRecycleBin" xml:space="preserve">
+    <value>{0} (in the recycle bin)</value>
+    <comment>A page's name in languages_usagePages when the page is in the recycle bin. {0} = its name</comment>
+  </data>
+  <data name="languages_usageNoName" xml:space="preserve">
+    <value>(no name)</value>
+    <comment>A page without a name, in languages_usagePages</comment>
+  </data>
+  <data name="languages_usageNamesAndMore_other" xml:space="preserve">
+    <value>{1} and {0} more</value>
+    <comment>Plural form (English has one for every count). {0} = how many more there are; {1} = the first names, separated by commas</comment>
+  </data>
+  <data name="languages_deleteFailed" xml:space="preserve">
+    <value>{0} could not be deleted. The reason is in the site's log.</value>
+    <comment>Deleting a language failed for a reason the site's log has (Roadmap D430); nothing was deleted. {0} = the language's name</comment>
+  </data>
+  <data name="languages_deleteRefusedInUseRecycleBin" xml:space="preserve">
+    <value>{0} cannot be deleted: it is the language of {1}. Choose another language in Culture &amp; Domains first; a page in the recycle bin keeps it until it is deleted from the bin.</value>
+    <comment>Deleting a language that pages or domains have, some of the pages in the recycle bin (Roadmap D430): nothing is deleted. {0} = the language's name; {1} = what has it (languages_usagePages, languages_usageDomains, or both in languages_usagePagesAndDomains)</comment>
+  </data>
 </root>

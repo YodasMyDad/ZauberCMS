@@ -1,0 +1,54 @@
+@* A grid row's name as the control that opens the row (Roadmap D432, ZP-232; Umbraco's collection views make the name
+   a link): with a Url a link (Enter follows it, and it can be opened in a new tab), with OnClick a button that opens a
+   side panel. The keyboard reaches it and a screen reader says the item's name. It looks like the text it replaces;
+   the row's own click (RadzenDataGrid's RowSelect) still opens the row for the mouse. The click and the keys stop
+   here, so the row does not open a second time and the grid's own Enter does not choose the row as well. *@
+<span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+    @if (OnClick.HasDelegate || string.IsNullOrEmpty(Url))
+    {
+        <button type="button" class="zauber-plain-button" id="@Id" @onclick="HandleClick">@Shown</button>
+    }
+    else
+    {
+        <a href="@NavigationManager.ToSiteUrl(Url)" class="zauber-plain-button" id="@Id">@Shown</a>
+    }
+</span>
+
+@code
+{
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
+    /// <summary>The item's name: the control's text and its name for a screen reader.</summary>
+    [Parameter, EditorRequired] public string? Name { get; set; }
+
+    /// <summary>A site path (<c>/admin/…</c>) that shows the item; the name is a link to it, under the path base.</summary>
+    [Parameter] public string? Url { get; set; }
+
+    /// <summary>What a press does (opens a side panel); the name is then a button (it wins over <see cref="Url"/>).</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    /// <summary>
+    /// The control's id, unique on the page (<c>languageOpen-{id}</c>). With one, the button takes the focus back once
+    /// what it opened has closed, also when the grid then draws its rows again (a reload after the panel).
+    /// </summary>
+    [Parameter] public string? Id { get; set; }
+
+    // A row with no name still has a control a screen reader can name
+    private string Shown => string.IsNullOrWhiteSpace(Name) ? L["shared_noName"] : Name;
+
+    private async Task HandleClick()
+    {
+        if (!OnClick.HasDelegate)
+        {
+            return;
+        }
+
+        // Read before: a grid that draws its rows again by position may give this component another row's id meanwhile
+        var id = Id;
+        await OnClick.InvokeAsync();
+        if (!string.IsNullOrEmpty(id))
+        {
+            await RemovalFocus.KeepAsync(JS, id);
+        }
+    }
+}

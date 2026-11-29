@@ -85,6 +85,22 @@ public class LanguageDictionaryTests : IAsyncLifetime
         Assert.Equal(1, await _site.QueryDatabaseAsync(db => db.LanguageDictionaries.CountAsync(Ct)));
     }
 
+    // ZA-584: a text in a language deleted since the panel opened was refused by the database's foreign key after the
+    // item was saved (half written, with the database's message); it is left out
+    [Fact]
+    public async Task ZA584_a_text_in_a_language_that_is_gone_is_left_out_and_the_item_and_its_other_texts_are_saved()
+    {
+        var language = await LanguageAsync("en-GB");
+        var item = new LanguageDictionary { Key = "Header.Title" };
+        item.Texts.Add(new LanguageText { LanguageDictionaryId = item.Id, LanguageId = language.Id, Value = "Title" });
+        item.Texts.Add(new LanguageText { LanguageDictionaryId = item.Id, LanguageId = Guid.NewGuid(), Value = "Gone" });
+
+        var saved = await SaveAsync(item);
+
+        Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+        Assert.Equal("Title", Assert.Single(await _site.QueryDatabaseAsync(db => db.LanguageTexts.Select(x => x.Value).ToListAsync(Ct))));
+    }
+
     // ZP-041 (D280): one rule for a key, as Umbraco's dictionary has: unique in any case (D203) and found in any case
     [Fact]
     public async Task ZP041_a_view_finds_a_dictionary_item_by_its_key_in_any_case_and_the_key_is_stored_as_typed()

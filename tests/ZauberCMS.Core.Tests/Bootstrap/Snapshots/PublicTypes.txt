@@ -279,6 +279,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.FieldMessage
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormErrorSummary
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormProtectionFields
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormValidation
+ZauberCMS.Components: ZauberCMS.Components.Shared.GridRowName
 ZauberCMS.Components: ZauberCMS.Components.Shared.IUnsavedChangesPrompt
 ZauberCMS.Components: ZauberCMS.Components.Shared.IconButton
 ZauberCMS.Components: ZauberCMS.Components.Shared.ItemChooser`1
@@ -508,6 +509,8 @@ ZauberCMS.Core: ZauberCMS.Core.Languages.Mapping.LanguageTextMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Languages.Models.Language
 ZauberCMS.Core: ZauberCMS.Core.Languages.Models.LanguageDictionary
 ZauberCMS.Core: ZauberCMS.Core.Languages.Models.LanguageText
+ZauberCMS.Core: ZauberCMS.Core.Languages.Models.LanguageUsage
+ZauberCMS.Core: ZauberCMS.Core.Languages.Models.LanguageUsagePage
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.DataGridLanguageDictionaryParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.DeleteLanguageDictionaryParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.DeleteLanguageParameters

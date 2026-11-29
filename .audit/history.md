@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2e (2026-11-29, on its own branch `phase-10ui-2e` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2582 (2580 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (both themes, three widths, axe-core, the keyboard) · D430–D433 · ZA-545, ZA-548 fixed; ZP-232 adopted and built; ZA-582…ZA-584, ZA-588 found by the audit and fixed; ZA-580, ZA-581, ZA-585…ZA-587 recorded for Phase 12; ZP-270 proposed
 After Roadmap Phase 10ui-2a (2026-11-29, on its own branch `phase-10ui-2a` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2b, 10ui-2c and 10y-3, merged after 10ui-2c): Build PASS · Warnings: 0 · Tests: 2533 (2531 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2498 on its own branch, 2526 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Content and Media unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, axe-core): D370–D372; ZA-520…ZA-523 fixed (ZA-522 Medium); ZA-524, ZA-525 recorded for Phase 12; ZP-210, ZP-211 proposed
 After Roadmap Phase 10ui-2c (2026-11-28, on its own branch `phase-10ui-2c` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2a, 10ui-2b and 10y-3, merged after 10ui-2b): Build PASS · Warnings: 0 · Tests: 2526 (2524 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2498 on its own branch, 2519 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the screens (read-only), the builder's browser walk (Playwright, both themes, three widths, 85 screen states, axe-core, the keyboard on the three editors): D390–D393 (Structure, Users, Settings, SEO, the dashboards and the layout in the convention; 45 lines out of the typography guard's list, 0 left in these folders); ZA-540…ZA-542 (Low, older) found and fixed while building; ZA-543, ZA-544 (Medium) and ZA-547 (Low), all older, found by the audit and fixed; ZA-545, ZA-546, ZA-548 (Medium) and ZA-549 (Low, two of its items fixed) recorded for Phase 12; ZP-230…ZP-232 proposed. Used: ZA-540…ZA-549, ZP-230…ZP-232, D390…D393 (ZP-233…ZP-239, D394…D399 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-570, ZP-260, D420 once 10ui-2a, 10ui-2b, 10ui-3 and 10y-3 land)
 After Roadmap Phase 10ui-2b (2026-11-29, on its own branch `phase-10ui-2b` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2a, 10ui-2c and 10y-3, merged after 10y-3): Build PASS · Warnings: 0 · Tests: 2519 (2517 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2496 on its own branch, 2514 before) · Template smoke test passes (at the merge) · D380–D382; ZA-530, ZA-535, ZA-536 fixed; ZA-531…ZA-534, ZA-537…ZA-539 recorded for Phase 12.
@@ -72,6 +73,40 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-2e (2026-11-29, the lists: a question before a delete, a language in use refused, a named
+  control per row, D430–D433; `doublecheck` and `/audit changed` over d800898e+wt on branch `phase-10ui-2e`, beside
+  10ui-2d and 10ui-2f).** Release notes and the full account in the Roadmap's "Phase 10ui-2e". The builder's browser
+  walk (Playwright, both themes, 1280/1440/1920, axe-core 4.10.2, the keyboard on every list) on a scratch copy of the
+  sample database, again after the audit's fixes; a fresh diff reviewer and a unit reviewer of the language service and
+  the list screens (read-only). Build PASS · Warnings: 0 · Tests: 2582 (2580 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis.
+  - **ZA-548 (Medium)** deleting a language that content used failed with "SQLite Error 19: 'FOREIGN KEY constraint
+    failed'". The delete refuses the default language and a language a page (the recycle bin's too) or a domain has,
+    naming them, else goes with its dictionary texts and its audit row in one change (D430); `CanDeleteLanguageAsync`
+    lets the page refuse without asking. Tests: `LanguageDeleteTests` (11 × SQLite, PostgreSQL, SQL Server: the
+    refusals, the texts gone with their hooks run and the cache cleared, a page given the language mid-delete named,
+    any other failure in words, a veto keeping all of it); the browser (German, which a page has, and the default
+    language: the reason shown, nothing asked).
+  - **ZA-545 (Medium)** the Languages, Dictionary, Redirects and Sitemaps lists deleted a row at once: each asks with
+    the item's name (D431), the Delete named with its row, the focus to the next row's Delete. Tests:
+    `ListDeleteAndOpenTests`; the browser (each question, Escape, a delete, where the focus went).
+  - **ZP-232** adopted and built (D432): `GridRowName` on the lists' and dashboards' names, the grids named. Tests: the
+    link and button, the rendered Languages grid, a guard over every admin grid with `RowSelect`; the browser (the
+    grid's name on its `role="grid"` part, Tab, Enter and Space, Escape back to the name, a user's link).
+  - Found and fixed while building: the D216 restore let the focus fall to the page when a grid drew the removed row
+    away after the call (Sitemaps); the Sitemaps list now shows what is stored after a refused save; a deleted redirect
+    says so.
+  - Found by the audit and fixed: the delete's audit row was saved before the delete (now in the change; tests);
+    **ZA-582 (Medium, older)** Culture & Domains only on published pages, so the refusal's advice could not be followed
+    (on every page now; a page in the recycle bin gets its own wording; tests on the wording); **ZA-583 (Medium, older)**
+    a language's culture changed in place left the default language and the cached domains and dictionary on the old
+    code (D433; test `ZA583_…`); **ZA-584 (Low)** a dictionary text in a language deleted meanwhile failed the save
+    half-way (left out; test `ZA584_…`); **ZA-588 (Medium, older)** the Languages, Dictionary and list view grids went
+    back to page 1 with no filter after a change (`Reload()`; the browser: a delete on page 2 stays there, emptying it
+    goes back to page 1); the focus loops end on a key or the pointer; `GridRowName` reads its id before the click.
+  - Recorded for Phase 12: ZA-581 (Medium, older: Radzen's error notification 2.8:1, with ZA-519), ZA-580 (Media's
+    folder list, 10ui-2d's screen), ZA-585 (a page's language set to a deleted one), ZA-586 (a deleted sitemap's file),
+    ZA-587 (the Sitemaps page's whole-list save) (Low); ZP-270 proposed.
 
 - **Roadmap Phase 10ui-2a (2026-11-29, consistent fonts and UI: the Content and Media screens, D370–D372;
   `doublecheck` and `/audit changed` over 41b81275+wt on branch `phase-10ui-2a`, beside 10ui-2b, 10ui-2c and 10y-3; merged after 10ui-2c).**
