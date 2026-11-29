@@ -6,10 +6,11 @@
     min-width: 0;
 }
 
-/* The fieldset disables native boxes and buttons; Radzen's switches, drop-downs, check boxes, colour pickers, ratings,
-   sliders and select bars are drawn without one, so they take no pointer while it is disabled. A rich text area keeps
-   the pointer, so a long text can be scrolled, selected and copied; it is dimmed, and what is typed in it is not kept
-   (the page shows no Save). An editor's own read-only state is ZP-260. */
+/* While the fieldset is disabled (the default, or an editor that declares no ReadOnly, D491): Radzen's switches,
+   drop-downs, check boxes, colour pickers, ratings, sliders and select bars are drawn without a native box, so they
+   take no pointer. A rich text area keeps the pointer, so a long text can be scrolled, selected and copied; it is
+   dimmed, and what is typed in it is not kept (the page shows no Save). A page that leaves the fieldset enabled
+   (DisableNativeControls false) relies on each editor's ReadOnly, so a text box stays selectable. */
 .zauber-read-only-fields[disabled] ::deep :is(.rz-switch, .rz-dropdown, .rz-multiselect, .rz-chkbox, .rz-radiobutton,
     .rz-colorpicker, .rz-rating, .rz-slider, .rz-selectbar) {
     pointer-events: none;

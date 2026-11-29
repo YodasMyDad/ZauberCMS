@@ -44,9 +44,12 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   selected and copied, `Disabled` where it has not; a native box `readonly`), offer nothing that changes it (no add,
   remove, choose, clear or sort buttons, no drag, a rich text editor not editable), raise no `ValueChanged`, and let
   what only reads stay (open an item to read it, as the Block List opens its blocks in a read-only panel and the
-  navigation tree its items). Read it on every render: a page restored from the bin is editable again. An editor that
-  takes no `ReadOnly` keeps working: the fieldset still disables its native boxes and buttons, and its changes are not
-  taken.
+  navigation tree its items). Read it on every render: a page restored from the bin is editable again. The content and
+  media pages pass `ReadOnlyFields` `DisableNativeControls="false"` (Roadmap D491): a disabled fieldset would also
+  disable a read-only text box, so its text could not be copied. An editor that takes no `ReadOnly` keeps working, and
+  on those pages the host puts it in its own disabled fieldset, so its native boxes and buttons still cannot be
+  changed; its changes are not taken. A plugin page that leaves `DisableNativeControls` at its default (true) keeps
+  the fieldset disabling every native box in it (D421).
 - Optional: `[Parameter] string? PropertyAlias`. An editor that holds blocks (nested content) takes the cascading
   `ContentEditScope` and registers an `INestedContentReferenceProvider` for its alias
   (see [BlockListEditor.md](BlockListEditor.md) §7). `ISupportsBlockListChanges` is obsolete and never called.

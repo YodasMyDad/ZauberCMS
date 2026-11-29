@@ -38,7 +38,7 @@
             @* Validation next to the field (Roadmap D232) *@
             <FormErrorSummary Validation="@_validation"/>
 
-            <ReadOnlyFields ReadOnly="@Media.Deleted">
+            <ReadOnlyFields ReadOnly="@Media.Deleted" DisableNativeControls="false">
             <div class="flex space-x-4">
 
                 @if (Media.MediaType != MediaType.Folder)
@@ -51,13 +51,13 @@
                                 {
                                     <PickerItem Icon="@NewFile.Name.ToFileType().GetIcon()" 
                                                 Text="@NewFile.Name"
-                                                Close="@(() => ClearNewFile())" />
+                                                Close="@(Media.Deleted ? default : EventCallback.Factory.Create(this, ClearNewFile))" />
                                 }
 
                                 <div class="file-drop-zone">
                                     <div class="text-center">
                                         <label>
-                                            <InputFile OnChange="@OnChange" aria-label="@L["media_chooseFile"]"
+                                            <InputFile OnChange="@OnChange" disabled="@Media.Deleted" aria-label="@L["media_chooseFile"]"
                                                        @attributes="@_validation.InputAttributes(FileField, nameof(SaveMediaParameters.FileToSave))"/>
                                         </label>
                                     </div>
@@ -77,7 +77,7 @@
                                 <div class="w-[22rem] items-center">
                                     <PickerItem Text="@Media.Name"
                                                 Icon="@Media.MediaType.GetIcon()"
-                                                Close="@(() => ClearUrl())" />
+                                                Close="@(Media.Deleted ? default : EventCallback.Factory.Create(this, ClearUrl))" />
                                 </div>
                             }
                         }
@@ -92,7 +92,7 @@
                                           For="@NameField"/>
                         </LeftColumn>
                         <CentreColumn>
-                            <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name"
+                            <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name" ReadOnly="@Media.Deleted"
                                            @bind-Value:after="@(() => _validation.ClearField(nameof(Media.Name)))"
                                            @attributes="@_validation.InputAttributes(NameField, nameof(Media.Name))"/>
                             <FieldMessage Validation="@_validation" For="@NameField" Field="@nameof(Media.Name)"/>
@@ -107,7 +107,7 @@
                             </LeftColumn>
                             <CentreColumn>
                                 <RadzenTextBox Style="width: 100%;" Name="@AltTagField" Placeholder="@L["media_altTag"]"
-                                               @bind-Value="Media.AltTag"/>
+                                               ReadOnly="@Media.Deleted" @bind-Value="Media.AltTag"/>
                             </CentreColumn>
                         </EditorRow>
                     }
@@ -119,7 +119,7 @@
                                 <PropertyInfo Name="@L["media_focalPoint"]" Description="@L["media_focalPointDescription"]"/>
                             </LeftColumn>
                             <CentreColumn>
-                                <ImageCropperProperty Value="@_focalPointValue" ValueChanged="@OnFocalPointChanged" FixedImage="true"/>
+                                <ImageCropperProperty Value="@_focalPointValue" ValueChanged="@OnFocalPointChanged" FixedImage="true" ReadOnly="@Media.Deleted"/>
                             </CentreColumn>
                         </EditorRow>
                     }
@@ -503,7 +503,15 @@ else
     private bool HasUnsavedChanges() => _savedValues is { } saved && !Media.Deleted && (NewFile != null || SavedValues() != saved);
 
     // Kept on the item and saved with it
-    private void OnFocalPointChanged(string value) => Media.SetFocalPoint(ImageCropperValue.Parse(value).FocalPoint);
+    private void OnFocalPointChanged(string value)
+    {
+        if (Media.Deleted)
+        {
+            return;
+        }
+
+        Media.SetFocalPoint(ImageCropperValue.Parse(value).FocalPoint);
+    }
 
     private void OnChange(InputFileChangeEventArgs e)
     {

@@ -1,10 +1,12 @@
 @* Fields that cannot be changed now (Roadmap D421: the page of an item in the recycle bin), in a fieldset that draws
-   nothing of its own. Disabled, it disables every native box and button in it, and Radzen's switches, drop-downs and
-   check boxes, which are drawn without one, take no pointer (ReadOnlyFields.razor.css). The property editors in it
-   (DynamicContentProperty) are given its state as their ReadOnly (D460), so each shows its value to read and offers
-   nothing that changes it; an editor that takes no ReadOnly keeps what the fieldset does. Put it inside a tab, round
-   the tab's fields, not round the tabs: Radzen's tabs are buttons too. *@
-<fieldset class="zauber-read-only-fields" disabled="@ReadOnly">
+   nothing of its own. While read-only and DisableNativeControls (the default: a plugin page's own boxes), it disables
+   every native box and button in it, and Radzen's switches, drop-downs and check boxes, which are drawn without one,
+   take no pointer (ReadOnlyFields.razor.css). The content and media pages pass DisableNativeControls false: a disabled
+   fieldset would also disable a read-only text box, so its text could not be selected or copied (ZA-612, D491). The
+   property editors in it (DynamicContentProperty) are given its state as their ReadOnly (D460), so each shows its
+   value to read and offers nothing that changes it; an editor that takes no ReadOnly is put in its own disabled
+   fieldset by the host. Put it inside a tab, round the tab's fields, not round the tabs: Radzen's tabs are buttons too. *@
+<fieldset class="zauber-read-only-fields" disabled="@(ReadOnly && DisableNativeControls)">
     <CascadingValue Value="this">
         @ChildContent
     </CascadingValue>
@@ -13,6 +15,14 @@
 @code {
     /// <summary>Whether the fields are read-only now; the property editors in them (<c>DynamicContentProperty</c>) are too.</summary>
     [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>
+    /// When the fields are read-only, disable every native box and button in the fieldset. True by default, so a plugin
+    /// page that wraps its own boxes keeps them blocked (D421). The content and media pages pass false: an editor that
+    /// honours <c>ReadOnly</c> keeps its text selectable and copyable (ZA-612, Roadmap D491), and
+    /// <c>DynamicContentProperty</c> disables an editor that does not declare <c>ReadOnly</c>.
+    /// </summary>
+    [Parameter] public bool DisableNativeControls { get; set; } = true;
 
     /// <summary>The fields.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

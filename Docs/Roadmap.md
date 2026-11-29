@@ -204,19 +204,21 @@
   disabled fieldset could not press, found in the browser and fixed; ZA-611 (Medium, the tag editor's sort is
   drag-only) and ZA-612 (Medium, a binned page's property boxes cannot be copied) recorded, open for the next part,
   not Phase 12; 2026-11-29, on its own branch `phase-10ui-2h` from `2e0a607c`; see "Phase 10ui-2h").
+  **Phase 10ui-2k done** (the tag editor sorts by keyboard, ZA-611, D490; a binned page's property text can be
+  copied, ZA-612, D491; ZA-640, a rename kept a tag's sort order, found and fixed while building; 2026-11-29, on its
+  own branch `phase-10ui-2k` from `71cacacc`; see "Phase 10ui-2k").
   **Phase 10 is complete** (10–10l).
-  **15 open findings** (0 Critical, 0 High, 5 Medium, 10 Low), assigned below to a phase (12: ZA-472, as Phase 10y
+  **13 open findings** (0 Critical, 0 High, 3 Medium, 10 Low), assigned below to a phase (12: ZA-472, as Phase 10y
   recorded it and Phase 10y-2 kept it, D341, ZA-519, as Phase 10ui-1 recorded it, ZA-525, as Phase 10ui-2a did,
   ZA-532…ZA-534, as Phase 10ui-2b did, ZA-580 and ZA-581, as Phase 10ui-2e did (its ZA-585…ZA-587 fixed in Phase
   10ui-2g), ZA-593, as Phase 10ui-2f did (its ZA-597 and ZA-598 fixed in Phase 10ui-2i), and ZA-600…ZA-603, as Phase
-  10ui-2g did). **ZA-611** (Medium: the tag editor's sort is drag-only) and **ZA-612** (Medium: a binned page's
-  property boxes cannot be copied) are open for the next part, not Phase 12. ZA-524, ZA-531 and ZA-537…ZA-539 were
+  10ui-2g did). ZA-611 and ZA-612 were fixed in Phase 10ui-2k. ZA-524, ZA-531 and ZA-537…ZA-539 were
   fixed in Phase 10ui-2d, ZA-545 and ZA-548 in Phase 10ui-2e, ZA-546 and ZA-549 in Phase 10ui-2f, ZA-571 in Phase
   10ui-2h, ZA-620…ZA-622 in Phase 10ui-2i; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase
   10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351,
   ZA-360 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
-  **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, except ZA-611 and ZA-612, which are
-  open for the next part, and a new finding goes into the phase whose theme fits. **Next: Phase 12** (design
+  **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
+  whose theme fits. **Next: Phase 12** (design
   questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
 - Findings come from reading code + a real build/package scan; items marked "needs repro" must be reproduced before
@@ -473,6 +475,8 @@
 | D471 | **The media tree and a folder's list are in sort order, then name, then id, so a folder's Sort is what they show. A new item in a folder someone has sorted (the highest sort order above 0) goes after the others (that highest + 1); a folder never sorted, every item 0, stays in name order.** The bin's top stays the most recently binned first. `GetMediaOrderBy.SortOrder` is that order, for a site's own query. The media tree and the lists were in name order, so a Sort wrote numbers nothing in the admin read (ZA-597, D320). Umbraco orders a media folder by sort order, and a new item is placed at the end of a sorted folder. Rejected: leaving the tree in name order and taking Sort off media (the Sort panel is already there, D440); numbering every unsorted folder from 1 (it would reshuffle a site that has never sorted). (coordinator's decision, Umbraco parity, ZA-597, Phase 10ui-2i) | ZA-597, D320, D440 |
 | D472 | **The content type page follows the stored type. Deleted, it goes to the type's folder while that folder is there, else to Structure, and says who when someone else deleted it. Changed in what the page shows, a page with no unsaved edits shows the stored type (the tab that was open stays); a page with unsaved edits says who changed it and offers "Show the stored type", which asks before the edits are dropped. A Move, and the page's own save, are not that notice: the Save keeps the stored parent (ZA-590), and the page remembers what it just stored before it hears its own change.** It compares the name, alias, description, icon, the lists and the properties, not where the type sits or when it was saved. Umbraco's document-type workspace reloads the entity when an action, or another user, has changed what is stored, and does not throw away unsaved work to do it. Rejected: always reloading (the unsaved edits would go); the next Save writing the page's copy over the stored change with nothing said (ZA-598). (coordinator's decision, Umbraco parity, ZA-598, Phase 10ui-2i) | ZA-598, ZA-590, D223, D441 |
 | D473 | **Delete is a tree action for a content type, an element type, a composition and a folder, for a role and for a user, so it is in those trees' menus and in the editors' Actions (D441); the pages' own Delete buttons are gone.** Asked first, and the content type and the role are named. A folder that still holds a type, an element type, a composition or a folder is refused, so they are not left out of every Structure tree (ZA-622). The Admin role is not offered. A role is deleted only when `CanDeleteRoleAsync` allows it; a user only when `CanEditUserAsync` allows it, and the service still refuses your own account and the last administrator. The open page leaves when its item is gone: a content type to its folder, else Structure; a role or a user to Users; someone else's delete is said. The Users tree has no user node, so a user's Delete is on the user page's Actions, and on a plugin's tree that gives the `User`. Umbraco's entity actions include Delete for document types, user groups and users, in the tree and in the workspace ([Workspaces](https://docs.umbraco.com/umbraco-cms/customizing/extending-overview/extension-types/workspaces)). Rejected: a Delete button on the page as well as the menu (two controls for one action; the header tools stay the editing ones, D441). (coordinator's decision, Umbraco parity, ZP-280 adopted, Phase 10ui-2i) | ZP-280, D68, D441, ZA-622 |
+| D490 | **The tag editor is sorted with the keyboard as the Sort panels are (D440, D463): an Up and a Down per row named with the tag ("Move News up"), the focus kept on the button pressed in the row's new place, the place said in a polite status ("News moved to position 2 of 4").** The rows are `SortRows<TItem>` (`ItemContent` is the name box and the remove; Up, Down, the drag and the status stay the component's). A move is saved at once, the way a drag already was (`SetSortOrders`: every tag's sort order). There is no second Save: the tag editor is not a form (D465). Umbraco's sort dialogs are keyboard-operable (WCAG 2.1.1). Rejected: a second copy of the Up, Down, focus and status rules in the tag editor. (coordinator's decision, Umbraco parity, ZA-611, Phase 10ui-2k) | ZA-611, D440, D463, D465 |
+| D491 | **A read-only property's text can be selected and copied, as Umbraco's readonly editors keep it (readonly, not disabled), and an editor written before `ReadOnly` still cannot change the value.** `ReadOnlyFields` stays a fieldset and still cascades its state. `DisableNativeControls` (new, public, default true) is what disables every native box in it, so a plugin page that wraps its own boxes keeps D421. The content and media pages pass false: a disabled fieldset would also disable a read-only text box. An editor that declares `ReadOnly` is then not inside a disabled fieldset, so its text box is `readonly` and can be copied, and the host still drops `ValueChanged`. An editor that does not declare it is put in its own disabled fieldset by `DynamicContentProperty`, so its native boxes and buttons stay blocked. Boxes in those pages that are not property editors (the content URL, the media name and alt text) are `ReadOnly` themselves; the media file box is disabled and its remove is not offered. Rejected: taking `disabled` off every `ReadOnlyFields` (a plugin's raw boxes would become editable); leaving the content page's fieldset disabled (the text cannot be copied, ZA-612). (coordinator's decision, Umbraco parity, ZA-612, Phase 10ui-2k) | ZA-612, D421, D460, D461 |
 ## Working rules for the rework
 
 1. One phase (or one finding group) per change; keep diffs reviewable. **Commit to `rework-2026` at the end of each
@@ -4987,6 +4991,40 @@ layout"; the typography guard's list is still empty.
     `NavigationItemEditor.ReadOnly`, `PickerItem.Draggable`, `SortRows<TItem>`, `MultipleMediaUpload.ShowCancel`.
   - Text: `editors_openItem`, `shared_sortBy`, `shared_sortByNameAscending`, `shared_sortByNameDescending`,
     `shared_sortByDateCreatedAscending`, `shared_sortByDateCreatedDescending`, `shared_rowsSorted`.
+
+#### Phase 10ui-2k — the tag editor sorts by keyboard, read-only property text can be copied — DONE (2026-11-29)
+Built on branch `phase-10ui-2k` from `71cacacc` (rework-2026, which already has 10ui-2g, 10ui-2h and 10ui-2i). The two
+items Phase 10ui-2h recorded, each decided Umbraco's way (D490, D491). Behaviour changes. Every screen touched stays
+in the convention of Docs/AdminUI.md "Typography and page layout"; the typography guard's list is still empty.
+- **ZA-611 (Medium), D490:** the tag editor's sort was drag-only. It uses `SortRows<TItem>`, as the content and
+  navigation Sort panels do (D440, D463): an Up and a Down per row named with the tag, the focus kept on the button
+  pressed, the place said in a polite status. `ItemContent` is the name box and the remove. A move is saved at once,
+  the way a drag already was (`SetSortOrders`); there is no second Save (the tag editor is not a form, D465). Test:
+  `ReadOnlyEditorsAndSortTests.ZA611_…`.
+- **ZA-640 (Low), found while building:** renaming a tag saved it with sort order 0 (the parameter's default), so the
+  order a move had stored was lost on the next load. The rename sends the tag's sort order. Test: `ZA640_…`.
+- **ZA-612 (Medium), D491:** a binned page's property boxes sat in `ReadOnlyFields`' disabled fieldset, so the text
+  could not be selected or copied. The fieldset stays. `DisableNativeControls` (default true, so a plugin page's raw
+  boxes stay blocked, D421) is false on the content and media pages: an editor that declares `ReadOnly` is not inside
+  a disabled fieldset, so its text is `readonly` and can be copied, and the host still drops `ValueChanged`. An editor
+  that does not declare `ReadOnly` is put in its own disabled fieldset by `DynamicContentProperty`. The content URL
+  and the media name and alt text are `ReadOnly`; a binned media item's file box is disabled and its remove is not
+  offered. Test: `ZA612_…` (a read-only text value is not disabled, and `ValueChanged` is dropped; an editor that
+  ignores `ReadOnly` is still in a disabled fieldset).
+- **`doublecheck`, then `/audit changed`** over the phase's diff. Nothing of the phase's own left open at Medium or
+  above.
+- **Verification:** Release build 0 warnings. Full suite 2821 (2819 pass, 2 skipped: the ZA-472 tests) on SQLite,
+  SQL Server LocalDB, PostgreSQL and Redis. Browser (a scratch copy of the sample database, the installer creating
+  the administrator, port 5730, both themes): the tag editor's Up and Down moved News to position 2 of 2, kept the
+  focus on "Move News down" and said so; a binned page's Heading was read-only, not disabled, and its text
+  ("ZauberCMS") was selected, in both themes. axe-core 4.10.2 on that page (light): `region` and `landmark-one-main`,
+  the admin shell's existing landmark gaps, nothing from these two changes.
+- **Release notes (D18):**
+  - Changed: the tag editor can be sorted from the keyboard; a page or media item in the recycle bin keeps its text
+    selectable and copyable while read-only.
+  - Fixed: renaming a tag keeps its sort order.
+  - Added (no breaking change): `SortRows<TItem>.ItemContent`, `ReadOnlyFields.DisableNativeControls` (default true,
+    so a plugin page that relied on the disabled fieldset keeps it).
 
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree

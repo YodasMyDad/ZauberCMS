@@ -26,8 +26,10 @@ public interface IContentProperty
     /// nothing that changes it (boxes read-only, no add, remove or drag, a rich text area not editable; a list of
     /// items opens them to read). An editor honours it by declaring it as a parameter,
     /// <c>[Parameter] public bool ReadOnly { get; set; }</c>: <c>DynamicContentProperty</c> passes it only to an editor
-    /// that does, so an editor written before it keeps working, read-only only as far as the page's
-    /// <c>ReadOnlyFields</c> disables its native boxes and buttons (Docs/Editors.md "Editor contract").
+    /// that does, so an editor written before it keeps working. On a page that leaves <c>ReadOnlyFields</c> enabled
+    /// so a read-only text box can be copied (Roadmap D491), the host puts an editor that declares no
+    /// <c>ReadOnly</c> in its own disabled fieldset, and drops <c>ValueChanged</c> either way
+    /// (Docs/Editors.md "Editor contract").
     /// </summary>
     bool ReadOnly => false;
 }

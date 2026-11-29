@@ -9,23 +9,18 @@
     </RadzenStack>
 
     
-    <SortableList Items="@Tags" OnUpdate="@SortList" Context="item">
-        <SortableItemTemplate>
-            <div>
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" @key="item.Id" class="mb-2">
-                    @* Drag to sort (mouse only) *@
-                    <div class="pr-1 flex items-center justify-center cursor-grab" aria-hidden="true">
-                        <RadzenIcon Icon="drag_indicator"/>
-                    </div>
-                    <RadzenTextBox Value="@item.TagName" ValueChanged="@(value => OnValueChanged(value, item))" class="w-full" aria-label="@L["shared_tagName"]"/>
-                    @* After a removal the focus goes to the next tag's remove button, else the previous one's, else
-                       the new tag's box (ZA-318, Shared/RemovalFocus.cs) *@
-                    <IconButton Click="@(() => RemoveItem(item))" Icon="remove" Label="@L["general_removeNamed", item.TagName ?? string.Empty]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"
-                                data-zauber-remove="tag" id="@($"tagRemove{item.Id:N}")"/>
-                </RadzenStack>
-            </div>
-        </SortableItemTemplate>
-    </SortableList>
+    @* Up and Down as well as the drag, the same rows as the Sort panels (ZA-611, D490). A move is saved at once, as a
+       drag already was (SetSortOrders): the tag editor is not a form (D465). *@
+    <SortRows TItem="Tag" Items="@Tags" Name="@(tag => tag.TagName ?? string.Empty)"
+              Move="@MoveTag" MoveTo="@MoveTagTo" Changed="@OnSorted">
+        <ItemContent Context="item">
+            <RadzenTextBox Value="@item.TagName" ValueChanged="@(value => OnValueChanged(value, item))" class="w-full" aria-label="@L["shared_tagName"]"/>
+            @* After a removal the focus goes to the next tag's remove button, else the previous one's, else
+               the new tag's box (ZA-318, Shared/RemovalFocus.cs) *@
+            <IconButton Click="@(() => RemoveItem(item))" Icon="remove" Label="@L["general_removeNamed", item.TagName ?? string.Empty]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"
+                        data-zauber-remove="tag" id="@($"tagRemove{item.Id:N}")"/>
+        </ItemContent>
+    </SortRows>
     
 </div>
 
@@ -88,7 +83,8 @@
 
     private async Task OnValueChanged(string newValue, Tag tag)
     {
-        var result = await TagService.SaveTagAsync(new SaveTagParameters { TagName = newValue, Id = tag.Id});
+        // Keep the sort order: the parameter's default is 0, and the save writes whatever it is given (ZA-640)
+        var result = await TagService.SaveTagAsync(new SaveTagParameters { TagName = newValue, Id = tag.Id, SortOrder = tag.SortOrder });
         if (result.Success)
         {
             tag.TagName = newValue;
@@ -100,12 +96,34 @@
         }
     }
 
-    private async Task SortList((int oldIndex, int newIndex) indices)
+    // One place up or down. False at the ends: the buttons stay, and nothing is said or saved (D440)
+    private bool MoveTag(Tag tag, int step)
     {
-        TupleExtensions.SortList(indices, Tags);
-        await SetSortOrders();
-        StateHasChanged();
+        var index = Tags.IndexOf(tag);
+        var target = index + step;
+        if (index < 0 || target < 0 || target >= Tags.Count)
+        {
+            return false;
+        }
+
+        TupleExtensions.SortList((index, target), Tags);
+        return true;
     }
+
+    // A drag: where the row was and where it was dropped, in the order shown
+    private bool MoveTagTo(int oldIndex, int newIndex)
+    {
+        if (oldIndex == newIndex || oldIndex < 0 || newIndex < 0 || oldIndex >= Tags.Count || newIndex >= Tags.Count)
+        {
+            return false;
+        }
+
+        TupleExtensions.SortList((oldIndex, newIndex), Tags);
+        return true;
+    }
+
+    // The new order, saved the way a drag already saved it: every tag's sort order, at once (D465, D490)
+    private Task OnSorted() => SetSortOrders();
 
     private async Task SetSortOrders()
     {

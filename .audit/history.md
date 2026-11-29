@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2k (2026-11-29, on its own branch `phase-10ui-2k` from 71cacacc, `doublecheck` and `/audit changed` over the phase's diff): Build PASS · Warnings: 0 · Tests: 2821 (2819 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · a read of the diff and the browser walk (both themes, the keyboard, axe where it ran) on a scratch copy of the sample database, port 5730 · D490, D491; ZA-611 and ZA-612 (Medium) fixed. No new finding. Used: D490, D491 (ZA-640…ZA-649, ZP-330…ZP-339, D492…D499 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2h (2026-11-29, on its own branch `phase-10ui-2h` from 2e0a607c, `doublecheck` and `/audit changed` over 2e0a607c+wt): Build PASS · Warnings: 0 · Tests: 2728 (2726 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · the builder's browser walk (Playwright, both themes, keyboard, axe-core) on a scratch copy of the sample database · D460–D465; ZA-571 (Medium, as Phase 10ui-2d recorded it) fixed; ZP-260 and ZP-281 adopted and built; the remainder of ZP-231 built; ZA-610 (Low, older) found and fixed while building; the Block List Open control, a button the disabled fieldset could not press, found in the browser and fixed; ZA-611 and ZA-612 (Medium) recorded, open for the next part, not Phase 12. Used: ZA-610…ZA-612, D460…D465 (ZA-613…ZA-619, ZP-300…ZP-309, D466…D469 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2i (2026-11-29, on its own branch `phase-10ui-2i` from 2e0a607c, `doublecheck` and `/audit changed` over 2e0a607c+wt, beside 10ui-2g and 10ui-2h): Build PASS · Warnings: 0 · Tests: 2705 (2703 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2659 at 2e0a607c) · the finisher's review of the diff and the browser walk (Playwright, the dark theme, axe-core, the keyboard, ZA-598 in two sessions): D470–D473; ZP-262 and ZP-280 adopted and built; ZA-597 and ZA-598 fixed; ZA-620, ZA-622 (Medium) and ZA-621 (Low) found and fixed while building. Used: ZA-620…ZA-622, D470…D473 (ZA-623…ZA-629, ZP-310…ZP-319, D474…D479 unused, skipped, not to be filled). Next free IDs: held ranges in the report's header
 After Roadmap Phase 10ui-2g (2026-11-29, on its own branch `phase-10ui-2g` from ae3949aa, `doublecheck` and `/audit changed` over ae3949aa+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2626 (2624 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (both themes, three widths, axe-core, the keyboard, two tabs as two admins) · D450–D453 · ZA-585…ZA-587 fixed; ZP-270 adopted and built; the audit's Medium and nine Lows in the phase's own work fixed before the commit; ZA-600…ZA-603 recorded for Phase 12; ZP-290 proposed
@@ -78,6 +79,21 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-2k (2026-11-29, the tag editor sorts by keyboard, read-only property text can be copied, D490,
+  D491; `doublecheck` and `/audit changed` over the phase's diff on branch `phase-10ui-2k`).** Release notes and the
+  full account in the Roadmap's "Phase 10ui-2k". A read of the diff, and the browser walk (both themes, the keyboard,
+  axe where it ran) on a scratch copy of the sample database, port 5730. Build PASS · Warnings: 0 · Tests: 2821 (2819 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis.
+  - **ZA-611 (Medium)** the tag editor's sort was drag-only: Up and Down per row, named with the tag, the focus kept,
+    a polite status, through `SortRows<TItem>` (`ItemContent` is the name box and the remove). A move is saved at
+    once, as a drag already was. Test: `ReadOnlyEditorsAndSortTests.ZA611_…`. The browser: keyboard Up and Down.
+  - **ZA-640 (Low)** renaming a tag saved sort order 0, the parameter's default, so a move's order was lost on the next
+    load. The rename sends the tag's sort order. Test: `ZA640_…`.
+  - **ZA-612 (Medium)** a binned page's property text could not be selected, because the tab's disabled fieldset
+    disables a read-only box. The content and media pages pass `ReadOnlyFields.DisableNativeControls="false"`; an
+    editor that declares `ReadOnly` keeps its text `readonly` and copyable, and `ValueChanged` is still dropped. An
+    editor that does not declare it is in its own disabled fieldset. Test: `ZA612_…`. The browser: a binned page's
+    text selected, both themes.
 
 - **Roadmap Phase 10ui-2h (2026-11-29, read-only property editors, the navigation Sort by keyboard, sort by name or
   date, the Editors and Media panels as forms, D460–D465; `doublecheck` and `/audit changed` over 2e0a607c+wt on

@@ -713,11 +713,14 @@ once it is drawn (`OnAfterRender`), since a navigation while a full page load dr
 in full and the notification is lost (ZA-570; the content type page does the same). A plugin's page for its own
 binned item uses the same two parts: `<RecycledItemNotice Binned="…" Restore="…"/>` above its tabs and
 `<ReadOnlyFields ReadOnly="…">` round each tab's fields (not round the tabs: Radzen's tabs are buttons, which a
-disabled fieldset disables). `ReadOnlyFields` disables every native box and button in it and takes the pointer off
-Radzen's switches, drop-downs and check boxes (the content editor's own drop-down and switch are disabled too); a
-rich text area keeps the pointer, so a long text can be scrolled and copied. The property editors in it are
-read-only too (ZP-260, D460): `ReadOnlyFields` cascades its state to each `DynamicContentProperty`, which gives its
-editor `ReadOnly` (an editor that declares it: every built-in one) and drops any change an editor reports anyway, so
+disabled fieldset disables). By default `ReadOnlyFields` disables every native box and button in it and takes the
+pointer off Radzen's switches, drop-downs and check boxes; a rich text area keeps the pointer, so a long text can be
+scrolled and copied. The content and media pages pass `DisableNativeControls="false"` (Roadmap D491): a disabled
+fieldset would also disable a read-only text box, so its text could not be selected or copied. Their own boxes that
+are not property editors are `ReadOnly` or `Disabled` themselves (the content URL, the media name and alt text). The
+property editors in it are read-only too (ZP-260, D460): `ReadOnlyFields` cascades its state to each
+`DynamicContentProperty`, which gives its editor `ReadOnly` (an editor that declares it: every built-in one) and
+drops any change an editor reports anyway, and puts an editor that declares none in its own disabled fieldset, so
 the page also shows no Save and reports no unsaved changes. Each built-in editor shows its value to read (boxes
 read-only, not disabled, so a value can be selected and copied; drop-downs and lists that do not open; the rich text
 editors not editable; no add, remove, sort or drag in the pickers, the navigation tree, the tags and the lists), and
@@ -1257,7 +1260,9 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   on the button, the status says "Rows sorted: Name, A to Z", and Save stores it as any move (the sort orders the
   rows had, handed out in the new order). The rows are `SortRows<TItem>` (`Shared`, public), which the navigation
   editor's Sort panel uses too (ZA-571, D463: Up, Down and the name sort) and a plugin's Sort panel can: give it the
-  rows in the order shown, their names, `Move` and `MoveTo` (each says whether anything moved) and `Changed`. The content type page's Reorder (D330) does the same for its rows' Up, Down and sort order
+  rows in the order shown, their names, `Move` and `MoveTo` (each says whether anything moved) and `Changed`. The tag
+  editor uses it too (ZA-611, D490): Up and Down named with the tag, the same focus and status, and `ItemContent` for
+  the name box and remove; a move is saved at once, as a drag already was (the tag editor is not a form, D465). The content type page's Reorder (D330) does the same for its rows' Up, Down and sort order
   boxes: the control last used in it gets the focus back when its row is put in its new place, and its own status
   region says where a property, a tab ("The Form tab moved to position 1 of 3") or a composition went.
 - **Rows that repeat say which row they are (D216).** A property row's controls are named with the property's name

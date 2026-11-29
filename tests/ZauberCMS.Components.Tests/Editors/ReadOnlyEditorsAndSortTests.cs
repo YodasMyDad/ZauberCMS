@@ -27,6 +27,9 @@ using ZauberCMS.Core.Media.Services;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Shared;
 using ZauberCMS.Core.Shared.Models;
+using ZauberCMS.Core.Tags.Interfaces;
+using ZauberCMS.Core.Tags.Models;
+using ZauberCMS.Core.Tags.Parameters;
 
 namespace ZauberCMS.Components.Tests.Editors;
 
@@ -113,11 +116,15 @@ public class ReadOnlyEditorsAndSortTests
         var html = await AdminRenderer.RenderAsync<ReadOnlyFields>(_ => { }, new Dictionary<string, object?>
         {
             [nameof(ReadOnlyFields.ReadOnly)] = true,
+            // As the content editor's tabs (D491): the fieldset stays, and does not disable a read-only editor's text
+            [nameof(ReadOnlyFields.DisableNativeControls)] = false,
             [nameof(ReadOnlyFields.ChildContent)] = fields
         });
 
-        Assert.Contains("<fieldset class=\"zauber-read-only-fields\" disabled", html, StringComparison.Ordinal);
+        Assert.Contains("<fieldset class=\"zauber-read-only-fields\"", html, StringComparison.Ordinal);
+        Assert.DoesNotMatch("<fieldset[^>]* disabled", html);
         Assert.Contains("read-only=True;", html, StringComparison.Ordinal);
+        Assert.Contains("can-change=False", html, StringComparison.Ordinal);
     }
 
     // ZP-260: the built-in editors ----------------------------------------------------------------------------------
@@ -155,8 +162,8 @@ public class ReadOnlyEditorsAndSortTests
     {
         var html = await RenderBlockListAsync(readOnly: true, new Content { Name = "Intro", ContentTypeId = PlainTypeId, IsNestedContent = true, Published = true });
 
-        // Open is a link, not a button: the binned page's fields are a disabled fieldset, which disables every button
-        // inside it, so a button could not open the block (D462). A link stays usable there.
+        // Open is a link, not a button (D462): a disabled fieldset disables every button inside it. The content page
+        // no longer disables the tab's fieldset (D491), and the link still opens the block.
         Assert.Matches("<a [^>]*role=\"button\"[^>]*aria-label=\"Open Intro\"", html);
         Assert.Contains("tabindex=\"0\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-label=\"Edit Intro\"", html, StringComparison.Ordinal);
@@ -181,7 +188,7 @@ public class ReadOnlyEditorsAndSortTests
         Assert.Contains("if (ReadOnly || result is not { Confirmed: true", list, StringComparison.Ordinal);
         // The editor: its tabs' fields read-only, Close in place of Save for a block, nothing saved, nothing asked
         Assert.Contains("private bool IsReadOnly => ReadOnly || WorkingCopy?.Deleted == true;", editor, StringComparison.Ordinal);
-        Assert.Equal(2, Regex.Count(editor, "<ReadOnlyFields ReadOnly=\"@IsReadOnly\">"));
+        Assert.Equal(2, Regex.Count(editor, "<ReadOnlyFields ReadOnly=\"@IsReadOnly\" DisableNativeControls=\"false\">"));
         Assert.Contains("@if (IsReadOnly && IsBlockList == true)", editor, StringComparison.Ordinal);
         Assert.Contains("Text=\"@L[\"general_close\"]\" Click=\"@Cancel\"", editor, StringComparison.Ordinal);
         Assert.Contains("!Loading && !IsReadOnly && (_savedValues", editor, StringComparison.Ordinal);
@@ -367,6 +374,145 @@ public class ReadOnlyEditorsAndSortTests
         Assert.Contains("{ nameof(MultipleMediaUpload.ShowCancel), true }", menu, StringComparison.Ordinal);
     }
 
+    // ZA-611 ---------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task ZA611_each_tag_has_an_up_and_a_down_named_with_it_and_a_move_is_saved_at_once()
+    {
+        var news = new Tag { TagName = "News", SortOrder = 0 };
+        var blog = new Tag { TagName = "Blog", SortOrder = 1 };
+        var saved = new List<SaveTagParameters>();
+        var tags = Fake<ITagService>.Create((method, args) => method.Name switch
+        {
+            nameof(ITagService.QueryTagAsync) => Task.FromResult(new PaginatedList<Tag> { Items = [news, blog] }),
+            nameof(ITagService.SaveTagAsync) => Remember((SaveTagParameters)args![0]!),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        });
+
+        Task<HandlerResult<Tag>> Remember(SaveTagParameters parameters)
+        {
+            saved.Add(new SaveTagParameters { Id = parameters.Id, TagName = parameters.TagName, SortOrder = parameters.SortOrder });
+            return Task.FromResult(new HandlerResult<Tag> { Success = true });
+        }
+
+        await using var site = await PanelHost.CreateAsync(services => services.AddSingleton(tags));
+        await site.Renderer.RenderAsync<TagEditor>();
+
+        Assert.Contains(site.Renderer.Elements(), e => e["aria-label"] == "Move News up");
+        Assert.Contains(site.Renderer.Elements(), e => e["aria-label"] == "Move News down");
+        Assert.Contains(site.Renderer.Elements(), e => e["aria-label"] == "Move Blog up");
+        Assert.Contains(site.Renderer.Elements(), e => e["aria-label"] == "Move Blog down");
+        Assert.Contains(site.Renderer.Elements(), e => e["aria-label"] == "Remove News");
+
+        await site.ClickAsync("Move News down");
+        Assert.Equal(["Blog", "News"], site.RowNames<Tag>(tag => tag.TagName));
+        Assert.Equal("News moved to position 2 of 2", site.Status());
+        // The order a drag already stored: each tag's sort order, at once. No second save
+        Assert.Equal([blog.Id, news.Id], saved.Select(item => item.Id));
+        Assert.Equal([0, 1], saved.Select(item => item.SortOrder));
+
+        var savedCount = saved.Count;
+        await site.ClickAsync("Move Blog up");
+        Assert.Equal(["Blog", "News"], site.RowNames<Tag>(tag => tag.TagName));
+        Assert.Equal(savedCount, saved.Count);
+    }
+
+    // ZA-640 ---------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task ZA640_renaming_a_tag_keeps_its_sort_order()
+    {
+        var news = new Tag { TagName = "News", SortOrder = 0 };
+        var blog = new Tag { TagName = "Blog", SortOrder = 4 };
+        var saved = new List<SaveTagParameters>();
+        var tags = Fake<ITagService>.Create((method, args) => method.Name switch
+        {
+            nameof(ITagService.QueryTagAsync) => Task.FromResult(new PaginatedList<Tag> { Items = [news, blog] }),
+            nameof(ITagService.SaveTagAsync) => Remember((SaveTagParameters)args![0]!),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        });
+
+        Task<HandlerResult<Tag>> Remember(SaveTagParameters parameters)
+        {
+            saved.Add(new SaveTagParameters { Id = parameters.Id, TagName = parameters.TagName, SortOrder = parameters.SortOrder });
+            return Task.FromResult(new HandlerResult<Tag> { Success = true });
+        }
+
+        await using var site = await PanelHost.CreateAsync(services => services.AddSingleton(tags));
+        await site.Renderer.RenderAsync<TagEditor>();
+
+        var box = site.Renderer.Elements().Single(e => e.Name == "input" && e["value"] == "Blog");
+        await site.Renderer.RaiseAsync(box, "onchange", new ChangeEventArgs { Value = "Blog two" });
+
+        var rename = Assert.Single(saved);
+        Assert.Equal(blog.Id, rename.Id);
+        Assert.Equal("Blog two", rename.TagName);
+        // The save writes the sort order it is given, and the parameter's default is 0
+        Assert.Equal(4, rename.SortOrder);
+    }
+
+    // ZA-612 ---------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task ZA612_a_read_only_text_value_is_not_disabled_and_its_change_is_dropped()
+    {
+        var changes = new List<string>();
+        RenderFragment text = builder =>
+        {
+            builder.OpenComponent<DynamicContentProperty>(0);
+            builder.AddComponentParameter(1, nameof(DynamicContentProperty.ComponentType), typeof(TextProperty));
+            builder.AddComponentParameter(2, nameof(DynamicContentProperty.Value), "Hello");
+            builder.AddComponentParameter(3, nameof(DynamicContentProperty.Settings), "{}");
+            builder.AddComponentParameter(4, nameof(DynamicContentProperty.ValueChanged),
+                EventCallback.Factory.Create<string>(new object(), changes.Add));
+            builder.CloseComponent();
+        };
+        var html = await AdminRenderer.RenderAsync<ReadOnlyFields>(services => services.AddRadzenComponents(),
+            new Dictionary<string, object?>
+            {
+                [nameof(ReadOnlyFields.ReadOnly)] = true,
+                [nameof(ReadOnlyFields.DisableNativeControls)] = false,
+                [nameof(ReadOnlyFields.ChildContent)] = text
+            });
+
+        // Not inside a disabled fieldset, and not disabled itself: the text can be selected and copied
+        Assert.DoesNotMatch("<fieldset[^>]* disabled", html);
+        var input = Regex.Match(html, "<input[^>]*>").Value;
+        Assert.Contains("readonly", input, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("disabled", input, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Hello", input, StringComparison.Ordinal);
+        Assert.Empty(changes);
+
+        // The host still drops ValueChanged for an editor that declares ReadOnly
+        var told = await RenderInFieldsAsync(typeof(NewPluginEditor));
+        Assert.Contains("read-only=True;", told, StringComparison.Ordinal);
+        Assert.Contains("can-change=False", told, StringComparison.Ordinal);
+        Assert.DoesNotMatch("<fieldset[^>]* disabled", told);
+
+        // An editor that ignores ReadOnly cannot change the value: its boxes are disabled, and the change is dropped
+        var old = await RenderInFieldsAsync(typeof(OldInputEditor));
+        Assert.Contains("can-change=False", old, StringComparison.Ordinal);
+        Assert.Matches("<fieldset class=\"zauber-read-only-fields\" disabled", old);
+        Assert.Contains("id=\"old-value\"", old, StringComparison.Ordinal);
+    }
+
+    private static Task<string> RenderInFieldsAsync(Type editor)
+    {
+        RenderFragment fields = builder =>
+        {
+            builder.OpenComponent<DynamicContentProperty>(0);
+            builder.AddComponentParameter(1, nameof(DynamicContentProperty.ComponentType), editor);
+            builder.AddComponentParameter(2, nameof(DynamicContentProperty.Value), "stored");
+            builder.CloseComponent();
+        };
+        return AdminRenderer.RenderAsync<ReadOnlyFields>(_ => { }, new Dictionary<string, object?>
+        {
+            [nameof(ReadOnlyFields.ReadOnly)] = true,
+            [nameof(ReadOnlyFields.DisableNativeControls)] = false,
+            [nameof(ReadOnlyFields.ChildContent)] = fields
+        });
+    }
+
     // ZA-610 ---------------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -490,6 +636,33 @@ public class ReadOnlyEditorsAndSortTests
             builder.AddContent(0, $"read-only={ReadOnly}; can-change={ValueChanged.HasDelegate}");
     }
 
+    // An editor written before ReadOnly, with a native box the disabled fieldset has to block (D491)
+    private sealed class OldInputEditor : ComponentBase, IContentProperty
+    {
+        public string Name => "Old input";
+        public string Alias => "Tests.OldInput";
+        public string Description => string.Empty;
+        public string Icon => "edit";
+        public Type? SettingsComponent { get; set; }
+        [Parameter] public string? Value { get; set; }
+        [Parameter] public EventCallback<string> ValueChanged { get; set; }
+        [Parameter] public string? Settings { get; set; }
+        [Parameter] public Content? Content { get; set; }
+        public IModalService? ModalService { get; set; }
+        public List<string> Scripts { get; set; } = [];
+        public List<string> Styles { get; set; } = [];
+        public bool FullWidth { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "input");
+            builder.AddAttribute(1, "id", "old-value");
+            builder.AddAttribute(2, "value", Value);
+            builder.CloseElement();
+            builder.AddContent(3, $"can-change={ValueChanged.HasDelegate}");
+        }
+    }
+
     // A ReadOnly that is not a parameter: Blazor could not set it
     private sealed class NotAParameterEditor : ComponentBase
     {
@@ -511,7 +684,9 @@ public class ReadOnlyEditorsAndSortTests
         public IModalService ModalService { get; }
         public InteractiveRenderer Renderer { get; }
 
-        public static async Task<PanelHost> CreateAsync()
+        public static Task<PanelHost> CreateAsync() => CreateAsync(_ => { });
+
+        public static async Task<PanelHost> CreateAsync(Action<IServiceCollection> add)
         {
             var provider = AdminRenderer.CreateServices(services =>
             {
@@ -523,6 +698,7 @@ public class ReadOnlyEditorsAndSortTests
                 services.AddSingleton<IImageUrlGenerator, ImageResizeUrlGenerator>();
                 services.AddSingleton<IErrorBoundaryLogger, ThrowingErrorBoundaryLogger>();
                 services.AddSingleton<IUnsavedChangesPrompt>(new UnsavedChangesTests.FakePrompt(true, false));
+                add(services);
             });
             var host = new PanelHost(provider);
             await host.Renderer.RenderAsync<CascadingBlazoredModal>();

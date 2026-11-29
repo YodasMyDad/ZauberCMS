@@ -1,26 +1,45 @@
 @typeparam TItem
 
-@* The rows of a Sort panel (Roadmap D440, D463): a row is moved by dragging it or by its Up and Down, the keyboard's
-   way (WCAG 2.1.1). The button pressed keeps the focus in the row's new place and a polite status says where the row
-   went ("Blog moved to position 2 of 4"), as the content type page's Reorder does (D300, D330). The panel keeps the
-   order: Move and MoveTo change it and say whether anything moved, then Changed is raised so the panel draws the new
-   order (Items). Used by the content and media Sort panel (SortChilden) and the navigation editor's
-   (NavigationItemSort); a plugin's Sort panel can use it too. *@
+@* The rows of a Sort panel (Roadmap D440, D463), and of the tag editor (D490): a row is moved by dragging it or by
+   its Up and Down, the keyboard's way (WCAG 2.1.1). The button pressed keeps the focus in the row's new place and a
+   polite status says where the row went ("Blog moved to position 2 of 4"), as the content type page's Reorder does
+   (D300, D330). The panel keeps the order: Move and MoveTo change it and say whether anything moved, then Changed is
+   raised so the panel draws the new order (Items). Used by the content and media Sort panel (SortChilden), the
+   navigation editor's (NavigationItemSort) and the tag editor; a plugin's Sort panel can use it too. ItemContent, when
+   set, is the row's own content (the tag editor's name box and remove) in place of the name; Up and Down stay. *@
 <SortableList Id="@Id" Items="@Items" OnUpdate="@DroppedAsync" Context="item">
     <SortableItemTemplate>
         @{
             var name = Name(item);
         }
-        <div @key="item">
-            <PickerItem Text="@name">
-                <Actions>
+        @if (ItemContent is null)
+        {
+            <div @key="item">
+                <PickerItem Text="@name">
+                    <Actions>
+                        <IconButton @ref="_up[item!]" Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                                    Size="ButtonSize.Small" Label="@L["shared_moveUpNamed", name]" Click="@(() => MoveAsync(item, -1))"/>
+                        <IconButton @ref="_down[item!]" Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                                    Size="ButtonSize.Small" Label="@L["shared_moveDownNamed", name]" Click="@(() => MoveAsync(item, 1))"/>
+                    </Actions>
+                </PickerItem>
+            </div>
+        }
+        else
+        {
+            <div @key="item">
+                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="mb-2">
+                    <div class="pr-1 flex items-center justify-center cursor-grab" aria-hidden="true">
+                        <RadzenIcon Icon="drag_indicator"/>
+                    </div>
+                    @ItemContent(item)
                     <IconButton @ref="_up[item!]" Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
                                 Size="ButtonSize.Small" Label="@L["shared_moveUpNamed", name]" Click="@(() => MoveAsync(item, -1))"/>
                     <IconButton @ref="_down[item!]" Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
                                 Size="ButtonSize.Small" Label="@L["shared_moveDownNamed", name]" Click="@(() => MoveAsync(item, 1))"/>
-                </Actions>
-            </PickerItem>
-        </div>
+                </RadzenStack>
+            </div>
+        }
     </SortableItemTemplate>
 </SortableList>
 
@@ -33,6 +52,12 @@
 
     /// <summary>A row's name: its text, and the name of its Up and Down ("Move Blog up").</summary>
     [Parameter, EditorRequired] public Func<TItem, string> Name { get; set; } = null!;
+
+    /// <summary>
+    /// The row's own content, in place of its name (the tag editor's name box and remove, Roadmap D490). Up and Down,
+    /// the drag and the polite status stay this component's. Unset, the row is its name.
+    /// </summary>
+    [Parameter] public RenderFragment<TItem>? ItemContent { get; set; }
 
     /// <summary>Moves a row one place up (-1) or down (+1); false when nothing moved (it is first or last).</summary>
     [Parameter, EditorRequired] public Func<TItem, int, bool> Move { get; set; } = null!;

@@ -76,7 +76,7 @@ else
                                 <FieldErrorCount Fields="@PropertyValueFields(tab)"/>
                             </Template>
                             <ChildContent>
-                                <ReadOnlyFields ReadOnly="@IsReadOnly">
+                                <ReadOnlyFields ReadOnly="@IsReadOnly" DisableNativeControls="false">
                                 <RadzenStack Gap="1rem">
                                     @* The type's own and its compositions' together, as the content type page shows them (D300) *@
                                     @foreach (var property in TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty))
@@ -126,7 +126,7 @@ else
                         <RadzenTabsItem>
                             <Template Context="systemTabContext">@L["content_systemTab"]<FieldErrorCount Fields="@SystemTabFields"/></Template>
                             <ChildContent>
-                            <ReadOnlyFields ReadOnly="@IsReadOnly">
+                            <ReadOnlyFields ReadOnly="@IsReadOnly" DisableNativeControls="false">
                             <EditorRow>
                                 <LeftColumn>
                                     <PropertyInfo Name="@L["content_id"]"/>
@@ -162,7 +162,7 @@ else
                                                   Description="@L["content_urlDescription"]" For="Url"/>
                                 </LeftColumn>
                                 <CentreColumn>
-                                    <RadzenTextBox Style="width: 100%;" Name="Url" @bind-Value="@WorkingCopyUrl"
+                                    <RadzenTextBox Style="width: 100%;" Name="Url" @bind-Value="@WorkingCopyUrl" ReadOnly="@IsReadOnly"
                                                    @bind-Value:after="@(() => _validation.ClearField(nameof(Content.Url)))"
                                                    @attributes="@_validation.InputAttributes(_urlMessageFor, nameof(Content.Url))"/>
                                     <FieldMessage For="@_urlMessageFor" Field="@nameof(Content.Url)"/>

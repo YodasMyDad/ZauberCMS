@@ -405,9 +405,12 @@ public class EditorAndMediaFixesTests
 
         Assert.Empty(page.Renderer.Errors);
         Assert.Contains(page.Renderer.Elements(), e => e.Text.Contains("This item is in the recycle bin", StringComparison.Ordinal));
-        // The fields in a disabled fieldset; no Save, no Create (nothing is made in the bin)
+        // The name can be copied (read-only, not disabled, D491); no Save, no Create (nothing is made in the bin)
         var fields = page.Renderer.Elements().Single(e => e.Name == "fieldset");
-        Assert.True(fields.Attributes.ContainsKey("disabled"));
+        Assert.False(fields.Attributes.ContainsKey("disabled"));
+        var name = page.Renderer.Elements().Single(e => e.Name == "input");
+        Assert.Equal("True", name["readonly"]);
+        Assert.False(name.Attributes.ContainsKey("disabled"));
         Assert.DoesNotContain(page.Renderer.Elements(), e => e.Name == "button" && e.Text.EndsWith("Save", StringComparison.Ordinal));
         Assert.DoesNotContain(page.Renderer.Elements(), e => e.Text.Contains("Create", StringComparison.Ordinal) && e.Name == "button");
         Assert.Single(page.Renderer.Elements(), e => e.Name == "button" && e.Text.EndsWith("Restore", StringComparison.Ordinal));
@@ -627,11 +630,15 @@ public class EditorAndMediaFixesTests
         Assert.Empty(editor.Renderer.Errors);
         Assert.Contains(editor.Renderer.Elements(), e => e.Text.Contains("This item is in the recycle bin", StringComparison.Ordinal));
         Assert.Single(editor.Renderer.Elements(), e => e.Name == "button" && e.Text.EndsWith("Restore", StringComparison.Ordinal));
-        // The name read-only, each tab's fields in a disabled fieldset, the tabs themselves outside them; no footer
+        // The name and the URL read-only, not disabled, so the text can be copied (D491); the tabs sit outside the
+        // fieldsets; no footer
         Assert.Equal("True", editor.Renderer.Elements().Single(e => e.Name == "input" && e["name"] == "Name")["readonly"]);
+        var url = editor.Renderer.Elements().Single(e => e.Name == "input" && e["name"] == "Url");
+        Assert.Equal("True", url["readonly"]);
+        Assert.False(url.Attributes.ContainsKey("disabled"));
         var fieldsets = editor.Renderer.Elements().Where(e => e.Name == "fieldset").ToList();
         Assert.NotEmpty(fieldsets);
-        Assert.All(fieldsets, f => Assert.True(f.Attributes.ContainsKey("disabled")));
+        Assert.All(fieldsets, f => Assert.False(f.Attributes.ContainsKey("disabled")));
         Assert.DoesNotContain(editor.Renderer.Elements(), e => e["class"]?.Contains("zauber-footer-actions", StringComparison.Ordinal) == true);
     }
 

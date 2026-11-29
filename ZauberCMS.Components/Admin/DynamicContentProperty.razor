@@ -12,7 +12,19 @@
     <div role="group" aria-label="@(string.IsNullOrWhiteSpace(PropertyName) ? null : PropertyName)"
          id="@(_validation != null ? _groupId : null)" aria-describedby="@ValidationMessageId" data-zauber-invalid="@(IsInvalid ? "true" : null)">
         <CascadingValue Value="this">
-            <DynamicComponent Type="@ComponentType" Parameters="@GetParameters()"/>
+            @* An editor written before ReadOnly has nothing that keeps its boxes read-only once the page stops disabling
+               the whole tab (D491): its own disabled fieldset does. One that declares ReadOnly is not in it, so its
+               text stays selectable. *@
+            @if (LockNativeControls)
+            {
+                <fieldset class="zauber-read-only-fields" disabled>
+                    <DynamicComponent Type="@ComponentType" Parameters="@GetParameters()"/>
+                </fieldset>
+            }
+            else
+            {
+                <DynamicComponent Type="@ComponentType" Parameters="@GetParameters()"/>
+            }
         </CascadingValue>
     </div>
     @if (_validation != null && !string.IsNullOrEmpty(ValidationField))
@@ -73,6 +85,11 @@
 
     /// <summary>Whether the editor is read-only now: <see cref="ReadOnly"/>, or the fields round it are.</summary>
     public bool IsReadOnly => ReadOnly || Fields?.ReadOnly == true;
+
+    // The page leaves its fieldset enabled so a read-only text box can be copied (D491). An editor that declares no
+    // ReadOnly would then be editable: its native boxes and buttons stay in a disabled fieldset, and ValueChanged is
+    // still not passed on (GetParameters).
+    private bool LockNativeControls => IsReadOnly && ComponentType != null && !TakesReadOnly(ComponentType);
 
     /// <summary><c>"true"</c> while the property has a validation message, else null: an editor's single input's <c>aria-invalid</c>.</summary>
     public string? AriaInvalid => IsInvalid ? "true" : null;
