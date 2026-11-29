@@ -1,0 +1,16 @@
+fix: a language deleted meanwhile is refused in words, a deleted sitemap's file goes, the Sitemaps page saves one change, the Languages list shows its uses (Roadmap Phase 10ui-2g)
+
+- ZA-585 (D453): a page or block saved with a language that is not one is refused, "Language not found" keyed
+  LanguageId, under Culture & Domains' language box (the languages read again); a version restore keeps a block's
+  own language when its snapshot's language was deleted.
+- ZA-586 (D451): the sitemap generator records the files it writes per server and web root (GlobalData
+  SeoSitemapFiles:{machine}:{hash}) and removes the ones no sitemap names, at start-up, every six hours and at once on
+  the server where the Sitemaps page changed one; it never writes over or removes a file it did not write.
+- ZA-587 (D452): the Sitemaps page applies each add, edit or delete to the stored list (SeoSitemapList), Umbraco's
+  per-item save; the New sitemap panel refuses a name whose file another sitemap writes.
+- ZP-270 adopted (D450): the Languages list's Default and Used by columns, from the new
+  ILanguageService.GetLanguageUsagesAsync (one grouped query per kind).
+- doublecheck and /audit changed: the audit's Medium and nine Lows in the phase's own work fixed; ZA-600…ZA-603
+  recorded for Phase 12; ZP-290 proposed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

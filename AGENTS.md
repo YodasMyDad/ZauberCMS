@@ -3,6 +3,8 @@
 Single source of truth for AI agents and new contributors. Read this first. `CLAUDE.md` only imports this file.
 **Active work: the 2026 rework on branch `rework-2026` — read [Docs/Roadmap.md](Docs/Roadmap.md) next** (status, owner
 decisions, phase order). Don't push or merge to `main-static` during the rework.
+**Picking up the work? Start with [Docs/handoff/README.md](Docs/handoff/README.md)**: the 2026-11-29 handoff (three
+unfinished parts in worktrees, the final UI check, the merge procedure, where to continue).
 Deep detail lives in [Docs/](Docs/) — open the one doc that matches the task, not all of them.
 
 ## What this is

@@ -5,6 +5,10 @@
 
 ## Status (2026-11-28)
 
+> **Handoff, 2026-11-29: where to continue is in [handoff/README.md](handoff/README.md).** `rework-2026` is at
+> Phase 10ui-2f. Three parts, 10ui-2g, 10ui-2h and 10ui-2i, are unfinished, as WIP commits in their own worktrees and
+> branches. Phase 10ui-3, the owner's final UI consistency check, comes after them, then Phase 12 (.NET 11).
+
 - Branch **`rework-2026`** (pushed). All rework happens here. **Do not merge or push to `main-static`** until the
   owner says so — every push there publishes to nuget.org.
 - Done: docs consolidated and fact-checked; first full audit run (IDs now `ZA-001`…`ZA-161`).
