@@ -154,8 +154,9 @@ else if (Access != null && Role != null)
                                                     @* A property whose editor is gone (a plugin removed) threw here and the page failed (ZA-457) *@
                                                     if (!ContentProperties.TryGetValue(property.Component ?? string.Empty, out var contentProperty))
                                                     {
-                                                        <p>@(L["structure_editorNotFound", property.Component ?? string.Empty])</p>
-                                                        <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger"
+                                                        <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning"
+                                                                       Title="@L["structure_editorNotFound", property.Component ?? string.Empty]"/>
+                                                        <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="delete"
                                                                       Text="@L["structure_deleteThisProperty"]"
                                                                       Click="@(() => DeleteProperty(property))"/>
                                                         continue;
@@ -173,11 +174,12 @@ else if (Access != null && Role != null)
                                             }
                                             else
                                             {
-                                                <RadzenStack Orientation="Orientation.Horizontal"
-                                                             JustifyContent="JustifyContent.Center"
-                                                             AlignItems="AlignItems.Center">
-                                                    <RadzenButton Variant="Variant.Filled"
-                                                                  ButtonStyle="ButtonStyle.Danger"
+                                                <p class="zauber-help">@L["users_emptyTab"]</p>
+                                                <p class="zauber-help">@L["users_emptyTabHint"]</p>
+                                                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                                                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add"
+                                                                  Text="@L["users_addProperty"]" Click="@AddProperty"/>
+                                                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
                                                                   Text="@L["users_deleteThisTab"]"
                                                                   Click="@(() => DeleteTab(tab))"/>
                                                 </RadzenStack>

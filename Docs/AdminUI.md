@@ -877,6 +877,13 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   `BlazoredModalInstance`, which only a panel gives. A site page that shows either one outside a panel gets that
   header and box too.
 
+The content editor's name is one row: the name field, then Content and Info (the workspace views) and Actions,
+the same height, at the end of that row. Published, Not published or Unpublished changes, and when it was last
+updated, are the line under the name. The footer keeps the path on the left; Save and Save and publish are the end
+of the row (Save outlined, Save and publish the success button, Unpublish on its menu). A content type's name row
+is the icon, the name and the alias, with Design, Structure, Templates and Settings and Actions at the end of that
+row. Its properties are design rows.
+
 **A plugin page** uses the same parts and classes: it references `ZauberCMS.Components`, gets `admin-type.css` with
 the admin's layout, and needs no Tailwind build. A plugin with a layout of its own links
 `_content/ZauberCMS.Components/css/admin-type.css` itself.

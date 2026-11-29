@@ -37,9 +37,9 @@
                         <span class="zauber-reorder-name">@name</span>
                         @if (Compositions.Count > 1)
                         {
-                            <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Size="ButtonSize.Small"
+                            <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                         Label="@L["shared_moveUpNamed", name]" Click="@(() => MoveCompositionAsync(composition, -1))"/>
-                            <IconButton Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Size="ButtonSize.Small"
+                            <IconButton Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                         Label="@L["shared_moveDownNamed", name]" Click="@(() => MoveCompositionAsync(composition, 1))"/>
                         }
                     </li>
@@ -77,9 +77,9 @@
                             <RadzenNumeric TValue="int" Name="@($"contentTypeReorderTabSortOrder{tabIndex}")" Value="@tab.SortOrder"
                                            ValueChanged="@((int sortOrder) => SetTabSortOrderAsync(tab, sortOrder))" ShowUpDown="false" Style="width: 5rem;"
                                            AriaLabel="@L["structure_reorderTabSortOrderOf", tabName]"/>
-                            <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Size="ButtonSize.Small"
+                            <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                         Label="@L["structure_reorderMoveTabUp", tabName]" Click="@(() => MoveTabAsync(tab, -1))"/>
-                            <IconButton Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Size="ButtonSize.Small"
+                            <IconButton Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                         Label="@L["structure_reorderMoveTabDown", tabName]" Click="@(() => MoveTabAsync(tab, 1))"/>
                         }
                         else
@@ -119,9 +119,9 @@
                                         <RadzenNumeric TValue="int" Name="@($"contentTypeReorderSortOrder{property.Id:N}")" Value="@property.SortOrder"
                                                        ValueChanged="@((int sortOrder) => SetPropertySortOrderAsync(property, sortOrder))" ShowUpDown="false" Style="width: 5rem;"
                                                        AriaLabel="@L["shared_propertySortOrderOf", name]"/>
-                                        <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Size="ButtonSize.Small"
+                                        <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                                     Label="@L["shared_moveUpNamed", name]" Click="@(() => MovePropertyAsync(property, -1))"/>
-                                        <IconButton Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Size="ButtonSize.Small"
+                                        <IconButton Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                                     Label="@L["shared_moveDownNamed", name]" Click="@(() => MovePropertyAsync(property, 1))"/>
                                     }
                                     else

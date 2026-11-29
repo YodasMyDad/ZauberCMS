@@ -96,6 +96,14 @@
     <value>Edit User</value>
     <comment>User page: browser tab title</comment>
   </data>
+  <data name="users_emptyTab" xml:space="preserve">
+    <value>This tab has no properties.</value>
+    <comment>Role page: an empty tab</comment>
+  </data>
+  <data name="users_emptyTabHint" xml:space="preserve">
+    <value>Add a property, or delete the tab.</value>
+    <comment>Role page: under users_emptyTab</comment>
+  </data>
   <data name="users_lastUpdatedAgo" xml:space="preserve">
     <value>Last Updated: {0}</value>
     <comment>User page, under the name and email address. {0} = how long ago, such as "3 days ago"</comment>

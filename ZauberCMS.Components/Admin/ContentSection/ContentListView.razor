@@ -40,6 +40,15 @@
                     <GridRowName Name="@data.Name" Url="@($"{Urls.AdminUpdateContent}/{data.Id}")"/>
                 </Template>
             </RadzenDataGridColumn>
+            @* After the name: published, not published, or a published page with a draft. Not a value to sort or filter. *@
+            <RadzenDataGridColumn Sortable="false" Filterable="false" Title="@L["content_publicationStatus"]">
+                <Template Context="data">
+                    <span class="zauber-status @PublicationTone(data)">
+                        <span class="zauber-status-mark" aria-hidden="true"></span>
+                        @PublicationStatusText(data)
+                    </span>
+                </Template>
+            </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
                 <Template Context="data">
                     @data.DateUpdated.Humanize()
@@ -247,4 +256,22 @@
             ? text["content_moveWithChildrenToRecycleBinConfirm", pageName ?? string.Empty].Value
             : text["content_moveToRecycleBinConfirm", pageName ?? string.Empty].Value,
             text["content_moveToRecycleBin"].Value);
+
+    // The list's three states, from Published and UnpublishedContentId (the draft itself is not loaded)
+    private static string PublicationTone(Content page) =>
+        !page.Published ? "zauber-status-neutral"
+        : page.UnpublishedContentId != null ? "zauber-status-warning"
+        : "zauber-status-success";
+
+    private string PublicationStatusText(Content page)
+    {
+        if (!page.Published)
+        {
+            return L["content_statusNotPublished"].Value;
+        }
+
+        return page.UnpublishedContentId != null
+            ? L["content_containsUnpublishedChanges"].Value
+            : L["content_statusPublished"].Value;
+    }
 }

@@ -129,7 +129,8 @@ public class SharedAccessibilityTests
         }
     }
 
-    // ZA-432: an unpublished page's name was drawn at 60% opacity (3.3:1 on white, under WCAG's 4.5:1)
+    // ZA-432: an unpublished page's name was drawn at 60% opacity (3.3:1 on white, under WCAG's 4.5:1).
+    // The italics are zauber-tree-pending on the name span, still the last span before the name text.
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
@@ -148,9 +149,35 @@ public class SharedAccessibilityTests
         var name = html[..html.IndexOf("Offers", StringComparison.Ordinal)];
         name = name[name.LastIndexOf("<span", StringComparison.Ordinal)..];
         Assert.DoesNotContain("opacity", name, StringComparison.Ordinal);
-        Assert.Equal(italic, name.Contains("font-style: italic", StringComparison.Ordinal));
+        Assert.Equal(italic, name.Contains("zauber-tree-pending", StringComparison.Ordinal));
+        // The same three states as the page and the list. The mark is the span before the name, not inside it.
+        Assert.Contains(published ? "zauber-status-success" : "zauber-status-neutral", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("zauber-status-", name, StringComparison.Ordinal);
         // ZA-439: and said in words, for a screen reader
         Assert.Equal(!published, html.Contains("<span class=\"rz-sr-only\">[trees_pageUnpublished]</span>", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ZA432_a_restricted_page_marks_its_icon_without_an_inline_colour()
+    {
+        var page = new ZauberCMS.Core.Content.Models.Content
+        {
+            Name = "Offers",
+            Published = true,
+            ContentType = new ZauberCMS.Core.Content.Models.ContentType { Icon = "description" },
+            ContentRoles = [new ZauberCMS.Core.Membership.Models.ContentRole()]
+        };
+        var template = TreeExtensions.CreateContentTreeTemplate<object>(new object(), _ => Task.CompletedTask,
+            MarkerText.Instance);
+
+        var html = await AdminRenderer.RenderAsync<FragmentHost>(_ => { }, new Dictionary<string, object?>
+        {
+            [nameof(FragmentHost.Content)] = template(TreeItemOf(page))
+        });
+
+        Assert.Contains("zauber-tree-restricted", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("color: var(--rz-danger)", html, StringComparison.Ordinal);
+        Assert.Contains("zauber-status-success", html, StringComparison.Ordinal);
     }
 
     // ZA-439 (ZA-400 in Phase 10r): the media tree asked for "image.png??width=25…", so the resizer read no width and

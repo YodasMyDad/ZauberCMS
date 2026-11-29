@@ -27,9 +27,9 @@
 @* The browser title names the content type being edited (ZP-024) *@
 <PageTitle>@(ContentType.Name is { Length: > 0 } name ? L["structure_pageTitle", name] : CreateTitle)</PageTitle>
 
-@* Umbraco's workspace (Docs/AdminUI.md "Typography and page layout"): the icon, name, description and alias in the
-   page's header with the page's tools at the end of its row, the tabs in a box, Save at the bottom. All in the form,
-   so Enter in a box saves and the name's message shows under it; the summary first, as before *@
+@* Umbraco's workspace (Docs/AdminUI.md "Typography and page layout"): icon, name and alias on one row, the
+   description under them, in the form after the summary so Enter in the name box saves and its message shows under
+   it. The workspace views, then the Actions menu. Design holds the property tabs; Save stays at the bottom. *@
 <EditForm Model="ContentType" OnSubmit="Save">
     @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
     <CascadingValue Value="@_validation" IsFixed="true">
@@ -38,57 +38,68 @@
     <AdminPageHeader Title="@(ContentType.Name is { Length: > 0 } headerName ? headerName : CreateTitle)">
         <TitleContent>
             <RadzenStack Gap="0.5rem" class="w-full">
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                             AlignItems="AlignItems.Center" class="w-full" Gap="2">
+                <div class="zauber-type-name">
                     @if (!ContentType.IsFolder)
                     {
-                        <button type="button" class="zauber-plain-button rz-border-base-300"
-                                style="display: flex; justify-content: center; align-items: center; flex-shrink: 0; width: 40px; height: 40px;"
+                        <button type="button" class="zauber-plain-button rz-border-base-300 zauber-type-icon"
                                 aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
                             <RadzenIcon Icon="@(ContentType.Icon.IsNullOrWhiteSpace() ? "add" : ContentType.Icon)" class="zauber-icon-muted"/>
                         </button>
                     }
-                    <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@ContentType.Name"
-                                   ValueChanged="@((string name) =>
-                                                 {
-                                                     ContentType.Name = name;
-                                                     ContentType.Alias = _slugHelper.GenerateSlug(name);
-                                                     _validation.ClearField(nameof(ContentType.Name));
-                                                     _validation.ClearField(nameof(ContentType.Alias));
-                                                 })" aria-label="@L["general_name"]"
-                                   @attributes="@_validation.InputAttributes("Name", NameFields)"/>
-                </RadzenStack>
+                    <div class="zauber-name-with-alias">
+                        <RadzenTextBox class="zauber-name-field" Name="Name" Placeholder="@L["general_name"]" Value="@ContentType.Name"
+                                       ValueChanged="@((string name) =>
+                                                     {
+                                                         ContentType.Name = name;
+                                                         ContentType.Alias = _slugHelper.GenerateSlug(name);
+                                                         _validation.ClearField(nameof(ContentType.Name));
+                                                         _validation.ClearField(nameof(ContentType.Alias));
+                                                     })" aria-label="@L["general_name"]"
+                                       @attributes="@_validation.InputAttributes("Name", NameFields)"/>
+                        <span class="zauber-alias">
+                            <RadzenIcon Icon="lock_outline" IconStyle="IconStyle.Light" class="zauber-icon-sm"/>
+                            <span class="zauber-meta">@ContentType.Alias</span>
+                        </span>
+                    </div>
+                </div>
 
                 @if (!ContentType.IsFolder)
                 {
                     <RadzenTextBox Style="width: 100%;" Name="Description" Placeholder="@L["structure_optionalDescription"]"
                                    @bind-Value="ContentType.Description" aria-label="@L["general_description"]"/>
                 }
-
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                             AlignItems="AlignItems.Center" class="w-full" Gap="0">
-                    <RadzenIcon Icon="lock_outline" IconStyle="IconStyle.Light" class="zauber-icon-sm"/>
-                    <span class="zauber-meta">@ContentType.Alias</span>
-                </RadzenStack>
                 <FieldMessage For="Name" Fields="@NameFields"/>
             </RadzenStack>
         </TitleContent>
         <Actions>
-            @* Reorder: every tab and property in one view, Umbraco's (ZP-140, Roadmap D330); its label says how to leave it *@
-            @if (!ContentType.IsFolder)
+            @* Design, Structure, Templates, Settings. A folder has Settings only, so no switcher. The menu stays last
+               (ZP-230): the views are the editing tools before it *@
+            @if (WorkspaceViewCount > 1)
             {
-                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="swap_vert" Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])"
-                              Click="@ToggleReorder"/>
-            }
-            @if (!_reordering)
-            {
-                @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
-                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["structure_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
-                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))"/>
-                @if (TabIndex.Count > 1 && SelectedTabIndex < TabIndex.Count && !TabIndex[SelectedTabIndex].IsSystemTab)
-                {
-                    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["structure_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
-                }
+                <div class="zauber-views" role="tablist" aria-label="@L["structure_workspaceViews"]">
+                    @if (ShowDesign)
+                    {
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="article"
+                                      Text="@L["structure_viewDesign"]" Click="@(() => SelectWorkspace(WorkspaceView.Design))"
+                                      role="tab" aria-selected="@ViewSelected(WorkspaceView.Design)"
+                                      class="@ViewClass(WorkspaceView.Design)"/>
+                    }
+                    @if (ShowStructureAndTemplates)
+                    {
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="account_tree"
+                                      Text="@L["structure_viewStructure"]" Click="@(() => SelectWorkspace(WorkspaceView.Structure))"
+                                      role="tab" aria-selected="@ViewSelected(WorkspaceView.Structure)"
+                                      class="@ViewClass(WorkspaceView.Structure)"/>
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="web"
+                                      Text="@L["structure_viewTemplates"]" Click="@(() => SelectWorkspace(WorkspaceView.Templates))"
+                                      role="tab" aria-selected="@ViewSelected(WorkspaceView.Templates)"
+                                      class="@ViewClass(WorkspaceView.Templates)"/>
+                    }
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="settings"
+                                  Text="@L["structure_viewSettings"]" Click="@(() => SelectWorkspace(WorkspaceView.Settings))"
+                                  role="tab" aria-selected="@ViewSelected(WorkspaceView.Settings)"
+                                  class="@ViewClass(WorkspaceView.Settings)"/>
+                </div>
             }
             @* The tree's context menus for the stored type, a plugin's too, as the content page has them (ZP-230,
                Roadmap D441), Delete among them (ZP-280, D473); the editing tools stay beside it *@
@@ -113,228 +124,38 @@
         }
     </div>
     <AdminBox>
-        @if (_reordering)
+        @if (CurrentView == WorkspaceView.Design)
         {
-            @* The sort orders loaded or last saved, which a move undone gives back (ZP-170, D350) *@
-            <CascadingValue Value="@_rememberedSortOrders" IsFixed="true">
-            <ContentTypeReorder ContentType="@ContentType" Properties="@AllProperties" Compositions="@SelectedCompositions"
-                                OnChanged="@ReorderChanged"/>
-            </CascadingValue>
-        }
-        else
-        {
-        <RadzenTabs @ref="Tabs" Change="@(i => TabChange(i))" @bind-SelectedIndex="@SelectedTabIndex">
-            <Tabs>
-                @foreach (var tab in OrderedTabs)
-                {
-                    if (tab.IsSystemTab)
+            @* Add tab, Edit tab, Reorder, then Add property. Reorder replaces the tabs; leaving Design leaves it *@
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.5rem" Wrap="FlexWrap.Wrap" class="rz-mb-4">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="add" Text="@L["structure_addTab"]"
+                                  Click="@(() => AddEditTab(null))"/>
+                    @if (CanEditSelectedTab && SelectedDesignTab is { } tabToEdit)
                     {
-                        <RadzenTabsItem Text="@L["structure_systemTab"]">
-                            @if (ContentType is { IsElementType: false, IsFolder: false, IsComposition: false })
-                            {
-                                <EditorRow>
-                                    <LeftColumn>
-                                        <PropertyInfo Name="@L["structure_allowedAtRoot"]"
-                                                      Description="@L["structure_allowedAtRootDescription"]"
-                                                      For="contentTypeAllowAtRoot" DescriptionId="contentTypeAllowAtRootDescription"/>
-                                    </LeftColumn>
-                                    <CentreColumn>
-                                        <RadzenSwitch Name="contentTypeAllowAtRoot" @bind-Value="@ContentType.AllowAtRoot"
-                                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeAllowAtRootDescription" })"/>
-                                    </CentreColumn>
-                                </EditorRow>
-                                
-                                <EditorRow>
-                                    <LeftColumn>
-                                        <PropertyInfo Name="@L["structure_allowedViews"]"
-                                                      Description="@L["structure_allowedViewsDescription"]"
-                                                      LabelId="contentTypeAllowedViewsLabel" DescriptionId="contentTypeAllowedViewsDescription"/>
-                                    </LeftColumn>
-                                    <CentreColumn>
-                                        @* The list is named by the row's name (aria-labelledby); InputAttributes name its filter box *@
-                                        <RadzenListBox @bind-Value="@ContentType.AvailableContentViews"
-                                                       aria-labelledby="contentTypeAllowedViewsLabel"
-                                                       aria-describedby="contentTypeAllowedViewsDescription"
-                                                       Data="@ContentViews"
-                                                       FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                                                       FilterOperator="StringFilterOperator.StartsWith"
-                                                       AllowFiltering="true"
-                                                       TextProperty="Name"
-                                                       ValueProperty="FullName"
-                                                       Multiple="true"
-                                                       SelectAllText="@L["shared_selectAll"]"
-                                                       AllowClear="true"
-                                                       Placeholder="@L["structure_selectContentViews"]"
-                                                       Style="width: 100%; height: 250px"
-                                                       InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectContentViews"].Value } })"/>
-                                    </CentreColumn>
-                                </EditorRow>
-
-                                <EditorRow>
-                                    <LeftColumn>
-                                        <PropertyInfo Name="@L["structure_allowedChildContentTypes"]"
-                                                      Description="@L["structure_allowedChildContentTypesDescription"]"
-                                                      LabelId="contentTypeAllowedChildTypesLabel" DescriptionId="contentTypeAllowedChildTypesDescription"/>
-                                    </LeftColumn>
-                                    <CentreColumn>
-                                        <RadzenListBox @bind-Value="@ContentType.AllowedChildContentTypes"
-                                                       aria-labelledby="contentTypeAllowedChildTypesLabel"
-                                                       aria-describedby="contentTypeAllowedChildTypesDescription"
-                                                       Data="@ContentTypes"
-                                                       FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                                                       FilterOperator="StringFilterOperator.StartsWith"
-                                                       AllowFiltering="true"
-                                                       TextProperty="Name"
-                                                       ValueProperty="Id"
-                                                       Multiple="true"
-                                                       SelectAllText="@L["shared_selectAll"]"
-                                                       AllowClear="true"
-                                                       Placeholder="@L["structure_selectContentTypes"]"
-                                                       Style="width: 100%; height: 250px"
-                                                       InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectChildTypes"].Value } })"/>
-                                    </CentreColumn>
-                                </EditorRow>
-                            }
-
-                            @if (!ContentType.IsComposition)
-                            {
-                                <EditorRow>
-                                    <LeftColumn>
-                                        <PropertyInfo Name="@L["structure_compositions"]"
-                                                      Description="@L["structure_compositionsDescription"]"
-                                                      LabelId="contentTypeCompositionsLabel" DescriptionId="contentTypeCompositionsDescription"/>
-                                    </LeftColumn>
-                                    <CentreColumn>
-                                        <RadzenListBox aria-labelledby="contentTypeCompositionsLabel"
-                                                       aria-describedby="contentTypeCompositionsDescription"
-                                                       Data="@Compositions"
-                                                       FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                                                       FilterOperator="StringFilterOperator.StartsWith"
-                                                       AllowFiltering="true"
-                                                       TextProperty="Name"
-                                                       ValueProperty="Id"
-                                                       Multiple="true"
-                                                       SelectAllText="@L["shared_selectAll"]"
-                                                       Value="@ContentType.CompositionIds"
-                                                       Change="@(args => CompositionSelected(args))"
-                                                       AllowClear="true"
-                                                       Placeholder="@L["structure_selectCompositions"]"
-                                                       Style="width: 100%; height: 250px"
-                                                       InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectCompositions"].Value } })"/>
-                                    </CentreColumn>
-                                </EditorRow>   
-                            }
-
-                            @if (ContentType is { IsFolder: false, IsComposition: false })
-                            {
-                                <EditorRow>
-                                    <LeftColumn>
-                                        <PropertyInfo Name="@L["structure_isElementType"]"
-                                                      Description="@L["structure_isElementTypeDescription"]"
-                                                      For="contentTypeIsElementType" DescriptionId="contentTypeIsElementTypeDescription"/>
-                                    </LeftColumn>
-                                    <CentreColumn>
-                                        <RadzenSwitch Name="contentTypeIsElementType" @bind-Value="@ContentType.IsElementType"
-                                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeIsElementTypeDescription" })"/>
-                                    </CentreColumn>
-                                </EditorRow>
-                            }
-
-                            @if (ContentType is { IsElementType: true, IsFolder: false, IsComposition: false })
-                            {
-                                <EditorRow>
-                                    <LeftColumn>
-                                        <PropertyInfo Name="@L["structure_elementTypePreviewImage"]"
-                                                      Description="@L["structure_elementTypePreviewImageDescription"]"
-                                                      LabelId="contentTypePreviewImageLabel" DescriptionId="contentTypePreviewImageDescription"/>
-                                    </LeftColumn>
-                                    <CentreColumn>
-                                        @* The picker's buttons are one group named by the row, as DynamicContentProperty does for a page's editors *@
-                                        <div role="group" aria-labelledby="contentTypePreviewImageLabel" aria-describedby="contentTypePreviewImageDescription">
-                                            <MediaPickerProperty
-                                                Value="@ContentType.MediaIdAsString"
-                                                Settings="@(JsonSerializer.Serialize(new MediaPickerSettings { MaxAllowed = 1 }))"
-                                                ValueChanged="@(e => ContentType.MediaIdAsString = e)"/>
-                                        </div>
-                                    </CentreColumn>
-                                </EditorRow>
-
-                                @* How a block of this type is named in a block list (ZP-025, Roadmap D212) *@
-                                <EditorRow>
-                                    <LeftColumn>
-                                        <PropertyInfo Name="@L["structure_blockLabel"]"
-                                                      Description="@L["structure_blockLabelDescription"]"
-                                                      For="contentTypeBlockLabel" DescriptionId="contentTypeBlockLabelDescription"/>
-                                    </LeftColumn>
-                                    <CentreColumn>
-                                        <RadzenTextBox Name="contentTypeBlockLabel" @bind-Value="@ContentType.BlockLabel" MaxLength="1000"
-                                                       Style="width: 100%;"
-                                                       aria-describedby="contentTypeBlockLabelDescription"/>
-                                    </CentreColumn>
-                                </EditorRow>
-                            }
-
-                            @*@if (ContentType.IsElementType == false)
-                            {
-                                <EditorRow>
-                                    <LeftColumn>
-                                        <PropertyInfo Name="Is Folder"
-                                                      Description="Folder allows you to structure your content types in a tree"/>
-                                    </LeftColumn>
-                                    <CentreColumn>
-                                        <RadzenSwitch @bind-Value="@ContentType.IsFolder"
-                                                      InputAttributes="@(new Dictionary<string, object> { { "aria-label", "Is Folder" } })"/>
-                                    </CentreColumn>
-                                </EditorRow>
-                            }*@
-
-                            @if (ContentType is { IsElementType: false, IsFolder: false, IsComposition: false })
-                            {
-                                <EditorRow>
-                                    <LeftColumn>
-                                        <PropertyInfo Name="@L["structure_enableListView"]"
-                                                      Description="@L["structure_enableListViewDescription"]"
-                                                      For="contentTypeEnableListView" DescriptionId="contentTypeEnableListViewDescription"/>
-                                    </LeftColumn>
-                                    <CentreColumn>
-                                        <RadzenSwitch Name="contentTypeEnableListView" @bind-Value="@ContentType.EnableListView"
-                                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeEnableListViewDescription" })"/>
-                                    </CentreColumn>
-                                </EditorRow>
-                            }
-
-                            @*
-                            <EditorRow>
-                                <LeftColumn>
-                                    <PropertyInfo Name="Include Child Content" Description="Return children when this page is rendered to save multiple content queries"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    <RadzenSwitch Name="IncludeChildren" @bind-Value="@ContentType.IncludeChildren"/>
-                                </CentreColumn>
-                            </EditorRow>
-                            *@
-
-                            <EditorRow>
-                                <LeftColumn>
-                                    <PropertyInfo Name="@L["general_created"]"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    @(ContentType.DateCreated.HasValue ? ContentType.DateCreated.Humanize() : string.Empty)
-                                </CentreColumn>
-                            </EditorRow>
-
-                            <EditorRow>
-                                <LeftColumn>
-                                    <PropertyInfo Name="@L["general_lastUpdated"]"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    @(ContentType.DateUpdated.HasValue ? ContentType.DateUpdated.Humanize() : string.Empty)
-                                </CentreColumn>
-                            </EditorRow>
-
-                        </RadzenTabsItem>
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["structure_editTab"]"
+                                      Click="@(() => AddEditTab(tabToEdit))"/>
                     }
-                    else
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Icon="swap_vert"
+                                  Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])" Click="@ToggleReorder"/>
+                </RadzenStack>
+                @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
+                <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@L["structure_addProperty"]"
+                              Click="@(AddProperty)" data-zauber-list-add="property"/>
+            </RadzenStack>
+            @if (_reordering)
+            {
+                @* The sort orders loaded or last saved, which a move undone gives back (ZP-170, D350) *@
+                <CascadingValue Value="@_rememberedSortOrders" IsFixed="true">
+                <ContentTypeReorder ContentType="@ContentType" Properties="@AllProperties" Compositions="@SelectedCompositions"
+                                    OnChanged="@ReorderChanged"/>
+                </CascadingValue>
+            }
+            else if (DesignTabs.Count > 0)
+            {
+            <RadzenTabs @ref="Tabs" Change="@(i => TabChange(i))" @bind-SelectedIndex="@SelectedTabIndex">
+                <Tabs>
+                    @foreach (var tab in DesignTabs)
                     {
                         <RadzenTabsItem>
                             <Template Context="tabContext">
@@ -366,20 +187,22 @@
                                             else
                                             {
                                                 @* Said once when the page opens (NotifyMissingEditors): here it was said again on every render (ZA-457) *@
-                                                <p>@(L["structure_editorNotFound", property.Component ?? string.Empty])</p>
-                                                <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger"
+                                                <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning"
+                                                               Title="@L["structure_editorNotFound", property.Component ?? string.Empty]"/>
+                                                <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="delete"
                                                               Text="@L["structure_deleteThisProperty"]"
                                                               Click="@(() => DeleteProperty(property))"/>
                                             }
                                         }
                                     }
-                                    else if(!ContentType.IsComposition && !tab.IsCompositionTab)
+                                    else if (!ContentType.IsComposition && !tab.IsCompositionTab)
                                     {
-                                        
-                                        <RadzenStack Orientation="Orientation.Horizontal"
-                                                     JustifyContent="JustifyContent.Center"
-                                                     AlignItems="AlignItems.Center">
-                                            <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger"
+                                        <p class="zauber-help">@L["structure_emptyTab"]</p>
+                                        <p class="zauber-help">@L["structure_emptyTabHint"]</p>
+                                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                                            <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add"
+                                                          Text="@L["structure_addProperty"]" Click="@AddProperty"/>
+                                            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
                                                           Text="@L["structure_deleteThisTab"]" Click="@(() => DeleteTab(tab))"/>
                                         </RadzenStack>
                                     }
@@ -387,12 +210,193 @@
                             </ChildContent>
                         </RadzenTabsItem>
                     }
-                }
-            </Tabs>
-        </RadzenTabs>
+                </Tabs>
+            </RadzenTabs>
+            }
+        }
+        else if (CurrentView == WorkspaceView.Structure)
+        {
+            <AdminHeading Role="AdminHeadingRole.Group" Level="3">@L["structure_viewStructure"]</AdminHeading>
+            @if (ContentType is { IsElementType: false, IsFolder: false, IsComposition: false })
+            {
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["structure_allowedAtRoot"]"
+                                      Description="@L["structure_allowedAtRootDescription"]"
+                                      For="contentTypeAllowAtRoot" DescriptionId="contentTypeAllowAtRootDescription"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenSwitch Name="contentTypeAllowAtRoot" @bind-Value="@ContentType.AllowAtRoot"
+                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeAllowAtRootDescription" })"/>
+                    </CentreColumn>
+                </EditorRow>
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["structure_allowedChildContentTypes"]"
+                                      Description="@L["structure_allowedChildContentTypesDescription"]"
+                                      LabelId="contentTypeAllowedChildTypesLabel" DescriptionId="contentTypeAllowedChildTypesDescription"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenListBox @bind-Value="@ContentType.AllowedChildContentTypes"
+                                       aria-labelledby="contentTypeAllowedChildTypesLabel"
+                                       aria-describedby="contentTypeAllowedChildTypesDescription"
+                                       Data="@ContentTypes"
+                                       FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                       FilterOperator="StringFilterOperator.StartsWith"
+                                       AllowFiltering="true"
+                                       TextProperty="Name"
+                                       ValueProperty="Id"
+                                       Multiple="true"
+                                       SelectAllText="@L["shared_selectAll"]"
+                                       AllowClear="true"
+                                       Placeholder="@L["structure_selectContentTypes"]"
+                                       Style="width: 100%; height: 250px"
+                                       InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectChildTypes"].Value } })"/>
+                    </CentreColumn>
+                </EditorRow>
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["structure_enableListView"]"
+                                      Description="@L["structure_enableListViewDescription"]"
+                                      For="contentTypeEnableListView" DescriptionId="contentTypeEnableListViewDescription"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenSwitch Name="contentTypeEnableListView" @bind-Value="@ContentType.EnableListView"
+                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeEnableListViewDescription" })"/>
+                    </CentreColumn>
+                </EditorRow>
+            }
+        }
+        else if (CurrentView == WorkspaceView.Templates)
+        {
+            <AdminHeading Role="AdminHeadingRole.Group" Level="3">@L["structure_viewTemplates"]</AdminHeading>
+            @if (ContentType is { IsElementType: false, IsFolder: false, IsComposition: false })
+            {
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["structure_allowedViews"]"
+                                      Description="@L["structure_allowedViewsDescription"]"
+                                      LabelId="contentTypeAllowedViewsLabel" DescriptionId="contentTypeAllowedViewsDescription"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        @* The list is named by the row's name (aria-labelledby); InputAttributes name its filter box *@
+                        <RadzenListBox @bind-Value="@ContentType.AvailableContentViews"
+                                       aria-labelledby="contentTypeAllowedViewsLabel"
+                                       aria-describedby="contentTypeAllowedViewsDescription"
+                                       Data="@ContentViews"
+                                       FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                       FilterOperator="StringFilterOperator.StartsWith"
+                                       AllowFiltering="true"
+                                       TextProperty="Name"
+                                       ValueProperty="FullName"
+                                       Multiple="true"
+                                       SelectAllText="@L["shared_selectAll"]"
+                                       AllowClear="true"
+                                       Placeholder="@L["structure_selectContentViews"]"
+                                       Style="width: 100%; height: 250px"
+                                       InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectContentViews"].Value } })"/>
+                    </CentreColumn>
+                </EditorRow>
+            }
+        }
+        else
+        {
+            <AdminHeading Role="AdminHeadingRole.Group" Level="3">@L["structure_viewSettings"]</AdminHeading>
+            @if (!ContentType.IsComposition)
+            {
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["structure_compositions"]"
+                                      Description="@L["structure_compositionsDescription"]"
+                                      LabelId="contentTypeCompositionsLabel" DescriptionId="contentTypeCompositionsDescription"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenListBox aria-labelledby="contentTypeCompositionsLabel"
+                                       aria-describedby="contentTypeCompositionsDescription"
+                                       Data="@Compositions"
+                                       FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                       FilterOperator="StringFilterOperator.StartsWith"
+                                       AllowFiltering="true"
+                                       TextProperty="Name"
+                                       ValueProperty="Id"
+                                       Multiple="true"
+                                       SelectAllText="@L["shared_selectAll"]"
+                                       Value="@ContentType.CompositionIds"
+                                       Change="@(args => CompositionSelected(args))"
+                                       AllowClear="true"
+                                       Placeholder="@L["structure_selectCompositions"]"
+                                       Style="width: 100%; height: 250px"
+                                       InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectCompositions"].Value } })"/>
+                    </CentreColumn>
+                </EditorRow>
+            }
+            @if (ContentType is { IsFolder: false, IsComposition: false })
+            {
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["structure_isElementType"]"
+                                      Description="@L["structure_isElementTypeDescription"]"
+                                      For="contentTypeIsElementType" DescriptionId="contentTypeIsElementTypeDescription"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenSwitch Name="contentTypeIsElementType" @bind-Value="@ContentType.IsElementType"
+                                      InputAttributes="@(new Dictionary<string, object> { ["aria-describedby"] = "contentTypeIsElementTypeDescription" })"/>
+                    </CentreColumn>
+                </EditorRow>
+            }
+            @if (ContentType is { IsElementType: true, IsFolder: false, IsComposition: false })
+            {
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["structure_elementTypePreviewImage"]"
+                                      Description="@L["structure_elementTypePreviewImageDescription"]"
+                                      LabelId="contentTypePreviewImageLabel" DescriptionId="contentTypePreviewImageDescription"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        @* The picker's buttons are one group named by the row, as DynamicContentProperty does for a page's editors *@
+                        <div role="group" aria-labelledby="contentTypePreviewImageLabel" aria-describedby="contentTypePreviewImageDescription">
+                            <MediaPickerProperty
+                                Value="@ContentType.MediaIdAsString"
+                                Settings="@(JsonSerializer.Serialize(new MediaPickerSettings { MaxAllowed = 1 }))"
+                                ValueChanged="@(e => ContentType.MediaIdAsString = e)"/>
+                        </div>
+                    </CentreColumn>
+                </EditorRow>
+                @* How a block of this type is named in a block list (ZP-025, Roadmap D212) *@
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["structure_blockLabel"]"
+                                      Description="@L["structure_blockLabelDescription"]"
+                                      For="contentTypeBlockLabel" DescriptionId="contentTypeBlockLabelDescription"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenTextBox Name="contentTypeBlockLabel" @bind-Value="@ContentType.BlockLabel" MaxLength="1000"
+                                       Style="width: 100%;"
+                                       aria-describedby="contentTypeBlockLabelDescription"/>
+                    </CentreColumn>
+                </EditorRow>
+            }
+            <AdminHeading Role="AdminHeadingRole.Group" Level="3">@L["general_details"]</AdminHeading>
+            <EditorRow>
+                <LeftColumn>
+                    <PropertyInfo Name="@L["general_created"]"/>
+                </LeftColumn>
+                <CentreColumn>
+                    @(ContentType.DateCreated.HasValue ? ContentType.DateCreated.Humanize() : string.Empty)
+                </CentreColumn>
+            </EditorRow>
+            <EditorRow>
+                <LeftColumn>
+                    <PropertyInfo Name="@L["general_lastUpdated"]"/>
+                </LeftColumn>
+                <CentreColumn>
+                    @(ContentType.DateUpdated.HasValue ? ContentType.DateUpdated.Humanize() : string.Empty)
+                </CentreColumn>
+            </EditorRow>
         }
         @* Where Up/Down put a property, for a screen reader (the focus stays on the button, D300) *@
         <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
+
         @* The form's submit button in the footer: a Save given to it would be a plain button *@
         <AdminFooterActions>
             <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
@@ -422,11 +426,13 @@
     // The tab of the first property with a message is shown, so the focus can go to it
     private void SelectFirstInvalidTab()
     {
-        foreach (var (index, tab) in TabIndex.OrderBy(x => x.Key))
+        foreach (var (_, tab) in TabIndex.OrderBy(x => x.Key))
         {
             if (!tab.IsSystemTab && _validation.IsInvalid(PropertyNameFields(tab)))
             {
-                SelectedTabIndex = index;
+                // SelectedTabIndex is the design strip's index; TabIndex's key still counts the System tab
+                SelectedTabIndex = DesignIndexOf(tab);
+                _view = WorkspaceView.Design;
                 // The message is under the property in the design view: Reorder shows no fields (D330)
                 _reordering = false;
                 return;
@@ -451,8 +457,83 @@
     private List<PropertyType> AllProperties { get; set; } = [];
     private List<Tab> OrderedTabs { get; set; } = [];
     private Dictionary<int, Tab> TabIndex { get; set; } = new();
+
+    // The design strip's index: non-system tabs in OrderedTabs order. TabIndex's keys still include the System tab.
     private int SelectedTabIndex { get; set; }
     private RadzenTabs Tabs { get; set; } = null!;
+
+    // Design, Structure, Templates, Settings. A folder has Settings only (ShowDesign is false, so CurrentView says so).
+    private WorkspaceView _view = WorkspaceView.Design;
+
+    private bool ShowDesign => !ContentType.IsFolder;
+
+    private bool ShowStructureAndTemplates =>
+        ContentType is { IsFolder: false, IsElementType: false, IsComposition: false };
+
+    private int WorkspaceViewCount => (ShowDesign ? 1 : 0) + (ShowStructureAndTemplates ? 2 : 0) + 1;
+
+    private WorkspaceView CurrentView => _view switch
+    {
+        WorkspaceView.Design when ShowDesign => WorkspaceView.Design,
+        WorkspaceView.Structure when ShowStructureAndTemplates => WorkspaceView.Structure,
+        WorkspaceView.Templates when ShowStructureAndTemplates => WorkspaceView.Templates,
+        WorkspaceView.Settings => WorkspaceView.Settings,
+        _ => ShowDesign ? WorkspaceView.Design : WorkspaceView.Settings
+    };
+
+    private void SelectWorkspace(WorkspaceView view)
+    {
+        // Reorder is a mode of Design
+        if (view != WorkspaceView.Design)
+        {
+            _reordering = false;
+        }
+
+        _view = view;
+    }
+
+    private string ViewClass(WorkspaceView view) => CurrentView == view ? "zauber-view-active" : "";
+
+    private string ViewSelected(WorkspaceView view) => CurrentView == view ? "true" : "false";
+
+    // Property tabs only, in the order the strip renders them
+    private List<Tab> DesignTabs => OrderedTabs.Where(t => !t.IsSystemTab).ToList();
+
+    private Tab? SelectedDesignTab => DesignTabs.ElementAtOrDefault(SelectedTabIndex);
+
+    // The same gate as the old Edit tab button: more than the System tab, and the strip's tab is a real one
+    private bool CanEditSelectedTab => TabIndex.Count > 1 && SelectedDesignTab != null;
+
+    private int DesignIndexOf(Tab? tab)
+    {
+        if (tab == null || tab.IsSystemTab)
+        {
+            return 0;
+        }
+
+        var index = DesignTabs.FindIndex(t => ReferenceEquals(t, tab));
+        return index < 0 ? 0 : index;
+    }
+
+    // ContentTypeTabs.TabForNewProperty wants a TabIndex key, which still counts the System tab
+    private int TabIndexKeyOfDesign(int designIndex)
+    {
+        var tab = DesignTabs.ElementAtOrDefault(designIndex);
+        if (tab == null)
+        {
+            return -1;
+        }
+
+        foreach (var (key, value) in TabIndex)
+        {
+            if (ReferenceEquals(value, tab))
+            {
+                return key;
+            }
+        }
+
+        return -1;
+    }
     private Dictionary<string, IContentProperty> ContentProperties { get; set; } = [];
     private AuthenticationState AuthState { get; set; } = null!;
     private PageType CurrentPageType { get; set; } = PageType.ContentTypeCreate;
@@ -497,6 +578,7 @@
         _validation.Clear();
         // Another type opens in the design view, as Umbraco's workspace does (D330)
         _reordering = false;
+        _view = WorkspaceView.Design;
 
         LoadedFor = loadFor;
         // Another type is loading: nothing of it can be lost until it is shown (ZA-413)
@@ -674,9 +756,12 @@
         }
 
         var tab = SelectedTabIndex;
+        var view = _view;
         LoadedFor = null;
         await OnParametersSetAsync();
-        SelectedTabIndex = Math.Clamp(tab, 0, Math.Max(0, TabIndex.Count - 1));
+        _view = view;
+        // The design strip, not TabIndex: that one still counts the System tab
+        SelectedTabIndex = Math.Clamp(tab, 0, Math.Max(0, DesignTabs.Count - 1));
         // Also called from the content-type changed callback, which does not render on its own (BL0012).
 #pragma warning disable BL0012
         StateHasChanged();
@@ -840,10 +925,9 @@
     // The tabs in their order again, the tab shown staying shown (its place can change)
     private void SortTabsKeepingSelection()
     {
-        var shown = TabIndex.GetValueOrDefault(SelectedTabIndex);
+        var shown = SelectedDesignTab;
         SortTabsInOrder();
-        var index = TabIndex.FirstOrDefault(x => ReferenceEquals(x.Value, shown));
-        SelectedTabIndex = shown != null && ReferenceEquals(index.Value, shown) ? index.Key : 0;
+        SelectedTabIndex = shown != null && DesignTabs.Any(t => ReferenceEquals(t, shown)) ? DesignIndexOf(shown) : 0;
     }
 
     // Reorder mode (ZP-140, D330): the tabs and properties in one view; leaving it shows the design view again
@@ -952,8 +1036,8 @@
             ContentType.Tabs.Remove(tab);
 
             SortTabsInOrder();
-            // The tab at its place now is shown, not one past the end (ZA-483)
-            SelectedTabIndex = Math.Clamp(SelectedTabIndex, 0, Math.Max(0, TabIndex.Count - 1));
+            // The tab at its place now is shown, not one past the end (ZA-483). The strip has no System tab.
+            SelectedTabIndex = Math.Clamp(SelectedTabIndex, 0, Math.Max(0, DesignTabs.Count - 1));
         }
     }
 
@@ -1127,10 +1211,9 @@
 
                     SortTabsInOrder();
                     // The tab added or edited is shown, wherever its sort order put it (ZA-483)
-                    var shown = TabIndex.FirstOrDefault(x => ReferenceEquals(x.Value, newTab));
-                    if (ReferenceEquals(shown.Value, newTab))
+                    if (DesignTabs.Any(t => ReferenceEquals(t, newTab)))
                     {
-                        SelectedTabIndex = shown.Key;
+                        SelectedTabIndex = DesignIndexOf(newTab);
                     }
                 }
 
@@ -1151,9 +1234,10 @@
             var result = await dialog.Result;
             if (result is { Confirmed: true, Data: IContentProperty property })
             {
-                // Never the System tab, which shows no properties: the first of the others, shown (ZA-452)
-                var (tabIndex, tabToAddTo) = ContentTypeTabs.TabForNewProperty(TabIndex, SelectedTabIndex);
-                SelectedTabIndex = tabIndex;
+                // Never the System tab, which shows no properties: the first of the others, shown (ZA-452).
+                // TabForNewProperty wants a TabIndex key; the strip's index is mapped both ways.
+                var (_, tabToAddTo) = ContentTypeTabs.TabForNewProperty(TabIndex, TabIndexKeyOfDesign(SelectedTabIndex));
+                SelectedTabIndex = DesignIndexOf(tabToAddTo);
                 AllProperties.Add(new PropertyType
                 {
                     Component = property.GetType().FullName ?? string.Empty,
@@ -1219,6 +1303,14 @@
     };
 
     private bool HasUnsavedChanges() => _edited.Differ(EditedNow());
+
+    private enum WorkspaceView
+    {
+        Design,
+        Structure,
+        Templates,
+        Settings
+    }
 
     private enum PageType
     {

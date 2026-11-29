@@ -3,86 +3,89 @@
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Core.Shared.Validation
 
-@* The row's text in the roles of admin-type.css, its boxes in the theme's input size (Docs/AdminUI.md "Typography and
-   page layout") *@
-<EditorRow>
-    <LeftColumn>
-        @* A message about the property's name or alias (none, or one another property has) shows under it (D232). A
-           composition's property on a type's page is read-only: the type's save drops a change to it (ZA-451) *@
-        <RadzenTextBox class="w-full rz-mb-2" Value="@Property.Name" ReadOnly="@IsInherited"
-                       ValueChanged="@((string name) => { Property.Name = name; Property.Alias = SlugHelper.GenerateSlug(name); Validation?.ClearField(NameField); })"
-                       Placeholder="@L["general_name"]" aria-label="@L["shared_propertyName"]"
-                       @attributes="@(Validation?.InputAttributes(NameInputId, NameField))"/>
-        <FieldMessage Validation="@Validation" For="@NameInputId" Field="@NameField"/>
-        @if (!Property.Alias.IsNullOrWhiteSpace())
+@* A property on the design canvas: its fields, the editor as a chip, then its actions (Docs/AdminUI.md "Typography
+   and page layout"). A composition's property on a type's page is read-only and has no actions: the type's save drops
+   a change to it (ZA-451). *@
+<div class="zauber-design-property">
+    <div class="zauber-design-property-head">
+        <div class="zauber-design-property-fields">
+            @* A message about the property's name or alias (none, or one another property has) shows under it (D232) *@
+            <RadzenTextBox class="w-full" Value="@Property.Name" ReadOnly="@IsInherited"
+                           ValueChanged="@((string name) => { Property.Name = name; Property.Alias = SlugHelper.GenerateSlug(name); Validation?.ClearField(NameField); })"
+                           Placeholder="@L["general_name"]" aria-label="@L["shared_propertyName"]"
+                           @attributes="@(Validation?.InputAttributes(NameInputId, NameField))"/>
+            <FieldMessage Validation="@Validation" For="@NameInputId" Field="@NameField"/>
+            @if (!Property.Alias.IsNullOrWhiteSpace())
+            {
+                @* The alias in the meta role, the theme's colours: black and gray-700 were unreadable in the dark theme (ZA-315) *@
+                <button type="button" class="zauber-plain-button zauber-meta underline hover:no-underline text-left"
+                        aria-label="@L["shared_changeAliasOf", Property.Alias]" disabled="@IsInherited" @onclick=@(args => ChangeAlias())>@Property.Alias</button>
+            }
+        </div>
+        <div class="zauber-design-property-editor">
+            @* The chip's text keeps the on-base colour (ZA-318, PropertyEditor.razor.css) *@
+            <RadzenCard class="rz-background-color-base-200 zauber-property-card">
+                @if (ContentProperty.Icon.IsNullOrWhiteSpace() == false)
+                {
+                    <RadzenIcon Icon="@(ContentProperty.Icon)" class="zauber-icon-sm"/>
+                }
+                <span class="zauber-label">@(ContentProperty.Name)</span>
+                <span class="zauber-meta">@(ContentProperty.Alias)</span>
+            </RadzenCard>
+        </div>
+        @if (!IsInherited)
         {
-            @* The alias in the meta role, the theme's colours: black and gray-700 were unreadable in the dark theme (ZA-315) *@
-            <button type="button" class="zauber-plain-button zauber-meta underline hover:no-underline text-left"
-                    aria-label="@L["shared_changeAliasOf", Property.Alias]" disabled="@IsInherited" @onclick=@(args => ChangeAlias())>@Property.Alias</button>
+            <div class="zauber-design-property-actions" role="group"
+                 aria-label="@(RowName is { } actionsOf ? L["shared_propertyActionsOf", actionsOf] : L["shared_propertyActions"])">
+                @* The row moves on the page: the focus stays on the button pressed (Roadmap D300) *@
+                <div class="zauber-sort-pair">
+                    <IconButton @ref="_moveUp" Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                                Label="@(RowName is { } upName ? L["shared_moveUpNamed", upName] : L["shared_moveUp"])" Click="@(() => MoveAsync(down: false))"/>
+                    <IconButton @ref="_moveDown" Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                                Label="@(RowName is { } downName ? L["shared_moveDownNamed", downName] : L["shared_moveDown"])" Click="@(() => MoveAsync(down: true))"/>
+                </div>
+                <IconButton Icon="settings" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                            Label="@(RowName is { } settingsName ? L["shared_editSettingsOf", settingsName] : L["shared_editSettings"])" Click="@(() => OnSettings.InvokeAsync(Property))"/>
+                <IconButton Icon="drive_file_move" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                            Label="@(RowName is { } tabName ? L["shared_changeTabOf", tabName] : L["shared_changeTab"])" Click="@(() => OnChangeTab.InvokeAsync(Property))"/>
+                @* After a delete the focus goes to the next row's delete button, else the previous one's, else the page's
+                   "Add Property" (ZA-318, Shared/RemovalFocus.cs) *@
+                <IconButton Icon="delete" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
+                            Label="@(RowName is { } deleteName ? L["shared_deleteNamed", deleteName] : L["general_delete"])" Click="@DeleteAsync"
+                            data-zauber-remove="property" id="@($"propertyDelete{Property.Id:N}")"/>
+            </div>
         }
+    </div>
+    <div class="zauber-design-property-rest">
+        <RadzenTextArea @bind-Value="@Property.Description" ReadOnly="@IsInherited" Placeholder="@L["shared_descriptionPlaceholder"]"
+                        aria-label="@(RowName is { } descriptionOf ? L["shared_propertyDescriptionOf", descriptionOf] : L["shared_propertyDescription"])"/>
         @* Every row's controls are named with the property's name (one without a name yet: the plain words), so a
            screen reader's list of controls tells the rows apart (ZA-318); each name starts with its visible label *@
-        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
-            @* Names unique on the page: a content type shows one of these per property *@
-            <RadzenSwitch @bind-Value="@Property.IsRequired" Name="@($"propertyIsRequired{Property.Id:N}")" Disabled="@IsInherited"
-                          InputAttributes="@SwitchName(RowName is { } requiredOf ? L["shared_valueRequiredFor", requiredOf] : null)"/>
-            <RadzenLabel Text="@L["shared_valueRequired"]" class="zauber-help" Component="@($"propertyIsRequired{Property.Id:N}")"/>
-        </RadzenStack>
-        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
-            <RadzenSwitch @bind-Value="@Property.FullWidth" Name="@($"propertyFullWidth{Property.Id:N}")" Disabled="@IsInherited"
-                          InputAttributes="@SwitchName(RowName is { } fullWidthOf ? L["shared_fullWidthFor", fullWidthOf] : null)"/>
-            <RadzenLabel Text="@L["shared_fullWidth"]" class="zauber-help" Component="@($"propertyFullWidth{Property.Id:N}")"/>
-        </RadzenStack>
+        <div class="zauber-design-property-flags">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                @* Names unique on the page: a content type shows one of these per property *@
+                <RadzenSwitch @bind-Value="@Property.IsRequired" Name="@($"propertyIsRequired{Property.Id:N}")" Disabled="@IsInherited"
+                              InputAttributes="@SwitchName(RowName is { } requiredOf ? L["shared_valueRequiredFor", requiredOf] : null)"/>
+                <RadzenLabel Text="@L["shared_valueRequired"]" class="zauber-help" Component="@($"propertyIsRequired{Property.Id:N}")"/>
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenSwitch @bind-Value="@Property.FullWidth" Name="@($"propertyFullWidth{Property.Id:N}")" Disabled="@IsInherited"
+                              InputAttributes="@SwitchName(RowName is { } fullWidthOf ? L["shared_fullWidthFor", fullWidthOf] : null)"/>
+                <RadzenLabel Text="@L["shared_fullWidth"]" class="zauber-help" Component="@($"propertyFullWidth{Property.Id:N}")"/>
+            </RadzenStack>
+        </div>
         @if (!(ContentTypeIsComposition == false && Property.IsFromComposition))
         {
             @* Required and pattern messages, a pattern (Roadmap D271); a composition's property is the composition's *@
             <PropertyValidationSetting Property="@Property" RowName="@RowName" OnChanged="@StateHasChanged"/>
         }
-        <RadzenTextArea @bind-Value="@Property.Description" ReadOnly="@IsInherited" Placeholder="@L["shared_descriptionPlaceholder"]"
-                        aria-label="@(RowName is { } descriptionOf ? L["shared_propertyDescriptionOf", descriptionOf] : L["shared_propertyDescription"])"/>
         @if (ContentTypeIsComposition && Property.IsFromComposition)
         {
             <RadzenNumeric @bind-Value="@Property.SortOrder"
                            AriaLabel="@(RowName is { } sortOrderOf ? L["shared_propertySortOrderOf", sortOrderOf] : L["shared_propertySortOrder"])"/>
         }
-    </LeftColumn>
-    <CentreColumn>
-        @* The theme's on-base colour on base-200: 13.9:1 in the light theme (#212121 on #eeeeee), 5.25:1 in the dark
-           (#ffffff on #6c6c6c); the text colour it inherited was 3.97:1 there (#e0e0e0, ZA-318). The editor's name, alias
-           and description are the label, meta and help roles in that colour (PropertyEditor.razor.css) *@
-        <RadzenCard class="rz-background-color-base-200 zauber-property-card" Style="height: 100%; display: flex; justify-content: center; align-items: center; color: var(--rz-on-base);">
-            <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Gap="0.2rem">
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.2rem">
-                    @if (ContentProperty.Icon.IsNullOrWhiteSpace() == false)
-                    {
-                        <RadzenIcon Icon="@(ContentProperty.Icon)" IconStyle="IconStyle.Info" class="zauber-icon-sm" Style="margin-right: 5px;"/>
-                    }
-                    <div class="zauber-label">@(ContentProperty.Name)</div>
-                </RadzenStack>
-                <div class="zauber-meta">@(ContentProperty.Alias)</div>
-                <div class="zauber-help">@ContentProperty.Description</div>
-            </RadzenStack>
-        </RadzenCard>
-    </CentreColumn>
-    <RightColumn>
-        @if (ContentTypeIsComposition == false && Property.IsFromComposition)
-        {
-            // Don't show
-        }
-        else
-        {
-            @* The row moves on the page: the focus stays on the button pressed (Roadmap D300) *@
-            <IconButton @ref="_moveUp" Icon="keyboard_arrow_up" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } upName ? L["shared_moveUpNamed", upName] : L["shared_moveUp"])" Click="@(() => MoveAsync(down: false))"/>
-            @* After a delete the focus goes to the next row's delete button, else the previous one's, else the page's
-               "Add Property" (ZA-318, Shared/RemovalFocus.cs) *@
-            <IconButton Icon="clear" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } deleteName ? L["shared_deleteNamed", deleteName] : L["general_delete"])" Click="@DeleteAsync"
-                        data-zauber-remove="property" id="@($"propertyDelete{Property.Id:N}")"/>
-            <IconButton @ref="_moveDown" Icon="keyboard_arrow_down" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } downName ? L["shared_moveDownNamed", downName] : L["shared_moveDown"])" Click="@(() => MoveAsync(down: true))"/>
-            <IconButton Icon="low_priority" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } tabName ? L["shared_changeTabOf", tabName] : L["shared_changeTab"])" Click="@(() => OnChangeTab.InvokeAsync(Property))"/>
-            <IconButton Icon="settings" style="height: 100%;" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text" Label="@(RowName is { } settingsName ? L["shared_editSettingsOf", settingsName] : L["shared_editSettings"])" Click="@(() => OnSettings.InvokeAsync(Property))"/>
-        }
-    </RightColumn>
-</EditorRow>
+    </div>
+</div>
 
 @code {
     [Parameter, EditorRequired] public PropertyType Property { get; set; } = null!;

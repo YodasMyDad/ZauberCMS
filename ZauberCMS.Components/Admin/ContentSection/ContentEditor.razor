@@ -42,20 +42,32 @@ else
             <AdminPageHeader Title="@(ContentEditorModal == null ? PageHeading : null)" Icon="@ContentType.Icon"
                              Actions="@(ContentEditorModal == null ? PageActions : null)">
                 <TitleContent>
-                    <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
-                                   ReadOnly="@IsReadOnly"
-                                   ValueChanged="@((string name) => { WorkingCopy.Name = name; _validation.ClearField(nameof(Content.Name)); })" aria-label="@L["general_name"]"
-                                   @attributes="@_validation.InputAttributes(_nameMessageFor, nameof(Content.Name))"/>
+                    @* Name on the left of the row. On the page, Content, Info and Actions are the header's actions,
+                       the same height, at the end of this row. In a side panel there is no Actions column, so the
+                       views sit here instead *@
+                    <div class="zauber-workspace-name">
+                        <RadzenTextBox @ref="_nameBox" class="zauber-name-field" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
+                                       ReadOnly="@IsReadOnly"
+                                       ValueChanged="@((string name) => { WorkingCopy.Name = name; _validation.ClearField(nameof(Content.Name)); })" aria-label="@L["general_name"]"
+                                       @attributes="@_validation.InputAttributes(_nameMessageFor, nameof(Content.Name))"/>
+                        @if (ContentEditorModal != null)
+                        {
+                            @WorkspaceViews
+                        }
+                    </div>
                     <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
-                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                                 AlignItems="AlignItems.Center" Gap="0.2rem">
+                    @* Published, not published, or a published page with a draft. Under the name, not beside the views *@
+                    <div class="zauber-editor-status">
+                        @if (ShowPublicationStatus)
+                        {
+                            <span class="zauber-status @PublicationTone">
+                                <span class="zauber-status-mark" aria-hidden="true"></span>
+                                @PublicationStatusText
+                            </span>
+                        }
                         <RadzenIcon Icon="schedule" class="zauber-icon-sm" IconStyle="IconStyle.Light"/>
                         <span class="zauber-meta">@(L["content_lastUpdatedLabel", WorkingCopy.DateUpdated.Humanize()])</span>
-                        @if (WorkingCopy.UnpublishedContent != null)
-                        {
-                            <span class="zauber-meta" style="color: var(--zauber-error-text)">@L["content_containsUnpublishedChanges"]</span>
-                        }
-                    </RadzenStack>
+                    </div>
                 </TitleContent>
             </AdminPageHeader>
 
@@ -66,6 +78,8 @@ else
             @* A page in the recycle bin opens read-only, its tabs' fields in a ReadOnlyFields, with Restore; it shows
                no Save (ZA-524, Roadmap D421) *@
             <RecycledItemNotice Binned="@WorkingCopy.Deleted" Restore="@RestoreCallback"/>
+            @* Both views stay rendered: a refused save focuses the field, which has to be drawn first *@
+            <div hidden="@(IsBlockList != true && _showInfo)">
             <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))" SelectedIndex="@SelectedTabIndex">
                 <Tabs>
                     @foreach (var tab in OrderedTabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder))
@@ -121,132 +135,133 @@ else
                         </RadzenTabsItem>
                     }
 
-                    @if (IsBlockList != true)
-                    {
-                        <RadzenTabsItem>
-                            <Template Context="systemTabContext">@L["content_systemTab"]<FieldErrorCount Fields="@SystemTabFields"/></Template>
-                            <ChildContent>
-                            <ReadOnlyFields ReadOnly="@IsReadOnly" DisableNativeControls="false">
-                            <EditorRow>
-                                <LeftColumn>
-                                    <PropertyInfo Name="@L["content_id"]"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    @WorkingCopy.Id
-                                </CentreColumn>
-                            </EditorRow>
-
-                            <EditorRow>
-                                <LeftColumn>
-                                    @* The System tab's fields are named by their rows (D152); only a page editor
-                                       shows this tab, and one page editor is open at a time *@
-                                    <PropertyInfo Name="@L["content_contentView"]"
-                                                  Description="@L["content_contentViewDescription"]"
-                                                  For="contentEditorView"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    <RadzenDropDown @bind-Value="@WorkingCopy.ViewComponent"
-                                                    Disabled="@IsReadOnly"
-                                                    Data="@ContentViews"
-                                                    TextProperty="Name"
-                                                    ValueProperty="FullName"
-                                                    Name="contentEditorView"
-                                                    aria-label="@L["content_contentView"]"
-                                                    Style="width: 100%; max-width: 400px;"/>
-                                </CentreColumn>
-                            </EditorRow>
-
-                            <EditorRow>
-                                <LeftColumn>
-                                    <PropertyInfo Name="@L["general_url"]"
-                                                  Description="@L["content_urlDescription"]" For="Url"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    <RadzenTextBox Style="width: 100%;" Name="Url" @bind-Value="@WorkingCopyUrl" ReadOnly="@IsReadOnly"
-                                                   @bind-Value:after="@(() => _validation.ClearField(nameof(Content.Url)))"
-                                                   @attributes="@_validation.InputAttributes(_urlMessageFor, nameof(Content.Url))"/>
-                                    <FieldMessage For="@_urlMessageFor" Field="@nameof(Content.Url)"/>
-                                </CentreColumn>
-                            </EditorRow>
-
-                            <EditorRow>
-                                <LeftColumn>
-                                    <PropertyInfo Name="@L["content_hideFromNavigation"]"
-                                                  Description="@L["content_hideFromNavigationDescription"]"
-                                                  For="HideFromNavigation"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    <RadzenSwitch Name="HideFromNavigation" @bind-Value="@WorkingCopy.HideFromNavigation"
-                                                  Disabled="@IsReadOnly"/>
-                                </CentreColumn>
-                            </EditorRow>
-
-                            <EditorRow>
-                                <LeftColumn>
-                                    <PropertyInfo Name="@L["content_internalRedirect"]"
-                                                  Description="@L["content_internalRedirectDescription"]"
-                                                  LabelId="contentEditorInternalRedirectLabel"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    @* A picker has several controls: they are one group, named by the row *@
-                                    <div role="group" aria-labelledby="contentEditorInternalRedirectLabel">
-                                        <ContentPickerProperty
-                                            Value="@WorkingCopy.InternalRedirectIdAsString"
-                                            Settings="@(JsonSerializer.Serialize(new ContentPickerSettings { MaxAllowed = 1 }))"
-                                            ValueChanged="@(e => WorkingCopy.InternalRedirectIdAsString = e)"
-                                            ReadOnly="@IsReadOnly"/>
-                                    </div>
-                                </CentreColumn>
-                            </EditorRow>
-
-                            <EditorRow>
-                                <LeftColumn>
-                                    <PropertyInfo Name="@L["content_dateCreated"]" For="ContentDateCreated"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    <RadzenDatePicker @bind-Value="@WorkingCopy.DateCreated" Name="ContentDateCreated"
-                                                      DateFormat="@(CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern)"
-                                                      ReadOnly="@IsReadOnly"/>
-                                </CentreColumn>
-                            </EditorRow>
-
-                            <EditorRow>
-                                <LeftColumn>
-                                    <PropertyInfo Name="@L["general_lastUpdated"]"/>
-                                </LeftColumn>
-                                <CentreColumn>
-                                    @WorkingCopy.DateUpdated.Humanize()
-                                </CentreColumn>
-                            </EditorRow>
-
-                            @if (LastUpdatedBy != null)
-                            {
+                </Tabs>
+            </RadzenTabs>
+            </div>
+            @if (IsBlockList != true)
+            {
+                <div hidden="@(!_showInfo)">
+                    <ReadOnlyFields ReadOnly="@IsReadOnly" DisableNativeControls="false">
+                        <RadzenStack Gap="1rem">
+                            <div>
+                                <AdminHeading Role="AdminHeadingRole.Group" Level="3">@L["content_groupPage"]</AdminHeading>
                                 <EditorRow>
                                     <LeftColumn>
-                                        <PropertyInfo Name="@L["general_updatedBy"]"/>
+                                        @* Named by their rows (D152); one page editor is open at a time *@
+                                        <PropertyInfo Name="@L["content_contentView"]"
+                                                      Description="@L["content_contentViewDescription"]"
+                                                      For="contentEditorView"/>
                                     </LeftColumn>
                                     <CentreColumn>
-                                        <div class="flex justify-start items-center space-x-2">
-                                            @* The name is next to it *@
-                                            <RadzenGravatar Email="@LastUpdatedBy?.Email" AlternateText=""/>
-                                            <span>@(LastUpdatedBy?.Name)</span>
+                                        <RadzenDropDown @bind-Value="@WorkingCopy.ViewComponent"
+                                                        Disabled="@IsReadOnly"
+                                                        Data="@ContentViews"
+                                                        TextProperty="Name"
+                                                        ValueProperty="FullName"
+                                                        Name="contentEditorView"
+                                                        aria-label="@L["content_contentView"]"
+                                                        Style="width: 100%; max-width: 400px;"/>
+                                    </CentreColumn>
+                                </EditorRow>
+
+                                <EditorRow>
+                                    <LeftColumn>
+                                        <PropertyInfo Name="@L["general_url"]"
+                                                      Description="@L["content_urlDescription"]" For="Url"/>
+                                    </LeftColumn>
+                                    <CentreColumn>
+                                        <RadzenTextBox Style="width: 100%;" Name="Url" @bind-Value="@WorkingCopyUrl" ReadOnly="@IsReadOnly"
+                                                       @bind-Value:after="@(() => _validation.ClearField(nameof(Content.Url)))"
+                                                       @attributes="@_validation.InputAttributes(_urlMessageFor, nameof(Content.Url))"/>
+                                        <FieldMessage For="@_urlMessageFor" Field="@nameof(Content.Url)"/>
+                                    </CentreColumn>
+                                </EditorRow>
+
+                                <EditorRow>
+                                    <LeftColumn>
+                                        <PropertyInfo Name="@L["content_hideFromNavigation"]"
+                                                      Description="@L["content_hideFromNavigationDescription"]"
+                                                      For="HideFromNavigation"/>
+                                    </LeftColumn>
+                                    <CentreColumn>
+                                        <RadzenSwitch Name="HideFromNavigation" @bind-Value="@WorkingCopy.HideFromNavigation"
+                                                      Disabled="@IsReadOnly"/>
+                                    </CentreColumn>
+                                </EditorRow>
+
+                                <EditorRow>
+                                    <LeftColumn>
+                                        <PropertyInfo Name="@L["content_internalRedirect"]"
+                                                      Description="@L["content_internalRedirectDescription"]"
+                                                      LabelId="contentEditorInternalRedirectLabel"/>
+                                    </LeftColumn>
+                                    <CentreColumn>
+                                        @* A picker has several controls: they are one group, named by the row *@
+                                        <div role="group" aria-labelledby="contentEditorInternalRedirectLabel">
+                                            <ContentPickerProperty
+                                                Value="@WorkingCopy.InternalRedirectIdAsString"
+                                                Settings="@(JsonSerializer.Serialize(new ContentPickerSettings { MaxAllowed = 1 }))"
+                                                ValueChanged="@(e => WorkingCopy.InternalRedirectIdAsString = e)"
+                                                ReadOnly="@IsReadOnly"/>
                                         </div>
                                     </CentreColumn>
                                 </EditorRow>
-                            }
+                            </div>
 
-                            </ReadOnlyFields>
-                            </ChildContent>
-                        </RadzenTabsItem>
+                            <div>
+                                <AdminHeading Role="AdminHeadingRole.Group" Level="3">@L["content_groupDetails"]</AdminHeading>
+                                <EditorRow>
+                                    <LeftColumn>
+                                        <PropertyInfo Name="@L["content_id"]"/>
+                                    </LeftColumn>
+                                    <CentreColumn>
+                                        @WorkingCopy.Id
+                                    </CentreColumn>
+                                </EditorRow>
 
-                        <RadzenTabsItem Text="@L["content_versions"]">
-                            @* Read and compared on a binned page, not restored (D421) *@
-                            <ContentVersions ContentId="@WorkingCopy.Id" ConfirmRestoreAsync="@DiscardChangesFirstAsync"
-                                             ReadOnly="@WorkingCopy.Deleted"/>
-                        </RadzenTabsItem>
-                    }
-                </Tabs>
-            </RadzenTabs>
+                                <EditorRow>
+                                    <LeftColumn>
+                                        <PropertyInfo Name="@L["content_dateCreated"]" For="ContentDateCreated"/>
+                                    </LeftColumn>
+                                    <CentreColumn>
+                                        <RadzenDatePicker @bind-Value="@WorkingCopy.DateCreated" Name="ContentDateCreated"
+                                                          DateFormat="@(CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern)"
+                                                          ReadOnly="@IsReadOnly"/>
+                                    </CentreColumn>
+                                </EditorRow>
+
+                                <EditorRow>
+                                    <LeftColumn>
+                                        <PropertyInfo Name="@L["general_lastUpdated"]"/>
+                                    </LeftColumn>
+                                    <CentreColumn>
+                                        @WorkingCopy.DateUpdated.Humanize()
+                                    </CentreColumn>
+                                </EditorRow>
+
+                                @if (LastUpdatedBy != null)
+                                {
+                                    <EditorRow>
+                                        <LeftColumn>
+                                            <PropertyInfo Name="@L["general_updatedBy"]"/>
+                                        </LeftColumn>
+                                        <CentreColumn>
+                                            <div class="flex justify-start items-center space-x-2">
+                                                @* The name is next to it *@
+                                                <RadzenGravatar Email="@LastUpdatedBy?.Email" AlternateText=""/>
+                                                <span>@(LastUpdatedBy?.Name)</span>
+                                            </div>
+                                        </CentreColumn>
+                                    </EditorRow>
+                                }
+                            </div>
+                        </RadzenStack>
+                    </ReadOnlyFields>
+                    @* Read and compared on a binned page, not restored (D421) *@
+                    <ContentVersions ContentId="@WorkingCopy.Id" ConfirmRestoreAsync="@DiscardChangesFirstAsync"
+                                     ReadOnly="@WorkingCopy.Deleted"/>
+                </div>
+            }
             @if (IsReadOnly && IsBlockList == true)
             {
                 @* A block opened to read (D460): Close, in Cancel's look *@
@@ -286,26 +301,32 @@ else
                             </RadzenBreadCrumb>
                         </Breadcrumb>
                         <ChildContent>
-                            @* The other actions in the Actions button's look; Save and publish is the footer's Save *@
+                            @* Clear changes, then Save (a draft), then Save and publish. Unpublish is that button's menu *@
                             @if (WorkingCopy!.UnpublishedContentId != null)
                             {
-                                <RadzenButton Click=@(args => ClearUnpublishedChanges()) Variant="Variant.Outlined"
+                                <RadzenButton Click="@(args => ClearUnpublishedChanges())" Variant="Variant.Text"
                                               ButtonStyle="ButtonStyle.Base" Text="@L["content_clearChanges"]"/>
                             }
+                            <RadzenButton Click="@(() => Save(SaveDraftItem, false))" Icon="save" Variant="Variant.Outlined"
+                                          ButtonStyle="ButtonStyle.Base" Text="@L["general_save"]"/>
                             @if (WorkingCopy!.Published)
                             {
-                                <RadzenButton Click=@(args => Save(null, true)) Variant="Variant.Outlined"
-                                              ButtonStyle="ButtonStyle.Base" Text="@L["content_unpublish"]"/>
+                                @* Radzen names the main part "Button" and the arrow "Open" unless told (D151).
+                                   The main part publishes; the only item unpublishes. No menu when it is not published *@
+                                <RadzenSplitButton Click="@(item => Save(item, string.Equals(item?.Value, UnpublishValue, StringComparison.Ordinal)))" Icon="save"
+                                                   ButtonStyle="ButtonStyle.Success" Text="@L["content_saveAndPublish"]"
+                                                   ButtonAriaLabel="@L["content_saveAndPublish"]"
+                                                   OpenAriaLabel="@L["content_saveOptions"]">
+                                    <ChildContent>
+                                        <RadzenSplitButtonItem Text="@L["content_unpublish"]" Value="@UnpublishValue"/>
+                                    </ChildContent>
+                                </RadzenSplitButton>
                             }
-                            @* Radzen names the main part "Button" and the arrow "Open" unless told (D151) *@
-                            <RadzenSplitButton Click=@(args => Save(args, false)) Icon="save"
-                                               ButtonStyle="ButtonStyle.Success" Text="@L["content_saveAndPublish"]"
-                                               ButtonAriaLabel="@L["content_saveAndPublish"]"
-                                               OpenAriaLabel="@L["content_saveOptions"]">
-                                <ChildContent>
-                                    <RadzenSplitButtonItem Text="@L["content_saveOnly"]" Value="1"/>
-                                </ChildContent>
-                            </RadzenSplitButton>
+                            else
+                            {
+                                <RadzenButton Click="@(() => Save(null, false))" Icon="save"
+                                              ButtonStyle="ButtonStyle.Success" Text="@L["content_saveAndPublish"]"/>
+                            }
                         </ChildContent>
                     </AdminFooterActions>
                 }
@@ -363,7 +384,10 @@ else
     // The ids the name's and URL's messages take: unique, as stacked block panels each have a name box
     private readonly string _nameMessageFor = $"contentName{Guid.NewGuid():N}";
     private readonly string _urlMessageFor = $"contentUrl{Guid.NewGuid():N}";
-    private static readonly string[] SystemTabFields = [nameof(Content.Url)];
+
+    // A non-null item is Save: it does not publish. Save and publish passes null; its menu item unpublishes
+    private const string UnpublishValue = "unpublish";
+    private static readonly RadzenSplitButtonItem SaveDraftItem = new();
 
     [Parameter] public Guid? ContentId { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
@@ -404,6 +428,26 @@ else
 
     //private Dictionary<string, string> AvailableContentViews { get; set; } = new();
     private int SelectedTabIndex { get; set; }
+
+    // Content (the property tabs) or Info (URL, template, dates, history). A block has no Info
+    private bool _showInfo;
+
+    // A page that is not a block and not in the recycle bin
+    private bool ShowPublicationStatus => IsBlockList != true && WorkingCopy is { Deleted: false };
+
+    // Published with no draft, not published, or published with a draft (the draft row or its id)
+    private bool HasUnpublishedChanges =>
+        WorkingCopy?.UnpublishedContent != null || WorkingCopy?.UnpublishedContentId != null;
+
+    private string PublicationTone =>
+        WorkingCopy is not { Published: true } ? "zauber-status-neutral"
+        : HasUnpublishedChanges ? "zauber-status-warning"
+        : "zauber-status-success";
+
+    private string PublicationStatusText =>
+        WorkingCopy is not { Published: true } ? L["content_statusNotPublished"].Value
+        : HasUnpublishedChanges ? L["content_containsUnpublishedChanges"].Value
+        : L["content_statusPublished"].Value;
     private RadzenTabs? Tabs { get; set; }
     private bool RootOnly => IsBlockList != true && ContentId == null && ParentId == null;
     private bool ElementTypesOnly => IsBlockList == true;
@@ -412,8 +456,25 @@ else
     // title has it, or "Create content" for a page not saved yet
     private string PageHeading => Content?.Name is { Length: > 0 } name ? name : L["content_createAndUpdateContent"].Value;
 
-    // The page's Actions in its header (Roadmap D220): the tree's context menus for this page
-    private RenderFragment PageActions => @<EntityActionsMenu ContentId="@ContentId"/>;
+    // Content and Info, then Actions: one row at the end of the name, the same height (Umbraco's workspace header)
+    private RenderFragment? WorkspaceViews => IsBlockList == true ? null : @<div class="zauber-views" role="tablist" aria-label="@L["content_workspaceViews"]">
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="article"
+                      Text="@L["content_workspaceContent"]" role="tab"
+                      aria-selected="@(_showInfo ? "false" : "true")"
+                      class="@(!_showInfo ? "zauber-view-active" : null)"
+                      Click="@(() => _showInfo = false)"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="info"
+                      Text="@L["content_workspaceInfo"]" role="tab"
+                      aria-selected="@(_showInfo ? "true" : "false")"
+                      class="@(_showInfo ? "zauber-view-active" : null)"
+                      Click="@(() => _showInfo = true)"/>
+    </div>;
+
+    // The page's Actions in its header (Roadmap D220): the views, then the tree's context menus for this page
+    private RenderFragment PageActions => @<text>
+        @WorkspaceViews
+        <EntityActionsMenu ContentId="@ContentId"/>
+    </text>;
     private AuthenticationState AuthState { get; set; } = null!;
     private List<Tab> OrderedTabs { get; set; } = [];
     private List<PropertyType> AllProperties { get; set; } = [];
@@ -895,7 +956,7 @@ else
 
         if (!result.Success)
         {
-            // A reason about a field (the URL) under it, on its tab; the others in the one notification (D232, D273)
+            // A reason about a field (the URL) under it, on Info or its property tab; the others in the one notification (D232, D273)
             var others = _validation.Add(result.Messages).ToList();
             SelectFirstInvalidTab();
             _validation.FocusFirstError();
@@ -951,8 +1012,8 @@ else
         .Select(x => ValidationFields.PropertyValue(x.Id))
         .ToList();
 
-    // The tab with the first field that has a message is shown, so the focus can go to it: the property tabs in
-    // their order, then the system tab (the URL)
+    // The part with the first field that has a message is shown, so the focus can go to it: the property tabs in
+    // their order (Content), then Info (the URL). The field is already rendered; this only unhides it
     private void SelectFirstInvalidTab()
     {
         var tabs = OrderedTabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder).ToList();
@@ -960,6 +1021,7 @@ else
         {
             if (_validation.IsInvalid(PropertyValueFields(tabs[i])))
             {
+                _showInfo = false;
                 SelectedTabIndex = i;
                 return;
             }
@@ -967,7 +1029,7 @@ else
 
         if (IsBlockList != true && _validation.IsInvalid(nameof(Content.Url)))
         {
-            SelectedTabIndex = tabs.Count;
+            _showInfo = true;
         }
     }
 
@@ -991,7 +1053,7 @@ else
             DateUpdated = pd.DateUpdated
         }));
         
-        // For the "(Contains Unpublished Changes)" label; MapTo leaves navigation properties out
+        // For the Unpublished changes status; MapTo leaves navigation properties out
         workingCopy.UnpublishedContent = source.UnpublishedContent;
 
         // A new working copy starts a new edit: block edits made against the previous one are gone with it

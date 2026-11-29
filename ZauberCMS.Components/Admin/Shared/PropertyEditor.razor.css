@@ -1,7 +1,106 @@
-/* The editor's card on a property row: its name, alias and description keep the card's on-base colour (ZA-318, the
-   text colour was 3.97:1 on base-200 in the dark theme) in the label, meta and help roles' sizes (admin-type.css) */
+/* A property on the design canvas. The name, the editor chip and the actions are one row.
+   Description and switches sit under the name, so the tools are not floating halfway down a tall block.
+   The chip's name and alias keep its on-base colour (ZA-318). ::deep reaches Radzen's card. */
+.zauber-design-property {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 0.75rem;
+    row-gap: 0.5rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: var(--rz-border-base-300);
+}
+
+.zauber-design-property-head {
+    display: contents;
+}
+
+.zauber-design-property-fields {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.zauber-design-property-editor {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.zauber-design-property-actions {
+    grid-column: 3;
+    grid-row: 1;
+}
+
+.zauber-design-property-rest {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.zauber-design-property-rest ::deep textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.zauber-design-property-flags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+}
+
+
+::deep .zauber-property-card {
+    color: var(--rz-on-base);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: auto;
+    margin: 0;
+}
+
 .zauber-property-card .zauber-label,
 .zauber-property-card .zauber-meta,
 .zauber-property-card .zauber-help {
     color: inherit;
+}
+
+.zauber-design-property-actions {
+    display: flex;
+    align-items: center;
+    gap: 0;
+}
+
+.zauber-design-property-actions ::deep .rz-button {
+    margin: 0;
+}
+
+.zauber-sort-pair {
+    display: inline-flex;
+    align-items: center;
+}
+
+@media (max-width: 40rem) {
+    .zauber-design-property,
+    .zauber-design-property-fields,
+    .zauber-design-property-editor,
+    .zauber-design-property-actions,
+    .zauber-design-property-rest {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    .zauber-design-property {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zauber-design-property-actions {
+        justify-content: flex-end;
+    }
 }

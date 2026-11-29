@@ -84,6 +84,14 @@
     <value>Delete This Tab</value>
     <comment>Content type editor: button on an empty tab</comment>
   </data>
+  <data name="structure_emptyTab" xml:space="preserve">
+    <value>This tab has no properties.</value>
+    <comment>Content type editor, Design: an empty tab</comment>
+  </data>
+  <data name="structure_emptyTabHint" xml:space="preserve">
+    <value>Add a property, or delete the tab.</value>
+    <comment>Content type editor, Design: under structure_emptyTab</comment>
+  </data>
   <data name="structure_editTab" xml:space="preserve">
     <value>Edit Tab</value>
     <comment>Content type editor: button</comment>
@@ -184,10 +192,6 @@
   <data name="structure_selectProperty" xml:space="preserve">
     <value>Search property editors</value>
     <comment>Add property side panel: screen-reader label of the search box over the property editors</comment>
-  </data>
-  <data name="structure_systemTab" xml:space="preserve">
-    <value>System</value>
-    <comment>Content type editor: name of the tab with the type's own settings</comment>
   </data>
   <data name="structure_tabFromComposition" xml:space="preserve">
     <value>Unable to delete, this tab is from a composition</value>
@@ -328,5 +332,25 @@
   <data name="structure_someoneElse" xml:space="preserve">
     <value>someone else</value>
     <comment>Content type page: {1} of structure_changedElsewhere when the change names no user (a job)</comment>
+  </data>
+  <data name="structure_viewDesign" xml:space="preserve">
+    <value>Design</value>
+    <comment>Content type page: workspace view of the property tabs. Not shown for a folder</comment>
+  </data>
+  <data name="structure_viewSettings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Content type page: workspace view of compositions, element type and dates. The only view of a folder</comment>
+  </data>
+  <data name="structure_viewStructure" xml:space="preserve">
+    <value>Structure</value>
+    <comment>Content type page: workspace view of allow at root, allowed children and list view. A document type only</comment>
+  </data>
+  <data name="structure_viewTemplates" xml:space="preserve">
+    <value>Templates</value>
+    <comment>Content type page: workspace view of the allowed views. A document type only</comment>
+  </data>
+  <data name="structure_workspaceViews" xml:space="preserve">
+    <value>Workspace</value>
+    <comment>Content type page: accessible name of the Design, Structure, Templates and Settings switcher</comment>
   </data>
 </root>

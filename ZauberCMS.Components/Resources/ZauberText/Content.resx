@@ -88,8 +88,8 @@
     <value>Failed to compare versions. Please try again.</value>
   </data>
   <data name="content_containsUnpublishedChanges" xml:space="preserve">
-    <value>(Contains Unpublished Changes)</value>
-    <comment>Under the page name in the content editor</comment>
+    <value>Unpublished changes</value>
+    <comment>A published page with a draft: under the name in the content editor, and the list view</comment>
   </data>
   <data name="content_contentFieldChanges" xml:space="preserve">
     <value>Content Field Changes</value>
@@ -100,7 +100,7 @@
   </data>
   <data name="content_contentView" xml:space="preserve">
     <value>Content View</value>
-    <comment>Content editor, System tab</comment>
+    <comment>Content editor, Info view</comment>
   </data>
   <data name="content_contentViewDescription" xml:space="preserve">
     <value>The views available to render this content in the front end</value>
@@ -150,16 +150,24 @@
   <data name="content_errorLoadingVersionsDetail" xml:space="preserve">
     <value>Failed to load version history. Please try refreshing.</value>
   </data>
+  <data name="content_groupDetails" xml:space="preserve">
+    <value>Details</value>
+    <comment>Content editor, Info view: the group with the id and the dates</comment>
+  </data>
+  <data name="content_groupPage" xml:space="preserve">
+    <value>Page</value>
+    <comment>Content editor, Info view: the group with the template, URL, navigation and redirect</comment>
+  </data>
   <data name="content_hideFromNavigation" xml:space="preserve">
     <value>Hide From Navigation</value>
-    <comment>Content editor, System tab</comment>
+    <comment>Content editor, Info view</comment>
   </data>
   <data name="content_hideFromNavigationDescription" xml:space="preserve">
     <value>Optional: Hides this page from any navigation if the developer has integrated it</value>
   </data>
   <data name="content_id" xml:space="preserve">
     <value>Id</value>
-    <comment>Content editor, System tab: the page's id</comment>
+    <comment>Content editor, Info view: the page's id</comment>
   </data>
   <data name="content_includeDescendants" xml:space="preserve">
     <value>Include Descendants</value>
@@ -167,7 +175,7 @@
   </data>
   <data name="content_internalRedirect" xml:space="preserve">
     <value>Internal Redirect</value>
-    <comment>Content editor, System tab</comment>
+    <comment>Content editor, Info view</comment>
   </data>
   <data name="content_internalRedirectDescription" xml:space="preserve">
     <value>Choose a different page to show when the user browses to this page's URL</value>
@@ -256,6 +264,10 @@
     <value>Property changes:</value>
     <comment>Version comparison: a block's changed properties follow</comment>
   </data>
+  <data name="content_publicationStatus" xml:space="preserve">
+    <value>Publication status</value>
+    <comment>List view column: Published, Not published, or Unpublished changes</comment>
+  </data>
   <data name="content_published" xml:space="preserve">
     <value>Published</value>
     <comment>Block editor switch: whether the block is shown</comment>
@@ -289,13 +301,9 @@
     <value>Save &amp; Publish</value>
     <comment>Content editor button</comment>
   </data>
-  <data name="content_saveOnly" xml:space="preserve">
-    <value>Save Only</value>
-    <comment>Content editor: saves without publishing</comment>
-  </data>
   <data name="content_saveOptions" xml:space="preserve">
     <value>More save options</value>
-    <comment>Content editor: the name screen readers say for the arrow of the Save &amp; Publish button, which opens Save Only</comment>
+    <comment>Content editor: the name screen readers say for the arrow of the Save and publish button, which opens Unpublish</comment>
   </data>
   <data name="content_selectedRolesLabel" xml:space="preserve">
     <value>Selected Roles:</value>
@@ -305,9 +313,13 @@
     <value>Status:</value>
     <comment>Version comparison: the version's status follows</comment>
   </data>
-  <data name="content_systemTab" xml:space="preserve">
-    <value>System</value>
-    <comment>Content editor tab with the page's system fields</comment>
+  <data name="content_statusNotPublished" xml:space="preserve">
+    <value>Not published</value>
+    <comment>A page that is not published: the content editor's status and the list view</comment>
+  </data>
+  <data name="content_statusPublished" xml:space="preserve">
+    <value>Published</value>
+    <comment>A published page with no draft: the content editor's status and the list view</comment>
   </data>
   <data name="content_systemUser" xml:space="preserve">
     <value>System</value>
@@ -325,7 +337,7 @@
   </data>
   <data name="content_urlDescription" xml:space="preserve">
     <value>The URL in the browser bar to show this page</value>
-    <comment>Content editor, System tab</comment>
+    <comment>Content editor, Info view</comment>
   </data>
   <data name="content_version" xml:space="preserve">
     <value>Version</value>
@@ -352,10 +364,6 @@
   <data name="content_versionRestoredDetail" xml:space="preserve">
     <value>Content has been restored to the selected version.</value>
   </data>
-  <data name="content_versions" xml:space="preserve">
-    <value>Versions</value>
-    <comment>Content editor tab</comment>
-  </data>
   <data name="content_versionStatusArchived" xml:space="preserve">
     <value>Archived</value>
     <comment>A version's status</comment>
@@ -375,6 +383,18 @@
   <data name="content_versionStatusScheduled" xml:space="preserve">
     <value>Scheduled</value>
     <comment>A version's status</comment>
+  </data>
+  <data name="content_workspaceContent" xml:space="preserve">
+    <value>Content</value>
+    <comment>Content editor: the workspace view of the page's fields</comment>
+  </data>
+  <data name="content_workspaceInfo" xml:space="preserve">
+    <value>Info</value>
+    <comment>Content editor: the workspace view of the URL, template, dates and history</comment>
+  </data>
+  <data name="content_workspaceViews" xml:space="preserve">
+    <value>Workspace</value>
+    <comment>Content editor: the name screen readers say for the Content and Info switch</comment>
   </data>
   <data name="content_pageBinnedBy" xml:space="preserve">
     <value>{0} was moved to the recycle bin by {1}</value>

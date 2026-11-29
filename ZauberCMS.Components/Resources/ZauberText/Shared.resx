@@ -139,6 +139,14 @@
     <value>{0} could not be shown</value>
     <comment>Error boundary: title. {0} = what failed, e.g. "The Title editor"</comment>
   </data>
+  <data name="shared_propertyActions" xml:space="preserve">
+    <value>Property actions</value>
+    <comment>The design-row toolbar's group name</comment>
+  </data>
+  <data name="shared_propertyActionsOf" xml:space="preserve">
+    <value>Actions for {0}</value>
+    <comment>The design-row toolbar's group name. {0} = the property name</comment>
+  </data>
   <data name="shared_propertyDescription" xml:space="preserve">
     <value>Description</value>
     <comment>Accessible name of a property's description box on the content type page</comment>

@@ -133,27 +133,55 @@ public static class TreeExtensions
             {
                 // The draft's id is enough: trees don't load the draft itself
                 var hasDraft = content.UnpublishedContent != null || content.UnpublishedContentId != null;
-                var opacity = content.Deleted
-                    ? "0.6"
-                    : (hasDraft ? "0.6" : (content.Published ? "1" : "0.6"));
+                // Not published as stored (no published version, a draft, or in the recycle bin): the icon is dimmed.
+                // The name stays at full contrast (ZA-432).
+                var pending = content.Deleted || hasDraft || !content.Published;
 
                 if (!string.IsNullOrWhiteSpace(content.ContentType?.Icon))
                 {
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", content.ContentType.Icon);
-                    // A page restricted to members is marked with the theme's danger colour; the weight is the muted icon
-                    builder.AddAttribute(2, "class", "zauber-icon-muted");
-                    builder.AddAttribute(30, "style",
-                        (content.ContentRoles.Count != 0 ? "color: var(--rz-danger); " : "") + $"opacity: {opacity};");
+                    // A page restricted to members is the danger colour on the icon (zauber-tree-restricted), not an
+                    // inline colour. The weight is the muted icon. A page that is not published as stored is dimmed.
+                    builder.AddAttribute(2, "class", content.ContentRoles.Count != 0
+                        ? "zauber-icon-muted zauber-tree-restricted"
+                        : "zauber-icon-muted");
+                    if (pending)
+                    {
+                        builder.AddAttribute(30, "style", "opacity: 0.6;");
+                    }
+
                     builder.CloseComponent();
                 }
 
-                // The name of a page that is not published as it is (no published version, a draft, in the recycle
-                // bin) is in italics, its icon dimmed: the name dimmed too had 3.3:1 contrast, under WCAG's 4.5:1
-                // (axe: color-contrast; ZA-432, Roadmap D284)
-                builder.OpenElement(3, "span"); // using span as the container for the text
+                // A sibling before the name span, so ZA-432's last span before the name text is still the name.
+                // The same three states as the page and the list: published, unpublished changes, not published.
+                // A binned page that is published with no draft has no mark (the bin is its own tree).
+                var mark = hasDraft && content.Published
+                    ? "zauber-status-mark zauber-status-warning"
+                    : !content.Published
+                        ? "zauber-status-mark zauber-status-neutral"
+                        : !content.Deleted
+                            ? "zauber-status-mark zauber-status-success"
+                            : null;
+                if (mark != null)
+                {
+                    builder.OpenElement(40, "span");
+                    builder.AddAttribute(41, "class", mark);
+                    builder.AddAttribute(42, "aria-hidden", "true");
+                    builder.CloseElement();
+                }
+
+                // The name of a page that is not published as it is is italic at full contrast (zauber-tree-pending),
+                // its icon dimmed. Dimming the name was 3.3:1, under WCAG's 4.5:1 (axe: color-contrast; ZA-432, D284)
+                builder.OpenElement(3, "span");
+                if (pending)
+                {
+                    builder.AddAttribute(31, "class", "zauber-tree-pending");
+                }
+
                 builder.AddAttribute(4, "style",
-                    $"{(opacity == "1" ? "" : "font-style: italic; ")}display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;");
+                    "display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;");
                 // The tree scrolls to the page shown by it (ZA-417)
                 builder.AddAttribute(5, TreeItemAttribute, content.Id.ToString("D"));
                 builder.AddContent(6, content.Name); // the text
