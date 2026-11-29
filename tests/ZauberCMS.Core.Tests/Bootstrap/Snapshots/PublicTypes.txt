@@ -499,6 +499,7 @@ ZauberCMS.Core: ZauberCMS.Core.Installer.Interfaces.IInstallService
 ZauberCMS.Core: ZauberCMS.Core.Installer.Interfaces.IStarterKit
 ZauberCMS.Core: ZauberCMS.Core.Installer.Models.DatabaseSetupResult
 ZauberCMS.Core: ZauberCMS.Core.Installer.Models.DatabaseTestResult
+ZauberCMS.Core: ZauberCMS.Core.Installer.Models.ExistingSite
 ZauberCMS.Core: ZauberCMS.Core.Installer.Models.InstallFlag
 ZauberCMS.Core: ZauberCMS.Core.Installer.Models.InstallResult
 ZauberCMS.Core: ZauberCMS.Core.Installer.Models.InstallerOption

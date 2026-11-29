@@ -27,8 +27,11 @@
             }
         </li>
         <li data-rail="admin" data-state="@PaneState("admin")">@L["installer_administrator"]</li>
-        <li data-rail="site" data-state="@PaneState("site")">@L["installer_yourSite"]</li>
-        <li data-rail="starter" data-state="@PaneState("starter")">@L["installer_starterContent"]</li>
+        @if (Model.ExistingSite == null)
+        {
+            <li data-rail="site" data-state="@PaneState("site")">@L["installer_yourSite"]</li>
+            <li data-rail="starter" data-state="@PaneState("starter")">@L["installer_starterContent"]</li>
+        }
         <li data-rail="review" data-state="@PaneState("review")">@L["installer_review"]</li>
     </ol>
 

@@ -458,22 +458,27 @@ internal class InstallerMiddleware(
         model.PasswordRules = DescribePasswordRules(
             context.RequestServices.GetRequiredService<IOptions<IdentityOptions>>().Value.Password, text);
 
-        var kits = new List<InstallerOption>
+        // Pages already there: administrator and review only. The name, language, registration and pages stay.
+        model.ExistingSite = await installService.FindExistingSiteAsync(context.RequestAborted);
+        if (model.ExistingSite == null)
         {
-            new(string.Empty, text["installer_emptySite"], text["installer_emptySiteInfo"])
-        };
-        kits.AddRange(installService.GetStarterKits().Select(k => new InstallerOption(k.Key, k.Value.Name, k.Value.Description)));
-        model.StarterKits = kits;
+            var kits = new List<InstallerOption>
+            {
+                new(string.Empty, text["installer_emptySite"], text["installer_emptySiteInfo"])
+            };
+            kits.AddRange(installService.GetStarterKits().Select(k => new InstallerOption(k.Key, k.Value.Name, k.Value.Description)));
+            model.StarterKits = kits;
 
-        if (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
-        {
-            // First visit: suggest the visitor's language and, when the project has some, starter content
-            model.Setup.Language = PreferredLanguage(context, model.Languages);
-            model.Setup.StarterKit = kits.Count > 1 ? kits[1].Value : string.Empty;
-        }
-        else if (model.Languages.All(l => l.Value != model.Setup.Language))
-        {
-            model.Setup.Language = PreferredLanguage(context, model.Languages);
+            if (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+            {
+                // First visit: suggest the visitor's language and, when the project has some, starter content
+                model.Setup.Language = PreferredLanguage(context, model.Languages);
+                model.Setup.StarterKit = kits.Count > 1 ? kits[1].Value : string.Empty;
+            }
+            else if (model.Languages.All(l => l.Value != model.Setup.Language))
+            {
+                model.Setup.Language = PreferredLanguage(context, model.Languages);
+            }
         }
 
         await RenderAsync(context, model, statusCode);

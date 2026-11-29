@@ -249,6 +249,125 @@ public class InstallServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_empty_database_is_not_an_existing_site()
+    {
+        Assert.Null(await WithServiceAsync(s => s.FindExistingSiteAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task Blocks_and_recycled_pages_are_not_an_existing_site()
+    {
+        await AddPagesAsync(rootName: null, includeLivePage: false);
+
+        Assert.Null(await WithServiceAsync(s => s.FindExistingSiteAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task Installing_an_existing_site_keeps_its_name_language_and_registration_and_runs_no_kit()
+    {
+        await AddPagesAsync("Website");
+        using (var scope = _site.CreateScope())
+        {
+            var data = scope.ServiceProvider.GetRequiredService<IDataService>();
+            var settings = await data.GetGlobalSettings();
+            settings.SiteName = "Kept";
+            settings.DefaultLanguage = "de";
+            settings.AllowRegistration = false;
+            Assert.True(await data.SaveGlobalSettings(settings));
+        }
+
+        var parameters = Valid(typeof(RecordingStarterKit).FullName!);
+        parameters.SiteName = "Jimmy Jam";
+        parameters.Language = "en-GB";
+        parameters.AllowRegistration = true;
+
+        var result = await WithServiceAsync(s => s.InstallAsync(parameters, Ct));
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Empty(result.Warnings);
+        using var read = _site.CreateScope();
+        var stored = await read.ServiceProvider.GetRequiredService<IDataService>().GetGlobalSettings();
+        Assert.Equal("Kept", stored.SiteName);
+        Assert.Equal("de", stored.DefaultLanguage);
+        Assert.False(stored.AllowRegistration);
+        Assert.Empty(await _site.QueryDatabaseAsync(db => db.Languages.AsNoTracking().ToListAsync(Ct)));
+        Assert.False(await _site.QueryDatabaseAsync(db =>
+            db.ContentTypes.AnyAsync(x => x.Alias == RecordingStarterKit.ContentTypeAlias, Ct)));
+        Assert.Equal(2, await _site.QueryDatabaseAsync(db =>
+            db.Contents.CountAsync(x => !x.Deleted && !x.IsNestedContent, Ct)));
+    }
+
+    [Fact]
+    public async Task Installing_an_existing_site_saves_the_root_page_name_when_none_is_stored()
+    {
+        await AddPagesAsync("Website");
+        var parameters = Valid("Some.Missing.Kit");
+        parameters.SiteName = "";
+        parameters.Language = "en-GB";
+        parameters.AllowRegistration = false;
+
+        var result = await WithServiceAsync(s => s.InstallAsync(parameters, Ct));
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Empty(result.Warnings);
+        var found = await WithServiceAsync(s => s.FindExistingSiteAsync(Ct));
+        Assert.Equal("Website", found!.Name);
+        Assert.Equal(2, found.PageCount);
+        using var scope = _site.CreateScope();
+        var settings = await scope.ServiceProvider.GetRequiredService<IDataService>().GetGlobalSettings();
+        Assert.Equal("Website", settings.SiteName);
+        Assert.Null(settings.DefaultLanguage);
+        Assert.True(settings.AllowRegistration);
+        Assert.Empty(await _site.QueryDatabaseAsync(db => db.Languages.AsNoTracking().ToListAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task Installing_an_unnamed_existing_site_does_not_invent_a_name_or_change_registration()
+    {
+        await AddPagesAsync(rootName: null);
+
+        var parameters = Valid();
+        parameters.SiteName = "Jimmy Jam";
+        parameters.AllowRegistration = false;
+
+        var result = await WithServiceAsync(s => s.InstallAsync(parameters, Ct));
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Equal("", (await WithServiceAsync(s => s.FindExistingSiteAsync(Ct)))!.Name);
+        Assert.False(await _site.QueryDatabaseAsync(db =>
+            db.GlobalDatas.AnyAsync(x => x.Alias == ZauberCMS.Core.Constants.GlobalSettings, Ct)));
+    }
+
+    // A live page, plus a block and a recycled page that must not count. includeLivePage false leaves only those two.
+    private async Task AddPagesAsync(string? rootName, bool includeLivePage = true)
+    {
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var type = new ContentType { Name = "Page", Alias = "page" };
+            db.ContentTypes.Add(type);
+            if (includeLivePage)
+            {
+                var root = new global::ZauberCMS.Core.Content.Models.Content
+                {
+                    Name = rootName, Url = "website", ContentType = type, IsRootContent = true, Published = true
+                };
+                db.Contents.Add(root);
+                db.Contents.Add(new global::ZauberCMS.Core.Content.Models.Content
+                {
+                    Name = "About", Url = "about", ContentType = type, Parent = root, Published = true
+                });
+            }
+
+            db.Contents.Add(new global::ZauberCMS.Core.Content.Models.Content { Name = "Block one", ContentType = type, IsNestedContent = true });
+            db.Contents.Add(new global::ZauberCMS.Core.Content.Models.Content
+            {
+                Name = "Gone", Url = "gone", ContentType = type, IsRootContent = true, Deleted = true, Published = true
+            });
+            return await db.SaveChangesAsync(Ct);
+        });
+    }
+
+    [Fact]
     public async Task The_starter_kit_runs_as_the_new_administrator()
     {
         var result = await WithServiceAsync(s => s.InstallAsync(Valid(typeof(RecordingStarterKit).FullName), Ct));

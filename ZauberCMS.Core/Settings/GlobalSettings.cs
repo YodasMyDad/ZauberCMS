@@ -5,7 +5,11 @@ public class GlobalSettings
     // General
     public Dictionary<string, string> ApiKeys { get; set; } = [];
 
-    /// <summary>The name of the site, asked for by the installer. Views and emails may show it.</summary>
+    /// <summary>
+    /// The name of the site. Views and emails may show it. The installer asks for it on an empty database.
+    /// When the database already has pages, a name stored here is kept; if none is stored, the root page's
+    /// name is saved (Roadmap D500).
+    /// </summary>
     public string? SiteName { get; set; }
 
     /// <summary>
@@ -42,9 +46,11 @@ public class GlobalSettings
     public List<string> AdminEmailAddresses { get; set; } = [];
 
     /// <summary>
-    /// Whether visitors can create an account: the registration page, and a first sign-in through an external
-    /// provider. Off means the page answers 404 and the link on the login page is hidden. A site that existed
-    /// before this setting keeps registration on; the installer asks, and suggests off.
+    /// Whether anyone can create an account, on the registration page or with a first social sign-in. The same
+    /// accounts sign in to the admin; a new one gets the starting role, which opens no section. Off means the
+    /// page answers 404 and the link on the login page is hidden. A site that existed before this setting keeps
+    /// registration on. The installer asks on an empty database, and suggests off. A database that already has
+    /// pages is not asked, and the stored value stays (Roadmap D500).
     /// </summary>
     public bool AllowRegistration { get; set; } = true;
 }

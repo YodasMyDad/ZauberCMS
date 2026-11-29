@@ -147,6 +147,28 @@
   <data name="installer_enterSqliteFile" xml:space="preserve">
     <value>Enter a file name for the SQLite database.</value>
   </data>
+  <data name="installer_existingKept" xml:space="preserve">
+    <value>Already in this database. Not changed.</value>
+  </data>
+  <data name="installer_existingLead_one" xml:space="preserve">
+    <value>This database already has the site {1}, with {0} page. Create the administrator. Nothing already here is replaced.</value>
+    <comment>{0} = the number of pages; {1} = the site name</comment>
+  </data>
+  <data name="installer_existingLead_other" xml:space="preserve">
+    <value>This database already has the site {1}, with {0} pages. Create the administrator. Nothing already here is replaced.</value>
+    <comment>{0} = the number of pages; {1} = the site name</comment>
+  </data>
+  <data name="installer_existingLeadUnnamed_one" xml:space="preserve">
+    <value>This database already has {0} page. Create the administrator. Nothing already here is replaced.</value>
+    <comment>{0} = the number of pages</comment>
+  </data>
+  <data name="installer_existingLeadUnnamed_other" xml:space="preserve">
+    <value>This database already has {0} pages. Create the administrator. Nothing already here is replaced.</value>
+    <comment>{0} = the number of pages</comment>
+  </data>
+  <data name="installer_existingReviewLead" xml:space="preserve">
+    <value>Check the administrator. The site already in this database stays as it is.</value>
+  </data>
   <data name="installer_fileName" xml:space="preserve">
     <value>File name</value>
   </data>

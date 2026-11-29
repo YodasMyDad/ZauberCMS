@@ -37,8 +37,16 @@ public interface IInstallService
     IReadOnlyDictionary<string, IStarterKit> GetStarterKits();
 
     /// <summary>
-    /// Creates the administrator, marks the site installed, then saves the language and settings and runs the
-    /// chosen starter kit. Only while the site is not installed.
+    /// The site already in the database, when it has pages. Null for an empty database. Recycled pages and
+    /// blocks do not count. The installer then asks only for the administrator (Roadmap D500).
+    /// </summary>
+    Task<ExistingSite?> FindExistingSiteAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates the administrator and marks the site installed. On an empty database it then saves the site name,
+    /// the language, the registration switch and runs the chosen starter kit. When
+    /// <see cref="FindExistingSiteAsync"/> finds pages, those are left as they are and no kit runs. Only while
+    /// the site is not installed.
     /// </summary>
     Task<InstallResult> InstallAsync(InstallParameters parameters, CancellationToken cancellationToken = default);
 }

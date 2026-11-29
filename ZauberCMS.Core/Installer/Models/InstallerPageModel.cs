@@ -43,6 +43,11 @@ public sealed class InstallerPageModel
     /// <summary>The pane of the set-up form to open first: admin, site, starter or review.</summary>
     public string StartPane { get; set; } = "admin";
 
+    /// <summary>
+    /// Set when the database already has pages. The form then asks only for the administrator (Roadmap D500).
+    /// </summary>
+    public ExistingSite? ExistingSite { get; set; }
+
     public IReadOnlyList<InstallerOption> StarterKits { get; set; } = [];
 
     public IReadOnlyList<InstallerOption> Languages { get; set; } = [];

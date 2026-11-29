@@ -260,6 +260,37 @@ public class InstallService(
         return kits.OrderBy(x => x.Value.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(x => x.Key, x => x.Value);
     }
 
+    public virtual async Task<ExistingSite?> FindExistingSiteAsync(CancellationToken cancellationToken = default)
+    {
+        if (!installState.IsDatabaseConfigured)
+        {
+            return null;
+        }
+
+        using var scope = serviceScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+        // A page, not a block and not one sitting in the recycle bin
+        var pages = db.Contents.AsNoTracking().Where(x => !x.Deleted && !x.IsNestedContent);
+        var count = await pages.CountAsync(cancellationToken);
+        if (count == 0)
+        {
+            return null;
+        }
+
+        var settings = await scope.ServiceProvider.GetRequiredService<IDataService>().GetGlobalSettings();
+        var name = settings.SiteName?.Trim();
+        if (string.IsNullOrEmpty(name))
+        {
+            name = (await pages.Where(x => x.IsRootContent)
+                .OrderBy(x => x.SortOrder)
+                .ThenBy(x => x.Name)
+                .Select(x => x.Name)
+                .FirstOrDefaultAsync(cancellationToken))?.Trim();
+        }
+
+        return new ExistingSite { Name = name ?? "", PageCount = count };
+    }
+
     public virtual async Task<InstallResult> InstallAsync(InstallParameters parameters,
         CancellationToken cancellationToken = default)
     {
@@ -283,7 +314,9 @@ public class InstallService(
 
             var adminName = parameters.AdminName?.Trim();
             var adminEmail = parameters.AdminEmail?.Trim();
-            var siteName = parameters.SiteName?.Trim();
+            // Pages already in the database: the form's site name, language, registration and kit are ignored
+            var existing = await FindExistingSiteAsync(cancellationToken);
+            var siteName = existing == null ? parameters.SiteName?.Trim() : null;
 
             void Refuse(string part, string message)
             {
@@ -306,32 +339,36 @@ public class InstallService(
                 Refuse("admin", text["installer_enterAdminPassword"]);
             }
 
-            if (string.IsNullOrEmpty(siteName))
-            {
-                Refuse("site", text["installer_enterSiteName"]);
-            }
-            else if (siteName.Length > MaxSiteNameLength)
-            {
-                Refuse("site", text.Plural("installer_siteNameTooLong", MaxSiteNameLength));
-            }
-
             // No language is acceptable (a server without culture data offers none); an unknown one is not
             CultureInfo? culture = null;
-            if (!string.IsNullOrWhiteSpace(parameters.Language))
+            IStarterKit? starterKit = null;
+            if (existing == null)
             {
-                culture = CultureLookup.FindSpecific(parameters.Language);
-                if (culture == null)
+                if (string.IsNullOrEmpty(siteName))
                 {
-                    Refuse("site", text["installer_chooseLanguage"]);
+                    Refuse("site", text["installer_enterSiteName"]);
+                }
+                else if (siteName.Length > MaxSiteNameLength)
+                {
+                    Refuse("site", text.Plural("installer_siteNameTooLong", MaxSiteNameLength));
+                }
+
+                if (!string.IsNullOrWhiteSpace(parameters.Language))
+                {
+                    culture = CultureLookup.FindSpecific(parameters.Language);
+                    if (culture == null)
+                    {
+                        Refuse("site", text["installer_chooseLanguage"]);
+                    }
                 }
             }
 
             using var scope = serviceScopeFactory.CreateScope();
             var services = scope.ServiceProvider;
 
-            // The kit's service calls run as the new administrator (RunAs, below)
-            IStarterKit? starterKit = null;
-            if (!string.IsNullOrWhiteSpace(parameters.StarterKit))
+            // The kit's service calls run as the new administrator (RunAs, below). An existing site never runs one,
+            // whatever the form posted.
+            if (existing == null && !string.IsNullOrWhiteSpace(parameters.StarterKit))
             {
                 if (extensionManager.GetImplementations<IStarterKit>().TryGetValue(parameters.StarterKit, out var kitType))
                 {
@@ -393,7 +430,11 @@ public class InstallService(
             // The settings go in before the account exists. The moment there is a user the site counts as
             // installed, and registration must not be open for even one request when the installer was told to
             // keep it shut (without a settings row it is on, for the sake of sites from before the setting).
-            var settingsError = await SaveSettingsAsync(services, siteName!, culture, parameters.AllowRegistration);
+            // An existing site keeps the name, language and registration it already has. A name is written only
+            // when none is stored, taken from the root page.
+            var settingsError = existing == null
+                ? await SaveSettingsAsync(services, siteName!, culture, parameters.AllowRegistration)
+                : await KeepExistingSiteNameAsync(services, existing);
             if (settingsError != null)
             {
                 Refuse("site", settingsError);
@@ -448,8 +489,14 @@ public class InstallService(
             logger.LogInformation("ZauberCMS installed; administrator {UserName} created", admin.UserName);
 
             // The site is installed from here on. What follows is set-up the administrator can redo in the
-            // admin, so a failure is reported and logged, not rolled back. Nobody is signed in to this request:
-            // the language and the starter content are saved as the new administrator (audit, "last updated by").
+            // admin, so a failure is reported and logged, not rolled back. An existing site has nothing left to
+            // set up. Nobody is signed in to this request: the language and the starter content are saved as the
+            // new administrator (audit, "last updated by").
+            if (existing != null)
+            {
+                return result;
+            }
+
             IDisposable? runAsAdmin = null;
             try
             {
@@ -536,6 +583,36 @@ public class InstallService(
         result.Warnings.Add(text["installer_languageNotSavedNamed", culture.EnglishName,
             string.Join(" ", saved.Messages.Select(m => m.Message))]);
         return null;
+    }
+
+    // Fills in a site name from the root page when the database has pages and no name stored. Leaves a name,
+    // the language and registration that are already stored. Returns why that could not be saved, or null.
+    private async Task<string?> KeepExistingSiteNameAsync(IServiceProvider services, ExistingSite existing)
+    {
+        if (string.IsNullOrEmpty(existing.Name))
+        {
+            return null;
+        }
+
+        try
+        {
+            var dataService = services.GetRequiredService<IDataService>();
+            var globalSettings = await dataService.GetGlobalSettings();
+            if (!string.IsNullOrWhiteSpace(globalSettings.SiteName))
+            {
+                return null;
+            }
+
+            globalSettings.SiteName = existing.Name;
+            return await dataService.SaveGlobalSettings(globalSettings)
+                ? null
+                : text["installer_settingsNotSaved"].Value;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "The installer could not save the name of the existing site");
+            return text["installer_settingsNotSavedReason", Describe(ex)];
+        }
     }
 
     // Returns why the settings could not be saved, or null when they were

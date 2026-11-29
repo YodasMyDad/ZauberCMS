@@ -149,6 +149,36 @@ public class InstallerMiddlewareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_existing_site_asks_only_for_the_administrator()
+    {
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var type = new ZauberCMS.Core.Content.Models.ContentType { Name = "Page", Alias = "page" };
+            var root = new ZauberCMS.Core.Content.Models.Content
+            {
+                Name = "Website", Url = "website", ContentType = type, IsRootContent = true, Published = true
+            };
+            db.ContentTypes.Add(type);
+            db.Contents.Add(root);
+            db.Contents.Add(new ZauberCMS.Core.Content.Models.Content
+            {
+                Name = "About", Url = "about", ContentType = type, Parent = root, Published = true
+            });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var (_, body) = await SendAsync("GET", "/install");
+
+        Assert.Contains("This database already has the site Website, with 2 pages.", body);
+        Assert.Contains("Already in this database. Not changed.", body);
+        Assert.DoesNotContain("Start with some content?", body);
+        Assert.DoesNotContain("Name your site", body);
+        Assert.DoesNotContain("name=\"siteName\"", body);
+        Assert.DoesNotContain("data-pane=\"starter\"", body);
+        Assert.DoesNotContain("data-rail=\"site\"", body);
+    }
+
+    [Fact]
     public async Task D365_the_installer_page_is_in_the_admin_s_font_which_its_policy_lets_it_load_from_the_site()
     {
         var (context, body) = await SendAsync("GET", "/install", pathBase: "/site");

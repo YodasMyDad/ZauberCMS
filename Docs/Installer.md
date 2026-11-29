@@ -126,6 +126,13 @@ asks for, so a site translates the installer with an `Installer.<culture>.resx` 
    settings behind) → add the role → write the flag. From the account onwards the request's cancellation is
    ignored, and an account that could not be finished is removed. Then the site is installed; the language and
    the starter kit follow, and a failure in those is logged and shown once, not rolled back.
+   - **The database already has pages** (`FindExistingSiteAsync`, Roadmap D500): a page is content that is not a
+     block and not in the recycle bin. The form is then administrator and review only. The posted site name,
+     language, registration switch and starter kit are ignored, and no kit runs. A `SiteName` already stored is
+     kept, and so are `DefaultLanguage` and `AllowRegistration`. When no name is stored, the root page's name is
+     saved as `SiteName` (the first root by sort order, then name). A site with pages but no name on the root and
+     none stored gets no settings row from this step. This is the clone of `ZauberCMS.Web`: the sample database
+     has pages and no administrator, so the installer asks for the account and leaves the pages.
 3. The administrator is signed in and sent to `/admin`.
 
 No unattended install (D19).
@@ -141,8 +148,9 @@ start. It does not create accounts.
 
 ## Starter kits (`IStarterKit`)
 
-Discovered (public class in a scanned assembly, constructor injection). The installer lists every kit plus "An
-empty site"; a kit that cannot be created is logged and left out. `InstallAsync(StarterKitContext)` runs after
+Discovered (public class in a scanned assembly, constructor injection). On an empty database the installer lists
+every kit plus "An empty site"; a kit that cannot be created is logged and left out. A database that already has
+pages is not offered a kit, and a kit posted anyway does not run (D500). `InstallAsync(StarterKitContext)` runs after
 the flag is written, inside `ICurrentUserAccessor.RunAs` for the new administrator, so the saves of the services
 injected into the kit are attributed to them. Nobody is signed in to the request: read the user through
 `ICurrentUserAccessor` (or `StarterKitContext.Administrator`), not `AuthenticationStateProvider`, which has no
@@ -178,8 +186,11 @@ sections (D71): whoever registers gets it.
 
 ## Public registration
 
-`GlobalSettings.AllowRegistration` (admin: Settings → Global Settings → Identity). Existing sites: on. The
-installer asks and suggests off.
+`GlobalSettings.AllowRegistration` (admin: Settings → Global Settings → Identity). One switch for the one
+registration page (`/Account/Register`): the accounts are the same ones that sign in to the admin, and a new
+account gets the starting role, which opens no section. A site that existed before the setting: on. An empty
+database is asked, and the installer suggests off. A database that already has pages is not asked, and the
+stored value stays (D500).
 
 - Off: `GET /Account/Register` answers 404 (the site's `NotFoundComponent`; a POST is refused with 400), the link
   on the login page is hidden, and a first sign-in through an external provider creates no account

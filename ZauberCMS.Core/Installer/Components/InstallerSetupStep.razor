@@ -10,7 +10,18 @@
 
     <section data-pane="admin">
         <h1>@L["installer_adminHeading"]</h1>
-        <p class="lead">@L["installer_adminLead"]</p>
+        @if (Model.ExistingSite == null)
+        {
+            <p class="lead">@L["installer_adminLead"]</p>
+        }
+        else if (string.IsNullOrEmpty(Model.ExistingSite.Name))
+        {
+            <p class="lead">@L.Plural("installer_existingLeadUnnamed", Model.ExistingSite.PageCount)</p>
+        }
+        else
+        {
+            <p class="lead">@L.Plural("installer_existingLead", Model.ExistingSite.PageCount, Model.ExistingSite.Name)</p>
+        }
 
         <div class="field">
             <label for="admin-name">@L["installer_userName"]</label>
@@ -36,6 +47,8 @@
         </div>
     </section>
 
+    @if (Model.ExistingSite == null)
+    {
     <section data-pane="site">
         <h1>@L["installer_siteHeading"]</h1>
         <p class="lead">@L["installer_siteLead"]</p>
@@ -95,21 +108,29 @@
             <button type="button" class="plain" data-go="back">@L["installer_back"]</button>
         </div>
     </section>
+    }
 
     <section data-pane="review">
         <h1>@L["installer_reviewHeading"]</h1>
-        <p class="lead">@L["installer_reviewLead"]</p>
+        <p class="lead">@(Model.ExistingSite == null ? L["installer_reviewLead"] : L["installer_existingReviewLead"])</p>
 
         <dl class="review">
             <div><dt>@L["installer_database"]</dt><dd>@Model.ConfiguredDatabase</dd></div>
             <div><dt>@L["installer_administrator"]</dt><dd><span data-review="adminName"></span><br/><span data-review="adminEmail"></span></dd></div>
-            <div><dt>@L["installer_siteName"]</dt><dd data-review="siteName"></dd></div>
-            @if (Model.Languages.Count > 0)
+            @if (Model.ExistingSite == null)
             {
-                <div><dt>@L["installer_language"]</dt><dd data-review="language"></dd></div>
+                <div><dt>@L["installer_siteName"]</dt><dd data-review="siteName"></dd></div>
+                @if (Model.Languages.Count > 0)
+                {
+                    <div><dt>@L["installer_language"]</dt><dd data-review="language"></dd></div>
+                }
+                <div><dt>@L["installer_visitorAccounts"]</dt><dd data-review="allowRegistration" data-on="@L["installer_visitorsCanRegister"]" data-off="@L["installer_noRegistration"]"></dd></div>
+                <div><dt>@L["installer_starterContent"]</dt><dd data-review="starterKit"></dd></div>
             }
-            <div><dt>@L["installer_visitorAccounts"]</dt><dd data-review="allowRegistration" data-on="@L["installer_visitorsCanRegister"]" data-off="@L["installer_noRegistration"]"></dd></div>
-            <div><dt>@L["installer_starterContent"]</dt><dd data-review="starterKit"></dd></div>
+            else if (!string.IsNullOrEmpty(Model.ExistingSite.Name))
+            {
+                <div><dt>@L["installer_siteName"]</dt><dd>@Model.ExistingSite.Name<br/><span class="hint">@L["installer_existingKept"]</span></dd></div>
+            }
         </dl>
 
         <div class="actions">
