@@ -24,10 +24,6 @@
     <value>Insert image</value>
     <comment>Rich text editor tool tooltip and the heading of the image picker it opens</comment>
   </data>
-  <data name="editorDialogs_insertLink" xml:space="preserve">
-    <value>Insert Link</value>
-    <comment>Link dialog button that inserts a link to the chosen page</comment>
-  </data>
   <data name="editorDialogs_linkRel" xml:space="preserve">
     <value>Rel</value>
     <comment>Link dialog field: the link's rel attribute</comment>
@@ -111,10 +107,6 @@
   <data name="editorDialogs_removeLinkedPage" xml:space="preserve">
     <value>Remove the linked page</value>
     <comment>Icon button in the navigation item panel that unlinks the chosen page</comment>
-  </data>
-  <data name="editorDialogs_saveLink" xml:space="preserve">
-    <value>Save Link</value>
-    <comment>Link dialog button that saves a typed link</comment>
   </data>
   <data name="editorDialogs_searchIcons" xml:space="preserve">
     <value>Search Icons</value>

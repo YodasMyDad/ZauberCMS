@@ -3,13 +3,12 @@
     @foreach (var icon in FilteredIcons)
     {
         @* A button per icon, named by the icon's name under it (Radzen hides the icon from screen readers) *@
-        <button type="button" class="zauber-plain-button" @onclick="@(() => SelectIcon(icon))"
-                style="border: 1px #e1e1e1 solid; border-radius: 2px; text-align: center; width: 100px; height: 100px; overflow: hidden">
+        <button type="button" class="zauber-plain-button zauber-icon-choice" @onclick="@(() => SelectIcon(icon))">
             <RadzenStack Style="width: 100%; height: 100%;"
                          Orientation="Orientation.Vertical" Gap="0" JustifyContent="JustifyContent.Center"
                          AlignItems="AlignItems.Center">
-                <RadzenIcon Icon="@icon" Style="width: 50px; height: 50px; font-size: 50px; color: #2c3034;"/>
-                <div class="rz-color-base-400" style="font-size: 9px">
+                <RadzenIcon Icon="@icon"/>
+                <div class="zauber-meta zauber-icon-choice-name">
                     @icon
                 </div>
             </RadzenStack>

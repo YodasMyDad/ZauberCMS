@@ -4,13 +4,19 @@
 @using ZauberCMS.Components.Editors.Dialogs
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<div style="margin-top: -25px;">
+@* Level with the field's name (a negative margin pulled it over the row above) *@
+<div>
     @if (SettingsModel.ShowInline)
     {
     <div class="p-2 rz-background-color-primary-lighter rounded" style="@(SettingsModel.BackgroundColor)">
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem">
-            <h6 style="margin: 0">@SettingsModel.Title</h6>
-            <RadzenIcon Icon="@SettingsModel.Icon" Style="line-height: 24px; height: 24px; font-size: 24px; color: #403f3f;" />
+            @* The note's title in the group role (Docs/AdminUI.md "Typography and page layout"); it was a bare h6.
+               No title, no heading: an empty one would be in the page's outline *@
+            @if (!SettingsModel.Title.IsNullOrWhiteSpace())
+            {
+                <AdminHeading Role="AdminHeadingRole.Group" class="rz-m-0">@SettingsModel.Title</AdminHeading>
+            }
+            <RadzenIcon Icon="@SettingsModel.Icon" class="zauber-icon-sm" />
         </RadzenStack>
         @* Through the sanitiser: a note is written by whoever may change the content type, and shown to everyone
            who edits the page, administrators included (Roadmap D38) *@
@@ -24,8 +30,8 @@
             aria-label="@(SettingsModel.Title.IsNullOrWhiteSpace() ? L["editors_editorNotes"].Value : null)">
         <div class="p-2 rz-background-color-primary-lighter rounded" style="@(SettingsModel.BackgroundColor)">
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem">
-                <RadzenText TextStyle="TextStyle.Body2" Style="margin: 0; padding: 0;">@SettingsModel.Title</RadzenText>
-                <RadzenIcon Icon="@SettingsModel.Icon" Style="line-height: 22px; height: 22px; font-size: 22px; color: #403f3f;" />
+                <span class="zauber-label">@SettingsModel.Title</span>
+                <RadzenIcon Icon="@SettingsModel.Icon" class="zauber-icon-sm" />
             </RadzenStack>
         </div>
     </button>

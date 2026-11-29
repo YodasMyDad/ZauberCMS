@@ -1,0 +1,19 @@
+/* A colour to choose: the swatch in its colour, framed in the theme's border; the chosen one ringed in the theme's
+   success colour, apart from the swatch by the page's background (it was Tailwind's grey and green) */
+.zauber-colour-swatch {
+    display: block;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 0.25rem;
+    border: 4px solid var(--rz-base-300);
+}
+
+/* Stronger than the frame in either theme (the dark theme's base-500 is darker than its base-300) */
+button:hover > .zauber-colour-swatch {
+    border-color: var(--rz-text-secondary-color);
+}
+
+.zauber-colour-swatch.zauber-colour-swatch-selected {
+    border: 0;
+    box-shadow: 0 0 0 1px var(--rz-base-background-color), 0 0 0 3px var(--rz-success-dark);
+}

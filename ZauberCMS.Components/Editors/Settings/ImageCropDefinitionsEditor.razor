@@ -11,7 +11,7 @@
 <div role="group" aria-labelledby="@LabelId" data-zauber-list>
     @if (Crops.Count == 0)
     {
-        <p class="rz-mb-2">@L["editors_imageCropperSettingsNoCrops"]</p>
+        <p class="zauber-help rz-mb-2">@L["editors_imageCropperSettingsNoCrops"]</p>
     }
     @for (var i = 0; i < Crops.Count; i++)
     {
@@ -27,20 +27,20 @@
         var heightField = CropField(i, nameof(ImageCropDefinition.Height));
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Start" Gap="0.75rem" class="rz-mb-2" Wrap="FlexWrap.Wrap">
             <RadzenStack Gap="0.25rem" Style="width: 12rem;">
-                <label for="@aliasId">@L["general_alias"]</label>
+                <label class="zauber-label" for="@aliasId">@L["general_alias"]</label>
                 <RadzenTextBox @bind-Value="@crop.Alias" Name="@aliasId" Style="width: 100%;"
                                @attributes="@Validation.InputAttributes(aliasId, aliasField)"/>
                 <FieldMessage Validation="@Validation" For="@aliasId" Field="@aliasField"/>
             </RadzenStack>
             <RadzenStack Gap="0.25rem" Style="width: 8rem;">
-                <label for="@widthId">@L["editors_imageCropperSettingsWidth"]</label>
+                <label class="zauber-label" for="@widthId">@L["editors_imageCropperSettingsWidth"]</label>
                 @* RadzenNumeric gives InputAttributes to its input, its other attributes to a wrapper *@
                 <RadzenNumeric TValue="int" @bind-Value="@crop.Width" Min="@Bounds.MinWidth" Max="@Bounds.MaxWidth" Name="@widthId"
                                Style="width: 100%;" InputAttributes="@Named(L["editors_imageCropperSettingsWidthOf", named], widthId, widthField)"/>
                 <FieldMessage Validation="@Validation" For="@widthId" Field="@widthField"/>
             </RadzenStack>
             <RadzenStack Gap="0.25rem" Style="width: 8rem;">
-                <label for="@heightId">@L["editors_imageCropperSettingsHeight"]</label>
+                <label class="zauber-label" for="@heightId">@L["editors_imageCropperSettingsHeight"]</label>
                 <RadzenNumeric TValue="int" @bind-Value="@crop.Height" Min="@Bounds.MinHeight" Max="@Bounds.MaxHeight" Name="@heightId"
                                Style="width: 100%;" InputAttributes="@Named(L["editors_imageCropperSettingsHeightOf", named], heightId, heightField)"/>
                 <FieldMessage Validation="@Validation" For="@heightId" Field="@heightField"/>

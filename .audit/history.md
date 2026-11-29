@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2b (2026-11-29, on its own branch `phase-10ui-2b` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2a, 10ui-2c and 10y-3, merged after 10y-3): Build PASS · Warnings: 0 · Tests: 2519 (2517 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2496 on its own branch, 2514 before) · Template smoke test passes (at the merge) · D380–D382; ZA-530, ZA-535, ZA-536 fixed; ZA-531…ZA-534, ZA-537…ZA-539 recorded for Phase 12.
 After Roadmap Phase 10y-3 (2026-11-28, on branch `phase-10y-3` from a6cddccf, `doublecheck` and `/audit changed` over a6cddccf+wt, beside 10z-2 and 10ui-1, merged after 10ui-1): Build PASS · Warnings: 0 · Tests: 2514 (2512 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2455 on its own branch, 2491 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees and the level query (read-only), the builder's browser walk (Playwright, keyboard, axe-core; the docs' example compiled into the dev site): ZP-180, ZP-181 adopted and built (D410, D411); the phase's own edges (one Medium) fixed; ZA-560…ZA-562 (Low, older) found by the audit and fixed; no proposals. Used: ZA-560…ZA-562, D410, D411 (ZA-563…ZA-569, ZP-250…ZP-259, D412…D419 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-1 (2026-11-28, on its own branch `phase-10ui-1` from 0ecb465b, `doublecheck` and `/audit changed` over 0ecb465b+wt, beside 10y-2 and 10z-2, merged after 10z-2): Build PASS · Warnings: 0 · Tests: 2491 (2489 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2458 on its own branch, 2445 before) · Template smoke test passes · a fresh diff reviewer, an installer and account unit reviewer, the builder's browser walk (Playwright, both themes, three widths, every installer step but the message step, axe-core): D360–D366 (consistent fonts and UI: the foundation, the owner's request); ZA-510 (Critical), ZA-511 (Medium), ZA-512…ZA-517 (Low), all older, found and fixed while building; ZA-518 (Medium) found by the audit and fixed; ZA-519 (Medium, older) recorded for Phase 12; the phase's own edges fixed before the commit. Used: ZA-510…ZA-519, D360…D366 (ZP-200…ZP-209, D367…D369 unused, skipped, not to be filled)
 After Roadmap Phase 10z-2 (2026-11-28, on its own branch `phase-10z-2` from 0ecb465b, `doublecheck` and `/audit changed` over 0ecb465b+wt, beside 10y-2, merged after 10y-2): Build PASS · Warnings: 0 · Tests: 2445 (2443 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2425 on its own branch, 2432 before) · Template smoke test passes (at the merge) · ZP-170 built (D350); nothing older found; the phase's own edges fixed before the commit. Used: D350 (ZA-500…ZA-509, ZP-190…ZP-199, D351…D359 unused, skipped, not to be filled)
@@ -69,6 +70,23 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-2b (2026-11-29, the property editors, their settings panels and dialogs in the admin's type
+  and theme, D380–D382, the owner's request of 2026-11-28; `doublecheck` and `/audit changed` over 41b81275+wt on
+  branch `phase-10ui-2b`, beside 10ui-2a, 10ui-2c and 10y-3; merged after 10y-3).** Release notes and the full account in the Roadmap's
+  "Phase 10ui-2b". The orchestrator as agent K and the browser round (Playwright, both themes, 1280/1440/1920,
+  axe-core 4.10.2) on a scratch copy of the sample database with every editor on a scratch tab, a fresh diff
+  reviewer, a U12/U13 unit reviewer. After the fixes: Build PASS · Warnings: 0 · Tests: 2496 (2494 pass, 2 skipped: the ZA-472 tests), SQL Server
+  (LocalDB), PostgreSQL and Redis. The typography guard's Editors lines are gone (212 → 116, all `Admin/`).
+  At the merge: 2519 (2517 pass, 2 skipped: the ZA-472 tests) on the same four; template smoke test passes; the typography guard passes with the list at 116; the
+  removed keys are used nowhere.
+  - **ZA-530 (Low, older)** Google Maps' marker had an empty title, so Google's marker was a button with no name (axe
+    `aria-command-name`, serious): named by its place. Test: `EditorTypographyTests.ZA530_…`; the browser (the
+    marker's `aria-label`, axe clean with the map drawn).
+  - **ZA-535 (Low, older)** the navigation tree's icon set an inline weight and `dimgray` from C#, unseen by the
+    guard: `zauber-icon-muted`. Test: `EditorTypographyTests.ZA535_…` (no editor sets a font or colour from code).
+  - **ZA-536 (Low, older)** the checkbox list's "most allowed" line did not describe the list: it does, as the
+    drop-down's. Test: `EditorsAndSeoTests.ZA536_…`; the browser (the list's `aria-describedby`).
 
 - **Roadmap Phase 10y-3 (2026-11-28, the address follower public, ZP-180, D410; the level position read public,
   ZP-181, D411; `doublecheck` and `/audit changed` over a6cddccf+wt on branch `phase-10y-3`, beside 10z-2 and

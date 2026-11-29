@@ -17,7 +17,7 @@
 
     @if (_selectedTab == "content")
     {
-        <div class="content-tab">
+        <div>
             <ContentTree ValueChanged="OnContentSelectedHandler"
                          DisableContextMenu="true"
                          DisableSectionOnlyContextMenu="true" />
@@ -25,21 +25,16 @@
             @if (_selectedContent != null)
             {
                 <div style="margin-top: 1rem; padding: 0.5rem; background: var(--rz-info-lighter); border-radius: 4px;">
-                    <strong>@L["editorDialogs_selectedContent"]</strong> @_selectedContent.Name
+                    <span class="zauber-label">@L["editorDialogs_selectedContent"]</span> @_selectedContent.Name
                 </div>
             }
         </div>
 
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
-                     AlignItems="AlignItems.Center" class="rz-mt-3" Gap="0.5rem">
-            <RadzenButton ButtonStyle="ButtonStyle.Light" Text="@L["general_cancel"]" Click="@Cancel" />
-            <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="link" Text="@L["editorDialogs_insertLink"]"
-                          Click="@InsertContentLink" Disabled="@(_selectedContent == null)" />
-        </RadzenStack>
+        <AdminFooterActions Cancel="Cancel" Save="InsertContentLink" SaveDisabled="@(_selectedContent == null)"/>
     }
     else
     {
-        <div class="manual-tab">
+        <div>
             <EditorRow>
                 <LeftColumn>
                     <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_linkUrlDescription"]" For="contentLinkUrl" />
@@ -91,12 +86,7 @@
             </EditorRow>
         </div>
 
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
-                     AlignItems="AlignItems.Center" class="rz-mt-3" Gap="0.5rem">
-            <RadzenButton ButtonStyle="ButtonStyle.Light" Text="@L["general_cancel"]" Click="@Cancel" />
-            <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["editorDialogs_saveLink"]"
-                          Click="@SaveManualLink" Disabled="@(string.IsNullOrWhiteSpace(_url))" />
-        </RadzenStack>
+        <AdminFooterActions Cancel="Cancel" Save="SaveManualLink" SaveDisabled="@(string.IsNullOrWhiteSpace(_url))"/>
     }
 </div>
 

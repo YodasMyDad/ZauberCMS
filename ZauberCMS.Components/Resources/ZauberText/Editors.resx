@@ -797,10 +797,6 @@
     <value>Sort Items</value>
     <comment>The button and the side panel's title</comment>
   </data>
-  <data name="editors_storeSettings" xml:space="preserve">
-    <value>Store Settings</value>
-    <comment>The button that keeps an editor's settings</comment>
-  </data>
   <data name="editors_switchValue" xml:space="preserve">
     <value>Switch value</value>
     <comment>The switch's label for screen readers</comment>

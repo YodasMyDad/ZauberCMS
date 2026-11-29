@@ -15,7 +15,7 @@
         @onclick="HandleClick">
     <span class="drop-zone-content">
         <span class="drop-zone-icon" style="left: @(IconLeftPosition)px">
-            <RadzenIcon Icon="add" Style="font-size: 1.2rem"/>
+            <RadzenIcon Icon="add" class="zauber-icon-sm"/>
         </span>
     </span>
 </button>
@@ -74,7 +74,7 @@
         border-radius: 50%;
         background-color: var(--rz-primary);
         color: var(--rz-on-primary);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        box-shadow: var(--rz-shadow-2);
         z-index: 10;
         transform: translateX(-50%);
         transition: left 0.05s ease-out, box-shadow 0.2s ease, background-color 0.2s ease;
@@ -84,8 +84,9 @@
     /* Enhanced glow during drag operations */
     .block-drop-zone.drop-mode.active .drop-zone-icon,
     .block-drop-zone.drop-mode:hover .drop-zone-icon {
-        background-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3), 0 6px 24px rgba(37, 99, 235, 0.6);
+        /* The theme's primary, darker, with a glow of the same colour */
+        background-color: var(--rz-primary-dark);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--rz-primary) 30%, transparent), 0 6px 24px color-mix(in srgb, var(--rz-primary) 60%, transparent);
     }
 
     /* Expand drop zone when hovering in insert mode, or when the keyboard is on it */

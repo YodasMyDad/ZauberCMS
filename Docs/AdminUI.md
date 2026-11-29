@@ -728,6 +728,9 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   page or box size inside a panel. The panel is in the theme's dialog colours (`--rz-dialog-background-color`), in
   both themes.
 - **A field** is an `EditorRow` with a `PropertyInfo` (label, alias, description: the label, meta and help roles).
+- **A property editor** is drawn inside that field, so it uses the same roles: a hint under its input in the help
+  role, a fact in the meta role, its own dialogs with the panel title and `AdminFooterActions`; its settings panel
+  ends with `<AdminFooterActions Save="Save"/>` ([Editors.md](Editors.md) "Settings round-trip", D380).
 - **Save and Cancel** go at the bottom in `<AdminFooterActions Save="…" Cancel="…">`: Save is `ButtonStyle.Success`
   with the `save` icon and `general_save`, Cancel `ButtonStyle.Base` with `Variant.Text` and `general_cancel`; other
   buttons go in its content, before them, and a `Breadcrumb` at the start (Umbraco's workspace footer). A form whose

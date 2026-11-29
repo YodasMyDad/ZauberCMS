@@ -1,0 +1,4 @@
+/* The chosen icon, large beside the button (Radzen's icon size, which the icon inherits) */
+.zauber-chosen-icon {
+    --rz-icon-size: 3rem;
+}

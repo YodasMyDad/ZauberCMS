@@ -5,13 +5,13 @@
 @* One input: named by the property (Docs/AdminUI.md "Accessibility"), the length limit is its description *@
 <RadzenTextBox @ref="TextBoxReference" Value="@Value" 
                ValueChanged="@((string value) => ValueChanged.InvokeAsync(value))"
-               ValueExpression="@(() => Value)" class="form-control w-full" aria-label="@Host.InputName()" aria-invalid="@Host?.AriaInvalid"
+               ValueExpression="@(() => Value)" class="w-full" aria-label="@Host.InputName()" aria-invalid="@Host?.AriaInvalid"
                aria-describedby="@Host.DescribedBy(SettingsModel.MaxLength != null ? _hintId : null)" @attributes="GetAdditionalAttributes()" />
 
 @if (SettingsModel.MaxLength != null)
 {
     <div>
-        <RadzenText TextStyle="TextStyle.Caption" id="@_hintId">@L["editors_maxLength", SettingsModel.MaxLength]</RadzenText>
+        <p class="zauber-help" id="@_hintId">@L["editors_maxLength", SettingsModel.MaxLength]</p>
     </div>
 }
 

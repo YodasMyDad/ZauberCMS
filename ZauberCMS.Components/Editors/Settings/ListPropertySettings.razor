@@ -42,7 +42,7 @@
             else
             {
                 <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="1">
-                    <RadzenLabel Text="@L["editors_listChooseDataSource"]" Component="DataSources"/>
+                    <RadzenLabel class="zauber-label" Text="@L["editors_listChooseDataSource"]" Component="DataSources"/>
                     @* Radzen names a drop-down by its chosen text, not by the label: the name is given *@
                     <RadzenDropDown @bind-Value="@Settings.DataSource" Data="@DataListSources" TextProperty="Name" ValueProperty="FullName" Style="width: 100%;" Name="DataSources"
                                     aria-label="@L["editors_listChooseDataSource"]"/>
@@ -53,9 +53,7 @@
     </Tabs>
 </RadzenTabs>
 
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Text="@L["editors_storeSettings"]" Click="Save"/>
-</RadzenStack>
+<AdminFooterActions Save="Save"/>
 
 @code {
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;

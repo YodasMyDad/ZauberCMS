@@ -1,16 +1,49 @@
-/* The block's label above its preview, and its unpublished state as text (not by colour alone) */
+/* A block's frame in the theme's colours (Docs/AdminUI.md "Typography and page layout"): the theme's border, an
+   unpublished block's warning tint, the drop target's primary. The preview's dividers take the frame's colour */
+.block-list-item-frame {
+    --block-list-item-border: var(--rz-base-300);
+    border: 1px solid var(--block-list-item-border);
+}
+
+.block-list-item-frame.block-list-item-frame-draft {
+    --block-list-item-border: var(--rz-warning);
+    background-color: var(--rz-warning-lighter);
+}
+
+.block-list-item-frame.block-list-item-frame-target {
+    --block-list-item-border: var(--rz-primary);
+    border-width: 2px;
+    background-color: var(--rz-primary-lighter);
+}
+
+.block-list-item-preview {
+    border-inline: 1px solid var(--block-list-item-border);
+}
+
+/* The icons' sizes (Radzen's icon size, which the icons inherit): the block's type, its buttons, move up and down */
+.block-list-item-handle,
+.block-list-item-action {
+    --rz-icon-size: 2rem;
+}
+
+/* An unpublished block's mark on its type's icon: the theme's warning towards its text colour, 3:1 on the draft's tint
+   in either theme (validation.css mixes its error colour the same way) */
+.block-list-item-handle ::deep .block-list-item-draft-mark {
+    position: absolute;
+    top: 0;
+    right: 0;
+    --rz-icon-size: 1rem;
+    color: color-mix(in srgb, var(--rz-warning) 60%, var(--rz-text-color));
+}
+
+/* The block's label above its preview (the label role), and its unpublished state as text (not by colour alone) */
 .block-list-item-label {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
     margin-bottom: 0.5rem;
-    font-weight: 600;
-}
-
-/* An unpublished block keeps its light background in either theme: dark text on it */
-.block-list-item-label.block-list-item-draft {
-    color: #1f2937;
+    font: var(--zauber-type-label);
 }
 
 .block-list-item-name {
@@ -18,13 +51,14 @@
     overflow-wrap: anywhere;
 }
 
+/* The theme's warning, darkened for white text at 4.5:1 (its darker shade alone is 4.2:1) */
 .block-list-item-unpublished {
     padding: 0 0.4rem;
     border-radius: 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    background-color: #9a3412;
-    color: #ffffff;
+    font: var(--zauber-type-meta);
+    letter-spacing: 0.4px;
+    background-color: color-mix(in srgb, var(--rz-warning-darker) 75%, var(--rz-black));
+    color: var(--rz-white);
 }
 
 /* Move up / move down: small buttons in a column, a focus ring for the keyboard */
@@ -38,25 +72,18 @@
     background: transparent;
     color: inherit;
     cursor: pointer;
+    --rz-icon-size: 1.5rem;
 }
 
+/* The buttons' icons in the theme's text colour, on a draft block's tint too */
 .block-list-item-icon {
     color: var(--rz-text-color);
 }
 
-.block-list-item-icon-draft {
-    color: #475569;
-}
-
-/* The pointer's highlight: the theme's surface on a published block, a light grey on an unpublished one */
+/* The pointer's highlight: the theme's surface */
 button.block-list-item-icon:hover,
 .block-list-item-icon > button:hover:not(:disabled) {
     background-color: var(--rz-base-200);
-}
-
-button.block-list-item-icon-draft:hover,
-.block-list-item-icon-draft > button:hover:not(:disabled) {
-    background-color: #e5e7eb;
 }
 
 

@@ -107,6 +107,20 @@ public class EditorsAndSeoTests
         Assert.Contains($"id=\"{hint.Groups["id"].Value}\"", html);
     }
 
+    // ZA-536: the checkbox list's "most allowed" line was not tied to the list, as the drop-down's is
+    [Fact]
+    public async Task ZA536_the_checkbox_list_is_described_by_the_most_it_may_pick()
+    {
+        var html = await RenderInHostAsync(typeof(CheckboxListProperty), "Options",
+            """{"Items":[{"Name":"One","Value":"1"}],"MaxAmount":2}""");
+
+        var list = TagWith(html, "class=\"rz-listbox ");
+        Assert.Contains("aria-label=\"Options\"", list);
+        var hint = Regex.Match(list, "aria-describedby=\"(?<id>[^\"]+)\"");
+        Assert.True(hint.Success, "The most a page may pick does not describe the list");
+        Assert.Contains($"id=\"{hint.Groups["id"].Value}\"", html);
+    }
+
     [Fact]
     public async Task A_drop_down_editor_used_on_its_own_still_has_a_name()
     {
@@ -138,7 +152,8 @@ public class EditorsAndSeoTests
         var html = await RenderInHostAsync(typeof(MaterialIconsPickerProperty), "Icon", string.Empty, value: "home");
 
         Assert.Contains("aria-label=\"Choose an icon\"", Regex.Match(html, "<button [^>]*>").Value);
-        Assert.Contains("<span role=\"img\" aria-label=\"home\">", html);
+        // The chosen icon's span also carries its size class and the scoped stylesheet's attribute (Phase 10ui-2b)
+        Assert.Matches("<span role=\"img\" aria-label=\"home\"[ >]", html);
     }
 
     [Theory]
@@ -180,7 +195,7 @@ public class EditorsAndSeoTests
         var note = TagWith(html, "class=\"rz-html-editor ");
         Assert.Contains("role=\"group\"", note);
         Assert.Contains("aria-label=\"Note\"", note);
-        Assert.Contains("aria-label=\"Choose an icon\"", TagWith(html, "class=\"zauber-plain-button\""));
+        Assert.Contains("aria-label=\"Choose an icon\"", TagWith(html, "class=\"zauber-plain-button "));
     }
 
     [Fact]

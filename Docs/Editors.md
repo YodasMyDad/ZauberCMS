@@ -106,6 +106,15 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   "Discard changes?" while the component's `Settings` (the interface's) differ, as JSON, both from the
   `SettingsModel` it was given and from what it held once it had loaded (so defaults filled in as it loads, such as
   an empty first row, are no change); a plugin's settings component gets this with nothing to add.
+- **The panel's look** (Roadmap D380, [AdminUI.md](AdminUI.md) "Typography and page layout"): each setting is an
+  `EditorRow` with a `PropertyInfo`, and the component ends with `<AdminFooterActions Save="Save"/>`, the admin's one
+  Save (Success, the save icon, "Save"), whose `Save` runs `SavePropertySettings`. A plugin's settings component does
+  the same, so its panel looks like ZauberCMS's own.
+- **An editor's own text** uses the admin's roles, as the content editor's fields do: a hint under an input (a limit,
+  "the most allowed", an unknown key) is `<p class="zauber-help">` with an id the input's `aria-describedby` names; a
+  small fact (a size, an alias) `zauber-meta`; a name over a box `zauber-label`; a heading `AdminHeading`. Never
+  Radzen's `TextStyle` captions or subtitles, a font size of its own or a Tailwind colour; an icon beside text is
+  `zauber-icon-sm`, and a larger icon gets its size from `--rz-icon-size` in the editor's `.razor.css`.
 - Editor reads it: `var settings = Settings.FromJson<XSettingsModel>();` (string extension) or
   `this.GetPropertySettings<XSettingsModel>()`.
 - Adding a settings property: give it a default so old JSON still deserialises. Never rename/remove one without a

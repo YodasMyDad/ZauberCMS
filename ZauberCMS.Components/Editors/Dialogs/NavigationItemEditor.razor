@@ -11,7 +11,7 @@
         <CentreColumn>
             @if (NavigationItem?.ContentId != null)
             {
-                <div class="text-xs" style="color: var(--rz-text-secondary-color)">@L["editorDialogs_navigationItemId", NavigationItem.Id]</div>
+                <div class="zauber-meta">@L["editorDialogs_navigationItemId", NavigationItem.Id]</div>
             }
             <div class="flex justify-between items-center">
                 <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="w-full" Name="navigationItemName"/>
@@ -26,7 +26,7 @@
                                 Label="@L["editorDialogs_chooseContent"]"/>
                 }
             </div>
-            <ValidationMessage For="() => NavigationItem!.Name" class="text-danger"/>
+            <ValidationMessage For="() => NavigationItem!.Name" class="zauber-field-message"/>
         </CentreColumn>
     </EditorRow>
 
@@ -36,7 +36,7 @@
         </LeftColumn>
         <CentreColumn>
             <RadzenTextBox @bind-Value="@NavigationItem!.Url" class="w-full flex-1" Name="navigationItemUrl" ReadOnly="@(NavigationItem?.ContentId != null)"/>
-            <ValidationMessage For="() => NavigationItem!.Url" class="text-danger"/>
+            <ValidationMessage For="() => NavigationItem!.Url" class="zauber-field-message"/>
         </CentreColumn>
     </EditorRow>
 
@@ -60,9 +60,10 @@
         </CentreColumn>
     </EditorRow>
 
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
+    @* The form's submit button is its Save (AdminFooterActions' own Save is a plain button) *@
+    <AdminFooterActions>
         <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" />
-    </RadzenStack>
+    </AdminFooterActions>
 </EditForm>
 
 @code

@@ -8,10 +8,9 @@
     @foreach (var colour in SettingsModel.HexColours)
     {
         var selected = Value?.Equals(colour, StringComparison.OrdinalIgnoreCase) == true;
-        var selectedHover = selected ? "ring-2 ring-green-600 ring-offset-1" : "border-solid border-4 border-gray-300 hover:border-gray-500";
         <button type="button" class="zauber-plain-button" style="margin: 0.75rem;" aria-label="@colour"
                 aria-pressed="@(selected ? "true" : "false")" @onclick="@(() => Changed(colour))">
-            <span class="block w-16 h-16 rounded @(selectedHover)" style="background-color: @(colour);"></span>
+            <span class="zauber-colour-swatch @(selected ? "zauber-colour-swatch-selected" : "")" style="background-color: @(colour);"></span>
         </button>
     }
 </div>

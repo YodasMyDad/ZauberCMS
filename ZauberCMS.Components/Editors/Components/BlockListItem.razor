@@ -15,19 +15,20 @@
      @ondragover:preventDefault
      @ondrop="HandleDrop">
 
-    <div class="w-full flex justify-between items-start border @(Content.Published ? "border-gray-200" : "border-orange-300 bg-orange-50") border-solid my-1 transition-all duration-200 @(IsDragging ? "opacity-40 scale-95" : "") @(IsDropTarget ? "border-blue-400 border-2 bg-blue-50" : "") overflow-hidden">
+    @* The frame's colours are the theme's (BlockListItem.razor.css): a draft's warning tint, the drop target's primary *@
+    <div class="block-list-item-frame @(Content.Published ? "" : "block-list-item-frame-draft") @(IsDropTarget ? "block-list-item-frame-target" : "") w-full flex justify-between items-start my-1 transition-all duration-200 @(IsDragging ? "opacity-40 scale-95" : "") overflow-hidden">
         <!-- Drag Handle Icon with visual feedback -->
-        <div class="p-3 flex items-center justify-center relative cursor-grab active:cursor-grabbing transition-transform hover:scale-110 flex-shrink-0 @IconColourClass">
-            <RadzenIcon Icon="@(IsDragging ? "drag_indicator" : ContentType.Icon ?? "layers")" Style="font-size: 2rem" class="@(IsDragging ? "text-blue-500 transition-colors" : "transition-colors")"/>
+        <div class="block-list-item-handle p-3 flex items-center justify-center relative cursor-grab active:cursor-grabbing transition-transform hover:scale-110 flex-shrink-0 block-list-item-icon">
+            <RadzenIcon Icon="@(IsDragging ? "drag_indicator" : ContentType.Icon ?? "layers")" class="@(IsDragging ? "rz-color-primary transition-colors" : "transition-colors")"/>
             @if (!Content.Published)
             {
-                <RadzenIcon Icon="unpublished" Style="font-size: 1rem; position: absolute; top: 0; right: 0;" class="text-orange-600"/>
+                <RadzenIcon Icon="unpublished" class="block-list-item-draft-mark"/>
             }
         </div>
 
         <!-- Preview Content -->
-        <div class="p-3 flex-1 min-w-0 col-span-8 border border-y-0 @(Content.Published ? "border-gray-200" : "border-orange-200") border-solid overflow-hidden">
-            <div class="block-list-item-label @(Content.Published ? "" : "block-list-item-draft")">
+        <div class="block-list-item-preview p-3 flex-1 min-w-0 col-span-8 overflow-hidden">
+            <div class="block-list-item-label">
                 <span class="block-list-item-name">@Name</span>
                 @if (!Content.Published)
                 {
@@ -40,7 +41,7 @@
         <!-- Move up and down: the keyboard's way to sort (offered when the list handles them) -->
         @if (OnMoveUp.HasDelegate || OnMoveDown.HasDelegate)
         {
-        <div class="flex flex-col flex-shrink-0 @IconColourClass">
+        <div class="flex flex-col flex-shrink-0 block-list-item-icon">
             <button type="button" class="block-list-item-move" @ref="_moveUp"
                     hidden="@(!OnMoveUp.HasDelegate)"
                     draggable="false"
@@ -49,7 +50,7 @@
                     title="@L["editors_moveBlockUp", Name]"
                     @onclick="HandleMoveUp"
                     @onclick:stopPropagation>
-                <RadzenIcon Icon="keyboard_arrow_up" Style="font-size: 1.5rem"/>
+                <RadzenIcon Icon="keyboard_arrow_up"/>
             </button>
             <button type="button" class="block-list-item-move" @ref="_moveDown"
                     hidden="@(!OnMoveDown.HasDelegate)"
@@ -59,13 +60,13 @@
                     title="@L["editors_moveBlockDown", Name]"
                     @onclick="HandleMoveDown"
                     @onclick:stopPropagation>
-                <RadzenIcon Icon="keyboard_arrow_down" Style="font-size: 1.5rem"/>
+                <RadzenIcon Icon="keyboard_arrow_down"/>
             </button>
         </div>
         }
 
         <!-- Edit Button -->
-        <button type="button" class="p-3 flex items-center justify-center cursor-pointer flex-shrink-0 border-0 bg-transparent @IconColourClass"
+        <button type="button" class="block-list-item-action p-3 flex items-center justify-center cursor-pointer flex-shrink-0 border-0 bg-transparent block-list-item-icon"
                 @ref="_edit"
                 draggable="false"
                 aria-label="@L["editors_editItem", Name]"
@@ -73,17 +74,17 @@
                 title="@L["general_edit"]"
                 @onclick="HandleEdit"
                 @onclick:stopPropagation>
-            <RadzenIcon Icon="edit" Style="font-size: 2rem"/>
+            <RadzenIcon Icon="edit"/>
         </button>
 
         <!-- Delete Button -->
-        <button type="button" class="p-3 flex items-center justify-center cursor-pointer flex-shrink-0 border-0 bg-transparent @IconColourClass"
+        <button type="button" class="block-list-item-action p-3 flex items-center justify-center cursor-pointer flex-shrink-0 border-0 bg-transparent block-list-item-icon"
                 draggable="false"
                 aria-label="@L["editors_deleteItem", Name]"
                 title="@L["general_delete"]"
                 @onclick="HandleDelete"
                 @onclick:stopPropagation>
-            <RadzenIcon Icon="delete" Style="font-size: 2rem"/>
+            <RadzenIcon Icon="delete"/>
         </button>
     </div>
 </div>
@@ -126,10 +127,6 @@
     private bool IsDropTarget { get; set; }
 
     private string Name => Label.IsNullOrWhiteSpace() ? Content.Name ?? string.Empty : Label!;
-
-    // The buttons' icons: the theme's colour on a published block, a dark one on an unpublished block's light
-    // background, which it keeps in either theme (3:1 for the icons, WCAG 1.4.11)
-    private string IconColourClass => Content.Published ? "block-list-item-icon" : "block-list-item-icon-draft";
 
     // A block appears once on the page (a panel's lists hold the blocks below it), so its id makes the id unique
     private string UnpublishedId => $"blockUnpublished{Content.Id:N}";

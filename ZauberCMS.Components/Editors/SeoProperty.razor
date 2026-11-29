@@ -18,7 +18,7 @@
                     <RadzenTextBox Change="@(async () => await NotifyValueChanged())"
                                    @bind-Value="@Meta.PageTitle"
                                    Name="@($"{_fieldPrefix}PageTitle")" aria-describedby="@($"{_fieldPrefix}PageTitleDescription")"
-                                   class="form-control w-full"
+                                   class="w-full"
                                    MaxLength="80"/>
                     @* The live region is always there, so a screen reader hears the warning when it appears *@
                     <div class="mt-1" role="status">
@@ -42,7 +42,7 @@
                         Change="@(async () => await NotifyValueChanged())"
                         @bind-Value="@Meta.MetaDescription"
                         Name="@($"{_fieldPrefix}MetaDescription")" aria-describedby="@($"{_fieldPrefix}MetaDescriptionDescription")"
-                        class="form-control w-full" MaxLength="160"/>
+                        class="w-full" MaxLength="160"/>
                     <div class="mt-1" role="status">
                         @if (!string.IsNullOrEmpty(Meta.MetaDescription) && Meta.MetaDescription.Length > 160)
                         {

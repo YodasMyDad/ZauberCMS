@@ -6,7 +6,7 @@
 @if (SettingsModel.MaxAmount > 0)
 {
     <div>
-        <RadzenText TextStyle="TextStyle.Caption">@L["editors_maxAllowed", SettingsModel.MaxAmount]</RadzenText>
+        <p class="zauber-help" id="@_hintId">@L["editors_maxAllowed", SettingsModel.MaxAmount]</p>
     </div>
 }
 
@@ -23,11 +23,15 @@
                Change="@(args => Changed(args))"
                Placeholder="@L["general_search"]" 
                Style="width: 100%; max-height: 400px"
-               aria-label="@Host.InputName(L["editors_selectItems"])" />
+               aria-label="@Host.InputName(L["editors_selectItems"])"
+               aria-describedby="@Host.DescribedBy(SettingsModel.MaxAmount > 0 ? _hintId : null)" />
                     
 @code {
     
     private readonly IStringLocalizer<ZauberText> _text;
+
+    // The most it may pick describes the list, as the drop-down's does (ZA-536)
+    private readonly string _hintId = $"editorHint{Guid.NewGuid():N}";
 
     /// <summary>For code that only reads the editor's alias or type (a starter kit): its text is ZauberCMS's English.</summary>
     public CheckboxListProperty() : this(Models.EditorText.English)

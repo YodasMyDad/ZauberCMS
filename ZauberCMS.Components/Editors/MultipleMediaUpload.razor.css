@@ -1,0 +1,35 @@
+/* The drop zone's dotted line a tint of the theme's text (admin.css's is a fixed dark grey, unseen in the dark theme),
+   and the browser's file chooser button in the look of Radzen's primary button */
+.file-drop-zone {
+    border-color: color-mix(in srgb, var(--rz-text-color) 35%, transparent);
+}
+
+.file-drop-zone.hover {
+    border-color: var(--rz-primary);
+    background-color: var(--rz-primary-lighter);
+}
+
+.file-drop-zone ::deep input[type=file] {
+    font: var(--zauber-type-help);
+    color: var(--rz-text-color);
+}
+
+.file-drop-zone ::deep input[type=file]::file-selector-button {
+    margin-inline-end: 1rem;
+    padding: 0.5rem 1rem;
+    min-height: var(--rz-button-size-md);
+    border: 0;
+    border-radius: var(--rz-button-border-radius);
+    background-color: var(--rz-primary);
+    color: var(--rz-on-primary);
+    box-shadow: var(--rz-button-shadow);
+    font: 500 0.875rem/1.25rem var(--zauber-font-family);
+    letter-spacing: 1.25px;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.file-drop-zone ::deep input[type=file]:disabled::file-selector-button {
+    opacity: var(--rz-button-disabled-opacity);
+    cursor: default;
+}

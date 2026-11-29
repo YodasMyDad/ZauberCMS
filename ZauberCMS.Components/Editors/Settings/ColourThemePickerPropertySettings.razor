@@ -17,18 +17,15 @@
     {
         <button type="button" class="zauber-plain-button" style="margin: 0.75rem;" title="@L["general_removeNamed", color]"
                 aria-label="@L["general_removeNamed", color]" @onclick="@(() => RemoveColour(color))">
-            <span class="flex items-center justify-center w-16 h-16 rounded border-solid border-4 border-gray-300"
+            <span class="flex items-center justify-center w-16 h-16 rounded border-solid border-4 rz-border-color-base-300"
                   style="background-color: @(color);">
-                <RadzenIcon Icon="close" Style="color: #fff;"/>
+                <RadzenIcon Icon="close" class="rz-color-white"/>
             </span>
         </button>
     }
 </div>
 
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center"
-             class="rz-mt-3">
-    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Text="@L["editors_storeSettings"]" Click="Save"/>
-</RadzenStack>
+<AdminFooterActions Save="Save"/>
 
 @code {
     [Inject] public IModalService DialogService { get; set; } = null!;

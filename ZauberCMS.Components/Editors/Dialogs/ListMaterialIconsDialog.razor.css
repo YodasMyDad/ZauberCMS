@@ -1,0 +1,16 @@
+/* An icon to choose: a square in the theme's border with the icon (Radzen's icon size, which it inherits) and its
+   name under it in the meta role (Docs/AdminUI.md "Typography and page layout"); a long name wraps */
+.zauber-icon-choice {
+    width: 100px;
+    height: 100px;
+    overflow: hidden;
+    text-align: center;
+    border: var(--rz-border-base-300);
+    border-radius: 2px;
+    --rz-icon-size: 50px;
+}
+
+.zauber-icon-choice-name {
+    padding: 0 0.25rem;
+    overflow-wrap: anywhere;
+}

@@ -179,7 +179,8 @@
             {
                 builder.OpenComponent<RadzenIcon>(0);
                 builder.AddAttribute(1, "Icon", item.ContentId != null ? "note_add" : "description");
-                builder.AddAttribute(2, "style", "font-weight: 300; color: dimgray;");
+                // Quieter than the name, in the theme's colour (ZA-535: an inline weight and dimgray the guard cannot see)
+                builder.AddAttribute(2, "class", "zauber-icon-muted");
                 builder.CloseComponent();
                 builder.AddContent(1, item.Name);
             }

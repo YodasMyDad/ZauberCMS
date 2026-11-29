@@ -11,7 +11,7 @@
                 var childItems = ContentTypes.Where(x => x.ParentId == folder.Id).ToList();
                 if (childItems.Any())
                 {
-                    <h2 class="text-2xl font-bold">@folder.Name</h2>
+                    <AdminHeading Role="AdminHeadingRole.Group">@folder.Name</AdminHeading>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
                         @foreach (var contentType in childItems)
                         {
@@ -27,17 +27,17 @@
                                     }
                                     else if (contentType.Icon != null)
                                     {
-                                        <div class="h-48 flex text-slate-800 items-center justify-center">
-                                            <RadzenIcon Icon="@(contentType.Icon)" Style="--rz-icon-size: 10rem;"/>
+                                        <div class="zauber-block-type-icon h-48 flex items-center justify-center">
+                                            <RadzenIcon Icon="@(contentType.Icon)" class="zauber-icon-muted"/>
                                         </div>
                                     }
                                     <div class="p-10 pt-4">
-                                        <p class="mt-2 text-2xl font-medium tracking-tight text-gray-950 text-center">@contentType.Name</p>
-                                        <p class="mt-2 max-w-lg text-sm/6 text-gray-600 text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
+                                        <p class="zauber-box-title rz-mt-2 text-center">@contentType.Name</p>
+                                        <p class="zauber-help rz-mt-2 max-w-lg text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
                                     </div>
                                 </div>
                                 <div
-                                    class="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5"></div>
+                                    class="pointer-events-none absolute inset-px rounded-lg rz-border-base-300"></div>
                             </button>
                         }
                     </div>   
@@ -47,7 +47,7 @@
             var otherContentTypes = ContentTypes.Where(x => x.ParentId == null).ToList();
             if (otherContentTypes.Any())
             {
-                <h2 class="text-2xl font-bold">@L["editorDialogs_otherElementTypes"]</h2>
+                <AdminHeading Role="AdminHeadingRole.Group">@L["editorDialogs_otherElementTypes"]</AdminHeading>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
                     @foreach (var contentType in otherContentTypes)
                     {
@@ -63,16 +63,16 @@
                                 }
                                 else if (contentType.Icon != null)
                                 {
-                                    <div class="h-48 flex text-slate-800 items-center justify-center">
-                                        <RadzenIcon Icon="@(contentType.Icon)" Style="--rz-icon-size: 10rem;"/>
+                                    <div class="zauber-block-type-icon h-48 flex items-center justify-center">
+                                        <RadzenIcon Icon="@(contentType.Icon)" class="zauber-icon-muted"/>
                                     </div>
                                 }
                                 <div class="p-10 pt-4">
-                                    <p class="mt-2 text-2xl font-medium tracking-tight text-gray-950 text-center">@contentType.Name</p>
-                                    <p class="mt-2 max-w-lg text-sm/6 text-gray-600 text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
+                                    <p class="zauber-box-title rz-mt-2 text-center">@contentType.Name</p>
+                                    <p class="zauber-help rz-mt-2 max-w-lg text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
                                 </div>
                             </div>
-                            <div class="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5"></div>
+                            <div class="pointer-events-none absolute inset-px rounded-lg rz-border-base-300"></div>
                         </button>
                     }
                 </div>
@@ -95,16 +95,16 @@
                             }
                             else if (contentType.Icon != null)
                             {
-                                <div class="h-48 flex text-slate-800 items-center justify-center">
-                                    <RadzenIcon Icon="@(contentType.Icon)" Style="--rz-icon-size: 10rem;"/>
+                                <div class="zauber-block-type-icon h-48 flex items-center justify-center">
+                                    <RadzenIcon Icon="@(contentType.Icon)" class="zauber-icon-muted"/>
                                 </div>
                             }
                             <div class="p-10 pt-4">
-                                <p class="mt-2 text-2xl font-medium tracking-tight text-gray-950 text-center">@contentType.Name</p>
-                                <p class="mt-2 max-w-lg text-sm/6 text-gray-600 text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
+                                <p class="zauber-box-title rz-mt-2 text-center">@contentType.Name</p>
+                                <p class="zauber-help rz-mt-2 max-w-lg text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
                             </div>
                         </div>
-                        <div class="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5"></div>
+                        <div class="pointer-events-none absolute inset-px rounded-lg rz-border-base-300"></div>
                     </button>
                 }
             </div>

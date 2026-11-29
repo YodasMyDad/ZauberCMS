@@ -37,7 +37,7 @@
     <div class="text-center">
         @* The label holds the input (its for named no element), so clicking round the input opens the file chooser;
            the input is named for screen readers (Docs/AdminUI.md "Accessibility") *@
-        <label style="cursor: pointer; position: relative; font-weight: 600; text-decoration: underline; padding: 30px 40px;">
+        <label class="zauber-label" style="cursor: pointer; position: relative; text-decoration: underline; padding: 30px 40px;">
             @* Disabled while files are read or saved: a new pick makes the browser's earlier files unreadable (ZA-100) *@
             <InputFile OnChange="@OnChange" @ref="InputFile" disabled="@_busy" multiple="@(MaxAllowedFiles > 1 ? "multiple" : null)"
                        aria-label="@L["editors_chooseFiles"]" />
@@ -45,8 +45,11 @@
     </div>
 </div>
 
-<RadzenButton Click="@(() => Save())" Disabled="@_busy">@L["general_save"]</RadzenButton>
-<RadzenButton Click="@(() => Clear())" Disabled="@_busy">@L["general_clear"]</RadzenButton>
+@* The one Save (Docs/AdminUI.md "Typography and page layout"), disabled while files are read or saved (not IsBusy:
+   Radzen's busy button shows no text, so it would have no name), Clear beside it *@
+<AdminFooterActions Save="Save" SaveDisabled="@_busy">
+    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="@Clear" Disabled="@_busy" Text="@L["general_clear"]"/>
+</AdminFooterActions>
 
 <RadzenStack Visible="@ErrorMessages.Any()" Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Start" Gap="0" class="error-message-container">
     @foreach (var error in ErrorMessages)

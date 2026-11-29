@@ -8,14 +8,12 @@
 
 @if (Location is { Lat: not 0, Lng: not 0 })
 {
-    <div>
-        <RadzenText TextStyle="TextStyle.Subtitle1">@L["editors_mapLocation", Location.Lat, Location.Lng]</RadzenText>
-    </div>
+    <p class="zauber-help">@L["editors_mapLocation", Location.Lat, Location.Lng]</p>
 }
 @* Not before the key is known: the map loads Google's script with the key on its first render *@
 @if (_keyLoaded && ApiKey.IsNullOrWhiteSpace())
 {
-    <div>@L["editors_googleMapsNoApiKey"]</div>
+    <p class="zauber-help">@L["editors_googleMapsNoApiKey"]</p>
 }
 
 @if (_keyLoaded)
@@ -27,7 +25,8 @@
                      Center="@(Location)" 
                      MapClick="@OnMapClick">
         <Markers>
-                <RadzenGoogleMapMarker Title="" Position="@(Location)" />   
+            @* Named by its place: an unnamed marker is a button with no name (axe aria-command-name, ZA-530) *@
+            <RadzenGoogleMapMarker Title="@L["editors_mapLocation", Location.Lat, Location.Lng]" Position="@(Location)" />
         </Markers>
     </RadzenGoogleMap>
 }

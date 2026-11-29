@@ -1,0 +1,4 @@
+/* A block type's icon on its card when it has no cover image (Radzen's icon size, which the icon inherits) */
+.zauber-block-type-icon {
+    --rz-icon-size: 10rem;
+}

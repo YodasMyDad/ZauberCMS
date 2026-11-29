@@ -6,7 +6,7 @@
 @if (SettingsModel.MaxAmount > 0)
 {
     <div>
-        <RadzenText TextStyle="TextStyle.Caption" id="@_hintId">@L["editors_maxAllowed", SettingsModel.MaxAmount]</RadzenText>
+        <p class="zauber-help" id="@_hintId">@L["editors_maxAllowed", SettingsModel.MaxAmount]</p>
     </div>
 }
 <RadzenDropDown @ref="DropDown"

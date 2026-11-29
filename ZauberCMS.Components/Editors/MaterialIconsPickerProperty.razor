@@ -6,7 +6,7 @@
     @if (!Value.IsNullOrWhiteSpace())
     {
         @* The chosen icon, said by its name: Radzen hides icons from screen readers *@
-        <span role="img" aria-label="@Value"><RadzenIcon Icon="@Value" style="font-size: 3rem !important;"/></span>
+        <span role="img" aria-label="@Value" class="zauber-chosen-icon"><RadzenIcon Icon="@Value"/></span>
     }
 </RadzenStack>
 

@@ -24,7 +24,7 @@
                   aria-describedby="@(IsFull ? _fullId : null)">@(Replaces ? L["editors_replaceMedia"] : L["editors_addMedia"])</RadzenButton>
     @if (IsFull)
     {
-        <RadzenText TextStyle="TextStyle.Caption" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</RadzenText>
+        <p class="zauber-help" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</p>
     }
 </RadzenStack>
 
