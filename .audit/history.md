@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2a (2026-11-29, on its own branch `phase-10ui-2a` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2b, 10ui-2c and 10y-3, merged after 10ui-2c): Build PASS · Warnings: 0 · Tests: 2533 (2531 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2498 on its own branch, 2526 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Content and Media unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, axe-core): D370–D372; ZA-520…ZA-523 fixed (ZA-522 Medium); ZA-524, ZA-525 recorded for Phase 12; ZP-210, ZP-211 proposed
 After Roadmap Phase 10ui-2c (2026-11-28, on its own branch `phase-10ui-2c` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2a, 10ui-2b and 10y-3, merged after 10ui-2b): Build PASS · Warnings: 0 · Tests: 2526 (2524 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2498 on its own branch, 2519 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the screens (read-only), the builder's browser walk (Playwright, both themes, three widths, 85 screen states, axe-core, the keyboard on the three editors): D390–D393 (Structure, Users, Settings, SEO, the dashboards and the layout in the convention; 45 lines out of the typography guard's list, 0 left in these folders); ZA-540…ZA-542 (Low, older) found and fixed while building; ZA-543, ZA-544 (Medium) and ZA-547 (Low), all older, found by the audit and fixed; ZA-545, ZA-546, ZA-548 (Medium) and ZA-549 (Low, two of its items fixed) recorded for Phase 12; ZP-230…ZP-232 proposed. Used: ZA-540…ZA-549, ZP-230…ZP-232, D390…D393 (ZP-233…ZP-239, D394…D399 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-570, ZP-260, D420 once 10ui-2a, 10ui-2b, 10ui-3 and 10y-3 land)
 After Roadmap Phase 10ui-2b (2026-11-29, on its own branch `phase-10ui-2b` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2a, 10ui-2c and 10y-3, merged after 10y-3): Build PASS · Warnings: 0 · Tests: 2519 (2517 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2496 on its own branch, 2514 before) · Template smoke test passes (at the merge) · D380–D382; ZA-530, ZA-535, ZA-536 fixed; ZA-531…ZA-534, ZA-537…ZA-539 recorded for Phase 12.
 After Roadmap Phase 10y-3 (2026-11-28, on branch `phase-10y-3` from a6cddccf, `doublecheck` and `/audit changed` over a6cddccf+wt, beside 10z-2 and 10ui-1, merged after 10ui-1): Build PASS · Warnings: 0 · Tests: 2514 (2512 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2455 on its own branch, 2491 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees and the level query (read-only), the builder's browser walk (Playwright, keyboard, axe-core; the docs' example compiled into the dev site): ZP-180, ZP-181 adopted and built (D410, D411); the phase's own edges (one Medium) fixed; ZA-560…ZA-562 (Low, older) found by the audit and fixed; no proposals. Used: ZA-560…ZA-562, D410, D411 (ZA-563…ZA-569, ZP-250…ZP-259, D412…D419 unused, skipped, not to be filled)
@@ -71,6 +72,33 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-2a (2026-11-29, consistent fonts and UI: the Content and Media screens, D370–D372;
+  `doublecheck` and `/audit changed` over 41b81275+wt on branch `phase-10ui-2a`, beside 10ui-2b, 10ui-2c and 10y-3; merged after 10ui-2c).**
+  Release notes and the full account in the Roadmap's "Phase 10ui-2a". The builder's browser walk (Playwright, both
+  themes, 1280/1440/1920, axe-core 4.10.2, every screen in `Admin/ContentSection` and `Admin/MediaSection`, before and
+  after) on a scratch copy of the sample database, a fresh diff reviewer and a Content and Media unit reviewer
+  (read-only). After the fixes: Build PASS · Warnings: 0 · Tests: 2498 (2496 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and
+  Redis. The typography guard's list 212 → 141 (both folders 0).
+  At the merge: 2533 (2531 pass, 2 skipped: the ZA-472 tests) on the same four; template smoke test passes; the known-offenders list is empty and the guard passes;
+  the Content and Media start pages read h1 then h2.
+  - **ZA-520 (Low, older)** the unpublished pages' list (from the Content dashboard) and the media item's file address
+    were plain links in the browser's blue, 1.8:1 on the dark theme's panel: `rz-link`, the theme's link colour. Test:
+    `ContentMediaLayoutTests.ZA520_…`; axe clean on the Info tab in the dark theme.
+  - **ZA-521 (Low, older)** a `RadzenBadge`'s `Size="BadgeSize.Small"` (no such parameter: written into the page as an
+    attribute) and an `alt` on a link: removed. Test: the D371 test (no `BadgeSize` in the comparison).
+  - **ZA-522 (Medium, older)** the Create Folder page, once saved, stayed a create form: saving again inserted the same
+    folder a second time ("UNIQUE constraint failed", the database's text). Reproduced in the browser (a rename, a
+    double click). The form edits the item it made from then on, and on its page goes to the item's own page (as the
+    content editor, ZA-369). Test: `ZA522_the_create_form_saved_again_updates_the_folder_it_made_and_goes_to_its_page`
+    (seen failing without the fix); the browser (a double click: one "Saved", the folder's page).
+  - **ZA-523 (Low, older)** "Create Folder" in a media item's header made the folder at the root: in the folder shown,
+    or beside the file shown. Test: `ZA523_…`; the browser.
+  - Dropped after checking: "a second click on Save while a save runs saves again" (Radzen's button ignores a click
+    while its own handler runs; a test showed one save without any guard: the double insert was ZA-522).
+  - Recorded: ZA-524 (Low, older, reproduced) a media item's page for a binned or missing id fails; ZA-525 (Low,
+    older) the upload drop zone's hard-coded border in `Tailwind/input.css`; ZP-210 (one link colour, with ZA-519),
+    ZP-211 (a breadcrumb in the media item's footer). Phase 12.
 
 - **Roadmap Phase 10ui-2c (2026-11-28, consistent fonts and UI: Structure, Users, Settings, SEO and the layout,
   D390–D393; `doublecheck` and `/audit changed` over 41b81275+wt on branch `phase-10ui-2c`, beside 10ui-2a, 10ui-2b

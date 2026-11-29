@@ -33,31 +33,35 @@ else
         <EditForm @ref="@ContentForm" Model="@WorkingCopy">
         @* Validation next to the field (Roadmap D232): messages under the fields, a count on each tab, a summary *@
         <CascadingValue Value="@_validation" IsFixed="true">
-        <FormErrorSummary/>
             @* "Discard changes?" before this page or block panel drops its edits (ZA-317) *@
             <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
 
-            <RadzenRow class="rz-pb-2">
-                <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
-                               ValueChanged="@((string name) => { WorkingCopy.Name = name; _validation.ClearField(nameof(Content.Name)); })" aria-label="@L["general_name"]"
-                               @attributes="@_validation.InputAttributes(_nameMessageFor, nameof(Content.Name))"/>
-                <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                             AlignItems="AlignItems.Center" Gap="0.2rem">
-                    <RadzenIcon Icon="schedule" Style="line-height: 20px; height: 20px; font-size: 20px;"
-                                IconStyle="IconStyle.Light"/>
-                    <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0;">@(L["content_lastUpdatedLabel", WorkingCopy.DateUpdated.Humanize()])</RadzenText>
-                    @if (WorkingCopy.UnpublishedContent != null)
-                    {
-                        <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0; color: var(--zauber-error-text)">
-                            @L["content_containsUnpublishedChanges"]
-                        </RadzenText>
-                    }
-                </RadzenStack>
-                @* The page's Actions: the tree's context menus for this page (Roadmap D220); not in a side panel *@
-                <EntityActionsMenu ContentId="@(ContentEditorModal == null ? ContentId : null)" class="rz-ms-auto"/>
-            </RadzenRow>
+            @* The workspace's header (Docs/AdminUI.md "Typography and page layout", Roadmap D370): the type's icon, the
+               name box with its meta line, and the page's Actions (D220; not in a side panel, whose title is its
+               heading). On the page the name is also the page's h1, for screen readers *@
+            <AdminPageHeader Title="@(ContentEditorModal == null ? PageHeading : null)" Icon="@ContentType.Icon"
+                             Actions="@(ContentEditorModal == null ? PageActions : null)">
+                <TitleContent>
+                    <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
+                                   ValueChanged="@((string name) => { WorkingCopy.Name = name; _validation.ClearField(nameof(Content.Name)); })" aria-label="@L["general_name"]"
+                                   @attributes="@_validation.InputAttributes(_nameMessageFor, nameof(Content.Name))"/>
+                    <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
+                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
+                                 AlignItems="AlignItems.Center" Gap="0.2rem">
+                        <RadzenIcon Icon="schedule" class="zauber-icon-sm" IconStyle="IconStyle.Light"/>
+                        <span class="zauber-meta">@(L["content_lastUpdatedLabel", WorkingCopy.DateUpdated.Humanize()])</span>
+                        @if (WorkingCopy.UnpublishedContent != null)
+                        {
+                            <span class="zauber-meta" style="color: var(--zauber-error-text)">@L["content_containsUnpublishedChanges"]</span>
+                        }
+                    </RadzenStack>
+                </TitleContent>
+            </AdminPageHeader>
 
+            @* On the page the tabs and the footer are its box, as Global Settings' are; a side panel is their box *@
+            @{
+                RenderFragment editorBody = @<text>
+            <FormErrorSummary/>
             <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))" SelectedIndex="@SelectedTabIndex">
                 <Tabs>
                     @foreach (var tab in OrderedTabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder))
@@ -231,10 +235,25 @@ else
             </RadzenTabs>
             @if (!WorkingCopy.Deleted)
             {
-                <div class="flex justify-between items-center">
-                    @if (!ElementTypesOnly)
-                    {
-                        <div>
+                @* The workspace's footer (Roadmap D370): where the page is at the start, Save at the end *@
+                @if (IsBlockList == true)
+                {
+                    <AdminFooterActions Save="@(() => Save(null, false))" Cancel="@Cancel">
+                        <Breadcrumb>
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                                <span class="zauber-label">@L["content_published"]</span>
+                                @* Named by aria-label: block editors stack, so a Name would repeat on the page *@
+                                @* The switch's input takes the name (InputAttributes): its outer element is not focused *@
+                                <RadzenSwitch @bind-Value="@WorkingCopy!.Published"
+                                              InputAttributes="@(new Dictionary<string, object> { ["aria-label"] = L["content_published"].Value })"/>
+                            </RadzenStack>
+                        </Breadcrumb>
+                    </AdminFooterActions>
+                }
+                else
+                {
+                    <AdminFooterActions>
+                        <Breadcrumb>
                             <RadzenBreadCrumb>
                                 <RadzenBreadCrumbItem Text=" " />
                                 @foreach (var content in Breadcrumb.SkipLast(1))
@@ -244,36 +263,18 @@ else
                                         Text="@(content.Name?.Length > 30 ? content.Name[..30] + "..." : content.Name)"/>
                                 }
                             </RadzenBreadCrumb>
-                        </div>
-                    }
-
-                    @if (IsBlockList == true)
-                    {
-                            <div class="flex items-center justify-center gap-2">
-                                <div class="text-sm">@L["content_published"]</div>
-                                @* Named by aria-label: block editors stack, so a Name would repeat on the page *@
-                                @* The switch's input takes the name (InputAttributes): its outer element is not focused *@
-                                <RadzenSwitch @bind-Value="@WorkingCopy!.Published"
-                                              InputAttributes="@(new Dictionary<string, object> { ["aria-label"] = L["content_published"].Value })"/>
-                            </div>
-                            <div class="flex items-center justify-center gap-2">
-                                <RadzenButton Click="@Cancel" Text="@L["general_cancel"]" />
-                                <RadzenButton Click=@(() => Save(null, false)) Icon="save" ButtonStyle="ButtonStyle.Success"
-                                              Text="@L["general_save"]"/>
-                            </div>
-                    }
-                    else
-                    {
-                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
-                                     AlignItems="AlignItems.Center">
+                        </Breadcrumb>
+                        <ChildContent>
+                            @* The other actions in the Actions button's look; Save and publish is the footer's Save *@
                             @if (WorkingCopy!.UnpublishedContentId != null)
                             {
-                                <RadzenButton Click=@(args => ClearUnpublishedChanges()) Shade="Shade.Lighter"
-                                              Text="@L["content_clearChanges"]"/>
+                                <RadzenButton Click=@(args => ClearUnpublishedChanges()) Variant="Variant.Outlined"
+                                              ButtonStyle="ButtonStyle.Base" Text="@L["content_clearChanges"]"/>
                             }
                             @if (WorkingCopy!.Published)
                             {
-                                <RadzenButton Click=@(args => Save(null, true)) Text="@L["content_unpublish"]"/>
+                                <RadzenButton Click=@(args => Save(null, true)) Variant="Variant.Outlined"
+                                              ButtonStyle="ButtonStyle.Base" Text="@L["content_unpublish"]"/>
                             }
                             @* Radzen names the main part "Button" and the arrow "Open" unless told (D151) *@
                             <RadzenSplitButton Click=@(args => Save(args, false)) Icon="save"
@@ -284,9 +285,19 @@ else
                                     <RadzenSplitButtonItem Text="@L["content_saveOnly"]" Value="1"/>
                                 </ChildContent>
                             </RadzenSplitButton>
-                        </RadzenStack>
-                    }
-                </div>
+                        </ChildContent>
+                    </AdminFooterActions>
+                }
+            }
+                </text>;
+            }
+            @if (ContentEditorModal == null)
+            {
+                <AdminBox>@editorBody</AdminBox>
+            }
+            else
+            {
+                @editorBody
             }
         </CascadingValue>
         </EditForm>
@@ -294,11 +305,21 @@ else
     }
     else
     {
-        <ListContentTypes ContentTypeSelected="@UpdateContentTypeId"
-                          RootOnly="@RootOnly"
-                          ElementTypesOnly="@ElementTypesOnly"
-                          ParentId="@ParentId"
-                          AllowedElementTypeIds="@AllowedElementTypeIds" />
+        RenderFragment typeList = @<ListContentTypes ContentTypeSelected="@UpdateContentTypeId"
+                                                      RootOnly="@RootOnly"
+                                                      ElementTypesOnly="@ElementTypesOnly"
+                                                      ParentId="@ParentId"
+                                                      AllowedElementTypeIds="@AllowedElementTypeIds" />;
+        @if (ContentEditorModal == null)
+        {
+            @* Creating a page: the types it can be, in the page's box (Roadmap D370) *@
+            <AdminPageHeader Title="@L["content_createAndUpdateContent"]" Icon="add"/>
+            <AdminBox>@typeList</AdminBox>
+        }
+        else
+        {
+            @typeList
+        }
     }
 }
 
@@ -354,6 +375,13 @@ else
     private RadzenTabs? Tabs { get; set; }
     private bool RootOnly => IsBlockList != true && ContentId == null && ParentId == null;
     private bool ElementTypesOnly => IsBlockList == true;
+
+    // The page's h1, read by screen readers (the name box shows the name being typed): the stored name, as the browser's
+    // title has it, or "Create content" for a page not saved yet
+    private string PageHeading => Content?.Name is { Length: > 0 } name ? name : L["content_createAndUpdateContent"].Value;
+
+    // The page's Actions in its header (Roadmap D220): the tree's context menus for this page
+    private RenderFragment PageActions => @<EntityActionsMenu ContentId="@ContentId"/>;
     private AuthenticationState AuthState { get; set; } = null!;
     private List<Tab> OrderedTabs { get; set; } = [];
     private List<PropertyType> AllProperties { get; set; } = [];

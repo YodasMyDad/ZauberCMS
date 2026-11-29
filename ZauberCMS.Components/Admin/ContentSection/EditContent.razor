@@ -11,16 +11,15 @@
 @* The browser title names the page being edited (ZP-024) *@
 <PageTitle>@(_title is { Length: > 0 } name ? L["content_pageTitle", name] : L["content_createAndUpdateContent"])</PageTitle>
 
-<RadzenPanel Class="rz-mx-auto">
-    @if (ShowListView)
-    {
-        <ContentListView @key="GetCompositeKey(ContentId, ParentId)" Content="@Content" ContentId="@ContentId" ParentId="@ParentId"/>
-    }
-    else
-    {
-        <ContentEditor @key="GetCompositeKey(ContentId, ParentId)" ParentId="@ParentId" ContentId="@ContentId"/>
-    }
-</RadzenPanel>
+@* Each view gives the page its header and its box (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
+@if (ShowListView)
+{
+    <ContentListView @key="GetCompositeKey(ContentId, ParentId)" Content="@Content" ContentId="@ContentId" ParentId="@ParentId"/>
+}
+else
+{
+    <ContentEditor @key="GetCompositeKey(ContentId, ParentId)" ParentId="@ParentId" ContentId="@ContentId"/>
+}
 
 @code {
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;

@@ -4,9 +4,12 @@
 
 <PageTitle>@Name</PageTitle>
 
-<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Reverse="true" Gap="5" Style="margin-top: -5px; padding-top: 0; padding-bottom: 10px;">
-    <CreateMediaButtons />
-</RadzenStack>
+@* The section's header, its Create at the end (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
+<AdminPageHeader Title="@Name" Icon="perm_media">
+    <Actions>
+        <CreateMediaButtons />
+    </Actions>
+</AdminPageHeader>
 
 <SectionDashboards SectionAlias="@(Alias)"/>
 

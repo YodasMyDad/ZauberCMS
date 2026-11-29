@@ -18,14 +18,17 @@
 }
 else
 {
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    @* The tab's title (Docs/AdminUI.md "Typography and page layout", Roadmap D371): a box's under the page's h1, a
+       group's in a side panel, whose title is the h2 *@
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center"
+                 Wrap="FlexWrap.Wrap" Gap="0.5rem" class="rz-mb-4">
         <div>
-            <RadzenText TextStyle="TextStyle.H5">@L["content_versionHistory"]</RadzenText>
-            <RadzenText TextStyle="TextStyle.Body2" class="text-muted">@L["content_versionHistoryIntro"]</RadzenText>
+            <AdminHeading Role="@HeadingRole" Level="@HeadingLevel">@L["content_versionHistory"]</AdminHeading>
+            <p class="zauber-help">@L["content_versionHistoryIntro"]</p>
         </div>
-        <RadzenButton ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small"
+        <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base"
                       Icon="refresh" Text="@L["general_refresh"]" Click="RefreshVersions"/>
-    </div>
+    </RadzenStack>
 
     @if (Versions.Any())
     {
@@ -37,18 +40,9 @@ else
             <Columns>
                 <RadzenDataGridColumn Property="VersionNumber" Title="@L["content_version"]" Width="90px" Sortable="true">
                     <Template Context="version">
-                        <div class="d-flex align-items-center">
-                            @if (version.IsCurrentPublished)
-                            {
-                                <RadzenBadge BadgeStyle="BadgeStyle.Success"
-                                             Text="@version.VersionNumber.ToString()"/>
-                            }
-                            else
-                            {
-                                <RadzenBadge BadgeStyle="BadgeStyle.Secondary"
-                                             Text="@version.VersionNumber.ToString()"/>
-                            }
-                        </div>
+                        @* The published version in the success colour, the others in the base *@
+                        <RadzenBadge BadgeStyle="@(version.IsCurrentPublished ? BadgeStyle.Success : BadgeStyle.Base)"
+                                     Text="@version.VersionNumber.ToString()"/>
                     </Template>
                 </RadzenDataGridColumn>
 
@@ -62,53 +56,51 @@ else
                     <Template Context="version">
                         @if (version.CreatedBy != null)
                         {
-                            <div class="d-flex align-items-center">
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
                                 @* The name is next to it *@
-                                <RadzenGravatar Email="@version.CreatedBy.Email" AlternateText="" Style="width: 24px; height: 24px;"
-                                                class="me-2"/>
+                                <RadzenGravatar Email="@version.CreatedBy.Email" AlternateText="" Style="width: 24px; height: 24px;"/>
                                 <span>@version.CreatedBy.Name</span>
-                            </div>
+                            </RadzenStack>
                         }
                         else
                         {
-                            <span class="text-muted">@L["content_systemUser"]</span>
+                            <span class="zauber-help">@L["content_systemUser"]</span>
                         }
                     </Template>
                 </RadzenDataGridColumn>
 
                 <RadzenDataGridColumn Title="@L["general_actions"]" Width="280px">
                     <Template Context="version">
-                        <RadzenStack Orientation="Orientation.Vertical" Gap="0.25rem" AlignItems="AlignItems.Stretch">
+                        @* A row's actions as the list view's are: text buttons (Roadmap D372) *@
+                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.25rem">
                             @if (!version.IsCurrentPublished)
                             {
-                                <RadzenButton ButtonStyle="ButtonStyle.Info"
+                                <RadzenButton Variant="Variant.Text"
                                               Size="ButtonSize.Small"
                                               Icon="compare"
                                               Text="@L["content_compare"]"
                                               Click="() => CompareWithCurrent(version)"
                                               Title="@L["content_compareWithCurrent"]"
-                                              aria-label="@L["content_compareVersion", version.VersionNumber]"
-                                              Style="width: 100%; justify-content: flex-start;"/>
+                                              aria-label="@L["content_compareVersion", version.VersionNumber]"/>
                             }
 
                             @if (CanRollback(version))
                             {
-                                <RadzenButton ButtonStyle="ButtonStyle.Warning"
+                                <RadzenButton Variant="Variant.Text"
                                               Size="ButtonSize.Small"
                                               Icon="restore"
                                               Text="@L["general_restore"]"
                                               Click="() => RestoreToVersion(version.Id)"
                                               Title="@L["content_restoreToVersion"]"
-                                              aria-label="@L["content_restoreVersion", version.VersionNumber]"
-                                              Style="width: 100%; justify-content: flex-start;"/>
+                                              aria-label="@L["content_restoreVersion", version.VersionNumber]"/>
                             }
                             else if (version.IsCurrentPublished)
                             {
-                                <RadzenBadge BadgeStyle="BadgeStyle.Success" Text="@L["content_currentVersion"]" Size="BadgeSize.Small"/>
+                                <RadzenBadge BadgeStyle="BadgeStyle.Success" Text="@L["content_currentVersion"]"/>
                             }
                             else
                             {
-                                <small class="text-muted">@L["content_cannotRestore"]</small>
+                                <span class="zauber-meta">@L["content_cannotRestore"]</span>
                             }
                         </RadzenStack>
                     </Template>
@@ -119,14 +111,12 @@ else
     else
     {
         <div class="text-center py-5">
-            <RadzenIcon Icon="history" Size="IconSize.XLarge" class="text-muted mb-3"/>
-            <RadzenText TextStyle="TextStyle.H6" class="text-muted mb-2">
-                @L["content_noVersionHistory"]
-            </RadzenText>
-            <RadzenText TextStyle="TextStyle.Body2" class="text-muted">
+            <RadzenIcon Icon="history" Size="IconSize.XLarge" class="zauber-icon-muted"/>
+            <AdminHeading Role="AdminHeadingRole.Group" Level="@(HeadingLevel + 1)">@L["content_noVersionHistory"]</AdminHeading>
+            <p class="zauber-help">
                 @L["content_noVersionHistoryDetail"]<br/>
                 @L["content_noVersionHistoryHint"]
-            </RadzenText>
+            </p>
         </div>
     }
 }
@@ -146,6 +136,11 @@ else
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public UserManager<User> UserManager { get; set; } = null!;
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
+
+    // In a side panel (the list view's Edit) the panel's title is the h2: the tab's title is a group's h3 there
+    [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
+    private AdminHeadingRole HeadingRole => Panel == null ? AdminHeadingRole.Box : AdminHeadingRole.Group;
+    private int HeadingLevel => Panel == null ? 2 : 3;
 
     private bool Loading { get; set; } = true;
     private List<ContentVersion> Versions { get; set; } = [];

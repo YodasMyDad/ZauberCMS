@@ -4,69 +4,64 @@
 @using Humanizer
 @implements IDisposable
 
-<!-- Header -->
-<div class="rz-mb-4 rz-p-3 border-b border-gray-200">
-    <div class="flex justify-between items-start">
-        <div>
-            <RadzenText TextStyle="TextStyle.H5" class="font-medium text-gray-900">
-                @Content?.Name
-            </RadzenText>
-            <RadzenText TextStyle="TextStyle.Body2" class="text-gray-500 mt-1">
-                @(L["content_lastUpdatedWhen", Content?.DateUpdated.Humanize() ?? string.Empty])
-            </RadzenText>
-        </div>
-        <div class="flex items-center gap-2">
-            @* The page's Actions: the tree's context menus for this page (Roadmap D220) *@
-            <EntityActionsMenu ContentId="@ContentId"/>
-            <RadzenButton Variant="Variant.Filled" Icon="edit" Text="@(L["content_editItem", Content?.Name ?? string.Empty])" Click="OpenContentEditor" />
-        </div>
-    </div>
-</div>
+@* The page's header (Docs/AdminUI.md "Typography and page layout", Roadmap D370): its name as the page's h1, when it
+   was last updated, and its Actions (the tree's context menus for this page, Roadmap D220) and Edit *@
+<AdminPageHeader Icon="@Content?.ContentType?.Icon">
+    <TitleContent>
+        <AdminHeading Role="AdminHeadingRole.Page" Level="1">@Content?.Name</AdminHeading>
+        <p class="zauber-meta">@(L["content_lastUpdatedWhen", Content?.DateUpdated.Humanize() ?? string.Empty])</p>
+    </TitleContent>
+    <Actions>
+        <EntityActionsMenu ContentId="@ContentId"/>
+        <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="edit" Text="@L["general_edit"]" Click="OpenContentEditor" />
+    </Actions>
+</AdminPageHeader>
 
-<!-- Child Content Data Grid -->
-<RadzenDataGrid AllowFiltering="true"
-                FilterPopupRenderMode="PopupRenderMode.Initial"
-                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                AllowPaging="true"
-                PageSize="@AmountPerPage"
-                AllowSorting="true"
-                LoadData="@LoadAllUserData"
-                IsLoading="@IsLoading"
-                Count="@AllUserCount"
-                Data="@AllUserContents"
-                SelectionMode="DataGridSelectionMode.Single"
-                RowSelect="@((Content value) => OnRowSelect(value))"
-                PagerHorizontalAlign="HorizontalAlign.Center">
-    @*@bind-Value="@SelectedContent"*@
-    <Columns>
-        <RadzenDataGridColumn Property="Name" Title="@L["general_name"]"/>
-        <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
-            <Template Context="data">
-                @data.DateUpdated.Humanize()
-            </Template>
-        </RadzenDataGridColumn>
-        <RadzenDataGridColumn Property="LastUpdatedBy" Title="@L["general_updatedBy"]">
-            <Template Context="data">
-                @* The picture is all the column shows: its alt is the user's name *@
-                <RadzenGravatar Email="@data.LastUpdatedBy?.Email" AlternateText="@(data.LastUpdatedBy?.Name ?? string.Empty)"
-                                Style="width: 25px; height: 25px;"/>
-            </Template>
-        </RadzenDataGridColumn>
-        <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_actions"]">
-            <Template Context="data">
-                @* Moves the page to the recycle bin once asked, as the tree's Delete does (ZA-262); the name says which
-                   row (D151) and starts with the button's text *@
-                @* The click and its keys stop here: the row's own click (and the grid's Enter) opens the page, which would
-                   leave the question unanswered *@
-                <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                    <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["content_moveToRecycleBin"]"
-                                  aria-label="@L["content_moveNamedToRecycleBin", data.Name ?? string.Empty]"
-                                  Click="@(() => MoveToRecycleBin(data))"/>
-                </span>
-            </Template>
-        </RadzenDataGridColumn>
-    </Columns>
-</RadzenDataGrid>
+<AdminBox>
+    <RadzenDataGrid AllowFiltering="true"
+                    FilterPopupRenderMode="PopupRenderMode.Initial"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    AllowPaging="true"
+                    PageSize="@AmountPerPage"
+                    AllowSorting="true"
+                    LoadData="@LoadAllUserData"
+                    IsLoading="@IsLoading"
+                    Count="@AllUserCount"
+                    Data="@AllUserContents"
+                    SelectionMode="DataGridSelectionMode.Single"
+                    RowSelect="@((Content value) => OnRowSelect(value))"
+                    PagerHorizontalAlign="HorizontalAlign.Center">
+        @*@bind-Value="@SelectedContent"*@
+        <Columns>
+            <RadzenDataGridColumn Property="Name" Title="@L["general_name"]"/>
+            <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
+                <Template Context="data">
+                    @data.DateUpdated.Humanize()
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn Property="LastUpdatedBy" Title="@L["general_updatedBy"]">
+                <Template Context="data">
+                    @* The picture is all the column shows: its alt is the user's name *@
+                    <RadzenGravatar Email="@data.LastUpdatedBy?.Email" AlternateText="@(data.LastUpdatedBy?.Name ?? string.Empty)"
+                                    Style="width: 25px; height: 25px;"/>
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_actions"]">
+                <Template Context="data">
+                    @* Moves the page to the recycle bin once asked, as the tree's Delete does (ZA-262); the name says which
+                       row (D151) and starts with the button's text *@
+                    @* The click and its keys stop here: the row's own click (and the grid's Enter) opens the page, which would
+                       leave the question unanswered *@
+                    <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["content_moveToRecycleBin"]"
+                                      aria-label="@L["content_moveNamedToRecycleBin", data.Name ?? string.Empty]"
+                                      Click="@(() => MoveToRecycleBin(data))"/>
+                    </span>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</AdminBox>
 
 @code {
 

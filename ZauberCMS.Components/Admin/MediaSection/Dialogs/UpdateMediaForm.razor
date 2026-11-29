@@ -10,6 +10,9 @@
     @* On the media page, the browser title names the item (ZP-024); a panel leaves the page's title alone *@
     <PageTitle>@L["media_pageTitle", name]</PageTitle>
 }
+@* The form's tabs and its Save: the page's box, or the side panel's content *@
+@{
+    RenderFragment formTabs = @<text>
 <RadzenTabs @bind-SelectedIndex="@SelectedIndex">
     <Tabs>
         <RadzenTabsItem Text="@(IsUpdate ? L["general_update"] : L["general_create"])">
@@ -125,10 +128,7 @@
                 </div>
             </div>
 
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
-                         AlignItems="AlignItems.Center" Gap="10">
-                <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-            </RadzenStack>
+            <AdminFooterActions Save="Save"/>
 
         </RadzenTabsItem>
         @if (IsUpdate)
@@ -149,7 +149,8 @@
                             <PropertyInfo Name="@L["media_fileUrl"]"/>
                         </LeftColumn>
                         <CentreColumn>
-                            <a href="@NavigationManager.ToSiteUrl(Media.Url ?? string.Empty)" target="_blank" alt="@Media.AltTag">
+                            @* In the theme's link colour: the browser's own blue was unreadable in the dark theme *@
+                            <a class="rz-link" href="@NavigationManager.ToSiteUrl(Media.Url ?? string.Empty)" target="_blank">
                                 /@Media.Url
                             </a>
                         </CentreColumn>
@@ -186,8 +187,47 @@
         }
     </Tabs>
 </RadzenTabs>
+</text>;
+}
+@if (Panel == null)
+{
+    @* On the page, its header: the item's name as stored (or Create Folder), its Actions (the tree's context menus for
+       this item, Roadmap D220) and Create; then the form is its box (Docs/AdminUI.md "Typography and page layout",
+       Roadmap D370). A side panel's title is its heading *@
+    <AdminPageHeader Title="@HeaderTitle" Icon="@HeaderIcon">
+        <Actions>
+            <EntityActionsMenu MediaId="@MediaId"/>
+            <CreateMediaButtons ParentId="@CreateParentId(_savedValues != null && IsUpdate ? Media : null, ParentId)"/>
+        </Actions>
+    </AdminPageHeader>
+    <AdminBox>@formTabs</AdminBox>
+}
+else
+{
+    @formTabs
+}
 
 @code {
+    // The page header's title and icon: the name as last loaded or saved, or Create Folder for a new folder; none while
+    // the item loads (not "Create Folder" over an image's page)
+    private string? HeaderTitle => _savedValues is not { } saved ? null : IsUpdate ? saved.Name : L["media_createFolder"].Value;
+    private string? HeaderIcon => _savedValues == null ? null : Media.MediaType.GetIcon();
+
+    /// <summary>
+    /// Where the header's Create makes a new item (ZA-523): in the folder the page shows, beside the file it shows (in
+    /// its folder), else where the create form was opened for. It made it at the root on an item's page.
+    /// </summary>
+    internal static Guid? CreateParentId(Media? shown, Guid? parentId) =>
+        shown == null ? parentId : shown.MediaType == MediaType.Folder ? shown.Id : shown.ParentId;
+
+    /// <summary>
+    /// Where the page goes once the form has made a new item (ZA-522): to the item's own page, in place of the create
+    /// form's, as the content editor does (ZA-369) and Umbraco's workspace replaces its "create" route. The create form
+    /// stayed, and saving it again inserted the same item twice. Nowhere in a side panel or after an update.
+    /// </summary>
+    internal static string? AddressAfterCreate(bool inPanel, bool wasUpdate, Media? saved) =>
+        inPanel || wasUpdate || saved == null ? null : $"{Urls.AdminUpdateMedia}/{saved.Id}";
+
     [Inject] NotificationService NotificationService { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public ValidateService<Media> ValidateService { get; set; } = null!;
@@ -303,12 +343,21 @@
             var result = await MediaService.SaveMediaAsync(saveCommand);
             if (result.Success)
             {
+                // From now on the form edits the item it made: saving it again (a rename, a second click) updates
+                // it, where the create form inserted it a second time (ZA-522)
+                var created = !IsUpdate;
+                IsUpdate = true;
                 NewFile = null;
                 _savedValues = SavedValues();
                 NotificationService.ShowSuccessNotification(L["media_saved"]);
                 if (ValueChanged.HasDelegate)
                 {
                     await ValueChanged.InvokeAsync(result.Entity);
+                }
+
+                if (AddressAfterCreate(Panel != null, !created, result.Entity) is { } address)
+                {
+                    NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(address), replace: true);
                 }
             }
             else

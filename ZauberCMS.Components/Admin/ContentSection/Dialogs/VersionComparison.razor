@@ -2,200 +2,191 @@
 @using ZauberCMS.Core.Content.Models
 @using static ZauberCMS.Core.Content.Parameters.BlockListContentChangeType
 
-<div class="rz-p-4">
+@* The two versions side by side, then what changed (Docs/AdminUI.md "Typography and page layout", Roadmap D371): the
+   panel's title is its h2, its parts h3 and a changed field h4, in the group role; the boxes and colours are the
+   theme's (VersionComparison.razor.css), so the dark theme shows them *@
+<div class="zauber-version-comparison">
     @if (Loading)
     {
-        <div class="d-flex justify-content-center align-items-center py-5">
+        <RadzenStack JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" class="rz-py-8">
             <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate"
                                        Size="ProgressBarCircularSize.Medium">
                 <Template>@L["content_loadingComparison"]</Template>
             </RadzenProgressBarCircular>
-        </div>
+        </RadzenStack>
     }
     else if (Comparison != null)
     {
-                        <!-- Version Overview -->
-                        <RadzenRow Gap="1rem" class="rz-mb-4">
+        <!-- Version Overview -->
+        <RadzenRow Gap="1rem" class="rz-mb-4">
+            <RadzenColumn Size="6">
+                <RadzenCard Variant="Variant.Outlined">
+                    <AdminHeading Role="AdminHeadingRole.Group">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</AdminHeading>
+                    <p class="zauber-meta rz-mb-3">@Comparison.Version1.DateCreated.ToString("g")</p>
+                    <RadzenStack Gap="0.5rem">
+                        <div><span class="zauber-label">@L["content_statusLabel"]</span> <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@StatusText(Comparison.Version1.Status)"/></div>
+                        <div><span class="zauber-label">@L["content_createdByLabel"]</span> @Comparison.Version1.CreatedBy?.Name</div>
+                        @if (!string.IsNullOrWhiteSpace(Comparison.Version1.VersionName))
+                        {
+                            <div><span class="zauber-label">@L["content_nameLabel"]</span> @Comparison.Version1.VersionName</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Comparison.Version1.Comments))
+                        {
+                            <div><span class="zauber-label">@L["content_commentsLabel"]</span> @Comparison.Version1.Comments</div>
+                        }
+                    </RadzenStack>
+                </RadzenCard>
+            </RadzenColumn>
+            <RadzenColumn Size="6">
+                <RadzenCard Variant="Variant.Outlined">
+                    <AdminHeading Role="AdminHeadingRole.Group">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</AdminHeading>
+                    <p class="zauber-meta rz-mb-3">@Comparison.Version2.DateCreated.ToString("g")</p>
+                    <RadzenStack Gap="0.5rem">
+                        <div><span class="zauber-label">@L["content_statusLabel"]</span> <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@StatusText(Comparison.Version2.Status)"/></div>
+                        <div><span class="zauber-label">@L["content_createdByLabel"]</span> @Comparison.Version2.CreatedBy?.Name</div>
+                        @if (!string.IsNullOrWhiteSpace(Comparison.Version2.VersionName))
+                        {
+                            <div><span class="zauber-label">@L["content_nameLabel"]</span> @Comparison.Version2.VersionName</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Comparison.Version2.Comments))
+                        {
+                            <div><span class="zauber-label">@L["content_commentsLabel"]</span> @Comparison.Version2.Comments</div>
+                        }
+                    </RadzenStack>
+                </RadzenCard>
+            </RadzenColumn>
+        </RadzenRow>
+
+        <!-- Content Differences -->
+        @if (Comparison.Differences.Any())
+        {
+            <AdminHeading Role="AdminHeadingRole.Group">@L["content_contentFieldChanges"]</AdminHeading>
+            <RadzenDataList Data="Comparison.Differences" TItem="ContentDifference">
+                <Template Context="diff">
+                    <RadzenCard Variant="Variant.Outlined" class="rz-mb-2">
+                        <AdminHeading Role="AdminHeadingRole.Group" Level="4">@diff.Field</AdminHeading>
+                        <RadzenRow class="rz-mt-2">
                             <RadzenColumn Size="6">
-                                <div class="rz-p-4 rz-border rz-border-gray-200 rz-rounded" style="word-break: break-word; overflow-wrap: break-word;">
-                                    <RadzenText TextStyle="TextStyle.Subtitle1" class="rz-mb-1">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</RadzenText>
-                                    <RadzenText TextStyle="TextStyle.Body2" class="rz-mb-3">@Comparison.Version1.DateCreated.ToString("g")</RadzenText>
-                                    <RadzenStack Gap="0.5rem">
-                                        <div><strong>@L["content_statusLabel"]</strong> <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@StatusText(Comparison.Version1.Status)"/></div>
-                                        <div style="word-break: break-word;"><strong>@L["content_createdByLabel"]</strong> @Comparison.Version1.CreatedBy?.Name</div>
-                                        @if (!string.IsNullOrWhiteSpace(Comparison.Version1.VersionName))
-                                        {
-                                            <div style="word-break: break-word;"><strong>@L["content_nameLabel"]</strong> @Comparison.Version1.VersionName</div>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(Comparison.Version1.Comments))
-                                        {
-                                            <div style="word-break: break-word;"><strong>@L["content_commentsLabel"]</strong> @Comparison.Version1.Comments</div>
-                                        }
-                                    </RadzenStack>
+                                <div class="zauber-version-value zauber-version-old">
+                                    <span class="zauber-meta">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</span>
+                                    <div>@(diff.OldValue ?? L["content_emptyValue"].Value)</div>
                                 </div>
                             </RadzenColumn>
                             <RadzenColumn Size="6">
-                                <div class="rz-p-4 rz-border rz-border-gray-200 rz-rounded" style="word-break: break-word; overflow-wrap: break-word;">
-                                    <RadzenText TextStyle="TextStyle.Subtitle1" class="rz-mb-1">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</RadzenText>
-                                    <RadzenText TextStyle="TextStyle.Body2" class="rz-mb-3">@Comparison.Version2.DateCreated.ToString("g")</RadzenText>
-                                    <RadzenStack Gap="0.5rem">
-                                        <div><strong>@L["content_statusLabel"]</strong> <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@StatusText(Comparison.Version2.Status)"/></div>
-                                        <div style="word-break: break-word;"><strong>@L["content_createdByLabel"]</strong> @Comparison.Version2.CreatedBy?.Name</div>
-                                        @if (!string.IsNullOrWhiteSpace(Comparison.Version2.VersionName))
-                                        {
-                                            <div style="word-break: break-word;"><strong>@L["content_nameLabel"]</strong> @Comparison.Version2.VersionName</div>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(Comparison.Version2.Comments))
-                                        {
-                                            <div style="word-break: break-word;"><strong>@L["content_commentsLabel"]</strong> @Comparison.Version2.Comments</div>
-                                        }
-                                    </RadzenStack>
+                                <div class="zauber-version-value zauber-version-new">
+                                    <span class="zauber-meta">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</span>
+                                    <div>@(diff.NewValue ?? L["content_emptyValue"].Value)</div>
                                 </div>
                             </RadzenColumn>
                         </RadzenRow>
+                    </RadzenCard>
+                </Template>
+            </RadzenDataList>
+        }
 
-                        <!-- Content Differences -->
-                        @if (Comparison.Differences.Any())
-                        {
-                            <RadzenText TextStyle="TextStyle.Subtitle1" class="rz-mb-3">@L["content_contentFieldChanges"]</RadzenText>
-                            <RadzenDataList Data="Comparison.Differences" TItem="ContentDifference">
-                                <Template Context="diff">
-                                    <div class="rz-p-4 rz-border rz-border-gray-200 rz-rounded rz-mb-2">
-                                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Start">
-                                            <div style="flex: 1;">
-                                                <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-text-primary">@diff.Field</RadzenText>
-                                                <RadzenRow class="rz-mt-2">
-                                                    <RadzenColumn Size="6">
-                                                        <div class="rz-p-2 rz-bg-light rz-border rz-border-start rz-border-3 rz-border-danger" style="word-break: break-word; overflow-wrap: break-word;">
-                                                            <small class="rz-text-secondary">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</small>
-                                                            <div class="rz-text-danger">@(diff.OldValue ?? L["content_emptyValue"].Value)</div>
-                                                        </div>
-                                                    </RadzenColumn>
-                                                    <RadzenColumn Size="6">
-                                                        <div class="rz-p-2 rz-bg-light rz-border rz-border-start rz-border-3 rz-border-success" style="word-break: break-word; overflow-wrap: break-word;">
-                                                            <small class="rz-text-secondary">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</small>
-                                                            <div class="rz-text-success">@(diff.NewValue ?? L["content_emptyValue"].Value)</div>
-                                                        </div>
-                                                    </RadzenColumn>
-                                                </RadzenRow>
-                                            </div>
-                                        </RadzenStack>
+        <!-- Property and Block List Differences -->
+        @if (Comparison.PropertyDifferences.Any() || Comparison.BlockListDifferences.Any())
+        {
+            <AdminHeading Role="AdminHeadingRole.Group">@L["content_propertyChanges"]</AdminHeading>
+
+            <!-- Regular Property Differences -->
+            @foreach (var diff in Comparison.PropertyDifferences)
+            {
+                <RadzenCard Variant="Variant.Outlined" class="rz-mb-2">
+                    <AdminHeading Role="AdminHeadingRole.Group" Level="4">@diff.Alias</AdminHeading>
+                    <RadzenRow class="rz-mt-2">
+                        <RadzenColumn Size="6">
+                            <div class="zauber-version-value zauber-version-old">
+                                <span class="zauber-meta">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</span>
+                                <div>@diff.OldValue</div>
+                            </div>
+                        </RadzenColumn>
+                        <RadzenColumn Size="6">
+                            <div class="zauber-version-value zauber-version-new">
+                                <span class="zauber-meta">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</span>
+                                <div>@diff.NewValue</div>
+                            </div>
+                        </RadzenColumn>
+                    </RadzenRow>
+                </RadzenCard>
+            }
+
+            <!-- Block List Differences -->
+            @foreach (var blockListDiff in Comparison.BlockListDifferences)
+            {
+                <RadzenCard Variant="Variant.Outlined" class="rz-mb-3">
+                    <AdminHeading Role="AdminHeadingRole.Group" Level="4">@blockListDiff.PropertyName</AdminHeading>
+
+                    @foreach (var contentChange in blockListDiff.ContentChanges)
+                    {
+                        <RadzenCard Variant="Variant.Outlined" class="rz-p-3 rz-mb-2">
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Start" Gap="0.5rem">
+                                @switch (contentChange.ChangeType)
+                                {
+                                    case BlockListContentChangeType.Added:
+                                        <RadzenIcon Icon="add_circle" class="rz-color-success" Size="IconSize.Medium"/>
+                                        break;
+                                    case BlockListContentChangeType.Removed:
+                                        <RadzenIcon Icon="remove_circle" class="rz-color-danger" Size="IconSize.Medium"/>
+                                        break;
+                                    case BlockListContentChangeType.Modified:
+                                        <RadzenIcon Icon="edit" class="rz-color-warning" Size="IconSize.Medium"/>
+                                        break;
+                                }
+
+                                <div class="zauber-version-change">
+                                    <div class="rz-mb-1">
+                                        <RadzenBadge
+                                            BadgeStyle="@(contentChange.ChangeType switch {
+                                                BlockListContentChangeType.Added => BadgeStyle.Success,
+                                                BlockListContentChangeType.Removed => BadgeStyle.Danger,
+                                                BlockListContentChangeType.Modified => BadgeStyle.Warning,
+                                                _ => BadgeStyle.Info
+                                            })"
+                                            Text="@ChangeTypeText(contentChange.ChangeType)"/>
+                                        <span class="zauber-label">@contentChange.ContentName</span>
+                                        <span class="zauber-meta">(@contentChange.ContentTypeAlias)</span>
                                     </div>
-                                </Template>
-                            </RadzenDataList>
-                        }
 
-                        <!-- Property and Block List Differences -->
-                        @if (Comparison.PropertyDifferences.Any() || Comparison.BlockListDifferences.Any())
-                        {
-                            <RadzenText TextStyle="TextStyle.Subtitle1" class="rz-mb-3 rz-mt-4">@L["content_propertyChanges"]</RadzenText>
-
-                            <!-- Regular Property Differences -->
-                            @foreach (var diff in Comparison.PropertyDifferences)
-                            {
-                                <div class="rz-p-4 rz-border rz-border-gray-200 rz-rounded rz-mb-2">
-                                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Start">
-                                        <div style="flex: 1;">
-                                            <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-text-primary">@diff.Alias</RadzenText>
-                                            <RadzenRow class="rz-mt-2">
-                                                <RadzenColumn Size="6">
-                                                    <div class="rz-p-2 rz-bg-light rz-border rz-border-start rz-border-3 rz-border-danger" style="word-break: break-word; overflow-wrap: break-word;">
-                                                        <small class="rz-text-secondary">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</small>
-                                                        <div class="rz-text-danger" style="word-break: break-word; overflow-wrap: break-word;">@diff.OldValue</div>
-                                                    </div>
-                                                </RadzenColumn>
-                                                <RadzenColumn Size="6">
-                                                    <div class="rz-p-2 rz-bg-light rz-border rz-border-start rz-border-3 rz-border-success" style="word-break: break-word; overflow-wrap: break-word;">
-                                                        <small class="rz-text-secondary">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</small>
-                                                        <div class="rz-text-success" style="word-break: break-word; overflow-wrap: break-word;">@diff.NewValue</div>
-                                                    </div>
-                                                </RadzenColumn>
-                                            </RadzenRow>
-                                        </div>
-                                    </RadzenStack>
-                                </div>
-                            }
-
-                            <!-- Block List Differences -->
-                            @foreach (var blockListDiff in Comparison.BlockListDifferences)
-                            {
-                                <div class="rz-p-4 rz-border rz-border-gray-200 rz-rounded rz-mb-3">
-                                    <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-text-primary rz-mb-3">
-                                        @blockListDiff.PropertyName
-                                    </RadzenText>
-
-                                    @foreach (var contentChange in blockListDiff.ContentChanges)
+                                    @if (contentChange.PropertyChanges?.Any() == true)
                                     {
-                                        <div class="rz-p-3 rz-border rz-border-gray-100 rz-rounded rz-mb-2">
-                                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Start" Gap="0.5rem">
-                                                @switch (contentChange.ChangeType)
-                                                {
-                                                    case BlockListContentChangeType.Added:
-                                                        <RadzenIcon Icon="add_circle" class="rz-text-success" Size="IconSize.Medium"/>
-                                                        break;
-                                                    case BlockListContentChangeType.Removed:
-                                                        <RadzenIcon Icon="remove_circle" class="rz-text-danger" Size="IconSize.Medium"/>
-                                                        break;
-                                                    case BlockListContentChangeType.Modified:
-                                                        <RadzenIcon Icon="edit" class="rz-text-warning" Size="IconSize.Medium"/>
-                                                        break;
-                                                }
-
-                                                <div style="flex: 1; word-break: break-word; overflow-wrap: break-word;">
-                                                    <div class="rz-mb-1">
-                                                        <RadzenBadge
-                                                            BadgeStyle="@(contentChange.ChangeType switch {
-                                                                BlockListContentChangeType.Added => BadgeStyle.Success,
-                                                                BlockListContentChangeType.Removed => BadgeStyle.Danger,
-                                                                BlockListContentChangeType.Modified => BadgeStyle.Warning,
-                                                                _ => BadgeStyle.Info
-                                                            })"
-                                                            Text="@ChangeTypeText(contentChange.ChangeType)"
-                                                            Size="BadgeSize.Small"/>
-                                                        <strong style="word-break: break-word;">@contentChange.ContentName</strong>
-                                                        <small class="rz-text-secondary">(@contentChange.ContentTypeAlias)</small>
+                                        <div class="rz-ms-4 rz-mt-2">
+                                            <p class="zauber-meta">@L["content_propertyChangesLabel"]</p>
+                                            @foreach (var propChange in contentChange.PropertyChanges)
+                                            {
+                                                <div class="rz-mt-1">
+                                                    <span class="zauber-label">@propChange.Alias:</span>
+                                                    <div class="zauber-version-value zauber-version-old rz-mt-1">
+                                                        <span class="zauber-help">@(L["content_beforeValue", propChange.OldValue])</span>
                                                     </div>
-
-                                                    @if (contentChange.PropertyChanges?.Any() == true)
-                                                    {
-                                                        <div class="rz-ml-4 rz-mt-2">
-                                                            <small class="rz-text-secondary">@L["content_propertyChangesLabel"]</small>
-                                                            @foreach (var propChange in contentChange.PropertyChanges)
-                                                            {
-                                                                <div class="rz-p-2 rz-bg-light rz-rounded rz-mt-1" style="word-break: break-word; overflow-wrap: break-word;">
-                                                                    <small><strong>@propChange.Alias:</strong></small>
-                                                                    <div class="rz-text-danger rz-mt-1" style="word-break: break-word;">
-                                                                        <small>@(L["content_beforeValue", propChange.OldValue])</small>
-                                                                    </div>
-                                                                    <div class="rz-text-success" style="word-break: break-word;">
-                                                                        <small>@(L["content_afterValue", propChange.NewValue])</small>
-                                                                    </div>
-                                                                </div>
-                                                            }
-                                                        </div>
-                                                    }
+                                                    <div class="zauber-version-value zauber-version-new rz-mt-1">
+                                                        <span class="zauber-help">@(L["content_afterValue", propChange.NewValue])</span>
+                                                    </div>
                                                 </div>
-                                            </RadzenStack>
+                                            }
                                         </div>
                                     }
                                 </div>
-                            }
-                        }
+                            </RadzenStack>
+                        </RadzenCard>
+                    }
+                </RadzenCard>
+            }
+        }
 
-                        @if (!Comparison.Differences.Any() && !Comparison.PropertyDifferences.Any() && !Comparison.BlockListDifferences.Any())
-                        {
-                            <div class="rz-text-center rz-p-4">
-                                <RadzenIcon Icon="check_circle" Size="IconSize.XLarge" class="rz-text-success"/>
-                                <RadzenText TextStyle="TextStyle.H6" class="rz-text-success rz-mt-2">
-                                    @L["content_noChangesBetweenVersions"]
-                                </RadzenText>
-                            </div>
-                        }
+        @if (!Comparison.Differences.Any() && !Comparison.PropertyDifferences.Any() && !Comparison.BlockListDifferences.Any())
+        {
+            <div class="rz-text-align-center rz-p-4">
+                <RadzenIcon Icon="check_circle" Size="IconSize.XLarge" class="rz-color-success"/>
+                <AdminHeading Role="AdminHeadingRole.Group" class="rz-mt-2">@L["content_noChangesBetweenVersions"]</AdminHeading>
+            </div>
+        }
     }
 
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" AlignItems="AlignItems.Center" class="rz-mt-3">
-        <RadzenButton ButtonStyle="ButtonStyle.Secondary" Text="@L["general_close"]" Click="Close" />
-    </RadzenStack>
+    @* Close in Cancel's look: it changes nothing *@
+    <AdminFooterActions>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_close"]" Click="Close" />
+    </AdminFooterActions>
 </div>
 
 @code {

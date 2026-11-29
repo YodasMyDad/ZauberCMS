@@ -3,7 +3,8 @@
 @foreach (var content in UnpublishedContent)
 {
     <p>
-        <a href="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{content.Id}")">@content.Name</a>
+        @* In the theme's link colour: the browser's own blue was unreadable in the dark theme *@
+        <a class="rz-link" href="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{content.Id}")">@content.Name</a>
     </p>
 }
 

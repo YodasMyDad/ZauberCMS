@@ -1,0 +1,261 @@
+using Blazored.Modal;
+using Blazored.Modal.Services;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Radzen;
+using ZauberCMS.Components.Admin.ContentSection;
+using ZauberCMS.Components.Admin.ContentSection.Dialogs;
+using ZauberCMS.Components.Admin.MediaSection.Dialogs;
+using ZauberCMS.Components.Tests.Shared;
+using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Media.Interfaces;
+using ZauberCMS.Core.Media.Models;
+using ZauberCMS.Core.Media.Parameters;
+using ZauberCMS.Core.Media.Services;
+using ZauberCMS.Core.Shared.Models;
+using ZauberCMS.Core.Shared.Services;
+using MediaItem = ZauberCMS.Core.Media.Models.Media;
+
+namespace ZauberCMS.Components.Tests.Admin;
+
+/// <summary>
+/// Roadmap D370–D372 (Phase 10ui-2a): the Content and Media screens are in the admin's one type scale and page layout
+/// (Docs/AdminUI.md "Typography and page layout"): a page's header is its h1 with its actions, a side panel's parts are
+/// group headings under the panel's h2, the classes they use exist and their colours are the theme's.
+/// </summary>
+public class ContentMediaLayoutTests
+{
+    private static ContentVersion Version(int number) =>
+        new() { VersionNumber = number, Status = ContentVersionStatus.Published, Comments = "Saved" };
+
+    private static ContentVersionComparison Comparison() => new()
+    {
+        Version1 = Version(1),
+        Version2 = Version(2),
+        Differences = [new ContentDifference { Field = "Name", OldValue = "Old name", NewValue = "New name" }],
+        PropertyDifferences = [new PropertyDifference { Alias = "subHeading", OldValue = "Before", NewValue = "After" }],
+        BlockListDifferences =
+        [
+            new BlockListDifference
+            {
+                PropertyAlias = "blocks", PropertyName = "Blocks",
+                ContentChanges =
+                [
+                    new BlockListContentChange
+                    {
+                        ChangeType = BlockListContentChangeType.Modified, ContentName = "Hero", ContentTypeAlias = "hero",
+                        PropertyChanges = [new PropertyDifference { Alias = "title", OldValue = "A", NewValue = "B" }]
+                    }
+                ]
+            }
+        ]
+    };
+
+    [Fact]
+    public async Task D371_the_version_comparison_s_parts_are_group_headings_under_the_panel_s_title()
+    {
+        var html = await AdminRenderer.RenderAsync<VersionComparison>(services => services.AddRadzenComponents(),
+            new Dictionary<string, object?> { [nameof(VersionComparison.Comparison)] = Comparison() });
+
+        // The panel's title is its h2 (D362): the versions and the parts are h3s, a changed field an h4, all in the
+        // group role; no Radzen display style (an h6 before)
+        Assert.Contains("<h3 class=\"zauber-group-title\">Version 1</h3>", html, StringComparison.Ordinal);
+        Assert.Contains("<h3 class=\"zauber-group-title\">Version 2</h3>", html, StringComparison.Ordinal);
+        Assert.Contains("<h3 class=\"zauber-group-title\">Content Field Changes</h3>", html, StringComparison.Ordinal);
+        Assert.Contains("<h3 class=\"zauber-group-title\">Property Changes</h3>", html, StringComparison.Ordinal);
+        Assert.Contains("<h4 class=\"zauber-group-title\">subHeading</h4>", html, StringComparison.Ordinal);
+        Assert.Contains("<h4 class=\"zauber-group-title\">Blocks</h4>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("rz-text-subtitle", html, StringComparison.Ordinal);
+        Assert.DoesNotMatch("<h[1256]", html);
+
+        // The old and new values in the theme's danger and success colours; the names that did nothing are gone
+        Assert.Contains("zauber-version-value zauber-version-old", html, StringComparison.Ordinal);
+        Assert.Contains("zauber-version-value zauber-version-new", html, StringComparison.Ordinal);
+        foreach (var dead in new[] { "rz-text-success", "rz-text-danger", "rz-text-secondary", "rz-text-primary", "rz-bg-light", "rz-border-3", "rz-rounded", "rz-border-gray", "d-flex" })
+        {
+            Assert.DoesNotContain(dead, html, StringComparison.Ordinal);
+        }
+
+        // A badge's size was a parameter Radzen does not have: it was written into the page as an attribute
+        Assert.DoesNotContain("BadgeSize", html, StringComparison.Ordinal);
+
+        // Close is in the footer, in Cancel's look: it changes nothing
+        Assert.Contains("zauber-footer-actions", html, StringComparison.Ordinal);
+        Assert.Matches("rz-base[^\"]*rz-variant-text|rz-variant-text[^\"]*rz-base", html);
+    }
+
+    [Fact]
+    public async Task D370_the_list_view_s_header_is_the_page_s_h1_with_its_actions_and_its_grid_is_in_a_box()
+    {
+        var html = await AdminRenderer.RenderAsync<ContentListView>(services =>
+        {
+            services.AddRadzenComponents();
+            AdminRenderer.AddActionsMenuServices(services);
+            services.AddSingleton(Fake<IModalService>.Create((method, _) =>
+                throw new InvalidOperationException($"{method.Name} was not expected")));
+            services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+            {
+                nameof(IContentService.GetDataGridContentAsync) =>
+                    Task.FromResult(new DataGridResult<Content> { Items = [], Count = 0 }),
+                _ => throw new InvalidOperationException($"{method.Name} was not expected")
+            }));
+        }, new Dictionary<string, object?>
+        {
+            [nameof(ContentListView.ContentId)] = Guid.NewGuid(),
+            [nameof(ContentListView.Content)] = new Content { Name = "Products" }
+        });
+
+        // Its name is the page's h1 in the page-title role (a Radzen H5 in Tailwind's grey, invisible in the dark
+        // theme, before); when it was updated is the meta line under it
+        Assert.Contains("<div class=\"zauber-page-header\">", html, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"zauber-page-title\">Products</h1>", html, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"zauber-meta\">Last updated", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("text-gray", html, StringComparison.Ordinal);
+        // Edit in the Actions button's look and wording, as the media folder's
+        Assert.Matches(@"rz-variant-outlined[^""]*rz-base[^>]*>.*?Edit</span>", html);
+        Assert.Contains("class=\"rz-card rz-variant-filled zauber-box\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ZA520_the_unpublished_pages_are_links_in_the_theme_s_colour()
+    {
+        var page = new Content { Name = "Draft page" };
+        var html = await AdminRenderer.RenderAsync<UnpublishedContentList>(services =>
+            services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+            {
+                nameof(IContentService.QueryContentAsync) =>
+                    Task.FromResult(new PaginatedList<Content> { Items = [page], TotalItems = 1, TotalPages = 1 }),
+                _ => throw new InvalidOperationException($"{method.Name} was not expected")
+            })));
+
+        // A plain link took the browser's blue (#0000ee), 1.8:1 on the dark theme's panel
+        Assert.Contains($"<a class=\"rz-link\" href=\"/admin/content/updatecontent/{page.Id}\">Draft page</a>", html,
+            StringComparison.Ordinal);
+    }
+
+    // What the media form (UpdateMediaForm) is given besides: its header's Actions (discovery, the admin state, a
+    // signed-in administrator), its validators, the image addresses and their options; a test's media service
+    private static void AddMediaFormServices(IServiceCollection services, IMediaService? media = null)
+    {
+        AdminRenderer.AddActionsMenuServices(services);
+        services.AddSingleton<ValidateService<MediaItem>>();
+        services.AddSingleton<IImageUrlGenerator, ImageResizeUrlGenerator>();
+        services.AddOptions();
+        if (media != null)
+        {
+            // After the imported one, which throws if called: the last registration is the one given
+            services.AddSingleton(media);
+        }
+    }
+
+    [Fact]
+    public async Task D370_the_media_form_draws_the_page_s_header_and_box_on_its_page_and_neither_in_a_side_panel()
+    {
+        // Create Folder's page: its title is the page's h1, the form its box
+        var page = await AdminRenderer.RenderAsync<UpdateMediaForm>(services => AddMediaFormServices(services));
+        Assert.Contains("<div class=\"zauber-page-header\">", page, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"zauber-page-title\">Create Folder</h1>", page, StringComparison.Ordinal);
+        Assert.Contains("zauber-box", page, StringComparison.Ordinal);
+        Assert.Contains("zauber-footer-actions", page, StringComparison.Ordinal);
+
+        // The same form in a side panel (Create Folder from the tree): the panel's title is its heading (D362)
+        var panel = await AdminRenderer.RenderAsync<CascadingValue<BlazoredModalInstance>>(services => AddMediaFormServices(services),
+            new Dictionary<string, object?>
+            {
+                [nameof(CascadingValue<BlazoredModalInstance>.Value)] = new BlazoredModalInstance(),
+                [nameof(CascadingValue<BlazoredModalInstance>.ChildContent)] = (RenderFragment)(builder =>
+                {
+                    builder.OpenComponent<UpdateMediaForm>(0);
+                    builder.CloseComponent();
+                })
+            });
+        Assert.DoesNotContain("<h1", panel, StringComparison.Ordinal);
+        Assert.DoesNotContain("zauber-page-header", panel, StringComparison.Ordinal);
+        Assert.DoesNotContain("zauber-box", panel, StringComparison.Ordinal);
+        Assert.Contains("zauber-footer-actions", panel, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ZA523_the_header_s_create_makes_the_item_in_the_folder_the_page_shows()
+    {
+        var folder = new MediaItem { MediaType = MediaType.Folder, ParentId = Guid.NewGuid() };
+        var image = new MediaItem { MediaType = MediaType.Image, ParentId = Guid.NewGuid() };
+        var openedFor = Guid.NewGuid();
+
+        // In the folder the page shows, beside the file it shows; it was always the root on an item's page
+        Assert.Equal(folder.Id, UpdateMediaForm.CreateParentId(folder, null));
+        Assert.Equal(image.ParentId, UpdateMediaForm.CreateParentId(image, null));
+        Assert.Null(UpdateMediaForm.CreateParentId(new MediaItem { MediaType = MediaType.Image }, null));
+        // The create form (or a page still loading its item): where it was opened for
+        Assert.Equal(openedFor, UpdateMediaForm.CreateParentId(null, openedFor));
+    }
+
+    [Fact]
+    public void ZA522_a_folder_made_on_its_page_goes_to_its_own_page()
+    {
+        var saved = new MediaItem { Name = "Photos" };
+
+        // The create form stayed, and saving it again inserted the same folder a second time
+        Assert.Equal($"/admin/media/updatemedia/{saved.Id}", UpdateMediaForm.AddressAfterCreate(false, false, saved));
+        // A side panel closes instead; a saved item's page stays
+        Assert.Null(UpdateMediaForm.AddressAfterCreate(true, false, saved));
+        Assert.Null(UpdateMediaForm.AddressAfterCreate(false, true, saved));
+        Assert.Null(UpdateMediaForm.AddressAfterCreate(false, false, null));
+    }
+
+    [Fact]
+    public async Task ZA522_the_create_form_saved_again_updates_the_folder_it_made_and_goes_to_its_page()
+    {
+        var saves = new List<bool>();
+        MediaItem? stored = null;
+        var media = Fake<IMediaService>.Create((method, args) => method.Name switch
+        {
+            nameof(IMediaService.SaveMediaAsync) => Save((SaveMediaParameters)args![0]!),
+            // An update keeps the stored folder and sort order (ZA-370)
+            nameof(IMediaService.GetMediaAsync) => Task.FromResult(stored),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        });
+
+        Task<HandlerResult<MediaItem>> Save(SaveMediaParameters parameters)
+        {
+            saves.Add(parameters.IsUpdate);
+            stored = parameters.MediaToSave;
+            return Task.FromResult(new HandlerResult<MediaItem> { Success = true, Entity = parameters.MediaToSave });
+        }
+
+        await using var provider = AdminRenderer.CreateServices(services =>
+        {
+            AddMediaFormServices(services, media);
+            // The form's unsaved-changes guard locks navigation, as a circuit's navigation manager allows
+            services.AddSingleton<NavigationManager, LockableNavigationManager>();
+        });
+        var navigation = (LockableNavigationManager)provider.GetRequiredService<NavigationManager>();
+        var renderer = new InteractiveRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
+        await using var _ = renderer;
+        await renderer.RenderAsync<UpdateMediaForm>();
+
+        var name = renderer.Elements().Single(e => e.Name == "input" && e["name"]?.EndsWith("Name", StringComparison.Ordinal) == true);
+        await renderer.RaiseAsync(name, "onchange", new ChangeEventArgs { Value = "Photos" });
+        // The footer's Save, as it is drawn now
+        RenderedElement SaveButton() => renderer.Elements().Single(e => e.Name == "button" && e["class"]?.Contains("rz-success", StringComparison.Ordinal) == true);
+
+        // Saved twice (a rename, a double click): the second is an update of the same folder, not a second insert
+        await renderer.RaiseAsync(SaveButton(), "onclick", new MouseEventArgs());
+        await renderer.RaiseAsync(SaveButton(), "onclick", new MouseEventArgs());
+        Assert.Equal([false, true], saves);
+
+        // And the page went to the folder's own page, in place of the create form's
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (!navigation.Uri.EndsWith($"/admin/media/updatemedia/{stored!.Id}", StringComparison.Ordinal) && DateTime.UtcNow < until)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.EndsWith($"/admin/media/updatemedia/{stored.Id}", navigation.Uri, StringComparison.Ordinal);
+        Assert.Empty(renderer.Errors);
+    }
+}

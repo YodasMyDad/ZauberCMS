@@ -5,26 +5,26 @@
 
 @* "Discard changes?" before the roles picked are dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => !(SelectedRoles ?? []).Select(x => x.Id).ToHashSet().SetEquals(_loadedRoleIds))"/>
-<div class="font-medium mb-1">@L["content_pickRolesWithAccess"]</div>
+@* The instruction in the help role, the lists' names as labels, Save in the footer (Docs/AdminUI.md "Typography and
+   page layout", Roadmap D370) *@
+<p class="zauber-help rz-mb-2">@L["content_pickRolesWithAccess"]</p>
 
-<RadzenPickList 
+<RadzenPickList
     Multiple="false"
     @bind-Source="@AllRoles" @bind-Target="@SelectedRoles" Style="height:500px; width:100%;"
     TextProperty="@nameof(Role.Name)">
     <SourceHeader>
-        @L["content_rolesLabel"]
+        <span class="zauber-label">@L["content_rolesLabel"]</span>
     </SourceHeader>
     <TargetHeader>
-        @L["content_selectedRolesLabel"]
+        <span class="zauber-label">@L["content_selectedRolesLabel"]</span>
     </TargetHeader>
     <Template>
         @context.Name
     </Template>
 </RadzenPickList>
 
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-</RadzenStack>
+<AdminFooterActions Save="Save"/>
 
 
 @code {

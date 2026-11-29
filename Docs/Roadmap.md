@@ -160,13 +160,18 @@
   fixed while building, ZA-543, ZA-544 (Medium) and ZA-547 (Low), all older, found by its `/audit changed` and fixed;
   ZA-545, ZA-546, ZA-548 (Medium) and ZA-549 (Low) recorded for Phase 12; ZP-230…ZP-232 proposed; 2026-11-28, on its
   own branch `phase-10ui-2c` from `41b81275`, beside 10ui-2a, 10ui-2b and 10y-3, merged after 10ui-2b; see "Phase 10ui-2c").
+  **Phase 10ui-2a done** (consistent fonts and UI: the Content and Media screens in the convention, a header above one
+  box on every page, the version history and comparison in the type roles, one button scheme; D370–D372; the
+  known-offenders list 212 → 141, both folders 0; ZA-520, ZA-521 found and fixed while building, ZA-522 (Medium) and
+  ZA-523 found by its `/audit changed` and fixed, ZA-524, ZA-525 recorded for Phase 12, ZP-210, ZP-211 proposed;
+  2026-11-29, on its own branch `phase-10ui-2a` from `41b81275`, beside 10ui-2b, 10ui-2c and 10y-3, merged after 10ui-2c; see "Phase 10ui-2a").
   **Phase 10 is complete** (10–10l).
-  **13 open findings** (0 Critical, 0 High, 6 Medium, 7 Low), assigned below to a phase (12: ZA-472, as Phase 10y
-  recorded it and Phase 10y-2 kept it, D341, ZA-519, as Phase 10ui-1 recorded it, ZA-531…ZA-534 and ZA-537…ZA-539, as
-  Phase 10ui-2b recorded them, and ZA-545, ZA-546, ZA-548 and ZA-549, as Phase 10ui-2c did; ZA-390, as Phase 10q
-  recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v,
-  ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase
-  10w, and ZA-417, as Phase 10s did, in Phase 10y).
+  **15 open findings** (0 Critical, 0 High, 6 Medium, 9 Low), assigned below to a phase (12: ZA-472, as Phase 10y
+  recorded it and Phase 10y-2 kept it, D341, ZA-519, as Phase 10ui-1 recorded it, ZA-524 and ZA-525, as Phase 10ui-2a
+  did, ZA-531…ZA-534 and ZA-537…ZA-539, as Phase 10ui-2b did, and ZA-545, ZA-546, ZA-548 and ZA-549, as Phase 10ui-2c
+  did; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as
+  Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase 10s, ZA-429,
+  as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -380,6 +385,9 @@
 | D364 | **The account pages (the default `IAccountLayout`, `Pages/BlankLayout`) are in the admin's look, with nothing from a CDN: Radzen's material theme (its tokens, its Roboto Flex font, its text boxes and buttons; the dark theme when the admin was last left dark in that browser, `ZauberAdminTheme`), `admin-type.css` and a small `account.css` (a card in the middle of the page that scrolls when it is taller than the window, a label above each box).** They loaded Bootstrap 5.3 from jsDelivr in the system's font (Segoe UI on Windows), with h3s and floating labels. Every account page is converted (Login, Register, Forgot and Reset password, Confirm email, Access denied, External login, and ZauberCMS's fallback views in the same layout: not found, missing view, and the new-site page, which assumed the whole window and was unreadable in the dark theme, ZA-518): an `h1.zauber-page-title`, `rz-textbox` inputs, `rz-button rz-primary` buttons, messages as `.zauber-alert` (`StatusMessage`, its kind said in words); External login is in the account layout now (it had none, ZA-516); the validation summary is a list inside an alert (ZA-515); the layout no longer cuts off a long page (ZA-517). A site's own `IAccountLayout` is its own; the pages' markup no longer carries Bootstrap's classes (release notes), and AdminUI.md gives the three stylesheets and the wrapper to link for the default look; a status message hides its kind by its own style, so it stays hidden without Radzen's theme. Umbraco's login screen is built on the back office's UI library (UUI), so it looks like the back office. Rejected: the tokens copied into `account.css` (they would drift from the theme a site sets); Bootstrap's class names kept beside the new ones (two systems on one element). (owner, 2026-11-28; Phase 10ui-1) | ZA-515…ZA-518 |
 | D365 | **The installer is in the admin's family, scale and colours, and serves the admin's font itself.** Its own design (a serif heading, `Segoe UI Variable`, a violet palette, sentence-case buttons) becomes Radzen material's: Roboto Flex, the heading at 24px/500 (one step above the page title, as a full-page screen), labels and help at 14px, Radzen's medium buttons (500, upper case), the admin header's colour on its rail and the primary for its accents, written into its inline stylesheet (`InstallerAssets`). The middleware runs before the static files and sends every other address to the installer, so it answers the font's own address (`/_content/Radzen.Blazor/fonts/RobotoFlex.woff2`, where the theme loads it from) from the site's web root while not installed (the one file it serves; `font-src 'self'` in its CSP); once installed the static files serve the same address, already cached. Without the file the page is in the system's sans-serif. The manual step's code boxes are reached by the keyboard to scroll (ZA-514). Umbraco's installer is built on UUI too. Rejected: a fallback stack only (Segoe UI on Windows, not the admin's font); passing the font's request on to the static files (authentication would run before a database exists, which the installer avoids on purpose); the 730 KB font inlined in every response. (owner, 2026-11-28; Phase 10ui-1) | ZA-514, D20 |
 | D366 | **A guard test keeps the convention, with a list of today's offences that only shrinks.** `TypographyGuardTests` scans the admin's `.razor` and `.razor.css` (Admin, Editors, Seo, Shared, ContextMenus, Trees, Modal; the account pages for the rules that fit) for an inline font style, a raw `<h1>`–`<h6>` (but the panel's own title), Radzen's `TextStyle.H*`/`DisplayH*`, a Tailwind type or colour utility (an arbitrary value too: `text-[13px]`, `bg-[#fff]`), a hard-coded colour (but a `var(--…, fallback)`'s) and a class that no stylesheet the page loads defines (wwwroot/css, but `admin.css` and `validation.css` for the account pages, which do not load them; the `.razor.css` files and `<style>` blocks, Radzen's theme from the restored package, a script's names; a short list of hook classes with their reasons); a `.razor.css`'s own font sizes are left to review (an icon glyph's size is legitimate there); and checks `App.razor` links `admin-type.css` and the account layout loads nothing from a CDN; each rule has a test that it can fail. The screens are converted by the next parts, so `TypographyKnownOffenders.txt` lists every offence today, one sorted `path:rule:snippet` line each, no line numbers (an edit above one does not move it): the test fails on an offence not in it and on a listed one that is gone. 212 at `0ecb465b`+10ui-1: Admin 116 (ContentSection 71, Dashboards 12, Shared 12, StructureSection 8, UsersSection 8, Layout 5), Editors 96; Seo, ContextMenus, Trees, Modal, Shared and the account pages none. Umbraco keeps its look by building every screen from UUI's elements; ZauberCMS's screens are Razor a scan can read, so the rule is a test, as D150's accessibility guards are. Rejected: converting every screen in one part (the parts beside it edit the same files); a list with line numbers (every edit would churn it). (Phase 10ui-1) | D150, D360 |
+| D370 | **Every Content and Media page has the workspace's shape: an `AdminPageHeader` (an icon, the title as the page's h1 or an editor's name box, and the item's Actions and the Create button at the end of the same row) above one `AdminBox`, with Save in an `AdminFooterActions` at its foot; an editor that also opens in a side panel (the content editor, the media form) gives the page its header and box itself, and in a panel, whose title is its heading, draws no box, no h1 and no Actions (the content editor keeps its name box).** The section pages (Content, Media: the section's name and Create), the content editor (the type's icon, the name box with its "Last updated" line, Actions; the h1 the page's name for screen readers only), the list view (the page's name as the h1, its "Last updated" in the meta role, Actions and Edit), the create pages ("Create content" with the type list in the box, "Create Media", "Create Folder"), the media item (its stored name as the h1, Actions, Create) and the media folder (its name, Actions, Edit, Create). They had three header patterns (a bar above the card with copied negative margins, the name box inside the card, none), no title on most pages, and the Actions menu inside the card on content pages but in the bar on media pages; the content editor kept the name box, the tabs, the breadcrumb at the start and Save and publish at the end of its footer, the layout the survey took as the model, now with the header above its box as Global Settings has it. Umbraco's workspace has one header (icon, name, actions) above its boxes and a footer with the breadcrumb and Save, and a sidebar modal the same body under its headline. Rejected: the header inside the card (two patterns beside Global Settings); the page owning the card around the editor (the header could not sit above the box); a parameter on the media form for the page's buttons (the form knows its item and its folder; the content editor already draws its own). (owner, 2026-11-28: "consistent fonts and UI through everything"; Phase 10ui-2a) | D361, D220, D362 |
+| D371 | **Version history and the version comparison are in the type roles and the theme's colours.** "Version History" is a box's title (h2) under the page's h1, a group's (h3) when the editor is in a side panel (the list view's Edit), its help line in the help role, its empty state a group heading; the comparison panel's versions and parts are group headings (h3) under the panel's h2 and a changed field an h4; a field's name is a label, a date and the version over a value meta; the older value is marked with the theme's danger colour at its start and the newer with its success colour, over a tint of it (`VersionComparison.razor.css`), the text in the text colour; the boxes are Radzen's outlined cards. They were Radzen `H5`/`H6`/`Subtitle1`/`Subtitle2` (display sizes and h5/h6 tags below an h2) and 59 class names that do nothing (Bootstrap's `d-flex`, `text-muted`; invented `rz-text-success`, `rz-bg-light`, `rz-border-3`, `rz-rounded`), so the intended colours never showed and a value's box had a red border all round; a badge's `Size`, a parameter Radzen does not have, was written into the page as an attribute. Umbraco's rollback shows the versions and a diff with the removed and the added text marked, in the back office's type. Rejected: the values in the danger and success colours (white-ish text on the tint fails contrast; the start border and the version's name say which). (Phase 10ui-2a) | D360, D150 |
+| D372 | **The buttons on these screens follow one scheme.** Save is the footer's (`AdminFooterActions`: Success, the save icon, "Save"; the content editor's Save and publish is the same Success split button); Cancel and Close are Base, text; a page's main action (Create content, Create Folder) is Primary, filled, at the end of its header; every other action of a page or a box (Actions, Edit, Refresh, Clear changes, Unpublish, Add Domain) is Base, outlined, the Actions button's look, in the medium size; a grid row's actions (Compare, Restore, Move to recycle bin, Delete) are text, small; "Edit" is one word (`general_edit`) on the list view and the folder. They were Secondary pink (the folder's Edit, Refresh, Close), Info (Compare), Warning (Restore), a Primary Cancel in the block panel, a Primary Unpublish, an extra-small Add Domain and an "Edit {name}" beside the name. Umbraco's workspace footer has a secondary-look Save and a positive Save and publish, entity actions in one menu, default and outline buttons for the rest and the danger colour only for what deletes. Rejected: a colour per kind of action (it reads as a status, and white on Radzen's secondary, info and warning fails contrast). (Phase 10ui-2a) | D361, D220 |
 | D380 | **A property editor's settings panel and the editors' dialogs end with the footer's one Save (`AdminFooterActions`): the 17 settings panels' "Store settings", the link dialog's "Insert link" and "Save link", the upload's primary Save and the navigation panels' own rows are the Success Save with the save icon; Cancel is the footer's (Base, text); a form whose Save submits keeps its submit button in the footer's content; "Done" stays where nothing is held to save (a crop's area and the media picker's crop panel apply each change at once).** The keys `editors_storeSettings`, `editorDialogs_insertLink` and `editorDialogs_saveLink` are removed (no code reads them). The upload's Save is disabled while files are read or saved, not `IsBusy` (Radzen's busy button shows no text, ZA-533). Umbraco saves a Data Type's configuration with the workspace's one Save, and its sidebar modals end with Close and one positive Submit in `umb-body-layout`'s footer. Rejected: keeping "Store settings" (a second word for the act every other panel calls Save); "Save" for the crop panel's Done (nothing waits to be saved, so it would suggest work is lost without it). (Phase 10ui-2b) | D361, D18 |
 | D381 | **What an editor draws uses the admin's roles, so it sits like the content editor's own fields: a hint under its input (a length or count limit, "the most allowed", an unknown key, a map's place) is the help role and the input's description; a size or an alias the meta role; a name over a box or a crop field the label role; a heading `AdminHeading` (the block picker's groups h3 under the panel's h2, they were h2; an editor note's title an h3 when it has one, it was a bare h6); an icon beside text `zauber-icon-sm`, and a larger glyph its size from `--rz-icon-size` in the editor's own `.razor.css` (D366 leaves glyph sizes there), never inline.** Radzen's `TextStyle.Caption` hints (12px) become help (14px): they describe the input, as `PropertyInfo`'s description does. The Block List row keeps its icon sizes. Umbraco: an editor inside `umb-property-layout` takes UUI's type tokens, and a property's description and an editor's own hints are one size. Rejected: the meta role for limits (they explain the input; meta is a fact beside a name); the small icon for the Block List row's buttons (their 32px targets would shrink with no reason in a type part). (Phase 10ui-2b) | D150, D360, D363, D366 |
 | D382 | **An editor's colours are the theme's in both themes, and marks drawn on a picture stay white and black.** The Block List row's frame is the theme's border, an unpublished block a warning tint under the theme's text (it was a fixed light orange with dark text forced in the dark theme too), the drop target the primary; the block picker's cards a theme border with the title colour (a black ring and near-black text, invisible in the dark theme); swatches framed in the border and ringed in success; the cropper's backdrop `--rz-base`; the upload's drop zone a tint of the text colour and the browser's file button in Radzen's primary look. The focal point, a crop's area, its mask and handle stay white and black (`--rz-white`, `--rz-black`): they must show on any photo whatever the theme. Where a token alone falls short of WCAG AA the colour is a `color-mix` of tokens (the unpublished badge 7:1, its mark 3:1 in both themes), as `validation.css` mixes its error colour. Umbraco's block list and pickers are drawn in UUI's colour tokens. Rejected: Tailwind's palette kept where it looks right in the light theme (it breaks in the dark one, ZA-510's lesson). (Phase 10ui-2b) | D360, D363, ZA-510 |
@@ -4106,6 +4114,120 @@ was (D340), and recorded as D410, D411. No schema change, no package change, no 
     give it after it is first drawn selects the page shown (ZA-560).
   - Breaking: none (both types were internal).
 
+#### Phase 10ui-2a — consistent fonts and UI: the Content and Media screens — DONE (2026-11-29)
+Built on branch `phase-10ui-2a` from `41b81275` (rework-2026 after 10ui-1), beside 10ui-2b (the editors), 10ui-2c (the
+rest of the admin) and 10y-3 (trees and Core). The owner's request (2026-11-28, see "Phase 10ui-1"): consistent fonts
+and UI through everything. 10ui-2a converts `Admin/ContentSection/**` and `Admin/MediaSection/**` to the convention
+10ui-1 wrote (Docs/AdminUI.md "Typography and page layout"), with the survey's layout items for those screens (one
+header pattern, Actions in one place, one button scheme). Recorded as D370–D372.
+- **The pages (D370):** every Content and Media page is an `AdminPageHeader` (icon, title as the h1, the item's
+  Actions and Create at the end of the row) above one `AdminBox` with Save in `AdminFooterActions`: the section pages
+  (Content with Create Content, Media with Create Folder), the content editor (the type's icon, the name box and its
+  "Last updated" line in the meta role, Actions; the page's name as an h1 for screen readers only; the tabs, the
+  breadcrumb and Save and publish in the box below, as Global Settings is laid out), the list view (the page's name as
+  the h1, "Last updated" in the meta role, Actions and Edit; the grid in the box), the create page ("Create content",
+  the type list in the box), Create Media (the upload in the box), the media item and Create Folder (the form draws the
+  header, its stored name or "Create Folder", Actions and Create, and its box), the media folder (its name, Actions,
+  Edit, Create). The section pages' h1 heads their dashboards (10ui-2c draws those as h2 parts in one box, so the
+  outline is h1 → h2 once both are merged). The content editor and the media form also open in side panels (a block, the list view's Edit, Create
+  Folder from the tree): there they draw neither header nor box, as before; `EditContent` no longer wraps them in a
+  `RadzenPanel`. The side panels (Public access, Culture & Domains, Move Media, the block panel) have their instruction
+  in the help role, the pick list's names as labels and Save in the footer; the block panel's Published switch is at
+  the footer's start, where the breadcrumb is on the page.
+- **Version history and comparison (D371):** "Version History" a box title (h2) on the page, a group's (h3) in the
+  list view's Edit panel, its intro in the help role, its empty state a group heading; the comparison panel's versions
+  and parts group headings (h3, a changed field h4), labels and meta lines, the old and new values marked by the
+  theme's danger and success colour at their start over a tint (`VersionComparison.razor.css`), Radzen's outlined cards;
+  the 59 dead class names gone (Radzen's `rz-color-*`, `rz-text-align-center` where a colour or alignment was meant).
+- **Buttons (D372):** Save the footer's; Cancel and Close Base text (the block panel's Cancel was Primary, the
+  comparison's Close Secondary); Create Primary in the header; Actions, Edit, Refresh, Clear changes, Unpublish and Add
+  Domain Base outlined, medium (Edit was Secondary on the folder and "Edit {name}" Primary on the list view; Refresh
+  Secondary small; Add Domain extra small); a grid row's Compare and Restore text, small (they were Info and Warning).
+- **The guard:** the 71 offences of `Admin/ContentSection` are out of `TypographyKnownOffenders.txt` (`MediaSection`
+  had none listed): both folders have **0**, the list 212 → 141. No shared part, `admin-type.css`, public type or text
+  key changed or added.
+- **Found and fixed on the way** (both older):
+  - **ZA-520 (Low)** two plain links took the browser's own blue (`#0000ee`), 1.8:1 on the dark theme's panel (axe):
+    the unpublished pages listed from the Content dashboard and the media item's file address on its Info tab. In the
+    theme's link colour now (`rz-link`). Test: `ContentMediaLayoutTests.ZA520_…`; axe clean on the Info tab, dark.
+  - **ZA-521 (Low)** attributes that did nothing: a `RadzenBadge`'s `Size="BadgeSize.Small"` (Radzen's badge has no
+    such parameter, so the text was written into the page as `size="BadgeSize.Small"`; Current version and a block's
+    change) and an `alt` on the file address's link. Removed. Test: the D371 test checks no `BadgeSize` is written.
+- **`doublecheck`, then `/audit changed`** over `git diff 41b81275` (a fresh diff reviewer and a unit reviewer of the
+  two folders, read-only; the builder's browser walk; build and tests). Nothing Critical or High. Fixed:
+  - **ZA-522 (Medium, older, reproduced)** the Create Folder page stayed a create form once saved: saving it again (a
+    rename, a double click) inserted the same folder a second time and showed the database's own text ("UNIQUE
+    constraint failed"). Once saved, the form edits the item it made, and on its page it goes to the item's own page in
+    place of the create form's, as the content editor does (ZA-369) and Umbraco's workspace replaces its "create"
+    route. Tests: `ContentMediaLayoutTests.ZA522_…` (two saves: an insert, then an update; the address), seen failing
+    without the fix; the browser (a double click: one "Saved", the folder's page).
+  - **ZA-523 (Low, older)** "Create Folder" in a media item's header made the folder at the media root: it makes it in
+    the folder the page shows, or beside the file it shows. Test: `ZA523_…`; the browser.
+  - The phase's own edges: the media item's header read "Create Folder" with a folder icon while the item loaded (no
+    title or icon now until it has); the content editor's error summary sat above its header (inside its box now, as
+    Global Settings' is); its screen-reader h1 followed the name being typed ("Create content" when emptied: the stored
+    name now, as the browser's title); the docs said an editor in a panel draws no header (the content editor keeps its
+    name box: said so); no test of the page-or-panel switch (`D370_the_media_form_…` now); no release-notes line for
+    the public components that now draw a page's header and box (below).
+  - Dropped after checking: a second click on Save while a save runs (Radzen's button ignores a click while its own
+    runs; the double insert was ZA-522's second save after the first had finished).
+  - Recorded for Phase 12: **ZA-524 (Low, older, reproduced)** a media item's page for a binned or missing id shows
+    "This page could not be shown" (the form dereferences the item it did not find; what such a page shows is a
+    decision: Umbraco shows a binned item read-only); **ZA-525 (Low, older)** the upload's drop zone border is
+    `rgba(17,24,39,.25)` in `Tailwind/input.css`, which the guard does not scan, nearly invisible in the dark theme
+    (Editors' upload, 10ui-2b's, or 10ui-3); **ZP-211** the media item's footer could show where the item is, as the
+    content editor's breadcrumb does. Left to 10ui-2b: `MultipleMediaUpload`'s Save and Clear (two filled Primary
+    buttons).
+- **Recorded:** **ZP-210** the admin's link colour (Radzen material's `--rz-link-color` is its secondary, pink in the
+  light theme: the content editor's breadcrumb and every `RadzenLink`): one decision for the whole admin, with ZA-519's
+  theme choice (Phase 12, it fits 10ui-3). axe's remaining colour-contrast results on these screens are ZA-519's:
+  Radzen material's filled badges (white on success, info, warning) and the pick list's empty message.
+- **Not changed** (their parts' folders): the trees in `Navigation/` (10y-3), `MultipleMediaUpload` and
+  `ListContentTypes` (Editors, 10ui-2b; their inside is as it was, in the new boxes), `SectionDashboards` (Layout,
+  10ui-2c).
+- **Verification:** Release build 0 warnings; full suite **2498 (2496 pass, 2 skipped: the ZA-472 tests)** on SQLite, PostgreSQL, SQL Server LocalDB and
+  Redis; the typography guard (141), localisation, accessibility and public-API guards pass. Tests added:
+  `tests/ZauberCMS.Components.Tests/Admin/ContentMediaLayoutTests.cs` (the comparison's outline, classes and footer;
+  the list view's header and box; the media form's header and box on a page and neither in a panel; ZA-520, ZA-522,
+  ZA-523). Browser (the dev site on a scratch copy of `app.db` with a media folder, an
+  image and three versions of About, port 5610, Playwright, Chromium): every screen in both folders — the Content and
+  Media section pages, the content editor (Content, System, Versions), the version comparison (property values and a
+  block change), the block panel, Public access, Culture & Domains, the list view and its Edit panel (Versions: h3, h4
+  under the panel's h2), the create page (root and under a page), Create Media, Create Folder, the media item (Update,
+  Info), the folder, Move Media and the Create Folder panel — before and after, in both themes at 1280, 1440 and 1920:
+  every role's computed style equals its token (page title 20px/500 title colour, box 16px/600, group 14px/600, label
+  14px/600, help 14px/400 and meta 12px/400 in the secondary colour), the same as Global Settings' and Your account's;
+  the outlines as above; axe-core 4.10.2 (WCAG 2.0/2.1 A, AA) nothing but ZA-519's Radzen colours. Behaviour: the
+  block panel's Cancel and Save, Save and publish, Compare and Close, Restore, Add Domain and Save (an empty domain
+  refused as before), Public access Save, the media Save, the folder's Edit, Move and Create Folder's
+  Save all do what they did; the focus goes back to the opener when a panel closes; the name box, then Actions, in
+  the tab order. Not run: a screen reader, Firefox or Safari.
+- **For the merge (shared files outside my folders):** `tests/ZauberCMS.Components.Tests/Admin/TypographyKnownOffenders.txt`
+  (71 lines out, all `Admin/ContentSection`), `Docs/AdminUI.md` (two bullets in "Typography and page layout"),
+  `Docs/Roadmap.md`, `.audit/report.md`, `.audit/history.md`. New: `Admin/ContentSection/Dialogs/VersionComparison.razor.css`,
+  `tests/ZauberCMS.Components.Tests/Admin/ContentMediaLayoutTests.cs`.
+- **At the merge** (onto 10ui-2c, after 10y-3 and 10ui-2b): the trees and bins keep 10y-3's `ShownPath` and its
+  fixes (no conflict); the known-offenders list is empty (2a's 71 out, 2b's and 2c's already out) and
+  `TypographyGuardTests` pass with it, the mechanism kept for 10ui-3; ContentIndex and MediaIndex read h1 (their
+  `AdminPageHeader`) then the dashboards' `AdminHeading` box role, h2 (2c's `SectionDashboards` in an `AdminBox`; the
+  media dashboard has no heading of its own). This section is placed before 10ui-2b's, in letter order. Tests: 2533
+  (2531 pass, 2 skipped: the ZA-472 tests).
+- **Release notes (D18):**
+  - Changed: the Content and Media pages have the workspace's header (the item's name or the page's title as the
+    page's h1, its Actions and Create in the same row) above one box with Save at its foot; the Actions menu is in the
+    header on every content and media page. `EditContent` no longer wraps the editor in a `RadzenPanel` (the content
+    editor and the list view draw their header and box), and `UpdateMedia` no longer draws the media item's buttons
+    (the media form does, on a page). Buttons: Create primary, other actions outlined, Cancel and Close text, a row's
+    actions text. A site stylesheet that reached into this markup (the panel round the editor, the button bar above
+    a media page) updates its selectors; no component's parameters changed.
+  - Changed (public components): `ContentEditor` and `UpdateMediaForm` draw the page's header (the h1, the item's
+    Actions; the media form also its Create) and box themselves when they are not in a side panel; a site page that
+    shows one outside a panel gets them too (host it in a side panel, as the admin's own block and Create Folder
+    panels do).
+  - Fixed: the version comparison's colours and boxes (its class names did nothing); two links unreadable in the dark
+    theme; the Create Folder page saved again inserted the folder twice (ZA-522); Create on a media item's page made
+    the folder at the root (ZA-523).
+
 #### Phase 10ui-2b — consistent fonts and UI: the property editors, their settings and dialogs — DONE (2026-11-29)
 Built on branch `phase-10ui-2b` from `41b81275` (rework-2026 after 10ui-1), beside 10ui-2a (the content and media
 sections), 10ui-2c (the rest of the admin) and 10y-3 (trees and Core). The owner's request of 2026-11-28 (consistent
@@ -5434,6 +5556,10 @@ phase:
   2.8:1, every Save, both themes), text box edges under 3:1. Radzen ships WCAG variants of the theme
   (`material-wcag.css`, `material-dark-wcag.css`); choosing one changes every screen's colours, so it fits the 10ui
   final check (10ui-3) or a decision of its own (D150). The coordinator reassigns.
+- From Phase 10ui-2a: **ZA-524** (Low) a media item's page for a binned or missing id shows "This page could not be
+  shown" (what such a page shows is a decision: Umbraco shows a binned item read-only); **ZA-525** (Low) the upload's
+  drop zone border in `Tailwind/input.css` is nearly invisible in the dark theme (with ZA-534); proposals **ZP-210**,
+  **ZP-211** (see "Phase 10ui-2a"). The coordinator reassigns.
 - From Phase 10ui-2b (all older, recorded rather than fixed in a visual part; 10ui-3 may take the UI ones):
   **ZA-539** (Medium) the navigation editor's Sort panel reorders the live list as you drag, so closing it without
   Save keeps the order (ZA-412's fix covered only the item editor); **ZA-531** (Medium) Radzen's own link dialog in the

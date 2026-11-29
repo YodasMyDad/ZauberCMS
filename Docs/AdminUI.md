@@ -751,6 +751,16 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
 - **Only class names that exist:** Radzen's utilities (`material-base.css`: `rz-p-2`, `rz-color-success`,
   `rz-text-align-center`), the compiled Tailwind layout utilities, or `zauber-*`. Bootstrap names (`text-muted`,
   `d-flex`) and invented `rz-*` ones do nothing here.
+- **Buttons** (D372): Save and Cancel as above (the content editor's Save and publish is the same Success button); a
+  page's main action (Create) `ButtonStyle.Primary`, filled, at the end of its header; every other action of a page or
+  a box (Actions, Edit, Refresh, Unpublish, Add …) `Variant.Outlined` with `ButtonStyle.Base`, the Actions button's
+  look; a grid row's actions `Variant.Text`, small; Close in Cancel's look. No colour for an action's kind (Secondary,
+  Info, Warning): it reads as a status.
+- **An editor that also opens in a side panel** (the content editor, the media form; D370) gives the page its header
+  and its box itself; in a panel it draws no box, no h1 and no Actions, the panel's title being its heading (the
+  content editor keeps its name box at the top, the media form starts with its tabs). It tells by the cascading
+  `BlazoredModalInstance`, which only a panel gives. A site page that shows either one outside a panel gets that
+  header and box too.
 
 **A plugin page** uses the same parts and classes: it references `ZauberCMS.Components`, gets `admin-type.css` with
 the admin's layout, and needs no Tailwind build. A plugin with a layout of its own links
