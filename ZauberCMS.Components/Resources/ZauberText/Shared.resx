@@ -367,4 +367,16 @@
     <value>(no name)</value>
     <comment>A list's row whose item has no name: the text of the control that opens it (GridRowName, Roadmap D432)</comment>
   </data>
+  <data name="shared_recycledItemTitle" xml:space="preserve">
+    <value>This item is in the recycle bin</value>
+    <comment>The notice at the top of a page or media item's page while the item is in the recycle bin; the page is read-only (ZA-524)</comment>
+  </data>
+  <data name="shared_recycledItemRestoreText" xml:space="preserve">
+    <value>It cannot be changed here. Restore it to edit it again.</value>
+    <comment>Under shared_recycledItemTitle when the notice offers Restore (general_restore) beside it</comment>
+  </data>
+  <data name="shared_recycledItemText" xml:space="preserve">
+    <value>It cannot be changed here.</value>
+    <comment>Under shared_recycledItemTitle when the user may not restore the item</comment>
+  </data>
 </root>

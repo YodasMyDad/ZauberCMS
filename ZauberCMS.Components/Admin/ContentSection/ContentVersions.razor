@@ -84,7 +84,7 @@ else
                                               aria-label="@L["content_compareVersion", version.VersionNumber]"/>
                             }
 
-                            @if (CanRollback(version))
+                            @if (CanRollback(version) && !ReadOnly)
                             {
                                 <RadzenButton Variant="Variant.Text"
                                               Size="ButtonSize.Small"
@@ -129,6 +129,11 @@ else
     /// editor passes its "Discard changes?" question.
     /// </summary>
     [Parameter] public Func<Task<bool>>? ConfirmRestoreAsync { get; set; }
+
+    /// <summary>
+    /// Versions shown to be read and compared, not restored: the page is in the recycle bin (ZA-524, Roadmap D421).
+    /// </summary>
+    [Parameter] public bool ReadOnly { get; set; }
 
     [Inject] public IContentVersioningService ContentVersioningService { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;

@@ -168,6 +168,39 @@ content types **and** roles. An editor in a separate class library appears only 
 - `InsertContentLinkItem` selects the whole existing link *before* it opens the dialog, so the saved selection
   covers it and the edited link replaces the old one.
 
+## Radzen rich text editor (`ZauberCMS.RichTextEditor`, Roadmap D420)
+
+`RichTextEditorProperty.razor` hosts Radzen's `RadzenHtmlEditor` with the tools its settings allow. Its link tool is
+ZauberCMS's, not Radzen's (ZA-531: Radzen's own dialog has boxes without labels): `Dialogs/RichTextEditor/InsertLink`
+(public, a `RadzenHtmlEditorButtonBase` tool as `InsertMedia` is; Ctrl+K) opens the same `ContentLinkDialog` side panel
+as the Zauber editor's link item: a page from the tree (`data-contentid`) or a typed address, with text, title,
+target and rel. The cursor in a link opens the panel on that link (Manual, its address), and the whole link is
+selected first (`InsertLink.razor.js`), so the new one replaces it; the HTML is `InsertContentLinkItem`'s. A selected
+picture (or a linked one) stays inside the link, as Radzen's own tool kept it. A site that builds its own
+`RadzenHtmlEditor` adds `<InsertLink/>` (and `<InsertMedia/>`) among its tools. Insert image shows when it is allowed
+on its own too (its group needed a link tool before, ZA-577).
+
+**The value is sanitised before Radzen draws it (ZA-572).** Radzen writes its value into the page as HTML, so a stored
+value with an event handler or a `javascript:` address ran in the browser of every admin who opened the page. The
+editor gives Radzen the stored value through the rendering sanitiser's rules (`DefaultHtmlSanitizerService`, built
+without a request, so page links keep their site path and get no path base, D141), and sanitises what is pasted;
+its own changes, handed back by the page, are not sanitised again (that would redraw them under the cursor). What
+the rules drop (script, handlers, unknown schemes) is gone from the value at its next save, as ZauberCMS's own editor
+does on load; a colour in a `style` is written in the sanitiser's form (`rgba(…)`).
+
+## Smaller editor dialogs (Phase 10ui-2d)
+
+- The link panel's Manual tab sends the address as it is typed (`Immediate`), so Save is enabled before the box is
+  left (ZA-537).
+- The navigation editor's item panel shows its messages under their boxes, tied to them (`FormValidation`, ZA-537);
+  its Sort panel orders a copy and closes with the ordered list on Save (`ModalResult.Ok(List<NavigationItem>)`),
+  asking "Discard changes?" when closed with a new order (ZA-539). The list it was given takes the new order on Save
+  only (it was reordered while it was dragged), so a caller that opened `NavigationItemSort` itself keeps working.
+- The upload's Save and Clear are disabled with no file chosen (ZA-537).
+- The icon chooser (`ListMaterialIconsDialog`) matches its search in any case, names that start with it first and
+  then those that contain it, a space standing for the names' underscore; it draws 200 icons at a time with "Show
+  more" and says how many it found to a screen reader (ZA-538).
+
 ## Image Cropper (`ZauberCMS.ImageCropper`, Roadmap D240–D244)
 
 `Editors/ImageCropperProperty.razor` (+ `.razor.js`, `.razor.css`) and `Editors/Settings/ImageCropperPropertySettings.razor`;

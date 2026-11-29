@@ -390,6 +390,8 @@ adds `Constants.Sections.Trees.MediaRecycleBinTree` to its `TreeAlias`; the item
 `TreeStub` with `Constants.Guids.MediaRecycleBinRootId`). In the content bin the item is a `TreeBranch` (its `Id` is
 the page's; root: `TreeStub` with `Constants.Guids.RecycleBinRootId`), at any depth; the "Show more" row is a
 `TreeLoadMore`. The built-in actions are in `ContextMenus/MediaRecycleBinMenus/` and `ContextMenus/RecycleBinMenus/`.
+An item in either bin opens (click, Enter) its page, read-only with Restore ("An item in the recycle bin, an item not
+stored" below, D421; the media bin's items opened nothing before, ZP-261).
 
 **The Actions menu on a page (Roadmap D220–D224, Umbraco's workspace "Actions").** The content page (the editor and
 the list view) and the media pages (an item and a folder) have an "Actions" button in their header,
@@ -540,6 +542,7 @@ failure's `PropertyName` (Services.md "Validation" has the keys). The keys Zaube
 | SEO redirect, sitemap | `FromUrl`, `ToUrl` (the panel's checks and the service's, D274); `Name`, `ContentTypeIds` |
 | Culture and domains | `Domains[{id}].Url`, `Domains[{id}].LanguageId` for each row (`id` the domain's; the service's `Url`, `LanguageId` keyed to its row, D274) |
 | Image Cropper settings | `Crops[i].Alias`, `Crops[i].Width`, `Crops[i].Height` (`i` the crop's place in the list) |
+| Navigation item (the navigation editor's panel) | `Name`, `Url` (its `[ZauberRequired]` checks, read with the panel's services so they are in the admin's language; ZA-537) |
 
 A site's validator keys its own message to one of these to show it under that field; a key no form shows goes to
 the summary, so nothing is lost.
@@ -604,7 +607,9 @@ the summary, so nothing is lost.
   the content and user pages do. The pattern is matched against the value as stored (a text box's text; a picker's
   JSON), so it is for text-like editors.
 - Forms on `EditForm` with Blazor's `DataAnnotationsValidator` or `<FluentValidationValidator/>` and
-  `<ValidationMessage>` (the account pages, the navigation item dialog) keep working as they are.
+  `<ValidationMessage>` (the account pages) keep working as they are. The navigation item panel was one; since ZA-537
+  it reads its DataAnnotations itself on submit (`Validator.TryValidateObject` with the panel's services) into a
+  `FormValidation`, so each message is under its box and the box points at it.
 
 ## Unsaved changes (ZA-317, ZP-040, Roadmap D201, D202, D260, D261)
 
@@ -637,7 +642,8 @@ text and an empty one are the same) and compare it in `HasChanges`; a plugin's e
 that edits an object of the page below it edits a copy kept in a field (the tab and alias panels: a panel's
 parameters are handed in again on every render), its caller puts the object back when it closes unsaved (a
 navigation item), or the list below reads its rows again (the dictionary, redirects and sitemaps), so "Discard
-changes" discards. The property
+changes" discards; the navigation editor's Sort panel orders a copy of the list and closes with it on Save, which
+the editor then applies (ZA-539). The property
 settings panel compares the settings component's `IContentPropertySettings<T>.Settings` with the settings it was given
 and with what it held once loaded (`PropertySettingsChanges`, internal), so a plugin's settings component is asked
 about too (Editors.md "Settings round-trip").
@@ -649,6 +655,27 @@ on the page and in the panels over it lets that one navigation go, and with `for
 either. The content page, the media item and folder pages, the content type, role and user pages and "Your account"
 use it; a plugin's page whose item is gone does the same. The guard takes the service when it is registered (the
 admin registers it), so a host that renders the guard without it still can.
+
+**An item in the recycle bin, an item not stored** (ZA-524, Roadmap D421; Umbraco's workspace shows a trashed item
+read-only with "in the Recycle Bin" and Restore). The content page and the media item page load their item with
+`IncludeDeleted`: one in the bin opens with `RecycledItemNotice` (`Admin/Shared`, public: "This item is in the recycle
+bin", and Restore when the page passes `Restore`, which it does for a user who may open the section whose bin it is,
+`IBackOfficeAccessService.CanOpenSectionAsync`), its fields in `ReadOnlyFields` (`Shared`, public), no Save and no
+Create; its Actions are the bin's (Restore, Delete). Restore takes it out with what went to the bin with it (a media
+item inside a binned folder is refused until the folder is back) and the page is editable again. A list-view page in
+the bin opens in the editor, and a folder page for a binned folder opens the folder's item page. An id not stored
+says so ("not found", "unable to load") and the page goes to the section's start in place of the address; it leaves
+once it is drawn (`OnAfterRender`), since a navigation while a full page load draws its first page loads the next one
+in full and the notification is lost (ZA-570; the content type page does the same). A plugin's page for its own
+binned item uses the same two parts: `<RecycledItemNotice Binned="…" Restore="…"/>` above its tabs and
+`<ReadOnlyFields ReadOnly="…">` round each tab's fields (not round the tabs: Radzen's tabs are buttons, which a
+disabled fieldset disables). `ReadOnlyFields` disables every native box and button in it and takes the pointer off
+Radzen's switches, drop-downs and check boxes (the content editor's own drop-down and switch are disabled too); a
+rich text area keeps the pointer, so a long text can be scrolled and copied. A property editor's own widgets and keys
+are not stopped by it (an editor's read-only state is ZP-260), which is why the page also shows no Save and reports
+no unsaved changes. The Versions tab of a binned page compares versions and restores none (`ContentVersions`
+`ReadOnly`). The page follows a restore made anywhere (its Actions, the bin's tree, someone else, a page or folder
+above it restored): it reloads and is editable again, the focus on its name.
 
 A plugin's editor uses the guard the same way. When the page is changed elsewhere while it has unsaved changes (a tree action such as Move, another person's
 save), the editor shows what is stored now with the unsaved changes kept on top and says so when something stored
@@ -748,7 +775,8 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   ends with `<AdminFooterActions Save="Save"/>` ([Editors.md](Editors.md) "Settings round-trip", D380).
 - **Save and Cancel** go at the bottom in `<AdminFooterActions Save="…" Cancel="…">`: Save is `ButtonStyle.Success`
   with the `save` icon and `general_save`, Cancel `ButtonStyle.Base` with `Variant.Text` and `general_cancel`; other
-  buttons go in its content, before them, and a `Breadcrumb` at the start (Umbraco's workspace footer). A form whose
+  buttons go in its content, before them, and a `Breadcrumb` at the start (Umbraco's workspace footer: the content
+  editor's pages above, the media item's folders above, ZP-211). A form whose
   Save is its submit button (`OnValidSubmit`) puts that button in the content instead: the footer's Save is a plain
   button.
 - **A message** is a `TailwindAlert` (the name is kept; its colours are the theme's, `.zauber-alert`), or Radzen's

@@ -81,6 +81,7 @@
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
     [Inject] public UnsavedChangesNavigation UnsavedChanges { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
     [Parameter] public Guid FolderId { get; set; }
@@ -102,8 +103,37 @@
         }
 
         _loadedFolderId = FolderId;
+        // A folder in the recycle bin opens its item page, which shows it read-only with Restore; one not stored says
+        // so and goes to the section's start (ZA-524): the page drew an empty folder for both
+        var folder = await MediaService.GetMediaAsync(new GetMediaParameters { Id = FolderId, IncludeDeleted = true });
+        if (folder == null)
+        {
+            NotificationService.ShowErrorNotification(L["media_itemNotFound"]);
+            _leaveTo = NavigationManager.ToSiteUrl(Urls.AdminMediaBaseUrl);
+            return;
+        }
+
+        if (folder.Deleted || folder.MediaType != MediaType.Folder)
+        {
+            _leaveTo = NavigationManager.ToSiteUrl($"{Urls.AdminUpdateMedia}/{folder.Id}");
+            return;
+        }
+
         await SetContents(FolderId);
-        EditFolder = await MediaService.GetMediaAsync(new GetMediaParameters { Id = FolderId });
+        EditFolder = folder;
+    }
+
+    // Left once drawn, in place of this address: a navigation while a full page load is still drawing its first page
+    // loads the next one in full, and the notification went with it
+    private string? _leaveTo;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_leaveTo is { } address)
+        {
+            _leaveTo = null;
+            NavigationManager.NavigateTo(address, replace: true);
+        }
     }
 
     protected override void OnInitialized()

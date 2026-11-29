@@ -4,7 +4,6 @@ using Microsoft.Extensions.Localization;
 using Radzen;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Content.Interfaces;
-using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Membership.Interfaces;
@@ -37,20 +36,20 @@ public class RestoreContextMenu(IContentService contentService, IMembershipServi
             return;
         }
 
-        var dbContent = await contentService.GetContentAsync(new GetContentParameters { Id = branch.Id, IncludeChildren = true, IncludeUnpublished = true, IncludeDeleted = true });
-        if (dbContent is null)
+        contextMenuService.Close();
+        // Also restores the items that went to the bin with this one, as the page's own Restore does (ZA-524)
+        var saveResult = await ZauberCMS.Components.Admin.Shared.RecycleBinRestore.RestoreContentAsync(contentService,
+            membershipService, appState, branch.Id);
+        if (saveResult is null)
         {
+            // Gone meanwhile (deleted for good, or the bin emptied): said, as the media bin's Restore says it
+            notificationService.ShowErrorNotification(text["content_unableToLoadContent"]);
             return;
         }
 
-        var currentUser = await membershipService.GetCurrentUser();
-        contextMenuService.Close();
-        dbContent.Deleted = false;
-        // Also restores the items that went to the bin with this one; a URL taken in the meantime gets a suffix
-        var saveResult = await contentService.SaveContentAsync(new SaveContentParameters { Content = dbContent, ExcludePropertyData = true });
         if (saveResult.Success)
         {
-            await appState.NotifyContentChanged(dbContent, currentUser?.Name ?? "Unknown");
+            notificationService.ShowSuccessNotification(text["contextMenus_itemRestored", branch.Name ?? string.Empty]);
         }
 
         if (!saveResult.Success || saveResult.Messages.Count != 0)

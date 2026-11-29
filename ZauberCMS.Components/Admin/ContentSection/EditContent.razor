@@ -60,7 +60,8 @@ else
         {
             // Have to get the content to see which view to show
             Content = await ContentService.GetContentAsync(new GetContentParameters { Id = ContentId, IncludeUnpublished = true, IncludeDeleted = true });
-            ShowListView = Content?.ContentType?.EnableListView ?? false;
+            // A page in the recycle bin opens in the editor, read-only with Restore, list view or not (ZA-524, D421)
+            ShowListView = Content is { Deleted: false, ContentType.EnableListView: true };
             _title = Content?.Name;
         }
         else
@@ -125,6 +126,12 @@ else
             { Id = id, IncludeUnpublished = true, IncludeDeleted = true });
         if (ContentId == id && now != null)
         {
+            // A list-view page just restored from its read-only page goes back to its list view (D421)
+            if (Content?.Deleted == true && !now.Deleted)
+            {
+                ShowListView = now.ContentType?.EnableListView ?? false;
+            }
+
             Content = now;
             StateHasChanged();
         }

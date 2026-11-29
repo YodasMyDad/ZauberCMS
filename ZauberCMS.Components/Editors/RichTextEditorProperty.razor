@@ -146,7 +146,8 @@
     {
         if (SettingsModel.AllowLink)
         {
-            <RadzenHtmlEditorLink />
+            @* ZauberCMS's link panel, every field labelled: Radzen's own dialog has boxes without labels (ZA-531) *@
+            <InsertLink />
         }
         if (SettingsModel.AllowUnlink)
         {
@@ -176,14 +177,18 @@
 
 @code {
 
+    // What is pasted is sanitised too: a page copied from elsewhere can carry script (ZA-572)
     void OnPaste(HtmlEditorPasteEventArgs args)
     {
-        //console.Log($"Paste: {args.Html}");
+        args.Html = Sanitise(args.Html);
     }
 
-    void OnChange(string html)
+    // Awaited, so the host's handler's errors are seen. The editor's own text, handed back by the page, is not
+    // sanitised again (OnParametersSet): that would redraw it under the cursor
+    Task OnChange(string html)
     {
-        ValueChanged.InvokeAsync(html);
+        _given = html;
+        return ValueChanged.InvokeAsync(html);
     }
 
     void OnInput(string html)
@@ -228,10 +233,35 @@
     public Type? SettingsComponent { get; set; } = typeof(RichTextEditorSettings);
     
     private RichTextEditorSettingsModel SettingsModel { get; set; } = new();
-    
+
+    [Inject] private Microsoft.Extensions.Options.IOptions<ZauberCMS.Core.Settings.ZauberSettings> ZauberOptions { get; set; } = null!;
+
+    // Radzen writes the value into the page as HTML (innerHTML): a stored value with an event handler or a script
+    // address ran in the browser of every admin who opened the page (ZA-572). The value is given to the editor
+    // sanitised, as ZauberCMS's own editor sanitises on load: the rendering sanitiser's rules (DefaultHtmlSanitizerService),
+    // without its path base, which belongs to a rendered page, not to stored text (D141)
+    private ZauberCMS.Core.Shared.Services.DefaultHtmlSanitizerService? _sanitiser;
+    private string? _given;
+
+    private string Sanitise(string? html) =>
+        string.IsNullOrWhiteSpace(html)
+            ? html ?? string.Empty
+            : (_sanitiser ??= new ZauberCMS.Core.Shared.Services.DefaultHtmlSanitizerService(ZauberOptions)).Sanitize(html);
+
     protected override void OnInitialized()
     {
         SettingsModel = Settings.FromJson<RichTextEditorSettingsModel>();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // A value handed in (the page's, a version restored): sanitised before Radzen draws it. The editor's own
+        // changes come back as they were sent and are left as they are
+        if (!string.Equals(Value, _given, StringComparison.Ordinal))
+        {
+            _given = Sanitise(Value);
+            Value = _given;
+        }
     }
     
     private bool HasUndoRedoTools() =>
@@ -258,8 +288,9 @@
     private bool HasScriptTools() =>
         SettingsModel.AllowSubscript || SettingsModel.AllowSuperscript;
 
+    // Insert image is in this group too: allowed on its own, it was not shown
     private bool HasMediaTools() =>
-        SettingsModel.AllowLink || SettingsModel.AllowUnlink;
+        SettingsModel.AllowLink || SettingsModel.AllowUnlink || SettingsModel.AllowImages;
 
     private bool HasSourceOrCustomTools() =>
         SettingsModel.AllowSourceEdit;

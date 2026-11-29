@@ -130,7 +130,17 @@ public class InsertContentLinkItem(IModalService modalService, IStringLocalizer<
         return null;
     }
 
-    private static async Task InsertContentLink(IEditorApi api, Content content, string linkText, string url)
+    private static async Task InsertContentLink(IEditorApi api, Content content, string linkText, string url) =>
+        await api.InsertHtmlAsync(ContentLinkHtml(content, linkText, url));
+
+    private static async Task InsertManualLink(IEditorApi api, string url, string text, string? title, string? target, string? rel, Guid? contentId = null) =>
+        await api.InsertHtmlAsync(ManualLinkHtml(url, text, title, target, rel, contentId));
+
+    /// <summary>
+    /// A link to a page, as the link panel's Content tab gives it; also the Radzen editor's link tool's (ZA-531), which
+    /// gives <paramref name="innerHtml"/> for a linked image: the link holds it in place of the text.
+    /// </summary>
+    internal static string ContentLinkHtml(Content content, string linkText, string url, string? innerHtml = null)
     {
         var attributes = new List<string>
         {
@@ -138,11 +148,15 @@ public class InsertContentLinkItem(IModalService modalService, IStringLocalizer<
             $"data-contentid=\"{content.Id}\""
         };
 
-        var html = $"<a {string.Join(" ", attributes)}>{System.Web.HttpUtility.HtmlEncode(linkText)}</a>";
-        await api.InsertHtmlAsync(html);
+        return $"<a {string.Join(" ", attributes)}>{innerHtml ?? System.Web.HttpUtility.HtmlEncode(linkText)}</a>";
     }
 
-    private static async Task InsertManualLink(IEditorApi api, string url, string text, string? title, string? target, string? rel, Guid? contentId = null)
+    /// <summary>
+    /// A link to an address, as the link panel's Manual tab gives it; also the Radzen editor's link tool's (ZA-531),
+    /// which gives <paramref name="innerHtml"/> for a linked image: the link holds it in place of the text.
+    /// </summary>
+    internal static string ManualLinkHtml(string url, string text, string? title, string? target, string? rel,
+        Guid? contentId = null, string? innerHtml = null)
     {
         var attrs = new Dictionary<string, string>
         {
@@ -172,9 +186,7 @@ public class InsertContentLinkItem(IModalService modalService, IStringLocalizer<
 
         // Build the link HTML
         var attrString = string.Join(" ", attrs.Select(kvp => $"{kvp.Key}=\"{System.Web.HttpUtility.HtmlAttributeEncode(kvp.Value)}\""));
-        var html = $"<a {attrString}>{System.Web.HttpUtility.HtmlEncode(text)}</a>";
-
-        await api.InsertHtmlAsync(html);
+        return $"<a {attrString}>{innerHtml ?? System.Web.HttpUtility.HtmlEncode(text)}</a>";
     }
 }
 

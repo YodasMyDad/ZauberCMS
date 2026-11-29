@@ -46,9 +46,10 @@
 </div>
 
 @* The one Save (Docs/AdminUI.md "Typography and page layout"), disabled while files are read or saved (not IsBusy:
-   Radzen's busy button shows no text, so it would have no name), Clear beside it *@
-<AdminFooterActions Save="Save" SaveDisabled="@_busy">
-    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="@Clear" Disabled="@_busy" Text="@L["general_clear"]"/>
+   Radzen's busy button shows no text, so it would have no name) and while no file is chosen (it did nothing then,
+   ZA-537), Clear beside it *@
+<AdminFooterActions Save="Save" SaveDisabled="@(_busy || FilesToUpload.Count == 0)">
+    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="@Clear" Disabled="@(_busy || FilesToUpload.Count == 0)" Text="@L["general_clear"]"/>
 </AdminFooterActions>
 
 <RadzenStack Visible="@ErrorMessages.Any()" Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Start" Gap="0" class="error-message-container">
@@ -112,10 +113,36 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (!firstRender)
         {
-            FilePasteModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/ZauberCMS.Components/Editors/MultipleMediaUpload.razor.js");
-            FilePasteFunctionReference = await FilePasteModule.InvokeAsync<IJSObjectReference>("initializeFilePaste", FileDropContainer, InputFile.Element);
+            return;
+        }
+
+        // Pasting files is an extra: a script that cannot load, or a component gone while it loads (a page that
+        // leaves at once), leaves the chooser and the drop working and nothing behind (ZA-576)
+        try
+        {
+            var module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/ZauberCMS.Components/Editors/MultipleMediaUpload.razor.js");
+            if (_disposed)
+            {
+                await module.DisposeAsync();
+                return;
+            }
+
+            FilePasteModule = module;
+            var paste = await module.InvokeAsync<IJSObjectReference>("initializeFilePaste", FileDropContainer, InputFile.Element);
+            if (_disposed)
+            {
+                await paste.InvokeVoidAsync("dispose");
+                await paste.DisposeAsync();
+                return;
+            }
+
+            FilePasteFunctionReference = paste;
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "The upload's paste script did not start");
         }
     }
 
@@ -322,14 +349,10 @@
                 await FilePasteModule.DisposeAsync();
             }
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
         {
-            // Circuit has disconnected, JS interop is no longer available
-            // This is expected during page navigation or circuit disconnect
-        }
-        catch (Exception)
-        {
-            // Silently handle other disposal errors to prevent unhandled exceptions
+            // The circuit has gone (a navigation, a closed tab) or the script with it: nothing is left to dispose
+            Logger.LogDebug(ex, "The upload's paste script was not disposed");
         }
     }
 

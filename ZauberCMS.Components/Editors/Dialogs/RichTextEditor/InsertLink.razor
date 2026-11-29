@@ -1,0 +1,160 @@
+@using System.Text.Json.Serialization
+@using Microsoft.Extensions.Logging
+@using Radzen.Blazor.Rendering
+@using ZauberCMS.Components.Editors.Dialogs.Models
+@using ZauberCMS.Components.Editors.ToolbarItems
+@using ZauberCMS.RTE.Models
+@inherits RadzenHtmlEditorButtonBase
+@inject IModalService DialogService
+@inject IJSRuntime JsRuntime
+
+@* The Radzen rich text editor's link tool (ZA-531, Roadmap D420): ZauberCMS's own link panel (ContentLinkDialog, a
+   page from the tree or an address typed, every field labelled), as the Zauber editor's link tool opens, in place of
+   Radzen's own dialog, whose boxes have no labels. Ctrl+K opens it too. *@
+<EditorButton Click="@OnClick" Icon="insert_link" Title="@(Title ?? L["editors_insertLink"])" Shortcut="@Shortcut"/>
+
+@code {
+    /// <summary>
+    /// The tool's title (its tooltip and name) and the panel's. Without it, <c>editors_insertLink</c> ("Insert Link")
+    /// in the admin's language.
+    /// </summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>The keys that open the panel, as Radzen's own link tool has them (Ctrl+K).</summary>
+    [Parameter]
+    public override string? Shortcut { get; set; } = "Ctrl+K";
+
+    [Inject] private ILogger<InsertLink> Logger { get; set; } = null!;
+
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Editors/Dialogs/RichTextEditor/InsertLink.razor.js";
+
+    // The attributes read from the link the cursor is in, if any (Radzen reads them from the page's selection)
+    private static readonly string[] LinkAttributeNames = ["innerText", "href", "target", "title", "rel", "data-contentid"];
+
+    protected override async Task OnClick()
+    {
+        if (Editor == null)
+        {
+            return;
+        }
+
+        // What is selected, or the link the cursor is in, read before the selection is widened to that link
+        var selected = await Editor.GetSelectionAttributes<SelectedLink>("a", LinkAttributeNames) ?? new SelectedLink();
+        var existingLink = selected.Href.IsNullOrWhiteSpace()
+            ? null
+            : new LinkInfo(selected.Href!, selected.InnerText ?? string.Empty, selected.Title, selected.Target) { Rel = selected.Rel };
+        if (existingLink != null)
+        {
+            // The whole link selected, so the new one replaces it instead of nesting inside it
+            await SelectLinkAsync();
+        }
+
+        await Editor.SaveSelectionAsync();
+
+        var parameters = new Dictionary<string, object>();
+        if (!selected.InnerText.IsNullOrWhiteSpace())
+        {
+            parameters.Add(nameof(ContentLinkDialog.CurrentSelection), new SelectionInfo(selected.InnerText!, false));
+        }
+
+        if (existingLink != null)
+        {
+            parameters.Add(nameof(ContentLinkDialog.ExistingLink), existingLink);
+            // Saving it from the Manual tab keeps the page it points at (ZA-135)
+            if (Guid.TryParse(selected.ContentId, out var contentId))
+            {
+                parameters.Add(nameof(ContentLinkDialog.ExistingContentId), contentId);
+            }
+        }
+
+        // A linked or selected picture with no text: the link keeps the picture, as Radzen's own link tool did
+        var image = selected.InnerText.IsNullOrWhiteSpace() ? SelectedImage(selected.InnerHtml) : null;
+
+        var panel = DialogService.OpenSidePanel<ContentLinkDialog>(Title ?? L["editors_insertLink"], parameters);
+        var result = await panel.Result;
+        await Editor.RestoreSelectionAsync();
+        if (result is not { Confirmed: true, Data: { } data } || LinkHtml(data, image) is not { } html)
+        {
+            return;
+        }
+
+        await Editor.ExecuteCommandAsync("insertHTML", html);
+    }
+
+    /// <summary>
+    /// The link the panel's result inserts (a page or an address), as the Zauber editor's link tool writes it; round
+    /// <paramref name="innerHtml"/> (a picture's markup) in place of its text when there is one.
+    /// </summary>
+    internal static string? LinkHtml(object result, string? innerHtml = null) => result switch
+    {
+        ContentLinkResult page => InsertContentLinkItem.ContentLinkHtml(page.Content, page.LinkText, page.Url, innerHtml),
+        ManualLinkResult manual => InsertContentLinkItem.ManualLinkHtml(manual.Url, manual.Text, manual.Title,
+            manual.Target, manual.Rel, manual.ContentId, innerHtml),
+        _ => null
+    };
+
+    /// <summary>
+    /// The picture selected in the editor (Radzen gives the selected node's markup), without the mark Radzen puts on a
+    /// selected picture; null when the selection is not a picture.
+    /// </summary>
+    internal static string? SelectedImage(string? selectedHtml)
+    {
+        if (selectedHtml.IsNullOrWhiteSpace())
+        {
+            return null;
+        }
+
+        var doc = new HtmlAgilityPack.HtmlDocument();
+        doc.LoadHtml(selectedHtml);
+        var nodes = doc.DocumentNode.ChildNodes.Where(n => n.NodeType == HtmlAgilityPack.HtmlNodeType.Element).ToList();
+        if (nodes.Count != 1 || !string.Equals(nodes[0].Name, "img", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var image = nodes[0];
+        var classes = image.GetClasses().Where(c => c != "rz-state-selected").ToList();
+        if (classes.Count == 0)
+        {
+            image.Attributes.Remove("class");
+        }
+        else
+        {
+            image.SetAttributeValue("class", string.Join(' ', classes));
+        }
+
+        return image.OuterHtml;
+    }
+
+    private async Task SelectLinkAsync()
+    {
+        try
+        {
+            await using var module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            await module.InvokeVoidAsync("selectLink", Editor!.Element);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone, or the script did not load: the link is inserted where the cursor is
+            Logger.LogDebug(ex, "The link at the cursor was not selected");
+        }
+    }
+
+    /// <summary>What Radzen reads from the selection: its text, and the attributes of the link it is in.</summary>
+    internal sealed class SelectedLink
+    {
+        public string? InnerText { get; set; }
+        public string? Href { get; set; }
+        public string? Target { get; set; }
+        public string? Title { get; set; }
+        public string? Rel { get; set; }
+
+        [JsonPropertyName("data-contentid")]
+        public string? ContentId { get; set; }
+
+        /// <summary>The selected node's markup, when the selection is a node (a picture), as Radzen reads it.</summary>
+        [JsonPropertyName("innerHTML")]
+        public string? InnerHtml { get; set; }
+    }
+}

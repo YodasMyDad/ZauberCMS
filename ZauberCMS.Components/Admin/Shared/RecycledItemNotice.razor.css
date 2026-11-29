@@ -1,0 +1,12 @@
+/* An item in the recycle bin (ZA-524, Roadmap D421): the notice, with Restore beside it */
+.zauber-recycled-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.zauber-recycled-notice ::deep .zauber-alert {
+    flex: 1 1 20rem;
+}

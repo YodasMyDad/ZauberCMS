@@ -33,10 +33,11 @@
         => InvokeAsync(async () =>
         {
             // Leave when this item is gone: binned or deleted on its own, or with a folder above it; for its folder
-            // while that is live (Roadmap D223). Without "Discard changes?": nothing is left to save (ZA-351)
-            if (MediaId != null &&
-                await MediaService.GetMediaAsync(new GetMediaParameters { Id = MediaId, IncludeDeleted = true }) is var now &&
-                EntityPages.MediaPageLeaves(now))
+            // while that is live (Roadmap D223). Without "Discard changes?": nothing is left to save (ZA-351). An item
+            // already in the bin (shown read-only, D421) stays when something else is deleted
+            if (MediaId is { } id &&
+                await MediaService.GetMediaAsync(new GetMediaParameters { Id = id, IncludeDeleted = true }) is var now &&
+                EntityPages.MediaPageLeaves(id, now, media))
             {
                 await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
                     await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId)));

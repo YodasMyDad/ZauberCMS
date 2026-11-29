@@ -1,0 +1,48 @@
+@using ZauberCMS.Core.Shared.Models
+@* The notice at the top of an item's page while the item is in the recycle bin (ZA-524, Roadmap D421; Umbraco's
+   workspace shows a trashed item read-only, says it is in the recycle bin and offers Restore), with Restore when the
+   page gives it. The page puts its fields in a ReadOnlyFields and shows no Save. Nothing is drawn for a live item. *@
+@if (Binned)
+{
+    <div class="zauber-recycled-notice">
+        <TailwindAlert Type="AlertType.Warning" Title="@L["shared_recycledItemTitle"]"
+                       DefaultMessage="@(Restore.HasDelegate ? L["shared_recycledItemRestoreText"] : L["shared_recycledItemText"])"/>
+        @if (Restore.HasDelegate)
+        {
+            <RadzenButton Icon="settings_backup_restore" Text="@L["general_restore"]" ButtonStyle="ButtonStyle.Base"
+                          Variant="Variant.Outlined" Click="@RestoreAsync" Disabled="@_restoring"/>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Whether the item is in the recycle bin: the notice shows.</summary>
+    [Parameter] public bool Binned { get; set; }
+
+    /// <summary>
+    /// Takes the item out of the recycle bin. Given only when the user may (the page checks, Roadmap D27): without it
+    /// the notice offers no Restore.
+    /// </summary>
+    [Parameter] public EventCallback Restore { get; set; }
+
+    private bool _restoring;
+
+    private async Task RestoreAsync()
+    {
+        // One restore at a time: a second press while the first runs would only restore it again
+        if (_restoring)
+        {
+            return;
+        }
+
+        _restoring = true;
+        try
+        {
+            await Restore.InvokeAsync();
+        }
+        finally
+        {
+            _restoring = false;
+        }
+    }
+}

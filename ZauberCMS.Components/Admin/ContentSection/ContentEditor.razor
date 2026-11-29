@@ -43,6 +43,7 @@ else
                              Actions="@(ContentEditorModal == null ? PageActions : null)">
                 <TitleContent>
                     <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@WorkingCopy!.Name"
+                                   ReadOnly="@WorkingCopy.Deleted"
                                    ValueChanged="@((string name) => { WorkingCopy.Name = name; _validation.ClearField(nameof(Content.Name)); })" aria-label="@L["general_name"]"
                                    @attributes="@_validation.InputAttributes(_nameMessageFor, nameof(Content.Name))"/>
                     <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
@@ -62,6 +63,9 @@ else
             @{
                 RenderFragment editorBody = @<text>
             <FormErrorSummary/>
+            @* A page in the recycle bin opens read-only, its tabs' fields in a ReadOnlyFields, with Restore; it shows
+               no Save (ZA-524, Roadmap D421) *@
+            <RecycledItemNotice Binned="@WorkingCopy.Deleted" Restore="@RestoreCallback"/>
             <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))" SelectedIndex="@SelectedTabIndex">
                 <Tabs>
                     @foreach (var tab in OrderedTabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder))
@@ -72,6 +76,7 @@ else
                                 <FieldErrorCount Fields="@PropertyValueFields(tab)"/>
                             </Template>
                             <ChildContent>
+                                <ReadOnlyFields ReadOnly="@WorkingCopy.Deleted">
                                 <RadzenStack Gap="1rem">
                                     @* The type's own and its compositions' together, as the content type page shows them (D300) *@
                                     @foreach (var property in TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty))
@@ -111,6 +116,7 @@ else
                                     }
 
                                 </RadzenStack>
+                                </ReadOnlyFields>
                             </ChildContent>
                         </RadzenTabsItem>
                     }
@@ -120,6 +126,7 @@ else
                         <RadzenTabsItem>
                             <Template Context="systemTabContext">@L["content_systemTab"]<FieldErrorCount Fields="@SystemTabFields"/></Template>
                             <ChildContent>
+                            <ReadOnlyFields ReadOnly="@WorkingCopy.Deleted">
                             <EditorRow>
                                 <LeftColumn>
                                     <PropertyInfo Name="@L["content_id"]"/>
@@ -139,6 +146,7 @@ else
                                 </LeftColumn>
                                 <CentreColumn>
                                     <RadzenDropDown @bind-Value="@WorkingCopy.ViewComponent"
+                                                    Disabled="@WorkingCopy.Deleted"
                                                     Data="@ContentViews"
                                                     TextProperty="Name"
                                                     ValueProperty="FullName"
@@ -168,7 +176,8 @@ else
                                                   For="HideFromNavigation"/>
                                 </LeftColumn>
                                 <CentreColumn>
-                                    <RadzenSwitch Name="HideFromNavigation" @bind-Value="@WorkingCopy.HideFromNavigation"/>
+                                    <RadzenSwitch Name="HideFromNavigation" @bind-Value="@WorkingCopy.HideFromNavigation"
+                                                  Disabled="@WorkingCopy.Deleted"/>
                                 </CentreColumn>
                             </EditorRow>
 
@@ -224,11 +233,14 @@ else
                                 </EditorRow>
                             }
 
+                            </ReadOnlyFields>
                             </ChildContent>
                         </RadzenTabsItem>
 
                         <RadzenTabsItem Text="@L["content_versions"]">
-                            <ContentVersions ContentId="@WorkingCopy.Id" ConfirmRestoreAsync="@DiscardChangesFirstAsync"/>
+                            @* Read and compared on a binned page, not restored (D421) *@
+                            <ContentVersions ContentId="@WorkingCopy.Id" ConfirmRestoreAsync="@DiscardChangesFirstAsync"
+                                             ReadOnly="@WorkingCopy.Deleted"/>
                         </RadzenTabsItem>
                     }
                 </Tabs>
@@ -303,8 +315,9 @@ else
         </EditForm>
         </CascadingValue>
     }
-    else
+    else if (!_notFound)
     {
+        @* A page that is not stored shows nothing: it said so and left (ZA-524); it showed the type list, as if creating *@
         RenderFragment typeList = @<ListContentTypes ContentTypeSelected="@UpdateContentTypeId"
                                                       RootOnly="@RootOnly"
                                                       ElementTypesOnly="@ElementTypesOnly"
@@ -541,10 +554,29 @@ else
                 if (!afterChange)
                 {
                     NotificationService.ShowErrorNotification(L["content_unableToLoadContent"]);
+                    // Not stored (deleted for good, a stale address or bookmark): the page goes to the section's start
+                    // in place of this address, as the content type page does (ZA-453, ZA-524)
+                    _notFound = true;
+                    if (ContentEditorModal == null)
+                    {
+                        // Once drawn (OnAfterRenderAsync): a navigation while a full page load is still drawing its
+                        // first page loads the next one in full, and the notification went with it
+                        _leaveTo = NavigationManager.ToSiteUrl(Urls.AdminContentBaseUrl);
+                    }
+                    else
+                    {
+                        // A side panel holds nothing to show: it closes, as the media form's does
+                        await ContentEditorModal.CloseAsync(ModalResult.Cancel());
+                    }
                 }
 
                 return;
             }
+
+            // A page in the recycle bin: Restore for a user who may open Content, whose bin it is in (the page
+            // checks, Roadmap D27)
+            _mayRestore = Content.Deleted && await BackOfficeAccess.CanOpenSectionAsync(
+                AuthState.User, Constants.Sections.ContentSection);
             ContentType = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = Content.ContentTypeId });
 
             if (Content.UnpublishedContent != null)
@@ -754,7 +786,9 @@ else
         // Only a change to this item reloads it: a reload drops what is being edited, and a notification without an
         // item (a sort, an emptied bin) doesn't change what this editor shows in a way a save could lose (a stale
         // save is refused by the concurrency check)
-        if (ContentId != null && content?.Id == ContentId)
+        // A page in the recycle bin also reloads when a page above it changes: restored with it, it is live again (D421)
+        if (ContentId != null && (content?.Id == ContentId ||
+                                  (WorkingCopy?.Deleted == true && content != null && WorkingCopy.Path.Contains(content.Id))))
         {
             // Saved, moved, restored or cleared elsewhere (a tree action, another person): the editor shows what is
             // stored now. Unsaved edits, block edits included, are kept on top of it, and a change elsewhere is said
@@ -955,9 +989,54 @@ else
         }
     }
 
-    // Changed values, or block edits waiting in this editor's scope
+    // Changed values, or block edits waiting in this editor's scope; none for a page in the recycle bin, which has no
+    // Save (ZA-524)
     private bool HasUnsavedChanges() =>
-        !Loading && (_savedValues.HasChanges(WorkingCopy) || CurrentScope.Drafts.Count > 0);
+        !Loading && WorkingCopy?.Deleted != true && (_savedValues.HasChanges(WorkingCopy) || CurrentScope.Drafts.Count > 0);
+
+    [Inject] private ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
+
+    private bool _notFound;
+    private string? _leaveTo;
+    private bool _mayRestore;
+    private EventCallback RestoreCallback => _mayRestore ? EventCallback.Factory.Create(this, RestoreAsync) : default;
+
+    // Out of the recycle bin with what went there with it, as the bin's Restore; the editor reloads on the change
+    // (HandleContentChanged) and is editable again
+    private async Task RestoreAsync()
+    {
+        if (WorkingCopy == null)
+        {
+            return;
+        }
+
+        var name = WorkingCopy.Name ?? string.Empty;
+        var result = await RecycleBinRestore.RestoreContentAsync(ContentService, MembershipService, AppState, WorkingCopy.Id);
+        if (result == null)
+        {
+            NotificationService.ShowErrorNotification(L["content_unableToLoadContent"]);
+            return;
+        }
+
+        if (result.Success)
+        {
+            NotificationService.ShowSuccessNotification(L["contextMenus_itemRestored", name]);
+            // The change reloads the editor (HandleContentChanged); a page someone else restored first is read here
+            if (WorkingCopy?.Deleted == true)
+            {
+                await RefreshContent(afterChange: true);
+                RememberSavedValues();
+            }
+
+            // The notice and its button are gone: the focus goes to the name box, not to the page
+            _focusName = true;
+        }
+
+        if (!result.Success || result.Messages.Count != 0)
+        {
+            NotificationService.ShowNotifications(result.Messages, L);
+        }
+    }
 
     [Inject] private IUnsavedChangesPrompt UnsavedChangesPrompt { get; set; } = null!;
 
@@ -986,6 +1065,13 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_leaveTo is { } address)
+        {
+            _leaveTo = null;
+            NavigationManager.NavigateTo(address, replace: true);
+            return;
+        }
+
         if (!_focusName || _nameBox == null)
         {
             return;

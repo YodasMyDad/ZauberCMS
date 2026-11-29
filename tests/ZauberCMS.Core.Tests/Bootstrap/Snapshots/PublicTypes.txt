@@ -90,6 +90,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.Dialogs.PropertyValidati
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.EntityActionsMenu
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyValidationSetting
+ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.RecycledItemNotice
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.SortChilden`1
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeReorder
@@ -184,6 +185,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.Models.ContentLinkRes
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.Models.ManualLinkResult
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.NavigationItemEditor
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.NavigationItemSort
+ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.RichTextEditor.InsertLink
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.RichTextEditor.InsertMedia
 ZauberCMS.Components: ZauberCMS.Components.Editors.DictionaryManagerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.DropdownListProperty
@@ -288,6 +290,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.MediaThumbnail
 ZauberCMS.Components: ZauberCMS.Components.Shared.PageScript
 ZauberCMS.Components: ZauberCMS.Components.Shared.PickerItem
 ZauberCMS.Components: ZauberCMS.Components.Shared.PropertyInfo
+ZauberCMS.Components: ZauberCMS.Components.Shared.ReadOnlyFields
 ZauberCMS.Components: ZauberCMS.Components.Shared.SortableList`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.TagEditor
 ZauberCMS.Components: ZauberCMS.Components.Shared.TailwindAlert

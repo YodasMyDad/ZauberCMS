@@ -325,7 +325,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   the reason in the log): never the database's message. A language that is not there is "Language not found".
 - Everything else (ContentType, Domain, Role, Language, Tag, Redirect, ContentVersion, Audit): hard delete.
 - Recycle-bin code paths must pass `IncludeDeleted = true` (Get, queries) or `OnlyDeleted = true` (`QueryContentParameters`, bin only).
-  That includes the admin editor that opens an item from the bin (`EditContent`, `ContentEditor`).
+  That includes the admin pages that open an item from the bin (`EditContent` and `ContentEditor`, and the media
+  item's `UpdateMediaForm`, which show it read-only with Restore; the folder page, which sends a binned folder to its
+  item page; Roadmap D421).
 - Grid methods (`GetDataGridAsync<T>`, `GetDataGridContentAsync`, `GetDataGridLanguageDictionaryAsync`) take the
   grid's filter and sort strings. `GridQueryGuard` parses and checks them: entity properties and simple value
   methods only, never a secret column; anything else throws `ArgumentException`.

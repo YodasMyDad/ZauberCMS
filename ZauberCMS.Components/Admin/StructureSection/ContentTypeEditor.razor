@@ -477,7 +477,9 @@
                 // Gone (deleted, or a stale address): the page kept the type open before, its properties cleared, and
                 // Save or Delete acted on that one (ZA-453)
                 NotificationService.ShowErrorNotification(L["content_contentTypeDoesNotExist"]);
-                NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl));
+                // Once drawn, in place of this address: on a full page load the navigation loaded the start in full
+                // and the notification went with it (ZA-570)
+                _leaveTo = NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl);
                 return;
             }
 
@@ -1073,5 +1075,17 @@
         ElementTypeCreate,
         CompositionCreate,
         Folder
+    }
+
+    // Where the page goes once drawn: a type that is not stored (ZA-453, ZA-570)
+    private string? _leaveTo;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_leaveTo is { } address)
+        {
+            _leaveTo = null;
+            NavigationManager.NavigateTo(address, replace: true);
+        }
     }
 }

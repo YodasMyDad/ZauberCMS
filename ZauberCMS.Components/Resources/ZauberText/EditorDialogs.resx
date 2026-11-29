@@ -136,4 +136,16 @@
     <value>New window</value>
     <comment>Link target option</comment>
   </data>
+  <data name="editorDialogs_noIconsFound" xml:space="preserve">
+    <value>No icons match the search</value>
+    <comment>The icon picker's line when its search finds nothing (ZA-538)</comment>
+  </data>
+  <data name="editorDialogs_iconsFound_one" xml:space="preserve">
+    <value>{0} icon found</value>
+    <comment>Said to a screen reader as the icon picker's search changes (ZA-538). Plural form. {0} = how many icons match</comment>
+  </data>
+  <data name="editorDialogs_iconsFound_other" xml:space="preserve">
+    <value>{0} icons found</value>
+    <comment>Said to a screen reader as the icon picker's search changes (ZA-538). Plural form. {0} = how many icons match</comment>
+  </data>
 </root>

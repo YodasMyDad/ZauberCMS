@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2d (2026-11-29, on its own branch `phase-10ui-2d` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2e and 10ui-2f, merged after 10ui-2e): Build PASS · Warnings: 0 · Tests: 2614 (2612 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2565 on its own branch, 2582 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a U11–U14 unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core): ZA-524, ZA-531, ZA-537…ZA-539 fixed, ZP-211 built (D420–D425); ZA-570, ZA-577 (Low, older) found and fixed while building; ZA-572 (High, older, reproduced: stored script in the Radzen editor, D426) and ZA-573…ZA-576 (Low, older) found by the audit and fixed; ZA-571 (Medium, older) recorded for Phase 12; ZP-260, ZP-262 proposed, ZP-261 adopted and built; the phase's own edges fixed before the commit. Used: ZA-570…ZA-577, ZP-260…ZP-262, D420…D426 (ZA-578, ZA-579, ZP-263…ZP-269, D427…D429 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2e (2026-11-29, on its own branch `phase-10ui-2e` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2582 (2580 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (both themes, three widths, axe-core, the keyboard) · D430–D433 · ZA-545, ZA-548 fixed; ZP-232 adopted and built; ZA-582…ZA-584, ZA-588 found by the audit and fixed; ZA-580, ZA-581, ZA-585…ZA-587 recorded for Phase 12; ZP-270 proposed
 After Roadmap Phase 10ui-2a (2026-11-29, on its own branch `phase-10ui-2a` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2b, 10ui-2c and 10y-3, merged after 10ui-2c): Build PASS · Warnings: 0 · Tests: 2533 (2531 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2498 on its own branch, 2526 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a Content and Media unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, axe-core): D370–D372; ZA-520…ZA-523 fixed (ZA-522 Medium); ZA-524, ZA-525 recorded for Phase 12; ZP-210, ZP-211 proposed
 After Roadmap Phase 10ui-2c (2026-11-28, on its own branch `phase-10ui-2c` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2a, 10ui-2b and 10y-3, merged after 10ui-2b): Build PASS · Warnings: 0 · Tests: 2526 (2524 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2498 on its own branch, 2519 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the screens (read-only), the builder's browser walk (Playwright, both themes, three widths, 85 screen states, axe-core, the keyboard on the three editors): D390–D393 (Structure, Users, Settings, SEO, the dashboards and the layout in the convention; 45 lines out of the typography guard's list, 0 left in these folders); ZA-540…ZA-542 (Low, older) found and fixed while building; ZA-543, ZA-544 (Medium) and ZA-547 (Low), all older, found by the audit and fixed; ZA-545, ZA-546, ZA-548 (Medium) and ZA-549 (Low, two of its items fixed) recorded for Phase 12; ZP-230…ZP-232 proposed. Used: ZA-540…ZA-549, ZP-230…ZP-232, D390…D393 (ZP-233…ZP-239, D394…D399 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-570, ZP-260, D420 once 10ui-2a, 10ui-2b, 10ui-3 and 10y-3 land)
@@ -73,6 +74,46 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-2d (2026-11-29, the editor and media items of 10ui-2a and 10ui-2b, D420–D426; `doublecheck`
+  and `/audit changed` over d800898e+wt on branch `phase-10ui-2d`, beside 10ui-2e and 10ui-2f; merged after 10ui-2e).**
+  Release notes and the full account in the Roadmap's "Phase 10ui-2d". The builder's browser walk (Playwright, both
+  themes, 1280/1440/1920, keyboard, axe-core) on a scratch copy of the sample database, a fresh diff reviewer and a
+  U11–U14 unit reviewer (read-only). After the fixes: Build PASS · Warnings: 0 · Tests: 2565 (2563 pass, 2 skipped:
+  the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis. Tests: `Editors/EditorAndMediaFixesTests` (32).
+  At the merge: 2614 (2612 pass, 2 skipped: the ZA-472 tests) on the same four; template smoke test passes; the typography list stays empty; the grid, async and resx
+  guards pass.
+  - **ZA-531 (Medium)** the Radzen rich text editor's link dialog had unlabelled inputs: its link tool is ZauberCMS's
+    panel (`InsertLink`, D420). Test: `ZA531_…` (the tool list, the HTML, a linked picture); the browser (axe clean on
+    both tabs of the panel, a link added, edited by Ctrl+K in place, a picture linked).
+  - **ZA-539 (Medium)** the navigation Sort panel reordered the live list: it orders a copy, asks before it is closed
+    with a new order, applies it on Save (D422). Test: `ZA539_…` (four); the browser (a drag discarded, then saved).
+  - **ZA-537 (Low)** a typed link's Save waited for the box to lose focus, the navigation item's messages were not
+    tied to their boxes, the upload's Save was enabled with no file (D423). Test: `ZA537_…` (five); the browser.
+  - **ZA-538 (Low)** the icon chooser's search was case-sensitive and drew every icon on every key (D424). Test:
+    `ZA538_…`; the browser ("Home" 12 found, said; Show more by the keyboard keeps the focus).
+  - **ZA-524 (Low)** a media item's page for a binned or missing id failed: a binned item (and page: the content
+    editor had no read-only view) opens read-only with Restore, a missing id says so and opens the section's start
+    (D421). Test: `ZA524_…` (twelve) and `D421_…`; the browser (media and content, both themes, three widths, Restore by the
+    keyboard and from Actions, an item in a binned folder refused, missing ids by a link and a full load).
+  - **ZP-211** built: the media item's footer breadcrumb (D425). Test: `ZP211_…` (two); the browser.
+  - **ZP-261** (proposed by the audit, adopted and built with D421): the media bin's tree opens a binned item's page.
+  - **ZA-570 (Low, older)** a page whose item is not stored navigated during a full page load's first draw, which
+    loaded the next page in full and lost its notification (the content type page, ZA-453): it leaves after drawing.
+    Test: `ZA570_…`; the browser (the notification stays on a full load).
+  - **ZA-572 (High, older, reproduced)** the Radzen rich text editor wrote its stored value into the admin with
+    `innerHTML`: an `<img onerror>` saved through its source view by a Content-section user ran in any
+    administrator's session. The value and what is pasted are sanitised before Radzen draws them (D426). Test:
+    `ZA572_…`; the browser (the stored handler ran before, not after).
+  - **ZA-573 (Low, older)** the content bin's Restore said nothing when it worked or when the page was gone.
+  - **ZA-574 (Low, older)** the Radzen editor's change event was not awaited.
+  - **ZA-575 (Low, older)** the navigation tree's menu ran an `async void` and Delete sent the value once per level.
+  - **ZA-576 (Low, older)** the upload's paste script was not caught on first render and was kept by a component gone
+    while it loaded; its dispose swallowed every error.
+  - **ZA-577 (Low, older)** the Radzen editor's Insert image was hidden when it was the only tool of its group. Test:
+    `ZA531_link_turned_off_leaves_the_tool_out_and_insert_image_alone_still_shows`.
+  - Recorded: ZA-571 (Medium, older) the navigation Sort panel is drag-only (with ZA-546); ZP-260 (a read-only
+    state for property editors), ZP-262 (Restore to another place). Phase 12.
 
 - **Roadmap Phase 10ui-2e (2026-11-29, the lists: a question before a delete, a language in use refused, a named
   control per row, D430–D433; `doublecheck` and `/audit changed` over d800898e+wt on branch `phase-10ui-2e`, beside

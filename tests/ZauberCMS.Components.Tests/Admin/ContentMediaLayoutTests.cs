@@ -145,6 +145,9 @@ public class ContentMediaLayoutTests
         services.AddSingleton<ValidateService<MediaItem>>();
         services.AddSingleton<IImageUrlGenerator, ImageResizeUrlGenerator>();
         services.AddOptions();
+        // Who may restore a binned item (ZA-524): asked only for one
+        services.AddSingleton(Fake<ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService>.Create((method, _) =>
+            throw new InvalidOperationException($"{method.Name} was not expected")));
         if (media != null)
         {
             // After the imported one, which throws if called: the last registration is the one given

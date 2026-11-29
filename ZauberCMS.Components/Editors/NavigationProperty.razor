@@ -1,4 +1,5 @@
 ﻿@using System.Text.Json
+@using Microsoft.Extensions.Logging
 @using ZauberCMS.Components.Editors.Dialogs
 @using ZauberCMS.Core
 @using ZauberCMS.Core.Shared.Models
@@ -125,12 +126,25 @@
             };
             var dialog = ModalService.OpenSidePanel<NavigationItemSort>(L["editors_sortItems"], dict);
             var result = await dialog.Result;
-            if (result is { Confirmed: true })
+            // The panel orders a copy: the list takes the new order on Save only, so a panel closed without it
+            // leaves the order as it was (ZA-539)
+            if (result is { Confirmed: true, Data: List<NavigationItem> sorted })
             {
+                ApplyOrder(items, sorted);
                 Value = JsonSerializer.Serialize(Data);
                 await ValueChanged.InvokeAsync(Value);
             }
         }
+    }
+
+    /// <summary>Puts <paramref name="items"/> in the order the Sort panel saved (the same items).</summary>
+    internal static void ApplyOrder(List<NavigationItem> items, IReadOnlyList<NavigationItem> sorted)
+    {
+        // Only the items the list still has, in their new order; one added since the panel opened stays at the end
+        var ordered = sorted.Where(items.Contains).ToList();
+        ordered.AddRange(items.Where(item => !ordered.Contains(item)));
+        items.Clear();
+        items.AddRange(ordered);
     }
 
     private async Task UpdateNavigationItem(NavigationItem item)
@@ -227,55 +241,69 @@
     
     private void ItemContextMenu(TreeItemContextMenuEventArgs args)
     {
-        ContextMenuService.Open(args,
-            MenuItems(args),
-            async e =>
-            {
-                if (args.Value is not NavigationItem navigationItem)
-                {
-                    return;
-                }
+        // Radzen's menu takes an Action: the work runs as a task whose failure is logged and shown, never an async
+        // void that would end the circuit (ZA-575)
+        ContextMenuService.Open(args, MenuItems(args), e => _ = RunMenuAsync(args, e));
+    }
 
-                switch(e.Value)
+    [Inject] private ILogger<NavigationProperty> Logger { get; set; } = null!;
+    [Inject] private NotificationService NotificationService { get; set; } = null!;
+
+    private async Task RunMenuAsync(TreeItemContextMenuEventArgs args, MenuItemEventArgs e)
+    {
+        if (args.Value is not NavigationItem navigationItem)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                ContextMenuService.Close();
+                switch (e.Value)
                 {
                     case 1:
-                        ContextMenuService.Close();
                         await AddNavigationItem(navigationItem);
                         break;
                     case 2:
-                        ContextMenuService.Close();
-                        await Delete(navigationItem, Data);
+                        await Delete(navigationItem);
                         break;
                     case 3:
-                        ContextMenuService.Close();
                         await SortChildren(navigationItem.Children);
                         break;
                 }
-            }
-        );
+
+                StateHasChanged();
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The navigation editor's menu action failed");
+            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+        }
     }
 
-    private async Task Delete(NavigationItem item, List<NavigationItem> list)
+    // Removed wherever it is in the tree; the value is sent once (it was sent for every level searched)
+    private async Task Delete(NavigationItem item)
     {
-        // Direct delete from list - Check on current level
-        var toBeDeleted = list.FirstOrDefault(i => i.Id == item.Id);
+        if (Remove(item, Data))
+        {
+            Value = JsonSerializer.Serialize(Data);
+            await ValueChanged.InvokeAsync(Value);
+        }
+    }
 
+    private static bool Remove(NavigationItem item, List<NavigationItem> list)
+    {
+        var toBeDeleted = list.FirstOrDefault(i => i.Id == item.Id);
         if (toBeDeleted != null)
         {
-            // Remove item and return
             list.Remove(toBeDeleted);
+            return true;
         }
-        else
-        {
-            // If not at current level, go through children
-            foreach (var child in list)
-            {
-               await Delete(item, child.Children);
-            }
-        }
-        
-        Value = JsonSerializer.Serialize(Data);
-        await ValueChanged.InvokeAsync(Value);
+
+        return list.Any(child => Remove(item, child.Children));
     }
     
     private async Task OnChange()

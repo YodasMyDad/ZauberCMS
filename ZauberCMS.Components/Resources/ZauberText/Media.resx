@@ -94,4 +94,8 @@
   <data name="media_focalPointDescription" xml:space="preserve">
     <value>The point of the image that its crops keep in view, wherever it is used. A Media Picker or an Image Cropper can set its own.</value>
   </data>
+  <data name="media_itemNotFound" xml:space="preserve">
+    <value>This media item does not exist. It may have been deleted.</value>
+    <comment>Notification when a media item's page is opened for an item that is not stored (a stale address or bookmark); the page goes to the Media section's start (ZA-524)</comment>
+  </data>
 </root>

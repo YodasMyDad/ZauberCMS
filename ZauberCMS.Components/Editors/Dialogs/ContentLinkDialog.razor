@@ -40,7 +40,8 @@
                     <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_linkUrlDescription"]" For="contentLinkUrl" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenTextBox @bind-Value="@_url" Style="width: 100%;" Name="contentLinkUrl"
+                    @* Sent as it is typed: Save is enabled by an address, not once the box is left (ZA-537) *@
+                    <RadzenTextBox @bind-Value="@_url" Immediate="true" Style="width: 100%;" Name="contentLinkUrl"
                                    Placeholder="https://example.com" aria-label="@L["general_url"]" />
                 </CentreColumn>
             </EditorRow>

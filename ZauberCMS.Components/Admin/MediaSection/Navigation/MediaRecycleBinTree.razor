@@ -191,7 +191,8 @@
         TreeState.NodeExpanded(id);
     }
 
-    // Nothing to open: the editor is for live media. Restore or delete from the item's menu.
+    // An item opens its page, read-only with Restore, as the content bin's pages do (ZP-261, Roadmap D421); Restore and
+    // Delete are in its menu too
     private async Task OnChangeHandler()
     {
         if (Selection is TreeLoadMore more)
@@ -204,6 +205,10 @@
 
         _lastSelection = Selection;
         TreeState.TreeValue = Selection;
+        if (Selection is Media media)
+        {
+            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateMedia}/{media.Id}"));
+        }
     }
 
     private async Task LoadMoreAsync(TreeLoadMore more)

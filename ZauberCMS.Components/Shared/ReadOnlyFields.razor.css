@@ -1,0 +1,27 @@
+/* Fields that cannot be changed now (Roadmap D421), in a fieldset that draws nothing of its own */
+.zauber-read-only-fields {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+/* The fieldset disables native boxes and buttons; Radzen's switches, drop-downs, check boxes, colour pickers, ratings,
+   sliders and select bars are drawn without one, so they take no pointer while it is disabled. A rich text area keeps
+   the pointer, so a long text can be scrolled, selected and copied; it is dimmed, and what is typed in it is not kept
+   (the page shows no Save). An editor's own read-only state is ZP-260. */
+.zauber-read-only-fields[disabled] ::deep :is(.rz-switch, .rz-dropdown, .rz-multiselect, .rz-chkbox, .rz-radiobutton,
+    .rz-colorpicker, .rz-rating, .rz-slider, .rz-selectbar) {
+    pointer-events: none;
+}
+
+.zauber-read-only-fields[disabled] ::deep [contenteditable="true"] {
+    opacity: 0.7;
+}
+
+/* A button the fieldset disabled looks it: Radzen dims only a button it disabled itself, and an editor's own buttons
+   (the Block List's) not at all */
+.zauber-read-only-fields[disabled] ::deep button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

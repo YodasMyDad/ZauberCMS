@@ -2,6 +2,7 @@
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
 @using ZauberCMS.Core.Shared.Services
+@implements IDisposable
 
 @* "Discard changes?" before this page or panel drops its edits (ZA-317) *@
 <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
@@ -12,13 +13,30 @@
 }
 @* The form's tabs and its Save: the page's box, or the side panel's content *@
 @{
+    // On the page, where the item is, as the content editor's footer starts (ZP-211); none in a side panel or at the top
+    RenderFragment? footerBreadcrumb = null;
+    if (Panel == null && _breadcrumb.Count > 0)
+    {
+        footerBreadcrumb = @<RadzenBreadCrumb>
+            <RadzenBreadCrumbItem Text=" "/>
+            @foreach (var folder in _breadcrumb)
+            {
+                <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl($"{Urls.AdminMediaFolder}/{folder.Id}")"
+                                      Text="@CrumbText(folder.Name)"/>
+            }
+        </RadzenBreadCrumb>;
+    }
+
     RenderFragment formTabs = @<text>
+@* An item in the recycle bin opens read-only, with Restore (ZA-524, Roadmap D421) *@
+<RecycledItemNotice Binned="@Media.Deleted" Restore="@RestoreCallback"/>
 <RadzenTabs @bind-SelectedIndex="@SelectedIndex">
     <Tabs>
         <RadzenTabsItem Text="@(IsUpdate ? L["general_update"] : L["general_create"])">
             @* Validation next to the field (Roadmap D232) *@
             <FormErrorSummary Validation="@_validation"/>
 
+            <ReadOnlyFields ReadOnly="@Media.Deleted">
             <div class="flex space-x-4">
 
                 @if (Media.MediaType != MediaType.Folder)
@@ -72,7 +90,7 @@
                                           For="@NameField"/>
                         </LeftColumn>
                         <CentreColumn>
-                            <RadzenTextBox Style="width: 100%;" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name"
+                            <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name"
                                            @bind-Value:after="@(() => _validation.ClearField(nameof(Media.Name)))"
                                            @attributes="@_validation.InputAttributes(NameField, nameof(Media.Name))"/>
                             <FieldMessage Validation="@_validation" For="@NameField" Field="@nameof(Media.Name)"/>
@@ -103,7 +121,7 @@
                             </CentreColumn>
                         </EditorRow>
                     }
-                    @if (!Media.Url.IsNullOrWhiteSpace() && Media.MediaType == MediaType.Image)
+                    @if (!Media.Url.IsNullOrWhiteSpace() && Media.MediaType == MediaType.Image && !Media.Deleted)
                     {
                         <EditorRow>
                             <CentreColumn>
@@ -121,14 +139,21 @@
                                               For="@RequiresAuthenticationField"/>
                             </LeftColumn>
                             <CentreColumn>
-                                <RadzenSwitch @bind-Value="Media.RequiresAuthentication" Name="@RequiresAuthenticationField"/>
+                                <RadzenSwitch @bind-Value="Media.RequiresAuthentication" Name="@RequiresAuthenticationField"
+                                              Disabled="@Media.Deleted"/>
                             </CentreColumn>
                         </EditorRow>   
                     }
                 </div>
             </div>
+            </ReadOnlyFields>
 
-            <AdminFooterActions Save="Save"/>
+            @* The workspace's footer (ZP-211, as the content editor's): where the item is, then Save; none for an
+               item in the recycle bin, whose notice offers Restore, as the content editor has none *@
+            @if (!Media.Deleted)
+            {
+                <AdminFooterActions Save="Save" Breadcrumb="@footerBreadcrumb"/>
+            }
 
         </RadzenTabsItem>
         @if (IsUpdate)
@@ -189,7 +214,11 @@
 </RadzenTabs>
 </text>;
 }
-@if (Panel == null)
+@if (_notFound)
+{
+    @* Not stored (deleted for good, or a stale address): the page said so and went to the section's start (ZA-524) *@
+}
+else if (Panel == null)
 {
     @* On the page, its header: the item's name as stored (or Create Folder), its Actions (the tree's context menus for
        this item, Roadmap D220) and Create; then the form is its box (Docs/AdminUI.md "Typography and page layout",
@@ -197,7 +226,11 @@
     <AdminPageHeader Title="@HeaderTitle" Icon="@HeaderIcon">
         <Actions>
             <EntityActionsMenu MediaId="@MediaId"/>
-            <CreateMediaButtons ParentId="@CreateParentId(_savedValues != null && IsUpdate ? Media : null, ParentId)"/>
+            @* Nothing is made in the recycle bin: a binned item's Actions are the bin's (Restore, Delete) *@
+            @if (!Media.Deleted)
+            {
+                <CreateMediaButtons ParentId="@CreateParentId(_savedValues != null && IsUpdate ? Media : null, ParentId)"/>
+            }
         </Actions>
     </AdminPageHeader>
     <AdminBox>@formTabs</AdminBox>
@@ -257,9 +290,45 @@ else
     private string _focalPointValue = string.Empty;
 
     // A saved image the crop step can cut has a focal point to set (D252); a new upload gets one once saved
-    private bool ShowsFocalPoint => IsUpdate && NewFile == null && Media.MediaType == MediaType.Image &&
+    private bool ShowsFocalPoint => IsUpdate && NewFile == null && Media.MediaType == MediaType.Image && !Media.Deleted &&
                                     ZauberCMS.Components.Editors.Components.MediaPickerItemCrops.CanCrop(Media, ResizeOptions.Value);
     public Media Media { get; set; } = new() { MediaType = MediaType.Folder };
+
+    [Inject] private ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
+    [Inject] private ZauberCMS.Core.Shared.AppState AppState { get; set; } = null!;
+
+    protected override void OnInitialized() => AppState.OnMediaChanged += HandleMediaChanged;
+
+    public void Dispose() => AppState.OnMediaChanged -= HandleMediaChanged;
+
+    // Raised in every circuit by any media change (a save, a move, a restore, a delete)
+    private Task HandleMediaChanged(Media? changed, string username) => InvokeAsync(async () =>
+    {
+        if (!IsUpdate || _notFound || MediaId is not { } id)
+        {
+            return;
+        }
+
+        if (Media.Deleted)
+        {
+            // Restored elsewhere (the page's Actions, the bin's tree, someone else, with its folder): editable again
+            if (await MediaService.GetMediaAsync(new GetMediaParameters { Id = id, IncludeDeleted = true }) is { Deleted: false })
+            {
+                await LoadAsync();
+                StateHasChanged();
+            }
+
+            return;
+        }
+
+        if (changed?.Id == id && Panel == null &&
+            await MediaService.GetMediaAsync(new GetMediaParameters { Id = id }) is { } now)
+        {
+            // Moved (the page's Actions): the footer follows; what the form edits stays as it is (ZP-211)
+            _breadcrumb = await FoldersAboveAsync(MediaService, now);
+            StateHasChanged();
+        }
+    });
 
     protected override async Task OnParametersSetAsync()
     {
@@ -272,15 +341,136 @@ else
 
         _loaded = true;
         _loadedFor = MediaId;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
         if (MediaId != null)
         {
             IsUpdate = true;
-            Media = (await MediaService.GetMediaAsync(new GetMediaParameters { Id = MediaId }))!;
+            // An item in the recycle bin too: its page shows it read-only, with Restore (ZA-524, Roadmap D421)
+            if (await MediaService.GetMediaAsync(new GetMediaParameters { Id = MediaId, IncludeDeleted = true }) is not { } media)
+            {
+                await LeaveNotFoundAsync();
+                return;
+            }
+
+            Media = media;
             _focalPointValue = new ImageCropperValue { MediaId = Media.Id, Src = Media.Url, FocalPoint = Media.GetFocalPoint() }.ToJson();
+            // Restore is offered to a user who may open Media, whose bin it is in (the page checks, Roadmap D27)
+            _mayRestore = Media.Deleted && await BackOfficeAccess.CanOpenSectionAsync(
+                (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User, Constants.Sections.MediaSection);
+            _breadcrumb = Panel == null && !Media.Deleted ? await FoldersAboveAsync(MediaService, Media) : [];
         }
 
         _savedValues = SavedValues();
     }
+
+    // Not stored (deleted for good, a stale address or bookmark): said, and the page goes to the section's start in
+    // place of this address, as the content type page does (ZA-453); it failed on the item it did not find before
+    private async Task LeaveNotFoundAsync()
+    {
+        _notFound = true;
+        NotificationService.ShowErrorNotification(L["media_itemNotFound"]);
+        if (Panel != null)
+        {
+            await Panel.CloseAsync(ModalResult.Cancel());
+            return;
+        }
+
+        // Once drawn: a navigation while a full page load is still drawing its first page loads the next one in full,
+        // and the notification went with it
+        _leaveTo = NavigationManager.ToSiteUrl(Urls.AdminMediaBaseUrl);
+    }
+
+    private string? _leaveTo;
+
+    // The name box, which takes the focus after Restore: the notice and its button are gone
+    private RadzenTextBox? _nameBox;
+    private bool _focusName;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_leaveTo is { } address)
+        {
+            _leaveTo = null;
+            NavigationManager.NavigateTo(address, replace: true);
+            return;
+        }
+
+        if (!_focusName || _nameBox == null)
+        {
+            return;
+        }
+
+        _focusName = false;
+        try
+        {
+            await _nameBox.Element.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The browser is gone, or the box with a render since: there is no focus to move
+        }
+    }
+
+    private bool _notFound;
+    private bool _mayRestore;
+    private EventCallback RestoreCallback => _mayRestore ? EventCallback.Factory.Create(this, RestoreAsync) : default;
+
+    private async Task RestoreAsync()
+    {
+        // Through the service, as the bin's Restore: the folders above it must be live (media_restoreParentFirst)
+        var result = await MediaService.RestoreMediaAsync(new RestoreMediaParameters { MediaId = Media.Id });
+        if (result.Success)
+        {
+            NotificationService.ShowSuccessNotification(L["contextMenus_itemRestored", Media.Name ?? string.Empty]);
+        }
+        else if (await MediaService.GetMediaAsync(new GetMediaParameters { Id = Media.Id, IncludeDeleted = true }) is { Deleted: false })
+        {
+            // Restored by someone else meanwhile ("not in the recycle bin"): the page shows it as it is now, quietly
+            await LoadAsync();
+            _focusName = true;
+            return;
+        }
+
+        if (!result.Success || result.Messages.Count != 0)
+        {
+            NotificationService.ShowNotifications(result.Messages, L);
+        }
+
+        if (result.Success)
+        {
+            // The restore's change may have reloaded the form already (HandleMediaChanged)
+            if (Media.Deleted)
+            {
+                await LoadAsync();
+            }
+
+            // The notice and its button are gone: the focus goes to the name box, not to the page
+            _focusName = true;
+        }
+    }
+
+    // The folders above the item, for the footer's breadcrumb (ZP-211), nearest last
+    private List<Media> _breadcrumb = [];
+
+    /// <summary>The folders above <paramref name="media"/>, from the top, as its <c>Path</c> lists them (ZP-211).</summary>
+    internal static async Task<List<Media>> FoldersAboveAsync(IMediaService mediaService, Media media)
+    {
+        var above = media.Path.Where(id => id != media.Id).ToList();
+        if (above.Count == 0)
+        {
+            return [];
+        }
+
+        var folders = await mediaService.QueryMediaAsync(new QueryMediaParameters { Ids = above, AmountPerPage = above.Count });
+        return folders.Items.OrderBy(folder => above.IndexOf(folder.Id)).ToList();
+    }
+
+    // A long name cut as the content editor's breadcrumb cuts it
+    private static string? CrumbText(string? name) => name?.Length > 30 ? string.Concat(name.AsSpan(0, 30), "...") : name;
 
     private bool _loaded;
     private Guid? _loadedFor;
@@ -292,8 +482,8 @@ else
         (Media.Name ?? string.Empty, Media.AltTag ?? string.Empty, Media.Url ?? string.Empty, Media.RequiresAuthentication,
             Media.GetFocalPoint() is { } point ? FormattableString.Invariant($"{point.Left},{point.Top}") : string.Empty);
 
-    // Nothing to lose until the form has loaded what it edits
-    private bool HasUnsavedChanges() => _savedValues is { } saved && (NewFile != null || SavedValues() != saved);
+    // Nothing to lose until the form has loaded what it edits, nor while the item is in the recycle bin (no Save)
+    private bool HasUnsavedChanges() => _savedValues is { } saved && !Media.Deleted && (NewFile != null || SavedValues() != saved);
 
     // Kept on the item and saved with it
     private void OnFocalPointChanged(string value) => Media.SetFocalPoint(ImageCropperValue.Parse(value).FocalPoint);

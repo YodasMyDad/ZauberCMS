@@ -82,4 +82,23 @@ internal static class EntityPages
     /// <summary>Whether a media page leaves after a delete: its item, read again (<paramref name="itemNow"/>), is gone
     /// or in the recycle bin (the media pages are for live media; the bin's tree opens no page).</summary>
     public static bool MediaPageLeaves(MediaItem? itemNow) => itemNow is not { Deleted: false };
+
+    /// <summary>
+    /// Whether a media item's page leaves after a delete of <paramref name="deleted"/> (null: the recycle bin was
+    /// emptied), as <see cref="ContentPageLeaves"/> decides for a page: its item, read again, is gone, or went to the
+    /// recycle bin with this delete (of it, or of a folder above it: media binned together share one
+    /// <c>DateUpdated</c>). An item already in the bin, which its page shows read-only (Roadmap D421), stays when another
+    /// item is deleted; it left on every delete anywhere.
+    /// </summary>
+    public static bool MediaPageLeaves(Guid itemId, MediaItem? itemNow, MediaItem? deleted)
+    {
+        if (itemNow == null)
+        {
+            return true;
+        }
+
+        return itemNow.Deleted && deleted != null &&
+               (deleted.Id == itemId ||
+                (itemNow.Path.Contains(deleted.Id) && SameStamp(itemNow.DateUpdated, deleted.DateUpdated)));
+    }
 }

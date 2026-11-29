@@ -1,0 +1,16 @@
+@* Fields that cannot be changed now (Roadmap D421: the page of an item in the recycle bin), in a fieldset that draws
+   nothing of its own. Disabled, it disables every native box and button in it, and Radzen's switches, drop-downs and
+   check boxes, which are drawn without one, take no pointer (ReadOnlyFields.razor.css). A property editor's own
+   widgets and keys are its own (ZP-260): the page that uses it also shows no Save. Put it inside a tab, round the
+   tab's fields, not round the tabs: Radzen's tabs are buttons too. *@
+<fieldset class="zauber-read-only-fields" disabled="@ReadOnly">
+    @ChildContent
+</fieldset>
+
+@code {
+    /// <summary>Whether the fields are read-only now.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>The fields.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
