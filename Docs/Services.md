@@ -372,13 +372,17 @@ start-up and does nothing else.
 | Key | Job | What it does |
 | --- | --- | --- |
 | `Zauber:Jobs:DailyCleanup` | `DailyJob` (Core) | First run five minutes after start-up, then daily: audit rows older than 90 days, orphaned related-content links, page versions beyond `ContentVersionsToKeep`; then the one-off steps after an update (below). Writes to the shared database. |
-| `Zauber:Jobs:SitemapGenerator` | `SitemapGeneratorService` (Components) | At start-up, every six hours, and at once on the server where the Sitemaps page changed a sitemap: writes each sitemap set up in the admin to an XML file in this server's web root, and removes the files it wrote that no sitemap names any more (deleted or renamed; D451). |
+| `Zauber:Jobs:SitemapGenerator` | `SitemapGeneratorService` (Components) | At start-up, every six hours, at once on the server where the Sitemaps page changed a sitemap, and within two minutes of a change saved on another server (the stored list's `DateUpdated`, D484): writes each sitemap set up in the admin to an XML file at the top of this server's web root, leaves out a page restricted to members (on the page or under an ancestor, D482), and removes the files it wrote that no sitemap names any more (deleted or renamed; D451). Those files are not static web assets (D480). |
 
 Several servers on one database: keep `DailyCleanup` on one server and turn it off on the others (like Umbraco's
 scheduled jobs, which run on its "scheduling publisher" server only). Keep `SitemapGenerator` on wherever the
 sitemap file is served from: on each server, or on one when the web root is shared. The sitemap generator records
 the files it wrote per server and web root (a `GlobalData` row `SeoSitemapFiles:{machine}:{hash of the web root}`,
-D451, saved before a file's first write), so each server removes its own copies, the others at their next run. It
+D451, saved before a file's first write), so each server removes its own copies. The others notice the stored list's
+`DateUpdated` within two minutes and run then, as well as at the six-hourly run (D484). A page that has roles of its
+own, or sits under a page that has, is left out of the file (D482). The files are not part of the site's static web
+assets: `ZauberCMS.targets` keeps a top-level `wwwroot/*.xml` the project did not name out of the build, so removing
+one answers 404 and a published site does not ship a stale copy (D480). It
 never writes over or removes a file it did not write: a site's own file of a sitemap's name is left and that sitemap
 not written (logged); a sitemaps.org file from before it kept the record is taken on when a sitemap still names it,
 and one of a sitemap deleted before is removed by hand once. A stored list it cannot read writes and removes nothing.

@@ -158,6 +158,10 @@
     <value>{0} is required</value>
     <comment>Validation of a page. {0} = the property's name</comment>
   </data>
+  <data name="content_restoreBlockTypeGone" xml:space="preserve">
+    <value>The block '{0}' was left out: its element type '{1}' was deleted</value>
+    <comment>A version restore. {0} = the block's name, {1} = the element type's alias</comment>
+  </data>
   <data name="content_restoreParentFirst" xml:space="preserve">
     <value>Restore the parent page first: it is still in the recycle bin</value>
   </data>

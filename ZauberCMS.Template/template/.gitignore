@@ -20,6 +20,10 @@ obj/
 **/wwwroot/media/
 **/wwwroot/_mediacache/
 
+# Sitemaps the generator writes at the top of the web root. They must not be committed: a build would ship them
+# as static web assets, and a sitemap deleted since would then answer with an empty file (D480).
+**/wwwroot/*.xml
+
 # Logs (Serilog, appsettings.json)
 **/Logs/
 

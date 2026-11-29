@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -235,9 +236,10 @@ public class ContentVersioningService(
 
         // Restore block list content from snapshots. The version's blocks are what the content holds now: their
         // pending drafts go (they were edits of what this replaces), and blocks only the replaced values used are
-        // deleted.
-        await RestoreBlockListContentAsync(dbContext, version, cancellationToken);
-        var restoredBlockIds = version.BlockListSnapshots.Where(s => s.ContentSnapshot.IsNestedContent)
+        // deleted. A block whose element type was deleted since is left out, with a warning (ZA-603).
+        var (omittedBlocks, blockWarnings) = await RestoreBlockListContentAsync(dbContext, version, content, cancellationToken);
+        var restoredBlockIds = version.BlockListSnapshots.Where(s => s.ContentSnapshot.IsNestedContent &&
+                                                                      !omittedBlocks.Contains(s.ContentId))
             .Select(s => s.ContentId).ToHashSet();
 
         // What the restored values reach: the version's blocks as restored, and blocks it has no snapshot of (a
@@ -281,6 +283,7 @@ public class ContentVersioningService(
         if (contentResult.Success)
         {
             handlerResult.Entity = version;
+            handlerResult.Messages.AddRange(blockWarnings);
         }
 
         // Clear content cache. See CreateVersionAsync for prefix-format reasoning.
@@ -852,7 +855,8 @@ public class ContentVersioningService(
         }).ToList();
     }
 
-    private async Task RestoreBlockListContentAsync(IZauberDbContext dbContext, ContentVersion version, CancellationToken cancellationToken)
+    private async Task<(HashSet<Guid> Omitted, List<ResultMessage> Warnings)> RestoreBlockListContentAsync(
+        IZauberDbContext dbContext, ContentVersion version, Models.Content content, CancellationToken cancellationToken)
     {
         // Cache valid ContentTypeProperty IDs per ContentType so schema-drift filtering doesn't N+1.
         var contentTypePropertyIdCache = new Dictionary<Guid, HashSet<Guid>>();
@@ -880,6 +884,50 @@ public class ContentVersioningService(
             : (await dbContext.Languages.AsNoTracking().Where(l => snapshotLanguageIds.Contains(l.Id))
                 .Select(l => l.Id).ToListAsync(cancellationToken)).ToHashSet();
 
+        var snapshotTypeIds = version.BlockListSnapshots.Select(s => s.ContentSnapshot.ContentTypeId).Distinct().ToList();
+        var existingTypeIds = snapshotTypeIds.Count == 0
+            ? []
+            : (await dbContext.ContentTypes.AsNoTracking().Where(t => snapshotTypeIds.Contains(t.Id))
+                .Select(t => t.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var omitted = new HashSet<Guid>();
+        var warnings = new List<ResultMessage>();
+        var restoredBlocks = new List<Models.Content>();
+        foreach (var snapshot in version.BlockListSnapshots)
+        {
+            if (!snapshot.ContentSnapshot.IsNestedContent ||
+                existingTypeIds.Contains(snapshot.ContentSnapshot.ContentTypeId))
+            {
+                continue;
+            }
+
+            omitted.Add(snapshot.ContentId);
+            logger.LogWarning("Restore of content {ContentId}: block {BlockId} ({BlockName}) was left out, its " +
+                              "element type {ContentTypeAlias} was deleted", version.ContentId, snapshot.ContentId,
+                snapshot.ContentSnapshot.Name, snapshot.ContentSnapshot.ContentTypeAlias);
+            warnings.Add(new ResultMessage(text["content_restoreBlockTypeGone",
+                snapshot.ContentSnapshot.Name ?? string.Empty,
+                snapshot.ContentSnapshot.ContentTypeAlias ?? string.Empty], ResultMessageType.Warning));
+        }
+
+        // A block inside one that was left out cannot be inserted: its parent row is not there (the parent foreign key)
+        var grew = true;
+        while (grew)
+        {
+            grew = false;
+            foreach (var snapshot in version.BlockListSnapshots)
+            {
+                if (!snapshot.ContentSnapshot.IsNestedContent || omitted.Contains(snapshot.ContentId)) continue;
+                if (snapshot.ContentSnapshot.ParentId is { } parentId && omitted.Contains(parentId))
+                {
+                    omitted.Add(snapshot.ContentId);
+                    logger.LogWarning("Restore of content {ContentId}: block {BlockId} ({BlockName}) was left out " +
+                                      "with the block it belongs to", version.ContentId, snapshot.ContentId,
+                        snapshot.ContentSnapshot.Name);
+                    grew = true;
+                }
+            }
+        }
+
         Guid? RestoredLanguage(BlockListContentSnapshot snapshot, Guid? current)
         {
             if (snapshot.ContentSnapshot.LanguageId is not { } languageId || languages.Contains(languageId))
@@ -902,6 +950,9 @@ public class ContentVersioningService(
                     version.ContentId, blockListSnapshot.ContentId);
                 continue;
             }
+
+            // Left out above: its element type is gone, or the block it belongs to was (ZA-603)
+            if (omitted.Contains(blockListSnapshot.ContentId)) continue;
 
             // Always restore the content from the snapshot - this ensures the block list content
             // matches exactly what was saved in the version. Loaded without filtering soft-deletes
@@ -966,6 +1017,7 @@ public class ContentVersioningService(
                 }
 
                 dbContext.Contents.Add(existingContent);
+                restoredBlocks.Add(existingContent);
             }
             else
             {
@@ -987,6 +1039,7 @@ public class ContentVersioningService(
                 existingContent.SortOrder = blockListSnapshot.ContentSnapshot.SortOrder;
                 existingContent.LastUpdatedById = version.CreatedById;
                 existingContent.Deleted = false;
+                restoredBlocks.Add(existingContent);
 
                 // Update properties: remove old ones and add snapshot versions.
                 // Remove only those whose ContentTypePropertyId is in the (filtered) snapshot — leave
@@ -1030,6 +1083,43 @@ public class ContentVersioningService(
                     }
                 }
             }
+        }
+
+        if (omitted.Count > 0)
+        {
+            RemoveOmittedBlockIds(content.PropertyData, omitted);
+            foreach (var block in restoredBlocks)
+            {
+                RemoveOmittedBlockIds(block.PropertyData, omitted);
+            }
+        }
+
+        return (omitted, warnings);
+    }
+
+    /// <summary>
+    /// Takes <paramref name="omitted"/> out of a block-list value (a JSON array of content ids). Any other value
+    /// is left as it is.
+    /// </summary>
+    private static void RemoveOmittedBlockIds(IEnumerable<ContentPropertyValue> properties, HashSet<Guid> omitted)
+    {
+        foreach (var property in properties)
+        {
+            var value = property.Value;
+            if (string.IsNullOrWhiteSpace(value) || value.TrimStart()[0] != '[') continue;
+            List<Guid>? ids;
+            try
+            {
+                ids = JsonSerializer.Deserialize<List<Guid>>(value);
+            }
+            catch (JsonException)
+            {
+                continue;
+            }
+
+            if (ids == null || !ids.Any(omitted.Contains)) continue;
+            property.Value = JsonSerializer.Serialize(ids.Where(id => !omitted.Contains(id)).ToList());
+            property.DateUpdated = DateTime.UtcNow;
         }
     }
 

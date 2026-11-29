@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2j (2026-11-29, on its own branch `phase-10ui-2j` from 71cacacc, `doublecheck` and `/audit changed` over 71cacacc+wt): Build PASS · Warnings: 0 · Tests: 2829 (2827 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · a read of the diff and the browser on Global Settings · D480–D484 · ZA-600…ZA-603 fixed; ZP-290 adopted and built; no new finding. Used: D480…D484 (ZA-630…ZA-639, ZP-320…ZP-329, D485…D489 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2k (2026-11-29, on its own branch `phase-10ui-2k` from 71cacacc, `doublecheck` and `/audit changed` over the phase's diff): Build PASS · Warnings: 0 · Tests: 2821 (2819 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · a read of the diff and the browser walk (both themes, the keyboard, axe where it ran) on a scratch copy of the sample database, port 5730 · D490, D491; ZA-611 and ZA-612 (Medium) fixed. No new finding. Used: D490, D491 (ZA-640…ZA-649, ZP-330…ZP-339, D492…D499 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2h (2026-11-29, on its own branch `phase-10ui-2h` from 2e0a607c, `doublecheck` and `/audit changed` over 2e0a607c+wt): Build PASS · Warnings: 0 · Tests: 2728 (2726 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · the builder's browser walk (Playwright, both themes, keyboard, axe-core) on a scratch copy of the sample database · D460–D465; ZA-571 (Medium, as Phase 10ui-2d recorded it) fixed; ZP-260 and ZP-281 adopted and built; the remainder of ZP-231 built; ZA-610 (Low, older) found and fixed while building; the Block List Open control, a button the disabled fieldset could not press, found in the browser and fixed; ZA-611 and ZA-612 (Medium) recorded, open for the next part, not Phase 12. Used: ZA-610…ZA-612, D460…D465 (ZA-613…ZA-619, ZP-300…ZP-309, D466…D469 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2i (2026-11-29, on its own branch `phase-10ui-2i` from 2e0a607c, `doublecheck` and `/audit changed` over 2e0a607c+wt, beside 10ui-2g and 10ui-2h): Build PASS · Warnings: 0 · Tests: 2705 (2703 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2659 at 2e0a607c) · the finisher's review of the diff and the browser walk (Playwright, the dark theme, axe-core, the keyboard, ZA-598 in two sessions): D470–D473; ZP-262 and ZP-280 adopted and built; ZA-597 and ZA-598 fixed; ZA-620, ZA-622 (Medium) and ZA-621 (Low) found and fixed while building. Used: ZA-620…ZA-622, D470…D473 (ZA-623…ZA-629, ZP-310…ZP-319, D474…D479 unused, skipped, not to be filled). Next free IDs: held ranges in the report's header
@@ -80,6 +81,26 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **Roadmap Phase 10ui-2j (2026-11-29, sitemap files, Global Settings' own fields, members-only pages out of the
+  sitemap, a deleted element type on restore, D480–D484; `doublecheck` and `/audit changed` over 71cacacc+wt on
+  branch `phase-10ui-2j`).** Release notes and the full account in the Roadmap's "Phase 10ui-2j".
+  Build PASS · Warnings: 0 · Tests: 2829 (2827 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and
+  Redis · template smoke test passes · the browser on Global Settings (a scratch copy of the sample database, the
+  installer, port 5720).
+  - **ZA-600 (Low)** a sitemap file in the web root at build time became a static web asset and answered 200 with an
+    empty body after the generator removed it, and a publish shipped it. `ZauberCMS.targets` excludes a top-level
+    `wwwroot/*.xml` the project did not name (D480). Tests: the template smoke script (not published, not an
+    endpoint, served when written at run time, 404 with a page once removed; a named xml stays).
+  - **ZA-601 (Low)** Global Settings saved the copy it loaded, undoing a language culture change or another admin's
+    save. Only the fields the page changed are copied onto the stored settings (D481). Test:
+    `GlobalSettingsSaveTests.ZA601_two_saves_from_one_loaded_copy_…`.
+  - **ZA-602 (Low)** a page restricted to members was listed in the public sitemap. A page with roles of its own or
+    under an ancestor is left out (D482). Test: `SitemapFilesTests.ZA602_…` (× the three databases).
+  - **ZA-603 (Low)** restoring a version whose block's element type was deleted failed on the foreign key. The block,
+    and a block inside it, is left out and its id is taken out of the block-list value, with a warning (D483). Test:
+    `ContentLanguageTests.ZA603_…` (× the three databases).
+  - **ZP-290** adopted and built (D484): the generator reads the stored list's `DateUpdated` every two minutes.
+    Test: `SitemapFilesTests.ZP290_…` (× the three databases).
 - **Roadmap Phase 10ui-2k (2026-11-29, the tag editor sorts by keyboard, read-only property text can be copied, D490,
   D491; `doublecheck` and `/audit changed` over the phase's diff on branch `phase-10ui-2k`).** Release notes and the
   full account in the Roadmap's "Phase 10ui-2k". A read of the diff, and the browser walk (both themes, the keyboard,

@@ -48,30 +48,53 @@ internal static class SeoSitemapList
             : null;
     }
 
+    /// <summary>The stored list and when it was last saved, from one uncached read (D484).</summary>
+    internal readonly record struct SitemapRead(List<SeoSitemap>? Sitemaps, DateTime? Updated);
+
     /// <summary>
     /// The stored sitemaps, as they are now in the database (never a server's cached copy): empty when there are
     /// none, null when the stored value cannot be read (so neither a change nor the generator takes it for none).
     /// </summary>
     internal static async Task<List<SeoSitemap>?> ReadAsync(IDataService dataService,
+        CancellationToken cancellationToken = default) =>
+        (await ReadWithUpdatedAsync(dataService, cancellationToken)).Sitemaps;
+
+    /// <summary>As <see cref="ReadAsync"/>, with the row's <c>DateUpdated</c> (null when there is no row).</summary>
+    internal static async Task<SitemapRead> ReadWithUpdatedAsync(IDataService dataService,
         CancellationToken cancellationToken = default)
     {
         var stored = await dataService.GetGlobalDataAsync(new GetGlobalDataParameters
         {
             Alias = SeoConstants.SeoSitemapName, Cached = false
         }, cancellationToken);
+        var updated = stored == null ? (DateTime?)null : stored.DateUpdated;
         if (string.IsNullOrWhiteSpace(stored?.Data))
         {
-            return [];
+            return new SitemapRead([], updated);
         }
 
         try
         {
-            return JsonSerializer.Deserialize<List<SeoSitemap>>(stored.Data) ?? [];
+            return new SitemapRead(JsonSerializer.Deserialize<List<SeoSitemap>>(stored.Data) ?? [], updated);
         }
         catch (JsonException)
         {
-            return null;
+            return new SitemapRead(null, updated);
         }
+    }
+
+    /// <summary>
+    /// When the stored list was last saved, from one uncached read of its row, or null when there is no row.
+    /// The generator's check between runs (D484): it does not read the list.
+    /// </summary>
+    internal static async Task<DateTime?> ListUpdatedAsync(IDataService dataService,
+        CancellationToken cancellationToken = default)
+    {
+        var stored = await dataService.GetGlobalDataAsync(new GetGlobalDataParameters
+        {
+            Alias = SeoConstants.SeoSitemapName, Cached = false
+        }, cancellationToken);
+        return stored == null ? null : stored.DateUpdated;
     }
 
     /// <summary>Adds <paramref name="sitemap"/>; refused when a stored sitemap has its root page or its file.</summary>

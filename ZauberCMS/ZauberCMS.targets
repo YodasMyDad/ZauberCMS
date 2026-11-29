@@ -5,4 +5,17 @@
               DestinationFiles="$(MSBuildProjectDirectory)/appsettings.json"
               Condition="!Exists('$(MSBuildProjectDirectory)/appsettings.json')" />
     </Target>
+
+    <!-- Generated sitemaps are written and deleted at run time, at the top of the web root (D451, D480). One that
+         is there when the site is built becomes a static web asset: after the generator removes the file,
+         MapStaticAssets answers 200 with an empty body, and a published site ships the stale file (ZA-600).
+         Leave those out of Content, so they are neither an asset nor published. UseStaticFiles still serves the
+         file the generator writes. A top-level xml the project names itself (its own Content Include, after
+         removing the SDK's) keeps its place. -->
+    <Target Name="ZauberExcludeGeneratedSitemaps" BeforeTargets="ResolveProjectStaticWebAssets">
+        <ItemGroup>
+            <Content Remove="@(Content)"
+                     Condition="$([System.String]::Copy('%(Content.Extension)').ToLowerInvariant()) == '.xml' AND $([System.String]::Copy('%(Content.RelativeDir)').Replace('\','/').TrimEnd('/')) == 'wwwroot' AND !$([System.String]::Copy('%(Content.DefiningProjectFullPath)').Equals('$(MSBuildProjectFullPath)', StringComparison.OrdinalIgnoreCase))" />
+        </ItemGroup>
+    </Target>
 </Project>

@@ -29,6 +29,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ZauberCMS.Components.Tests" />
+        <InternalsVisibleTo Include="ZauberCMS.Core.Tests" />
     </ItemGroup>
 
     <ItemGroup>

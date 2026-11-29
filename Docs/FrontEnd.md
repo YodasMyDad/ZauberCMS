@@ -337,6 +337,8 @@ ASP.NET Core's own `app.UseForwardedHeaders(...)` with `ForwardedHeaders.XForwar
   URL is matched below it; a full address is sent as it is (D142).
 - **SEO tags and sitemaps:** `RenderSeoTags` builds the canonical URL and `og:url` from the base address, path base
   included. A sitemap's addresses start with its Domain as typed: put the path base in it (`https://example.com/site`).
+  A page restricted to members, on itself or under an ancestor, is not listed (D482). The file is written at run time
+  and is not a static web asset (D480).
 - **Cookies:** ASP.NET Core writes a site's sign-in, external sign-in and antiforgery cookies at its path base, and
   a browser sends the cookies of a longer path first. Under a path base the first cookie of a name is read, the
   site's own, so a cookie of the same name at `/` (a site at the host's root, or this one before it moved) no longer

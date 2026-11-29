@@ -157,6 +157,74 @@ public class ContentLanguageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ZA603_a_version_whose_block_s_element_type_was_deleted_is_restored_without_that_block()
+    {
+        var pageType = await CreateTypeAsync("restorePage", isElementType: false, BlockList("blocks"));
+        var blockType = await CreateTypeAsync("goneBlock", isElementType: true, TextBox("text"), BlockList("inner"));
+        var keptType = await CreateTypeAsync("keptBlock", isElementType: true, TextBox("text"));
+        var gone = new ContentItem
+        {
+            Name = "Gone block", ContentTypeId = blockType.Id, ContentTypeAlias = blockType.Alias,
+            IsNestedContent = true, Published = true
+        };
+        var inside = new ContentItem
+        {
+            Name = "Inside", ContentTypeId = keptType.Id, ContentTypeAlias = keptType.Alias,
+            IsNestedContent = true, Published = true, ParentId = gone.Id
+        };
+        AddValue(inside, keptType, "text", "nested");
+        AddValue(gone, blockType, "text", "old");
+        AddValue(gone, blockType, "inner", JsonSerializer.Serialize(new[] { inside.Id }));
+        var kept = new ContentItem
+        {
+            Name = "Kept block", ContentTypeId = keptType.Id, ContentTypeAlias = keptType.Alias,
+            IsNestedContent = true, Published = true
+        };
+        AddValue(kept, keptType, "text", "stays");
+        var page = new ContentItem
+        {
+            Name = "Page v1", ContentTypeId = pageType.Id, ContentTypeAlias = pageType.Alias, IsRootContent = true,
+            Published = true
+        };
+        AddValue(page, pageType, "blocks", JsonSerializer.Serialize(new[] { gone.Id, kept.Id }));
+        var created = await WithContentService(s => s.SaveContentAsync(
+            new SaveContentParameters { Content = page, Blocks = [gone, inside, kept] }, Ct));
+        Assert.True(created.Success, TestSite.Describe(created.Messages));
+        var version = Assert.Single((await WithVersioningService(s => s.GetContentVersionsAsync(
+            new QueryContentVersionsParameters { ContentId = page.Id }, Ct))).Items);
+
+        // The block is taken off the page, then its element type is deleted (it can go once nothing points at it)
+        var current = await LoadAsync(page.Id);
+        current.Name = "Page v2";
+        current.PropertyData.Single(p => p.Alias == "blocks").Value = JsonSerializer.Serialize(new[] { kept.Id });
+        var saved = await WithContentService(s => s.SaveContentAsync(
+            new SaveContentParameters { Content = current, Blocks = [kept] }, Ct));
+        Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+        var deleted = await WithContentService(s => s.DeleteContentTypeAsync(
+            new DeleteContentTypeParameters { ContentTypeId = blockType.Id }, Ct));
+        Assert.True(deleted.Success, TestSite.Describe(deleted.Messages));
+        Assert.False(await _site.QueryDatabaseAsync(db => db.Contents.AnyAsync(c => c.Id == gone.Id || c.Id == inside.Id, Ct)));
+
+        var restored = await WithVersioningService(s => s.PublishVersionAsync(
+            new PublishContentVersionParameters { VersionId = version.Id }, Ct));
+
+        Assert.True(restored.Success, TestSite.Describe(restored.Messages));
+        Assert.Contains(restored.Messages, m => m.Message.Contains("Gone block", StringComparison.Ordinal) &&
+                                                m.Message.Contains("goneBlock", StringComparison.Ordinal));
+        var rows = await _site.QueryDatabaseAsync(db => db.Contents.AsNoTracking()
+            .Include(c => c.PropertyData)
+            .Where(c => c.Id == page.Id || c.Id == kept.Id || c.Id == gone.Id || c.Id == inside.Id)
+            .ToDictionaryAsync(c => c.Id, Ct));
+        Assert.False(rows.ContainsKey(gone.Id));
+        Assert.False(rows.ContainsKey(inside.Id));
+        Assert.Equal("Page v1", rows[page.Id].Name);
+        Assert.Equal("Kept block", rows[kept.Id].Name);
+        var blockList = rows[page.Id].PropertyData.Single(p => p.Alias == "blocks").Value;
+        Assert.DoesNotContain(gone.Id.ToString(), blockList, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(kept.Id.ToString(), blockList, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task ZP270_the_list_reads_the_default_language_and_what_uses_each_of_its_languages()
     {
         var english = await LanguageAsync("en-US"); // Zauber:AdminDefaultLanguage, with no default in Global Settings

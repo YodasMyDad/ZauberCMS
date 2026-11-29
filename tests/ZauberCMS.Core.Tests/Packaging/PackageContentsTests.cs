@@ -110,6 +110,7 @@ public class PackageContentsTests
         Assert.Contains("bin/", gitignore, StringComparison.Ordinal);
         Assert.Contains("*.db", gitignore, StringComparison.Ordinal);
         Assert.Contains("wwwroot/media/", gitignore, StringComparison.Ordinal);
+        Assert.Contains("wwwroot/*.xml", gitignore, StringComparison.Ordinal);
 
         // NuGet leaves out files that start with a dot unless the project says otherwise
         var templatePackage = Load("ZauberCMS.Template/ZauberCMS.Template.csproj");

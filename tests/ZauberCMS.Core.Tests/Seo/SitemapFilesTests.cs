@@ -1,11 +1,15 @@
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data.Interfaces;
 using ZauberCMS.Core.Data.Parameters;
+using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Tests.Infrastructure;
 
 namespace ZauberCMS.Core.Tests.Seo;
@@ -14,7 +18,9 @@ namespace ZauberCMS.Core.Tests.Seo;
 /// ZA-586 (Roadmap D451): a deleted or renamed sitemap's file stayed in the web root and kept being served with the
 /// addresses it had. The generator records the files it wrote, per server and web root, and removes the ones no
 /// sitemap names any more, on its next run and at once when the Sitemaps page changes the list (its
-/// <c>RequestRun</c>); a file it did not write is never removed.
+/// <c>RequestRun</c>); a file it did not write is never removed. ZA-602: a page restricted to members, or under one,
+/// is left out. ZP-290 (D484): a change of the stored list is noticed from its <c>DateUpdated</c>, without
+/// <c>RequestRun</c>.
 /// </summary>
 public class SitemapFilesTests : IAsyncLifetime
 {
@@ -156,6 +162,73 @@ public class SitemapFilesTests : IAsyncLifetime
         }
 
         Assert.Equal("<rss/>", await File.ReadAllTextAsync(WebRootFile("feed"), Ct));
+    }
+
+    [Fact]
+    public async Task ZA602_a_page_restricted_to_members_or_under_one_is_left_out_of_the_sitemap()
+    {
+        var type = await _site.CreateContentTypeAsync("page");
+        var home = await _site.CreateContentAsync(type, "Home");
+        var open = await _site.CreateContentAsync(type, "Open", home.Id);
+        var members = await _site.CreateContentAsync(type, "Members", home.Id);
+        var secret = await _site.CreateContentAsync(type, "Secret", members.Id);
+        Guid roleId;
+        using (var scope = _site.CreateScope())
+        {
+            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<Role>>();
+            Assert.True((await roleManager.CreateAsync(new Role { Name = "Members" })).Succeeded);
+            roleId = (await roleManager.FindByNameAsync("Members"))!.Id;
+            var set = await scope.ServiceProvider.GetRequiredService<IContentService>().SetContentRolesAsync(
+                new SetContentRolesParameters { ContentId = members.Id, RoleIds = [roleId] }, Ct);
+            Assert.True(set.Success, TestSite.Describe(set.Messages));
+        }
+
+        // Made after the restriction, so it has no roles of its own; its path still has the restricted ancestor
+        var later = await _site.CreateContentAsync(type, "Later", members.Id);
+        var laterRoles = await _site.QueryDatabaseAsync(db => db.ContentRoles.CountAsync(r => r.ContentId == later.Id, Ct));
+        Assert.Equal(0, laterRoles);
+
+        await SaveSitemapsAsync(Sitemap("Site", "site", home.Id, type.Id));
+        var job = Generator();
+        await job.StartAsync(Ct);
+        try
+        {
+            await WaitUntilAsync(() => Task.FromResult(File.Exists(WebRootFile("site"))));
+            var xml = await File.ReadAllTextAsync(WebRootFile("site"), Ct);
+            Assert.Contains($"https://example.com/{open.Url}", xml, StringComparison.Ordinal);
+            Assert.DoesNotContain($"/{members.Url}", xml, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain($"/{secret.Url}", xml, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain($"/{later.Url}", xml, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            await job.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task ZP290_a_sitemap_saved_on_another_server_is_written_when_its_date_changes()
+    {
+        var type = await _site.CreateContentTypeAsync("page");
+        var home = await _site.CreateContentAsync(type, "Home");
+        await SaveSitemapsAsync(Sitemap("Blog", "blog", home.Id, type.Id));
+        var job = Generator();
+        job.GetType().GetProperty("ChangeCheckInterval", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
+            .SetValue(job, TimeSpan.FromMilliseconds(200));
+        await job.StartAsync(Ct);
+        try
+        {
+            await WaitUntilAsync(() => Task.FromResult(File.Exists(WebRootFile("blog"))));
+
+            // No RequestRun: this is what another server's save looks like on this one
+            await SaveSitemapsAsync(Sitemap("News", "news", home.Id, type.Id));
+            await WaitUntilAsync(async () => File.Exists(WebRootFile("news")) && !File.Exists(WebRootFile("blog")) &&
+                                             await RecordAsync() == "[\"news\"]");
+        }
+        finally
+        {
+            await job.StopAsync(Ct);
+        }
     }
 
     [Fact]

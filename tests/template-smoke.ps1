@@ -197,11 +197,36 @@ try {
 "@
     [System.IO.File]::WriteAllText((Join-Path $siteRoot 'nuget.config'), $nugetConfig)
 
+    # A sitemap xml in the web root at build time must not become a static web asset (ZA-600, D480). One the
+    # project names itself still is.
+    $siteWww = Join-Path $siteRoot "$siteName.Site/wwwroot"
+    New-Item -ItemType Directory -Force -Path $siteWww | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $siteWww 'blog.xml'), '<generated-sitemap/>')
+    [System.IO.File]::WriteAllText((Join-Path $siteWww 'keep.xml'), '<named-xml/>')
+    $namedXml = @'
+
+  <ItemGroup>
+    <!-- Named by the project, so it stays a static web asset (D480). -->
+    <Content Remove="wwwroot\keep.xml" />
+    <Content Include="wwwroot\keep.xml" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+'@
+    $projectText = [System.IO.File]::ReadAllText($siteProject).Replace('</Project>', "$namedXml`r`n</Project>")
+    [System.IO.File]::WriteAllText($siteProject, $projectText)
+    $siteGitignore = [System.IO.File]::ReadAllText((Join-Path $siteRoot '.gitignore'))
+    Assert-That ($siteGitignore -match 'wwwroot/\*\.xml') 'the template gitignore leaves generated sitemap xml out'
+
     Write-Step 'Build and publish the site'
     Invoke-Dotnet @('build', "$siteName.Site/$siteName.Site.csproj", '-c', 'Release', '-v', 'minimal', '-nologo') $siteRoot
     Invoke-Dotnet @('publish', "$siteName.Site/$siteName.Site.csproj", '-c', 'Release', '-v', 'minimal', '-nologo',
         '--no-build', '-o', $publishFolder) $siteRoot
     Assert-That (Test-Path (Join-Path $publishFolder 'appsettings.json')) 'the published site has its appsettings.json'
+    Assert-That (-not (Test-Path (Join-Path $publishFolder 'wwwroot/blog.xml'))) 'a generated sitemap xml is not published'
+    Assert-That (Test-Path (Join-Path $publishFolder 'wwwroot/keep.xml')) 'a top-level xml the project names is published'
+    $endpointManifest = @(Get-ChildItem $publishFolder -Recurse -Filter '*.staticwebassets.endpoints.json' | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+    Assert-That ($endpointManifest.Length -gt 0) 'the published site has a static web asset endpoint manifest'
+    Assert-That ($endpointManifest -notmatch 'blog\.xml') 'the static web asset endpoints do not name the generated sitemap'
+    Assert-That ($endpointManifest -match 'keep\.xml') 'the static web asset endpoints name the xml the project included'
     Assert-That (@(Get-ChildItem (Join-Path $publishFolder 'wwwroot/_framework') -Filter 'blazor.web*.js' -ErrorAction SilentlyContinue).Count -gt 0) 'the published site contains _framework/blazor.web.js'
 
     Write-Step 'Start the published site (Production)'
@@ -279,6 +304,18 @@ try {
     # A link a mail client cut short: its code is not Base64Url (ZA-306: the page threw and showed the error page)
     $page = Get-Page '/account/resetpassword?code=a'
     Assert-That ($page.Status -eq 200 -and $page.Body -match 'The reset link is not valid') "the reset-password page says a damaged link is not valid ($($page.Status))"
+    # The sitemap was in the project's wwwroot at build time. It is not an asset: missing is 404, a file the
+    # generator writes is served, and removing that file is 404 again rather than 200 with an empty body (ZA-600).
+    $page = Get-Page '/blog.xml'
+    Assert-That ($page.Status -eq 404) "a sitemap that was not published answers 404 ($($page.Status), $($page.Body.Length) characters)"
+    [System.IO.File]::WriteAllText((Join-Path $publishFolder 'wwwroot/blog.xml'), '<live-sitemap/>')
+    $page = Get-Page '/blog.xml'
+    Assert-That ($page.Status -eq 200 -and $page.Body -match 'live-sitemap') "a sitemap written at run time is served ($($page.Status))"
+    Remove-Item (Join-Path $publishFolder 'wwwroot/blog.xml') -Force
+    $page = Get-Page '/blog.xml'
+    Assert-That ($page.Status -eq 404 -and $page.Body.Length -gt 0) "a sitemap removed after it was served answers 404 with a page ($($page.Status), $($page.Body.Length) characters)"
+    $page = Get-Page '/keep.xml'
+    Assert-That ($page.Status -eq 200 -and $page.Body -match 'named-xml') "a top-level xml the project names is served ($($page.Status))"
 
     Write-Step 'Admin (signed in by the installer) and its scripts and styles'
     # /admin sends each user to the first section they may open (Roadmap D67): the administrator to Content

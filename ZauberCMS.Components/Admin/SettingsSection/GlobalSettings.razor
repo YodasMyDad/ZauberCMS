@@ -173,6 +173,10 @@
         : "globalSettingsApiKeysDescription";
     private ZauberCMS.Core.Settings.GlobalSettings GlobalSettingsModel { get; set; } = new();
 
+    // What the page loaded, or last saved. The next save copies only the fields that differ from this onto the
+    // settings as they are stored then, so a language's culture change or another admin's save stays (D481).
+    private ZauberCMS.Core.Settings.GlobalSettings _loaded = new();
+
     // The API keys: names and typed values only; the saved values stay in ApiKeyEdits (D73)
     private ApiKeyEdits _apiKeys = new(new Dictionary<string, string>());
     private List<string> _configuredApiKeyNames = [];
@@ -186,6 +190,7 @@
     protected override async Task OnInitializedAsync()
     {
         GlobalSettingsModel = await DataService.GetGlobalSettings();
+        _loaded = GlobalSettingsSave.Copy(GlobalSettingsModel);
         _apiKeys = new ApiKeyEdits(GlobalSettingsModel.ApiKeys);
         _edited.Remember(EditedNow());
         _configuredApiKeyNames = ZauberSettings.Value.ApiKeys
@@ -247,11 +252,16 @@
             GlobalSettingsModel.DefaultLanguage = culture.Name;
         }
 
-        var result = await DataService.SaveGlobalSettings(GlobalSettingsModel);
-        if (result)
+        // Only this page's changes, onto the settings as they are now (D481): a culture change or another
+        // admin's save of a field this page did not touch is not written back
+        var saved = await GlobalSettingsSave.SaveChangedAsync(DataService, _loaded, GlobalSettingsModel);
+        var result = saved != null;
+        if (saved != null)
         {
-            // What was typed is saved: the boxes empty again
-            _apiKeys.Load(apiKeys);
+            // What was stored, including a change this page did not make, is what the boxes show now
+            GlobalSettingsModel = GlobalSettingsSave.Copy(saved);
+            _loaded = GlobalSettingsSave.Copy(saved);
+            _apiKeys.Load(saved.ApiKeys);
             _edited.Remember(EditedNow());
         }
 

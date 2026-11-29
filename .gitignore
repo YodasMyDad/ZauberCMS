@@ -33,7 +33,8 @@ riderModule.iml
 /ZauberCMS.Web/app.db-shm
 /NugetSource/*
 /ZauberCMS.sln.DotSettings.user
-/ZauberCMS.Web/wwwroot/sitemap.xml
+# Sitemaps the generator writes at the top of the web root (D480). A build would ship them as static assets.
+/ZauberCMS.Web/wwwroot/*.xml
 /ZauberCMS.Web/wwwroot/_mediacache/*
 /.vscode/*
 

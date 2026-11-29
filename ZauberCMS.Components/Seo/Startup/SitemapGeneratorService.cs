@@ -6,10 +6,12 @@ using System.Threading.Channels;
 using System.Xml;
 using System.Xml.Linq;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ZauberCMS.Core.Data;
 using ZauberCMS.Components.Seo.Models;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
@@ -25,10 +27,11 @@ using ZauberCMS.Core.Shared.Models;
 namespace ZauberCMS.Components.Seo.Startup;
 
 /// <summary>
-/// Writes each sitemap set up in the admin to the web root at start-up, every six hours and when the Sitemaps page
-/// changes one (<see cref="RequestRun"/>), and removes the files it wrote that no sitemap names any more (a sitemap
-/// deleted or renamed, ZA-586). It does not start on a server where <c>Zauber:Jobs:SitemapGenerator</c> is false
-/// (Roadmap D61).
+/// Writes each sitemap set up in the admin to the web root at start-up, every six hours, when the Sitemaps page
+/// changes one (<see cref="RequestRun"/>), and when the stored list's <c>DateUpdated</c> changes (another server,
+/// D484), and removes the files it wrote that no sitemap names any more (a sitemap deleted or renamed, ZA-586).
+/// A page restricted to members, on itself or under an ancestor, is left out (ZA-602). It does not start on a
+/// server where <c>Zauber:Jobs:SitemapGenerator</c> is false (Roadmap D61).
 /// </summary>
 /// <remarks>
 /// The files it wrote are recorded per server and web root, in a <c>GlobalData</c> row of their own
@@ -49,6 +52,16 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
     // How long after a run the next one starts, unless a change of the sitemaps asks for one sooner
     private static readonly TimeSpan RunInterval = TimeSpan.FromHours(6);
 
+    /// <summary>
+    /// How often this server looks at the stored list's <c>DateUpdated</c> between runs (D484). A change made on
+    /// another server is written within this long. Tests set it.
+    /// </summary>
+    internal TimeSpan ChangeCheckInterval { get; set; } = TimeSpan.FromMinutes(2);
+
+    // When the stored list was last saved, as the last run read it. Null until a run has read it, and when there
+    // is no row.
+    private DateTime? _seenListUpdated;
+
     // The runs asked for: one waits at most, as every ask before it starts is answered by that run
     private readonly Channel<bool> _runRequests = Channel.CreateBounded<bool>(
         new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
@@ -56,7 +69,8 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
     /// <summary>
     /// Asks for a run on this server now: the Sitemaps page does, once a sitemap is added, changed or deleted, so its
     /// file is written or removed without waiting for the next six-hourly run (ZA-586). Nothing happens on a server
-    /// where the generator is off; the other servers of a web farm follow at their next run.
+    /// where the generator is off. The other servers of a web farm notice the stored list's <c>DateUpdated</c> within
+    /// <see cref="ChangeCheckInterval"/> (D484).
     /// </summary>
     internal void RequestRun() => _runRequests.Writer.TryWrite(true);
 
@@ -84,18 +98,63 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
         }
     }
 
-    // Six hours, or until a run is asked for; a shutdown ends the wait with its OperationCanceledException
+    // Six hours, a run asked for, or the stored list saved since this server last read it (D484). A shutdown ends
+    // the wait with its OperationCanceledException.
     private async Task WaitForNextRunAsync(CancellationToken stoppingToken)
     {
-        using var interval = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-        interval.CancelAfter(RunInterval);
+        var fullRunAt = DateTime.UtcNow + RunInterval;
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var remaining = fullRunAt - DateTime.UtcNow;
+            if (remaining <= TimeSpan.Zero)
+            {
+                return;
+            }
+
+            var slice = remaining < ChangeCheckInterval ? remaining : ChangeCheckInterval;
+            // Disposed each slice: a using-declaration would keep every source until the six hours ended
+            using (var interval = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken))
+            {
+                interval.CancelAfter(slice);
+                try
+                {
+                    await _runRequests.Reader.ReadAsync(interval.Token);
+                    return;
+                }
+                catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
+                {
+                    if (DateTime.UtcNow >= fullRunAt || await SitemapListChangedAsync(stoppingToken))
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    // One uncached read of the list's DateUpdated. A failure leaves the six-hourly run to try again.
+    private async Task<bool> SitemapListChangedAsync(CancellationToken cancellationToken)
+    {
         try
         {
-            await _runRequests.Reader.ReadAsync(interval.Token);
+            if (!serviceProvider.GetRequiredService<InstallState>().IsDatabaseConfigured)
+            {
+                return false;
+            }
+
+            using var scope = serviceProvider.CreateScope();
+            var dataService = scope.ServiceProvider.GetRequiredService<IDataService>();
+            var updated = await SeoSitemapList.ListUpdatedAsync(dataService, cancellationToken);
+            return updated != _seenListUpdated;
         }
-        catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // The six hours are up
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "The stored sitemap list was not checked");
+            return false;
         }
     }
 
@@ -115,14 +174,20 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
             var dataService = scope.ServiceProvider.GetRequiredService<IDataService>();
 
             // Firstly get the site map data, as it is stored: another server of a farm without Redis may have changed
-            // it since this server cached it
-            var sitemapGlobalData = await SeoSitemapList.ReadAsync(dataService, cancellationToken);
-            if (sitemapGlobalData == null)
+            // it since this server cached it. The date is of that same row, so the next check does not miss it or
+            // run again for it (D484).
+            var read = await SeoSitemapList.ReadWithUpdatedAsync(dataService, cancellationToken);
+            _seenListUpdated = read.Updated;
+            if (read.Sitemaps == null)
             {
                 // Taken for none, every file it wrote would go
                 logger.LogWarning("The stored sitemaps could not be read: no sitemap file is written or removed");
                 return;
             }
+
+            var sitemapGlobalData = read.Sitemaps;
+            // Pages a visitor may not see: a role on the page or on an ancestor (ZA-602). One query for the run.
+            var restricted = await RestrictedContentIdsAsync(scope, cancellationToken);
 
             var written = await ReadFileRecordAsync(dataService, cancellationToken);
             foreach (var seoSitemap in sitemapGlobalData)
@@ -130,7 +195,7 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
                 cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
-                    await WriteSitemapAsync(seoSitemap, written, contentService, dataService, cancellationToken);
+                    await WriteSitemapAsync(seoSitemap, written, restricted, contentService, dataService, cancellationToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
@@ -152,8 +217,8 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
     }
 
     // Writes one sitemap's file, recorded before its first write (D451)
-    private async Task WriteSitemapAsync(SeoSitemap seoSitemap, HashSet<string> written, IContentService contentService,
-        IDataService dataService, CancellationToken cancellationToken)
+    private async Task WriteSitemapAsync(SeoSitemap seoSitemap, HashSet<string> written, HashSet<Guid> restricted,
+        IContentService contentService, IDataService dataService, CancellationToken cancellationToken)
     {
         // Define your namespace for sitemap
         XNamespace ns = SitemapNamespace;
@@ -184,7 +249,7 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
         }
 
         var seoProperties = new Dictionary<Guid, PropertyType?>();
-        if (rootPage != null) await AddPageToSitemap(rootPage, sitemapEntries, seoSitemap, ns, contentService, seoProperties, true);
+        if (rootPage != null) await AddPageToSitemap(rootPage, sitemapEntries, seoSitemap, ns, contentService, seoProperties, restricted, true);
 
         // Every page of the chosen types, a page of results at a time: one query stopped at 2000 (ZA-073).
         // A sitemap file holds at most 50,000 addresses.
@@ -203,7 +268,7 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
                 // Only allow if this item is under the root id
                 if (content.Path.Contains(seoSitemap.RootContentId) && sitemapEntries.Count < MaxSitemapEntries)
                 {
-                    await AddPageToSitemap(content, sitemapEntries, seoSitemap, ns, contentService, seoProperties);
+                    await AddPageToSitemap(content, sitemapEntries, seoSitemap, ns, contentService, seoProperties, restricted);
                 }
             }
 
@@ -432,9 +497,33 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
         return null;
     }
 
-    private static async Task AddPageToSitemap(Content content, List<XElement> sitemapEntries, SeoSitemap seoSitemap,
-        XNamespace ns, IContentService contentService, Dictionary<Guid, PropertyType?> seoProperties, bool isRootItem = false)
+    /// <summary>
+    /// Content ids that have a role (public access). A page is members-only when its own id is here or an ancestor's
+    /// is, the same pages the front end refuses: roles set on a page are copied onto the pages below it, and a page
+    /// made later still has the ancestor in its path (ZA-602).
+    /// </summary>
+    private static async Task<HashSet<Guid>> RestrictedContentIdsAsync(IServiceScope scope,
+        CancellationToken cancellationToken)
     {
+        var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+        var ids = await dbContext.ContentRoles.AsNoTracking().Select(role => role.ContentId).Distinct()
+            .ToListAsync(cancellationToken);
+        return ids.ToHashSet();
+    }
+
+    private static bool IsMembersOnly(Content content, HashSet<Guid> restricted) =>
+        restricted.Contains(content.Id) || content.Path.Any(restricted.Contains);
+
+    private static async Task AddPageToSitemap(Content content, List<XElement> sitemapEntries, SeoSitemap seoSitemap,
+        XNamespace ns, IContentService contentService, Dictionary<Guid, PropertyType?> seoProperties,
+        HashSet<Guid> restricted, bool isRootItem = false)
+    {
+        // A page restricted to members is not a public address (ZA-602)
+        if (IsMembersOnly(content, restricted))
+        {
+            return;
+        }
+
         // Finally, need to see if this is using the SEO property and whether they
         // have ticked noindex or remove from sitemap
         var allowInSitemap = true;

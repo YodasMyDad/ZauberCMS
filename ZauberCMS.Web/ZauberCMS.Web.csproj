@@ -8,6 +8,10 @@
       <ProjectReference Include="..\ZauberCMS\ZauberCMS.csproj" />
     </ItemGroup>
 
+    <!-- The package imports this for a site. The dev site references the project, so it does not, and a sitemap
+         xml in this wwwroot would otherwise be built into the static web assets (ZA-600, D480). -->
+    <Import Project="..\ZauberCMS\ZauberCMS.targets" />
+
     <!-- Add this Target to ensure wwwroot exists before build -->
     <Target Name="EnsureWwwRootFolderExists" BeforeTargets="Build">
         <MakeDir Directories="wwwroot" Condition="!Exists('wwwroot')" />
