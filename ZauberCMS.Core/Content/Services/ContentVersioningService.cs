@@ -870,6 +870,28 @@ public class ContentVersioningService(
             return ids;
         }
 
+        // A block's language in its snapshot may have been deleted since (ZA-585): the restore failed on the foreign
+        // key with the database's words. The block keeps the language it has now; one made again has none, so it
+        // takes its page's. One query for every language the snapshots name
+        var snapshotLanguageIds = version.BlockListSnapshots.Select(s => s.ContentSnapshot.LanguageId)
+            .OfType<Guid>().Distinct().ToList();
+        var languages = snapshotLanguageIds.Count == 0
+            ? []
+            : (await dbContext.Languages.AsNoTracking().Where(l => snapshotLanguageIds.Contains(l.Id))
+                .Select(l => l.Id).ToListAsync(cancellationToken)).ToHashSet();
+
+        Guid? RestoredLanguage(BlockListContentSnapshot snapshot, Guid? current)
+        {
+            if (snapshot.ContentSnapshot.LanguageId is not { } languageId || languages.Contains(languageId))
+            {
+                return snapshot.ContentSnapshot.LanguageId;
+            }
+
+            logger.LogWarning("Restore of content {ContentId}: block {BlockId} keeps its language, the version's " +
+                              "({LanguageId}) was deleted", version.ContentId, snapshot.ContentId, languageId);
+            return current;
+        }
+
         foreach (var blockListSnapshot in version.BlockListSnapshots)
         {
             if (!blockListSnapshot.ContentSnapshot.IsNestedContent)
@@ -917,7 +939,7 @@ public class ContentVersioningService(
                     DateUpdated = blockListSnapshot.ContentSnapshot.DateUpdated,
                     Published = blockListSnapshot.ContentSnapshot.Published,
                     HideFromNavigation = blockListSnapshot.ContentSnapshot.HideFromNavigation,
-                    LanguageId = blockListSnapshot.ContentSnapshot.LanguageId,
+                    LanguageId = RestoredLanguage(blockListSnapshot, null),
                     ParentId = blockListSnapshot.ContentSnapshot.ParentId,
                     RelatedContentId = blockListSnapshot.ContentSnapshot.RelatedContentId,
                     InternalRedirectId = blockListSnapshot.ContentSnapshot.InternalRedirectId,
@@ -956,7 +978,7 @@ public class ContentVersioningService(
                 existingContent.DateUpdated = blockListSnapshot.ContentSnapshot.DateUpdated;
                 existingContent.Published = blockListSnapshot.ContentSnapshot.Published;
                 existingContent.HideFromNavigation = blockListSnapshot.ContentSnapshot.HideFromNavigation;
-                existingContent.LanguageId = blockListSnapshot.ContentSnapshot.LanguageId;
+                existingContent.LanguageId = RestoredLanguage(blockListSnapshot, existingContent.LanguageId);
                 existingContent.ParentId = blockListSnapshot.ContentSnapshot.ParentId;
                 existingContent.RelatedContentId = blockListSnapshot.ContentSnapshot.RelatedContentId;
                 existingContent.InternalRedirectId = blockListSnapshot.ContentSnapshot.InternalRedirectId;

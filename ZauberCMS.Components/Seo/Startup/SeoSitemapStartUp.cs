@@ -8,7 +8,8 @@ internal sealed class SeoSitemapStartUp : IStartupPlugin
 {
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
-        // Register the sitemap generator as a hosted service
-        services.AddHostedService<SitemapGeneratorService>();
+        // Register the sitemap generator as a hosted service, the one instance the Sitemaps page asks for a run (ZA-586)
+        services.AddSingleton<SitemapGeneratorService>();
+        services.AddHostedService(provider => provider.GetRequiredService<SitemapGeneratorService>());
     }
 }

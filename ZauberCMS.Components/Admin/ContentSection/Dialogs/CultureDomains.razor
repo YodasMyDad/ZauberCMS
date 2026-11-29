@@ -23,7 +23,10 @@
             Style="width: 100%;"
             Name="LanguageList"
             aria-label="@L["general_language"]"
-            @bind-Value="@Content.LanguageId"/>
+            @bind-Value="@Content.LanguageId"
+            @attributes="@_validation.InputAttributes("LanguageList", nameof(Content.LanguageId))"/>
+        @* A language deleted since the panel opened (ZA-585) *@
+        <FieldMessage Validation="@_validation" For="LanguageList" Field="@nameof(Content.LanguageId)"/>
     </CentreColumn>
 </EditorRow>
 
@@ -211,6 +214,11 @@
         if (!saveContentResult.Success)
         {
             var refused = _validation.Add(saveContentResult.Messages);
+            if (_validation.IsInvalid(nameof(Content.LanguageId)))
+            {
+                await RefreshLanguagesAsync();
+            }
+
             _validation.FocusFirstError();
             NotificationService.ShowSaveRefused(_validation, L, refused);
             return;
@@ -250,6 +258,11 @@
             }
         }
 
+        if (Domains.Exists(d => _validation.IsInvalid(RowField(d, nameof(Domain.LanguageId)))))
+        {
+            await RefreshLanguagesAsync();
+        }
+
         if (_validation.HasErrors || others.Count > 0)
         {
             // The page's language (and any domain that passed) is saved already: said, so "Not saved" is not
@@ -269,6 +282,23 @@
         }
 
         await BlazoredModal.CloseAsync(ModalResult.Ok(saveContentResult.Entity ?? Content));
+    }
+
+    // A language deleted since the panel opened (ZA-585): the boxes offer the languages as they are now, and a box that
+    // had the deleted one shows none, as it would be saved
+    private async Task RefreshLanguagesAsync()
+    {
+        Languages = (await LanguageService.QueryLanguageAsync(new QueryLanguageParameters { OrderBy = GetLanguageOrderBy.LanguageCultureName, AmountPerPage = 200 })).Items;
+        var languageIds = Languages.Select(l => l.Id).ToHashSet();
+        if (Content.LanguageId is { } languageId && !languageIds.Contains(languageId))
+        {
+            Content.LanguageId = null;
+        }
+
+        foreach (var domain in Domains.Where(d => !languageIds.Contains(d.LanguageId)))
+        {
+            domain.LanguageId = Guid.Empty;
+        }
     }
 
     // The page's language as last loaded or saved; the domains' are _saved. A deleted domain is gone from the store at

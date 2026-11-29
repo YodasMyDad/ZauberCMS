@@ -1,8 +1,9 @@
 # ZauberCMS Audit Report
 
-Last full run: 5668365 (2026-11-25, full) · Last changed run: d800898e+wt (2026-11-29, Roadmap Phase 10ui-2f: editor and panel fixes, branch `phase-10ui-2f`, beside 10ui-2d and 10ui-2e) · Mode: fix
+Last full run: 5668365 (2026-11-25, full) · Last changed run: 4e2cc1c2 (2026-11-29, Roadmap Phase 10ui-2g: a language deleted meanwhile, the sitemap files and list, the Languages list's uses, merged after 10ui-2f) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: 15 (the .NET 11 set, held by D4)
-Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10ui-2g (ZA-600…ZA-609, ZP-290…ZP-299, D450…D459), 10ui-2h (ZA-610…ZA-619, ZP-300…ZP-309, D460…D469), 10ui-2i (ZA-620…ZA-629, ZP-310…ZP-319, D470…D479) and 10ui-3 (ZA-550…ZA-559, ZP-240…ZP-249, D400…D409); next free once all land: ZA-630, ZP-320, D480 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x, ZA-470…ZA-479 by 10y, ZA-480…ZA-489 by 10z, ZA-490…ZA-499 by 10y-2, ZA-500…ZA-509 by 10z-2, ZA-510…ZA-519 by 10ui-1, ZA-520…ZA-529 by 10ui-2a, ZA-530…ZA-539 by 10ui-2b, ZA-540…ZA-549 by 10ui-2c, ZA-560…ZA-569 by 10y-3, ZA-570…ZA-579 by 10ui-2d, ZA-580…ZA-589 by 10ui-2e, ZA-590…ZA-599 by 10ui-2f; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x, ZP-160…ZP-169 by 10y, ZP-170…ZP-179 by 10z, ZP-180…ZP-189 by 10y-2, ZP-190…ZP-199 by 10z-2, ZP-200…ZP-209 by 10ui-1, ZP-210…ZP-219 by 10ui-2a, ZP-220…ZP-229 by 10ui-2b, ZP-230…ZP-239 by 10ui-2c, ZP-250…ZP-259 by 10y-3, ZP-260…ZP-269 by 10ui-2d, ZP-270…ZP-279 by 10ui-2e, ZP-280…ZP-289 by 10ui-2f; D330…D339 by 10z, D340…D349 by 10y-2, D350…D359 by 10z-2, D360…D369 by 10ui-1, D370…D379 by 10ui-2a, D380…D389 by 10ui-2b, D390…D399 by 10ui-2c, D410…D419 by 10y-3, D420…D429 by 10ui-2d, D430…D439 by 10ui-2e, D440…D449 by 10ui-2f) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x), ZA-470…ZA-473 (Phase 10y), ZA-480…ZA-486 (Phase 10z), ZA-490…ZA-492 (Phase 10y-2), ZA-510…ZA-519 (Phase 10ui-1), ZA-520…ZA-525 (Phase 10ui-2a), ZA-530…ZA-539 (Phase 10ui-2b), ZA-540…ZA-549 (Phase 10ui-2c), ZA-560…ZA-562 (Phase 10y-3), ZA-570…ZA-577 (Phase 10ui-2d), ZA-580…ZA-588 (Phase 10ui-2e), ZA-590…ZA-598 (Phase 10ui-2f) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469, ZA-474…ZA-479, ZA-487…ZA-489, ZA-493…ZA-499, ZA-500…ZA-509, ZA-526…ZA-529, ZA-563…ZA-569, ZA-578, ZA-579, ZA-589, ZA-599 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w; adopted and built in Phase 10z), ZP-160 (Phase 10y; adopted and built in Phase 10y-2), ZP-170 (Phase 10z; adopted and built in Phase 10z-2), ZP-180, ZP-181 (Phase 10y-2; adopted and built in Phase 10y-3), ZP-210, ZP-211 (Phase 10ui-2a; ZP-211 adopted and built in Phase 10ui-2d), ZP-230…ZP-232 (Phase 10ui-2c; ZP-232 adopted and built in Phase 10ui-2e, ZP-230 and ZP-231 in Phase 10ui-2f), ZP-260…ZP-262 (Phase 10ui-2d; ZP-261 adopted and built in it), ZP-270 (Phase 10ui-2e), ZP-280, ZP-281 (Phase 10ui-2f); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used), ZP-161…ZP-169 (Phase 10y), ZP-171…ZP-179 (Phase 10z), ZP-182…ZP-189 (Phase 10y-2), ZP-190…ZP-199 (Phase 10z-2, none used), ZP-200…ZP-209 (Phase 10ui-1, none used), ZP-212…ZP-219 (Phase 10ui-2a), ZP-220…ZP-229 (Phase 10ui-2b, none used), ZP-233…ZP-239 (Phase 10ui-2c), ZP-250…ZP-259 (Phase 10y-3, none used), ZP-263…ZP-269 (Phase 10ui-2d), ZP-271…ZP-279 (Phase 10ui-2e), ZP-282…ZP-289 (Phase 10ui-2f)
+Next free IDs: not final until the round's last parts land: ranges are held by the parts not yet merged, 10ui-2h (ZA-610…ZA-619, ZP-300…ZP-309, D460…D469), 10ui-2i (ZA-620…ZA-629, ZP-310…ZP-319, D470…D479) and 10ui-3 (ZA-550…ZA-559, ZP-240…ZP-249, D400…D409); next free once all land: ZA-630, ZP-320, D480 (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x, ZA-470…ZA-479 by 10y, ZA-480…ZA-489 by 10z, ZA-490…ZA-499 by 10y-2, ZA-500…ZA-509 by 10z-2, ZA-510…ZA-519 by 10ui-1, ZA-520…ZA-529 by 10ui-2a, ZA-530…ZA-539 by 10ui-2b, ZA-540…ZA-549 by 10ui-2c, ZA-560…ZA-569 by 10y-3, ZA-570…ZA-579 by 10ui-2d, ZA-580…ZA-589 by 10ui-2e, ZA-590…ZA-599 by 10ui-2f, ZA-600…ZA-609 by 10ui-2g; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x, ZP-160…ZP-169 by 10y, ZP-170…ZP-179 by 10z, ZP-180…ZP-189 by 10y-2, ZP-190…ZP-199 by 10z-2, ZP-200…ZP-209 by 10ui-1, ZP-210…ZP-219 by 10ui-2a, ZP-220…ZP-229 by 10ui-2b, ZP-230…ZP-239 by 10ui-2c, ZP-250…ZP-259 by 10y-3, ZP-260…ZP-269 by 10ui-2d, ZP-270…ZP-279 by 10ui-2e, ZP-280…ZP-289 by 10ui-2f, ZP-290…ZP-299 by 10ui-2g; D330…D339 by 10z, D340…D349 by 10y-2, D350…D359 by 10z-2, D360…D369 by 10ui-1, D370…D379 by 10ui-2a, D380…D389 by 10ui-2b, D390…D399 by 10ui-2c, D410…D419 by 10y-3, D420…D429 by 10ui-2d, D430…D439 by 10ui-2e, D440…D449 by 10ui-2f, D450…D459 by 10ui-2g) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x), ZA-470…ZA-473 (Phase 10y), ZA-480…ZA-486 (Phase 10z), ZA-490…ZA-492 (Phase 10y-2), ZA-510…ZA-519 (Phase 10ui-1), ZA-520…ZA-525 (Phase 10ui-2a), ZA-530…ZA-539 (Phase 10ui-2b), ZA-540…ZA-549 (Phase 10ui-2c), ZA-560…ZA-562 (Phase 10y-3), ZA-570…ZA-577 (Phase 10ui-2d), ZA-580…ZA-588 (Phase 10ui-2e), ZA-590…ZA-598 (Phase 10ui-2f), ZA-600…ZA-603 (Phase 10ui-2g) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469, ZA-474…ZA-479, ZA-487…ZA-489, ZA-493…ZA-499, ZA-500…ZA-509, ZA-526…ZA-529, ZA-563…ZA-569, ZA-578, ZA-579, ZA-589, ZA-599, ZA-604…ZA-609 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w; adopted and built in Phase 10z), ZP-160 (Phase 10y; adopted and built in Phase 10y-2), ZP-170 (Phase 10z; adopted and built in Phase 10z-2), ZP-180, ZP-181 (Phase 10y-2; adopted and built in Phase 10y-3), ZP-210, ZP-211 (Phase 10ui-2a; ZP-211 adopted and built in Phase 10ui-2d), ZP-230…ZP-232 (Phase 10ui-2c; ZP-232 adopted and built in Phase 10ui-2e, ZP-230 and ZP-231 in Phase 10ui-2f), ZP-260…ZP-262 (Phase 10ui-2d; ZP-261 adopted and built in it), ZP-270 (Phase 10ui-2e; adopted and built in Phase 10ui-2g), ZP-280, ZP-281 (Phase 10ui-2f), ZP-290 (Phase 10ui-2g); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used), ZP-161…ZP-169 (Phase 10y), ZP-171…ZP-179 (Phase 10z), ZP-182…ZP-189 (Phase 10y-2), ZP-190…ZP-199 (Phase 10z-2, none used), ZP-200…ZP-209 (Phase 10ui-1, none used), ZP-212…ZP-219 (Phase 10ui-2a), ZP-220…ZP-229 (Phase 10ui-2b, none used), ZP-233…ZP-239 (Phase 10ui-2c), ZP-250…ZP-259 (Phase 10y-3, none used), ZP-263…ZP-269 (Phase 10ui-2d), ZP-271…ZP-279 (Phase 10ui-2e), ZP-282…ZP-289 (Phase 10ui-2f), ZP-291…ZP-299 (Phase 10ui-2g)
+After Roadmap Phase 10ui-2g (2026-11-29, on its own branch `phase-10ui-2g` from ae3949aa, `doublecheck` and `/audit changed` over ae3949aa+wt, beside 10ui-2d and 10ui-2f, merged after 10ui-2f): Build PASS · Warnings: 0 · Tests: 2626 (2624 pass, 2 skipped: the ZA-472 tests) on its own branch, SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · a fresh diff reviewer and a unit reviewer of the language service, the content save and restore and the sitemaps (read-only), the builder's browser walk (Playwright, both themes, three widths, axe-core, the keyboard, two tabs as two admins): D450–D453; ZA-585…ZA-587 (Low) fixed; ZP-270 adopted and built; the audit's Medium (the sitemap name checks after the panel closed) and nine Lows of the phase's own fixed before the commit; ZA-600…ZA-603 (Low) recorded for Phase 12; ZP-290 proposed. Used: ZA-600…ZA-603, ZP-290, D450…D453 (ZA-604…ZA-609, ZP-291…ZP-299, D454…D459 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-630, ZP-320, D480 once 10ui-2h, 10ui-2i and 10ui-3 land)
 After Roadmap Phase 10ui-2f (2026-11-29, on its own branch `phase-10ui-2f` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2e, merged after 10ui-2d): Build PASS · Warnings: 0 · Tests: 2659 (2657 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2578 on its own branch, 2614 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the changed screens (read-only), the builder's browser walk (Playwright, both themes, axe-core, the keyboard): D440–D445 (the Sort panel by keyboard, ZA-546; the Actions menu on the content type, role and user pages, ZP-230 adopted; every editing side panel a form with Cancel, ZP-231 adopted; ZA-549's gaps); ZA-590 (Medium), ZA-591, ZA-592 (Low), all older, found and fixed while building; ZA-594…ZA-596 (Medium, older) found by the audit and fixed; ZA-593, ZA-597 (Medium) and ZA-598 (Low), older, recorded for Phase 12; ZP-280, ZP-281 proposed. Used: ZA-590…ZA-598, ZP-280, ZP-281, D440…D445 (ZA-599, ZP-282…ZP-289, D446…D449 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-630, ZP-320, D480 once 10ui-2g, 10ui-2h, 10ui-2i and 10ui-3 land)
 After Roadmap Phase 10ui-2d (2026-11-29, on its own branch `phase-10ui-2d` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2e and 10ui-2f, merged after 10ui-2e): Build PASS · Warnings: 0 · Tests: 2614 (2612 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2565 on its own branch, 2582 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a U11–U14 unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core): ZA-524, ZA-531, ZA-537…ZA-539 fixed and ZP-211 built (D420–D425); ZA-570, ZA-577 (Low, older) found and fixed while building; ZA-572 (High, older, reproduced, D426) and ZA-573…ZA-576 (Low, older) found by the audit and fixed; ZA-571 (Medium, older) recorded for Phase 12; ZP-260, ZP-262 proposed, ZP-261 adopted and built (D421). Used: ZA-570…ZA-577, ZP-260…ZP-262, D420…D426 (ZA-578, ZA-579, ZP-263…ZP-269, D427…D429 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-620, ZP-310, D470 once 10ui-2f, 10ui-2g, 10ui-2h and 10ui-3 land)
 After Roadmap Phase 10ui-2e (2026-11-29, on its own branch `phase-10ui-2e` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2582 (2580 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes (at the merge, run anyway) · a fresh diff reviewer and a unit reviewer of the language service and the list screens (read-only), the builder's browser walk (Playwright, both themes, three widths, axe-core, the keyboard on every list): D430–D433 (the language delete Umbraco's way for a CMS without variants, a question before a list row's delete, a named control per row and a named grid, a language's culture change followed); ZA-545 and ZA-548 (Medium, from 10ui-2c) fixed; ZP-232 adopted and built; ZA-582, ZA-583, ZA-588 (Medium, older) and ZA-584 (Low) found by the audit and fixed; ZA-581 (Medium, older), ZA-580 and ZA-585…ZA-587 (Low) recorded for Phase 12; ZP-270 proposed. Used: ZA-580…ZA-588, ZP-270, D430…D433 (ZA-589, ZP-271…ZP-279, D434…D439 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-610, ZP-300, D460 once 10ui-2d, 10ui-2f, 10ui-2g and 10ui-3 land)
@@ -53,21 +54,23 @@ After Roadmap Phase 11 (audit, 2026-11-27): Build PASS · Warnings: 0 · Vulnera
 
 ## Summary
 
-| Severity | Open | New this run (Phase 10ui-2f and its audit) | Fixed this run (Phase 10ui-2f and its audit) |
+| Severity | Open | New this run (Phase 10ui-2g and its audit) | Fixed this run (Phase 10ui-2g and its audit) |
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
-| Medium | 5 | 6 (ZA-590, ZA-593…ZA-597) | 5 (ZA-546, ZA-590, ZA-594…ZA-596) |
-| Low | 10 | 3 (ZA-591, ZA-592, ZA-598) | 3 (ZA-549, ZA-591, ZA-592) |
+| Medium | 5 | 0 | 0 |
+| Low | 11 | 4 (ZA-600…ZA-603) | 3 (ZA-585…ZA-587) |
 
 Proposals: six open, ZP-280 and ZP-281 (Phase 10ui-2f: Delete as a tree action of the Structure and Users trees, a
-sort by name or date in the Sort panel), ZP-270 (Phase 10ui-2e: the Languages list shows the default language and
-what uses each), ZP-260 and ZP-262 (Phase 10ui-2d: a read-only state for property editors, Restore to another place)
-and ZP-210 (Phase 10ui-2a: one link colour with the theme's contrast). ZP-230 and ZP-231 (Phase 10ui-2c: the item's
-Actions menu on the content type, role and user pages, every editing panel a form with Cancel) adopted and built in
-Phase 10ui-2f (D441, D443). ZP-211 (the media item's footer breadcrumb) adopted and built in Phase 10ui-2d (D425), and
-ZP-261 (the media bin's tree opens a binned item's page), proposed by its audit, with D421. ZP-232 (Phase 10ui-2c: a
-named control to open a list's row) adopted and built in Phase 10ui-2e (D432). ZP-180 and ZP-181 (Phase
+sort by name or date in the Sort panel), ZP-260 and ZP-262 (Phase 10ui-2d: a read-only state for property editors,
+Restore to another place), ZP-210 (Phase 10ui-2a: one link colour with the theme's contrast) and ZP-290 (Phase
+10ui-2g: the sitemap generator notices another server's change within minutes). ZP-270 (Phase 10ui-2e: the Languages
+list shows the default language and what uses each) adopted and built in Phase 10ui-2g (D450). ZP-230 and ZP-231
+(Phase 10ui-2c: the item's Actions menu on the content type, role and user pages, every editing panel a form with
+Cancel) adopted and built in Phase 10ui-2f (D441, D443). ZP-211 (the media item's footer breadcrumb) adopted and
+built in Phase 10ui-2d (D425), and ZP-261 (the media bin's tree opens a binned item's page), proposed by its audit,
+with D421. ZP-232 (Phase 10ui-2c: a named control to open a list's row) adopted and built in Phase 10ui-2e (D432).
+ZP-180 and ZP-181 (Phase
 10y-2: the address follower and the level position read public for a plugin's own tree) adopted and built in Phase
 10y-3 (D410, D411). ZP-170 (a move keeps the sort orders it does not have to change) adopted and built in Phase 10z-2
 (D350). ZP-160 (Phase 10y: the tree paging helper public) adopted and built in Phase 10y-2 (D340). ZP-140 and ZP-141
@@ -103,10 +106,11 @@ event-unsubscribe 22 · httpcontext-accessor 5 · exception-text 11. Flat agains
 suppressed warnings 35 → 18; every hit on an added line is moved code or a suppression with its reason.
 
 **Work order and owner decisions: [Docs/Roadmap.md](../Docs/Roadmap.md).** Every open finding is assigned there to
-a phase (12: ZA-593, ZA-597 and ZA-598, as Phase 10ui-2f recorded them, ZA-571, as Phase 10ui-2d did, ZA-580, ZA-581
-and ZA-585…ZA-587, as Phase 10ui-2e did (ZA-545 and ZA-548, as Phase 10ui-2c recorded them, fixed there, ZA-546 and
-ZA-549 in Phase 10ui-2f), ZA-532…ZA-534, as Phase 10ui-2b did (ZA-531 and ZA-537…ZA-539 fixed in Phase 10ui-2d),
-ZA-525, as Phase 10ui-2a did (ZA-524 fixed in Phase 10ui-2d), ZA-519, as Phase 10ui-1 did, and ZA-472, as Phase 10y
+a phase (12: ZA-593, ZA-597 and ZA-598, as Phase 10ui-2f recorded them, ZA-571, as Phase 10ui-2d did, ZA-580 and
+ZA-581, as Phase 10ui-2e did (ZA-545 and ZA-548, as Phase 10ui-2c recorded them, fixed in Phase 10ui-2e, ZA-546 and
+ZA-549 in Phase 10ui-2f, ZA-585…ZA-587 in Phase 10ui-2g), ZA-600…ZA-603, as Phase 10ui-2g did, ZA-532…ZA-534, as
+Phase 10ui-2b did (ZA-531 and ZA-537…ZA-539 fixed in Phase 10ui-2d), ZA-525, as Phase 10ui-2a did (ZA-524 fixed in
+Phase 10ui-2d), ZA-519, as Phase 10ui-1 did, and ZA-472, as Phase 10y
 recorded it and Phase 10y-2 kept it, D341; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase
 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360
 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y); there is no Backlog
@@ -216,26 +220,37 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: `data-zauber-grid-label` on the grid and a `GridRowName` with the item's `Url` on its name; take its line out of
   `NotYet`.
 
-### ZA-585 [Low/High] A page's language set to a language deleted meanwhile fails with the database's message
-- Where: `ZauberCMS.Core/Content/Services/ContentService.Save.cs` (`SaveContentAsync`), from Culture & Domains with a
-  stale list; a block restored from a version (`ContentVersioningService` sets the snapshot's `LanguageId`) · Category: C · Unit: U4 · Since: 2026-11-29 (Phase 10ui-2e audit) · Roadmap: Phase 12
-- Issue / Trigger: another admin deletes a language while Culture & Domains is open on a page, then Save: the foreign
-  key fails and the save shows the database's text (the other side of ZA-548, which D430 closes for the delete).
-- Fix: the save refuses a `LanguageId` that is not a language, keyed `LanguageId` ("Language not found"); a version
-  restore keeps the page's language when the snapshot's is gone. Not fixed in 10ui-2e: the content save is a high-risk
-  file, outside this part.
+### ZA-600 [Low/High] A sitemap file in the project's wwwroot at build time is served empty after the generator removes it
+- Where: `ZauberCMS.Core/ZauberSetup.cs` (`app.MapStaticAssets()` after `UseStaticFiles`), the static web assets build of a site whose `wwwroot` holds a generated `{name}.xml` · Category: C · Unit: U1 · Since: 2026-11-29 (Phase 10ui-2g, seen on the dev site) · Roadmap: Phase 12
+- Issue / Trigger: run the site locally (the generator writes `blog.xml` into the project's `wwwroot`), then build or
+  publish: the file becomes a static web asset with an endpoint. Once the sitemap is deleted or renamed, the generator
+  removes the file (D451) and `/blog.xml` answers 200 with an empty body instead of 404 (seen: it was 404 after a
+  rebuild without the file). A published copy also ships the stale file.
+- Fix: keep generated sitemap files out of the static web assets (a `ZauberCMS.targets` exclusion of the web root's
+  top-level `*.xml` that no project file names, or the generator writing to a folder of its own served by a file
+  provider), and `.gitignore` them in the template and `ZauberCMS.Web`. Test: a template smoke step.
 
-### ZA-586 [Low/High] A deleted or renamed sitemap's file stays in the web root and is served
-- Where: `ZauberCMS.Components/Seo/Startup/SitemapGeneratorService.cs` (writes `{FileName}.xml` in `WebRootPath`), `Seo/SeoSitemaps.razor` · Category: C · Unit: U9 · Since: 2026-11-29 (Phase 10ui-2e, seen on the scratch site) · Roadmap: Phase 12
-- Issue / Trigger: delete the sitemap "Blog" (or rename it): `/blog.xml` stays and keeps being served with the
-  addresses it had, never regenerated.
-- Fix: the generator records the files it wrote (its `GlobalData`) and removes the ones no sitemap names any more.
+### ZA-601 [Low/High] Global Settings saves the whole copy it loaded, undoing a change made since
+- Where: `ZauberCMS.Components/Admin/SettingsSection/GlobalSettings.razor` (`SaveGlobalSettings(GlobalSettingsModel)`), `LanguageService.FollowCodeChangeAsync` (D433) · Category: C · Unit: U-admin Settings · Since: 2026-11-29 (Phase 10ui-2g audit, older) · Roadmap: Phase 12
+- Issue / Trigger: Global Settings open while a language's culture is changed (D433 moves the default language to the
+  new code), or while another admin saves the settings: the next save writes the page's old copy back, so the default
+  language names a code no language has and pages without one lose their culture.
+- Fix: save only the fields the page changed onto the stored settings (as D452 does for the sitemaps), or refuse a
+  stale copy by its `DateUpdated` with "changed by someone else". Test: two saves from one loaded copy.
 
-### ZA-587 [Low/High] The Sitemaps page saves its own copy of the whole list
-- Where: `ZauberCMS.Components/Seo/SeoSitemaps.razor` (`Save`: `SaveGlobalDataAsync` with the page's list) · Category: C · Unit: U9 · Since: 2026-11-29 (Phase 10ui-2e audit; older) · Roadmap: Phase 12
-- Issue / Trigger: two admins on the page: the second save writes back the list as the second page loaded it, losing
-  the first one's added, changed or deleted sitemap.
-- Fix: read the stored list, apply the one change, save (or refuse a stale list by its `DateUpdated`).
+### ZA-602 [Low/High] Pages restricted to members are listed in the public sitemap
+- Where: `ZauberCMS.Components/Seo/Startup/SitemapGeneratorService.cs` (`AddPageToSitemap`: no check of the page's `ContentRoles`) · Category: D · Unit: U9 · Since: 2026-11-29 (Phase 10ui-2g audit, older) · Roadmap: Phase 12
+- Issue / Trigger: a page under Public access (members only) has its address in `/{sitemap}.xml`, so search engines
+  are told about it and get the login page.
+- Fix: leave out a page that has roles of its own or under an ancestor (as the front end decides access), with a test.
+
+### ZA-603 [Low/Medium] A version whose block is of an element type deleted since cannot be restored
+- Where: `ZauberCMS.Core/Content/Services/ContentVersioningService.cs` (`RestoreBlockListContentAsync`: a block made again from its snapshot keeps `ContentTypeId`) · Category: C · Unit: U4 · Since: 2026-11-29 (Phase 10ui-2g audit, older) · Roadmap: Phase 12
+- Issue / Trigger: a block removed from its page (deleted with it), its element type deleted, then a version from
+  before restored: the block is inserted with a type that is not there and the restore fails on the foreign key with
+  the database's message (as ZA-585 did for its language).
+- Fix: leave out (with a warning in the result) a snapshot whose type is gone, and its value from the property that
+  pointed at it. Test: the restore after the type's delete.
 
 ## Improvement proposals
 
@@ -268,13 +283,14 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   Umbraco's "Restore" dialog offers another location. Why: one step instead of two, and an item whose parent was
   deleted for good can come back. Risk to existing sites: none.
 
-### ZP-270 [Low/Small] The Languages list shows the default language and what uses each
-- Section: Settings · Lens: G · Since: 2026-11-29 (Phase 10ui-2e audit) · Roadmap: 12 · Needs: design
-- Today: the list shows a language's name, code and date; which one is the default (it cannot be deleted, D430) and
-  which pages and domains have each is found out only by trying Delete.
-- Proposal: a "Default" mark and a usage column (pages, domains, dictionary texts) from `CanDeleteLanguageAsync`'s
-  `LanguageUsage`. Why: Umbraco's language list shows Default and Mandatory beside each language
-  (https://docs.umbraco.com/umbraco-cms/fundamentals/backoffice/variants: one default language, each one may be mandatory). Risk: none.
+### ZP-290 [Low/Small] The sitemap generator notices a sitemap change made on another server within minutes
+- Section: Settings (SEO) · Lens: F · Since: 2026-11-29 (Phase 10ui-2g audit) · Roadmap: 12 · Needs: nothing
+- Today: a change on the Sitemaps page runs the generator at once on the server that made it (D451); the other
+  servers of a farm write the new file, or remove the old one, at their next six-hourly run.
+- Proposal: between runs, check the stored list's `DateUpdated` every few minutes (one small query, uncached) and run
+  when it changed. Why: a farm's servers agree within minutes, as Umbraco's servers pick up each other's changes
+  through its cache instructions (https://docs.umbraco.com/umbraco-cms/fundamentals/setup/server-setup/load-balancing).
+  Risk: none (a query every few minutes per server).
 
 ### ZP-280 [Low/Medium] Delete as a tree action of the Structure and Users trees
 - Section: Structure, Users and access · Lens: H · Since: 2026-11-29 (Phase 10ui-2f) · Roadmap: 12 · Needs: nothing (Umbraco's way)
@@ -295,6 +311,8 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 ZP-230 (the item's Actions menu on the content type, role and user pages) and ZP-231 (every editing side
 panel a form with Cancel beside Save) were adopted (the coordinator's decision, Umbraco parity) and built in
 Phase 10ui-2f (D441, D443).
+ZP-270 (the Languages list shows the default language and what uses each) was adopted (the coordinator's decision,
+Umbraco parity: its language list shows Default beside each language) and built in Phase 10ui-2g (D450).
 ZP-232 (a named control to open a list's row) was adopted (the coordinator's decision, Umbraco parity: its collection
 views make the name a link) and built in Phase 10ui-2e (D432).
 ZP-180 (the address follower public) and ZP-181 (the level position read public) were adopted (the coordinator's
@@ -340,6 +358,19 @@ Lenses G (editor UX) and H (Umbraco alignment) have not had their first `full` r
 
 ## Fixed this run / Resolved since last run
 
+Roadmap Phase 10ui-2g and its `doublecheck` and `/audit changed` (2026-11-29, ae3949aa+wt on branch `phase-10ui-2g`,
+beside 10ui-2d and 10ui-2f); details in [history.md](history.md) and the Roadmap's "Phase 10ui-2g":
+- D450–D453 built: the Languages list's Default and Used by columns (`GetLanguageUsagesAsync`); the sitemap generator's
+  record per server and its clean-up, at once after a change; the Sitemaps page's one change at a time; a language
+  that is not one refused under its box, and kept by a restore.
+- Low: ZA-585 a page's language set to a language deleted meanwhile failed with the database's message; ZA-586 a
+  deleted or renamed sitemap's file stayed and was served; ZA-587 (older) the Sitemaps page saved its own copy of the
+  whole list.
+- Found by the audit in the phase's own work and fixed before the commit: the sitemap name checks ran after the panel
+  closed (Medium); a stale copy told "Language not found"; Culture & Domains' boxes kept a deleted language; an
+  unreadable stored list read as none; the record saved after the write; a site's own file written over; a non-Latin
+  name's message; one failing sitemap stopping the run; the default language's Used by wording.
+- Recorded: ZA-600…ZA-603 (Low), Phase 12; ZP-290 proposed; ZP-270 adopted and built.
 Roadmap Phase 10ui-2f and its `doublecheck` and `/audit changed` (2026-11-29, d800898e+wt on branch `phase-10ui-2f`,
 beside 10ui-2d and 10ui-2e; merged after 10ui-2d); details in [history.md](history.md) and the Roadmap's "Phase 10ui-2f":
 - D440–D445 built: the Sort panel by keyboard with minimal sort-order writes (ZA-546); the Actions menu on the content

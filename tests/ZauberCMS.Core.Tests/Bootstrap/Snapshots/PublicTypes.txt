@@ -520,6 +520,7 @@ ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.DeleteLanguageParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.GetCachedAllLanguageDictionariesParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.GetLanguageOrderBy
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.GetLanguageParameters
+ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.GetLanguageUsagesParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.QueryLanguageParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.SaveLanguageDictionaryParameters
 ZauberCMS.Core: ZauberCMS.Core.Languages.Parameters.SaveLanguageParameters

@@ -83,6 +83,10 @@
     /// closed, and the page refused it, ZA-421).
     /// </summary>
     [Parameter] public IReadOnlyCollection<Guid> TakenRootContentIds { get; set; } = [];
+
+    /// <summary>The file names (without <c>.xml</c>) the site's other sitemaps write: a name that makes one of them is
+    /// refused here, under the name, with the panel kept open (Roadmap D452).</summary>
+    [Parameter] public IReadOnlyCollection<string> TakenFileNames { get; set; } = [];
     private string? SelectedRootContentIdAsString { get; set; }
     private List<ContentType> ContentTypes { get; set; } = [];
 
@@ -145,6 +149,11 @@
         if (SeoSitemap!.Name.IsNullOrWhiteSpace())
         {
             _validation.AddFieldError(nameof(SeoSitemap.Name), L["seo_sitemapNameRequired"]);
+        }
+        else if (SeoSitemapList.NameRefusal(L, SeoSitemap.Name, TakenFileNames) is { } refused)
+        {
+            // Its file is named after it: one with no file name, or another sitemap's (D452)
+            _validation.AddFieldError(nameof(SeoSitemap.Name), refused);
         }
 
         if (SeoSitemap.ContentTypeIds.Any() == false)

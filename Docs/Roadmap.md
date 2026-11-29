@@ -188,15 +188,21 @@
   building, ZA-594…ZA-596 (Medium) found by its `/audit changed` and fixed, ZA-593, ZA-597 (Medium) and ZA-598
   recorded for Phase 12, ZP-280, ZP-281 proposed; 2026-11-29, on its own branch `phase-10ui-2f` from `d800898e`,
   beside 10ui-2d and 10ui-2e, merged after 10ui-2d; see "Phase 10ui-2f").
+  **Phase 10ui-2g done** (the language and sitemap items 10ui-2e recorded: a page's language deleted meanwhile refused
+  under its box and a version restore keeping a block's own language, ZA-585, D453; a deleted or renamed sitemap's
+  file removed, from a record per server, at once and at each run, ZA-586, D451; the Sitemaps page changing one
+  sitemap at a time on the stored list, ZA-587, D452; the Languages list's Default and Used by columns, ZP-270
+  adopted, D450; ZA-600…ZA-603 (Low) recorded for Phase 12, ZP-290 proposed; 2026-11-29, on its own branch `phase-10ui-2g` from
+  `ae3949aa`, beside 10ui-2d and 10ui-2f; see "Phase 10ui-2g").
   **Phase 10 is complete** (10–10l).
-  **15 open findings** (0 Critical, 0 High, 5 Medium, 10 Low), assigned below to a phase (12: ZA-472, as Phase 10y
+  **16 open findings** (0 Critical, 0 High, 5 Medium, 11 Low), assigned below to a phase (12: ZA-472, as Phase 10y
   recorded it and Phase 10y-2 kept it, D341, ZA-519, as Phase 10ui-1 recorded it, ZA-525, as Phase 10ui-2a did,
-  ZA-532…ZA-534, as Phase 10ui-2b did, ZA-571, as Phase 10ui-2d did, ZA-580, ZA-581 and ZA-585…ZA-587, as Phase
-  10ui-2e did, and ZA-593, ZA-597 and ZA-598, as Phase 10ui-2f did; ZA-524, ZA-531 and ZA-537…ZA-539 were fixed in
-  Phase 10ui-2d, ZA-545 and ZA-548 in Phase 10ui-2e, ZA-546 and ZA-549 in Phase 10ui-2f; ZA-390, as Phase 10q recorded
-  it, was fixed in Phase 10r, ZA-383, as Phase 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350,
-  ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and
-  ZA-417, as Phase 10s did, in Phase 10y).
+  ZA-532…ZA-534, as Phase 10ui-2b did, ZA-571, as Phase 10ui-2d did, ZA-580 and ZA-581, as Phase 10ui-2e did (its
+  ZA-585…ZA-587 fixed in Phase 10ui-2g), ZA-593, ZA-597 and ZA-598, as Phase 10ui-2f did, and ZA-600…ZA-603, as Phase
+  10ui-2g did; ZA-524, ZA-531 and ZA-537…ZA-539 were fixed in Phase 10ui-2d, ZA-545 and ZA-548 in Phase 10ui-2e,
+  ZA-546 and ZA-549 in Phase 10ui-2f; ZA-390, as Phase 10q recorded it, was fixed in Phase 10r, ZA-383, as Phase 10p
+  did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360
+  and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
   whose theme fits. **Next: Phase 12** (design questions inside a phase are decided Umbraco's way and recorded, as
   the owner delegated).
@@ -439,6 +445,10 @@
 | D443 | **Every editing side panel is a form: `<form @onsubmit="Save" @onsubmit:preventDefault>` round its fields, ending in `<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>`, so Enter in a box saves as Save does and Cancel, beside it, goes through the panel's "Discard changes?".** `AdminFooterActions` gets `SaveSubmitsForm` (public, additive): its Save is then the form's submit button (Cancel before it), not a button calling `Save`, so a form saves once. Converted: Sort, Change alias, the property's Validation, Create language, Dictionary item, Add tab, Move content type, Change password, Update roles, Copy, Move, Culture and domains, Public access, Add redirect, New sitemap (Editors' and Media's panels are 10ui-2d's). No other button in a panel is a submit button (Culture and domains' Add domain was one); a panel that saves through a service saves once at a time (Create language, Dictionary item and Change password got the flag Add redirect and Culture and domains had); New sitemap shows Cancel from the start and Save disabled until a root page is chosen (it showed neither before); Enter in a Radzen list box's filter filters and sends no form (`admin-accessibility.js`, every admin form: an editor page's list box filters saved the whole type); a stored domain, which Culture and domains deletes at once, is deleted only once its name is confirmed (ZA-596). Umbraco's sidebar modals end with Close and a positive Submit in the body layout's footer, and its forms submit on Enter. Rejected: Save always a submit button (D361: a form with `OnValidSubmit` would save twice); a Cancel written in each panel's content (fifteen copies of one order the footer already keeps). (coordinator's decision, Umbraco parity, ZP-231 adopted, Phase 10ui-2f) | ZP-231, D361, D260 |
 | D444 | **The Settings start page shows the dashboards the user may open, counted as the box shows them (`SectionDashboards.ForSectionAsync`, internal: a dashboard whose `SectionAlias` is the section's in any case, with `[Authorize]` only when the user passes it); with none, an administrator goes to Global Settings (in place of the start page) and anyone else is told to choose from the navigation.** It counted every dashboard of the section's exact alias, so one the user may not open left the page empty, and one whose alias differed in case was shown but not counted (an administrator was sent away from it). Umbraco filters a section's dashboards by the user's access (13's dashboard access rules, 14+'s conditions) and shows those left; its Settings section opens on its first dashboard. Rejected: an empty box; Global Settings for anyone else (administrators only, D70). (coordinator's decision, Umbraco parity, ZA-549, Phase 10ui-2f) | ZA-549, D67, D70 |
 | D445 | **The SEO checker says in a polite status region that its checks are running ("Running the SEO checks") and when they are done ("12 checks done: the results are below", a plural form); a run that fails says why in its alert and clears the status.** Its results came in below with nothing said to a screen reader (WCAG 4.1.3 Status Messages). Umbraco announces the end of a long action (a health check, a publish) in a notification, which is a live region. Rejected: a notification per run (the results are on the page, and the checker is also inside a page's SEO editor); announcing each result as it comes (eleven announcements a run). (coordinator's decision, Umbraco parity, ZA-549, Phase 10ui-2f) | ZA-549, D150 |
+| D450 | **The Languages list shows which language is the default and what uses each, as Umbraco's language list shows Default beside each language.** A Default column with a tick (read as "The default language") and a Used by column: the pages and blocks that have the language as their own, with how many of them are in the recycle bin, its domains and its dictionary texts; the default language says "Pages with no other language" first, never "Not used", since it is the language of every page that gets none from itself, an ancestor or its domain. Read by a new `ILanguageService.GetLanguageUsagesAsync` (`GetLanguageUsagesParameters`), the counts by language id in one grouped query per kind for the rows shown, the names left to `CanDeleteLanguageAsync` (D430). Umbraco 14's language collection has Name, ISO code, Default, Mandatory and Fall back; ZauberCMS has neither mandatory languages nor fall-backs (no variants), so its list shows the default and the uses that decide a delete. Rejected: a count query per row (the list's N+1); the mark in the name column (Umbraco gives it a column). (coordinator's decision, ZP-270 adopted, Phase 10ui-2g) | ZP-270, D430 |
+| D451 | **The sitemap generator removes the files it wrote that no sitemap names any more, from a record kept per server and web root, and runs at once on the server where a sitemap is changed.** Each file it writes is recorded before its first write (a shutdown between the two can leave no file unrecorded), in a `GlobalData` row of its own, `SeoSitemapFiles:{machine name}:{hash of the web root}`; each run (start-up, six-hourly, and `RequestRun` from the Sitemaps page after a change) removes the recorded files no stored sitemap names, after reading the stored list again just before (a sitemap added on another server meanwhile keeps the file that server wrote to a shared web root), and takes them out of the record; one it could not remove stays recorded for the next run. Per server because the servers of a farm each write their own web root (D61: the generator runs wherever the file is served): one record shared by them would be emptied by the first server to clean up while the others kept their copies. Only files it wrote are removed: a file of the site's own that a sitemap's name would write over is left as it is and that sitemap not written (logged); a sitemaps.org `urlset` file of a sitemap's name, written before this version, is taken on; one of a sitemap deleted before this version stays (removed by hand, once); a file name that is not plain (letters, digits, `-`, `_`; the admin's slug always is) is neither written nor removed. The sitemap list and the record are read from the database, never a server's cached copy; a stored list that cannot be read writes and removes nothing; one sitemap that fails leaves the others and the clean-up to run. A server replaced by one with another name leaves its row (a few bytes). Umbraco renders a sitemap from content and keeps no files, so there is nothing to compare; the record follows Umbraco's per-server registrations (`umbracoServer`, an identity of machine name and application). Rejected: one shared record (a farm's servers would miss their clean-up); removing every `.xml` file no sitemap names (a site's own files); a marker in the file (files from before carry none). (coordinator's decision, Phase 10ui-2g) | ZA-586, D61 |
+| D452 | **The Sitemaps page changes one sitemap at a time on the stored list, as Umbraco saves each item on its own.** Each add, edit (found by the root page the sitemap had when it was opened) or delete reads the stored list from the database, applies itself and saves (`SeoSitemapList`, internal); one server's changes take turns, so a read and its save are not split by another change on that server. A name whose file another sitemap writes (two names that made one file wrote over each other) or that makes no file name (no letter a-z or digit) is refused under the name in the panel, which stays open, as its taken root page is (ZA-421). Refused by the change, with a message, the list then showing what is stored: an edit of a sitemap deleted meanwhile ("The sitemap Blog is no longer there: someone else deleted it"), a root page or file name taken meanwhile, a stored list that cannot be read (never saved over); a delete of one already gone succeeds. A sitemap is known by its root page (it has no id), so an edit of one deleted and made again for the same root replaces the new one; changes made on two servers at the same moment can still lose one. The stored list keeps no copy of each root page any more (the page loaded them for its rows and saved them back with the list). Checked the other list pages: Redirects are rows saved one at a time (`ISeoService`), Languages and Dictionary too; Global Settings is one item saved whole, the last save winning, as with any Umbraco item (ZA-601 recorded for the default language a culture change follows, D433). Umbraco takes no optimistic lock when an item is saved: the later of two saves of one item wins. Rejected: refusing a stale list by its `DateUpdated` (the second admin would lose an edit to another sitemap, and `GlobalData` has no concurrency token, so an exact check needs a migration). (coordinator's decision, Umbraco parity, Phase 10ui-2g) | ZA-587 |
+| D453 | **A page saved with a language that is not one is refused under its language box; a version restore keeps a block's own language when its snapshot's language is gone.** `StageContentAsync`, which every page and block a save writes goes through, looks the language up when it is new or changed and refuses one that is not there: "Language not found" keyed `LanguageId` (D230); Culture & Domains shows it under its language box and reads the languages again. One deleted between the check and the save (Culture & Domains' path) gets the same message, never the database's. `PublishVersionAsync` restores a block's snapshot language only when it still exists (one query for every language the snapshots name); otherwise the block keeps the language it has, and one made again has none, so it takes its page's; the page's own language is never restored (ZA-075). Umbraco checks a save's cultures against its languages and shows its own message, never a database error; a rollback copies only what the item can still hold. (coordinator's rule, Phase 10ui-2g) | ZA-585, D230, D430 |
 
 ## Working rules for the rework
 
@@ -4735,6 +4745,94 @@ typography guard's list still empty.
   - Text: new keys `shared_sortItemMoved`, `structure_createElementType`, `structure_createComposition`,
     `structure_createFolder`, `seo_checksRunning`, `seo_checksDone_one`/`_other`, `content_deleteDomainConfirm`, and
     Core's `content_contentTypeCannotMoveBelowItself`.
+#### Phase 10ui-2g — a language deleted meanwhile, sitemap files and list, the Languages list's uses — DONE (2026-11-29)
+Built on branch `phase-10ui-2g` from `ae3949aa` (rework-2026 after 10ui-2e), beside 10ui-2d (Editors and Media) and
+10ui-2f (the Sort panel, Actions menus, the editing panels as forms). It fixes the language and sitemap items 10ui-2e
+recorded, each decided Umbraco's way by the coordinator; behaviour changes allowed, the UI in the convention of
+Docs/AdminUI.md "Typography and page layout" (the typography guard's list stays empty). No migration: the sitemap
+file record is `GlobalData`. Recorded as D450–D453.
+- **ZA-585 (Low), D453:** a page's language set to a language another admin deleted meanwhile (Culture & Domains
+  open) failed on the foreign key with the database's message, and so did a version restore whose block snapshot had
+  such a language. `StageContentAsync` (every page and block a save writes) refuses a new or changed `LanguageId`
+  that is not a language: "Language not found", keyed `LanguageId`; the no-blocks save says the same when the
+  language goes between the check and the save; Culture & Domains shows it under its language box and reads the
+  languages again (a box that had the deleted one shows none, as it would save; a domain row's too). A restore keeps a
+  block's own language when its snapshot's is gone (a block made again has none). Tests:
+  `Languages/ContentLanguageTests` (5 for ZA-585, on SQLite, PostgreSQL and SQL Server: Culture & Domains' save, the
+  editor's save with blocks, a kept language, a stale copy refused as changed by someone else, the restore; the three
+  refusals fail without the fix, seen).
+- **ZA-586 (Low), D451:** a deleted or renamed sitemap's file stayed in the web root and was served. The generator
+  records the files it writes per server and web root (`GlobalData` `SeoSitemapFiles:{machine}:{hash}`, before each
+  first write) and removes the recorded ones no sitemap names: at start-up, every six hours, and at once on the server
+  where the Sitemaps page changed one (`RequestRun`, a bounded channel; the generator is one singleton, still the
+  hosted service D61 switches). It never writes over or removes a file it did not write (a sitemaps.org file from
+  before the record is taken on); a file name that is not plain is neither written nor removed; an unreadable stored
+  list writes and removes nothing; one sitemap that fails leaves the others. Tests: `Seo/SitemapFilesTests` (5, on
+  the three databases: rename and delete at once, the next run after a stop, a site's own file and one from before,
+  an unreadable list, a name with a path).
+- **ZA-587 (Low, older), D452:** the Sitemaps page saved its own copy of the whole list, so a second admin's save lost
+  the first one's change. Each add, edit or delete is applied to the stored list (`SeoSitemapList`, internal), Umbraco's
+  per-item save; a change that no longer fits is refused with a message; the stored list keeps no copy of each root
+  page any more. The New sitemap panel refuses a name whose file another sitemap writes, or that makes no file name,
+  under the name with the panel open. Checked: Redirects, Languages and Dictionary save rows one at a time; Global
+  Settings is one item (ZA-601 recorded). Tests: `Admin/SitemapListTests` (two admins' changes both kept, an edit of a
+  deleted one refused, a root page or file name taken, an unreadable list never saved over, the name checks, the
+  page's wiring).
+- **ZP-270 (adopted), D450:** the Languages list has a Default column (a tick, "The default language" for a screen
+  reader) and a Used by column (pages, with those in the recycle bin, domains, dictionary texts; the default language
+  "Pages with no other language" first; else "Not used"), from the new `ILanguageService.GetLanguageUsagesAsync`, one
+  grouped query per kind for the rows shown; the fixed columns got widths so a name fits at 1280. Tests: the counts
+  on the three databases (`ZP270_…`), the column text, the rendered grid.
+- **`doublecheck`, then `/audit changed`** (a fresh diff reviewer and a unit reviewer of the language service, the
+  content save and restore and the sitemaps, read-only, `audit-ae3949a-10ui2g`). Nothing Critical or High. Found and
+  fixed: the name checks ran after the panel had closed, losing its input (Medium, ZA-421's pattern; now in the panel);
+  a stale copy was told "Language not found" instead of "changed by someone else"; Culture & Domains' boxes kept a
+  deleted language; an unreadable stored list read as none (the generator would have removed every file it wrote, and
+  a change saved over it); the record was saved after the file was written; a sitemap named like a site's own file
+  wrote over it and then removed it; a non-Latin name was told it needed "a letter"; one failing sitemap stopped the
+  run; the default language's Used by overstated what it covers.
+- **Recorded for Phase 12:** **ZA-600 (Low)** a sitemap file in the project's `wwwroot` when the site is built or
+  published becomes a static web asset, so after the generator removes it `MapStaticAssets` answers 200 with an empty
+  body (seen on the dev site: it had run before a rebuild); **ZA-601 (Low)** Global Settings saves the whole copy it
+  loaded, so another admin's change, or the default language a culture change follows (D433), is undone by its next
+  save; **ZA-602 (Low, older)** pages restricted to members (Public access) are listed in the public sitemap;
+  **ZA-603 (Low, older)** a version whose block is of an element type deleted since cannot be restored (foreign key).
+  Proposal **ZP-290** (Low/Small): the generator notices a sitemap change made on another server within minutes (a
+  cheap check of the stored list's `DateUpdated`), not at its next six-hourly run.
+- **Verification:** Release build 0 warnings; full suite 2626 (2624 pass, 2 skipped: the ZA-472 tests) on SQLite,
+  PostgreSQL, SQL Server LocalDB and Redis; the template smoke test passes (the generator's registration changed); the localisation, accessibility, typography, grid-column and public-API guards pass (one
+  new public type in the snapshot). Browser (the dev site on a scratch copy of the sample database, port 5690,
+  Playwright, Chromium; `10ui2g-browser`): the Languages page in both themes at 1280, 1440 and 1920 (axe-core: none;
+  Tab from Create reaches the first name with no new stop, the new columns have none; the tick's hidden text, the Used
+  by texts); the Sitemaps page by keyboard in both themes with two tabs as two admins (a rename writes the new file and
+  the old one answers 404 at once; a delete in the second tab survives the first tab's edit; an edit of a sitemap the
+  other deleted is refused, the list then empty, the files gone); Culture & Domains with a language deleted in the
+  other tab (the message under the box, `aria-invalid` and `aria-describedby` on it, the focus there, the list without
+  the deleted language; axe none); after the audit's fixes, the New sitemap panel by keyboard (a name whose file Main
+  writes, and "Блог": each refused under the name, the panel open, the focus on the name, `aria-invalid` and
+  `aria-describedby`; a good name saved, its file written and the old one removed). axe on a refusal: Radzen's error
+  notification only (ZA-581). Not verified in the browser: a web farm (two servers; reasoned, and the record's tests),
+  a version restore (tests).
+- **Shared files** outside this part's own: `ContentService.Save.cs`, `ContentVersioningService.cs`,
+  `LanguageService.cs`, `ILanguageService.cs`, `LanguageUsage.cs`, `Languages.razor` (two columns, widths),
+  `CultureDomains.razor` (the language box's message, a refresh helper), `SeoSitemaps.razor`, `NewSitemap.razor` (a
+  `TakenFileNames` parameter and one check), `SitemapGeneratorService.cs`, `SeoSitemapStartUp.cs`, the resx files (keys
+  appended: Components `Settings`, `Seo`), `PublicTypes.txt`, `ListDeleteAndOpenTests.cs`, Docs `AdminUI.md`
+  ("Dialogs", the validation keys), `Services.md` ("Deletes", "Background jobs").
+- **Release notes (D18):**
+  - **Breaking:** `ILanguageService` has a new member, `GetLanguageUsagesAsync` (a site's own implementation adds it).
+    A content save refuses a `LanguageId` that is not a language ("Language not found", keyed `LanguageId`; it failed
+    with a database error).
+  - Changed: the sitemap generator removes the sitemap files it wrote that no sitemap names any more (a sitemap
+    deleted or renamed), runs at once on the server where a sitemap is changed, and never writes over a file in the
+    web root that is not a sitemap; a sitemap deleted or renamed before this version leaves its file, to be removed by
+    hand once. The Sitemaps page saves one change at a time on the stored list; a name whose file another sitemap
+    writes is refused. A version restore keeps a block's language when the version's was deleted. The Languages list
+    shows the default language and what uses each.
+  - Added: `GetLanguageUsagesParameters`; a `GlobalData` row per server, `SeoSitemapFiles:…`, the generator's record.
+  - Text: new keys `settings_languageDefault`, `settings_languageIsDefault`, `settings_languageUsedBy`,
+    `settings_languageNotUsed`, `settings_languageUsage*`, `seo_sitemapDeletedMeanwhile`, `seo_sitemapFileNameTaken`,
+    `seo_sitemapNameNoFileName`, `seo_sitemapsUnreadable`.
 
 ### Phase 10i — Accessibility pass — DONE (2026-11-28)
 ZA-128 (Low): labels on icon buttons and inputs, keyboard access and roles for the clickable divs (every tree

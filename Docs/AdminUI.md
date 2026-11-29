@@ -517,6 +517,14 @@ if (result is { Confirmed: true, Data: MyType value }) { … }
   `ILanguageService.CanDeleteLanguageAsync`, D430), the page shows the service's reason and asks nothing. The row's
   Delete is named with its item (`aria-label="@L["shared_deleteNamed", name]"`) and keeps the focus in the list
   ("Accessibility", Grids).
+- A list kept as one `GlobalData` value (the Sitemaps page) changes one item at a time (D452, ZA-587): it reads the
+  stored list, applies the one add, edit or delete and saves it, as Umbraco saves each item on its own, so another
+  admin's change since the page loaded stays; a change that no longer fits (the item deleted meanwhile, its root page
+  or file name taken) is refused with a message and the list shows what is stored. Never save a page's own copy of
+  the whole list. What the panel can check itself it checks before it closes, under the field (the New sitemap panel:
+  a root page or a file name another sitemap has, a name that makes no file name), so its input is not lost. The Languages list shows, Umbraco's way, which language is the default (a tick, "The default
+  language" for a screen reader) and what uses each (Used by: pages, the recycle bin's among them, domains, dictionary
+  texts; D450).
 - Notifications: `NotificationService.ShowSuccessNotification/ShowErrorNotification/ShowWarningNotification/
   ShowNotifications(handlerResult.Messages, L)` (`ZauberCMS.Components/Core/Extensions/NotificationServiceExtensions.cs`;
   with `L` the summary is the message type in the admin's language, "Localisation" below); a refused save:
@@ -556,7 +564,7 @@ failure's `PropertyName` (Services.md "Validation" has the keys). The keys Zaube
 | Language, dictionary item | `CultureInfo`; `Key`, `ValidationFields.DictionaryText(languageId)` |
 | Global Settings | `DefaultLanguage`, `ApiKeys`, `NewApiKey` |
 | SEO redirect, sitemap | `FromUrl`, `ToUrl` (the panel's checks and the service's, D274); `Name`, `ContentTypeIds` |
-| Culture and domains | `Domains[{id}].Url`, `Domains[{id}].LanguageId` for each row (`id` the domain's; the service's `Url`, `LanguageId` keyed to its row, D274) |
+| Culture and domains | the page's `LanguageId` (a language deleted since the panel opened, D453); `Domains[{id}].Url`, `Domains[{id}].LanguageId` for each row (`id` the domain's; the service's `Url`, `LanguageId` keyed to its row, D274) |
 | Image Cropper settings | `Crops[i].Alias`, `Crops[i].Width`, `Crops[i].Height` (`i` the crop's place in the list) |
 | Navigation item (the navigation editor's panel) | `Name`, `Url` (its `[ZauberRequired]` checks, read with the panel's services so they are in the admin's language; ZA-537) |
 

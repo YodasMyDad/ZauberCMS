@@ -244,4 +244,20 @@
     <value>{0} checks done: the results are below</value>
     <comment>SEO checker: read by screen readers when the checks are done (a polite status). Plural form (any other number). {0} = the number of checks</comment>
   </data>
+  <data name="seo_sitemapDeletedMeanwhile" xml:space="preserve">
+    <value>The sitemap {0} is no longer there: someone else deleted it. The list shows the sitemaps as they are now.</value>
+    <comment>Sitemaps page: a sitemap edited after another admin deleted it is not saved (ZA-587). {0} = the sitemap's name</comment>
+  </data>
+  <data name="seo_sitemapFileNameTaken" xml:space="preserve">
+    <value>Another sitemap writes the file /{0}.xml. Give this one another name.</value>
+    <comment>New sitemap panel, under the name: two sitemaps whose names make the same file name (Roadmap D452). {0} = the file name, without .xml</comment>
+  </data>
+  <data name="seo_sitemapNameNoFileName" xml:space="preserve">
+    <value>The name needs a letter from a to z or a digit: the sitemap's file is named after it.</value>
+    <comment>New sitemap panel, under the name: a name without a letter a-z or a digit 0-9 makes no file name, as the file name keeps only those, hyphens and underscores (Roadmap D452)</comment>
+  </data>
+  <data name="seo_sitemapsUnreadable" xml:space="preserve">
+    <value>The stored sitemaps could not be read, so nothing was changed.</value>
+    <comment>Sitemaps page: the stored list of sitemaps is not in a form ZauberCMS can read; a change would have replaced it (Roadmap D452)</comment>
+  </data>
 </root>

@@ -134,6 +134,16 @@ public partial class ContentService
             }
         }
 
+        var changedMeanwhile = text["shared_changedBySomeoneElse"].Value;
+        if (!saveResult.Success && saveResult.Messages.TrueForAll(m => m.Message != changedMeanwhile) &&
+            await IsMissingLanguageAsync(dbContext, content.LanguageId, null, cancellationToken))
+        {
+            // The language went between the check and the save (ZA-585): said in words, never the database's. A copy
+            // older than the stored item keeps its own reason
+            saveResult.Messages = [new ResultMessage(text["languages_languageNotFound"], ResultMessageType.Error,
+                nameof(Models.Content.LanguageId))];
+        }
+
         // This path changes no values, so the blocks stay as they are; the version below snapshots them as stored.
 
         // Create version after successful save
@@ -282,6 +292,20 @@ public partial class ContentService
         var storedParentId = content?.ParentId;
         var storedPath = content?.Path.ToList() ?? [];
         var storedUrl = content?.Url;
+
+        // A language deleted since the caller's list was loaded (Culture & Domains open meanwhile, ZA-585) failed on
+        // the foreign key with the database's words: refused under the language box. The stored one is a language
+        // (the key holds it), so only a new or changed one is looked up. A copy older than the stored item is left to
+        // the save, which refuses it as changed by someone else, the reason that holds
+        var staleCopy = content != null && parameters.Content.DateUpdated != default &&
+                        parameters.Content.DateUpdated != content.DateUpdated;
+        if (!staleCopy &&
+            await IsMissingLanguageAsync(dbContext, parameters.Content.LanguageId, content?.LanguageId, cancellationToken))
+        {
+            handlerResult.AddMessage(text["languages_languageNotFound"], ResultMessageType.Error,
+                nameof(Models.Content.LanguageId));
+            return null;
+        }
 
         if (content == null)
         {
@@ -503,6 +527,15 @@ public partial class ContentService
 
         return handlerResult;
     }
+
+    /// <summary>
+    /// True when <paramref name="languageId"/> is set, differs from <paramref name="storedLanguageId"/> and is not a
+    /// language (deleted since the caller loaded it, ZA-585).
+    /// </summary>
+    private static async Task<bool> IsMissingLanguageAsync(IZauberDbContext dbContext, Guid? languageId,
+        Guid? storedLanguageId, CancellationToken cancellationToken) =>
+        languageId is { } id && id != storedLanguageId &&
+        !await dbContext.Languages.AsNoTracking().AnyAsync(x => x.Id == id, cancellationToken);
 
     /// <summary>
     /// <paramref name="baseSlug"/>, or it with the first free <c>-1</c>, <c>-2</c>… suffix. Taken means used by

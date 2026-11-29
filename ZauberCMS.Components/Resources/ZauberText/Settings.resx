@@ -239,4 +239,56 @@
     <value>Delete the dictionary item {0} and its text in every language? This can't be undone.</value>
     <comment>Language dictionary items page: the question before an item is deleted (ZA-545). {0} = the item's key</comment>
   </data>
+  <data name="settings_languageDefault" xml:space="preserve">
+    <value>Default</value>
+    <comment>Languages page: column title; the default language's row has a tick (Roadmap D450)</comment>
+  </data>
+  <data name="settings_languageIsDefault" xml:space="preserve">
+    <value>The default language</value>
+    <comment>Languages page: read by screen readers in the Default column, beside the tick (the tick itself is not read)</comment>
+  </data>
+  <data name="settings_languageUsedBy" xml:space="preserve">
+    <value>Used by</value>
+    <comment>Languages page: column title; what has the language: pages, domains and dictionary texts (Roadmap D450)</comment>
+  </data>
+  <data name="settings_languageNotUsed" xml:space="preserve">
+    <value>Not used</value>
+    <comment>Languages page, Used by column: no page, domain or dictionary text has the language</comment>
+  </data>
+  <data name="settings_languageUsagePages_one" xml:space="preserve">
+    <value>{0} page</value>
+    <comment>Plural form, Languages page, Used by column: how many pages and blocks have the language as their own. {0} = how many</comment>
+  </data>
+  <data name="settings_languageUsagePages_other" xml:space="preserve">
+    <value>{0} pages</value>
+    <comment>Plural form, Languages page, Used by column: how many pages and blocks have the language as their own. {0} = how many</comment>
+  </data>
+  <data name="settings_languageUsagePagesInRecycleBin_one" xml:space="preserve">
+    <value>{0} page ({1} in the recycle bin)</value>
+    <comment>Plural form, Languages page, Used by column: how many pages and blocks have the language, some of them in the recycle bin. {0} = how many in all; {1} = how many of them are in the recycle bin</comment>
+  </data>
+  <data name="settings_languageUsagePagesInRecycleBin_other" xml:space="preserve">
+    <value>{0} pages ({1} in the recycle bin)</value>
+    <comment>Plural form, Languages page, Used by column: how many pages and blocks have the language, some of them in the recycle bin. {0} = how many in all; {1} = how many of them are in the recycle bin</comment>
+  </data>
+  <data name="settings_languageUsageDomains_one" xml:space="preserve">
+    <value>{0} domain</value>
+    <comment>Plural form, Languages page, Used by column: how many domains (Culture &amp; Domains) are in the language. {0} = how many</comment>
+  </data>
+  <data name="settings_languageUsageDomains_other" xml:space="preserve">
+    <value>{0} domains</value>
+    <comment>Plural form, Languages page, Used by column: how many domains (Culture &amp; Domains) are in the language. {0} = how many</comment>
+  </data>
+  <data name="settings_languageUsageTexts_one" xml:space="preserve">
+    <value>{0} dictionary text</value>
+    <comment>Plural form, Languages page, Used by column: how many dictionary items have a text in the language. {0} = how many</comment>
+  </data>
+  <data name="settings_languageUsageTexts_other" xml:space="preserve">
+    <value>{0} dictionary texts</value>
+    <comment>Plural form, Languages page, Used by column: how many dictionary items have a text in the language. {0} = how many</comment>
+  </data>
+  <data name="settings_languageUsageDefault" xml:space="preserve">
+    <value>Pages with no other language</value>
+    <comment>Languages page, Used by column, the default language's row: it is the language of every page that gets none from itself, an ancestor or its domain (Roadmap D450); the counts follow it</comment>
+  </data>
 </root>

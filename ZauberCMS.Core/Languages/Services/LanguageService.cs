@@ -307,6 +307,78 @@ public class LanguageService(
         return handlerResult;
     }
 
+    /// <summary>
+    /// What uses each of a list's languages (Roadmap D450): the default flag and the counts of pages (the recycle
+    /// bin's too), domains and dictionary texts, in one grouped query per kind; the names are not read.
+    /// </summary>
+    /// <param name="parameters">The languages' ids.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public async Task<Dictionary<Guid, LanguageUsage>> GetLanguageUsagesAsync(GetLanguageUsagesParameters parameters,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = parameters.LanguageIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        using var scope = serviceScopeFactory.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+        var languages = await dbContext.Languages.AsNoTracking().Where(l => ids.Contains(l.Id))
+            .ToListAsync(cancellationToken);
+        if (languages.Count == 0)
+        {
+            return [];
+        }
+
+        var defaultLanguage = await DefaultLanguageAsync(scope.ServiceProvider);
+
+        // A query per kind for the whole list: one per language and kind was a list's N+1
+        List<Guid?> pageLanguageIds = [.. ids.Select(id => (Guid?)id)];
+        var pages = await dbContext.Contents.AsNoTracking()
+            .Where(c => pageLanguageIds.Contains(c.LanguageId))
+            .GroupBy(c => c.LanguageId)
+            .Select(g => new { LanguageId = g.Key, Count = g.Count(), InRecycleBin = g.Count(c => c.Deleted) })
+            .ToListAsync(cancellationToken);
+        var domains = await dbContext.Domains.AsNoTracking()
+            .Where(d => ids.Contains(d.LanguageId))
+            .GroupBy(d => d.LanguageId)
+            .Select(g => new { LanguageId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.LanguageId, x => x.Count, cancellationToken);
+        var texts = await dbContext.LanguageTexts.AsNoTracking()
+            .Where(t => ids.Contains(t.LanguageId))
+            .GroupBy(t => t.LanguageId)
+            .Select(g => new { LanguageId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.LanguageId, x => x.Count, cancellationToken);
+
+        return languages.ToDictionary(l => l.Id, l =>
+        {
+            var languagePages = pages.Find(p => p.LanguageId == l.Id);
+            return new LanguageUsage
+            {
+                Language = l,
+                IsDefaultLanguage = IsDefault(l, defaultLanguage),
+                PageCount = languagePages?.Count ?? 0,
+                RecycleBinPageCount = languagePages?.InRecycleBin ?? 0,
+                DomainCount = domains.GetValueOrDefault(l.Id),
+                DictionaryTextCount = texts.GetValueOrDefault(l.Id)
+            };
+        });
+    }
+
+    // The site's default language: Global Settings' DefaultLanguage, else Zauber:AdminDefaultLanguage (the language of
+    // pages that have none of their own)
+    private static async Task<string?> DefaultLanguageAsync(IServiceProvider services)
+    {
+        var globalSettings = await services.GetRequiredService<Data.Interfaces.IDataService>().GetGlobalSettings();
+        return string.IsNullOrWhiteSpace(globalSettings.DefaultLanguage)
+            ? services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Settings.ZauberSettings>>().Value.AdminDefaultLanguage
+            : globalSettings.DefaultLanguage;
+    }
+
+    private static bool IsDefault(Language language, string? defaultLanguage) =>
+        string.Equals(language.LanguageIsoCode?.Trim(), defaultLanguage?.Trim(), StringComparison.OrdinalIgnoreCase);
+
     // A language whose culture changed (en-US to en-GB) is still the one its pages, domains and dictionary texts point at
     // by id; what holds it by its code follows (ZA-583): the default language setting, the cached domains (each with
     // its language) and the cached dictionary (by code)
@@ -340,10 +412,7 @@ public class LanguageService(
     private static async Task<LanguageUsage> GetUsageAsync(IServiceProvider services, IZauberDbContext dbContext,
         Language language, CancellationToken cancellationToken)
     {
-        var globalSettings = await services.GetRequiredService<Data.Interfaces.IDataService>().GetGlobalSettings();
-        var defaultLanguage = string.IsNullOrWhiteSpace(globalSettings.DefaultLanguage)
-            ? services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Settings.ZauberSettings>>().Value.AdminDefaultLanguage
-            : globalSettings.DefaultLanguage;
+        var defaultLanguage = await DefaultLanguageAsync(services);
 
         var pages = dbContext.Contents.AsNoTracking().Where(c => c.LanguageId == language.Id);
         var pageCount = await pages.CountAsync(cancellationToken);
@@ -366,8 +435,7 @@ public class LanguageService(
         return new LanguageUsage
         {
             Language = language,
-            IsDefaultLanguage = string.Equals(language.LanguageIsoCode?.Trim(), defaultLanguage?.Trim(),
-                StringComparison.OrdinalIgnoreCase),
+            IsDefaultLanguage = IsDefault(language, defaultLanguage),
             PageCount = pageCount,
             RecycleBinPageCount = pageCount == 0 ? 0 : await pages.CountAsync(c => c.Deleted, cancellationToken),
             Pages = shownPages,

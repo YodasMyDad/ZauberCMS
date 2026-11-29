@@ -4,7 +4,8 @@ namespace ZauberCMS.Core.Languages.Models;
 /// What uses a language, as its delete reads it (<c>ILanguageService.CanDeleteLanguageAsync</c>, Roadmap D430). A
 /// page in ZauberCMS has one language of its own, or none (it takes its ancestor's or its domain's); it is never a
 /// variant of another page, so a delete never removes one: the language is refused while a page, or a domain, has it.
-/// Its dictionary texts are deleted with it.
+/// Its dictionary texts are deleted with it. The Languages list reads the counts of each of its languages
+/// (<c>ILanguageService.GetLanguageUsagesAsync</c>, Roadmap D450), without the names.
 /// </summary>
 public sealed class LanguageUsage
 {

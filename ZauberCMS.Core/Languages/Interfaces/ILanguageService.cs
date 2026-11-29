@@ -26,6 +26,14 @@ public interface ILanguageService
     /// </summary>
     Task<HandlerResult<LanguageUsage>> CanDeleteLanguageAsync(DeleteLanguageParameters parameters, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// What uses each of a list's languages, by language id (Roadmap D450): whether it is the default language and how
+    /// many pages, domains and dictionary texts have it, in one grouped query per kind for the whole list (the
+    /// Languages page's Default and Used by columns). The counts only: <see cref="LanguageUsage.Pages"/> and
+    /// <see cref="LanguageUsage.DomainUrls"/> are empty here (<see cref="CanDeleteLanguageAsync"/> names them).
+    /// </summary>
+    Task<Dictionary<Guid, LanguageUsage>> GetLanguageUsagesAsync(GetLanguageUsagesParameters parameters, CancellationToken cancellationToken = default);
+
     Task<HandlerResult<LanguageDictionary>> SaveLanguageDictionaryAsync(SaveLanguageDictionaryParameters parameters, CancellationToken cancellationToken = default);
     Task<HandlerResult<LanguageDictionary?>> DeleteLanguageDictionaryAsync(DeleteLanguageDictionaryParameters parameters, CancellationToken cancellationToken = default);
     Task<Dictionary<string, Dictionary<string, string>>> GetCachedAllLanguageDictionariesAsync(GetCachedAllLanguageDictionariesParameters parameters, CancellationToken cancellationToken = default);

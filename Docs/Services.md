@@ -323,6 +323,11 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   go), so a screen can refuse without asking or say what goes in its question. A page or domain given the language between the
   check and the save is named the same way; any other failure of the save says so in words (`languages_deleteFailed`,
   the reason in the log): never the database's message. A language that is not there is "Language not found".
+  A list reads what uses each of its languages with `GetLanguageUsagesAsync` (D450: the default flag and the page,
+  domain and dictionary text counts, by language id, in one grouped query per kind, the names left out); the
+  Languages page shows them as its Default and Used by columns. The other side of the same race: a page saved with a
+  language deleted since (Culture & Domains open meanwhile) is refused, "Language not found" keyed `LanguageId`, and a
+  version restore keeps a block's own language when its snapshot's is gone (D453, ZA-585).
 - Everything else (ContentType, Domain, Role, Language, Tag, Redirect, ContentVersion, Audit): hard delete.
 - Recycle-bin code paths must pass `IncludeDeleted = true` (Get, queries) or `OnlyDeleted = true` (`QueryContentParameters`, bin only).
   That includes the admin pages that open an item from the bin (`EditContent` and `ContentEditor`, and the media
@@ -361,11 +366,17 @@ start-up and does nothing else.
 | Key | Job | What it does |
 | --- | --- | --- |
 | `Zauber:Jobs:DailyCleanup` | `DailyJob` (Core) | First run five minutes after start-up, then daily: audit rows older than 90 days, orphaned related-content links, page versions beyond `ContentVersionsToKeep`; then the one-off steps after an update (below). Writes to the shared database. |
-| `Zauber:Jobs:SitemapGenerator` | `SitemapGeneratorService` (Components) | At start-up, then every six hours: writes each sitemap set up in the admin to an XML file in this server's web root. |
+| `Zauber:Jobs:SitemapGenerator` | `SitemapGeneratorService` (Components) | At start-up, every six hours, and at once on the server where the Sitemaps page changed a sitemap: writes each sitemap set up in the admin to an XML file in this server's web root, and removes the files it wrote that no sitemap names any more (deleted or renamed; D451). |
 
 Several servers on one database: keep `DailyCleanup` on one server and turn it off on the others (like Umbraco's
 scheduled jobs, which run on its "scheduling publisher" server only). Keep `SitemapGenerator` on wherever the
-sitemap file is served from: on each server, or on one when the web root is shared. The Redis cache-clear listener
+sitemap file is served from: on each server, or on one when the web root is shared. The sitemap generator records
+the files it wrote per server and web root (a `GlobalData` row `SeoSitemapFiles:{machine}:{hash of the web root}`,
+D451, saved before a file's first write), so each server removes its own copies, the others at their next run. It
+never writes over or removes a file it did not write: a site's own file of a sitemap's name is left and that sitemap
+not written (logged); a sitemaps.org file from before it kept the record is taken on when a sitemap still names it,
+and one of a sitemap deleted before is removed by hand once. A stored list it cannot read writes and removes nothing.
+The Redis cache-clear listener
 (`ICacheInvalidationBus`) is not a job and runs on every server. Both jobs do nothing while the site has no database.
 
 **One-off steps after an update (D290).** A data fix that has to read files, or may take long, is not done in the

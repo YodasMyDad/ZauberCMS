@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2g (2026-11-29, on its own branch `phase-10ui-2g` from ae3949aa, `doublecheck` and `/audit changed` over ae3949aa+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2626 (2624 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (both themes, three widths, axe-core, the keyboard, two tabs as two admins) · D450–D453 · ZA-585…ZA-587 fixed; ZP-270 adopted and built; the audit's Medium and nine Lows in the phase's own work fixed before the commit; ZA-600…ZA-603 recorded for Phase 12; ZP-290 proposed
 After Roadmap Phase 10ui-2f (2026-11-29, on its own branch `phase-10ui-2f` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2e, merged after 10ui-2d): Build PASS · Warnings: 0 · Tests: 2659 (2657 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2578 on its own branch, 2614 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (Playwright, both themes, axe-core, the keyboard): D440–D445; ZA-546 (Medium) and ZA-549 (Low), as Phase 10ui-2c recorded them, fixed; ZP-230 and ZP-231 adopted and built; ZA-590…ZA-592 found and fixed while building, ZA-594…ZA-596 found by the audit and fixed; ZA-593, ZA-597, ZA-598 recorded for Phase 12; ZP-280, ZP-281 proposed. Next free IDs: held ranges in the report's header
 After Roadmap Phase 10ui-2d (2026-11-29, on its own branch `phase-10ui-2d` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2e and 10ui-2f, merged after 10ui-2e): Build PASS · Warnings: 0 · Tests: 2614 (2612 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2565 on its own branch, 2582 before) · Template smoke test passes (at the merge) · a fresh diff reviewer, a U11–U14 unit reviewer, the builder's browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core): ZA-524, ZA-531, ZA-537…ZA-539 fixed, ZP-211 built (D420–D425); ZA-570, ZA-577 (Low, older) found and fixed while building; ZA-572 (High, older, reproduced: stored script in the Radzen editor, D426) and ZA-573…ZA-576 (Low, older) found by the audit and fixed; ZA-571 (Medium, older) recorded for Phase 12; ZP-260, ZP-262 proposed, ZP-261 adopted and built; the phase's own edges fixed before the commit. Used: ZA-570…ZA-577, ZP-260…ZP-262, D420…D426 (ZA-578, ZA-579, ZP-263…ZP-269, D427…D429 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2e (2026-11-29, on its own branch `phase-10ui-2e` from d800898e, `doublecheck` and `/audit changed` over d800898e+wt, beside 10ui-2d and 10ui-2f): Build PASS · Warnings: 0 · Tests: 2582 (2580 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · a fresh diff reviewer and a unit reviewer (read-only), the builder's browser walk (both themes, three widths, axe-core, the keyboard) · D430–D433 · ZA-545, ZA-548 fixed; ZP-232 adopted and built; ZA-582…ZA-584, ZA-588 found by the audit and fixed; ZA-580, ZA-581, ZA-585…ZA-587 recorded for Phase 12; ZP-270 proposed
@@ -76,6 +77,38 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **Roadmap Phase 10ui-2g (2026-11-29, a language deleted meanwhile, the sitemap files and list, the Languages list's
+  uses, D450–D453; `doublecheck` and `/audit changed` over ae3949aa+wt on branch `phase-10ui-2g`, beside 10ui-2d and
+  10ui-2f).** Release notes and the full account in the Roadmap's "Phase 10ui-2g". The builder's browser walk
+  (Playwright, both themes, 1280/1440/1920, axe-core 4.10.2, the keyboard, two tabs as two admins) on a scratch copy of
+  the sample database, again after the audit's fixes; a fresh diff reviewer and a unit reviewer of the language
+  service, the content save and restore and the sitemaps (read-only). Build PASS · Warnings: 0 · Tests: 2626 (2624 pass, 2 skipped: the ZA-472 tests),
+  SQL Server (LocalDB), PostgreSQL and Redis; template smoke test passes.
+  - **ZA-585 (Low)** a page's language set to a language deleted meanwhile, and a version restore whose block had one,
+    failed with the database's message. The save refuses it, "Language not found" under the language box (D453); a
+    restore keeps the block's own language. Tests: `ContentLanguageTests` (× SQLite, PostgreSQL, SQL Server; the three
+    refusals seen failing without the fix); the browser (Culture & Domains open while the other tab deleted the
+    language: the message under the box, the box invalid and described, the focus on it, the list re-read).
+  - **ZA-586 (Low)** a deleted or renamed sitemap's file stayed and was served. The generator records the files it
+    writes per server and web root and removes the ones no sitemap names, at once on the server that changed the list
+    and at each run (D451). Tests: `SitemapFilesTests` (5 × the three databases); the browser (a rename: the new file
+    written and the old address 404 at once; a delete: the file gone).
+  - **ZA-587 (Low, older)** the Sitemaps page saved its own copy of the whole list. Each change is applied to the
+    stored list (D452). Tests: `SitemapListTests`; the browser (a delete in one tab survives an edit in the other; an
+    edit of a sitemap the other tab deleted is refused with its name).
+  - **ZP-270** adopted and built (D450): the Languages list's Default and Used by columns, one grouped query per kind.
+    Tests: `ZP270_…` on the three databases, the column text, the rendered grid; the browser (both themes, three
+    widths, axe none, no new tab stop).
+  - Found by the audit in the phase's own work and fixed before the commit: the sitemap name checks ran after the
+    panel closed (Medium; now in the panel, `TakenFileNames`); a stale copy told "Language not found" instead of
+    "changed by someone else" (test); Culture & Domains' boxes kept a deleted language; an unreadable stored list read
+    as none, so the generator would have removed every file it wrote and a change saved over it (tests); the record
+    saved after the file was written; a site's own file written over and later removed (test); a non-Latin name told it
+    needed "a letter" (tests); one failing sitemap stopped the run; the default language's Used by wording.
+  - Recorded for Phase 12: ZA-600 (a generated sitemap file built into the static web assets is served empty after its
+    removal), ZA-601 (Global Settings saves its loaded copy over a change made since), ZA-602 (older: members-only pages
+    in the public sitemap), ZA-603 (older: a version whose block's element type was deleted cannot be restored) (Low);
+    ZP-290 proposed.
 - **Roadmap Phase 10ui-2f (2026-11-29, editor and panel fixes: the Sort panel by keyboard, the Actions menu on the
   editors, every editing panel a form, D440–D445; `doublecheck` and `/audit changed` over d800898e+wt on branch
   `phase-10ui-2f`, beside 10ui-2d and 10ui-2e; merged after 10ui-2d).** Release notes and the full account in the Roadmap's "Phase 10ui-2f".

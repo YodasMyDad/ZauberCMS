@@ -1,7 +1,7 @@
-﻿@using System.Text.Json
-@using ZauberCMS.Components.Seo.Dialogs
+﻿@using ZauberCMS.Components.Seo.Dialogs
 @using ZauberCMS.Components.Seo.Models
-@using ZauberCMS.Core.Data.Parameters
+@using ZauberCMS.Components.Seo.Startup
+@using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Core
 
 @attribute [Route(Urls.AdminSeoSitemaps)]
@@ -66,18 +66,15 @@
     [Inject] public IModalService DialogService { get; set; } = null!;
     [Inject] public DialogService ConfirmService { get; set; } = null!;
     [Inject] public IJSRuntime JS { get; set; } = null!;
+    [Inject] SitemapGeneratorService SitemapGenerator { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     private List<SeoSitemap> Sitemaps { get; set; } = [];
 
-    private readonly SlugHelper _slugHelper = new(new SlugHelper.Config
-    {
-        CharacterReplacements = new Dictionary<string, string> { { " ", "-" } },
-        ForceLowerCase = true
-    });
-
     async Task LoadData(LoadDataArgs args)
     {
-        Sitemaps = await DataService.GetGlobalData<List<SeoSitemap>>(SeoConstants.SeoSitemapName) ?? [];
+        // What is stored now, not this server's cached copy (ZA-587)
+        // One that cannot be read shows none; a change then says so and changes nothing
+        Sitemaps = await SeoSitemapList.ReadAsync(DataService) ?? [];
         foreach (var seoSitemap in Sitemaps)
         {
             seoSitemap.RootContent = await ContentService.GetContent(seoSitemap.RootContentId);
@@ -99,13 +96,7 @@
             new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] });
         if (confirmed == true)
         {
-            var existingSitemap = Sitemaps.FirstOrDefault(x => x.RootContentId == sitemap.RootContentId);
-            if (existingSitemap != null)
-            {
-                Sitemaps.Remove(existingSitemap);
-            }
-
-            await Save();
+            await ShowSavedAsync(await SeoSitemapList.DeleteAsync(DataService, L, sitemap.RootContentId));
             StateHasChanged();
         }
 
@@ -116,38 +107,23 @@
     internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, string? name) =>
         (text["seo_deleteSitemapConfirm", name ?? string.Empty].Value, text["shared_deleteNamed", name ?? string.Empty].Value);
 
-    private async Task UpdateSitemaps(SeoSitemap sitemap)
+    // Each change is applied to the stored list, not to this page's copy, so another admin's change since the page
+    // loaded stays (ZA-587, Roadmap D452); the list then shows what is stored
+    private async Task ShowSavedAsync(HandlerResult<List<SeoSitemap>> saveResult)
     {
-        var existingSitemap = Sitemaps.FirstOrDefault(x => x.RootContentId == sitemap.RootContentId);
-        if (existingSitemap != null)
-        {
-            Sitemaps.Remove(existingSitemap);
-        }
-
-        Sitemaps.Add(sitemap);
-        await Save();
-    }
-
-    private async Task Save()
-    {
-        // Sort file names
-        foreach (var sitemap in Sitemaps)
-        {
-            sitemap.FileName = _slugHelper.GenerateSlug(sitemap.Name);
-        }
-
-        var saveResult = await DataService.SaveGlobalDataAsync(new SaveGlobalDataParameters { Alias = SeoConstants.SeoSitemapName, Data = JsonSerializer.Serialize(Sitemaps) });
         if (saveResult.Success)
         {
             NotificationService.ShowSuccessNotification(L["seo_sitemapsUpdated"]);
-            await LoadData(new LoadDataArgs());
+            // The files on this server now: a new or renamed sitemap's written, a deleted or renamed one's removed
+            // (ZA-586); the other servers of a web farm at their next run
+            SitemapGenerator.RequestRun();
         }
         else
         {
             NotificationService.ShowNotifications(saveResult.Messages, L);
-            // The list shows what is stored: a refused delete or edit had changed it already
-            await LoadData(new LoadDataArgs());
         }
+
+        await LoadData(new LoadDataArgs());
     }
 
     private async Task AddNewSitemap()
@@ -155,20 +131,14 @@
         var sitemapDialog = DialogService.OpenSidePanel<NewSitemap>(L["seo_addNewSitemap"],
             new Dictionary<string, object>
             {
-                { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Select(x => x.RootContentId).ToList() }
+                { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Select(x => x.RootContentId).ToList() },
+                { nameof(NewSitemap.TakenFileNames), Sitemaps.Select(x => x.FileName ?? string.Empty).ToList() }
             });
         var sitemapDialogResult = await sitemapDialog.Result;
         if (sitemapDialogResult is { Confirmed: true, Data: SeoSitemap sitemap })
         {
-            // Make sure they are not trying to add the same root content
-            if (Sitemaps.All(x => x.RootContentId != sitemap.RootContentId))
-            {
-                await UpdateSitemaps(sitemap);
-            }
-            else
-            {
-                NotificationService.ShowErrorNotification(L["seo_sitemapContentExists"]);
-            }
+            // Refused when a stored sitemap has its root page (another admin's, since this page loaded)
+            await ShowSavedAsync(await SeoSitemapList.AddAsync(DataService, L, sitemap));
         }
     }
 
@@ -189,15 +159,15 @@
                 new Dictionary<string, object>
                 {
                     { nameof(NewSitemap.SeoSitemap), editing },
-                    { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Where(x => !ReferenceEquals(x, selectedRow)).Select(x => x.RootContentId).ToList() }
+                    { nameof(NewSitemap.TakenRootContentIds), Sitemaps.Where(x => !ReferenceEquals(x, selectedRow)).Select(x => x.RootContentId).ToList() },
+                    { nameof(NewSitemap.TakenFileNames), Sitemaps.Where(x => !ReferenceEquals(x, selectedRow)).Select(x => x.FileName ?? string.Empty).ToList() }
                 });
             var sitemapDialogResult = await sitemapDialog.Result;
             // The panel edits a copy (ZA-427), so a close that discards its edits leaves the row as it was (ZP-040)
             if (sitemapDialogResult is { Confirmed: true, Data: SeoSitemap sitemap })
             {
-                // The edited sitemap replaces the one chosen, whatever its root is now
-                Sitemaps.Remove(selectedRow);
-                await UpdateSitemaps(sitemap);
+                // The edited sitemap replaces the one chosen (by the root it was opened with), whatever its root is now
+                await ShowSavedAsync(await SeoSitemapList.ReplaceAsync(DataService, L, selectedRow, sitemap));
             }
         }
     }
