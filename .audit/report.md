@@ -585,7 +585,7 @@ This run (Phase 11 changed run, 2026-11-27); details and how each was verified i
 | --- | --- |
 | Build (`dotnet build ZauberCMS.sln -c Release`) | Phase 11 run: PASS, 0 warnings (warnings are errors). First run: 70 warnings, all `NU1902`/`NU1903` |
 | Vulnerable packages | Phase 11h run: 0. Phase 10g run: 0, direct and transitive. Phase 11 run: 0. First run: 4 → ZA-102 |
-| Outdated packages | Phase 11 run: HtmlSanitizer 11.0.26 → 11.0.74 and Radzen.Blazor 13.3.0 → 13.4.0 (no advisory); 15 majors, the .NET 11 set (D4). First run: see ZA-130 |
+| Outdated packages | Phase 12: none (`dotnet package list --outdated` on the solution, 2026-11-29). HtmlSanitizer 11.0.26 → 11.0.74 in that pass; Radzen 13.4.0 and the .NET 11 set moved with the retarget. Phase 11 run had HtmlSanitizer and Radzen behind, plus 15 majors held for .NET 11 (D4). First run: see ZA-130 |
 | Version alignment | OK — one `<Version>` 4.1.3 for the four packages, the template and its site match |
 | Migration parity | OK — 5 migrations per provider, same names; Phase 11 changed only `public` → `internal` on them (no Up/Down change) |
 | Config parity | Since Phase 11c the three `appsettings.json` files have the same `Zauber` keys and `Serilog` section (ZA-118, ZA-168; `AppSettingsParityTests`) |
