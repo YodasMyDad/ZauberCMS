@@ -113,13 +113,13 @@ public class StatusMessageTests
     }
 
     [Theory]
-    [InlineData("material-dark", "_content/Radzen.Blazor/css/material-dark-base.css")]
-    [InlineData("material", "_content/Radzen.Blazor/css/material-base.css")]
-    [InlineData(null, "_content/Radzen.Blazor/css/material-base.css")]
-    [InlineData("software-dark", "_content/Radzen.Blazor/css/material-base.css")]
-    [InlineData("../../evil", "_content/Radzen.Blazor/css/material-base.css")]
+    [InlineData("material-dark", "material-dark")]
+    [InlineData("material", "material")]
+    [InlineData(null, "material")]
+    [InlineData("software-dark", "material")]
+    [InlineData("../../evil", "material")]
     public void The_account_layout_is_in_the_admin_s_theme_dark_only_when_the_admin_was_left_dark(string? cookie, string expected) =>
-        Assert.Equal(expected, ZauberCMS.Components.Pages.BlankLayout.ThemeStylesheetFor(cookie));
+        Assert.Equal(expected, ZauberCMS.Components.Pages.BlankLayout.ThemeNameFor(cookie));
 
     private static Task<string> RenderAsync(HttpContext context, Dictionary<string, object> parameters) =>
         AdminRenderer.RenderAsync<WithHttpContext>(

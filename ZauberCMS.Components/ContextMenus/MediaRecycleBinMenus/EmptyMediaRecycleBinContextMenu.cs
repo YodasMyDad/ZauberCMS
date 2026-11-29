@@ -24,7 +24,7 @@ public class EmptyMediaRecycleBinContextMenu(
     public List<string> TreeAlias { get; } = [Constants.Sections.Trees.MediaRecycleBinTree];
     public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_emptyRecycleBin"];
     public string Icon(TreeItemContextMenuEventArgs args) => "delete_forever";
-    public string IconColor(TreeItemContextMenuEventArgs args) => "#e85d5d";
+    public string IconColor(TreeItemContextMenuEventArgs args) => "var(--rz-danger)";
 
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args) =>
         args.Value is TreeStub stub && stub.Id == Constants.Guids.MediaRecycleBinRootId;

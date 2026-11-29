@@ -86,7 +86,7 @@ textarea[aria-invalid="true"] {
     padding: 0 0.25rem;
     border-radius: 9999px;
     background: var(--rz-danger-dark);
-    color: #fff;
+    color: var(--rz-on-danger-dark);
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1;

@@ -23,12 +23,12 @@
         {
             @* The form's submit: the form's own submit handler saves, so Save is not called here too *@
             <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"
-                          IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
+                          BusyText="@L["general_save"]" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
         }
         else if (Save.HasDelegate)
         {
             <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"
-                          Click="@Save" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
+                          BusyText="@L["general_save"]" Click="@Save" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
         }
     </div>
 </div>

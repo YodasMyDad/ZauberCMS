@@ -769,7 +769,7 @@ have loaded. A page with no node here (the section's start, a
 
 ## Styling
 
-Radzen (material theme) + Tailwind compiled into `wwwroot/css/admin.css`, beside two plain stylesheets on Radzen's
+Radzen (material theme, its WCAG colours, D400) + Tailwind compiled into `wwwroot/css/admin.css`, beside two plain stylesheets on Radzen's
 tokens that need no build: `validation.css` (messages under fields) and `admin-type.css` (the type scale and page
 layout, below). The header's light/dark toggle is kept in
 the cookie `ZauberAdminTheme` (Radzen's `CookieThemeService`, a year), and `App.razor` reads it before the page is
@@ -861,7 +861,8 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   notifications.
 - **Colours** are the theme's: `--rz-*` tokens, Radzen's `rz-color-*` and `rz-background-color-*` classes, never
   Tailwind's palette (`text-gray-500`, `bg-red-50`) or a hex, `rgb()` or named colour, so the dark theme works. A
-  `var(--rz-…, #fallback)` is allowed.
+  `var(--rz-…, #fallback)` is allowed. Links are the primary colour (`--rz-link-color` in `admin-type.css`, D401):
+  one accent. The admin and the account pages load Radzen's WCAG theme (D400).
 - **Only class names that exist:** Radzen's utilities (`material-base.css`: `rz-p-2`, `rz-color-success`,
   `rz-text-align-center`), the compiled Tailwind layout utilities, or `zauber-*`. Bootstrap names (`text-muted`,
   `d-flex`) and invented `rz-*` ones do nothing here.
@@ -881,7 +882,7 @@ the admin's layout, and needs no Tailwind build. A plugin with a layout of its o
 `_content/ZauberCMS.Components/css/admin-type.css` itself.
 
 **The account pages and the installer** follow the same look (D364, D365): the default account layout
-(`Pages/BlankLayout`) loads Radzen's theme (light, or dark when the admin was last left dark in that browser),
+(`Pages/BlankLayout`) loads Radzen's WCAG theme (`RadzenTheme Wcag="true"`, D400; light, or dark when the admin was last left dark in that browser),
 `admin-type.css` and `account.css` (a card in the middle of the page, a label above each box, Radzen's text boxes
 and buttons), nothing from a CDN. ZauberCMS's own fallback views (`NotFound404`, `MissingView`, `NewSite`) use the
 same layout. The installer writes the same family, sizes and colours into its inline stylesheet and serves the font
@@ -895,7 +896,7 @@ colour), and most of `account.css` applies inside `.zauber-account`:
 
 ```razor
 <HeadContent>
-    <link rel="stylesheet" href="@Assets["_content/Radzen.Blazor/css/material-base.css"]"/>
+    <RadzenTheme Theme="material" Wcag="true"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin-type.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/account.css"]"/>
 </HeadContent>
@@ -905,17 +906,16 @@ colour), and most of `account.css` applies inside `.zauber-account`:
 Or style those classes in the site's own stylesheet. A status message says its kind ("Error:") in words hidden by
 its own style, so it stays hidden without Radzen's theme.
 
-**The guard** (D366): `tests/ZauberCMS.Components.Tests/Admin/TypographyGuardTests` scans the admin's `.razor` and
+**The guard** (D366, D406): `tests/ZauberCMS.Components.Tests/Admin/TypographyGuardTests` scans the admin's `.razor` and
 `.razor.css` files (`Admin`, `Editors`, `Seo`, `Shared`, `ContextMenus`, `Trees`, `Modal`; the account pages for the
-rules that fit them) for an inline font style, a raw heading, Radzen's `TextStyle.H*`/`DisplayH*`, a Tailwind type or
-colour utility, a hard-coded colour and a class nothing defines (in `wwwroot/css`, a `.razor.css`, a `.razor`'s
-`<style>`, Radzen's theme, or a name a script uses), and checks that `App.razor` links `admin-type.css` and the
-account layout loads nothing from a CDN. The screens are converted part by part (Phase 10ui-2), so today's offences
-are listed in `TypographyKnownOffenders.txt` beside it, one sorted `path:rule:snippet` line each: the test fails on an
-offence that is not listed and on a listed one that is gone, so the list only shrinks. Converting a screen deletes
-its lines; a new offence is fixed, never added. A class that styles nothing on purpose (a hook a script, a test or a
-site's stylesheet uses) goes in the test's short `HookClasses` list with its reason. Set `ZAUBER_TYPOGRAPHY_ACTUAL`
-to a file's path to have the test write what it finds there.
+rules that fit them) and `Tailwind/input.css` (D402) for an inline font style, a raw heading, Radzen's
+`TextStyle.H*`/`DisplayH*`, a Tailwind type or colour utility, a hard-coded colour and a class nothing defines (in
+`wwwroot/css`, a `.razor.css`, a `.razor`'s `<style>`, Radzen's theme, or a name a script uses), and checks that
+`App.razor` links `admin-type.css` and the account layout loads nothing from a CDN. `TypographyKnownOffenders.txt`
+beside it stays empty (comments only): any offence fails, and so does an offence line in that file. A class that
+styles nothing on purpose (a hook a script, a test or a site's stylesheet uses) goes in the test's short
+`HookClasses` list with its reason. Set `ZAUBER_TYPOGRAPHY_ACTUAL` to a file's path to have the test write what it
+finds there.
 
 ## Localisation (Roadmap D37, D90–D97, D170–D173)
 

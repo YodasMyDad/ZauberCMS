@@ -15,10 +15,9 @@ namespace ZauberCMS.Components.Tests.Admin;
 /// <item>no hard-coded colour (<c>#e3e3e3</c>, <c>rgb(…)</c>, <c>dimgray</c>) but a <c>var(--…, fallback)</c>'s: they break the dark theme;</item>
 /// <item>no class that nothing defines (Bootstrap's <c>text-muted</c>, an invented <c>rz-text-success</c>).</item>
 /// </list>
-/// The screens are converted part by part (Phase 10ui-2), so what offends today is listed in
-/// <c>TypographyKnownOffenders.txt</c> beside this file, one sorted <c>path:rule:snippet</c> line per offence (no
-/// line numbers, so an edit above one does not move it). The test fails on an offence that is not in the list and on
-/// a listed one that is gone: the list only shrinks. Converting a screen removes its lines.
+/// Phase 10ui-3 (Roadmap D406) makes the guard strict: <c>TypographyKnownOffenders.txt</c> stays empty (comments
+/// only), and any offence fails. It also reads <c>Tailwind/input.css</c>, which is compiled into <c>admin.css</c>
+/// (ZA-525, ZA-534).
 /// </summary>
 public class TypographyGuardTests
 {
@@ -65,42 +64,25 @@ public class TypographyGuardTests
     internal const string UnknownClass = "unknown-class";
 
     [Fact]
-    public void Every_typography_offence_is_a_known_one()
+    public void There_is_no_typography_offence()
     {
         var actual = Offences().ToList();
         WriteActualWhenAsked(actual);
-        var known = KnownOffenders();
-
-        var added = Except(actual.Select(o => o.Key), known);
-        Assert.True(added.Count == 0,
+        Assert.True(actual.Count == 0,
             "These break the admin's type scale or theme (Docs/AdminUI.md \"Typography and page layout\"): use " +
             "AdminPageHeader, AdminBox, AdminHeading, AdminFooterActions, PropertyInfo and the zauber-* classes of " +
-            "admin-type.css, the theme's --rz-* colours, and only classes that exist. Never add them to " +
-            "TypographyKnownOffenders.txt: the list only shrinks.\n" +
-            string.Join("\n", actual.Where(o => added.Contains(o.Key)).Select(o => $"{o.Key}    ({o.Path}:{o.Line})").Distinct()));
+            "admin-type.css, the theme's --rz-* colours, and only classes that exist. Do not list them in " +
+            "TypographyKnownOffenders.txt: that file stays empty (Roadmap D406).\n" +
+            string.Join("\n", actual.Select(o => $"{o.Key}    ({o.Path}:{o.Line})").Distinct()));
     }
 
     [Fact]
-    public void Every_known_offence_still_exists_so_the_list_only_shrinks()
-    {
-        var gone = Except(KnownOffenders(), Offences().Select(o => o.Key).ToList());
-        Assert.True(gone.Count == 0,
-            "Fixed, and still in TypographyKnownOffenders.txt: delete these lines (one line per offence fixed):\n" +
-            string.Join("\n", gone));
-    }
-
-    [Fact]
-    public void The_known_offenders_list_is_sorted_and_well_formed()
+    public void The_known_offenders_list_is_empty()
     {
         var lines = KnownOffenders();
-        Assert.Equal(lines.Order(StringComparer.Ordinal), lines);
-        var rules = new[] { InlineFont, RawHeading, DisplayTextStyle, TailwindTypeOrColour, HardCodedColour, UnknownClass };
-        Assert.All(lines, line =>
-        {
-            var parts = line.Split(':', 3);
-            Assert.True(parts.Length == 3 && parts[0].StartsWith(ComponentsFolder + "/", StringComparison.Ordinal) &&
-                        rules.Contains(parts[1]) && parts[2].Length > 0, $"Not path:rule:snippet: {line}");
-        });
+        Assert.True(lines.Count == 0,
+            "TypographyKnownOffenders.txt must stay empty so a new offence fails (Roadmap D406). Delete:\n" +
+            string.Join("\n", lines));
     }
 
     [Fact]
@@ -109,12 +91,14 @@ public class TypographyGuardTests
         var root = RepositoryRoot();
         var app = File.ReadAllText(Path.Combine(root, "ZauberCMS", "Components", "App.razor"));
         Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/admin-type.css\"]", app, StringComparison.Ordinal);
+        Assert.Contains("Wcag=\"true\"", app, StringComparison.Ordinal);
 
         var layout = File.ReadAllText(Path.Combine(root, ComponentsFolder, "Pages", "BlankLayout.razor"));
         Assert.DoesNotMatch(new Regex(@"(href|src)\s*=\s*""(https?:)?//", RegexOptions.IgnoreCase), layout);
         Assert.DoesNotContain("bootstrap.min.css", layout, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/admin-type.css\"]", layout, StringComparison.Ordinal);
         Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/account.css\"]", layout, StringComparison.Ordinal);
+        Assert.Contains("<RadzenTheme Theme=\"@ThemeName\" Wcag=\"true\"", layout, StringComparison.Ordinal);
         // The page scrolls when it is taller than the window (ZA-517): the layout held it at 100vh with overflow hidden
         Assert.DoesNotContain("overflow: hidden", layout, StringComparison.Ordinal);
         var account = File.ReadAllText(Path.Combine(root, ComponentsFolder, "wwwroot", "css", "account.css"));
@@ -632,6 +616,10 @@ public class TypographyGuardTests
             }
         }
 
+        // The Tailwind source, compiled into admin.css: a colour here is on every admin page (ZA-525, ZA-534)
+        var input = Path.Combine(components, "Tailwind", "input.css");
+        yield return (Relative(root, input), File.ReadAllText(input), true, true);
+
         foreach (var entry in AccountPaths)
         {
             var full = Path.Combine(components, entry);
@@ -661,21 +649,6 @@ public class TypographyGuardTests
             .Select(line => line.TrimEnd())
             .Where(line => line.Length > 0 && !line.StartsWith('#'))
             .ToList();
-
-    // A multiset difference: each line of the list stands for one offence
-    private static List<string> Except(IEnumerable<string> these, IEnumerable<string> those)
-    {
-        var left = these.GroupBy(x => x, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
-        foreach (var item in those)
-        {
-            if (left.TryGetValue(item, out var count))
-            {
-                left[item] = count - 1;
-            }
-        }
-
-        return left.Where(x => x.Value > 0).SelectMany(x => Enumerable.Repeat(x.Key, x.Value)).Order(StringComparer.Ordinal).ToList();
-    }
 
     private static void WriteActualWhenAsked(List<Offence> actual)
     {

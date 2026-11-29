@@ -4,6 +4,16 @@
    --rz-text-font-family) and six text roles; nothing else in the admin sets a font size, weight or family. A site
    rethemes the admin by setting Radzen's --rz-* tokens or these --zauber-* ones. Like Umbraco's UUI type tokens. */
 :root {
+    /* One accent: a link is the primary colour, not the theme's secondary (pink in the light theme).
+       The WCAG file does not set this (Roadmap D401). */
+    --rz-link-color: var(--rz-primary);
+    --rz-link-hover-color: var(--rz-primary-dark);
+
+    /* Radzen 13.3's dark WCAG file leaves the input border on a dark grey (about 1.5:1). 70% of the text
+       colour toward the page is at least 3:1 in both themes. The light WCAG file's own border already was;
+       one rule covers the dark theme too, until a Radzen that sets it (13.4.0 does; Phase 12). (D400) */
+    --rz-input-border: var(--rz-border-width, 1px) solid color-mix(in srgb, var(--rz-text-color) 70%, var(--rz-body-background-color, canvas));
+
     --zauber-font-family: var(--rz-text-font-family, Roboto, system-ui, sans-serif);
     --zauber-title-color: var(--rz-text-title-color);
     --zauber-text-color: var(--rz-text-color);
@@ -235,4 +245,18 @@ body {
 
 .zauber-picker-item-box:hover {
     background-color: var(--rz-dropdown-item-hover-background-color);
+}
+
+/* Notification text. Radzen's WCAG theme (D400) still leaves a light warning title at about 1.7:1 and a dark
+   error title at about 4.1:1. The title inherits the item's colour. A mix of the severity and the text colour,
+   as validation.css mixes an error: 30% of a warning (35% measured 4.37:1 on the real tint; 50% stays
+   under 4.5:1) and 50% of a danger. */
+.rz-notification-warn .rz-notification-item,
+.rz-notification-warn .rz-notification-icon {
+    color: color-mix(in srgb, var(--rz-warning) 30%, var(--rz-text-color));
+}
+
+.rz-notification-error .rz-notification-item,
+.rz-notification-error .rz-notification-icon {
+    color: color-mix(in srgb, var(--rz-danger) 50%, var(--rz-text-color));
 }

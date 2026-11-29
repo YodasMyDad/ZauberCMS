@@ -56,7 +56,11 @@ public class StructureSettingsUsersAccountTests
     public async Task The_blank_layout_s_error_message_is_closed_with_a_named_button()
     {
         var html = await AdminRenderer.RenderAsync<LayoutView>(
-            services => services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new ZauberSettings())),
+            services =>
+            {
+                services.AddRadzenComponents();
+                services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new ZauberSettings()));
+            },
             new Dictionary<string, object?>
             {
                 [nameof(LayoutView.Layout)] = typeof(BlankLayout),

@@ -70,7 +70,7 @@
 .file-drop-zone {
     width: 100%;
     border-radius: 0.5rem;
-    border: 3px dotted rgba(17, 24, 39, 0.2509803922);
+    border: 3px dotted color-mix(in srgb, var(--rz-text-color) 35%, transparent);
     display: flex;
     align-items: center;
     margin: 10px 0;
@@ -93,12 +93,12 @@
 }
 
 .error-message-container {
-    color: red;
+    color: color-mix(in srgb, var(--rz-danger) 50%, var(--rz-text-color));
     text-align: center;
 }
 
 .section-nav-active {
-    background-color: rgba(255, 255, 255, 0.12) !important;
+    background-color: color-mix(in srgb, var(--rz-on-primary-darker) 12%, transparent) !important;
     background-image: none !important;
     box-shadow: none !important;
 }
@@ -127,11 +127,11 @@
 }
 
 .block-list-editor.dragging-active {
-    background-color: rgba(37, 99, 235, 0.02);
+    background-color: color-mix(in srgb, var(--rz-primary) 2%, transparent);
     border-radius: 8px;
     padding: 8px;
     margin: -8px;
-    box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.1);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rz-primary) 10%, transparent);
 }
 
 .block-list-editor * {

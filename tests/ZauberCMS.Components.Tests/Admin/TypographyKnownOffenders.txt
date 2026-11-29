@@ -1,3 +1,3 @@
-# Typography guard (TypographyGuardTests, Roadmap D366): what offends the admin's type scale or theme today, one
-# sorted path:rule:snippet line per offence. The list only shrinks: converting a screen (Phase 10ui-2) deletes its
-# lines, and a new offence is fixed, never added. Docs/AdminUI.md "Typography and page layout".
+# Typography guard (TypographyGuardTests, Roadmap D366, D406): must stay empty. A line here would hide an
+# offence, and the test fails on any offence and on any line that is not a comment. Docs/AdminUI.md
+# "Typography and page layout".

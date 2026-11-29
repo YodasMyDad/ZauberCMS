@@ -27,7 +27,7 @@ public class DeleteAllContentContextMenu(
 
     public string Icon(TreeItemContextMenuEventArgs args) => "delete_forever";
 
-    public string IconColor(TreeItemContextMenuEventArgs args) => "#e85d5d";
+    public string IconColor(TreeItemContextMenuEventArgs args) => "var(--rz-danger)";
 
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args)
     {

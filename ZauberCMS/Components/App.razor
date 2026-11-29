@@ -13,7 +13,9 @@
     <ImportMap />
     @if (IsAdmin)
     {
-        <RadzenTheme Theme="material" @rendermode="InteractiveServer" />
+        @* Radzen's material theme plus its WCAG colour file (Roadmap D400, D150). The appearance toggle
+           swaps the light and dark files and keeps the WCAG one, because ThemeService.Wcag is set below. *@
+        <RadzenTheme Theme="material" Wcag="true" @rendermode="InteractiveServer" />
         @* In the head, not deferred: it applies the saved navigation width before the admin first paints *@
         <script src="@Assets["_content/ZauberCMS.Components/js/admin-sidebar.js"]"></script>
 
@@ -79,11 +81,15 @@
         }
 
         // The theme the admin's appearance toggle last chose, before RadzenTheme writes its stylesheet: a full page
-        // load keeps a dark admin dark, without a light first paint (ZA-319)
-        if (AdminTheme.FromCookie(HttpContext?.Request.Cookies[AdminTheme.CookieName]) is { } theme)
+        // load keeps a dark admin dark, without a light first paint (ZA-319). Wcag stays true: Radzen's
+        // SetTheme(name) keeps ThemeService.Wcag, and the component's Wcag parameter alone does not, so a toggle
+        // would drop the WCAG file (Roadmap D400).
+        ThemeService.SetTheme(new ThemeOptions
         {
-            ThemeService.SetTheme(theme, triggerChange: false);
-        }
+            Theme = AdminTheme.FromCookie(HttpContext?.Request.Cookies[AdminTheme.CookieName]) ?? "material",
+            Wcag = true,
+            TriggerChange = false
+        });
 
         _editorAssets ??= ReadEditorAssets();
         PageScripts = _editorAssets.Value.Scripts;

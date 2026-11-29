@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Radzen;
 using ZauberCMS.Components.Pages;
 using ZauberCMS.Components.Tests.Shared;
 using ZauberCMS.Core.Settings;
@@ -25,7 +26,11 @@ public class AccountLayoutCultureTests
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr");
 
             var html = await AdminRenderer.RenderAsync<LayoutView>(
-                services => services.AddSingleton(Options.Create(new ZauberSettings { AdminDefaultLanguage = "en" })),
+                services =>
+                {
+                    services.AddRadzenComponents();
+                    services.AddSingleton(Options.Create(new ZauberSettings { AdminDefaultLanguage = "en" }));
+                },
                 new Dictionary<string, object?>
                 {
                     [nameof(LayoutView.Layout)] = typeof(BlankLayout),

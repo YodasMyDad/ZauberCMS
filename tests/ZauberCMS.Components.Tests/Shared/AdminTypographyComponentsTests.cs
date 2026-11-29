@@ -155,6 +155,25 @@ public class AdminTypographyComponentsTests
         Assert.DoesNotContain("zauber-footer-actions-start", none, StringComparison.Ordinal);
     }
 
+    // ZA-533: Radzen's busy button replaces its text with BusyText, which is empty unless set, so the button had no name
+    [Fact]
+    public async Task ZA533_a_busy_save_still_says_save()
+    {
+        var html = await RenderAsync<AdminFooterActions>(new()
+        {
+            [nameof(AdminFooterActions.Save)] = EventCallback.Factory.Create<MouseEventArgs>(this, () => { }),
+            [nameof(AdminFooterActions.IsBusy)] = true
+        });
+        var submitting = await RenderAsync<AdminFooterActions>(new()
+        {
+            [nameof(AdminFooterActions.SaveSubmitsForm)] = true,
+            [nameof(AdminFooterActions.IsBusy)] = true
+        });
+
+        Assert.Contains(">Save<", html, StringComparison.Ordinal);
+        Assert.Contains(">Save<", submitting, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_field_s_name_alias_and_description_are_the_label_meta_and_help_roles_with_no_inline_type()
     {

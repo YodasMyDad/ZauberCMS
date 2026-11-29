@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-3 (2026-11-29, on its own branch `phase-10ui-3` from 7df8775c, `doublecheck` and `/audit changed` over 7df8775c+wt): Build PASS · Warnings: 0 · Tests: 2836 (2834 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · the browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core) on a scratch copy of the sample database and the empty-database installer, port 5640 · D400–D406 · ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581, ZA-593 fixed; ZP-210 adopted and built. No new finding. ZA-472 stays open for Phase 12 (Radzen). Used: D400…D406 (ZA-550…ZA-559, ZP-240…ZP-249, D407…D409 unused, skipped, not to be filled). Next free IDs: ZA-650, ZP-340, D500
 After Roadmap Phase 10ui-2j (2026-11-29, on its own branch `phase-10ui-2j` from 71cacacc, `doublecheck` and `/audit changed` over 71cacacc+wt): Build PASS · Warnings: 0 · Tests: 2829 (2827 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · a read of the diff and the browser on Global Settings · D480–D484 · ZA-600…ZA-603 fixed; ZP-290 adopted and built; no new finding. Used: D480…D484 (ZA-630…ZA-639, ZP-320…ZP-329, D485…D489 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2k (2026-11-29, on its own branch `phase-10ui-2k` from 71cacacc, `doublecheck` and `/audit changed` over the phase's diff): Build PASS · Warnings: 0 · Tests: 2821 (2819 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · a read of the diff and the browser walk (both themes, the keyboard, axe where it ran) on a scratch copy of the sample database, port 5730 · D490, D491; ZA-611 and ZA-612 (Medium) fixed. No new finding. Used: D490, D491 (ZA-640…ZA-649, ZP-330…ZP-339, D492…D499 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2h (2026-11-29, on its own branch `phase-10ui-2h` from 2e0a607c, `doublecheck` and `/audit changed` over 2e0a607c+wt): Build PASS · Warnings: 0 · Tests: 2728 (2726 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · the builder's browser walk (Playwright, both themes, keyboard, axe-core) on a scratch copy of the sample database · D460–D465; ZA-571 (Medium, as Phase 10ui-2d recorded it) fixed; ZP-260 and ZP-281 adopted and built; the remainder of ZP-231 built; ZA-610 (Low, older) found and fixed while building; the Block List Open control, a button the disabled fieldset could not press, found in the browser and fixed; ZA-611 and ZA-612 (Medium) recorded, open for the next part, not Phase 12. Used: ZA-610…ZA-612, D460…D465 (ZA-613…ZA-619, ZP-300…ZP-309, D466…D469 unused, skipped, not to be filled)
@@ -81,6 +82,25 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **Roadmap Phase 10ui-3 (2026-11-29, the owner's final UI check, D400–D406; `doublecheck` and `/audit changed` over
+  7df8775c+wt on branch `phase-10ui-3`).** Release notes and the full account in the Roadmap's "Phase 10ui-3".
+  Build PASS · Warnings: 0 · Tests: 2836 (2834 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB),
+  PostgreSQL and Redis · template smoke test passes · the browser walk (Playwright, both themes, three widths, the
+  keyboard, axe-core 4.10) on a scratch copy of the sample database, the installer creating the administrator, and
+  the empty-database installer, port 5640. No new finding. ZA-472 stays open (Radzen, Phase 12, D341).
+  - **ZA-519, ZA-581, ZA-593 (Medium)** Radzen material's colours fail WCAG AA. The admin and the account layout load
+    the WCAG themes (D400). A light warning title and a dark error title still failed; their text is a `color-mix` of
+    the severity and the text colour (warning 30%, danger 50%). The dark input border, which Radzen 13.3's WCAG file
+    does not set, is 70% of the text colour toward the page. Measured in the browser, both themes: every severity at
+    least 4.5:1, input borders at least 3:1.
+  - **ZP-210** adopted and built (D401): `--rz-link-color` is the primary colour.
+  - **ZA-525, ZA-534 (Low)** fixed colours in `Tailwind/input.css` are theme tokens, `admin.css` rebuilt, and the
+    guard reads that file (D402).
+  - **ZA-532 (Low)** the side panel's close control is a Material icon at `zauber-icon-sm`, still named Close (D403).
+  - **ZA-533 (Low)** Save's busy text is `general_save` (D404). Test: `AdminTypographyComponentsTests.ZA533_…`.
+  - **ZA-580 (Low)** the media folder grid names itself and each row (D405). `ListDeleteAndOpenTests` no longer
+    exempts it.
+  - **D406** the known-offenders list stays empty.
 - **Roadmap Phase 10ui-2j (2026-11-29, sitemap files, Global Settings' own fields, members-only pages out of the
   sitemap, a deleted element type on restore, D480–D484; `doublecheck` and `/audit changed` over 71cacacc+wt on
   branch `phase-10ui-2j`).** Release notes and the full account in the Roadmap's "Phase 10ui-2j".

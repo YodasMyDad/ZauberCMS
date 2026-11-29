@@ -84,14 +84,14 @@ public static class TreeExtensions
                 case TreeStub treeStub:
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", treeStub.Icon);
-                    builder.AddAttribute(2, "style", "font-weight: 300; color: dimgray;");
+                    builder.AddAttribute(2, "class", "zauber-icon-muted");
                     builder.CloseComponent();
                     AddText(builder, treeStub.Name, treeStub.Id);
                     break;
                 case TreeBranch branch:
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", branch.Icon);
-                    builder.AddAttribute(2, "style", "font-weight: 300; color: dimgray;");
+                    builder.AddAttribute(2, "class", "zauber-icon-muted");
                     builder.CloseComponent();
                     AddText(builder, branch.Name, branch.Id);
                     break;
@@ -136,19 +136,15 @@ public static class TreeExtensions
                 var opacity = content.Deleted
                     ? "0.6"
                     : (hasDraft ? "0.6" : (content.Published ? "1" : "0.6"));
-                var iconColor = content.ContentType?.Icon != null ? "dimgray" : "inherit";
-
-                // Check if content has roles; if true, set icon color to red
-                if (content.ContentRoles.Count != 0)
-                {
-                    iconColor = "#AA0000";
-                }
 
                 if (!string.IsNullOrWhiteSpace(content.ContentType?.Icon))
                 {
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", content.ContentType.Icon);
-                    builder.AddAttribute(2, "style", $"font-weight: 300; color: {iconColor}; opacity: {opacity};");
+                    // A page restricted to members is marked with the theme's danger colour; the weight is the muted icon
+                    builder.AddAttribute(2, "class", "zauber-icon-muted");
+                    builder.AddAttribute(30, "style",
+                        (content.ContentRoles.Count != 0 ? "color: var(--rz-danger); " : "") + $"opacity: {opacity};");
                     builder.CloseComponent();
                 }
 
@@ -221,7 +217,8 @@ public static class TreeExtensions
             builder.AddEventStopPropagationAttribute(6, "onclick", true);
             builder.OpenComponent<RadzenIcon>(7);
             builder.AddAttribute(8, "Icon", more.Previous ? "expand_less" : "expand_more");
-            builder.AddAttribute(9, "style", "font-weight: 300;");
+            builder.AddAttribute(9, "class", "zauber-icon-muted");
+            builder.AddAttribute(19, "style", "color: var(--rz-primary);");
             builder.CloseComponent();
             builder.AddContent(10, loadMore.Text.ShowMoreText(more));
             builder.CloseElement();
@@ -230,7 +227,8 @@ public static class TreeExtensions
 
         builder.OpenComponent<RadzenIcon>(11);
         builder.AddAttribute(12, "Icon", more.Previous ? "expand_less" : "expand_more");
-        builder.AddAttribute(13, "style", "font-weight: 300; color: var(--rz-primary);");
+        builder.AddAttribute(13, "class", "zauber-icon-muted");
+        builder.AddAttribute(18, "style", "color: var(--rz-primary);");
         builder.CloseComponent();
         builder.OpenElement(14, "span");
         builder.AddAttribute(15, "class", "zauber-tree-load-more");
@@ -247,9 +245,6 @@ public static class TreeExtensions
             var treeItem = context as RadzenTreeItem;
             if (treeItem?.Value is ContentType content)
             {
-                var opacity = "1";
-                var iconColor = content.Icon != null ? "dimgray" : "inherit";
-
                 if (content.Icon.IsNullOrWhiteSpace())
                 {
                     content.Icon = "description";
@@ -257,13 +252,13 @@ public static class TreeExtensions
 
                 builder.OpenComponent<RadzenIcon>(0);
                 builder.AddAttribute(1, "Icon", content.Icon);
-                builder.AddAttribute(2, "style", $"font-weight: 300; color: {iconColor}; opacity: {opacity};");
+                builder.AddAttribute(2, "class", "zauber-icon-muted");
                 builder.CloseComponent();
 
 
                 builder.OpenElement(3, "span");
                 builder.AddAttribute(4, "style",
-                    $"opacity: {opacity}; display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;");
+                    "display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;");
 
                 builder.AddContent(5, content.Name); // the text
                 builder.CloseElement();
@@ -317,7 +312,7 @@ public static class TreeExtensions
                 {
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", media.MediaType.GetIcon());
-                    builder.AddAttribute(2, "style", "font-weight: 300; color: dimgray;");
+                    builder.AddAttribute(2, "class", "zauber-icon-muted");
                     builder.CloseComponent();
                 }
 
