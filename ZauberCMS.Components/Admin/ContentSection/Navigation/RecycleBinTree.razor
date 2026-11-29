@@ -214,7 +214,6 @@
         if (Selection is TreeBranch branch && !branch.Url.IsNullOrWhiteSpace())
         {
             NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(branch.Url));
-            StateHasChanged();
         }
     }
 

@@ -4,19 +4,23 @@
          tests/Directory.Build.props imports this file and adds the test settings. -->
 
     <PropertyGroup Label="Language and framework">
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
-        <!-- LangVersion is left to the SDK: the C# version the target framework supports moves with the TFM
-             (Phase 12 retargets). "latest" would let a newer SDK use features net10.0 does not support. -->
+        <!-- LangVersion is left to the SDK: the C# version the target framework supports moves with the TFM.
+             "latest" would let a newer SDK use features net11.0 does not support. -->
     </PropertyGroup>
 
     <PropertyGroup Label="Analysers and warnings (Roadmap D43)">
-        <!-- The .NET analysers' rule set is pinned to the .NET 10 one, so a newer SDK does not add warnings by itself;
-             Phase 12 moves it to 11.0. The categories below run their "Recommended" rules as warnings; Design and
+        <!-- The .NET analysers' rule set is pinned to the .NET 11 one (D501), so a newer SDK does not add warnings by
+             itself. The categories below run their "Recommended" rules as warnings; Design and
              Naming stay at the default because their rules rename or reshape public API (ZA-092, ZA-124, Phase 11f).
              Rule severities that differ are in .editorconfig, each with its reason. -->
-        <AnalysisLevel>10.0</AnalysisLevel>
+        <AnalysisLevel>11.0</AnalysisLevel>
+        <!-- BL0013 is also none in .editorconfig. The Razor compiler still reports it, so it is suppressed here.
+             The reason is in .editorconfig (Roadmap D504): the admin is a full page load, and a click reads the user
+             for that click. -->
+        <NoWarn>$(NoWarn);BL0013</NoWarn>
         <AnalysisModeGlobalization>Recommended</AnalysisModeGlobalization>
         <AnalysisModePerformance>Recommended</AnalysisModePerformance>
         <AnalysisModeReliability>Recommended</AnalysisModeReliability>

@@ -3,10 +3,10 @@
 **Start here when resuming the rework.** Read order: [AGENTS.md](../AGENTS.md) → this file →
 [.audit/report.md](../.audit/report.md) (findings by ID) → the Docs file for the area you're touching.
 
-## Status (2026-11-28)
+## Status (2026-11-29)
 
-> **Phase 10 complete** (10a–10z, 10y-2/3, 10z-2, 10ui-1…3). **Phase 11 complete.** **Next: Phase 12** (.NET 11).
-> Pickup note: [handoff/README.md](handoff/README.md). Next free IDs: ZA-650, ZP-340, D501.
+> **Phase 10 complete** (10a–10z, 10y-2/3, 10z-2, 10ui-1…3). **Phase 11 complete.** **Phase 12 done** (.NET 11, D501–D504).
+> Next is release planning with the owner. Pickup note: [handoff/README.md](handoff/README.md). Next free IDs: ZA-650, ZP-340, D505.
 
 - Branch **`rework-2026`** (pushed). All rework happens here. **Do not merge or push to `main-static`** until the
   owner says so — every push there publishes to nuget.org.
@@ -221,9 +221,10 @@
   **Installer, existing site** (D500, 2026-11-29): a database that already has pages asks only for the
   administrator. The stored site name, language and registration stay; when no name is stored the root page's
   name is saved. Starter content is not offered, and a posted kit does not run.
-  **Next free IDs: ZA-650, ZP-340, D501** (D500 is the existing-site installer, 2026-11-29, `ada1c299`).
-  **1 open finding** (ZA-472, Low, Radzen's tree keyboard focus after a redraw; Phase 12 with the package update,
-  as Phase 10y recorded it and Phase 10y-2 kept it, D341). ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581 and ZA-593
+  **Next free IDs: ZA-650, ZP-340, D505** (D500 is the existing-site installer; D501–D504 are Phase 12, 2026-11-29).
+  **1 open finding** (ZA-472, Low, Radzen's tree keyboard focus after a redraw). Phase 12 moved Radzen to 13.4.0.
+  D341 already compared that build: it does not fix the focus, so the two tests stay skipped and the caveat in
+  AdminUI.md "Tree data" stays. ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581 and ZA-593
   were fixed in Phase 10ui-3. ZA-600…ZA-603 were fixed in Phase 10ui-2j. ZA-611 and ZA-612 were fixed in Phase
   10ui-2k. ZA-524, ZA-531 and ZA-537…ZA-539 were fixed in Phase 10ui-2d, ZA-545 and ZA-548 in Phase 10ui-2e, ZA-546
   and ZA-549 in Phase 10ui-2f, ZA-571 in Phase 10ui-2h, ZA-620…ZA-622 in Phase 10ui-2i; ZA-390, as Phase 10q recorded
@@ -231,8 +232,8 @@
   ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w,
   and ZA-417, as Phase 10s did, in Phase 10y).
   **There is no Backlog** (owner, 2026-11-27): every open item is in a phase, and a new finding goes into the phase
-  whose theme fits. **Next: Phase 12** (.NET 11, including the Radzen update and ZA-472). Design questions inside a
-  phase are decided Umbraco's way and recorded, as the owner delegated.
+  whose theme fits. **Phase 12 is done.** Next is release planning with the owner. ZA-472 stays open until a Radzen
+  build fixes the tree focus. Design questions inside a phase are decided Umbraco's way and recorded, as the owner delegated.
 - Findings come from reading code + a real build/package scan; items marked "needs repro" must be reproduced before
   or while fixing. Since Phase 6 the tests run on PostgreSQL and Redis too (Docker).
 - Tests: `dotnet test --solution ZauberCMS.sln -c Release` (see [Standards.md](Standards.md) §9).
@@ -283,7 +284,7 @@
 | D40 | **The installer keeps writing the database settings to `appsettings.json` (D19 stands).** A separate file would be lost on deployments that delete extra files anyway; the docs keep telling people to put the settings in their deployed configuration or environment variables. (owner, 2026-11-27) | D19, D24 |
 | D41 | **An address with no page is answered by ZauberCMS with the site's `Zauber:NotFoundComponent`, in its layout, with status 404 set as the response starts.** .NET 10 sends a static render that ends at 404 without its HTML, so that status-code pages can re-execute the request; Blazor's own answer is a Router `NotFoundPage` (a routable component of a fixed type) or status-code re-execution to an address. Both were set aside: the not-found view is a site's setting chosen at run time with its own layout and the request's content and culture, and re-execution would route a second request. `EntryPage` sets the 404, so a site's view needs no code for it; `HttpContext.SetStatusCodeWhenResponseStarts` (Core, public) is for a site page that shows a not-found view of its own, and changes only a response still at 200, so a redirect or the error page (D33) keeps its status. Umbraco also renders its configured 404 page (the last-chance content finder / `Error404Collection`) with status 404 in the same request, without re-execution. (owner delegated to Umbraco parity, 2026-11-27, Phase 11a) | ZA-164 |
 | D42 | **A redirect with a domain applies only on that domain; one without applies on every host; for the same address the one for the request's domain wins.** The domain is matched by the rule content routing uses (same host; a domain's path, as in `example.com/fr`, on whole segments), and the From URL stays the whole path. Exact rules are still tried before regular expressions, and within each the ones for a domain come first. The loop check counts only rules that can fire on the same requests. Umbraco's redirect URL management keeps each redirect with a content item's culture and domain (its root), so a redirect is never global; ZauberCMS keeps "any domain" because a single-site install has no domains and its redirects must keep working. (owner delegated to Umbraco parity, 2026-11-27, Phase 11a) | ZA-165, ZA-166 |
-| D43 | **The .NET analysers run at the .NET 10 rule set with the Recommended rules of five categories as warnings, and warnings are errors.** `AnalysisLevel` is pinned to 10.0 (a newer SDK adds no warnings by itself; Phase 12 moves it to 11.0) and `AnalysisMode` is Recommended for Globalization, Performance, Reliability, Security and Usage; Design and Naming stay at the default, because their rules rename or reshape public API, which the v5 clean-up (11f) settles. Every project has `TreatWarningsAsErrors`, except for vulnerability advisories (NU1901–NU1904): a new advisory is not caused by the change being built, so it stays a warning locally and CI's scan fails on it. Rules turned down are in `.editorconfig`, each with its reason (logging-delegate rules CA1848/CA1873 are suggestions; two test-only rules are off; migrations count as generated code). The code-style analysers (`EnforceCodeStyleInBuild`) are not on: the style rules are IDE suggestions, so no file is reformatted for them. Recommended for every category gave about 740 hits, most of them test-method names (CA1707), log calls and public names. Umbraco's repository has the same pieces (`Directory.Build.props`, central package management, `.editorconfig`, an SDK pin that rolls forward to the latest feature band) and works down a list of warnings; ZauberCMS starts at zero, so it keeps zero by making them errors. (owner delegated, 2026-11-27, Phase 11b) | ZA-131 |
+| D43 | **The .NET analysers run at the .NET 10 rule set with the Recommended rules of five categories as warnings, and warnings are errors.** `AnalysisLevel` is pinned to 11.0 (D501; it was 10.0 so a newer SDK added no warnings by itself) and `AnalysisMode` is Recommended for Globalization, Performance, Reliability, Security and Usage; Design and Naming stay at the default, because their rules rename or reshape public API, which the v5 clean-up (11f) settles. Every project has `TreatWarningsAsErrors`, except for vulnerability advisories (NU1901–NU1904): a new advisory is not caused by the change being built, so it stays a warning locally and CI's scan fails on it. Rules turned down are in `.editorconfig`, each with its reason (logging-delegate rules CA1848/CA1873 are suggestions; two test-only rules are off; migrations count as generated code). The code-style analysers (`EnforceCodeStyleInBuild`) are not on: the style rules are IDE suggestions, so no file is reformatted for them. Recommended for every category gave about 740 hits, most of them test-method names (CA1707), log calls and public names. Umbraco's repository has the same pieces (`Directory.Build.props`, central package management, `.editorconfig`, an SDK pin that rolls forward to the latest feature band) and works down a list of warnings; ZauberCMS starts at zero, so it keeps zero by making them errors. (owner delegated, 2026-11-27, Phase 11b) | ZA-131 |
 | D44 | **One version is built from one commit, and its tag is pushed before any package.** The publish job reserves the version by pushing its tag `vX.Y.Z` first, then builds and pushes the five packages in dependency order (Core, Components, Routing, ZauberCMS, Template). A later failure never lets the next commit reuse the version: that commit finds the tag and gets the next one; a rerun of the same commit finds its tag at HEAD and publishes the same code again, skipping the packages already pushed (a first run fails on a package version that exists). The version: `<Version>` in `Directory.Build.props` is published as written when it is above the latest stable tag; at or below it, the patch of that tag is counted up (as before); a prerelease (`X.Y.Z-label`) is published once, as written, and must be bumped before the next push. Commits that change only documentation do not run CI, so they do not publish. Umbraco publishes from a release tag a release manager creates, its version from the repository (Nerdbank.GitVersioning); ZauberCMS keeps publishing on a push to `main-static`, with the tag taken first so that a tag always names the one commit its packages came from. (owner delegated, 2026-11-27, Phase 11b) | ZA-089, ZA-109 |
 | D45 | **The packages carry the repository's `ReadMe.md` as their readme, the ZauberCMS logo as their icon, Source Link and a symbol package; each lists only the packages its project references do not bring.** One readme for all five packages (it already was the template's), so there is one text to keep right and it is the one GitHub shows; the icon is the logo the template package already had, no new artwork. A readme is fixed per package version on nuget.org, so a commit that changes only `ReadMe.md` still runs no CI and publishes nothing (`paths-ignore` keeps it): the next release carries the text, and no version is spent on something no site runs. The PDBs go into `.snupkg` symbol packages for nuget.org's symbol server, with Source Link (part of the .NET SDK) pointing at the commit on GitHub and untracked (generated) sources embedded; CI builds set `ContinuousIntegrationBuild` so the PDBs hold no build-machine paths, local builds keep local paths for the debugger. Dependencies: Components, Routing and ZauberCMS stop repeating what Core brings; a site resolves the same packages at the same versions (central package management), and a package comes into the graph in one place. Umbraco's `Directory.Build.props` sets the icon, Source Link (`PublishRepositoryUrl`) and `snupkg` symbol packages for all its packages the same way; ZauberCMS adds the readme, because its nuget.org pages had no description beyond one line. (owner delegated, 2026-11-27, Phase 11c) | ZA-119 |
 | D46 | **The template smoke test is a script in the repository (`tests/template-smoke.ps1`) that CI runs in the build job on every push, so a template or package that does not make a working site is never published.** It builds the packages at a throw-away version into a local feed, installs the template in a private template-engine hive, makes a site with `dotnet new zaubercms`, publishes and starts it, goes through the installer over HTTP and checks the pages, `blazor.web.js` and every admin script and style. It is not an xUnit test: it needs nuget.org and builds the packages, and the test suite has no network (Standards §9). PowerShell, like `release.ps1` and `migrations.ps1`, and written for Windows PowerShell 5.1 and PowerShell 7 (CI's runner). On CI it adds the time of a second package build and a site restore (the whole script took 54 seconds in a Linux SDK container with an empty NuGet cache). Umbraco's pipeline also makes a site from the template package it has just built and runs its acceptance tests against it. (owner delegated, 2026-11-27, Phase 11c) | ZA-094, ZA-123, Phase 2 |
@@ -502,6 +503,10 @@
 | D490 | **The tag editor is sorted with the keyboard as the Sort panels are (D440, D463): an Up and a Down per row named with the tag ("Move News up"), the focus kept on the button pressed in the row's new place, the place said in a polite status ("News moved to position 2 of 4").** The rows are `SortRows<TItem>` (`ItemContent` is the name box and the remove; Up, Down, the drag and the status stay the component's). A move is saved at once, the way a drag already was (`SetSortOrders`: every tag's sort order). There is no second Save: the tag editor is not a form (D465). Umbraco's sort dialogs are keyboard-operable (WCAG 2.1.1). Rejected: a second copy of the Up, Down, focus and status rules in the tag editor. (coordinator's decision, Umbraco parity, ZA-611, Phase 10ui-2k) | ZA-611, D440, D463, D465 |
 | D491 | **A read-only property's text can be selected and copied, as Umbraco's readonly editors keep it (readonly, not disabled), and an editor written before `ReadOnly` still cannot change the value.** `ReadOnlyFields` stays a fieldset and still cascades its state. `DisableNativeControls` (new, public, default true) is what disables every native box in it, so a plugin page that wraps its own boxes keeps D421. The content and media pages pass false: a disabled fieldset would also disable a read-only text box. An editor that declares `ReadOnly` is then not inside a disabled fieldset, so its text box is `readonly` and can be copied, and the host still drops `ValueChanged`. An editor that does not declare it is put in its own disabled fieldset by `DynamicContentProperty`, so its native boxes and buttons stay blocked. Boxes in those pages that are not property editors (the content URL, the media name and alt text) are `ReadOnly` themselves; the media file box is disabled and its remove is not offered. Rejected: taking `disabled` off every `ReadOnlyFields` (a plugin's raw boxes would become editable); leaving the content page's fieldset disabled (the text cannot be copied, ZA-612). (coordinator's decision, Umbraco parity, ZA-612, Phase 10ui-2k) | ZA-612, D421, D460, D461 |
 | D500 | **A database that already has pages is not a new site.** The installer asks only for the administrator (the account the sample database is missing) and then review. A page is content that is not a block and not in the recycle bin (`FindExistingSiteAsync`, public, on `IInstallService`). The posted site name, language, registration switch and starter kit are ignored, and no kit runs. `GlobalSettings.SiteName`, `DefaultLanguage` and `AllowRegistration` that are already stored stay. When no name is stored, the root page's name (first by sort order, then name) is saved as the site name and nothing else on the settings is changed; pages and no name at all leave no settings row. Umbraco's installer, pointed at a database that already has content, upgrades instead of offering a starter kit. Rejected: still asking for a name and starter content and writing them over the pages (what a clone of the sample site showed); deleting the pages; treating the seeded Editor role or a block as a site. (owner, 2026-11-29) | D19 |
+| D501 | **Application code does not opt in to Runtime Async.** .NET 11 compiles the runtime and the ASP.NET Core shared framework with `runtime-async=on`. For a project's own methods it is still a preview: `<Features>runtime-async=on</Features>`, and `EnablePreviewFeatures` is not required. It covers `async` methods that return `Task` or `ValueTask`; async iterators and `async void` stay on compiler state machines. It is off here, and `async`/`await` stays. Adopt it only after it leaves preview. (Phase 12) | Phase 12 |
+| D502 | **Form validation goes through `EditContext.ValidateAsync`.** In .NET 11 `EditContext.Validate` is obsolete and throws when a handler registers asynchronous work, and `EditForm` awaits `ValidateAsync` before `OnValidSubmit`. An `async void` handler is not waited for, so a submit would succeed before FluentValidation finished. `AddFluentValidation` registers with `AddAsyncValidator`, and a field change with `RegisterAsyncFieldValidator`. A validator that throws still leaves the form invalid. `FluentValidationValidator.Validate` stays, obsolete, and blocks on `ValidateAsync` (it can deadlock on a circuit). The account pages await `ValidateAsync`. (Phase 12) | Phase 12 |
+| D503 | **The SQL Server context generates SQL for compatibility level 150 unless configuration says otherwise.** EF Core 11's default is 160 (SQL Server 2022), and some `Skip`/`Take` and `Math.Min`/`Math.Max` translations then use `LEAST`/`GREATEST`, which SQL Server 2019, or a database still at 150, rejects. 150 is what EF Core 10 generated. `Zauber:SqlServerCompatibilityLevel` (default 150, from 80 to 170) is read from configuration, like the connection string; a change in code is a start-up warning and does nothing. SQLite and PostgreSQL ignore it. (Phase 12) | Phase 12 |
+| D504 | **.NET 11's new Blazor analysers, and where one does not fit.** `StateHasChanged` at the end of an event handler is removed (BL0012): the framework renders when the handler finishes. Two stay, with the diagnostic off at the line: `ShowStoredTypeAsync` also runs from the content-type changed callback, and the cropper's `ReadImageSizeAsync` also runs from `OnAfterRenderAsync`, and neither of those renders on its own. A JS interop call sits in a try that catches `JSDisconnectedException` (BL0016), so a circuit that has gone does not tear the component down; a script error still propagates. Test doubles that implement `IJSRuntime` turn BL0016 off. BL0013 (`GetAuthenticationStateAsync` without `AuthenticationStateChanged`) is off: the admin is a full page load on every navigation, a click reads the user for that click, and the account pages and the front end are static SSR. The Razor compiler does not honour that `.editorconfig` severity, so `NoWarn` carries BL0013 as well. (Phase 12) | Phase 12 |
 ## Working rules for the rework
 
 1. One phase (or one finding group) per change; keep diffs reviewable. **Commit to `rework-2026` at the end of each
@@ -6232,7 +6237,7 @@ Phase 10h" below).
   SQLite, PostgreSQL, SQL Server LocalDB and Redis (1559 on its own branch); Release build 0 warnings; template
   smoke test and `tests/commit-back-test.sh` (55 checks) pass.
 
-### Phase 12 — .NET 11 (D4)
+### Phase 12 — .NET 11 (D4) — DONE 2026-11-29 — DONE 2026-11-29
 The Phase 11 audit's four leftovers (ZA-191, ZA-192, ZA-195, ZA-196) were done in Phase 11h (D80–D83).
 (ZA-214 and ZA-215, from the Phase 10g audit, were done in Phase 10g-2.)
 ZA-217, ZA-219 (from Phase 10g-2) and ZA-235 (from the Phase 11h audit) were done in Phase 11i (D100–D102).
@@ -6268,10 +6273,69 @@ phase:
   D464). ZP-262, ZA-597, ZA-598 and ZP-280 were fixed in Phase 10ui-2i (D470–D473). ZA-585…ZA-587 and ZP-270 were
   fixed in Phase 10ui-2g (D450–D453), and ZA-600…ZA-603 and ZP-290 in Phase 10ui-2j (D480–D484). ZA-611 and ZA-612
   were fixed in Phase 10ui-2k (D490, D491). The only finding still in this phase is **ZA-472**.
-Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
-Redis, then release planning with the owner.
 
-Owner instructions for this phase (2026-11-25):
+### What .NET 11 changes here (release notes, read 2026-11-29 before the move)
+
+.NET 11 (STS, 10 November 2026, SDK 11.0.100, runtime 11.0.0). C# 15 is the default for `net11.0`.
+[What's new in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview),
+[Announcing .NET 11](https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/),
+[ASP.NET Core 11 breaking changes](https://learn.microsoft.com/en-us/aspnet/core/breaking-changes/11/overview),
+[What's new in ASP.NET Core 11](https://learn.microsoft.com/en-us/aspnet/core/release-notes/aspnetcore-11),
+[EF Core 11 breaking changes](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-11.0/breaking-changes).
+
+- **Runtime Async is not on for application code (D501).** The runtime libraries and the ASP.NET Core shared framework
+  are compiled with `runtime-async=on`. A project opts in with `<Features>runtime-async=on</Features>` (no
+  `EnablePreviewFeatures`); it is still preview, and it covers `async` methods that return `Task` or `ValueTask`.
+  Async iterators and `async void` stay on compiler state machines. Nothing here removes `async`/`await`.
+- **`EditContext.Validate` is obsolete and throws when a handler registers async work (D502).** `EditForm` awaits
+  `ValidateAsync` before `OnValidSubmit`. The FluentValidation bridge was an `async void` handler, which that wait
+  skips, so a submit would pass before the validator finished. It registers with `AddAsyncValidator` and
+  `RegisterAsyncFieldValidator`. `FluentValidationValidator.Validate` stays, obsolete, and blocks on `ValidateAsync`.
+- **`decimal`/`double` conversions are correctly rounded.** A cast of a `double` keeps the exact binary value instead
+  of 15 significant digits. Crop fractions are rounded to 4 places after the cast.
+- **EF Core 11's SQL Server default compatibility level is 160 (D503).** EF Core 10's was 150. Some `Skip`/`Take` and
+  `Math.Min`/`Math.Max` translations use `LEAST`/`GREATEST` at 160, which SQL Server 2019 (or a database still at 150)
+  rejects. `Zauber:SqlServerCompatibilityLevel` defaults to 150.
+- **Packages.** Microsoft.* and EF Core 11.0.0, Npgsql.EntityFrameworkCore.PostgreSQL 11.0.0, Serilog.AspNetCore
+  11.0.0 (held at 10 in Phase 1 because it needs Microsoft.Extensions 11), Radzen.Blazor 13.4.0 (a `net11.0` build;
+  its forms await `ValidateAsync`). `Microsoft.EntityFrameworkCore.DynamicLinq` has no 11 line (10.8.0, `net10.0`,
+  EF dependency `>= 10.0.0`); the direct EF 11 reference wins. ImageResize 3.5.0 and ZauberCMS.RTE 4.0.0 already load
+  on `net11.0`.
+- **No code change.** Blazor SSR defers antiforgery to middleware; `ZauberSetup` already calls `UseAntiforgery`, which
+  the break says leaves token validation as it was. Identity checks an external login's provider and key with ordinal
+  equality after the database lookup; this code stores and sends the values it was given. Passkeys, response
+  compression, OpenTelemetry HTTP tags, Kestrel's tighter HTTP checks, MVC `CompatibilityVersion`, Cosmos and the
+  SqlitePCLRaw bundle removals are not used. `Migrate` throws when an assembly has no migrations; every provider has
+  them. A split query throws `DbQueryConcurrencyException` if rows change between its statements, instead of returning
+  an empty collection. The same owned instance on two navigations throws; nothing here assigns one that way. A new
+  migration's class name includes its timestamp; migration files are generated code, so CA1707 does not fail the
+  build. Snapshots are not regenerated only to refresh `ProductVersion`.
+- **ZA-472.** Radzen 13.4.0 (2026-11-27) is the latest, and D341 already compared it with 13.3.0 and master: the tree
+  keyboard focus is unchanged. The package moves to 13.4.0. The two `TreeRevealTests.ZA472_…` stay skipped, and the
+  caveat in [AdminUI.md](AdminUI.md) "Tree data" stays, until a Radzen build fixes it. No public Radzen issue without
+  the owner. D341 already compared 13.4.0's tree with 13.3.0, so the earlier axe results on that markup still stand.
+  This session did not re-run axe-core in a browser.
+- **Left alone.** Runtime Async (preview). Blazor AI components and SQL Server vector search (experimental).
+
+Done: `net11.0` (`Directory.Build.props`, the template's own csprojs), `AnalysisLevel` 11.0 (D43, D501), the
+`global.json` SDK pin 11.0.100, Microsoft/EF/Npgsql 11.0.0, Serilog.AspNetCore 11.0.0, Radzen.Blazor 13.4.0,
+`Microsoft.EntityFrameworkCore.DynamicLinq` 10.8.0. `Microsoft.Extensions.Logging.Abstractions` is no longer a
+package reference (NU1510: the shared framework provides it). No migration: `has-pending-model-changes` is clean on
+all three contexts. The new Blazor analysers are D504.
+
+**Release notes (D18).** A site needs the .NET 11 SDK. `Zauber:SqlServerCompatibilityLevel` (default 150) is new.
+`FluentValidationValidator.Validate` is obsolete; forms await `ValidateAsync`. Breaking: the packages target
+`net11.0`.
+
+**Verification.** Release build 0 warnings. Tests 2859 (2856 passed, 2 skipped: the ZA-472 tests; the SDK-pin test
+failed on the old `10.0` pattern, was updated, and then passed) on SQLite, SQL Server LocalDB, PostgreSQL and Redis.
+Template smoke test passed. EF models have no pending change. Hot reload on the dev site (`dotnet watch`, a scratch
+SQLite file, the installer): a Razor markup edit and a C# method-body edit applied without a restart (831ms, then
+403ms) and the next response had both; `admin.css` applied as a static asset in 9ms (`No managed code changes`).
+Nothing in this repo stopped it. A second watch on a template-created site was not run; that site is the same SDK
+and the smoke test already built and served one.
+
+Owner instructions for this phase (2026-11-25), followed above:
 - **Read the release notes first.** Before this move, and before every future .NET version change, read the
   official "What's new" / release notes and breaking changes for .NET, ASP.NET Core, Blazor, EF Core and C# of that
   version, and write a short summary of what affects ZauberCMS into this file before changing any code.

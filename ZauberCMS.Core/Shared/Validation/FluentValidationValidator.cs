@@ -1,6 +1,5 @@
 using FluentValidation;
 using FluentValidation.Internal;
-using FluentValidation.Results;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -19,24 +18,16 @@ public class FluentValidationValidator : ComponentBase, IDisposable
     [Parameter] public Action<ValidationStrategy<object>>? Options { get; set; }
     internal Action<ValidationStrategy<object>>? ValidateOptions { get; set; }
 
-    public bool Validate(Action<ValidationStrategy<object>>? options = null)
-    {
-        if (CurrentEditContext is null)
-        {
-            throw new InvalidOperationException(MissingEditContextMessage);
-        }
-
-        ValidateOptions = options;
-
-        try
-        {
-            return CurrentEditContext.Validate();
-        }
-        finally
-        {
-            ValidateOptions = null;
-        }
-    }
+    /// <summary>
+    /// Validates this <see cref="EditContext"/> and blocks until it finishes.
+    /// </summary>
+    /// <remarks>
+    /// Prefer <see cref="ValidateAsync"/>. This blocks, and on a Blazor circuit a validator that really awaits can
+    /// deadlock. <see cref="EditContext.Validate"/> no longer runs asynchronous validators (Roadmap D502).
+    /// </remarks>
+    [Obsolete("Use ValidateAsync. Validate blocks until asynchronous validation finishes and can deadlock on a circuit.")]
+    public bool Validate(Action<ValidationStrategy<object>>? options = null) =>
+        ValidateAsync(options).GetAwaiter().GetResult();
 
     /// <summary>
     /// Validates this <see cref="EditContext"/>.
@@ -48,22 +39,12 @@ public class FluentValidationValidator : ComponentBase, IDisposable
         {
             throw new InvalidOperationException(MissingEditContextMessage);
         }
-        
+
         ValidateOptions = options;
 
         try
         {
-            CurrentEditContext.Validate();
-
-            if (!CurrentEditContext!.Properties.TryGetValue(
-                    EditContextFluentValidationExtensions.PendingAsyncValidation, out var asyncValidationTask))
-            {
-                throw new InvalidOperationException("No pending ValidationResult found");
-            }
-
-            await (Task<ValidationResult>) asyncValidationTask;
-
-            return !CurrentEditContext.GetValidationMessages().Any();
+            return await CurrentEditContext.ValidateAsync();
         }
         finally
         {

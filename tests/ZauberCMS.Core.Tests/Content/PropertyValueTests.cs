@@ -285,34 +285,35 @@ public class StoredValueFormatTests
     private static IServiceProvider Services() => new ServiceCollection().AddLogging().BuildServiceProvider();
 
     [Fact]
-    public void ZA015_A_validator_that_throws_leaves_the_form_invalid_instead_of_ending_the_circuit()
+    public async Task ZA015_A_validator_that_throws_leaves_the_form_invalid_instead_of_ending_the_circuit()
     {
         var context = new EditContext(new Model { Name = "x" });
         using var subscription = context.AddFluentValidation(Services(), new ThrowingValidator(),
             new FluentValidationValidator());
 
-        Assert.False(context.Validate());
+        // EditContext.Validate throws once a handler registers asynchronous work (D502). The submit path awaits.
+        Assert.False(await context.ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Contains(EditContextFluentValidationExtensions.ValidatorFailedMessage, context.GetValidationMessages());
 
-        // A field change runs the validator too, from an async void handler: it must not throw
+        // A field change runs the validator too, and a throw there must not escape NotifyFieldChanged
         context.NotifyFieldChanged(context.Field(nameof(Model.Name)));
         Assert.Contains(EditContextFluentValidationExtensions.ValidatorFailedMessage,
             context.GetValidationMessages(context.Field(nameof(Model.Name))));
     }
 
     [Fact]
-    public void ZA015_Disposing_the_subscription_stops_validation_and_clears_its_messages()
+    public async Task ZA015_Disposing_the_subscription_stops_validation_and_clears_its_messages()
     {
         var context = new EditContext(new Model());
         var subscription = context.AddFluentValidation(Services(), new NameRequired(), new FluentValidationValidator());
 
-        Assert.False(context.Validate());
+        Assert.False(await context.ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Contains("Name is required", context.GetValidationMessages());
 
         subscription.Dispose();
         Assert.Empty(context.GetValidationMessages());
         // No handler left on the edit context
-        Assert.True(context.Validate());
+        Assert.True(await context.ValidateAsync(TestContext.Current.CancellationToken));
         subscription.Dispose();
     }
 }

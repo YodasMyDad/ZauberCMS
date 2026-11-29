@@ -677,7 +677,10 @@
         LoadedFor = null;
         await OnParametersSetAsync();
         SelectedTabIndex = Math.Clamp(tab, 0, Math.Max(0, TabIndex.Count - 1));
+        // Also called from the content-type changed callback, which does not render on its own (BL0012).
+#pragma warning disable BL0012
         StateHasChanged();
+#pragma warning restore BL0012
     }
 
     [Inject] private IUnsavedChangesPrompt UnsavedChangesPrompt { get; set; } = null!;
@@ -1162,7 +1165,6 @@
                     ComponentAlias = property.Alias,
                     IsFromComposition = ContentType.IsComposition
                 });
-                StateHasChanged();
             }
         }
     }

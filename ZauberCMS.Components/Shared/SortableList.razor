@@ -67,7 +67,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
         {
             selfReference = DotNetObjectReference.Create(this);
             var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/ZauberCMS.Components/Shared/SortableList.razor.js");
@@ -90,6 +95,10 @@
             }
 
             _sortable = sortable;
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit went away during the first render (BL0016).
         }
     }
 

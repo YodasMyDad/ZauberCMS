@@ -50,8 +50,8 @@ public class StartupDiagnosticsTests
         Assert.Contains("Found: ", error.Message, StringComparison.Ordinal);
         Assert.Contains(realProvider, error.Message.Replace(realProvider + "s'", "", StringComparison.Ordinal),
             StringComparison.Ordinal);
-        Assert.Throws<OptionsValidationException>(() =>
-            app.Services.GetRequiredService<IStartupValidator>().Validate());
+        await Assert.ThrowsAsync<OptionsValidationException>(() =>
+            app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -71,19 +71,19 @@ public class StartupDiagnosticsTests
         await using (var defaults = TestSite.BuildApp("Sqlite", "DataSource=:memory:", TestSite.CreateContentRoot(),
                          validateContainer: false))
         {
-            defaults.Services.GetRequiredService<IStartupValidator>().Validate();
+            await defaults.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
             Assert.Equal(DiskStorage, defaults.Services.GetRequiredService<IOptions<ZauberSettings>>().Value.Plugins.StorageProvider);
         }
 
         // An empty database setting is the installer (D24), not an error
         await using (var installer = TestSite.BuildApp("", "", TestSite.CreateContentRoot(), validateContainer: false))
         {
-            installer.Services.GetRequiredService<IStartupValidator>().Validate();
+            await installer.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         }
 
         // A blank provider is no provider, as a missing key always was
         await using var blank = BuildApp(new Dictionary<string, string?> { ["Zauber:Plugins:EmailProvider"] = "" });
-        blank.Services.GetRequiredService<IStartupValidator>().Validate();
+        await blank.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         using var scope = blank.Services.CreateScope();
         Assert.Null(scope.ServiceProvider.GetRequiredService<ProviderService>().EmailProvider);
     }

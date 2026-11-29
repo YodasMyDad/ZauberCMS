@@ -17,6 +17,10 @@ public class ZauberDbContext(DbContextOptions<ZauberDbContext> options, IConfigu
         {
             builder.MigrationsHistoryTable(tableName: "ZauberMigrations");
             builder.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
+            // EF Core 11 defaults to compatibility level 160 (SQL Server 2022). 150 is what EF 10 generated, so a
+            // database on SQL Server 2019, or still at 150, keeps running. Zauber:SqlServerCompatibilityLevel overrides
+            // it (Roadmap D503).
+            builder.UseCompatibilityLevel(section.GetValue("SqlServerCompatibilityLevel", 150));
         });
 #if DEBUG
         options.EnableSensitiveDataLogging();

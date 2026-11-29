@@ -1,6 +1,6 @@
 ﻿# ZauberCMS - The Blazor CMS
 
-ZauberCMS is a fully featured CMS built in .NET 10. The CMS is inspired by Umbraco but built entirely in Blazor.
+ZauberCMS is a fully featured CMS built in .NET 11. The CMS is inspired by Umbraco but built entirely in Blazor.
 
 **Front End (Your website):** Fast static server-side rendering (static SSR) with the ability to add Blazor components for interactivity (As recommended by MS) using @rendermode
 

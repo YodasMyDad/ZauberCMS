@@ -190,8 +190,17 @@
             var hasData = !string.IsNullOrWhiteSpace(_url) || !string.IsNullOrWhiteSpace(_linkText);
             if (hasData)
             {
-                var confirmed = await JsRuntime.InvokeAsync<bool>("confirm",
-                    L["editorDialogs_discardManualLinkConfirm"].Value);
+                bool confirmed;
+                try
+                {
+                    confirmed = await JsRuntime.InvokeAsync<bool>("confirm",
+                        L["editorDialogs_discardManualLinkConfirm"].Value);
+                }
+                catch (JSDisconnectedException)
+                {
+                    // The circuit went away while the question was up (BL0016).
+                    return;
+                }
                 if (!confirmed)
                 {
                     _selectedTab = "manual"; // Revert

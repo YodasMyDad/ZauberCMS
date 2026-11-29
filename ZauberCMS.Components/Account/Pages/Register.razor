@@ -151,7 +151,7 @@
 
     public async Task RegisterUser(EditContext editContext)
     {
-        if (!RegistrationOpen || HttpContext == null || !editContext.Validate())
+        if (!RegistrationOpen || HttpContext == null || !await editContext.ValidateAsync())
         {
             return;
         }

@@ -401,7 +401,6 @@
             // The value first: a save made while the labels are written saves the list as it is shown
             await NotifyChanges();
             await RefreshLabelsAsync(LabelShowsPlace);
-            StateHasChanged();
         }
     }
 
@@ -426,14 +425,12 @@
     {
         IsDragging = true;
         DragSourceIndex = sourceIndex;
-        StateHasChanged();
     }
 
     private void HandleDragEnd()
     {
         IsDragging = false;
         DragSourceIndex = null;
-        StateHasChanged();
     }
 
     private async Task HandleDropOnItem(int targetIndex)
@@ -452,7 +449,6 @@
             await NotifyChanges();
             await RefreshLabelsAsync(LabelShowsPlace);
             AnnounceMoved(moved);
-            StateHasChanged();
         }
     }
 
@@ -477,7 +473,6 @@
                 await NotifyChanges();
                 await RefreshLabelsAsync(LabelShowsPlace);
                 AnnounceMoved(moved);
-                StateHasChanged();
             }
         }
     }

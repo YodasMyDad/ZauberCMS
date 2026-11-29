@@ -50,7 +50,6 @@
                 // already), so renaming or sorting it next saves that tag, not a second one (ZA-610)
                 await LoadTagsAsync();
                 _newItem = new Tag(); // Create a new Tag instance
-                StateHasChanged();
             }
             else
             {

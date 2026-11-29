@@ -213,6 +213,26 @@ public class SettingsInCodeTests
     }
 
     [Fact]
+    public async Task D503_sql_server_compatibility_level_set_in_code_is_a_startup_warning()
+    {
+        var logger = new RecordingLoggerProvider();
+        await using var app = BuildApp(afterAddZauberCms: builder =>
+        {
+            builder.Services.AddSingleton<ILoggerFactory>(new LoggerFactory([logger]));
+            builder.Services.Configure<ZauberSettings>(s => s.SqlServerCompatibilityLevel = 160);
+        });
+
+        ZauberSetup.ReadSettingsAndWriteStartupWarnings(app.Services);
+
+        var warnings = logger.Entries
+            .Where(e => e is { Category: "ZauberCMS.Startup", Level: LogLevel.Warning })
+            .Select(e => e.Message)
+            .ToList();
+        Assert.Contains(warnings, w => w.StartsWith("Zauber:SqlServerCompatibilityLevel is changed in code",
+            StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task ZA192_redis_emptied_in_code_while_configuration_turns_it_on_stops_the_start()
     {
         var logger = new RecordingLoggerProvider();

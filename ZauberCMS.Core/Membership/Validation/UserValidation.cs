@@ -1,6 +1,5 @@
 using FluentValidation;
 using Microsoft.Extensions.Localization;
-using Microsoft.IdentityModel.Tokens;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Shared.Validation;
@@ -17,6 +16,6 @@ public class UserValidation : BaseFluentValidator<User>
         RuleFor(p => p.Email).NotEmpty().EmailAddress().MaximumLength(100);
 
         RuleFor(p => p.PhoneNumber).MaximumLength(100).WithMessage(_ => text["membership_phoneNumberTooLong"]);
-        RuleFor(p => p.PhoneNumber).Matches("[0-9]+").When(p => !p.PhoneNumber.IsNullOrEmpty());
+        RuleFor(p => p.PhoneNumber).Matches("[0-9]+").When(p => !string.IsNullOrEmpty(p.PhoneNumber));
     }
 }

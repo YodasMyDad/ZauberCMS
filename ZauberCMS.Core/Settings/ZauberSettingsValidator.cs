@@ -41,6 +41,7 @@ internal sealed class ZauberSettingsValidator(IServiceProvider services) : IVali
 
         failures.AddRange(ImageResizeFailures(options.ImageResize));
         AddIfFailed(failures, HmacSecretKeyFailure(options.ImageResize.HmacSecretKey));
+        AddIfFailed(failures, SqlServerCompatibilityLevelFailure(options.SqlServerCompatibilityLevel));
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
@@ -82,6 +83,16 @@ internal sealed class ZauberSettingsValidator(IServiceProvider services) : IVali
                 "use 0 or more seconds");
         }
     }
+
+    /// <summary>
+    /// A <c>Zauber:SqlServerCompatibilityLevel</c> EF would not be asked for. 150 is SQL Server 2019 (the default);
+    /// 160 is SQL Server 2022 (Roadmap D503).
+    /// </summary>
+    internal static string? SqlServerCompatibilityLevelFailure(int level) =>
+        level is >= 80 and <= 170
+            ? null
+            : string.Create(CultureInfo.InvariantCulture,
+                $"Zauber:SqlServerCompatibilityLevel is {level}, which is not a SQL Server compatibility level: use 80 to 170 (150 is SQL Server 2019, and the default; 160 is SQL Server 2022).");
 
     /// <summary>The shortest <c>Zauber:ImageResize:HmacSecretKey</c> taken: 32 characters (ZP-081, Roadmap D255).</summary>
     internal const int MinimumHmacSecretKeyLength = Media.ImageUrlSignature.MinimumKeyLength;
@@ -247,6 +258,13 @@ internal sealed class ZauberSettingsValidator(IServiceProvider services) : IVali
             yield return "Zauber:ConnectionString is changed in code (IOptions<ZauberSettings> differs from " +
                          "configuration), which does nothing: the database is read from configuration, where the " +
                          "installer writes it. " + setInConfiguration;
+        }
+
+        if (configured.SqlServerCompatibilityLevel != options.SqlServerCompatibilityLevel)
+        {
+            yield return "Zauber:SqlServerCompatibilityLevel is changed in code (IOptions<ZauberSettings> differs " +
+                         "from configuration), which does nothing: the SQL Server context reads it from " +
+                         "configuration. " + setInConfiguration;
         }
 
         if (string.IsNullOrWhiteSpace(composed.RedisConnectionString) &&

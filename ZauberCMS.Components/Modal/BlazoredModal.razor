@@ -64,7 +64,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
         {
             var styleFunctions = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/ZauberCMS.Components/Modal/BlazoredModal.razor.js");
             if (_disposed)
@@ -75,6 +80,10 @@
             }
 
             _styleFunctions = styleFunctions;
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit went away during the first render (BL0016).
         }
     }
 
@@ -159,7 +168,14 @@
             _haveActiveModals = true;
             if (_styleFunctions is not null)
             {
-                await _styleFunctions.InvokeVoidAsync("setBodyStyle");
+                try
+                {
+                    await _styleFunctions.InvokeVoidAsync("setBodyStyle");
+                }
+                catch (JSDisconnectedException)
+                {
+                    // The circuit went away while the panel opened (BL0016).
+                }
             }
         }
         
@@ -200,7 +216,14 @@
         _haveActiveModals = false;
         if (_styleFunctions is not null && !_disposed)
         {
-            await _styleFunctions.InvokeVoidAsync("removeBodyStyle");
+            try
+            {
+                await _styleFunctions.InvokeVoidAsync("removeBodyStyle");
+            }
+            catch (JSDisconnectedException)
+            {
+                // The circuit went away while the last panel closed (BL0016).
+            }
         }
     }
 

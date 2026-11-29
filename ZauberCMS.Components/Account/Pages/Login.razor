@@ -96,7 +96,7 @@
 
     public async Task LoginUser(EditContext editContext)
     {
-        if (editContext.Validate())
+        if (await editContext.ValidateAsync())
         {
             // Back to the page that sent the visitor here, when it is on this site; it was never passed on (ZA-201)
             LoginUserCommand!.ReturnUrl = NavigationManager.ToLocalReturnUrl(ReturnUrl);

@@ -15,6 +15,14 @@ public class ZauberSettings
     public string? ConnectionString { get; set; } = "DataSource=app.db;Cache=Shared";
 
     /// <summary>
+    /// The SQL Server compatibility level EF generates SQL for (Roadmap D503). 150 is SQL Server 2019, which is what
+    /// EF Core 10 generated; EF Core 11's own default is 160 (SQL Server 2022, <c>LEAST</c>/<c>GREATEST</c>). Read
+    /// from configuration, as <see cref="ConnectionString"/>: the SQL Server context reads it there, and a change in
+    /// code does nothing. Ignored for SQLite and PostgreSQL.
+    /// </summary>
+    public int SqlServerCompatibilityLevel { get; set; } = 150;
+
+    /// <summary>
     /// Redis, which carries the cache clears between the servers of a site (Roadmap D13). Whether Redis is used is
     /// decided from configuration when the site starts; the address itself may be changed in code (D81).
     /// </summary>

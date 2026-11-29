@@ -254,27 +254,34 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        try
         {
-            var module = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
-                "./_content/ZauberCMS.Components/Editors/ImageCropperProperty.razor.js");
-            if (_disposed)
+            if (firstRender)
             {
-                await DisposeModuleAsync(module);
-                return;
+                var module = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
+                    "./_content/ZauberCMS.Components/Editors/ImageCropperProperty.razor.js");
+                if (_disposed)
+                {
+                    await DisposeModuleAsync(module);
+                    return;
+                }
+
+                _module = module;
+                _self = DotNetObjectReference.Create(this);
+                await _module.InvokeVoidAsync("init", _root, _self);
+                // The image may have loaded before the script did
+                await ReadImageSizeAsync();
             }
 
-            _module = module;
-            _self = DotNetObjectReference.Create(this);
-            await _module.InvokeVoidAsync("init", _root, _self);
-            // The image may have loaded before the script did
-            await ReadImageSizeAsync();
+            if (_focusAfterRender is { } selector && _module != null)
+            {
+                _focusAfterRender = null;
+                await _module.InvokeVoidAsync("focus", _root, selector);
+            }
         }
-
-        if (_focusAfterRender is { } selector && _module != null)
+        catch (JSDisconnectedException)
         {
-            _focusAfterRender = null;
-            await _module.InvokeVoidAsync("focus", _root, selector);
+            // The circuit went away during the render (BL0016).
         }
     }
 
@@ -307,11 +314,24 @@
             return;
         }
 
-        var size = await _module.InvokeAsync<double[]>("naturalSize", _image);
+        double[]? size;
+        try
+        {
+            size = await _module.InvokeAsync<double[]>("naturalSize", _image);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit went away while the image's size was read (BL0016).
+            return;
+        }
+
         if (size is [> 0 and var width, > 0 and var height] && (width != _imageWidth || height != _imageHeight))
         {
             SetImageSize(width, height);
+            // Also the image's onload, which renders on its own, and OnAfterRenderAsync, which does not (BL0012).
+#pragma warning disable BL0012
             StateHasChanged();
+#pragma warning restore BL0012
         }
     }
 

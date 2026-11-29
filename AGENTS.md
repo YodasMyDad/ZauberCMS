@@ -9,7 +9,7 @@ Deep detail lives in [Docs/](Docs/) — open the one doc that matches the task, 
 
 ## What this is
 
-A Blazor-native CMS for .NET 10, inspired by Umbraco. Goal: **simple, modular, extended in plain C#/Razor, no front-end
+A Blazor-native CMS for .NET 11, inspired by Umbraco. Goal: **simple, modular, extended in plain C#/Razor, no front-end
 build chain for site builders.** Shipped as NuGet packages + a `dotnet new zaubercms` template; consumers never build
 from this source ([ReadMe.md](ReadMe.md)).
 

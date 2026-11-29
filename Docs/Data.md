@@ -14,6 +14,11 @@ existing JSON/property-value storage. Schema changes need sign-off.
 - All inherit `Data/ZauberDbContextBase.cs` (`IdentityDbContext<User, Role, Guid, …>`), exposed as `IZauberDbContext`.
 - Each context configures itself in `OnConfiguring` from `Zauber:ConnectionString`; history table `ZauberMigrations`;
   split queries by default; `EnableSensitiveDataLogging` in DEBUG only.
+- The SQL Server context generates SQL for compatibility level 150 (SQL Server 2019), which is what EF Core 10
+  generated. EF Core 11's default is 160, and some `Skip`/`Take` and `Math.Min`/`Math.Max` translations then use
+  `LEAST`/`GREATEST`, which a database on SQL Server 2019 or still at 150 rejects. `Zauber:SqlServerCompatibilityLevel`
+  overrides it (160 for SQL Server 2022). The context reads it from configuration; a change in code is a start-up
+  warning and does nothing (Roadmap D503). SQLite and PostgreSQL ignore it.
 - `PendingModelChangesWarning` is **suppressed** → a forgotten migration does not fail anything. Drift is silent.
 - Migrations are applied automatically, then every `ISeedData` runs (`InstallService.InitialiseDatabaseAsync`): at
   start-up when the site has a connection string, otherwise by the installer's database step. A new site ships

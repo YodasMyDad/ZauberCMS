@@ -83,7 +83,7 @@ public partial class BuildBaselineTests
     {
         var json = File.ReadAllText(Path.Combine(RepositoryRoot(), "global.json"));
 
-        Assert.Matches(@"""version""\s*:\s*""10\.0\.\d00""", json);
+        Assert.Matches(@"""version""\s*:\s*""11\.0\.\d00""", json);
         Assert.Contains(@"""rollForward"": ""latestFeature""", json);
         Assert.Contains(@"""runner"": ""Microsoft.Testing.Platform""", json);
     }

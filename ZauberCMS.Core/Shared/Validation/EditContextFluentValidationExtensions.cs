@@ -37,37 +37,55 @@ public static class EditContextFluentValidationExtensions
         var messages = new ValidationMessageStore(editContext);
         var logger = serviceProvider.GetService<ILoggerFactory>()?.CreateLogger(typeof(FluentValidationValidator));
 
-        // Event handlers are async void, so nothing may escape them: an exception there ends the circuit.
-        EventHandler<ValidationRequestedEventArgs> onValidationRequested = async (sender, _) =>
+        // Handlers stay synchronous. EditForm awaits ValidateAsync, which only waits for work registered with
+        // AddAsyncValidator; an async void handler is skipped (Roadmap D502). A throw is logged and the form stays
+        // invalid: an exception here used to end the circuit.
+        EventHandler<ValidationRequestedEventArgs> onValidationRequested = (sender, args) =>
         {
             var context = (EditContext)sender!;
-            try
+            args.AddAsyncValidator(async token =>
             {
-                await ValidateModel(context, messages, serviceProvider, fluentValidationValidator, validator, logger);
-            }
-            catch (Exception ex)
-            {
-                logger?.LogError(ex, "Validating {Model} failed", context.Model.GetType().FullName);
-                messages.Clear();
-                messages.Add(new FieldIdentifier(context.Model, string.Empty), FailedMessage(serviceProvider));
-                context.NotifyValidationStateChanged();
-            }
+                try
+                {
+                    await ValidateModel(context, messages, serviceProvider, fluentValidationValidator, validator,
+                        logger, token);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    // A later pass replaced this one.
+                }
+                catch (Exception ex)
+                {
+                    logger?.LogError(ex, "Validating {Model} failed", context.Model.GetType().FullName);
+                    messages.Clear();
+                    messages.Add(new FieldIdentifier(context.Model, string.Empty), FailedMessage(serviceProvider));
+                    context.NotifyValidationStateChanged();
+                }
+            });
         };
 
-        EventHandler<FieldChangedEventArgs> onFieldChanged = async (_, eventArgs) =>
+        EventHandler<FieldChangedEventArgs> onFieldChanged = (_, eventArgs) =>
         {
-            try
+            editContext.RegisterAsyncFieldValidator(eventArgs.FieldIdentifier, async token =>
             {
-                await ValidateField(editContext, messages, eventArgs.FieldIdentifier, serviceProvider, validator);
-            }
-            catch (Exception ex)
-            {
-                logger?.LogError(ex, "Validating {Field} on {Model} failed", eventArgs.FieldIdentifier.FieldName,
-                    eventArgs.FieldIdentifier.Model.GetType().FullName);
-                messages.Clear(eventArgs.FieldIdentifier);
-                messages.Add(eventArgs.FieldIdentifier, FailedMessage(serviceProvider));
-                editContext.NotifyValidationStateChanged();
-            }
+                try
+                {
+                    await ValidateField(editContext, messages, eventArgs.FieldIdentifier, serviceProvider, validator,
+                        token);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    // A later edit of this field replaced this check.
+                }
+                catch (Exception ex)
+                {
+                    logger?.LogError(ex, "Validating {Field} on {Model} failed", eventArgs.FieldIdentifier.FieldName,
+                        eventArgs.FieldIdentifier.Model.GetType().FullName);
+                    messages.Clear(eventArgs.FieldIdentifier);
+                    messages.Add(eventArgs.FieldIdentifier, FailedMessage(serviceProvider));
+                    editContext.NotifyValidationStateChanged();
+                }
+            });
         };
 
         editContext.OnValidationRequested += onValidationRequested;
@@ -94,7 +112,8 @@ public static class EditContextFluentValidationExtensions
         IServiceProvider serviceProvider,
         FluentValidationValidator fluentValidationValidator,
         IValidator? validator,
-        ILogger? logger)
+        ILogger? logger,
+        CancellationToken cancellationToken)
     {
         validator ??= GetValidatorForModel(serviceProvider, editContext.Model);
 
@@ -112,9 +131,10 @@ public static class EditContextFluentValidationExtensions
             context = new ValidationContext<object>(editContext.Model);
         }
 
-        // Always leave a task for FluentValidationValidator.ValidateAsync to await, one that never faults: a model with
+        // The task is stored for a caller that still reads PendingAsyncValidation. It does not fault: a model with
         // no validator passes, and a validator that throws fails with ValidatorFailedMessage.
-        var asyncValidationTask = RunValidator(validator, context, editContext.Model, logger, serviceProvider);
+        var asyncValidationTask = RunValidator(validator, context, editContext.Model, logger, serviceProvider,
+            cancellationToken);
         editContext.Properties[PendingAsyncValidation] = asyncValidationTask;
         var validationResults = await asyncValidationTask;
 
@@ -129,7 +149,7 @@ public static class EditContextFluentValidationExtensions
     }
 
     private static async Task<ValidationResult> RunValidator(IValidator? validator, ValidationContext<object> context,
-        object model, ILogger? logger, IServiceProvider serviceProvider)
+        object model, ILogger? logger, IServiceProvider serviceProvider, CancellationToken cancellationToken)
     {
         if (validator is null)
         {
@@ -138,7 +158,7 @@ public static class EditContextFluentValidationExtensions
 
         try
         {
-            return await validator.ValidateAsync(context);
+            return await validator.ValidateAsync(context, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -156,7 +176,8 @@ public static class EditContextFluentValidationExtensions
         ValidationMessageStore messages,
         FieldIdentifier fieldIdentifier,
         IServiceProvider serviceProvider,
-        IValidator? validator = null)
+        IValidator? validator,
+        CancellationToken cancellationToken)
     {
         var properties = new[] { fieldIdentifier.FieldName };
         var context = new ValidationContext<object>(fieldIdentifier.Model, new PropertyChain(), new MemberNameValidatorSelector(properties));
@@ -165,7 +186,7 @@ public static class EditContextFluentValidationExtensions
 
         if (validator is not null)
         {
-            var validationResults = await validator.ValidateAsync(context);
+            var validationResults = await validator.ValidateAsync(context, cancellationToken);
 
             messages.Clear(fieldIdentifier);
             messages.Add(fieldIdentifier, validationResults.Errors.Select(error => error.ErrorMessage));

@@ -43,11 +43,11 @@ public class AccountTextCultureTests
             Assert.Equal(nameof(IdentityErrorDescriber.PasswordTooShort), tooShort.Code);
             // A message the site does not translate is ZauberCMS's English
             Assert.Equal("Passwords must have at least one digit ('0'-'9').", describer.PasswordRequiresDigit().Description);
-            Assert.Equal(["Le champ Adresse e-mail est obligatoire."], BlazorValidationMessages(scope.ServiceProvider));
+            Assert.Equal(["Le champ Adresse e-mail est obligatoire."], await BlazorValidationMessages(scope.ServiceProvider));
 
             CultureInfo.CurrentUICulture = English;
             Assert.Equal("Passwords must be at least 8 characters.", describer.PasswordTooShort(8).Description);
-            Assert.Equal(["The Email field is required."], BlazorValidationMessages(scope.ServiceProvider));
+            Assert.Equal(["The Email field is required."], await BlazorValidationMessages(scope.ServiceProvider));
         }
         finally
         {
@@ -104,10 +104,10 @@ public class AccountTextCultureTests
 
             CultureInfo.CurrentUICulture = English;
             Assert.Equal(["The Name field is required.", "The URL field is required."],
-                NavigationItemMessages(scope.ServiceProvider));
+                await NavigationItemMessages(scope.ServiceProvider));
             CultureInfo.CurrentUICulture = French;
             Assert.Equal(["Le champ Name est obligatoire.", "Le champ URL est obligatoire."],
-                NavigationItemMessages(scope.ServiceProvider));
+                await NavigationItemMessages(scope.ServiceProvider));
         }
         finally
         {
@@ -160,20 +160,20 @@ public class AccountTextCultureTests
 
     // What the login page's <DataAnnotationsValidator/> shows for an empty address: Blazor passes the page's services
     // to the validation, which is how the attributes reach the text
-    private static List<string> BlazorValidationMessages(IServiceProvider services)
+    private static async Task<List<string>> BlazorValidationMessages(IServiceProvider services)
     {
         var model = new LoginUserParameters { Email = "", Password = "set" };
         var editContext = new EditContext(model);
         using var validation = editContext.EnableDataAnnotationsValidation(services);
-        editContext.Validate();
+        await editContext.ValidateAsync();
         return editContext.GetValidationMessages().ToList();
     }
 
-    private static List<string> NavigationItemMessages(IServiceProvider services)
+    private static async Task<List<string>> NavigationItemMessages(IServiceProvider services)
     {
         var editContext = new EditContext(new NavigationItem());
         using var validation = editContext.EnableDataAnnotationsValidation(services);
-        editContext.Validate();
+        await editContext.ValidateAsync();
         return editContext.GetValidationMessages().ToList();
     }
 }

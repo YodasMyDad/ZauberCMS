@@ -8,7 +8,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using ZauberCMS.Core.Data.Interfaces;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
@@ -186,7 +185,7 @@ public class DiskStorageProvider(
                     media = existingMedia;
                 }
 
-                if (media.Name.IsNullOrEmpty())
+                if (string.IsNullOrEmpty(media.Name))
                 {
                     media.Name = file.Name;
                 }

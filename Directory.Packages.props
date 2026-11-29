@@ -9,21 +9,20 @@
     </PropertyGroup>
 
     <ItemGroup Label="Microsoft (keep on one .NET version, D4)">
-        <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Localization" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
-        <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore.DynamicLinq" Version="10.7.4" />
+        <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.Extensions.Localization" Version="11.0.0" />
+        <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.DynamicLinq" Version="10.8.0" />
     </ItemGroup>
 
     <ItemGroup Label="Third party">
@@ -34,8 +33,8 @@
         <PackageVersion Include="Humanizer" Version="3.0.10" />
         <PackageVersion Include="ImageResize" Version="3.5.0" />
         <PackageVersion Include="MailKit" Version="5.0.0" />
-        <PackageVersion Include="Radzen.Blazor" Version="13.3.0" />
-        <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+        <PackageVersion Include="Radzen.Blazor" Version="13.4.0" />
+        <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
         <PackageVersion Include="Serilog.Sinks.Async" Version="2.1.0" />
         <PackageVersion Include="TinyMCE.Blazor" Version="2.2.2" />
         <PackageVersion Include="ZauberCMS.RTE" Version="4.0.0" />
