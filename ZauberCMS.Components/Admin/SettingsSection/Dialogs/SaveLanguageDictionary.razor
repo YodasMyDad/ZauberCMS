@@ -20,7 +20,7 @@
 
 <EditorRow>
     <CentreColumn>
-        <RadzenText TextStyle="TextStyle.Caption">@L["settings_dictionaryValuesCaption"]</RadzenText>
+        <p class="zauber-help rz-mb-2">@L["settings_dictionaryValuesCaption"]</p>
         <div class="rz-data-grid rz-datatable rz-datatable-scrollable">
             <div class="rz-data-grid-data" tabindex="-1">
                 <table class="rz-grid-table rz-grid-table-fixed rz-grid-table-striped">
@@ -68,9 +68,7 @@
     </CentreColumn>
 </EditorRow>
 
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-</RadzenStack>
+<AdminFooterActions Save="Save"/>
 
 @code {
     [Inject] public ValidateService<LanguageDictionary> ValidateService { get; set; } = null!;

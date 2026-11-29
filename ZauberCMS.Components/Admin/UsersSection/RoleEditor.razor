@@ -17,79 +17,87 @@
 @layout SectionLayout
 
 @* The browser title names the role being edited (ZP-024) *@
-<PageTitle>@(Role?.Name is { Length: > 0 } name ? L["users_rolePageTitle", name] : L["users_updateRole"])</PageTitle>
+<PageTitle>@(Role?.Name is { Length: > 0 } name ? L["users_rolePageTitle", name] : RoleId == null ? L["users_createRole"] : L["users_updateRole"])</PageTitle>
 
 @if (Access is { Allowed: false })
 {
+    <AdminPageHeader Title="@L["users_updateRole"]" Icon="person_add"/>
     @* Someone who may open Users, on a role they are not in or the Admin role (Roadmap D68) *@
     <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning" Title="@L["users_cannotChangeRole"]"
                    DefaultMessage="@Access.Reason"/>
 }
-else if (Access != null)
+else if (Access != null && Role != null)
 {
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center"
-             Gap="5" Style="margin-top: -5px; padding-top: 0; padding-bottom: 10px;">
-    @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
-    <RadzenButton Variant="Variant.Filled" Text="@L["users_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
-    <RadzenButton Variant="Variant.Filled" Text="@L["users_addTab"]" Click="@(() => AddEditTab(null))"/>
-    @if (TabIndex.Count > 1 && !TabIndex[SelectedTabIndex].IsSystemTab)
-    {
-        <RadzenButton Variant="Variant.Filled" Text="@L["users_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
-    }
-    @if (ShowDeleteButton)
-    {
-        <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]" Click="@(DeleteRole)"/>
-    }
-</RadzenStack>
-
-if (Role != null)
-{
-    <RadzenPanel Class="rz-mx-auto">
-        <EditForm Model="Role" OnSubmit="Save">
-            @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
-            <CascadingValue Value="@_validation" IsFixed="true">
-            <FormErrorSummary/>
-            <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-            <RadzenRow class="rz-pb-6">
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                             AlignItems="AlignItems.Center" class="w-full" Gap="2">
-                    <button type="button" class="zauber-plain-button"
-                            style="display: flex; justify-content: center; align-items: center; flex-shrink: 0; width: 40px; height: 40px; border: 1px #ccc solid;"
-                            aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
-                        <RadzenIcon Icon="@(Role.Icon.IsNullOrWhiteSpace() ? "add" : Role.Icon)"
-                                    style="font-weight: 300; color: dimgray;"/>
-                    </button>
-                    <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" @bind-Value="@Role.Name"
-                                   aria-label="@L["general_name"]" ReadOnly="@IsAdminRole"
-                                   @bind-Value:after="@(() => _validation.ClearField(nameof(Role.Name)))"
-                                   @attributes="@_validation.InputAttributes("Name", nameof(Role.Name))"/>
+    @* Umbraco's workspace (Docs/AdminUI.md "Typography and page layout"): the icon and name in the page's header with
+       the page's tools at the end of its row, the sections and the tabs in a box, Save at the bottom. All in the form,
+       so Enter in the name box saves and its message shows under it; the summary first, as before *@
+    <EditForm Model="Role" OnSubmit="Save">
+        @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
+        <CascadingValue Value="@_validation" IsFixed="true">
+        <FormErrorSummary/>
+        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+        @* A new role's title says so (ZA-547) *@
+        <AdminPageHeader Title="@(Role.Name is { Length: > 0 } headerName ? headerName : RoleId == null ? L["users_createRole"] : L["users_updateRole"])">
+            <TitleContent>
+                <RadzenStack Gap="0.5rem" class="w-full">
+                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
+                                 AlignItems="AlignItems.Center" class="w-full" Gap="2">
+                        <button type="button" class="zauber-plain-button rz-border-base-300"
+                                style="display: flex; justify-content: center; align-items: center; flex-shrink: 0; width: 40px; height: 40px;"
+                                aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
+                            <RadzenIcon Icon="@(Role.Icon.IsNullOrWhiteSpace() ? "add" : Role.Icon)" class="zauber-icon-muted"/>
+                        </button>
+                        <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" @bind-Value="@Role.Name"
+                                       aria-label="@L["general_name"]" ReadOnly="@IsAdminRole"
+                                       @bind-Value:after="@(() => _validation.ClearField(nameof(Role.Name)))"
+                                       @attributes="@_validation.InputAttributes("Name", nameof(Role.Name))"/>
+                    </RadzenStack>
+                    <FieldMessage For="Name" Field="@nameof(Role.Name)"/>
                 </RadzenStack>
-                <FieldMessage For="Name" Field="@nameof(Role.Name)"/>
-            </RadzenRow>
+            </TitleContent>
+            <Actions>
+                @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
+                <RadzenButton Variant="Variant.Filled" Text="@L["users_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
+                <RadzenButton Variant="Variant.Filled" Text="@L["users_addTab"]" Click="@(() => AddEditTab(null))"/>
+                @if (TabIndex.Count > 1 && TabIndex.TryGetValue(SelectedTabIndex, out var selectedTab) && !selectedTab.IsSystemTab)
+                {
+                    <RadzenButton Variant="Variant.Filled" Text="@L["users_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
+                }
+                @if (ShowDeleteButton)
+                {
+                    <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]" Click="@(DeleteRole)"/>
+                }
+            </Actions>
+        </AdminPageHeader>
+        <AdminBox>
             @* Which sections of the admin the role's members may open (Roadmap D38, D66): every discovered ISection,
                plugins' included. A section the person editing cannot open themselves cannot be given (D68). The box is
                the checkboxes' group (a fieldset named by its legend); its help and the caption that explains the
                disabled ones describe it (Roadmap D152): Radzen's list has no attribute per checkbox. *@
-            <RadzenFieldset Text="@L["users_sections"]" class="rz-mb-6"
-                            aria-describedby="@SectionsDescribedBy">
+            <RadzenFieldset class="rz-mb-6" aria-describedby="@SectionsDescribedBy">
+                @* The legend in the box-title role (admin-type.css): it read as body text, 16px/400 *@
+                <HeaderTemplate>
+                    <span class="zauber-box-title">@L["users_sections"]</span>
+                </HeaderTemplate>
+                <ChildContent>
                 @if (IsAdminRole)
                 {
-                    <RadzenText TextStyle="TextStyle.Body2">
+                    <p class="zauber-help">
                         @L["users_adminRoleSections"]
-                    </RadzenText>
+                    </p>
                 }
                 else if (IsStartingRole)
                 {
                     @* Everyone who registers gets it (Zauber:NewUserStartingRole), so it opens nothing (D71) *@
-                    <RadzenText TextStyle="TextStyle.Body2">
+                    <p class="zauber-help">
                         @L["users_startingRoleSections"]
-                    </RadzenText>
+                    </p>
                 }
                 else
                 {
-                    <RadzenText TextStyle="TextStyle.Body2" class="rz-mb-2" id="roleSectionsHelp">
+                    <p class="zauber-help rz-mb-2" id="roleSectionsHelp">
                         @L["users_roleSectionsHelp"]
-                    </RadzenText>
+                    </p>
                     <RadzenCheckBoxList TValue="string" Data="@SectionOptions" @bind-Value="@AllowedSections"
                                         TextProperty="@nameof(SectionOption.Name)"
                                         ValueProperty="@nameof(SectionOption.Alias)"
@@ -97,9 +105,10 @@ if (Role != null)
                                         Orientation="Orientation.Horizontal"/>
                     @if (SectionOptions.Any(x => x.Disabled))
                     {
-                        <RadzenText TextStyle="TextStyle.Caption" id="roleSectionsLimit">@L["users_onlyYourSections"]</RadzenText>
+                        <p class="zauber-help rz-mt-2" id="roleSectionsLimit">@L["users_onlyYourSections"]</p>
                     }
                 }
+                </ChildContent>
             </RadzenFieldset>
             @if (Role.Tabs.Count > 0)
             {
@@ -177,14 +186,17 @@ if (Role != null)
                 @* Where Up/Down put a property, for a screen reader (the focus stays on the button, ZA-458) *@
                 <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
             }
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
-                         AlignItems="AlignItems.Center">
+            @* The form's submit button in the footer: a Save given to it would be a plain button *@
+            <AdminFooterActions>
                 <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
-            </RadzenStack>
-            </CascadingValue>
-        </EditForm>
-    </RadzenPanel>
+            </AdminFooterActions>
+        </AdminBox>
+        </CascadingValue>
+    </EditForm>
 }
+else if (Access != null)
+{
+    <AdminPageHeader Title="@L["users_updateRole"]" Icon="person_add"/>
 }
 
 
@@ -310,6 +322,12 @@ if (Role != null)
         }
 
         InitializeTabsAndSortOrders();
+        // Indexed now, not first while the tabs are drawn under the header: its Edit tab showed only after a re-render
+        if (Role != null)
+        {
+            IndexTabs();
+        }
+
         _edited.Remember(EditedNow());
     }
 
@@ -460,16 +478,21 @@ if (Role != null)
     {
         // Remove the specified tab from the list of tabs
         Role!.Tabs.Remove(tab);
+        IndexTabs();
+    }
 
-        // The index will be the total count
+    // The tabs by their place, and the tab shown kept among them: a deleted last tab that was shown left the index
+    // past the end, and the header's Edit tab threw (ZA-543; the content type page's ZA-483)
+    private void IndexTabs()
+    {
         TabIndex.Clear();
-
         var tabs = GetTabsInOrder();
-
         for (var index = 0; index < tabs.Count; index++)
         {
             TabIndex.TryAdd(index, tabs[index]);
         }
+
+        SelectedTabIndex = Math.Clamp(SelectedTabIndex, 0, Math.Max(0, TabIndex.Count - 1));
     }
 
     private async Task Save()
@@ -606,15 +629,7 @@ if (Role != null)
                     Role.Tabs.Add(newTab);
                 }
 
-                // The index will be the total count
-                TabIndex.Clear();
-
-                var tabs = GetTabsInOrder();
-
-                for (var index = 0; index < tabs.Count; index++)
-                {
-                    TabIndex.TryAdd(index, tabs[index]);
-                }
+                IndexTabs();
             }
         }
     }

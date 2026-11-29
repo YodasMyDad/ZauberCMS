@@ -10,7 +10,8 @@
 <RadzenStack Gap="0.25rem" Style="width: 100%;">
     @if (ShowLabel)
     {
-        <RadzenLabel Text="@L["users_adminLanguage"]" Component="@Name"/>
+        @* A field's name in the label role, as PropertyInfo's (admin-type.css) *@
+        <RadzenLabel Text="@L["users_adminLanguage"]" Component="@Name" class="zauber-label"/>
     }
     @if (_failed)
     {

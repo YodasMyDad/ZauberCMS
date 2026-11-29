@@ -275,10 +275,6 @@
     <value>Stay</value>
     <comment>Button of the unsaved-changes question: stay and keep the changes</comment>
   </data>
-  <data name="shared_done" xml:space="preserve">
-    <value>Done</value>
-    <comment>Button of a side panel that keeps what was set in it; the item is saved with its page's Save</comment>
-  </data>
   <data name="shared_validation" xml:space="preserve">
     <value>Validation</value>
     <comment>Content type and role pages: a property row's button that opens its validation settings (required, a pattern, their messages), and the panel's title for a property with no name yet</comment>

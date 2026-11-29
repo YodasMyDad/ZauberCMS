@@ -4,9 +4,13 @@
 
 <PageTitle>@Name</PageTitle>
 
-<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Reverse="true" Gap="5" Style="margin-top: 0; padding-top: 0; padding-bottom: 10px;">
-    <RadzenButton Variant="Variant.Filled" Text="@L["users_createRole"]" Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersAddRole)))"/>
-</RadzenStack>
+@* The section's header: its name as the page's h1, Create role at the end of the row (Docs/AdminUI.md "Typography
+   and page layout") *@
+<AdminPageHeader Title="@Name">
+    <Actions>
+        <RadzenButton Variant="Variant.Filled" Text="@L["users_createRole"]" Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersAddRole)))"/>
+    </Actions>
+</AdminPageHeader>
 
 <SectionDashboards SectionAlias="@(Alias)"/>
 

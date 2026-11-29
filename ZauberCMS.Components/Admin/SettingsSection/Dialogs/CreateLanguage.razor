@@ -27,9 +27,7 @@
     </CentreColumn>
 </EditorRow>
 
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-</RadzenStack>
+<AdminFooterActions Save="Save"/>
 
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;

@@ -7,13 +7,16 @@
 
 <PageTitle>@Name</PageTitle>
 
-@* The button opens the Structure section: only for those who may open it (Roadmap D67) *@
-@if (_mayOpenStructure)
-{
-    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Reverse="true" Gap="5" Style="margin-top: -5px; padding-top: 0; padding-bottom: 10px;">
-        <RadzenButton Variant="Variant.Filled" Text="@L["settings_createContentType"]" Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureCreateContentType)))"/>
-    </RadzenStack>
-}
+@* The section's header: its name as the page's h1 (Docs/AdminUI.md "Typography and page layout"). The button opens
+   the Structure section: only for those who may open it (Roadmap D67) *@
+<AdminPageHeader Title="@Name">
+    <Actions>
+        @if (_mayOpenStructure)
+        {
+            <RadzenButton Variant="Variant.Filled" Text="@L["settings_createContentType"]" Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureCreateContentType)))"/>
+        }
+    </Actions>
+</AdminPageHeader>
 
 @if (_hasDashboards)
 {
@@ -21,7 +24,9 @@
 }
 else
 {
-    <RadzenText TextStyle="TextStyle.Body1">@L["settings_chooseFromNavigation"]</RadzenText>
+    <AdminBox>
+        <p class="zauber-help">@L["settings_chooseFromNavigation"]</p>
+    </AdminBox>
 }
 
 @code {

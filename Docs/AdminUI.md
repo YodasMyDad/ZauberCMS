@@ -590,7 +590,7 @@ the summary, so nothing is lost.
   the row shows the pattern it has) that opens a side panel (`Dialogs/PropertyValidationSettings`): Value Required
   and its message, a pattern (a preset, Umbraco's: an email address, a number, a URL, or one typed) and its
   message. A message written there is shown as written (plain text, any language); left empty, ZauberCMS's is shown in
-  the admin's language. A pattern .NET cannot read is marked as it is typed and refused by Done, and the type's save
+  the admin's language. A pattern .NET cannot read is marked as it is typed and refused by the panel's Save, and the type's save
   refuses one stored that way, under the row's button (`PropertyValidation(id)`). On the page and the user, the save
   refuses a value that does not match (`ValidateContent`, `ValidateUser`; Services.md "Validation"), and the host
   marks it as soon as the editor reports it: give `DynamicContentProperty` the property (`Property="@property"`), as
@@ -717,6 +717,13 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
 - **A page** starts with `<AdminPageHeader Title="…" Icon="…" Description="…">` and its `Actions` (Create, Add, the
   item's `EntityActionsMenu`) at the end of the same row: the title is the page's `<h1>` (Umbraco's workspace
   header). An editor gives its name box as `TitleContent`; its `Title` is then the h1 for screen readers only.
+  The shapes in use (Phase 10ui-2c, D390, D391): a **list or settings page** (Languages, Audit Log, Redirects) has
+  its title and its nav item's icon, Create in `Actions` and the grid in an `AdminBox`; a **section's start page** has
+  the section's name, Create in `Actions` and its dashboards as tabs in one `AdminBox` (`SectionDashboards`), each
+  dashboard's parts headed `AdminHeading` (h2); an **editor** (the content type, role and user pages) puts the header
+  inside its `EditForm` (Enter in the name box saves, the name's message shows under it; the summary stays first),
+  its icon chooser, name, description and alias in `TitleContent`, its tools (Reorder, Add property, Add tab, Delete)
+  in `Actions`, the rest in one `AdminBox` ending in `AdminFooterActions`.
 - **A section of a page** is an `<AdminBox Headline="…">` (a Radzen card; `HeaderActions` at the end of the
   headline's row; `HeadlineLevel` when it sits deeper than under the page's h1). Umbraco's `uui-box`.
 - **A heading anywhere else** is `<AdminHeading Role="AdminHeadingRole.Group">`: the **role** is how it looks, the

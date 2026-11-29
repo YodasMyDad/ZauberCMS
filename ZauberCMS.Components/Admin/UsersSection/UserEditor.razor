@@ -18,41 +18,48 @@
 @* The browser title names the user being edited (ZP-024) *@
 <PageTitle>@(User?.Name is { Length: > 0 } name ? L["users_userPageTitle", name] : L["users_editUser"])</PageTitle>
 
-@if (Access is { Allowed: true })
+@if (UserId == null)
 {
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center"
-                 Gap="5" Style="margin-top: -5px; padding-top: 0; padding-bottom: 10px;">
-        <RadzenButton Variant="Variant.Filled" Text="@L["users_updateRoles"]" Click="@(UpdateRoles)"/>
-        <RadzenButton Variant="Variant.Filled" Text="@L["users_changePassword"]" Click="@(ChangePassword)"/>
-        <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]" Click="@(DeleteUser)"/>
-    </RadzenStack>
-}
-
-<RadzenPanel Class="rz-mx-auto">
-    @if (UserId == null)
-    {
+    <AdminPageHeader Title="@L["users_editUser"]"/>
+    <AdminBox>
         <p>@L["users_noUserId"]</p>
-    }
-    else if (Access is { Allowed: false })
-    {
-        @* Someone who may open Users but not change this user: an administrator (Roadmap D68) *@
-        <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning" Title="@L["users_cannotChangeUserTitle"]"
-                       DefaultMessage="@Access.Reason"/>
-    }
-    else if (Access != null && User != null)
-    {
-        <EditForm Model="@User" OnSubmit="Save">
-            @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
-            <CascadingValue Value="@_validation" IsFixed="true">
-            <FormErrorSummary/>
-            <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-
+    </AdminBox>
+}
+else if (Access is { Allowed: false })
+{
+    <AdminPageHeader Title="@L["users_editUser"]"/>
+    @* Someone who may open Users but not change this user: an administrator (Roadmap D68) *@
+    <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning" Title="@L["users_cannotChangeUserTitle"]"
+                   DefaultMessage="@Access.Reason"/>
+}
+else if (Access != null && User != null)
+{
+    @* Umbraco's workspace (Docs/AdminUI.md "Typography and page layout"): the name in the page's header with the user's
+       actions at the end of its row, the rest in a box, Save at the bottom. All in the form, so Enter in the name box
+       saves and its message shows under it; the summary first, as before *@
+    <EditForm Model="@User" OnSubmit="Save">
+        @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
+        <CascadingValue Value="@_validation" IsFixed="true">
+        <FormErrorSummary/>
+        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+        <AdminPageHeader Title="@(User.UserName is { Length: > 0 } headerName ? headerName : L["users_editUser"])">
+            <TitleContent>
+                <RadzenStack Gap="0.5rem" class="w-full">
+                    <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@User.UserName"
+                                   ValueChanged="@((string name) => { User.UserName = name; _validation.ClearField(nameof(User.UserName)); })" aria-label="@L["general_name"]"
+                                   @attributes="@_validation.InputAttributes("Name", nameof(User.UserName))"/>
+                    <FieldMessage For="Name" Field="@nameof(User.UserName)"/>
+                </RadzenStack>
+            </TitleContent>
+            <Actions>
+                <RadzenButton Variant="Variant.Filled" Text="@L["users_updateRoles"]" Click="@(UpdateRoles)"/>
+                <RadzenButton Variant="Variant.Filled" Text="@L["users_changePassword"]" Click="@(ChangePassword)"/>
+                <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]" Click="@(DeleteUser)"/>
+            </Actions>
+        </AdminPageHeader>
+        <AdminBox>
             <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Center"
                          AlignItems="AlignItems.Start" Gap="0.5rem">
-                <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@User.UserName"
-                               ValueChanged="@((string name) => { User.UserName = name; _validation.ClearField(nameof(User.UserName)); })" aria-label="@L["general_name"]"
-                               @attributes="@_validation.InputAttributes("Name", nameof(User.UserName))"/>
-                <FieldMessage For="Name" Field="@nameof(User.UserName)"/>
                 @* Your own address and password are changed in "Your account", with your current password and a link to
                    the new address (Roadmap D72), also when you may open Users: as Umbraco asks for your old password *@
                 <RadzenTextBox Style="width: 100%;" Name="Email" Placeholder="@L["general_email"]" Value="@User.Email"
@@ -61,16 +68,15 @@
                 <FieldMessage For="Email" Field="@nameof(User.Email)"/>
                 @if (IsSelf)
                 {
-                    <RadzenText TextStyle="TextStyle.Caption" id="userOwnAccountCaption">
+                    <p class="zauber-help" id="userOwnAccountCaption">
                         @L["users_ownAccountCaption"]
-                    </RadzenText>
+                    </p>
                 }
                 <AdminLanguagePicker @ref="_adminLanguage" User="@User"/>
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                              AlignItems="AlignItems.Center" Gap="0">
-                    <RadzenIcon Icon="schedule" Style="line-height: 20px; height: 20px; font-size: 20px;"
-                                IconStyle="IconStyle.Light"/>
-                    <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0;">@(L["users_lastUpdatedAgo", User.DateUpdated.Humanize()])</RadzenText>
+                    <RadzenIcon Icon="schedule" class="zauber-icon-sm" IconStyle="IconStyle.Light"/>
+                    <span class="zauber-meta">@(L["users_lastUpdatedAgo", User.DateUpdated.Humanize()])</span>
                 </RadzenStack>
             </RadzenStack>
             
@@ -104,18 +110,9 @@
                                                            keep the first user's values (ZA-127) *@
                                                         <EditorRow @key="(User, property.Id)" FullWidth="@(property.FullWidth)">
                                                             <LeftColumn>
-                                                                <RadzenLabel Style="font-weight: 600;font-size: 14px;"
-                                                                             Text="@property.Name"/>
-                                                                <RadzenStack Orientation="Orientation.Horizontal"
-                                                                             JustifyContent="JustifyContent.Left"
-                                                                             AlignItems="AlignItems.Center" Gap="0">
-                                                                    <RadzenIcon Icon="lock_outline"
-                                                                                IconStyle="IconStyle.Light"/>
-                                                                    <RadzenText TextStyle="TextStyle.Caption"
-                                                                                Style="margin: 0; padding: 0;">@property.Alias</RadzenText>
-                                                                </RadzenStack>
-                                                                <RadzenLabel Style="font-size: 14px;"
-                                                                             Text="@property.Description"/>
+                                                                @* The field's name, alias and description: PropertyInfo, as every form has them *@
+                                                                <PropertyInfo Name="@property.Name" Alias="@property.Alias"
+                                                                              Description="@property.Description"/>
                                                             </LeftColumn>
                                                             <CentreColumn>
                                                                 <DynamicContentProperty
@@ -141,15 +138,18 @@
                 </RadzenTabs>
             }
 
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
-                         AlignItems="AlignItems.Center">
+            @* The form's submit button in the footer: a Save given to it would be a plain button *@
+            <AdminFooterActions>
                 <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
-            </RadzenStack>
-
-            </CascadingValue>
-        </EditForm>
-    }
-</RadzenPanel>
+            </AdminFooterActions>
+        </AdminBox>
+        </CascadingValue>
+    </EditForm>
+}
+else
+{
+    <AdminPageHeader Title="@L["users_editUser"]"/>
+}
 
 
 @code {

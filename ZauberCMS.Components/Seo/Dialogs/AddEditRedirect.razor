@@ -36,9 +36,10 @@
         <RadzenSwitch @bind-Value="@IsRegex" Name="redirectIsRegex" />
         @if (IsRegex)
         {
-            <div class="rz-mt-2">
-                @L["seo_regexCaseIgnored"] <a href="https://regex101.com/" target="_blank" rel="noopener noreferrer">@L["seo_regexTestFirst"]</a>
-            </div>
+            @* The link in the theme's primary colour (ZA-542: the browser's blue on the dark theme's panel) *@
+            <p class="zauber-help rz-mt-2">
+                @L["seo_regexCaseIgnored"] <a href="https://regex101.com/" target="_blank" rel="noopener noreferrer" class="rz-color-primary">@L["seo_regexTestFirst"]</a>
+            </p>
         }
     </CentreColumn>
 </EditorRow>
@@ -64,9 +65,7 @@
     </CentreColumn>
 </EditorRow>
 
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-</RadzenStack>
+<AdminFooterActions Save="Save"/>
 
 @code {
 

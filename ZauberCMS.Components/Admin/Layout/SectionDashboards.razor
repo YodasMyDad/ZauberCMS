@@ -4,7 +4,9 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @if (Dashboards.Any())
 {
-    <RadzenPanel Class="rz-mx-auto">
+    @* The section's dashboards as tabs in one box, under the section page's header (Docs/AdminUI.md "Typography and
+       page layout"); a dashboard's parts are headed with AdminHeading, h2 under the page's h1 *@
+    <AdminBox>
         <RadzenTabs @bind-SelectedIndex=@SelectedIndex>
             <Tabs>
                 @foreach (var sectionDashboard in Dashboards.OrderBy(x => x.Value.SortOrder))
@@ -18,7 +20,7 @@
                 }
             </Tabs>
         </RadzenTabs>
-    </RadzenPanel>
+    </AdminBox>
 }
 
 @code {

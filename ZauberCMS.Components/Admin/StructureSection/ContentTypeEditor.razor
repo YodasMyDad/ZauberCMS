@@ -26,78 +26,77 @@
 @* The browser title names the content type being edited (ZP-024) *@
 <PageTitle>@(ContentType.Name is { Length: > 0 } name ? L["structure_pageTitle", name] : L["structure_createContentType"])</PageTitle>
 
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center"
-             Gap="5" Style="margin-top: -5px; padding-top: 0; padding-bottom: 10px;">
-    @* Reorder: every tab and property in one view, Umbraco's (ZP-140, Roadmap D330); its label says how to leave it *@
-    @if (!ContentType.IsFolder)
-    {
-        <RadzenButton Variant="Variant.Outlined" Icon="swap_vert" Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])"
-                      Click="@ToggleReorder"/>
-    }
-    @if (!_reordering)
-    {
-    @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
-    <RadzenButton Variant="Variant.Filled" Text="@L["structure_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
-    <RadzenButton Variant="Variant.Filled" Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))"/>
-    @if (TabIndex.Count > 1 && SelectedTabIndex < TabIndex.Count && !TabIndex[SelectedTabIndex].IsSystemTab)
-    {
-        <RadzenButton Variant="Variant.Filled" Text="@L["structure_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
-    }
-    }
-    @if (ShowDeleteButton)
-    {
-        <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]"
-                      Click="@(DeleteContentType)"/>
-    }
-</RadzenStack>
+@* Umbraco's workspace (Docs/AdminUI.md "Typography and page layout"): the icon, name, description and alias in the
+   page's header with the page's tools at the end of its row, the tabs in a box, Save at the bottom. All in the form,
+   so Enter in a box saves and the name's message shows under it; the summary first, as before *@
+<EditForm Model="ContentType" OnSubmit="Save">
+    @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
+    <CascadingValue Value="@_validation" IsFixed="true">
+    <FormErrorSummary/>
+    <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+    <AdminPageHeader Title="@(ContentType.Name is { Length: > 0 } headerName ? headerName : L["structure_createContentType"])">
+        <TitleContent>
+            <RadzenStack Gap="0.5rem" class="w-full">
+                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
+                             AlignItems="AlignItems.Center" class="w-full" Gap="2">
+                    @if (!ContentType.IsFolder)
+                    {
+                        <button type="button" class="zauber-plain-button rz-border-base-300"
+                                style="display: flex; justify-content: center; align-items: center; flex-shrink: 0; width: 40px; height: 40px;"
+                                aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
+                            <RadzenIcon Icon="@(ContentType.Icon.IsNullOrWhiteSpace() ? "add" : ContentType.Icon)" class="zauber-icon-muted"/>
+                        </button>
+                    }
+                    <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@ContentType.Name"
+                                   ValueChanged="@((string name) =>
+                                                 {
+                                                     ContentType.Name = name;
+                                                     ContentType.Alias = _slugHelper.GenerateSlug(name);
+                                                     _validation.ClearField(nameof(ContentType.Name));
+                                                     _validation.ClearField(nameof(ContentType.Alias));
+                                                 })" aria-label="@L["general_name"]"
+                                   @attributes="@_validation.InputAttributes("Name", NameFields)"/>
+                </RadzenStack>
 
-<RadzenPanel Class="rz-mx-auto">
-    <EditForm Model="ContentType" OnSubmit="Save">
-        @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
-        <CascadingValue Value="@_validation" IsFixed="true">
-        <FormErrorSummary/>
-        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-        <RadzenRow class="rz-pb-6">
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                         AlignItems="AlignItems.Center" class="w-full" Gap="2">
                 @if (!ContentType.IsFolder)
                 {
-                    <button type="button" class="zauber-plain-button"
-                            style="display: flex; justify-content: center; align-items: center; flex-shrink: 0; width: 40px; height: 40px; border: 1px #ccc solid;"
-                            aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
-                        <RadzenIcon Icon="@(ContentType.Icon.IsNullOrWhiteSpace() ? "add" : ContentType.Icon)"
-                                    style="font-weight: 300; color: dimgray;"/>
-                    </button>
-                }
-                <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@ContentType.Name"
-                               ValueChanged="@((string name) =>
-                                             {
-                                                 ContentType.Name = name;
-                                                 ContentType.Alias = _slugHelper.GenerateSlug(name);
-                                                 _validation.ClearField(nameof(ContentType.Name));
-                                                 _validation.ClearField(nameof(ContentType.Alias));
-                                             })" aria-label="@L["general_name"]"
-                               @attributes="@_validation.InputAttributes("Name", NameFields)"/>
-            </RadzenStack>
-
-            @if (!ContentType.IsFolder)
-            {
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                             AlignItems="AlignItems.Center" class="w-full" Gap="0">
                     <RadzenTextBox Style="width: 100%;" Name="Description" Placeholder="@L["structure_optionalDescription"]"
                                    @bind-Value="ContentType.Description" aria-label="@L["general_description"]"/>
+                }
+
+                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
+                             AlignItems="AlignItems.Center" class="w-full" Gap="0">
+                    <RadzenIcon Icon="lock_outline" IconStyle="IconStyle.Light" class="zauber-icon-sm"/>
+                    <span class="zauber-meta">@ContentType.Alias</span>
                 </RadzenStack>
-            }
-
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                         AlignItems="AlignItems.Center" class="w-full" Gap="0">
-                <RadzenIcon Icon="lock_outline" IconStyle="IconStyle.Light"
-                            Style="line-height: 20px; height: 20px; font-size: 20px;"/>
-                <RadzenText TextStyle="TextStyle.Caption" Style="margin: 0; padding: 0;">@ContentType.Alias</RadzenText>
+                <FieldMessage For="Name" Fields="@NameFields"/>
             </RadzenStack>
-            <FieldMessage For="Name" Fields="@NameFields"/>
-
-        </RadzenRow>
+        </TitleContent>
+        <Actions>
+            @* Reorder: every tab and property in one view, Umbraco's (ZP-140, Roadmap D330); its label says how to leave it *@
+            @if (!ContentType.IsFolder)
+            {
+                <RadzenButton Variant="Variant.Outlined" Icon="swap_vert" Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])"
+                              Click="@ToggleReorder"/>
+            }
+            @if (!_reordering)
+            {
+                @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
+                <RadzenButton Variant="Variant.Filled" Text="@L["structure_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
+                <RadzenButton Variant="Variant.Filled" Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))"/>
+                @if (TabIndex.Count > 1 && SelectedTabIndex < TabIndex.Count && !TabIndex[SelectedTabIndex].IsSystemTab)
+                {
+                    <RadzenButton Variant="Variant.Filled" Text="@L["structure_editTab"]" Click="@(() => AddEditTab(TabIndex[SelectedTabIndex]))"/>
+                }
+            }
+            @if (ShowDeleteButton)
+            {
+                <RadzenButton Variant="Variant.Filled" ButtonStyle="ButtonStyle.Danger" Text="@L["general_delete"]"
+                              Click="@(DeleteContentType)"/>
+            }
+        </Actions>
+    </AdminPageHeader>
+    <AdminBox>
         @if (_reordering)
         {
             @* The sort orders loaded or last saved, which a move undone gives back (ZP-170, D350) *@
@@ -378,13 +377,13 @@
         }
         @* Where Up/Down put a property, for a screen reader (the focus stays on the button, D300) *@
         <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right"
-                     AlignItems="AlignItems.Center">
+        @* The form's submit button in the footer: a Save given to it would be a plain button *@
+        <AdminFooterActions>
             <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
-        </RadzenStack>
-        </CascadingValue>
-    </EditForm>
-</RadzenPanel>
+        </AdminFooterActions>
+    </AdminBox>
+    </CascadingValue>
+</EditForm>
 
 @code {
     [Inject] public IModalService ModalService { get; set; } = null!;

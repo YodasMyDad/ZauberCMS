@@ -5,7 +5,10 @@
 
 <PageTitle>@L["settings_auditLog"]</PageTitle>
 
-<RadzenPanel Class="rz-mx-auto">
+@* Umbraco's section view: the page's title in one header, the list in a box (Docs/AdminUI.md
+   "Typography and page layout") *@
+<AdminPageHeader Title="@L["settings_auditLog"]" Icon="sync_alt"/>
+<AdminBox>
     <RadzenDataGrid AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.Initial"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
@@ -26,8 +29,8 @@
                 </Template>
             </RadzenDataGridColumn>
         </Columns>
-    </RadzenDataGrid>    
-</RadzenPanel>
+    </RadzenDataGrid>
+</AdminBox>
 
 @code {
     [CascadingParameter] protected SectionLayout? Layout { get; set; }

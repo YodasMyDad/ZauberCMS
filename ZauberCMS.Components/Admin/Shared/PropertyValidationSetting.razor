@@ -11,7 +11,7 @@
                       Click="@OpenAsync" @attributes="@ButtonAttributes"/>
         @if (PatternText is { } patternText)
         {
-            <RadzenText TextStyle="TextStyle.Caption" id="@SummaryId" Style="margin: 0; overflow-wrap: anywhere;">@patternText</RadzenText>
+            <span class="zauber-meta" id="@SummaryId" style="overflow-wrap: anywhere;">@patternText</span>
         }
     </RadzenStack>
     <FieldMessage Validation="@Validation" For="@ButtonId" Field="@Field"/>

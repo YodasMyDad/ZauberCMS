@@ -6,25 +6,31 @@
 
 <div class="grid grid-cols-2 gap-4">
     
+    @* The dashboard's parts in the roles of admin-type.css and the theme's colours (Docs/AdminUI.md "Typography and
+       page layout"): each part's heading an AdminHeading in the box role, h2 under the section page's h1, its help
+       under it *@
     @if (UnpublishedContent.Count > 0)
     {
-        <div class="p-2 border border-gray-500 border-solid col-span-2">
-            @* A button (D153): it opens the list of unpublished pages; its text is the count and the heading *@
-            <button type="button" class="zauber-plain-button" aria-describedby="unpublishedContentHelp"
-                    @onclick="ShowUnpublishedContent">
-                <span class="font-semibold flex items-center text-lg">
-                    <span class="flex rounded-full bg-cyan-800 w-8 h-8 justify-center items-center text-white mr-2">@UnpublishedContent.Count</span>
-                    <span>@L["dashboards_unpublishedContent"]</span>
-                </span>
-            </button>
-            <div class="text-sm mt-1" id="unpublishedContentHelp">@L["dashboards_unpublishedContentHelp"]</div>
+        <div class="p-2 rz-border-base-300 rz-border-radius-1 col-span-2">
+            @* A button (D153): it opens the list of unpublished pages; its text is the count and the heading, an h2 as the
+               dashboard's other parts are *@
+            <AdminHeading Role="AdminHeadingRole.Box">
+                <button type="button" class="zauber-plain-button" aria-describedby="unpublishedContentHelp"
+                        @onclick="ShowUnpublishedContent">
+                    <span class="flex items-center">
+                        <span class="flex rounded-full rz-background-color-info-darker rz-color-on-info-darker w-8 h-8 justify-center items-center mr-2">@UnpublishedContent.Count</span>
+                        <span>@L["dashboards_unpublishedContent"]</span>
+                    </span>
+                </button>
+            </AdminHeading>
+            <p class="zauber-help rz-mt-1" id="unpublishedContentHelp">@L["dashboards_unpublishedContentHelp"]</p>
         </div>
     }
 
     <div>
-        <div class="p-2 font-semibold">
-            @L["dashboards_recentActivity"]
-            <div class="text-sm font-normal">@L["dashboards_recentActivityHelp"]</div>
+        <div class="p-2">
+            <AdminHeading Role="AdminHeadingRole.Box">@L["dashboards_recentActivity"]</AdminHeading>
+            <p class="zauber-help">@L["dashboards_recentActivityHelp"]</p>
         </div>
         <div class="p-2">
             <RadzenDataGrid AllowFiltering="true"
@@ -61,9 +67,9 @@
     </div>
 
     <div>
-        <div class="p-2 font-semibold">
-            @L["dashboards_yourActivity"]
-            <div class="text-sm font-normal">@L["dashboards_yourActivityHelp"]</div>
+        <div class="p-2">
+            <AdminHeading Role="AdminHeadingRole.Box">@L["dashboards_yourActivity"]</AdminHeading>
+            <p class="zauber-help">@L["dashboards_yourActivityHelp"]</p>
         </div>
         <div class="p-2">
             <RadzenDataGrid AllowFiltering="true"

@@ -20,13 +20,11 @@
                             DisabledProperty="@nameof(RoleOption.Disabled)" />
         @if (Roles.Any(x => x.Disabled))
         {
-            <RadzenText TextStyle="TextStyle.Caption" id="updateRolesLimit">@L["users_onlyYourRoles"]</RadzenText>
+            <p class="zauber-help" id="updateRolesLimit">@L["users_onlyYourRoles"]</p>
         }
     </RadzenStack>
     <FieldMessage Validation="@_validation" For="updateRoles" Field="@RolesField"/>
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-    </RadzenStack>
+    <AdminFooterActions Save="Save"/>
 }
                     
 @code

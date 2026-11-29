@@ -14,7 +14,8 @@
         var headingId = BaseTreeNames.NavGroupHeadingId(nav.Value.Alias);
         <div class="rz-pb-2" role="group" aria-labelledby="@headingId">
             <div class="px-4 pt-3 pb-1 flex h-14 justify-between items-center">
-                <div class="font-semibold" id="@headingId">@nav.Value.Heading</div>
+                @* In the box-title role (admin-type.css), not a heading: the page's own headings are its outline *@
+                <div class="zauber-box-title" id="@headingId">@nav.Value.Heading</div>
                 @if (ContextMenuSections.ContainsKey(nav.Value.Alias))
                 {
                     <div>

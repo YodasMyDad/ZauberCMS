@@ -8,7 +8,10 @@
 @* Every page says what it is in the browser's tab and to a screen reader (WCAG 2.4.2, Roadmap D150) *@
 <PageTitle>@L["general_users"]</PageTitle>
 
-<RadzenPanel Class="rz-mx-auto">
+@* Umbraco's section view: the page's title in one header, the list in a box (Docs/AdminUI.md
+   "Typography and page layout") *@
+<AdminPageHeader Title="@L["general_users"]" Icon="people"/>
+<AdminBox>
 
     <RadzenDataGrid AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.OnDemand"
@@ -30,8 +33,7 @@
             </RadzenDataGridColumn>
         </Columns>
     </RadzenDataGrid>
-    
-</RadzenPanel>
+</AdminBox>
 
 @code {
     [Parameter] public Guid? RoleId { get; set; }

@@ -7,9 +7,12 @@
 <PageTitle>@L["seo_pageCheckerTitle"]</PageTitle>
 
 
-<RadzenPanel Class="rz-mx-auto">
+@* Umbraco's section view: the page's title in one header, the checker in a box (Docs/AdminUI.md
+   "Typography and page layout") *@
+<AdminPageHeader Title="@L["seo_pageCheckerTitle"]" Icon="troubleshoot"/>
+<AdminBox>
     <SeoChecker />
-</RadzenPanel>
+</AdminBox>
 
 @code {
 

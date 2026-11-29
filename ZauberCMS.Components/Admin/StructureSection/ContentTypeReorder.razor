@@ -10,16 +10,17 @@
     (TabPropertyOrder, D300), only those a move has to (D350), so the content page shows the same order. The type's
     compositions are listed in its order, which decides a tie between two of theirs, with Up and Down to change it
     (ZP-141, D331). The page edits the same objects: OnChanged lets it order its tabs again, and its "Discard changes?"
-    sees every move.
+    sees every move. Its text is in the roles of admin-type.css (Docs/AdminUI.md "Typography and page layout"): the
+    parts' headings AdminHeadings in the box role, h2 under the page's h1, each tab's name an h3 in the same look.
 *@
 <div class="zauber-reorder" @ref="_root">
-    <p class="zauber-reorder-hint">@L["structure_reorderHint"]</p>
+    <p class="zauber-help">@L["structure_reorderHint"]</p>
 
     @if (!ContentType.IsComposition && Compositions.Count > 0)
     {
         <section class="zauber-reorder-section" aria-labelledby="contentTypeReorderCompositions">
-            <h2 id="contentTypeReorderCompositions" class="zauber-reorder-heading">@L["structure_compositions"]</h2>
-            <p id="contentTypeReorderCompositionsDescription" class="zauber-reorder-description">@L["structure_reorderCompositionsDescription"]</p>
+            <AdminHeading Role="AdminHeadingRole.Box" Level="2" id="contentTypeReorderCompositions">@L["structure_compositions"]</AdminHeading>
+            <p id="contentTypeReorderCompositionsDescription" class="zauber-help">@L["structure_reorderCompositionsDescription"]</p>
             <ol class="zauber-reorder-list" data-zauber-reorder-list="compositions"
                 data-zauber-reorder-handle=".zauber-reorder-composition-handle"
                 aria-labelledby="contentTypeReorderCompositions" aria-describedby="contentTypeReorderCompositionsDescription">
@@ -48,7 +49,7 @@
     }
 
     <section class="zauber-reorder-section" aria-labelledby="contentTypeReorderTabs">
-        <h2 id="contentTypeReorderTabs" class="zauber-reorder-heading">@L["structure_reorderTabsAndProperties"]</h2>
+        <AdminHeading Role="AdminHeadingRole.Box" Level="2" id="contentTypeReorderTabs">@L["structure_reorderTabsAndProperties"]</AdminHeading>
         <ol class="zauber-reorder-tabs" data-zauber-reorder-list="tabs" data-zauber-reorder-handle=".zauber-reorder-tab-handle"
             aria-labelledby="contentTypeReorderTabs">
             @foreach (var (tab, tabIndex) in ShownTabs().Select((t, i) => (t, i)))
@@ -66,7 +67,7 @@
                         {
                             <span class="zauber-reorder-handle" aria-hidden="true"><RadzenIcon Icon="lock_outline"/></span>
                         }
-                        <h3 id="@($"contentTypeReorderTab{tabIndex}")" class="zauber-reorder-name">@tabName</h3>
+                        <AdminHeading Role="AdminHeadingRole.Box" Level="3" id="@($"contentTypeReorderTab{tabIndex}")" class="zauber-reorder-name">@tabName</AdminHeading>
                         @if (!ownTab && CompositionOf(tab) is { } tabComposition)
                         {
                             <span class="zauber-reorder-from">@L["structure_reorderFromComposition", NameOf(tabComposition)]</span>
@@ -133,7 +134,7 @@
                     }
                     else
                     {
-                        <p class="zauber-reorder-empty">@L["structure_reorderNoProperties"]</p>
+                        <p class="zauber-help">@L["structure_reorderNoProperties"]</p>
                     }
                 </li>
             }

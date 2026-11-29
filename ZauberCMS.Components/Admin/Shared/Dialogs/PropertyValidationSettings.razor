@@ -2,7 +2,7 @@
 @using ZauberCMS.Core.Shared.Validation
 @* A property's validation, as Umbraco's property settings have it (Roadmap D271): required with a message of its
    own, and a regular expression (from a preset or typed) with a message of its own. The values are the property's
-   once Done is pressed; Cancel, Escape or the close button leave it as it was. A form, so Enter in a box is Done. *@
+   once Save is pressed; Cancel, Escape or the close button leave it as it was. A form, so Enter in a box is Save. *@
 @* "Discard changes?" before the panel's edits are dropped (ZP-040, Roadmap D260) *@
 <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
 <form @onsubmit="DoneAsync" @onsubmit:preventDefault>
@@ -43,7 +43,7 @@
                                 Style="width: 100%;" aria-label="@L["shared_validationPatternPreset"]"/>
                 <RadzenStack Gap="0">
                     <RadzenTextBox Name="propertyValidationPattern" Value="@_pattern" ValueChanged="@((string value) => PatternChanged(value))"
-                                   MaxLength="1000" Style="width: 100%; font-family: monospace;" spellcheck="false" autocomplete="off"
+                                   MaxLength="1000" Style="width: 100%;" class="zauber-code" spellcheck="false" autocomplete="off"
                                    @attributes="@_validation.InputAttributes("propertyValidationPattern", PatternField, "propertyValidationPatternDescription")"/>
                     <FieldMessage Validation="@_validation" For="propertyValidationPattern" Field="@PatternField"/>
                 </RadzenStack>
@@ -62,14 +62,16 @@
         </CentreColumn>
     </EditorRow>
 
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-        <RadzenButton ButtonStyle="ButtonStyle.Light" Text="@L["general_cancel"]" Click="@(() => BlazoredModal.RequestCloseAsync())"/>
-        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="check" Text="@L["shared_done"]"/>
-    </RadzenStack>
+    @* The panel's Cancel and Save in the footer's look and words (Docs/AdminUI.md "Typography and page layout"); Save
+       is the form's submit button, so it goes in the footer's content with Cancel before it *@
+    <AdminFooterActions>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_cancel"]" Click="@(() => BlazoredModal.RequestCloseAsync())"/>
+        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
+    </AdminFooterActions>
 </form>
 
 @code {
-    /// <summary>The property whose validation is edited; it is changed when Done is pressed.</summary>
+    /// <summary>The property whose validation is edited; it is changed when Save is pressed.</summary>
     [Parameter, EditorRequired] public PropertyType Property { get; set; } = null!;
 
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
@@ -175,7 +177,7 @@
     // Nothing typed is no setting (ZauberCMS's message, no pattern)
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    // The panel's values against the property's, as Done would write them
+    // The panel's values against the property's, as Save would write them
     private bool HasUnsavedChanges() =>
         _required != Property.IsRequired ||
         !string.Equals(Blank(_requiredMessage), Blank(Property.RequiredMessage), StringComparison.Ordinal) ||

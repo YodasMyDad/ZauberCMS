@@ -40,7 +40,8 @@
                              Style="height: 100%;">
                     <RadzenSidebarToggle Click="@(() => ToggleSideBar())" ToggleAriaLabel="@L["layout_toggleNavigation"]"/>
                     @*<RadzenIcon Icon="automation"/>*@
-                    <ZauberCMS.Components.Shared.ZauberLogo Styles="height: 24px; colour: #fff; fill: #fff;" />
+                    @* The header's own text colour (the theme's on-primary-darker), as the section links and the menu *@
+                    <ZauberCMS.Components.Shared.ZauberLogo Styles="height: 24px; fill: var(--rz-on-primary-darker, #fff);" />
                     <nav aria-label="@L["layout_sections"]">
                         <SectionLinks CurrentSection="@(SectionAlias)"/>
                     </nav>
@@ -83,7 +84,8 @@
 <div id="blazor-error-ui" data-nosnippet>
     @L["layout_unhandledError"]
     <a href="." class="reload">@L["layout_reload"]</a>
-    <span class="dismiss">🗙</span>
+    @* A button the keyboard reaches, named in words (ZA-549); blazor.web.js closes the bar from its "dismiss" class *@
+    <button type="button" class="dismiss zauber-plain-button" aria-label="@L["general_close"]"><span aria-hidden="true">🗙</span></button>
 </div>
 
 @code {

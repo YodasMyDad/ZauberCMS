@@ -11,11 +11,15 @@
 
 <PageTitle>@L["seo_redirects"]</PageTitle>
 
-<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Reverse="true" Gap="5" Style="margin-top: 0; padding-top: 0; padding-bottom: 10px;">
-    <RadzenButton Variant="Variant.Filled" Text="@L["seo_createRedirect"]" Click="@(() => OpenEditor(null))"/>
-</RadzenStack>
+@* Umbraco's section view: the page's title and its Create in one header, the list in a box (Docs/AdminUI.md
+   "Typography and page layout") *@
+<AdminPageHeader Title="@L["seo_redirects"]" Icon="undo">
+    <Actions>
+        <RadzenButton Variant="Variant.Filled" Text="@L["seo_createRedirect"]" Click="@(() => OpenEditor(null))"/>
+    </Actions>
+</AdminPageHeader>
 
-<RadzenPanel Class="rz-mx-auto">
+<AdminBox>
     <RadzenDataGrid @ref="Grid" AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.Initial"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
@@ -73,19 +77,23 @@
             </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="90px" TextAlign="TextAlign.Center">
                 <Template Context="data">
-                    <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]" Click="@(() => Delete(data.Id))"/>
+                    @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
+                    <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]" Click="@(() => Delete(data.Id))"/>
+                    </span>
                 </Template>
             </RadzenDataGridColumn>
         </Columns>
     </RadzenDataGrid>
-</RadzenPanel>
+</AdminBox>
 
 @code {
     [CascadingParameter] IModalService ModalService { get; set; } = null!;
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     
-    private int AmountPerPage { get; set; }
+    // A page at a time, as the other lists: with none set every redirect was read and drawn at once (ZA-549)
+    private int AmountPerPage { get; set; } = 20;
     private int Count { get; set; } 
     private bool IsLoading { get; set; } = false;
     private IEnumerable<SeoRedirect> SeoRedirectsList { get; set; } = [];

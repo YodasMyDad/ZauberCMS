@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+After Roadmap Phase 10ui-2c (2026-11-28, on its own branch `phase-10ui-2c` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2a, 10ui-2b and 10y-3, merged after 10ui-2b): Build PASS · Warnings: 0 · Tests: 2526 (2524 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2498 on its own branch, 2519 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the screens (read-only), the builder's browser walk (Playwright, both themes, three widths, 85 screen states, axe-core, the keyboard on the three editors): D390–D393 (Structure, Users, Settings, SEO, the dashboards and the layout in the convention; 45 lines out of the typography guard's list, 0 left in these folders); ZA-540…ZA-542 (Low, older) found and fixed while building; ZA-543, ZA-544 (Medium) and ZA-547 (Low), all older, found by the audit and fixed; ZA-545, ZA-546, ZA-548 (Medium) and ZA-549 (Low, two of its items fixed) recorded for Phase 12; ZP-230…ZP-232 proposed. Used: ZA-540…ZA-549, ZP-230…ZP-232, D390…D393 (ZP-233…ZP-239, D394…D399 unused, skipped, not to be filled). Next free IDs: held ranges in the line above (ZA-570, ZP-260, D420 once 10ui-2a, 10ui-2b, 10ui-3 and 10y-3 land)
 After Roadmap Phase 10ui-2b (2026-11-29, on its own branch `phase-10ui-2b` from 41b81275, `doublecheck` and `/audit changed` over 41b81275+wt, beside 10ui-2a, 10ui-2c and 10y-3, merged after 10y-3): Build PASS · Warnings: 0 · Tests: 2519 (2517 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2496 on its own branch, 2514 before) · Template smoke test passes (at the merge) · D380–D382; ZA-530, ZA-535, ZA-536 fixed; ZA-531…ZA-534, ZA-537…ZA-539 recorded for Phase 12.
 After Roadmap Phase 10y-3 (2026-11-28, on branch `phase-10y-3` from a6cddccf, `doublecheck` and `/audit changed` over a6cddccf+wt, beside 10z-2 and 10ui-1, merged after 10ui-1): Build PASS · Warnings: 0 · Tests: 2514 (2512 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2455 on its own branch, 2491 before) · Template smoke test passes (at the merge) · a fresh diff reviewer and a unit reviewer of the trees and the level query (read-only), the builder's browser walk (Playwright, keyboard, axe-core; the docs' example compiled into the dev site): ZP-180, ZP-181 adopted and built (D410, D411); the phase's own edges (one Medium) fixed; ZA-560…ZA-562 (Low, older) found by the audit and fixed; no proposals. Used: ZA-560…ZA-562, D410, D411 (ZA-563…ZA-569, ZP-250…ZP-259, D412…D419 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-1 (2026-11-28, on its own branch `phase-10ui-1` from 0ecb465b, `doublecheck` and `/audit changed` over 0ecb465b+wt, beside 10y-2 and 10z-2, merged after 10z-2): Build PASS · Warnings: 0 · Tests: 2491 (2489 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis (2458 on its own branch, 2445 before) · Template smoke test passes · a fresh diff reviewer, an installer and account unit reviewer, the builder's browser walk (Playwright, both themes, three widths, every installer step but the message step, axe-core): D360–D366 (consistent fonts and UI: the foundation, the owner's request); ZA-510 (Critical), ZA-511 (Medium), ZA-512…ZA-517 (Low), all older, found and fixed while building; ZA-518 (Medium) found by the audit and fixed; ZA-519 (Medium, older) recorded for Phase 12; the phase's own edges fixed before the commit. Used: ZA-510…ZA-519, D360…D366 (ZP-200…ZP-209, D367…D369 unused, skipped, not to be filled)
@@ -70,6 +71,37 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **Roadmap Phase 10ui-2c (2026-11-28, consistent fonts and UI: Structure, Users, Settings, SEO and the layout,
+  D390–D393; `doublecheck` and `/audit changed` over 41b81275+wt on branch `phase-10ui-2c`, beside 10ui-2a, 10ui-2b
+  and 10y-3; merged after 10ui-2b).** Release notes and the full account in the Roadmap's "Phase 10ui-2c". The builder's browser walk
+  (Playwright, both themes, 1280/1440/1920, axe-core 4.10.2, the keyboard on the content type, role and user pages) on
+  a scratch copy of the sample database; a fresh diff reviewer and a unit reviewer of the screens (read-only). Build
+  PASS · Warnings: 0 · Tests: 2498 (2496 pass, 2 skipped: the ZA-472 tests), SQL Server (LocalDB), PostgreSQL and Redis · the typography guard passes with
+  its list at 167 (45 lines of these folders out, 0 left in them).
+  At the merge: 2526 (2524 pass, 2 skipped: the ZA-472 tests) on the same four; template smoke test passes; the typography guard passes with the list at 71 (all
+  `Admin/ContentSection`); `shared_done` is used nowhere.
+  - **ZA-540 (Low, older)** the Change alias panel's box had no name: `PropertyInfo` without `For`, so its label
+    pointed at nothing (axe `label`, critical). `For="propertyChangeAlias"` (the id prefixed, D152). Test:
+    `AdminScreensLayoutTests.ZA540_…` (seen failing); axe clean on the panel in both themes.
+  - **ZA-541 (Low, older)** Blazor's unhandled-error bar (`#blazor-error-ui`) was `lightyellow` under the dark theme's
+    light text, its Reload link the browser's blue: the theme's warning over its background, its text colour, the link
+    in it. Test: `ZA541_…` (seen failing); the bar shown in the browser, dark theme.
+  - **ZA-542 (Low, older)** the Add redirect panel's regex101 link was the browser's blue on the dark theme's panel
+    (axe `color-contrast`): `rz-color-primary`. Test: `ZA542_…` (seen failing); axe clean on the panel in both themes.
+  - **ZA-543 (Medium, older; the audit)** the role page: a deleted last tab that was shown left the shown index past
+    the end and the header's Edit tab threw `KeyNotFoundException`; the Edit tab was missing after the load (the tabs
+    indexed only while drawn). Indexed in code after the load, a delete and an add, the shown one kept among them (the
+    content type page's ZA-483). Verified in the browser (tabs added and one deleted while another was shown: no error,
+    the header's buttons right); UI behaviour, no rendering test of the role page.
+  - **ZA-544 (Medium, older; the audit)** a Delete in the Languages, Dictionary, Redirects or Sitemaps grid also
+    reached its row, which opened the edit panel of the item being deleted: the click stays with the button
+    (`@onclick:stopPropagation`). Verified in the browser (no panel after Delete; a row click still opens one).
+  - **ZA-547 (Low, older; the audit)** a new role's page was titled "Update Role" (tab title and h1): "Create Role".
+    Verified in the browser.
+  - **ZA-549 (Low, older; the audit), in part** the error bar's Dismiss is a named button (a `span` the keyboard could
+    not reach) and the Redirects list is paged (it read every redirect). Test: `ZA549_…` (seen failing). The rest of
+    ZA-549, and ZA-545, ZA-546, ZA-548, stay open for Phase 12 (report.md).
 
 - **Roadmap Phase 10ui-2b (2026-11-29, the property editors, their settings panels and dialogs in the admin's type
   and theme, D380–D382, the owner's request of 2026-11-28; `doublecheck` and `/audit changed` over 41b81275+wt on

@@ -7,16 +7,15 @@
 
 <EditorRow>
     <LeftColumn>
-        <PropertyInfo Name="@L["shared_changeAlias"]"/>
+        @* The name labels the box (ZA-540: it had no name, axe "label") *@
+        <PropertyInfo Name="@L["shared_changeAlias"]" For="propertyChangeAlias"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox Style="width: 100%;" Name="Alias" @bind-Value="@_alias"/>
+        <RadzenTextBox Style="width: 100%;" Name="propertyChangeAlias" @bind-Value="@_alias"/>
     </CentreColumn>
 </EditorRow>
 
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right" AlignItems="AlignItems.Center" class="rz-mt-3">
-    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]" Click="Save"/>
-</RadzenStack>
+<AdminFooterActions Save="Save"/>
 
 @code {
     [Parameter, EditorRequired] public PropertyType PropertyType { get; set; } = null!;

@@ -3,20 +3,21 @@
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Core.Shared.Validation
 
+@* The row's text in the roles of admin-type.css, its boxes in the theme's input size (Docs/AdminUI.md "Typography and
+   page layout") *@
 <EditorRow>
     <LeftColumn>
         @* A message about the property's name or alias (none, or one another property has) shows under it (D232). A
            composition's property on a type's page is read-only: the type's save drops a change to it (ZA-451) *@
         <RadzenTextBox class="w-full rz-mb-2" Value="@Property.Name" ReadOnly="@IsInherited"
                        ValueChanged="@((string name) => { Property.Name = name; Property.Alias = SlugHelper.GenerateSlug(name); Validation?.ClearField(NameField); })"
-                       Style="font-size: 13px;" Placeholder="@L["general_name"]" aria-label="@L["shared_propertyName"]"
+                       Placeholder="@L["general_name"]" aria-label="@L["shared_propertyName"]"
                        @attributes="@(Validation?.InputAttributes(NameInputId, NameField))"/>
         <FieldMessage Validation="@Validation" For="@NameInputId" Field="@NameField"/>
         @if (!Property.Alias.IsNullOrWhiteSpace())
         {
-            @* The theme's colours, not fixed ones: black and gray-700 were unreadable in the dark theme (ZA-315) *@
-            <button type="button" class="zauber-plain-button underline hover:no-underline text-sm text-left"
-                    style="color: var(--rz-text-secondary-color);"
+            @* The alias in the meta role, the theme's colours: black and gray-700 were unreadable in the dark theme (ZA-315) *@
+            <button type="button" class="zauber-plain-button zauber-meta underline hover:no-underline text-left"
                     aria-label="@L["shared_changeAliasOf", Property.Alias]" disabled="@IsInherited" @onclick=@(args => ChangeAlias())>@Property.Alias</button>
         }
         @* Every row's controls are named with the property's name (one without a name yet: the plain words), so a
@@ -25,40 +26,41 @@
             @* Names unique on the page: a content type shows one of these per property *@
             <RadzenSwitch @bind-Value="@Property.IsRequired" Name="@($"propertyIsRequired{Property.Id:N}")" Disabled="@IsInherited"
                           InputAttributes="@SwitchName(RowName is { } requiredOf ? L["shared_valueRequiredFor", requiredOf] : null)"/>
-            <RadzenLabel Text="@L["shared_valueRequired"]" Style="font-size: 13px;" Component="@($"propertyIsRequired{Property.Id:N}")"/>
+            <RadzenLabel Text="@L["shared_valueRequired"]" class="zauber-help" Component="@($"propertyIsRequired{Property.Id:N}")"/>
         </RadzenStack>
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
             <RadzenSwitch @bind-Value="@Property.FullWidth" Name="@($"propertyFullWidth{Property.Id:N}")" Disabled="@IsInherited"
                           InputAttributes="@SwitchName(RowName is { } fullWidthOf ? L["shared_fullWidthFor", fullWidthOf] : null)"/>
-            <RadzenLabel Text="@L["shared_fullWidth"]" Style="font-size: 13px;" Component="@($"propertyFullWidth{Property.Id:N}")"/>
+            <RadzenLabel Text="@L["shared_fullWidth"]" class="zauber-help" Component="@($"propertyFullWidth{Property.Id:N}")"/>
         </RadzenStack>
         @if (!(ContentTypeIsComposition == false && Property.IsFromComposition))
         {
             @* Required and pattern messages, a pattern (Roadmap D271); a composition's property is the composition's *@
             <PropertyValidationSetting Property="@Property" RowName="@RowName" OnChanged="@StateHasChanged"/>
         }
-        <RadzenTextArea Style="font-size: 12px;" @bind-Value="@Property.Description" ReadOnly="@IsInherited" Placeholder="@L["shared_descriptionPlaceholder"]"
+        <RadzenTextArea @bind-Value="@Property.Description" ReadOnly="@IsInherited" Placeholder="@L["shared_descriptionPlaceholder"]"
                         aria-label="@(RowName is { } descriptionOf ? L["shared_propertyDescriptionOf", descriptionOf] : L["shared_propertyDescription"])"/>
         @if (ContentTypeIsComposition && Property.IsFromComposition)
         {
-            <RadzenNumeric Style="font-size: 12px;" @bind-Value="@Property.SortOrder"
+            <RadzenNumeric @bind-Value="@Property.SortOrder"
                            AriaLabel="@(RowName is { } sortOrderOf ? L["shared_propertySortOrderOf", sortOrderOf] : L["shared_propertySortOrder"])"/>
         }
     </LeftColumn>
     <CentreColumn>
         @* The theme's on-base colour on base-200: 13.9:1 in the light theme (#212121 on #eeeeee), 5.25:1 in the dark
-           (#ffffff on #6c6c6c); the text colour it inherited was 3.97:1 there (#e0e0e0, ZA-318) *@
-        <RadzenCard class="rz-background-color-base-200" Style="height: 100%; display: flex; justify-content: center; align-items: center; color: var(--rz-on-base);">
+           (#ffffff on #6c6c6c); the text colour it inherited was 3.97:1 there (#e0e0e0, ZA-318). The editor's name, alias
+           and description are the label, meta and help roles in that colour (PropertyEditor.razor.css) *@
+        <RadzenCard class="rz-background-color-base-200 zauber-property-card" Style="height: 100%; display: flex; justify-content: center; align-items: center; color: var(--rz-on-base);">
             <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Gap="0.2rem">
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.2rem">
                     @if (ContentProperty.Icon.IsNullOrWhiteSpace() == false)
                     {
-                        <RadzenIcon Icon="@(ContentProperty.Icon)" IconStyle="IconStyle.Info" Style="line-height: 20px; height: 20px; font-size: 20px; margin-right: 5px;"/>
+                        <RadzenIcon Icon="@(ContentProperty.Icon)" IconStyle="IconStyle.Info" class="zauber-icon-sm" Style="margin-right: 5px;"/>
                     }
-                    <div style="font-weight: 600;">@(ContentProperty.Name)</div>
+                    <div class="zauber-label">@(ContentProperty.Name)</div>
                 </RadzenStack>
-                <div style="font-style: italic">@(ContentProperty.Alias)</div>
-                <div style="font-size: 14px">@ContentProperty.Description</div>
+                <div class="zauber-meta">@(ContentProperty.Alias)</div>
+                <div class="zauber-help">@ContentProperty.Description</div>
             </RadzenStack>
         </RadzenCard>
     </CentreColumn>

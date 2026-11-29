@@ -1,0 +1,7 @@
+/* The editor's card on a property row: its name, alias and description keep the card's on-base colour (ZA-318, the
+   text colour was 3.97:1 on base-200 in the dark theme) in the label, meta and help roles' sizes (admin-type.css) */
+.zauber-property-card .zauber-label,
+.zauber-property-card .zauber-meta,
+.zauber-property-card .zauber-help {
+    color: inherit;
+}

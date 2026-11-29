@@ -38,6 +38,7 @@ public class AuditFixTests
         Assert.Contains("title", html);
         Assert.DoesNotContain("color: #000", html);
         Assert.DoesNotContain("text-gray-700", html);
-        Assert.Contains("var(--rz-text-secondary-color)", html);
+        // The alias is in the meta role since Phase 10ui-2c: admin-type.css gives it the theme's secondary text colour
+        Assert.Matches("<button[^>]*class=\"[^\"]*zauber-meta[^\"]*\"[^>]*>title</button>", html);
     }
 }

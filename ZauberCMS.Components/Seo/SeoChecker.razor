@@ -5,15 +5,16 @@
 @using Microsoft.Extensions.Logging
 @implements IDisposable
 
-<RadzenStack Orientation="Orientation.Horizontal" Gap="0.7em">
+@* The buttons in the box's size, beside it (Docs/AdminUI.md "Typography and page layout") *@
+<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.7em">
     @* Named for screen readers (ZA-261); the placeholder is only a hint: the page's address, or how to write one *@
-    <RadzenTextBox Style="width:26rem;" Placeholder="@(FullUrl ?? L["seo_pageAddressHint"])" @bind-Value="@_url"
+    <RadzenTextBox Style="width: 26rem; max-width: 100%;" Placeholder="@(FullUrl ?? L["seo_pageAddressHint"])" @bind-Value="@_url"
                    aria-label="@L["seo_pageAddress"]" />
-    <RadzenButton Variant="Variant.Filled" Size="ButtonSize.Small" Text="@L["seo_runChecks"]" Disabled="@ShowLoader"
+    <RadzenButton Variant="Variant.Filled" Text="@L["seo_runChecks"]" Disabled="@ShowLoader"
                   Click="@(() => RunSeoChecks())"/>
     @if (ShowLoader)
     {
-        <RadzenButton Variant="Variant.Outlined" Size="ButtonSize.Small" Text="@L["seo_stop"]" Click="@StopSeoChecks"/>
+        <RadzenButton Variant="Variant.Outlined" Text="@L["seo_stop"]" Click="@StopSeoChecks"/>
     }
     <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" Visible="@ShowLoader">
         <Template>@L["seo_wait"]</Template>

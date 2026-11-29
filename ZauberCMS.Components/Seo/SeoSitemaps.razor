@@ -11,12 +11,15 @@
 
 <PageTitle>@L["seo_sitemapsTitle"]</PageTitle>
 
-<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Reverse="true" Gap="5"
-             Style="margin-top: 0; padding-top: 0; padding-bottom: 10px;">
-    <RadzenButton Variant="Variant.Filled" Text="@L["seo_addSitemap"]" Click="@(args => AddNewSitemap())"/>
-</RadzenStack>
+@* Umbraco's section view: the page's title and its Create in one header, the list in a box (Docs/AdminUI.md
+   "Typography and page layout") *@
+<AdminPageHeader Title="@L["seo_sitemapsTitle"]" Icon="account_tree">
+    <Actions>
+        <RadzenButton Variant="Variant.Filled" Text="@L["seo_addSitemap"]" Click="@(args => AddNewSitemap())"/>
+    </Actions>
+</AdminPageHeader>
 
-<RadzenPanel Class="rz-mx-auto">
+<AdminBox>
     <RadzenDataGrid AllowFiltering="false"
                     AllowPaging="false"
                     PageSize="100"
@@ -39,13 +42,16 @@
             </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="FileName" Title="@L["general_delete"]" Width="90px" TextAlign="TextAlign.Center">
                 <Template Context="data">
-                    <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
-                                  Click="@(() => Delete(data.RootContentId))"/>
+                    @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
+                    <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                                      Click="@(() => Delete(data.RootContentId))"/>
+                    </span>
                 </Template>
             </RadzenDataGridColumn>
         </Columns>
     </RadzenDataGrid>
-</RadzenPanel>
+</AdminBox>
 
 @code {
     [Inject] NotificationService NotificationService { get; set; } = null!;
