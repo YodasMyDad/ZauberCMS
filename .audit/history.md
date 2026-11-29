@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+Installer, existing site (2026-11-29, `ada1c299` on `rework-2026`, D500; not an audit run): a database that already has pages asks only for the administrator. The installer suite passed, 132 tests, 0 skipped, on SQLite, SQL Server LocalDB and PostgreSQL. Release build 0 warnings. No new finding. Next free IDs: ZA-650, ZP-340, D501
 After Roadmap Phase 10ui-3 (2026-11-29, on its own branch `phase-10ui-3` from 7df8775c, `doublecheck` and `/audit changed` over 7df8775c+wt): Build PASS · Warnings: 0 · Tests: 2836 (2834 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · the browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core) on a scratch copy of the sample database and the empty-database installer, port 5640 · D400–D406 · ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581, ZA-593 fixed; ZP-210 adopted and built. No new finding. ZA-472 stays open for Phase 12 (Radzen). Used: D400…D406 (ZA-550…ZA-559, ZP-240…ZP-249, D407…D409 unused, skipped, not to be filled). Next free IDs: ZA-650, ZP-340, D500
 After Roadmap Phase 10ui-2j (2026-11-29, on its own branch `phase-10ui-2j` from 71cacacc, `doublecheck` and `/audit changed` over 71cacacc+wt): Build PASS · Warnings: 0 · Tests: 2829 (2827 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · a read of the diff and the browser on Global Settings · D480–D484 · ZA-600…ZA-603 fixed; ZP-290 adopted and built; no new finding. Used: D480…D484 (ZA-630…ZA-639, ZP-320…ZP-329, D485…D489 unused, skipped, not to be filled)
 After Roadmap Phase 10ui-2k (2026-11-29, on its own branch `phase-10ui-2k` from 71cacacc, `doublecheck` and `/audit changed` over the phase's diff): Build PASS · Warnings: 0 · Tests: 2821 (2819 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · a read of the diff and the browser walk (both themes, the keyboard, axe where it ran) on a scratch copy of the sample database, port 5730 · D490, D491; ZA-611 and ZA-612 (Medium) fixed. No new finding. Used: D490, D491 (ZA-640…ZA-649, ZP-330…ZP-339, D492…D499 unused, skipped, not to be filled)
@@ -82,6 +83,10 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **Installer, existing site (2026-11-29, D500, `ada1c299` on `rework-2026`).** Not an audit run. A database that
+  already has pages asks only for the administrator. How it works: [Installer.md](../Docs/Installer.md). The
+  installer suite passed, 132 tests, 0 skipped, on SQLite, SQL Server LocalDB and PostgreSQL. Release build 0
+  warnings. No new finding. ZA-472 stays the only open finding.
 - **Roadmap Phase 10ui-3 (2026-11-29, the owner's final UI check, D400–D406; `doublecheck` and `/audit changed` over
   7df8775c+wt on branch `phase-10ui-3`).** Release notes and the full account in the Roadmap's "Phase 10ui-3".
   Build PASS · Warnings: 0 · Tests: 2836 (2834 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB),

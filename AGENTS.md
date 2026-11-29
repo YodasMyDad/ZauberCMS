@@ -3,8 +3,8 @@
 Single source of truth for AI agents and new contributors. Read this first. `CLAUDE.md` only imports this file.
 **Active work: the 2026 rework on branch `rework-2026` — read [Docs/Roadmap.md](Docs/Roadmap.md) next** (status, owner
 decisions, phase order). Don't push or merge to `main-static` during the rework.
-**Picking up the work? Start with [Docs/handoff/README.md](Docs/handoff/README.md)**: the 2026-11-29 handoff (three
-unfinished parts in worktrees, the final UI check, the merge procedure, where to continue).
+**Picking up the work? Start with [Docs/handoff/README.md](Docs/handoff/README.md)**: Phase 10 and 11 are done.
+Next is Phase 12 (.NET 11). The only open finding is ZA-472.
 Deep detail lives in [Docs/](Docs/) — open the one doc that matches the task, not all of them.
 
 ## What this is
@@ -179,9 +179,12 @@ engine), so a site's or plugin's controller can use the antiforgery attributes (
   flag that is never unset; `Zauber:Identity:RecoverAdminUser` is the way back in for a site with no administrator.
   There is no switch for the installer: empty database settings always show it (D24).
   `GlobalSettings.AdminEmailAddresses` promotes an address only when its owner has proven it (a social login, or
-  setting the password from an emailed link); an opened confirmation link is not enough. `GlobalSettings.AllowRegistration` turns
-  public registration off (page 404, external first sign-in refused); when on, the page uses the replaceable
-  `IFormProtectionService` (honeypot + fill time). → [Docs/Installer.md](Docs/Installer.md)
+  setting the password from an emailed link); an opened confirmation link is not enough. `GlobalSettings.AllowRegistration`
+  is the one registration switch (`/Account/Register` and a first social sign-in). Those accounts are the same ones
+  that sign in to the admin; a new one gets the starting role, which opens no section. Off: the page is 404 and a
+  first social sign-in creates no account. On, the page uses the replaceable `IFormProtectionService` (honeypot +
+  fill time). An empty database is asked, and the installer suggests off. A database that already has pages is not
+  asked (D500). → [Docs/Installer.md](Docs/Installer.md)
 - Admin access is per section and role (Roadmap D38, D66–D71): a role's sections are stored on the role
   (`ExtendedData` `AllowedSections`, `RoleExtensions.Get/SetAllowedSections`) and ticked on the role screen; a user
   opens the sections of all their roles; `Admin` opens every section and cannot be renamed or deleted; a seeded

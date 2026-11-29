@@ -5,8 +5,8 @@
 
 ## Status (2026-11-28)
 
-> **Phase 10 complete** (10a–10z, 10y-2/3, 10z-2, 10ui-1…3). **Next: Phase 12** (.NET 11). The 2026-11-29 handoff is in
-> [handoff/README.md](handoff/README.md).
+> **Phase 10 complete** (10a–10z, 10y-2/3, 10z-2, 10ui-1…3). **Phase 11 complete.** **Next: Phase 12** (.NET 11).
+> Pickup note: [handoff/README.md](handoff/README.md). Next free IDs: ZA-650, ZP-340, D501.
 
 - Branch **`rework-2026`** (pushed). All rework happens here. **Do not merge or push to `main-static`** until the
   owner says so — every push there publishes to nuget.org.
@@ -221,6 +221,7 @@
   **Installer, existing site** (D500, 2026-11-29): a database that already has pages asks only for the
   administrator. The stored site name, language and registration stay; when no name is stored the root page's
   name is saved. Starter content is not offered, and a posted kit does not run.
+  **Next free IDs: ZA-650, ZP-340, D501** (D500 is the existing-site installer, 2026-11-29, `ada1c299`).
   **1 open finding** (ZA-472, Low, Radzen's tree keyboard focus after a redraw; Phase 12 with the package update,
   as Phase 10y recorded it and Phase 10y-2 kept it, D341). ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581 and ZA-593
   were fixed in Phase 10ui-3. ZA-600…ZA-603 were fixed in Phase 10ui-2j. ZA-611 and ZA-612 were fixed in Phase
@@ -258,11 +259,11 @@
 | D16 | **ZA-143 goes at the end of Phase 6**, after the PostgreSQL/Redis work, both halves together. (2026-11-25) | ZA-143 |
 | D17 | **No hotfix for ZA-044.** The fix ships with the v5 release when the owner is ready; 4.1.3 stays as published until then. (2026-11-25) | ZA-044 |
 | D18 | **The whole rework ships as one v5 major, together with .NET 11; there are no 4.x releases before it** (owner, 2026-11-25, replacing "4.x minors with shims"). A breaking change is allowed when it buys something, and each one is listed in that phase's release notes so the v5 upgrade notes can be built from them. Keep the `[Obsolete]` path where it costs little. | Phase 11, 12 |
-| D19 | **Installer works like Umbraco's (large scope):** database (SQLite / SQL Server / PostgreSQL, connection test) → admin account → site name and default language → optional starter content → summary. It writes `Zauber:DatabaseProvider` / `ConnectionString` into `appsettings.json` and restarts. No unattended install. (2026-11-25) *As built (2026-11-26): the site switches to the new database without restarting; see Phase 7.* | ZA-004, Phase 7 |
+| D19 | **Installer works like Umbraco's (large scope):** database (SQLite / SQL Server / PostgreSQL, connection test) → admin account → site name and default language → optional starter content → summary. It writes `Zauber:DatabaseProvider` / `ConnectionString` into `appsettings.json` and restarts. No unattended install. (2026-11-25) *As built (2026-11-26): the site switches to the new database without restarting; see Phase 7. Later (D500, 2026-11-29): a database that already has pages skips the site name, language, registration and starter content, and asks only for the administrator.* | ZA-004, Phase 7, D500 |
 | D20 | **The installer is open to the first visitor while the site is not installed** (as in Umbraco and WordPress), no setup code. Install the site before making it public; say so in the docs. (2026-11-25) | ZA-004 |
 | D21 | **"Installed" is a flag stored in the database**, set by the installer. On upgrade, a site with any user is marked installed automatically. The installer never reopens, even with no admin left; recovery is a documented config key that promotes one existing user on the next start. (2026-11-25) | ZA-004 |
 | D22 | **`AdminEmailAddresses` promotes only after the email is confirmed.** (2026-11-25) | ZA-023 |
-| D23 | **Public registration switch:** existing sites default ON (no change on upgrade), the installer asks (default OFF for new sites); off = page 404 and link hidden. When on: built-in honeypot + minimum fill time, its own rate limit, and a discovered extension interface for CAPTCHA providers (Turnstile, reCAPTCHA, hCaptcha) from the site's project. (2026-11-25) | ZA-024 |
+| D23 | **Registration switch:** existing sites default ON (no change on upgrade), the installer asks on an empty database (default OFF for a new site); off = the registration page 404 and the login link hidden, and a first social sign-in creates no account. It is the one account register, the same users as the admin; a new account gets the starting role, which opens no section. When on: built-in honeypot + minimum fill time, its own rate limit, and a discovered extension interface for CAPTCHA providers (Turnstile, reCAPTCHA, hCaptcha) from the site's project. (2026-11-25) *Later (D500, 2026-11-29): a database that already has pages is not asked, and the stored value stays.* | ZA-024, D500 |
 | D24 | **No switch to turn the installer off.** Empty database settings always mean "show the installer", as decided in D20. That a live site which loses its database settings (a publish overwriting `appsettings.json`, a missing environment variable) then shows the installer is accepted: it is logged as an error at start-up and documented, with the instruction to put the settings into the project or the environment after installing on a server. (owner, 2026-11-26, asked during Phase 7 after the audit raised it) | ZA-004, [Installer.md](Installer.md) |
 | D25 | **Content versions are pruned: the newest N per page are kept** (plus its published version and latest draft), by the daily job; a new setting `Zauber:ContentVersionsToKeep`, on by default (50) — existing sites start pruning on upgrade (release notes). (owner, 2026-11-26, Phase 10) | ZA-069 |
 | D26 | **Admin trees page their children with a "Show more" row**: the first 100 of a node, then a row at the bottom that loads the next 100. (owner, 2026-11-26, Phase 10) | ZA-068 |
@@ -721,7 +722,8 @@
     then `appsettings.json` is written. When the file cannot be written or something overrides it, the page shows
     the values to set by hand (the open point from planning).
   - One form for administrator, site name, language, registration switch and starter content, saved in one go.
-    The administrator is signed in and lands in `/admin`.
+    The administrator is signed in and lands in `/admin`. Later (D500, 2026-11-29): when the database already has
+    pages, that form is the administrator and review only. See [Installer.md](Installer.md).
   - "Installed" is a `GlobalData` row (`ZauberInstalled`), never unset; a database with any user gets it at
     start-up (upgrade). Recovery key `Zauber:Identity:RecoverAdminUser`.
   - Starter content: discovery interface `IStarterKit`; the kit and its views ship in the **template** project
@@ -6261,38 +6263,11 @@ phase:
   paging helper public, was adopted in Phase 10y-2, D340.)
 - From Phase 10y-2: nothing left (its proposals ZP-180, the address follower public, and ZP-181, the level position
   read public, were adopted and built in Phase 10y-3, D410, D411).
-- From Phase 10ui-1: **ZA-519** (Medium) Radzen material's own colours fail WCAG AA contrast in places, in the admin
-  and on the account pages: white on the dark theme's primary `#bb86fc` (2.65:1), white on success `#4caf50` (about
-  2.8:1, every Save, both themes), text box edges under 3:1. Radzen ships WCAG variants of the theme
-  (`material-wcag.css`, `material-dark-wcag.css`); choosing one changes every screen's colours, so it fits the 10ui
-  final check (10ui-3) or a decision of its own (D150). The coordinator reassigns.
-- From Phase 10ui-2a: **ZA-525** (Low) the upload's drop zone border in `Tailwind/input.css` is nearly invisible in
-  the dark theme (with ZA-534); proposal **ZP-210** (see "Phase 10ui-2a"). The coordinator reassigns. (ZA-524 was fixed
-  and ZP-211 built in Phase 10ui-2d, D421, D425.)
-- From Phase 10ui-2b (all older, recorded rather than fixed in a visual part; 10ui-3 may take the UI ones; ZA-531,
-  ZA-537, ZA-538 and ZA-539 were fixed in Phase 10ui-2d, D420, D422–D424): **ZA-532** (Low) the vendored modal's
-  close "×" in Arial 24px; **ZA-533** (Low) `AdminFooterActions`' `IsBusy` Save shows no text, so it has no name while
-  busy; **ZA-534** (Low) `Tailwind/input.css` keeps fixed colours the typography guard does not scan (the drop zone's
-  line, the Block List's dragging blue, the error container's red).
-- From Phase 10ui-2c: nothing left (ZA-545 and ZA-548 were fixed in Phase 10ui-2e, D430, D431; ZA-546 and ZA-549 in
-  Phase 10ui-2f, D440, D442, D444, D445).
-- From Phase 10ui-2d: **ZA-571** (Medium, older) the navigation editor's Sort panel is sorted only by dragging (WCAG
-  2.1.1): Up and Down per row with a status, the same fix as ZA-546 (10ui-2f builds it for `SortChilden`; take its
-  component); proposals **ZP-260** (a read-only state for property editors, so a binned page's editors and Block List
-  read but do not edit, as Umbraco's `readonly` editor UIs) and **ZP-262** (Restore to another place when the parent
-  is still in the bin, Umbraco's "Restore to"). The coordinator reassigns.
-- From Phase 10ui-2e: **ZA-581** (Medium, with ZA-519) Radzen material's error notification is red on a red tint,
-  2.8:1 (axe `color-contrast` on every error message, both themes). **ZA-580** (Low) Media's folder list opens a row
-  only by `RowSelect` (D432's `GridRowName` and grid name; 10ui-2d's screen). **ZA-585** (Low) a page's language (or a
-  block restored from a version) set to a language deleted meanwhile fails with the database's message
-  (`SaveContentAsync`). **ZA-586** (Low) a deleted or renamed sitemap's file stays in the web root and is served.
-  **ZA-587** (Low) the Sitemaps page saves its own copy of the whole list, losing another admin's change. Proposal
-  **ZP-270** (Low/Small): the Languages list shows the default language and what uses each, as Umbraco's does.
-- From Phase 10ui-2f: **ZA-593** (Medium) Radzen's notification titles below the contrast minimum in the light theme
-  (10ui-3's final check); **ZA-597** (Medium) a media folder's Sort writes sort orders nothing in the admin reads
-  (Umbraco orders media by sort order: a change to the media tree); **ZA-598** (Low) the content type page's Save
-  undoes a stored change an Actions item made other than the parent; proposals **ZP-280**, **ZP-281** (see "Phase
-  10ui-2f"). The coordinator reassigns.
+- From Phase 10ui-1 through 10ui-3: nothing left. ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581 and ZA-593, and
+  ZP-210, were fixed in Phase 10ui-3 (D400–D406). ZA-571, ZP-260 and ZP-281 were fixed in Phase 10ui-2h (D460, D463,
+  D464). ZP-262, ZA-597, ZA-598 and ZP-280 were fixed in Phase 10ui-2i (D470–D473). ZA-585…ZA-587 and ZP-270 were
+  fixed in Phase 10ui-2g (D450–D453), and ZA-600…ZA-603 and ZP-290 in Phase 10ui-2j (D480–D484). ZA-611 and ZA-612
+  were fixed in Phase 10ui-2k (D490, D491). The only finding still in this phase is **ZA-472**.
 Retarget to `net11.0` (`Directory.Build.props`, and the template's own csprojs), move `AnalysisLevel` to 11.0 (D43) and the `global.json` SDK pin to the 11.0 band, move Microsoft/EF/Npgsql packages to 11.x (`Directory.Packages.props`), Serilog.AspNetCore 11 (ZauberCMS.RTE 4 is already in — it has a net11.0 build), full retest on SQLite, SQL Server, PostgreSQL and
 Redis, then release planning with the owner.
 
