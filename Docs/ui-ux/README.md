@@ -14,7 +14,7 @@ Every batch builds its workspace with one shared surface builder (kept in Design
 | 3: Stage 1 screens 5–12 (side panels, type editor, media folder, dashboards, list views, empty states, settings and sign-in, feedback states) | `mockups/screens-05-12/` (start at `mockups/screens-05-12/README.md`) | Drawn and QA'd 30 Nov; with Lee for review. Backend scope B7 (bulk) |
 | 4: Content types, element types and compositions | `mockups/types/` (start at `mockups/types/README.md`) | Drawn and QA'd 30 Nov; ready for review. Backend scope B8–B10 and Radzen flag T1 pending with Lee |
 | 5: Users, roles, members, languages, dictionary, Global settings (Media, Identity), audit log, recycle bins, Media dashboard | `mockups/admin/` (start at `mockups/admin/README.md`) | Drawn and QA'd 30 Nov; ready for review. Flags U1–U6, C1–C7, D1–D2 pending with Lee; no new backend |
-| Next: F10 editor settings forms and the "feature not present" list | — | Not started (one batch at a time, in `SCREENS.md` order; "feature not present" screens last) |
+| 6: F10 editor settings forms (all 17) and the "feature not present" list | `mockups/editor-settings/` (start at `mockups/editor-settings/README.md`) | Drawn and QA'd 30 Nov; ready for review. Flags S1–S6, B6-C1, B6-C2, B6-R2 pending with Lee; code bug R5.11 recorded; no new backend |
 
 ## Stage 1
 
@@ -52,6 +52,7 @@ Every batch builds its workspace with one shared surface builder (kept in Design
 | `mockups/screens-05-12/` | Batch 3: Stage 1 screens 5–12 (own README with index, QA, scope, decisions; `css/zauber-screens.css`; 62 HTML, 124 PNG, plus `png/before/` 17 files: s06 first-redo and second-round before copies) |
 | `mockups/types/` | Batch 4: content types, element types and compositions (own README and FLAGS; `css/zauber-types.css`; 36 HTML, 72 PNG). Uses the shared surface files already in `mockups/` |
 | `mockups/admin/` | Batch 5: users, roles, members, languages, dictionary, Global settings, audit log, recycle bins, Media dashboard (own README and FLAGS; `css/zauber-b5.css`; 64 HTML, 128 PNG). Uses the shared surface files already in `mockups/` |
+| `mockups/editor-settings/` | Batch 6: F10 editor settings forms (own README, FLAGS and FEATURE-NOT-PRESENT list; `css/zauber-b6.css`; 38 HTML, 76 PNG). Uses the shared surface files already in `mockups/` and batch 4's `mockups/types/css/zauber-types.css` |
 
 ## Build scripts
 The build scripts (`tokens/src`, `mockups/src`, `reference/build_board.py`) and the scratch folder stay in Design Manager's working folder and aren't copied into the repo. The files here are the approved outputs.

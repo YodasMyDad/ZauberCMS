@@ -1,0 +1,23 @@
+# Batch 6 flags (item 10: F10 editor settings forms)
+
+All of these are pending with Lee or Dev. An agent's say-so is not approval.
+
+## New backend
+- **None.** No magenta marker is drawn. The B# series stays at B11, so the next one would be B12.
+
+## Decisions
+- **T1 (pending with Lee): multi-selects are today's `RadzenListBox`.** Batch 6 draws no chips. Block list "Allowed element types" and the TinyMCE menu bar and toolbar lists are drawn as Radzen draws `ListBox Multiple + AllowFiltering + SelectAllText`: a header with the select-all box and a filter, then the items, each with its check box. Like U1 in batch 5, this is a form control, not bulk selection (B7).
+- **S1. Batch 4 `t03-a` is superseded by `f10-a`.** t03-a drew Content picker "Content types" as chips with a "Done" button. The real control is a vertical `RadzenCheckBoxList`, and the footer is Cancel + Save (`AdminFooterActions`). f10-a draws it that way. **Developer/Dev Mgr:** treat t03-a as replaced (I didn't edit batch 4's t03-a).
+- **S2. Label above the control in settings panels.** The real forms use `EditorRow` (label column + control). Inside the M/L side panels the label column would squeeze the controls, so batch 6 stacks the label above the control. The rule is in `zauber-b6.css`, and batch 5 uses the same rule for small panels.
+- **S3. Mobile RadzenNumeric.** Radzen's stacked arrow buttons are about 24×21 px. At ≤768 px, batch 6 draws them side by side at 44×44 (same two actions), in batch-local CSS. **Proposal for main:** move the rule into `../css/zauber-components.css` so every numeric on mobile passes.
+- **S4. The "These settings belong to … on Article only. There are no shared data types." line** (from t03-a) is kept on every form.
+- **S5. Tags settings: the tag list changes site-wide at once.** `TagEditor` saves an add, rename or remove straight away, not with the form's Save. Remove asks "Are you sure?" with **Yes / No** buttons, which breaks the verb-label rule. Copy proposal: "Remove tag" / "Cancel". The help text says this in words.
+- **S6. Checkbox list Data tab.** Only "Manual data" is drawn. The "Datasource" view (a data-source dropdown plus a "Clear" link) isn't drawn as a separate state. The same `ListPropertySettings` form serves Checkbox list, Dropdown list and Radio button list, and `TextContentSettings` serves Textbox and Text area. They are drawn once each.
+
+## Real-code findings (for Dev)
+- **R1. Google map picker default longitude is `0.1278`** (`GoogleMapsSettingsModel`). That is east of Greenwich; London is `-0.1278`, and the latitude 51.5074 is London. It is drawn as the code stores it. A code fix is suggested.
+- **R2. Rich text editor "Images" row** has hard-coded English (`Name="Images"`, "Insert an image (requires upload config)") and isn't in the resx. Every other row is localised.
+
+## Copy (resx only; no backend)
+- **C1.** Labels are in sentence case ("Max Allowed Items" → "Max allowed items"; "Amount Of Stars" → "Amount of stars"), and descriptions are tightened without changing facts. For example, "Set a minimum starting value" becomes "The lowest value allowed".
+- **C2.** "Background Color" / "Font Color" keep the code's US spelling in RTE labels. The Editor notes row reads "Background colour" (UK) to match the guide. One spelling must be picked for the resx.

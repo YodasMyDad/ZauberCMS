@@ -1,0 +1,87 @@
+/* Batch 6: content inside the shared surface only (settings form controls). Panel, card, row, header come from ../../css/zauber-surface.css
+   and ../../types/css/zauber-types.css (batch 4's file, unchanged). */
+.mono { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
+.z6-help { margin: 0 0 8px; font-size: 13px; color: var(--zauber-color-text-secondary); }
+.z6-swrow { display: inline-flex; align-items: center; min-height: 36px; }
+.z6-row { display: inline-flex; align-items: center; gap: 8px; }
+.zp .zauber-prop.z6-tight { padding-block: var(--zauber-space-3); }
+
+/* RadzenListBox Multiple (today's control; T1) */
+.z6-lb { border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); overflow: hidden; }
+.z6-lbh { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--zauber-color-divider); background: var(--zauber-color-surface-alt); }
+.z6-lball { display: inline-flex; cursor: pointer; }
+.z6-lbf { flex: 1; display: flex; align-items: center; gap: 6px; }
+.z6-lbf .rzi { font-size: 18px; color: var(--zauber-color-text-secondary); }
+.z6-lbf .rz-textbox { flex: 1; min-width: 0; height: 32px; }
+.z6-lbl { list-style: none; margin: 0; padding: 4px 0; max-height: var(--h); overflow: auto; }
+.z6-lbi { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; font-size: 14px; color: var(--zauber-color-text); cursor: pointer; }
+.z6-lbi.on { background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); }
+.z6-lb .bx, .z6-chk .bx { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 4px; border: 1.5px solid var(--zauber-color-border-control); display: inline-flex; align-items: center; justify-content: center; background: var(--zauber-color-surface); color: transparent; }
+.z6-lb .bx .rzi, .z6-chk .bx .rzi { font-size: 14px; }
+.z6-lb .bx.on { background: var(--zauber-color-accent); border-color: var(--zauber-color-accent); color: var(--zauber-color-on-accent); }
+
+/* RadzenCheckBoxList, vertical (content types, media types) */
+.z6-chklist { display: flex; flex-direction: column; gap: 2px; }
+.z6-chk { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; color: var(--zauber-color-text); cursor: pointer; }
+.z6-chk input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.z6-chk input:checked + .bx { background: var(--zauber-color-accent); border-color: var(--zauber-color-accent); color: var(--zauber-color-on-accent); }
+
+/* ListEditor / TagEditor (+ / − beside each box) */
+.z6-le { display: flex; flex-direction: column; gap: 8px; }
+.z6-le-add, .z6-le-row, .z6-kv { display: flex; gap: 8px; align-items: center; }
+.z6-le-add .rz-textbox, .z6-le-row .rz-textbox, .z6-kv .rz-textbox { flex: 1; min-width: 0; }
+.z6-le-list, .z6-kvs { display: flex; flex-direction: column; gap: 6px; }
+.z6-le-list { padding-top: 4px; }
+
+/* RadzenSelectBar (List settings, Data tab) */
+.z6-selbar { display: inline-flex; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); overflow: hidden; margin-bottom: 12px; }
+.z6-selbar button { min-height: 32px; padding: 0 14px; border: 0; background: var(--zauber-color-surface); font: inherit; font-size: 13.5px; color: var(--zauber-color-text); cursor: pointer; }
+.z6-selbar button + button { border-inline-start: 1px solid var(--zauber-color-border-control); }
+.z6-selbar button.on { background: var(--zauber-color-accent); color: var(--zauber-color-on-accent); }
+
+/* Date picker, colour picker, icon picker */
+.z6-date { display: flex; align-items: center; gap: 4px; max-width: 260px; }
+.z6-date .rz-textbox { flex: 1; }
+.z6-cp { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 6px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); color: var(--zauber-color-text-secondary); cursor: pointer; }
+.z6-cp .sw { width: 24px; height: 24px; border-radius: 4px; border: 1px solid var(--zauber-color-divider); }
+.z6-cp .sw.none { background: repeating-conic-gradient(var(--zauber-color-divider) 0 25%, var(--zauber-color-surface) 0 50%) 0 0 / 10px 10px; }
+.z6-iconpick { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); color: var(--zauber-color-text-secondary); cursor: pointer; }
+.z6-iconpick .rzi { font-size: 22px; }
+.z6-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.z6-swatch { width: 52px; height: 52px; padding: 0; border: 3px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--c); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.z6-swatch span { width: 24px; height: 24px; border-radius: 999px; background: #16181d; display: inline-flex; align-items: center; justify-content: center; }
+.z6-swatch .rzi { font-size: 16px; color: #fff; }
+
+/* Crops (ImageCropDefinitionsEditor) */
+.z6-crops { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.z6-crop { display: grid; grid-template-columns: minmax(0, 1fr) 120px 120px 40px; gap: 10px; align-items: end; width: 100%; padding: 10px 12px; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); }
+.z6-crop .f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.z6-crop label { font-size: 12.5px; font-weight: 500; color: var(--zauber-color-text-title); }
+.z6-crop .rz-textbox { width: 100%; }
+
+/* RadzenHtmlEditor (Editor notes) */
+.z6-he { border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); overflow: hidden; }
+.z6-he-tb { display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--zauber-color-divider); background: var(--zauber-color-surface-alt); }
+.z6-he-area { min-height: 160px; padding: 10px 12px; font-size: 14px; line-height: 21px; color: var(--zauber-color-text); }
+.z6-he-area p { margin: 0 0 8px; }
+
+/* Settings forms sit in M/L panels: label above the control (the 1440 label column leaves controls too narrow) */
+.zp .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
+.zp .zauber-prop-label { padding-top: 0; }
+
+@media (max-width: 768px) {
+  .z6-lbi, .z6-chk { min-height: 44px; }
+  .z6-le .rz-button, .z6-kv .rz-button, .z6-date .rz-button, .z6-he-tb .rz-button, .z6-crop .rz-button { min-width: 44px; min-height: 44px; }
+  .z6-le .rz-textbox, .z6-kv .rz-textbox { min-height: 44px; }
+  .zt-num.rz-numeric { height: 46px; width: auto !important; min-width: 200px; }
+  /* Touch: RadzenNumeric's stacked 22px arrows become two 44px buttons side by side (same two actions) */
+  .zt-num .rz-numeric-button-group { flex-direction: row; }
+  .zt-num .rz-numeric-button { flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; }
+  .zt-num .rz-numeric-button + .rz-numeric-button { border-inline-start: 1px solid var(--zauber-color-divider); }
+  .zt-dd.rz-dropdown { height: 44px; }
+  .z6-selbar button { min-height: 44px; }
+  .z6-cp { height: 44px; }
+  .z6-crop { grid-template-columns: 1fr 1fr; }
+  .z6-crop .f:first-child { grid-column: 1 / -1; }
+}
+.z6-data { padding-block: var(--zauber-space-5) var(--zauber-space-6); }
