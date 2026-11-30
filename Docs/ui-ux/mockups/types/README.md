@@ -52,7 +52,7 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 ## QA (all 36 pages)
 
 - **Contrast:** text scan in light and dark: 0 fails (AA, 4.5:1; 3:1 for large). Shared tokens: 104 pairs, 0 fails.
-- **Tap targets:** t10-a and t10-b at 390 and 375, light and dark: all ≥44px; no horizontal scroll. The only listed item is the logo at exactly 44x44 (a pass).
+- **Tap targets:** t10-a and t10-b at 390 and 375, light and dark: all ≥44px; no horizontal scroll. The logo was listed at 44x44, but that was a rounding: it measured 43.56×44, which is under 44px and **not** a pass. It is fixed in `../css/zauber-components.css` (`min-width: 44px` at ≤768px) and now measures 44×44. t10-a's @2x PNGs were re-rendered.
 - **Tags:** balanced in all 36.
 - **By eye:** every page at 1x in both themes; fixed along the way: chips stacking vertically, pattern dropdown, numeric steppers, description textarea clipping, the four-view bar overflowing at 390, the description textbox overflowing at 390, and the mobile picker count (it now shows all 19).
 

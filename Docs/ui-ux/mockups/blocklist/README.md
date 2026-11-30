@@ -58,7 +58,7 @@ The workspace and the panels already matched 03 visually. To stop drift, the pan
 
 ## QA (30 Nov, re-run 17:38 on all 33 pages)
 - **Contrast:** automatic scan of every page, light and dark (computed text colour against the nearest opaque background, AA thresholds): 0 failures. White on the B# magenta #A21CAF = 6.32:1. Deferred note: #3D3300 on #FFF7D6.
-- **Tap targets:** an automated tap-target check at 390 and 375 on the three mobile pages, light and dark: every visible target ≥ 44px. The logo is listed at exactly 44×44. No horizontal scroll.
+- **Tap targets:** an automated tap-target check at 390 and 375 on the three mobile pages, light and dark: every visible target ≥ 44px. The logo was listed at 44×44, but that was a rounding: it measured 43.56×44 (under 44px). It is now fixed in `../css/zauber-components.css` (`min-width: 44px` at ≤768px) and measures 44×44. The mobile @2x PNGs were re-rendered. No horizontal scroll.
 - **HTML:** all 33 pages parse with balanced tags.
 - **By eye:** checked bl-01, bl-02, bl-09x and bl-12 after the 16:43 changes, and every page after the surface change.
 

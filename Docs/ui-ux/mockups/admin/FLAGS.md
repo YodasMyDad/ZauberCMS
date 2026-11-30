@@ -33,6 +33,6 @@ Pending with Lee unless marked otherwise. No flag here is approved; an agent's s
 - **H06 System log viewer:** not present. "Logs" is drawn as the audit log (H05).
 
 ## Follow-ups outside batch 5 (reported, not fixed)
-- **s11-a** (`../screens-05-12/`) draws "Default language" as a dropdown. The real control is a RadzenTextBox with MaxLength 14.
-- **Header logo tap target.** The shared `.zauber-brand` measures **43.56 × 44 px** at 390 and 375 (Playwright `getBoundingClientRect`). That is 0.44 px under the 44 px house rule; WCAG 2.2 AA 2.5.8 (24 px) passes. Batch 4's README called it "exactly 44x44 (a pass)", which is wrong. The fix belongs in `../css/zauber-components.css` (a min-width of 44px). Batch 5 doesn't override shared CSS.
+- **s11-a** (`../screens-05-12/`) drew "Default language" as a dropdown; the real control is a RadzenTextBox with MaxLength 14. **Fixed** in the next round.
+- **Header logo tap target (fixed in the next round: `min-width: 44px` in `../css/zauber-components.css`).** The shared `.zauber-brand` measures **43.56 × 44 px** at 390 and 375 (Playwright `getBoundingClientRect`). That is 0.44 px under the 44 px house rule; WCAG 2.2 AA 2.5.8 (24 px) passes. Batch 4's README called it "exactly 44x44 (a pass)", which is wrong. The fix belongs in `../css/zauber-components.css` (a min-width of 44px). Batch 5 doesn't override shared CSS, so its pages stay byte-aligned with the main mock-ups.
 - **SCREENS.md F17 note** points to "(G04)" for role tabs. G04 is the parked media bulk bar; the row that holds role tabs is **I04**. (Fixed in `../../SCREENS.md`.)

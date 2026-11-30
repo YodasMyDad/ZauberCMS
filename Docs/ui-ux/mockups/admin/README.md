@@ -49,7 +49,7 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 ## QA (final run, after all fixes)
 - **Tag balance:** 64/64 ok.
 - **Contrast (WCAG 2.2 AA, light and dark):** 64/64 pages, 0 fails.
-- **Tap targets at 390 and 375:** all batch-5 controls are ≥ 44 px. One shared-surface item is listed on every mobile page: the header logo `.zauber-brand`, which measures 43.56 × 44. It is a follow-up for main (FLAGS); the WCAG 2.5.8 24 px minimum passes.
+- **Tap targets at 390 and 375:** all batch-5 controls are ≥ 44 px. One shared-surface item is listed on every mobile page: the header logo `.zauber-brand`, which measured 43.56 × 44. It has since been fixed in `../css/zauber-components.css` (`min-width: 44px` at ≤768px). It now measures 44 × 44, and the mobile @2x PNGs were re-rendered.
 - **Eye check:** done for all 32 pages in light and dark at 1440 and 390. Fixes made after the first pass:
   - small-panel label stacking
   - Languages "Used by" column width

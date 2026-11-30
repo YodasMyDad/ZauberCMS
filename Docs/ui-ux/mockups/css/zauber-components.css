@@ -208,7 +208,7 @@ nav.zauber-nav { height: 100%; }
   .zauber-sidebar .zauber-node-actions .rz-button.rz-button-sm.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
   .zauber-sidebar-head .rz-button, .zauber-ws-foot .rz-splitbutton-menubutton { min-width: 44px; min-height: 44px; }
   .zauber-bin { min-height: 44px; }
-  .zauber-brand { height: 44px; }
+  .zauber-brand { height: 44px; min-width: 44px; } /* 44x44 tap target: the mark alone measured 43.56px wide */
   .zauber-picked .thumb { width: 56px; height: 56px; flex: 0 0 56px; }
   .zauber-picked .txt { min-width: 0; }
   .zauber-picked .t1, .zauber-picked .t2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

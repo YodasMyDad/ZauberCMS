@@ -137,7 +137,7 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
 | H01 | Settings | Settings landing | `/admin/settings` `SettingsIndex.razor` | P8 | Not started | |
-| H02 | Settings | **Global settings**: General, Media and Identity tabs | `/admin/settings/globalsettings` `GlobalSettings.razor` | P7 | Done (General `s11-a-*`, save error `s12-f-*`, Media `p06-a-*`, Identity `p06-b-*`, mobile `p06-c-*` in batch 5) | Also API keys (`ApiKeyEdits.cs`), admin IP allow-list |
+| H02 | Settings | **Global settings**: General, Media and Identity tabs | `/admin/settings/globalsettings` `GlobalSettings.razor` | P7 | Done (General `s11-a-*`, save error `s12-f-*`, Media `p06-a-*`, Identity `p06-b-*`, mobile `p06-c-*` in batch 5) | Also API keys (`ApiKeyEdits.cs`), admin IP allow-list. s11-a Default language redrawn as today's text box (MaxLength 14), 30 Nov. |
 | H03 | Settings | **Languages** list, Create language | `/admin/settings/languages` `Languages.razor`, `Dialogs/CreateLanguage.razor` | P7 | Done batch 5 (list `p03-a-*`, Create language `p03-b-*`, delete confirm `p03-c-*`) | |
 | H04 | Settings | **Dictionary** list, Save dictionary item | `/admin/settings/languagedictionaries` `LanguageDictionaries.razor`, `Dialogs/SaveLanguageDictionary.razor` | P7 | Done batch 5 (list `p03-d-*`, dictionary item `p03-e-*`, mobile `p03-f-*`) | |
 | H05 | Settings | **Audit log** | `/admin/settings/auditlog` `AuditLog.razor` | P7 | Done batch 5 (`p07-a-*`, mobile `p07-b-*`) | This is ZauberCMS's "logs" |
