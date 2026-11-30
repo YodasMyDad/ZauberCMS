@@ -1,6 +1,6 @@
 # Radzen flags: what the Stage 1 design needs from Radzen.Blazor 13.4.0
 
-Every screen here is drawn on the **unchanged free Standard theme** (`standard.css` / `standard-dark.css` from the 13.4.0 nupkg, vendored in `mockups/vendor/`). The markup was harvested from a static render of real Radzen components (`_work/probe`). Our styling is `tokens/overrides.css`: 228 `--rz-*` variables set from `--zauber-*` tokens, plus a 118-line selector layer with **no `!important`**.
+Every screen here is drawn on the **unchanged free Standard theme** (`standard.css` / `standard-dark.css` from the 13.4.0 nupkg, vendored in `mockups/vendor/`). The markup was harvested from a static render of real Radzen components. Our styling is `tokens/overrides.css`: 228 `--rz-*` variables set from `--zauber-*` tokens, plus a 118-line selector layer with **no `!important`**.
 
 **No premium theme is needed.** Only `standard*.css` is vendored and nothing references Material 3, Fluent or Zen (audit L2).
 

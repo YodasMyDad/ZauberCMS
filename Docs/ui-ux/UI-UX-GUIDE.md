@@ -673,7 +673,7 @@ A two-column, read-only view.
 
 ### 7.5 Content flows (C08–C16). Mock-up pending, Design Manager stage 2
 - **Create content (C08):** a side panel (M size) listing the types allowed here (`AllowAtRoot` / `AllowedChildContentTypes`). Each shows its icon, name and description, with search when the list is long (Design Manager sets the threshold in the mock-up). If only one type is allowed, skip the panel and open the editor.
-- **List view (C09):** the shared grid (§6.5), showing name, status badge, updated date and by, and row actions. Bulk appears only with SB8.
+- **List view (C09):** the shared grid (§6.5), showing name, status badge, updated date and by, and row actions. Bulk appears only if Lee approves B7 (parked).
 - **Copy, Move, Sort (C10):** side panels with a destination tree picker and the options that exist today. Sort is drag plus Move up/down buttons (`SortableList`, with keyboard support).
 - **Public access (C11)** and **Culture and hostnames (C12):** side panels, restyled only. They keep their current behaviour.
 - **Recycle bin item (C14):** the read-only workspace, with the notice "This page is in the recycle bin" (`RecycledItemNotice`) and the actions Restore and Restore to a chosen place.
@@ -708,7 +708,7 @@ A two-column, read-only view.
   - "Show more" paging, and empty and loading states.
 - **Upload (G03):** dropping files anywhere on the folder shows a full-area drop target ("Drop files to upload to *Folder*"). Uploads show per-file progress and per-file errors (type, size). It uses the `MultipleMediaUpload` path. The separate Upload tab goes.
 - **Media item (G05):** the workspace pattern. It shows a preview (image with focal point / file icon / SVG), properties, and an Info view with **Referenced by** (usage).
-- **Bulk (G04):** only with SB8.
+- **Bulk (G04):** only if Lee approves B7 (parked).
 
 ### 7.9 Lists, empty, loading and error states (K01–K03, A11, A12, J06, J07). Mock-up pending, Design Manager stage 2
 - **Empty state (`AdminEmptyState`, R3.3):** an icon, a title ("No pages yet"), one line of help, and **one real primary action** (for example Create page or Upload). A compact variant is used in trees and cards. No action at all is better than a fake one.
@@ -865,7 +865,7 @@ The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScope
 | **L4** | Overrides over Radzen internals are fragile | Variables first; one small selector layer with version notes; no `!important`; snapshots catch drift on upgrade | Needs the snapshot suite (P0) |
 | **L5** | Layout parts render plain `<div>`s; the breakpoint is fixed at 768px | Roles through `@attributes`; use Radzen's own 768 breakpoint; our own scrim element | Works |
 | **L6** | The SplitButton popup opens downward and has no separators | Check that it flips upward in the footer; otherwise use `RadzenButton` + `ContextMenuService`. Separator: a styled divider item | Check in the browser (R3.6) |
-| **L7** | The DataGrid has no card view or bulk bar | Media grid from `RadzenDataList`; bulk bar composed (only with SB8) | Stage 2 |
+| **L7** | The DataGrid has no card view or bulk bar | Media grid from `RadzenDataList`; bulk bar composed (only if Lee approves B7 (parked)) | Stage 2 |
 | **L8** | Only Material Symbols | One icon set, weight 400, size 20 (18 in the tree and menus) | Resolved |
 
 **New flags from design stage 1** (`RADZEN-FLAGS.md`):
@@ -1067,9 +1067,10 @@ This is a summary of `ROADMAP.md`, which holds the live status of every task. If
 - [ ] **R4.6** (Block list, medium): Error marks on the block, its parents, the list, the tab count and the summary, with a link that opens the panel stack at the invalid block · *Backend: SB11: validate the whole block tree on page save, including unopened blocks; map errors to block paths* → Unit `BlockTreeValidationTests.Invalid_level3_block_fails_page_publish`; E2E `NestedBlocksTests.Summary_link_opens_invalid_nested_block`
 - [ ] **R4.7** (Block list, small): Min/max messages at the list; allowed-type refusal message · *Backend: SB15: min/max settings fields and a save check; allowed types become a hard refusal* → Unit `BlockListLimitsTests`; E2E `BlockListTests.Max_reached_hides_add_and_explains`
 - [ ] **R4.8** (Block list, tiny): Read-only (recycle bin) and limit (depth 20, 5,000 blocks) messages → E2E `BlockListTests.Binned_page_blocks_open_read_only`
-- [ ] **R4.9** (Block list, medium) **⚑ Lee (recommend build)**: Copy / paste / clipboard in the block menu and catalogue · *Backend: SB12: copy a block subtree with new ids; paste at any depth with allowed-type and depth checks; per-user clipboard for the session* → Unit `BlockClipboardTests.Paste_remaps_ids_and_respects_allowed_types`; E2E `BlockClipboardTests.Copy_nested_block_paste_into_other_page`
-- [ ] **R4.10** (Block list, large) **⚑ Lee (recommend defer)**: Block Settings tab in the panel · *Backend: SB13: a settings element per block across save, copy, versions and render* → —
-- [ ] **R4.11** (Block list, small–medium) **⚑ Lee (recommend keep 20)**: Nesting past 20 levels · *Backend: SB14: raise `NestedContentTree.MaxDepth` after a performance proof* → Unit `NestedContentTreeTests.Depth_limit_configurable`
+- [ ] **R4.9** (Block list, medium) **Deferred (B1, Lee 30 Nov): moved to `ROADMAP.md` Deferred; not built**: B1 / SB12 copy / paste / clipboard (D13). Not in scope now. No Copy icon, Clipboard tab or Paste button until Lee approves B1 · *Backend: copy a block subtree with new ids; paste at any depth with allowed-type and depth checks; per-user clipboard* → tests to create when scheduled: Unit `BlockClipboardTests.Paste_remaps_ids_and_respects_allowed_types`; E2E `BlockClipboardTests.Copy_nested_block_paste_into_other_page`
+- [ ] **R4.10** (Block list, large) **Yes (Lee, 30 Nov)**: Block Settings tab in the panel · *Backend: SB13 (**data-model change**): each block's settings are a separate Content row, saved, versioned, copied and deleted with the tree* → —
+- [ ] **R4.11** (Block list, small–medium) **Keep the 20-level limit (Lee, 30 Nov): not built**: Nesting past 20 levels · *Backend: SB14: raise `NestedContentTree.MaxDepth` after a performance proof* → Unit `NestedContentTreeTests.Depth_limit_configurable`
+- [ ] **R4.12** (Block list, small–medium): Back, a peek or a breadcrumb link commits the level and keeps its changes even when it has errors; the errors bubble (`mockups/blocklist/FLAGS.md` §5.2). **No Back button ships without this task** · *Backend: A new commit path that skips `CanSave` and marks the block invalid. Today `CanSave` blocks the commit (`ContentEditor.razor` L910–913); `ContentEditScope.Commit()` has no check (`ContentEditScope.cs` L72–80)* → bUnit `ContentEditorBlockBackTests.Back_with_errors_commits_and_marks_block_invalid`; E2E `NestedBlocksTests.Back_with_errors_keeps_changes_and_shows_error`
 
 ### P5. Structure: content, element type and composition editors (size: large)
 **Goal:** Building and changing types feels like the content workspace, and every editor's settings form follows one pattern.
