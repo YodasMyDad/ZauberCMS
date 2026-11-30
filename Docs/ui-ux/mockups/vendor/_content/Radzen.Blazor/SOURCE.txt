@@ -1,0 +1,1 @@
+Copied unchanged from the Radzen.Blazor 13.4.0 NuGet package (staticwebassets/css and staticwebassets/fonts): the free Standard theme only. No premium theme files.

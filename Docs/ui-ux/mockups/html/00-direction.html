@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-zauber-theme="light">
+<head><meta charset="utf-8"><title>Direction</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Radzen.Blazor 13.4.0, free Standard theme, unchanged -->
+<link rel="stylesheet" href="../vendor/_content/Radzen.Blazor/css/standard.css">
+<!-- ZauberCMS tokens + component layer (tokens/overrides.css) -->
+<link rel="stylesheet" href="../vendor/_content/ZauberCMS.Components/css/zauber-theme.css">
+<link rel="stylesheet" href="../css/zauber-components.css">
+<style>
+body{background:var(--zauber-color-canvas);height:auto}
+.pg{width:1440px;padding:48px 56px 56px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.hd{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--zauber-color-divider);padding-bottom:20px;margin-bottom:4px}
+.hd h1{margin:0;font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.02em;color:var(--zauber-color-text-title)}
+.hd p{margin:4px 0 0;color:var(--zauber-color-text-secondary)}
+.hd .meta{text-align:right;font-size:13px;color:var(--zauber-color-text-secondary)}
+.c{background:var(--zauber-color-surface);border:1px solid var(--zauber-color-divider);border-radius:8px;padding:20px 22px}
+.c h2{margin:0 0 10px;font-size:15px;line-height:22px;font-weight:600;color:var(--zauber-color-text-title)}
+.c p,.c li{font-size:13px;line-height:19px;color:var(--zauber-color-text)}
+.c ul{margin:0;padding-left:16px}.c li+li{margin-top:4px}
+.span2{grid-column:span 2}.span3{grid-column:1/-1}
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw div{border-radius:6px;height:52px;border:1px solid var(--zauber-color-divider)}
+.sw span{display:block;font-size:11px;line-height:14px;color:var(--zauber-color-text-secondary);margin-top:4px}
+.ty div{display:flex;align-items:baseline;gap:12px;padding:5px 0;border-bottom:1px solid var(--zauber-color-divider)}
+.ty small{width:120px;flex:0 0 120px;font-size:12px;color:var(--zauber-color-text-tertiary)}
+.shot{width:100%;border-radius:6px;border:1px solid var(--zauber-color-divider);display:block}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style>
+</head><body><div class="pg">
+<div class="hd"><div><h1>ZauberCMS backoffice: target direction</h1><p>Calm, editorial, precise. Radzen.Blazor 13.4.0 free Standard theme plus our own tokens. Benchmarked on Umbraco 14–17, Linear, Stripe and Polaris.</p></div>
+<div class="meta">Design Manager · Stage 1 · 30 Nov 2026<br>Branch rework-2026 · specs only, nothing built</div></div>
+<div class="c span2"><h2>Content workspace (screen 3)</h2><img class="shot" src="../png/03-workspace-content-light@1x.png"></div>
+<div class="c"><h2>Character</h2><ul>
+<li>Neutral cool surfaces, one confident accent, sentence case everywhere.</li>
+<li>Flat in the page: cards are white with a 1px hairline. Shadows only on menus, panels and dialogs.</li>
+<li>The content is the loudest thing on screen; the chrome steps back.</li>
+<li>Replaces stock Material 2: no purple/pink, no UPPERCASE buttons, no Material shadows.</li></ul>
+<h2 style="margin-top:18px">Density</h2><ul><li>4px scale. Controls 36 / 32. Tree rows 32. Header 56. Workspace header and footer 64.</li><li>Label column 240px; stacks below 768px.</li><li>Radii 4 / 6 / 8 / 12.</li></ul>
+<h2 style="margin-top:18px">Iconography</h2><ul><li>Material Symbols Outlined (shipped by Radzen), weight 400, 20px UI and 18px tree. Always labelled.</li></ul></div>
+<div class="c span2"><h2>Colour <span style="font-weight:400;font-size:13px;color:var(--zauber-color-text-secondary)">· 104 contrast pairs, 0 failures (WCAG 2.2 AA, light and dark)</span></h2><div class="sw"><div style="height:auto;border:0"><div style="background:#121527;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Header ink</b><br>#121527</span></div><div style="height:auto;border:0"><div style="background:#F4F5F7;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Canvas</b><br>#F4F5F7</span></div><div style="height:auto;border:0"><div style="background:#FFFFFF;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Surface</b><br>#FFFFFF</span></div><div style="height:auto;border:0"><div style="background:#F9FAFB;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Sidebar</b><br>#F9FAFB</span></div><div style="height:auto;border:0"><div style="background:#E4E6EB;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Divider</b><br>#E4E6EB</span></div><div style="height:auto;border:0"><div style="background:#848A9A;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Control edge</b><br>#848A9A</span></div><div style="height:auto;border:0"><div style="background:#12141C;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Title</b><br>#12141C</span></div><div style="height:auto;border:0"><div style="background:#2B2F3A;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Text</b><br>#2B2F3A</span></div><div style="height:auto;border:0"><div style="background:#555B6A;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Secondary</b><br>#555B6A</span></div><div style="height:auto;border:0"><div style="background:#3B55E6;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Zauber blue</b><br>#3B55E6</span></div><div style="height:auto;border:0"><div style="background:#ECEFFE;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Selected tint</b><br>#ECEFFE</span></div><div style="height:auto;border:0"><div style="background:#0E7A46;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Publish</b><br>#0E7A46</span></div><div style="height:auto;border:0"><div style="background:#B26A00;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Unsaved</b><br>#B26A00</span></div><div style="height:auto;border:0"><div style="background:#C62B3B;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Danger</b><br>#C62B3B</span></div><div style="height:auto;border:0"><div style="background:#F2B544;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Logo spark only</b><br>#F2B544</span></div><div style="height:auto;border:0"><div style="background:#0F1117;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Dark canvas</b><br>#0F1117</span></div><div style="height:auto;border:0"><div style="background:#171A22;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Dark surface</b><br>#171A22</span></div><div style="height:auto;border:0"><div style="background:#9AABFF;height:44px;border-radius:6px;border:1px solid var(--zauber-color-divider)"></div><span><b style="color:var(--zauber-color-text);font-weight:600">Dark accent text</b><br>#9AABFF</span></div></div></div>
+<div class="c"><h2>Type: Inter Variable (ships inside Radzen.Blazor)</h2><div class="ty">
+<div><small>Display 24/32 600</small><span style="font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.015em;color:var(--zauber-color-text-title)">Retrofit first</span></div>
+<div><small>Title 18/26 600</small><span style="font-size:18px;font-weight:600;color:var(--zauber-color-text-title)">Publish with descendants</span></div>
+<div><small>Heading 15/22 600</small><span style="font-size:15px;font-weight:600;color:var(--zauber-color-text-title)">General</span></div>
+<div><small>Label 14/20 500</small><span style="font-weight:500;color:var(--zauber-color-text-title)">Hero image</span></div>
+<div><small>Body 14/20 400</small><span>Shown as the page heading.</span></div>
+<div><small>Small 13/18 400</small><span style="font-size:13px;color:var(--zauber-color-text-secondary)">28 Nov 2026, 16:05 by Lee M</span></div>
+<div style="border:0"><small>Caption 12/16 600</small><span style="font-size:12px;font-weight:600;color:var(--zauber-color-text-secondary)">Published · Draft · 3</span></div></div></div>
+<div class="c"><h2>Shell and tree</h2><img class="shot" src="../png/02b-tree-states-light@1x.png" style="height:200px;object-fit:cover;object-position:top left"><ul style="margin-top:10px">
+<li>Ink header with sections as real links, a 3px bar, search (Ctrl K), help and the account menu. Skip link and landmarks.</li>
+<li>Full-width 32px rows. “…” and “+” on hover/focus. Selected = tint + 3px bar + 500. Unsaved, draft, scheduled, locked, loading and empty states.</li></ul></div>
+<div class="c"><h2>Workspace</h2><ul>
+<li>Header band: back, type tile, <b>borderless display-size name</b>, status, Content | Info segmented view, Actions ▾.</li>
+<li>Content-type tabs as underline tabs with error counts.</li>
+<li><b>Groups are visual only:</b> each existing tab renders as one card of property rows. No data-model change.</li>
+<li>Sticky 64px footer: breadcrumb · Save and preview · Save · <b>Save and publish ▾</b> (menu opens upward).</li>
+<li>Info view: Links + History timeline | General + Referenced by. Read-only.</li></ul></div>
+<div class="c"><h2>Info view (screen 4)</h2><img class="shot" src="../png/04-workspace-info-light@1x.png"></div>
+<div class="c span2"><h2>Buttons: 5 roles, 2 sizes, sentence case</h2><div class="btns"><button type="button" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default"><span class="rz-button-box"><i class="notranslate rz-button-icon-left rzi" aria-hidden="true">add</i><span class="rz-button-text">Create page</span></span></button><div class="rz-splitbutton rz-buttonset"><button type="button" class="rz-button rz-button-md rz-variant-filled rz-success rz-shade-default"><span class="rz-button-box"><span class="rz-button-text">Save and publish</span></span></button><button type="button" class="rz-splitbutton-menubutton rz-button rz-button-icon-only rz-button-md rz-variant-filled rz-success rz-shade-default" aria-label="More publishing options"><i class="notranslate rzi" aria-hidden="true">expand_more</i></button></div><button type="button" class="rz-button rz-button-md rz-variant-outlined rz-base rz-shade-default"><span class="rz-button-box"><span class="rz-button-text">Save</span></span></button><button type="button" class="rz-button rz-button-md rz-variant-text rz-base rz-shade-default"><span class="rz-button-box"><i class="notranslate rz-button-icon-left rzi" aria-hidden="true">open_in_new</i><span class="rz-button-text">Save and preview</span></span></button><button type="button" class="rz-button rz-button-md rz-variant-flat rz-danger rz-shade-lighter"><span class="rz-button-box"><span class="rz-button-text">Delete</span></span></button><button type="button" class="rz-button rz-button-md rz-variant-text rz-base rz-shade-default rz-button-icon-only" aria-label="More"><span class="rz-button-box"><i class="notranslate rz-button-icon-left rzi" aria-hidden="true">more_horiz</i></span></button></div>
+<p style="margin-top:12px">Primary (one per view) · Publish (Save and publish only) · Secondary outlined · Tertiary text and icon · Danger. </p></div>
+<div class="c"><h2>States</h2><ul><li>Focus: one 2px ring at 2px offset. Inset on rows and tabs; <code>#9AABFF</code> in the header (2.4.11, 2.4.13).</li>
+<li>Hover <code>#EEF0F3</code>; disabled 45%; busy = spinner + “Saving…”.</li><li>Selection never by colour alone. Motion 120/200/280 ms, 0 under reduced motion.</li></ul></div>
+</div></body></html>

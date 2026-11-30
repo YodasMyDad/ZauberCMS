@@ -1,0 +1,181 @@
+# ZauberCMS admin: complete screen and state inventory
+
+The work list for Design Manager (update the **Mock-up** column as you go) and the screen IDs used in `ROADMAP.md`.
+Taken from the code at `origin/rework-2026` **`fee5f1f0`** (30 Nov 2026): every admin route (`@page` / `[Route]`), section, tree, editor, property editor, settings panel, dialog and side panel. Paths are relative to the repo root. `ZC` = `ZauberCMS.Components`.
+
+**Hard rule (Lee, 30 Nov 16:09):** no admin screen or state is built without an approved mock-up. A phase's build starts only when **all** its screens below are mocked up and Lee has seen them.
+**Hard rule (Lee, 16:04):** no dead UI. A screen marked **Feature not present** is listed so nothing is forgotten, but it gets **no UI and no mock-up** until Lee approves the feature (see the scope table in `ROADMAP.md`).
+
+Mock-up status values: `Done stage 1 (<file>)` · `In progress` · `Not started` · `n/a (feature not present)`.
+Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and search · P3 Content workspace · P4 Block list editor · P5 Structure (types) · P6 Media · P7 Settings, languages, SEO, users and roles · P8 Dashboards, sign-in, installer and system states · P9 Accessibility and polish (all).
+
+## A. Foundation and shell
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| A01 | Foundation | Token sheet (palette, type, space, buttons, inputs), light and dark | `Docs/ui-ux/tokens/*` | P1 | Done stage 1 (`01-tokens-light`, `01-tokens-dark`) | |
+| A02 | Shell | Header: sections, search, help, appearance, account | `ZC/Admin/Layout/SectionLayout.razor`, `SectionLinks.razor`, `UserProfile.razor` | P2 | Done stage 1 (`02-shell-tree-light/dark`) | Help only if a real docs URL exists |
+| A03 | Shell | Sidebar with nav groups and the "…" group menu | `ZC/Admin/Layout/SectionTrees.razor` | P2 | Done stage 1 (`02-shell-tree-*`) | |
+| A04 | Shell | Sidebar collapsed (48px rail) and resize | `SectionLayout.razor`, `ZC/wwwroot/js/admin-sidebar.js` | P2 | Done stage 1 (`02b-tree-states-*`, last panel) | |
+| A05 | Shell | Mobile 390: header, navigation drawer | `SectionLayout.razor` | P2 | Done stage 1 (`02c-shell-mobile-390-drawer-*`) | |
+| A06 | Shell | Mobile 390: workspace | — | P3 | Done stage 1 (`02d-shell-mobile-390-workspace-light`) | Dark version not drawn |
+| A07 | Shell | Search / command palette (Ctrl+K): empty, typing, results, no results | — (new) | P2 | Not started | Needs the global search backend (scope decision) |
+| A08 | Shell | Account menu and the current-user side panel (name, email, password, admin language) | `ZC/Admin/Layout/UserProfile.razor`, `CurrentUserPanel.razor`, `ProfileMenuItem.razor`, `ZC/Admin/UsersSection/YourAdminLanguage.razor`, `AdminLanguagePicker.razor` | P2 | Not started | |
+| A09 | Shell | Skip link and focus order | `SectionLayout.razor` | P2 | Done stage 1 (in `02-*`, `03-*`) | |
+| A10 | Shell | Section load failure ("sections failed", retry) | `SectionLinks.razor` (`_failed`) | P2 | Not started | |
+| A11 | Shell | Error boundary in page, navigation and dialogs | `ZC/Shared/AdminErrorBoundary` usages in `SectionLayout.razor` | P8 | Not started | |
+| A12 | Shell | Blazor "unhandled error" bar | `SectionLayout.razor` `#blazor-error-ui` | P8 | Not started | |
+
+## B. Trees (all sections)
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| B01 | Tree | 14 tree states: default, hover, focus, selected, expanded, loading, empty, unsaved, draft, scheduled/protected, paging, trashed, menu open, collapsed | `ZC/Trees/BaseTree.razor`, `TreeExtensions.cs` | P2 | Done stage 1 (`02b-tree-states-light/dark`) | The Scheduled icon only if scheduled publishing is approved |
+| B02 | Tree | Entity actions menu ("…") for content | `ZC/ContextMenus/ContentMenus/*` | P2 | Done stage 1 (`02-shell-tree-*`) | The mock-up shows Umbraco's full set. **Build only ZauberCMS's actions:** Create, Copy, Move, Sort, Public access, Culture and hostnames, Refresh, SEO checker, Move to recycle bin |
+| B03 | Tree | Entity menus for media, recycle bins, content types, settings, users and roles | `ZC/ContextMenus/{MediaMenus,MediaRecycleBinMenus,RecycleBinMenus,Structure,SettingsMenus,UsersMenus,SectionNavGroups}/*` | P2 | Not started | The same pattern, with each section's real items |
+| B04 | Tree | Content tree, Content recycle bin | `ZC/Admin/ContentSection/Navigation/ContentSectionTree.razor`, `RecycleBinTree.razor` | P2 | Done stage 1 (`02-*`, `02b-*`) | |
+| B05 | Tree | Media tree, Media recycle bin | `ZC/Admin/MediaSection/Navigation/MediaSectionTree.razor`, `MediaRecycleBinTree.razor` | P2 | Not started | |
+| B06 | Tree | Structure trees: content types, element types, compositions (with folders) | `ZC/Admin/StructureSection/Navigation/{ContentTypeSectionTree,ElementTypesTree,CompositionsTree}.razor` | P2 | Not started | |
+| B07 | Tree | Settings trees: settings, languages, advanced (audit log), SEO | `ZC/Admin/SettingsSection/Navigation/*`, `ZC/Seo/Navigation/SettingsSeoTree.razor` | P2 | Not started | |
+| B08 | Tree | Users tree: roles and their users | `ZC/Admin/UsersSection/Navigation/UsersSectionTree.razor`, `ZC/Trees/UsersTree.razor` | P2 | Not started | |
+
+## C. Content
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| C01 | Content | Content section landing (header + dashboards) | `/admin/content` `ZC/Admin/ContentSection/ContentIndex.razor` | P8 | Not started | |
+| C02 | Content | Content workspace, Content view | `/admin/content/updatecontent/{id}` `EditContent.razor` › `ContentEditor.razor` | P3 | Done stage 1 (`03-workspace-content-light/dark`) | Visual-only groups: one card per tab |
+| C03 | Content | Content workspace, validation errors | `ContentEditor.razor`, `ZC/Shared/FormErrorSummary.razor`, `FieldMessage.razor`, `FieldErrorCount` | P3 | Done stage 1 (`03-workspace-content-validation-light`) | Dark not drawn |
+| C04 | Content | Footer: Save, Save and publish ▾ (Unpublish, Clear changes) | `ContentEditor.razor`, `ZC/Shared/AdminFooterActions.razor` | P3 | Done stage 1 (`03-*`, menu open) | Save and preview, Schedule and Publish with descendants are drawn but **not built** until their backend is approved |
+| C05 | Content | Unsaved changes: status, "Discard changes?" prompt | `ZC/Shared/UnsavedChangesGuard.razor` | P3 | Partly (status in `03-*`; the prompt is not drawn) | |
+| C06 | Content | Info view: links, history (versions), general | `ContentEditor.razor` (`_showInfo`), `ContentVersions.razor` | P3 | Done stage 1 (`04-workspace-info-light/dark`) | "Created by" and page "Referenced by" are scope decisions |
+| C07 | Content | Version comparison panel | `ZC/Admin/ContentSection/Dialogs/VersionComparison.razor` | P3 | Not started | |
+| C08 | Content | Create content: choose a type (with or without a parent) | `/admin/content/createcontent[/{parentId}]` `EditContent.razor` | P3 | Not started | |
+| C09 | Content | Content list view (children grid) | `ZC/Admin/ContentSection/ContentListView.razor` | P3 | Not started | Bulk selection is a scope item |
+| C10 | Content | Copy, Move, Sort children panels | `Dialogs/CopyContent.razor`, `Dialogs/MoveContent.razor`, `ZC/Shared/SortRows.razor` / `SortableList.razor` | P3 | Not started | |
+| C11 | Content | Public access (restrict to roles) | `Dialogs/RestrictAccess.razor` | P3 | Not started | |
+| C12 | Content | Culture and hostnames | `Dialogs/CultureDomains.razor` | P3 | Not started | |
+| C13 | Content | Unpublished content list | `Dialogs/UnpublishedContentList.razor` | P8 | Not started | Opened from the dashboard |
+| C14 | Content | Recycle bin item (read-only) and "Restore to a chosen place" | `ZC/Admin/Shared/RecycledItemNotice.razor`, `ZC/Admin/Shared/Dialogs/RestoreToPlace.razor` | P3 | Not started | |
+| C15 | Content | Delete, empty bin and delete-permanently confirms | `DeleteContentContextMenu.cs`, `RecycleBinMenus/*` (Radzen confirm) | P3 | Not started | |
+| C16 | Content | SEO checker panel (from the tree) | `ZC/Seo/SeoChecker.razor`, `SeoCheckerContextMenu.cs` | P7 | Not started | |
+| C17 | Content | Save and preview / Preview on site | — | Scope | n/a (feature not present) | |
+| C18 | Content | Schedule publish | — | Scope | n/a (feature not present) | |
+| C19 | Content | Publish with descendants | — | Scope | n/a (feature not present) | |
+| C20 | Content | Create from blueprint / blueprints | — | Scope | n/a (feature not present) | Recommended: drop |
+
+## D. Block list editor (incl. nested to any depth)
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| D01 | Block list | List in a property: empty, one block, many blocks | `ZC/Editors/BlockListEditorProperty.razor`, `Components/BlockListItem.razor` | P4 | In progress | See `BLOCKLIST-CURRENT.md` |
+| D02 | Block list | Block row: preview, label, unpublished, hover, focus, drag handle, move up/down, edit, delete | `BlockListItem.razor`, `BlockPreview.razor` | P4 | In progress | |
+| D03 | Block list | Insert points between blocks ("Add a block before …") | `Components/BlockListDropZone.razor` | P4 | In progress | |
+| D04 | Block list | Drag in progress, drop targets | `BlockListItem.razor`, `BlockListDropZone.razor` | P4 | In progress | |
+| D05 | Block list | Block catalogue (choose element type): cover images, search, empty | `ZC/Editors/Dialogs/ListContentTypes.razor` | P4 | In progress | |
+| D06 | Block list | Block editing side panel (level 1) with block footer (Save, Cancel, Published) | `ContentEditor.razor` (`IsBlockList`) via `ModalService.OpenSidePanel` | P4 | In progress | |
+| D07 | Block list | Stacked panels at depth 2, 3 … 20 (offsets, breadcrumb, back) | `ContentEditScope.BeginChild()` | P4 | In progress | Depth limit `NestedContentTree.MaxDepth = 20` |
+| D08 | Block list | Nested list inside a block, inside a block | — | P4 | In progress | |
+| D09 | Block list | Validation in a nested block (and bubbling to parents) | — | P4 | In progress | Bubbling is new backend/UI work |
+| D10 | Block list | Read-only list (recycle bin): Open … | `BlockListEditorProperty.razor` (`ReadOnly`) | P4 | In progress | |
+| D11 | Block list | Delete-block confirm, and limit messages (5,000 blocks, depth) | `DialogService.Confirm` in `BlockListEditorProperty.razor` | P4 | In progress | |
+| D12 | Block list | Collapse / expand, collapse all | — | P4 | In progress | New UI (no backend). Lee approves the mock-up |
+| D13 | Block list | Copy / paste / clipboard | — | Scope | n/a until approved | Backend scope item |
+| D14 | Block list | Block settings (a second element per block) | — | Scope | n/a (feature not present) | Backend scope item |
+| D15 | Block list | Min/max and hard allowed-types messages | — | P4 | In progress | Small backend |
+| D16 | Block list | List settings panel (stylesheets, allowed element types) | `ZC/Editors/Settings/BlockListEditorSettings.razor` | P5 | Not started | |
+
+## E. Property editors (in the content workspace) and their dialogs
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| E01 | Editors | Text, Text area, Numeric, Switch, Rating | `ZC/Editors/{TextProperty,TextAreaProperty,NumericProperty,SwitchProperty,RatingProperty}.razor` | P3 | Partly (text rows in `03-*`) | Each with default, focus, error, read-only |
+| E02 | Editors | Dropdown, Checkbox list, Radio list, Tags | `{DropdownListProperty,CheckboxListProperty,RadioButtonListProperty,TagsProperty}.razor` | P3 | Not started | |
+| E03 | Editors | Date picker, Colour picker, Colour theme picker | `{DatePickerProperty,ColourPickerProperty,ColourThemePickerProperty}.razor` | P3 | Not started | |
+| E04 | Editors | Content picker and its picker panel | `ContentPickerProperty.razor`, `ZC/Shared/ItemChooser.razor`, `PickerItem.razor` | P3 | Partly (picked-item card in `03-*`) | |
+| E05 | Editors | Media picker, crops panel, multiple upload | `MediaPickerProperty.razor`, `Components/MediaPickerCropPanel.razor`, `MultipleMediaUpload.razor` | P3 | Partly (media card in `03-*`) | |
+| E06 | Editors | Image cropper (focal point, named crops) | `ImageCropperProperty.razor` | P3 | Not started | |
+| E07 | Editors | Rich text editor (Radzen) toolbar and Insert link / Insert media | `RichTextEditorProperty.razor`, `Dialogs/RichTextEditor/{InsertLink,InsertMedia}.razor` | P3 | Partly (toolbar in `03-*`) | |
+| E08 | Editors | TinyMCE, ZauberCMS editor, Code editor | `TinyMceProperty.razor`, `ZauberCMSEditorProperty.razor`, `CodeEditorProperty.razor` | P3 | Not started | |
+| E09 | Editors | Navigation editor, item editor, item sort | `NavigationProperty.razor`, `Dialogs/NavigationItemEditor.razor`, `NavigationItemSort.razor` | P3 | Not started | |
+| E10 | Editors | Content link dialog | `Dialogs/ContentLinkDialog.razor` | P3 | Not started | |
+| E11 | Editors | List manager, Dictionary manager, API keys picker | `ListManagerProperty.razor`, `DictionaryManagerProperty.razor`, `ApiKeysPickerProperty.razor`, `ZC/Shared/ListEditor.razor`, `DictionaryEditor.razor` | P3 | Not started | |
+| E12 | Editors | Material icon picker and icon dialog | `MaterialIconsPickerProperty.razor`, `Dialogs/ListMaterialIconsDialog.razor` | P3 | Not started | Also used by the type editor |
+| E13 | Editors | Google Maps, Custom component picker, SEO property | `GoogleMapsProperty.razor`, `CustomComponentPicker.razor`, `SeoProperty.razor` | P3 | Not started | |
+| E14 | Editors | Editor notes and notes dialog | `EditorNotesProperty.razor`, `Dialogs/EditorNotesDialog.razor` | P3 | Not started | |
+
+## F. Structure: content types, element types, compositions
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| F01 | Structure | Structure landing (dashboards: main, info) | `/admin/structure` `StructureIndex.razor`, `ZC/Admin/Dashboards/{MainStructureDashboard,StructureInfoDashboard}.razor` | P8 | Not started | |
+| F02 | Structure | Type editor, **Design** view: name, alias, icon, tabs, property rows (as group cards) | `/admin/structure/updatecontentype/{id}` `ContentTypeEditor.razor` | P5 | Not started | The same workspace pattern as C02 |
+| F03 | Structure | Type editor, **Structure** view: allowed at root, allowed children, compositions | `ContentTypeEditor.razor` (`structure_viewStructure`; `ContentType.AllowAtRoot`, `AllowedChildContentTypes`) | P5 | Not started | This is ZauberCMS's "permissions / allowed children" |
+| F04 | Structure | Type editor, **Templates** view (choose views) | `ContentTypeEditor.razor` (`structure_viewTemplates`) | P5 | Not started | Views are code. **A template editor is not present** (and not wanted, code-first) |
+| F05 | Structure | Type editor, **Settings** view (block label, element options …) | `ContentTypeEditor.razor` (`structure_viewSettings`) | P5 | Not started | |
+| F06 | Structure | Reorder mode (tabs and properties, composition order) | `ContentTypeReorder.razor` | P5 | Not started | |
+| F07 | Structure | Add tab, Change tab | `Dialogs/AddTab.razor`, `Dialogs/ChangeTab.razor` | P5 | Not started | |
+| F08 | Structure | **Property editor picker** (choose an editor for a new property) | `Dialogs/ListContentTypeProperties.razor` | P5 | Not started | |
+| F09 | Structure | **Property settings panel** (name, alias, description, editor config) | `Dialogs/ContentTypePropertySettingsEditor.razor`, `ZC/Admin/Shared/PropertyEditor.razor` | P5 | Not started | This is where editor configuration lives (no shared data types) |
+| F10 | Structure | Each editor's settings form (17) | `ZC/Editors/Settings/*Settings.razor` (block list, code, colour theme, content picker, date, editor note, Google Maps, image crops and cropper, list, media picker, numeric, rating, RTE, tags, text, TinyMCE, ZauberCMS editor) | P5 | Not started | One shared form pattern, mocked once plus the complex ones (crops, block list) |
+| F11 | Structure | Property validation settings, Change alias | `ZC/Admin/Shared/Dialogs/PropertyValidationSettings.razor`, `ChangeAlias.razor`, `PropertyValidationSetting.razor` | P5 | Not started | |
+| F12 | Structure | Create type / element type / composition / folder; copy type | `/admin/structure/create*` routes in `ContentTypeEditor.razor` | P5 | Not started | |
+| F13 | Structure | Move type panel; delete-type confirm | `Dialogs/MoveContentType.razor`, `DeleteContentTypeContextMenu.cs` | P5 | Not started | |
+| F14 | Structure | Type export / import | `IContentService.ExportContentTypeAsync` / `ImportContentTypeAsync` (find the UI entry point in P5) | P5 | Not started | |
+| F15 | Structure | **Data types** (list and editor) | — | Scope | n/a (feature not present) | Editor settings are per property (F09). Shared data types would be new backend |
+| F16 | Structure | **Media types** (list and editor) | — (`MediaType` is a fixed enum) | Scope | n/a (feature not present) | |
+| F17 | Structure | **Member types** | — | Scope | n/a (feature not present) | Roles carry their own tabs and properties (G04); there are no member types |
+
+## G. Media
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| G01 | Media | Media landing (dashboard) | `/admin/media` `MediaIndex.razor`, `Dashboards/MainMediaDashboard.razor` | P8 | Not started | |
+| G02 | Media | Folder: grid view, table view, empty, loading, "Show more" | `/admin/media/folder/{id}` `Folder.razor` | P6 | Not started | |
+| G03 | Media | Folder: drag-over upload, upload progress, upload errors | `Folder.razor`, `ZC/Editors/MultipleMediaUpload.razor` | P6 | Not started | |
+| G04 | Media | Folder: bulk selection bar | — | Scope | n/a until approved | Bulk backend (small) |
+| G05 | Media | Media item workspace (image, file, SVG), with usage ("Referenced by") | `/admin/media/updatemedia/{id}` `UpdateMedia.razor`, `Dialogs/UpdateMediaForm.razor` | P6 | Not started | |
+| G06 | Media | Create media, Create folder | `/admin/media/createmedia[/{parent}]` `CreateMedia.razor`; `/admin/media/createfolder[/{parent}]` | P6 | Not started | |
+| G07 | Media | Move media panel; delete / empty bin / restore | `Dialogs/MoveMedia.razor`, `MediaRecycleBinMenus/*` | P6 | Not started | |
+
+## H. Settings, languages, SEO, logs
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| H01 | Settings | Settings landing | `/admin/settings` `SettingsIndex.razor` | P8 | Not started | |
+| H02 | Settings | **Global settings**: General, Media and Identity tabs | `/admin/settings/globalsettings` `GlobalSettings.razor` | P7 | Not started | Also API keys (`ApiKeyEdits.cs`), admin IP allow-list |
+| H03 | Settings | **Languages** list, Create language | `/admin/settings/languages` `Languages.razor`, `Dialogs/CreateLanguage.razor` | P7 | Not started | |
+| H04 | Settings | **Dictionary** list, Save dictionary item | `/admin/settings/languagedictionaries` `LanguageDictionaries.razor`, `Dialogs/SaveLanguageDictionary.razor` | P7 | Not started | |
+| H05 | Settings | **Audit log** | `/admin/settings/auditlog` `AuditLog.razor` | P7 | Not started | This is ZauberCMS's "logs" |
+| H06 | Settings | System log viewer (application logs) | — | Scope | n/a (feature not present) | |
+| H07 | SEO | Page checker | `/admin/seo/pagechecker` `ZC/Seo/PageChecker.razor` | P7 | Not started | |
+| H08 | SEO | Redirects list, Add/edit redirect | `/admin/seo/redirects` `SeoRedirects.razor`, `Seo/Dialogs/AddEditRedirect.razor` | P7 | Not started | |
+| H09 | SEO | Sitemaps list, New sitemap | `/admin/seo/sitemaps` `SeoSitemaps.razor`, `Seo/Dialogs/NewSitemap.razor` | P7 | Not started | |
+| H10 | Plugins | `/admin/forms` route constant | `ZauberCMS.Core/Urls.cs:11` (`AdminFormsBaseUrl`) | — | n/a | Constant only; no screen in this repo. A plugin's screens follow the guide |
+
+## I. Users, roles, members
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| I01 | Users | Users landing (latest users, latest roles) | `/admin/users` `UsersIndex.razor`, `Dashboards/{LatestUsersDashboard,LatestRolesDashboard}.razor` | P8 | Not started | |
+| I02 | Users | Users list per role | `/admin/users/list/{roleId}` `UsersList.razor` | P7 | Not started | |
+| I03 | Users | **User editor** (profile, roles, password, admin language, delete) | `/admin/users/edit/{id}` `UserEditor.razor`, `Dialogs/UpdateRoles.razor`, `Dialogs/ChangePassword.razor` | P7 | Not started | |
+| I04 | Users | **Role editor** (user groups): name, **section access (permissions)**, role tabs and properties | `/admin/users/addrole`, `/admin/users/editrole/{id}` `RoleEditor.razor` | P7 | Not started | Roles are the user groups. Section access per role (D38) |
+| I05 | Users | **Invite user** | — | Scope | n/a (feature not present) | |
+| I06 | Members | **Members** as a separate section (list, editor) | — | Scope | n/a (feature not present) | Members are users in member roles, managed through I02–I04 |
+| I07 | Users | Granular permissions (per node, per action) | — | Scope | n/a (feature not present) | Only section access and per-page "Public access" for members exist |
+
+## J. Sign-in, account, installer and system states
+| ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|---|
+| J01 | Account | Sign in | `/Account/Login` `ZC/Account/Pages/Login.razor` (in `ZC/Pages/BlankLayout.razor`) | P8 | Not started | |
+| J02 | Account | Forgot password, Reset password | `/Account/ForgotPassword`, `/Account/ResetPassword` | P8 | Not started | |
+| J03 | Account | Register, Confirm email, External login | `/Account/Register`, `/Account/ConfirmEmail`, `/Account/ExternalLogin` | P8 | Not started | Register only when the registration switch is on |
+| J04 | Account | Access denied (403) | `/Account/AccessDenied` | P8 | Not started | |
+| J05 | Installer | Database step, Setup step, Manual step, Messages and notices | `ZauberCMS.Core/Installer/Components/Installer*.razor` | P8 | Not started | Also the "existing site: administrator only" path (D500) |
+| J06 | System | Admin 404 (unknown admin route) and 403 (section not allowed) | `Routes.razor` / `AuthorizeSection` | P8 | Not started | |
+| J07 | System | Admin IP allow-list refusal (403) | `ZauberCMS.Core/Membership/Middleware/AdminAccessMiddleware.cs` | P8 | Not started | A plain response today; decide whether it gets a page |
+| J08 | Site fallbacks | New install, missing view, 404 (in the account card layout) | `ZC/Pages/{NewSite,MissingView,NotFound404}.razor` | P8 | Not started | Front-end fallbacks that share the account layout. Restyle only, to match J01 |
+
+## K. Cross-cutting states (every screen)
+| ID | State | Applies to | Phase | Mock-up | Notes |
+|---|---|---|---|---|---|
+| K01 | Empty states (section, folder, list, tree, search, recycle bin) | All lists, trees and dashboards | P8 (component in P3) | Partly (tree empty in `02b-*`) | Each one must use real data and offer a real action |
+| K02 | Loading (skeletons after 300 ms; busy buttons) | All | P3 | Partly (tree loading in `02b-*`) | |
+| K03 | Toasts (success, info, warning, error) and confirm dialogs | All | P3 | Not started | |
+| K04 | Side panel shell: sizes S/M/L/XL, stacked, header, body, footer | All side panels | P3 | Not started | Blocks reuse it (D06–D07) |
+| K05 | Dark theme of every screen | All | per phase | Done stage 1 for A01–A05, B01, C02, C06 | Every new mock-up needs light and dark |
+| K06 | Mobile 390 and tablet 768 of every screen | All | per phase | Done stage 1 for A05, A06 | |
+| K07 | Read-only (recycle bin) variants | Content, media, block list | P3/P4/P6 | Not started | |
+| K08 | Focus, keyboard and reduced motion | All | P9 | Partly (focus rings in stage 1) | |
