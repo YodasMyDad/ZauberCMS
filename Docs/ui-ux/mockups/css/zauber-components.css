@@ -80,6 +80,10 @@ nav.zauber-nav { height: 100%; }
 .zauber-bin { display: flex; align-items: center; gap: 8px; height: 36px; padding-inline: 8px; border-radius: var(--zauber-radius-md); color: var(--zauber-color-text); text-decoration: none; }
 .zauber-bin .rzi { font-size: 18px; color: var(--zauber-color-text-secondary); }
 .zauber-bin span.lbl { flex: 1; }
+.zauber-bin:hover { background: var(--zauber-color-surface-hover); }
+.zauber-bin[aria-current="page"] { position: relative; background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); font-weight: 500; }
+.zauber-bin[aria-current="page"] .rzi { color: var(--zauber-color-on-accent-tint); }
+.zauber-bin[aria-current="page"]::before { content: ""; position: absolute; inset-block: 6px; inset-inline-start: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--zauber-color-accent); }
 
 /* Context menu (Radzen ContextMenuService renders .rz-context-menu > ul.rz-menu) */
 .zauber-menu { position: absolute; z-index: 20; min-width: 232px; padding: 4px; border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface-raised); box-shadow: var(--zauber-elevation-2); }

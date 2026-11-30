@@ -25,7 +25,7 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 | t01-b-type-empty-tab | F02 | Empty tab: Add property, Delete this tab |
 | t02-a-editor-picker | F08 | **Replaced by `t02-a-editor-picker-categories-B10`** (batch 7, B10). Add property panel: search, "19 editors", list with active row |
 | t02-b-editor-picker-search | F08 | **Replaced by `t02-b-editor-picker-search-B10`** (batch 7, B10). Search "picker": "4 of 19 editors" |
-| t03-a-property-editor-settings | F09, F10 | **Replaced by `f10-a`** (batch 6, [`../editor-settings/`](../editor-settings/README.md); FLAGS S1). Author (Content picker) settings: content types (chips), max items, root only. Note: no shared data types |
+| t03-a-property-editor-settings | F09, F10 | **Replaced by `f10-a`** (batch 6, [`../editor-settings/`](../editor-settings/README.md); FLAGS S1). Author (Content picker) settings: content types (chips), max items, root only. Re-rendered 30 Nov without the sentence "There are no shared data types." (B9 dropped by Lee, 19:14) |
 | t03-b-property-validation | F11 | Value required, required message, pattern preset + regex, pattern message |
 | t03-c-change-alias | F11 | Warning, alias field |
 | t04-a-add-tab | F07 | Tab name, sort order |

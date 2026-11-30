@@ -2,7 +2,7 @@
 
 Design Manager, 30 Nov 2026. **Specs only.** Nothing here is built, uploaded, pushed or posted.
 This batch uses the Stage 1 system unchanged: Radzen.Blazor 13.4.0 Standard theme, `../../tokens/overrides.css`, `../css/zauber-components.css`, and the block list panel shell `../blocklist/css/zauber-blocks.css`. The new CSS for this batch is in `css/zauber-screens.css`.
-There are 31 pages, each in light and dark. That makes 62 HTML files and 124 PNGs (`png/<page>-<theme>@1x.png` and `@2x.png`). `png/before/` also holds 21 files: the 8 s06 first-redo before copies, one comparison image, the 8 s06 second-round before copies (`*-round2-before-*`), and the 4 s11-a copies from before the Default language fix (`s11-a-global-settings-dlang-before-{light,dark}@{1x,2x}.png`).
+There are 31 pages, each in light and dark. That makes 62 HTML files and 124 PNGs (`png/<page>-<theme>@1x.png` and `@2x.png`). `png/before/` also holds 29 files: the 8 s06 first-redo before copies, one comparison image, the 8 s06 second-round before copies (`*-round2-before-*`), the 4 s11-a copies from before the Default language fix (`s11-a-global-settings-dlang-before-{light,dark}@{1x,2x}.png`), the 4 s11-a copies from before the API keys fix (`s11-a-global-settings-apikeys-before-*`), and 4 s12-f copies (`s12-f-save-error-toast-s11-before-*`).
 - Desktop pages render at 1440×900.
 - Pages with `mobile-390` in the name render at 390×844.
 - Pages with `sheet` in the name render at full page height.
@@ -79,7 +79,9 @@ Every button and menu was checked against the repo at commit `fee5f1f` (read-onl
 - **List view:** Name link, status, last updated, updated by, Move to recycle bin with confirm, filters, pager, Edit (opens the parent in a side panel).
 - **Users list:** Username, Email, Last updated. There is **no** "create user" or "invite user", so none is drawn (I05 is not present).
 - **Global settings:** Site name, Default language, API keys (the saved-value placeholder; "Add the key").
-- **s11-a Default language (fixed 30 Nov):** it is now a text box holding a culture code such as `en-GB`, as the real `RadzenTextBox MaxLength="14"` in `GlobalSettings.razor`, with the real description. It was drawn as a dropdown. Before copies are in `png/before/s11-a-global-settings-dlang-before-*`. Not changed, but noted: the API keys rows here still differ from today's control (a + / − IconButton beside Name and Value; there is no "Add the key" text button and no red delete). That is a follow-up.
+- **s11-a Default language (fixed 30 Nov):** it is now a text box holding a culture code such as `en-GB`, as the real `RadzenTextBox MaxLength="14"` in `GlobalSettings.razor`, with the real description. It was drawn as a dropdown. Before copies are in `png/before/s11-a-global-settings-dlang-before-*`.
+- **s11-a API keys (fixed 30 Nov, round 7):** now today's control from `GlobalSettings.razor`: a Name + Value row with a primary + IconButton ("Add the key" is its accessible label, not visible text), then one row per saved key (name, a value box with the placeholder "Saved: type a new value to replace it", and a primary − IconButton). There is no red delete. The description is the real `settings_apiKeysDescription`. Before copies: `png/before/s11-a-global-settings-apikeys-before-*`. Done in main, not as batch 7 replacement pages.
+- **s12-f** (the save-error toast over Global settings) draws the same form. Its HTML had not been rebuilt after the Default language fix, so it still showed the dropdown; it now shows the text box and the new API key rows. Before copies: `png/before/s12-f-save-error-toast-s11-before-*`.
 - **Sign-in:** Email, Password, Remember me, Forgot password. "Register" shows only when Allow registration is on. External providers show only when they are configured.
 - **Errors:** AdminErrorBoundary ("could not be shown", "The details are in the site's log", Try again) and `#blazor-error-ui` (Reload).
 

@@ -1,6 +1,6 @@
 # ZauberCMS design, batch 5 (items 1–9)
 
-These mock-ups cover users, roles (user groups and ZauberCMS's stand-in for member types), members, languages, dictionary, Global settings (Media and Identity tabs), the audit log ("logs"), recycle bins (including C14 Restore to a chosen place) and the Media dashboard (G01). Items 10 (F10 editor settings forms) and 11 ("feature not present" list) come in the next run.
+These mock-ups (36 pages) cover users, roles (user groups and ZauberCMS's stand-in for member types), members, languages, dictionary, Global settings (Media and Identity tabs), the audit log ("logs"), recycle bins (including C14 Restore to a chosen place) and the Media dashboard (G01). Items 10 (F10 editor settings forms) and 11 ("feature not present" list) come in the next run.
 
 Every control and string is read from the real code (a read-only clone at `fee5f1f`). Where the drawing deviates, FLAGS.md says so. No new backend is needed, so there are no B# markers (the next would be B12).
 
@@ -8,7 +8,7 @@ Every control and string is read from the real code (a read-only clone at `fee5f
 | Path | What |
 |---|---|
 | `css/zauber-b5.css` | Styles for content inside the shared surface only |
-| `html/`, `png/` | 64 HTML, 128 PNG |
+| `html/`, `png/` | 72 HTML, 144 PNG |
 | `FLAGS.md` | New flags (U1–U6, C1–C7, D1–D2), what isn't drawn, follow-ups |
 
 The shared editor surface is not duplicated here: the pages link the existing `../css/zauber-surface.css`, `../css/zauber-components.css`, `../vendor/`, `../blocklist/css/zauber-blocks.css` and `../screens-05-12/css/zauber-screens.css`, and the photos come from `../screens-05-12/assets/`. Design's SCREENS.md changes are applied in `../../SCREENS.md`. The build, render and QA scripts stay in Design Manager's working folder and aren't in the repo.
@@ -23,7 +23,7 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 | 5 Members | `p05-a-member-editor-profile` · `p05-b-member-editor-preferences` · `p05-c-mobile-390-member-editor` | I06 (as users) |
 | 6 Settings | `p06-a-settings-media-tab` · `p06-b-settings-identity-tab` · `p06-c-mobile-390-settings-identity` | H02 |
 | 7 Logs | `p07-a-audit-log` · `p07-b-mobile-390-audit-log` | H05 |
-| 8 Recycle bin | `p08-a-content-item-in-bin` · `p08-b-restore-to-place` (C14) · `p08-c-content-bin-menu` · `p08-d-media-bin-menu` · `p08-e-delete-media-permanently` · `p08-f-mobile-390-item-in-bin` | C14, G07, K07 |
+| 8 Recycle bin | `p08-a-content-item-in-bin` · `p08-b-restore-to-place` (C14) · `p08-c-content-bin-menu` · `p08-d-media-bin-menu` · `p08-e-delete-media-permanently` · `p08-f-mobile-390-item-in-bin` · `p08-g-content-bin` · `p08-h-content-bin-empty` · `p08-i-mobile-390-bin-link` · `p08-j-mobile-390-content-bin` (U5 redraw, 30 Nov) | C14, G07, K07 |
 | 9 Media dashboard | `p09-a-media-dashboard` · `p09-b-mobile-390-media-dashboard` | G01 |
 
 ## Basis in the real code
@@ -36,11 +36,10 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 ## Decisions (one finished piece per screen; details in FLAGS.md)
 - Checkbox lists are drawn as today's form control (U1). There are no chips (T1 stays ListBox) and no bulk bars, row checkboxes or Copy/Paste anywhere.
 - Members are users; their role's tabs sit under the account card (U2–U4).
-- The bin is a sidebar group; binned nodes show ⋯ only (U5, U6).
+- The bin is the link pinned to the sidebar foot with a count badge (s07-a), in Content and Media. Its list opens in the workspace; each row has ⋯ with Restore and Delete (U5, resolved).
 - Red is used only for irreversible actions: Delete user, Delete language, Delete permanently, and the content bin's Delete. Confirm buttons use verb labels. Text is sentence case. Small side panels stack the label over the editor.
 
 ## Self-critique / weak spots
-- The bin appears in two places (sidebar group in p08, foot link in p09); one answer is needed before build (U5).
 - The account card repeats on every member tab. That is faithful to today, but heavier than a single account tab would be; no account tab is drawn because the real editor has none.
 - Audit rows read awkwardly ("Recycle Binned") because they're stored data (C1).
 - Role-section and role checklists are bordered tiles. They are clearer than Radzen's bare boxes but taller.
@@ -48,7 +47,7 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 
 ## QA (final run, after all fixes)
 - **Tag balance:** 64/64 ok.
-- **Contrast (WCAG 2.2 AA, light and dark):** 64/64 pages, 0 fails.
+- **Contrast (WCAG 2.2 AA, light and dark):** 72/72 pages, 0 fails (re-run 30 Nov after the U5 redraw).
 - **Tap targets at 390 and 375:** all batch-5 controls are ≥ 44 px. One shared-surface item is listed on every mobile page: the header logo `.zauber-brand`, which measured 43.56 × 44. It has since been fixed in `../css/zauber-components.css` (`min-width: 44px` at ≤768px). It now measures 44 × 44, and the mobile @2x PNGs were re-rendered.
 - **Eye check:** done for all 32 pages in light and dark at 1440 and 390. Fixes made after the first pass:
   - small-panel label stacking

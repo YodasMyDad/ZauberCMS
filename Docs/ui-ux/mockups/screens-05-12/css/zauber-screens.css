@@ -164,8 +164,7 @@
 
 /* ---------- Settings ---------- */
 .zs-keys { display: flex; flex-direction: column; gap: 8px; }
-.zs-keys .k { display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-.zs-keys .k.new { padding-top: 8px; border-top: 1px dashed var(--zauber-color-divider); }
+.zs-keys .k { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4.8px; align-items: center; }
 .zs-chiplist { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 36px; padding: 4px 8px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
 .zs-chiplist .c { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding-inline: 8px 2px; border-radius: 999px; background: var(--zauber-color-surface-hover); font-size: 13px; color: var(--zauber-color-text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .zs-chiplist .c .rz-button { width: 22px; min-width: 22px; height: 22px; min-height: 22px; }

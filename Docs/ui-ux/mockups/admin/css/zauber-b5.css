@@ -119,3 +119,5 @@
 .zs-grid th.z5-used, .zs-grid td.z5-used { min-width: 280px; }
 .z5-chklist.v { flex-direction: column; align-items: flex-start; }
 .z5-dd .rz-dropdown-label.rz-inputtext { min-height: 0; height: auto; line-height: 20px; padding: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.z5-binlist li > .rz-button { position: relative; z-index: 1; }
+@media (max-width: 768px) { .z5-binlist li > .rz-button { min-width: 44px; min-height: 44px; } }
