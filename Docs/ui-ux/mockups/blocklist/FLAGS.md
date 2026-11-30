@@ -66,7 +66,7 @@ Without B5, the drawn bubbling still works for blocks opened in this session (cl
 ## 5. Decisions for Dev
 
 1. **Footer wording (decided, Lee 16:43: Done everywhere):** rename the block footer's Save to **Done** (it only commits to the level above; "Save" suggests storing). Keep Cancel and Published.
-2. **Back keeps changes (decided, Lee 16:43: as drawn; P4 backend):** going up by Back, peek or breadcrumb commits the level (same as Done), even when it has errors; errors bubble. Confirm that `ContentEditScope` allows commit-with-errors.
+2. **Back keeps changes (decided, Lee 16:43: as drawn; P4 backend):** going up by Back, peek or breadcrumb commits the level (same as Done), even when it has errors; errors bubble. **Today `CanSave` blocks the commit:** the only path that commits a level is the block editor’s Save, which stops on `ValidateService.CanSave` (`ContentEditor.razor` L910–913), so the panel stays open and nothing reaches the parent (`ContentEditScope.Commit()` itself has no check, `ContentEditScope.cs` L72–80). Back-with-errors needs a **new commit path** that skips `CanSave` and marks the block invalid (UI-UX-GUIDE §8, ROADMAP R4.12). No Back button ships without it.
 3. **Close (×) on a stack:** one confirm for the whole stack ("Keep changes from N panels? Keep / Discard / Stay").
 4. **MaxDepth (decided: 20):** keep 20 (drawn) rather than unlimited.
 5. **Collapse state:** per list, per user, in localStorage (no backend).

@@ -81,6 +81,7 @@
   --zauber-size-workspace-footer: 64px;
   --zauber-size-label-column: 240px;
   --zauber-size-content-max: 1120px;
+  --zauber-size-content-wide: 1280px;
   --zauber-focus-width: 2px;
   --zauber-focus-offset: 2px;
   --zauber-motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
