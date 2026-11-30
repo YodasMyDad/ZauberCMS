@@ -1,0 +1,38 @@
+# Batch 5 flags (items 1–9)
+
+Pending with Lee unless marked otherwise. No flag here is approved; an agent's say-so is not Lee's approval.
+
+## New backend
+- **None.** No magenta marker is drawn in batch 5, and the B# series stays at B11. The next new-backend item will be B12.
+
+## Decisions for Lee / Dev Mgr
+- **U1. Checkbox lists stay as today's form control.** Role sections (I04) and Update roles (I03) use today's `RadzenCheckBoxList`, drawn as one control. This is a form control, not bulk selection: there are no row checkboxes, select-all or bulk bar anywhere, so parked B7 doesn't apply. It follows Dev Mgr's "draw as today's" (the same call as T1). Update roles is vertical, as `Orientation.Vertical` in `UpdateRoles.razor`. Role sections are horizontal (`Orientation.Horizontal` in `RoleEditor.razor`).
+- **T1 (unchanged, pending with Lee).** Multi-select pickers stay as today's ListBox. Batch 5 draws no chips. The only "chip" in the HTML is `zt-chip`, the editor chip in the t01/s06 PropertyEditor row.
+- **U2. Member types (F17) are drawn as roles.** ZauberCMS has no member types. A role's own tabs and properties (`RoleEditor.razor`, row I04) do that job. p02 draws them with the exact s06/t01 PropertyEditor row. On a member, those tabs appear under the account box (p05). This needs no new screen and no backend.
+- **U3. Members (I06) are drawn as users in a member role.** p05 is the real `UserEditor`: name in the header, then Email and Admin language (the AdminBox), then the role's tabs. There is no "Account" tab and no "Roles" row; roles change in Update roles.
+- **U4. Account box and header tabs.** The real UserEditor puts the role tabs inside the box, under the account fields. The shared surface puts tabs in the header, as on the content editor. The account card sits above each tab's card, so it shows on every tab, as it does today. "Last updated" moves to the header meta line, as on content.
+- **U5. Recycle bin in the sidebar.** The bin is drawn as a "Recycle bin" group under the tree (today's `RecycleBinTree` nav group). On those pages the Stage-1 foot link "Recycle bin 3" is hidden. p09 keeps the foot link. **Weak spot:** the two places need one answer before build.
+- **U6. Binned items have no "Create under" (+).** A binned tree node shows the ⋯ menu only (Restore; Delete or Delete permanently).
+
+## Copy flags (resx text only; no backend)
+- **C1. Audit log wording** is written by Core (`AuditExtensions.ActionWording`, `ContentService.AddAuditIfUser`) as "{Name} Updated X", "Recycle Binned", "Language (de-AT)". It is drawn **as stored**, because it is data. A sentence-case rewording needs a Core string change, which needs Dev's decision. The old rows wouldn't change.
+- **C2. Delete user confirm.** The real text ends "To stop someone signing in but keep the account, lock it instead." The admin has no lock action, so the drawn copy drops that sentence (dead-UI rule).
+- **C3. Restore panel primary.** Real: "Save". Drawn: "Restore".
+- **C4. Dictionary create button.** Real: "Create Dictionary". Drawn: "Create dictionary item".
+- **C5. Delete language confirm.** Real OK button: "Delete". Drawn: "Delete language".
+- **C6. Global settings labels and descriptions** are title case in the resx ("Max Upload File Size"). They are drawn in sentence case with the descriptions tightened. Facts are unchanged; the IP-list "empty = any" behaviour is confirmed in `AdminAccessMiddleware`.
+- **C7. Recycled-item notice.** Real: "It cannot be changed here." Drawn: "can’t".
+
+## Small display changes (no new data)
+- **D1. Media dashboard Size.** Real shows raw bytes; drawn formatted as KB/MB.
+- **D2. Max upload file size** shows a "bytes · 20 MB" reading after the numeric box. It is display only; the stored value stays in bytes.
+
+## Not drawn (hard rule: feature not present, no UI until Lee approves)
+- **F16 Media types:** `MediaType` is a fixed enum (Folder, Image, Video, Audio, Pdf, Document, Spreadsheet, Presentation, Archive, Text, Unknown). It shows only as the Type thumbnail column (p09) and indirectly through Allowed file types (p06-a).
+- **F17 Member types** and **I06 Members section:** see U2 and U3. No separate screens.
+- **H06 System log viewer:** not present. "Logs" is drawn as the audit log (H05).
+
+## Follow-ups outside batch 5 (reported, not fixed)
+- **s11-a** (`../screens-05-12/`) draws "Default language" as a dropdown. The real control is a RadzenTextBox with MaxLength 14.
+- **Header logo tap target.** The shared `.zauber-brand` measures **43.56 × 44 px** at 390 and 375 (Playwright `getBoundingClientRect`). That is 0.44 px under the 44 px house rule; WCAG 2.2 AA 2.5.8 (24 px) passes. Batch 4's README called it "exactly 44x44 (a pass)", which is wrong. The fix belongs in `../css/zauber-components.css` (a min-width of 44px). Batch 5 doesn't override shared CSS.
+- **SCREENS.md F17 note** points to "(G04)" for role tabs. G04 is the parked media bulk bar; the row that holds role tabs is **I04**. (Fixed in `../../SCREENS.md`.)

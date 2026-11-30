@@ -1,0 +1,121 @@
+/* Batch 5. Styles ONLY content inside the shared surface (cards, rows, panels, menus). Header, tabs, canvas, card,
+   row and the PropertyEditor row (.zt-*) come from ../../css/zauber-surface.css and ../../screens-05-12/css/zauber-screens.css, untouched. */
+
+.mono { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
+.z5-static { display: block; padding-top: 8px; font-size: 14px; line-height: 20px; color: var(--zauber-color-text); }
+.z5-help { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); }
+.z5-unit { margin-inline-start: 10px; font-size: 13px; color: var(--zauber-color-text-secondary); white-space: nowrap; }
+.z5-mi { font-size: 15px !important; vertical-align: -3px; margin-inline-end: 4px; color: var(--zauber-color-text-secondary); }
+.zauber-ws-meta > span { font-size: 13px; color: var(--zauber-color-text-secondary); }
+
+/* RadzenNumeric */
+.z5-num.rz-numeric { display: inline-flex; flex-direction: row; align-items: stretch; height: 36px; padding: 0; overflow: hidden; vertical-align: middle; }
+.z5-num .rz-numeric-input { flex: 1; min-width: 0; border: 0; height: 100%; padding-inline: 10px; font-variant-numeric: tabular-nums; background: transparent; box-shadow: none; color: var(--zauber-color-text); }
+.z5-num .rz-numeric-button-group { position: static; inset: auto; height: auto; display: flex; flex-direction: column; border-inline-start: 1px solid var(--zauber-color-divider); }
+.z5-num .rz-numeric-button { position: static; height: auto; min-height: 0; flex: 1; width: 24px; border: 0; background: none; color: var(--zauber-color-text-secondary); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.z5-num .rz-numeric-button .rzi { font-size: 16px; }
+
+/* RadzenDropDown (closed) */
+.z5-dd.rz-dropdown { display: flex; flex-direction: row; align-items: center; height: 36px; max-width: 100%; padding-inline: 10px 4px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.z5-dd .rz-dropdown-label { flex: 1; border: 0; padding: 0; background: none; box-shadow: none; color: var(--zauber-color-text); }
+.z5-dd .rz-dropdown-trigger { display: inline-flex; align-items: center; color: var(--zauber-color-text-secondary); background: none; border: 0; position: static; width: auto; }
+
+.z5-swrow { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; color: var(--zauber-color-text); }
+
+/* Shared/ListEditor.razor */
+.z5-le { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+.z5-le-add, .z5-le-row { display: flex; gap: 8px; align-items: center; }
+.z5-le-add .rz-textbox, .z5-le-row .rz-textbox { flex: 1; min-width: 0; }
+.z5-le-list { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.z5-le-row .rz-textbox { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
+
+/* RadzenCheckBoxList (form control, as today; FLAGS U1) */
+.z5-chklist { display: flex; flex-wrap: wrap; gap: 8px; }
+.z5-chk { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px 0 10px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); cursor: pointer; font-size: 14px; color: var(--zauber-color-text); }
+.z5-chk input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.z5-chk .bx { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--zauber-color-border-control); display: inline-flex; align-items: center; justify-content: center; color: transparent; background: var(--zauber-color-surface); }
+.z5-chk .bx .rzi { font-size: 14px; }
+.z5-chk input:checked + .bx { background: var(--zauber-color-accent); border-color: var(--zauber-color-accent); color: var(--zauber-color-on-accent); }
+.z5-chk .tx { display: inline-flex; align-items: center; gap: 6px; }
+.z5-chk .tx .rzi { font-size: 18px; color: var(--zauber-color-text-secondary); }
+.z5-chk:has(input:checked) { border-color: var(--zauber-color-accent); background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); }
+.z5-chk:has(input:checked) .tx .rzi { color: var(--zauber-color-accent-text); }
+.z5-chk.is-off { cursor: default; background: var(--zauber-color-surface-alt); border-color: var(--zauber-color-divider); color: var(--zauber-color-text-secondary); }
+.z5-chk.is-off .bx { border-color: var(--zauber-color-divider); background: var(--zauber-color-surface-alt); }
+
+/* Notices */
+.z5-alert { align-items: flex-start; margin-bottom: var(--zauber-space-5); }
+.z5-alert .tx { flex: 1; font-size: 14px; line-height: 20px; }
+.z5-alert .tx strong { margin-bottom: 2px; }
+.z5-alert > .rz-button { flex: 0 0 auto; align-self: center; }
+.zauber-alert.warn { background: var(--zauber-color-warning-tint); color: var(--zauber-color-on-warning-tint); border-color: color-mix(in srgb, var(--zauber-color-warning) 45%, transparent); }
+.zauber-alert.warn strong { color: var(--zauber-color-on-warning-tint); }
+.zauber-alert.warn > .rzi { color: var(--zauber-color-on-warning-tint); }
+.zauber-ws-inner > .zauber-alert.info { margin-bottom: var(--zauber-space-5); }
+
+/* Read-only page in the recycle bin: fields read, no Save */
+.z5-ro .rz-textbox, .z5-ro .rz-textarea { background: var(--zauber-color-surface-alt); border-color: var(--zauber-color-divider); color: var(--zauber-color-text); resize: none; }
+.z5-ro .zauber-picked { background: var(--zauber-color-surface-alt); }
+.z5-pi { font-size: 20px !important; width: 36px; height: 36px; border-radius: var(--zauber-radius-md); display: inline-flex !important; align-items: center; justify-content: center; background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); flex: 0 0 36px; }
+.z5-pt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.z5-pt b { font-size: 14px; font-weight: 500; color: var(--zauber-color-text-title); }
+.z5-pt small { font-size: 12.5px; color: var(--zauber-color-text-secondary); }
+
+/* Restore to place */
+.z5-lede { margin: 0 0 var(--zauber-space-4); font-size: 14px; line-height: 20px; color: var(--zauber-color-text); }
+.z5-top { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--zauber-radius-md); background: none; font: inherit; font-size: 14px; color: var(--zauber-color-text); cursor: pointer; }
+.z5-top .rzi { font-size: 18px; color: var(--zauber-color-text-secondary); }
+.z5-pick { border-top: 1px solid var(--zauber-color-divider); margin-top: 4px; padding-top: 4px; }
+.z5-status { margin: var(--zauber-space-3) 0 0; font-size: 13.5px; color: var(--zauber-color-text-secondary); }
+
+/* Menus anchored to a tree node */
+.z5-menu { position: fixed; z-index: 70; }
+.z5-menu .item { min-height: 36px; }
+
+/* Lists */
+.zs-grid td.ctr, .zs-grid th.ctr { text-align: center; }
+.zs-grid td.wrap { white-space: normal; }
+.z5-ok { font-size: 18px !important; color: var(--zauber-color-positive-text); }
+.zs-grid th.z5-thumbcell, .zs-grid td.z5-thumbcell { width: 72px; }
+.z5-thumb { width: 40px; height: 40px; border-radius: var(--zauber-radius-md); object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-secondary); vertical-align: middle; }
+.z5-thumb .rzi { font-size: 20px; }
+.zs-list .t1.wrap { white-space: normal; font-weight: 400; color: var(--zauber-color-text); line-height: 20px; }
+
+/* Dictionary values */
+.z5-vals { width: 100%; border-collapse: collapse; }
+.z5-vals th, .z5-vals td { padding: 10px 0; text-align: start; vertical-align: top; border-top: 1px solid var(--zauber-color-divider); }
+.z5-vals thead th { padding-top: 0; border-top: 0; font-size: 12.5px; font-weight: 600; color: var(--zauber-color-text-secondary); }
+.z5-vals tbody th { width: 34%; padding-inline-end: 16px; padding-top: 18px; font-size: 14px; font-weight: 500; color: var(--zauber-color-text-title); }
+.z5-vals .rz-textarea { width: 100%; min-height: 60px; }
+
+/* Empty tab */
+.z5-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 16px 44px; }
+.z5-empty > .rzi { width: 44px; height: 44px; border-radius: var(--zauber-radius-lg); display: inline-flex; align-items: center; justify-content: center; background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-secondary); font-size: 22px; margin-bottom: 12px; }
+.z5-empty h4 { margin: 0; font-size: 15px; font-weight: 600; color: var(--zauber-color-text-title); }
+.z5-empty p { margin: 4px 0 16px; font-size: 14px; color: var(--zauber-color-text-secondary); }
+.z5-empty .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+.z5-pw { display: flex; align-items: center; gap: 4px; max-width: 420px; }
+.z5-pw .rz-textbox { flex: 1; }
+
+@media (max-width: 768px) {
+  .z5-chk { min-height: 44px; }
+  .z5-le-add .rz-button, .z5-le-row .rz-button { min-width: 44px; min-height: 44px; }
+  .z5-le-add .rz-textbox, .z5-le-row .rz-textbox { min-height: 44px; }
+  .z5-num.rz-numeric { height: 44px; }
+  .z5-dd.rz-dropdown { height: 44px; width: 100% !important; }
+  .z5-alert { flex-wrap: wrap; }
+  .z5-alert > .rz-button { margin-inline-start: 32px; min-height: 44px; }
+  .zauber-ws-actions { flex-wrap: wrap; }
+  .z5-pw .rz-button { min-width: 44px; min-height: 44px; }
+  .zs-list li .rz-button-icon-only { min-width: 44px; min-height: 44px; }
+  .z5-top { min-height: 44px; }
+  .zauber-picked .rz-button { min-width: 44px; min-height: 44px; }
+}
+
+/* Small side panels: label above the editor (the 1440 label column leaves the editor too narrow at 480px) */
+.zp.s .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
+.zp.s .zauber-prop-label { padding-top: 0; }
+.zs-grid th.z5-used, .zs-grid td.z5-used { min-width: 280px; }
+.z5-chklist.v { flex-direction: column; align-items: flex-start; }
+.z5-dd .rz-dropdown-label.rz-inputtext { min-height: 0; height: auto; line-height: 20px; padding: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

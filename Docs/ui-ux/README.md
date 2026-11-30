@@ -13,7 +13,8 @@ Every batch builds its workspace with one shared surface builder (kept in Design
 | 2: Block list editor, nested to any depth | `mockups/blocklist/` (start at `mockups/blocklist/README.md`) | Drawn and QA'd 30 Nov; with Lee for review |
 | 3: Stage 1 screens 5–12 (side panels, type editor, media folder, dashboards, list views, empty states, settings and sign-in, feedback states) | `mockups/screens-05-12/` (start at `mockups/screens-05-12/README.md`) | Drawn and QA'd 30 Nov; with Lee for review. Backend scope B7 (bulk) |
 | 4: Content types, element types and compositions | `mockups/types/` (start at `mockups/types/README.md`) | Drawn and QA'd 30 Nov; ready for review. Backend scope B8–B10 and Radzen flag T1 pending with Lee |
-| Next: data types, media, users … | — | Not started (one batch at a time, in `SCREENS.md` order; "feature not present" screens last) |
+| 5: Users, roles, members, languages, dictionary, Global settings (Media, Identity), audit log, recycle bins, Media dashboard | `mockups/admin/` (start at `mockups/admin/README.md`) | Drawn and QA'd 30 Nov; ready for review. Flags U1–U6, C1–C7, D1–D2 pending with Lee; no new backend |
+| Next: F10 editor settings forms and the "feature not present" list | — | Not started (one batch at a time, in `SCREENS.md` order; "feature not present" screens last) |
 
 ## Stage 1
 
@@ -50,6 +51,7 @@ Every batch builds its workspace with one shared surface builder (kept in Design
 | `mockups/blocklist/` | Batch 2: block list editor (own README, FLAGS, reference sub-board; 33 HTML, 66 PNG; Lee 16:43 calls drawn) |
 | `mockups/screens-05-12/` | Batch 3: Stage 1 screens 5–12 (own README with index, QA, scope, decisions; `css/zauber-screens.css`; 62 HTML, 124 PNG, plus `png/before/` 17 files: s06 first-redo and second-round before copies) |
 | `mockups/types/` | Batch 4: content types, element types and compositions (own README and FLAGS; `css/zauber-types.css`; 36 HTML, 72 PNG). Uses the shared surface files already in `mockups/` |
+| `mockups/admin/` | Batch 5: users, roles, members, languages, dictionary, Global settings, audit log, recycle bins, Media dashboard (own README and FLAGS; `css/zauber-b5.css`; 64 HTML, 128 PNG). Uses the shared surface files already in `mockups/` |
 
 ## Build scripts
 The build scripts (`tokens/src`, `mockups/src`, `reference/build_board.py`) and the scratch folder stay in Design Manager's working folder and aren't copied into the repo. The files here are the approved outputs.

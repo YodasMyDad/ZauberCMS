@@ -107,7 +107,7 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 | R2.2 | P2 | A11y | A09 | Landmarks (`header`, `nav`, `main`) via attributes; a skip link to main | — | R2.1 | tiny | E2E `ShellA11yTests.Skip_link_moves_focus_to_main`; Axe landmark rules | Not started | — |
 | R2.3 | P2 | Sidebar | A03, A04 | Sidebar surface, nav groups, 296px default, resize 240–480, 48px rail when collapsed, tooltips on truncated names | Ctrl+[ toggles the sidebar (JS) | R2.1 | small | E2E `SidebarTests.Collapse_with_ctrl_bracket_and_resize_persists` | Not started | — |
 | R2.4 | P2 | Mobile | A05 | Drawer navigation at 390 and 768; 44px targets | — | R2.3 | small | E2E `MobileShellTests.Drawer_opens_navigates_and_closes` at 390 | Not started | — |
-| R2.5 | P2 | Tree | B01, B04–B08 | The 13 states we support (Scheduled waits for SB3) in every section tree; 'Show N more' paging | — | R2.3 | medium | Snap B01 per state; E2E `TreeTests.Show_more_loads_next_page`; Axe | Mock-up pending | — |
+| R2.5 | P2 | Tree | B01, B04–B08 | The 13 states we support (Scheduled waits for SB3) in every section tree; 'Show N more' paging | — | R2.3 | medium | Snap B01 per state; E2E `TreeTests.Show_more_loads_next_page`; Axe | Mock-up partly done (B01, B04 stage 1; B08 batch 5; B05–B07 pending) | — |
 | R2.6 | P2 | Tree | B02, B03 | '…' and '+' row actions in the RadzenTreeLevel template, shown on hover/focus; Shift+F10 / Menu key; menus list **only real ZauberCMS actions** | — | R2.5 | medium | E2E `TreeActionsTests.Every_menu_action_runs` (create, copy, move, sort, public access, culture and hostnames, refresh, SEO checker, bin, restore, delete) and `TreeKeyboardTests.Menu_key_opens_actions` | Mock-up pending | — |
 | R2.7 | P2 | Tree | B02 | 'Publish' and 'Unpublish' in the content tree menu | Two `ITreeContextMenu`s that call the same save path, permission checks and audit as the editor | R2.6 | small | E2E `TreeActionsTests.Publish_from_tree_publishes_and_audits` | Not started | — |
 | R2.8 | P2 | Tree | B01 | Unsaved-changes dot on the node that's open in the editor | Read `ContentChangeTracker` for the open node | R2.5 | small | E2E `TreeTests.Editing_shows_unsaved_dot_and_save_clears_it` | Not started | — |
@@ -146,7 +146,7 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 | R3.13 | P3 | Publish | C19 | Publish with descendants… (with a summary) | SB2: recursive publish with permissions, a progress summary and audit | R3.6 | medium | Unit `PublishDescendantsTests`; E2E `PublishTests.Publish_with_descendants_publishes_children` | Mock-up pending | ⚑ Lee |
 | R3.14 | P3 | Schedule | C18 | Schedule publish… and the tree clock state | SB3: publish and expiry dates, background job, time zones | R3.6 | large | E2E `ScheduleTests.Scheduled_page_publishes_at_time` (fake clock) | Not started | ⚑ Lee (recommend defer) |
 | R3.15 | P3 | Blueprints | C20 | Create from blueprint… | SB4 | — | large | — | Not started | ⚑ Lee (recommend drop) |
-| R3.16 | P3 | Content flows | C08–C12, C14, C15 | Create content (type chooser), list view, copy/move/sort panels, public access, culture and hostnames, recycle-bin read-only notice and Restore to place, delete confirms | — | R3.1, R3.4 | medium | E2E `ContentFlowsTests.Create_copy_move_sort_restrict_domains_bin_restore` (one test per flow) | Mock-up pending | — |
+| R3.16 | P3 | Content flows | C08–C12, C14, C15 | Create content (type chooser), list view, copy/move/sort panels, public access, culture and hostnames, recycle-bin read-only notice and Restore to place, delete confirms | — | R3.1, R3.4 | medium | E2E `ContentFlowsTests.Create_copy_move_sort_restrict_domains_bin_restore` (one test per flow) | Mock-up partly done (C14 batch 5 `p08-*`; C15 partly screens 5–12; C08, C10–C12 pending) | — |
 | R3.17 | P3 | Property editors | E01–E14 | Restyle every property editor and its dialogs; one picked-item card for content, media and blocks; default, focus, error and read-only states | — | R3.5 | large | bUnit per editor (`<Editor>VisualStateTests`); E2E `PropertyEditorsTests.Every_editor_saves_and_reloads_its_value` | Mock-up pending | — |
 | R3.18 | P3 | RTE | E07 | Radzen HtmlEditor toolbar restyle; Insert link / Insert media panels | — | R3.17 | small | E2E `RichTextTests.Insert_link_and_media_and_save` | Mock-up pending | — |
 
@@ -204,8 +204,8 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 | R5.6 | P5 | Type editor | F03, F05 | Structure view: allowed at root, allowed children, list view; compositions picker in Settings; multi-selects as DropDown Multiple + Chips (not ListBox) if Lee approves T1 | — | R5.1 | small | E2E `TypeStructureTests.Allowed_children_limit_create_menu` | Mock-up done (batch 4 `t05`, `t07-a`) | T1 awaiting Lee |
 | R5.7 | P5 | Type flows | F12–F14 | Create type / element type / composition / folder, copy, move, delete confirm, export/import | — | R5.1 | small | E2E `TypeFlowsTests.Create_copy_move_delete_export_import` | Mock-up pending | B8 "Used by" (composition Settings `t08-b`, header count `t08-a`) awaiting Lee |
 | R5.8 | P5 | Data types | F15 | Data types list and editor | SB16 | — | huge | — | Not started | ⚑ Lee (recommend defer/drop) |
-| R5.9 | P5 | Media types | F16 | Media types list and editor | SB17 | — | large | — | Not started | ⚑ Lee (recommend defer) |
-| R5.10 | P5 | Member types | F17 | Member types | SB18 | — | large | — | Not started | ⚑ Lee (recommend drop) |
+| R5.9 | P5 | Media types | F16 | Media types list and editor | SB17 | — | large | — | Not started (not drawn: feature not present, `MediaType` is a fixed list) | ⚑ Lee (recommend defer) |
+| R5.10 | P5 | Member types | F17 | Member types | SB18 | — | large | — | Not started (no screen: member types are role tabs, I04, batch 5 `p02-*`, FLAGS U2) | ⚑ Lee (recommend drop) |
 
 **P5 definition of done:**
 - Every non-⚑ task is *Done*, and every approved ⚑ task too.
@@ -224,7 +224,7 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 | R6.1 | P6 | Media | G02 | Folder grid view (Radzen DataList) with a table toggle; 'Show more' paging; empty and loading states | — | P3 | medium | E2E `MediaFolderTests.Toggle_grid_table_and_page`; Snap G02 | Mock-up pending | — |
 | R6.2 | P6 | Media | G03 | Page-wide drag-and-drop upload with progress and errors | Reuse the `MultipleMediaUpload` upload path | R6.1 | small | E2E `MediaUploadTests.Drop_two_files_uploads_both_and_reports_bad_type` | Mock-up pending | — |
 | R6.3 | P6 | Media | G05 | Media item workspace (image, file, SVG) with Referenced by (usage) | — | R6.1, R3.4 | small | E2E `MediaItemTests.Edit_alt_text_and_see_usage` | Mock-up pending | — |
-| R6.4 | P6 | Media | G06, G07 | Create media and folder, move panel, delete, empty bin, restore | — | R6.1 | small | E2E `MediaFlowsTests.Create_move_bin_restore` | Mock-up pending | — |
+| R6.4 | P6 | Media | G06, G07 | Create media and folder, move panel, delete, empty bin, restore | — | R6.1 | small | E2E `MediaFlowsTests.Create_move_bin_restore` | Mock-up partly done (G07 batch 5 `p08-d`, `p08-e`; G06 and the move panel pending) | — |
 
 **P6 definition of done:**
 - Every non-⚑ task is *Done*, and every approved ⚑ task too.
@@ -238,18 +238,20 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 
 **Size:** large. **Goal:** Every settings and user screen follows the workspace and list patterns, with no stock grids left.
 
+**Mock-ups (batch 5, 30 Nov):** [`mockups/admin/`](mockups/admin/README.md) (32 pages, light and dark; flags in `mockups/admin/FLAGS.md`): users and roles (`p04-*`, `p02-*`), members as users (`p05-*`), languages and dictionary (`p03-*`), Global settings Media and Identity (`p06-*`), audit log (`p07-*`). The same batch covers the Users tree (B08, R2.5), recycle bin and Restore to a chosen place (C14, G07, K07: R3.16, R6.4) and the Media dashboard (G01, R8.3). No new backend. **Awaiting Lee:** U1–U6, C1–C7, D1–D2 (decisions table below). **U5 needs one answer before the build.**
+
 | ID | Phase | Area | Screens | UI work | Backend / feature work | Depends on | Size | Acceptance (end-to-end proof) | Status | Lee scope |
 |---|---|---|---|---|---|---|---|---|---|---|
-| R7.1 | P7 | Settings | H02 | Global settings (General, Media, Identity tabs; API keys; admin IP allow-list) on the workspace pattern | — | P3 | small | E2E `GlobalSettingsTests.Change_setting_saves_and_reloads` | Mock-up pending | — |
-| R7.2 | P7 | Languages | H03 | Languages list and Create language panel | — | P3 | small | E2E `LanguagesTests.Add_language_and_set_default` | Mock-up pending | — |
-| R7.3 | P7 | Dictionary | H04 | Dictionary list and Save item panel | — | R7.2 | small | E2E `DictionaryTests.Add_item_with_two_languages` | Mock-up pending | — |
-| R7.4 | P7 | Logs | H05 | Audit log on the shared grid defaults, filters and empty state | — | P3 | small | E2E `AuditLogTests.Filter_by_user_shows_their_save` | Mock-up pending | — |
+| R7.1 | P7 | Settings | H02 | Global settings (General, Media, Identity tabs; API keys; admin IP allow-list) on the workspace pattern | — | P3 | small | E2E `GlobalSettingsTests.Change_setting_saves_and_reloads` | Mock-up done (General `s11-a`; Media and Identity batch 5 `p06-*`) | — |
+| R7.2 | P7 | Languages | H03 | Languages list and Create language panel | — | P3 | small | E2E `LanguagesTests.Add_language_and_set_default` | Mock-up done (batch 5 `p03-a`–`p03-c`) | — |
+| R7.3 | P7 | Dictionary | H04 | Dictionary list and Save item panel | — | R7.2 | small | E2E `DictionaryTests.Add_item_with_two_languages` | Mock-up done (batch 5 `p03-d`–`p03-f`) | — |
+| R7.4 | P7 | Logs | H05 | Audit log on the shared grid defaults, filters and empty state | — | P3 | small | E2E `AuditLogTests.Filter_by_user_shows_their_save` | Mock-up done (batch 5 `p07-*`) | — |
 | R7.5 | P7 | SEO | H07–H09, C16 | Page checker, redirects (+ add/edit), sitemaps (+ new), SEO checker panel | — | P3 | medium | E2E `SeoTests.Add_redirect_and_it_redirects`, `New_sitemap_lists_page`, `Page_checker_runs` | Mock-up pending | — |
 | R7.6 | P7 | Users | I02 | Users list per role on the shared list pattern | — | P3 | small | E2E `UsersTests.List_shows_role_members` | Mock-up pending | — |
-| R7.7 | P7 | Users | I03 | User editor: profile, roles, change password, admin language, delete | — | R7.6 | small | E2E `UsersTests.Edit_user_roles_and_password` | Mock-up pending | — |
-| R7.8 | P7 | Roles | I04 | Role editor: name, section access, role tabs and properties | — | R7.6 | medium | E2E `RolesTests.Remove_section_access_hides_section_for_user` | Mock-up pending | — |
+| R7.7 | P7 | Users | I03 | User editor: profile, roles, change password, admin language, delete | — | R7.6 | small | E2E `UsersTests.Edit_user_roles_and_password` | Mock-up done (batch 5 `p04-b`–`p04-e`, `p04-h`) | — |
+| R7.8 | P7 | Roles | I04 | Role editor: name, section access, role tabs and properties | — | R7.6 | medium | E2E `RolesTests.Remove_section_access_hides_section_for_user` | Mock-up done (batch 5 `p04-f`, `p04-g`, `p02-*`) | — |
 | R7.9 | P7 | Users | I05 | Invite user | SB19: email invite, set-password link, expiry | R7.7 | small–medium | E2E `InviteTests.Invite_link_sets_password` (fake email sender) | Not started | ⚑ Lee (recommend defer) |
-| R7.10 | P7 | Members | I06 | Separate Members section | SB18 | — | large | — | Not started | ⚑ Lee (recommend drop) |
+| R7.10 | P7 | Members | I06 | Separate Members section | SB18 | — | large | — | Not started (no section: members drawn as users, batch 5 `p05-*`, FLAGS U3) | ⚑ Lee (recommend drop) |
 | R7.11 | P7 | Permissions | I07 | Per-node, per-action permission matrix | SB20 | R7.8 | huge | — | Not started | ⚑ Lee (recommend defer) |
 | R7.12 | P7 | Logs | H06 | System log viewer | SB21 | — | medium | — | Not started | ⚑ Lee (recommend defer) |
 
@@ -269,7 +271,7 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 |---|---|---|---|---|---|---|---|---|---|---|
 | R8.1 | P8 | Empty states | K01 | Apply the R3.3 empty state to every list, tree, folder, search and bin, each with a real action | — | R3.3, P5–P7 | small | E2E `EmptyStatesTests.Every_empty_list_shows_a_working_action` (fresh DB) | Mock-up pending | — |
 | R8.2 | P8 | Dashboard | C01, C13 | Content dashboard: welcome (links to real screens only), continue editing, recent activity, your activity, stat tiles; unpublished list panel | 'My drafts' query; count queries (small) | R3.3 | medium | E2E `ContentDashboardTests.Continue_editing_opens_my_draft` and `Stat_tiles_match_counts` | Mock-up pending | — |
-| R8.3 | P8 | Dashboards | G01, F01, H01, I01 | Media, Structure, Settings and Users landings on the card pattern | Count queries where tiles need them | R8.2 | small | E2E `DashboardsTests.Each_section_landing_links_work` | Mock-up pending | — |
+| R8.3 | P8 | Dashboards | G01, F01, H01, I01 | Media, Structure, Settings and Users landings on the card pattern | Count queries where tiles need them | R8.2 | small | E2E `DashboardsTests.Each_section_landing_links_work` | Mock-up partly done (F01 batch 4; G01, I01 batch 5; H01 pending) | — |
 | R8.4 | P8 | Account | J01–J04, J08 | Sign in, forgot/reset password, register, confirm email, external login, access denied; site fallback pages in the same card | — | P1 | small | E2E `AccountTests.Sign_in_wrong_password_then_right` and `Forgot_password_sends_link` (fake email) | Mock-up pending | — |
 | R8.5 | P8 | Installer | J05 | Installer steps, messages and notices | — | P1 | small | E2E `InstallerTests.Fresh_install_completes_on_empty_db` | Mock-up pending | — |
 | R8.6 | P8 | System | A11, A12, J06, J07 | Admin 404 and 403 pages, error boundary panel, Blazor error bar; decide whether the IP refusal gets a page | — | P2 | small | E2E `SystemStatesTests.Unknown_admin_route_shows_404_with_way_back`; bUnit `AdminErrorBoundaryTests` | Mock-up pending | — |
@@ -365,6 +367,21 @@ Tasks marked **⚑ Lee** depend on these. Sizes are relative; recommendations ar
 | B10 | **Awaiting Lee.** Categories in the property editor picker (small; drawn flat with search in `t02`) | — | Pending |
 | T1 | **Awaiting Lee.** Multi-selects (allowed child types, allowed views, compositions, picker content types) as `RadzenDropDown` Multiple + Chips instead of the 250px `RadzenListBox` with checkboxes (markup only) | — | Pending |
 | B11 | **Not planned** (clashes with Lee's 15:40 visual-only call: groups are visual only, one card per tab). Property groups inside a tab | 30 Nov 2026 | Dev Manager |
+| U1 | **Awaiting Lee.** Checkbox lists stay as today's form control: role sections (I04) and Update roles (I03) use today's `RadzenCheckBoxList`, drawn as one control (not bulk selection, so parked B7 doesn't apply) (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| U2 | **Awaiting Lee.** Member types (F17) drawn as roles: a role's own tabs and properties (I04, `p02`); on a member they appear under the account box (`p05`). No new screen, no backend (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| U3 | **Awaiting Lee.** Members (I06) drawn as users in a member role: the real `UserEditor` (`p05`); no Account tab, no Roles row (roles change in Update roles) (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| U4 | **Awaiting Lee.** Account box and header tabs: role tabs sit in the header as on the content editor; the account card sits above each tab's card, so it shows on every tab as today; "Last updated" moves to the header meta line (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| U5 | **Awaiting Lee.** Recycle bin as a "Recycle bin" sidebar group under the tree (`p08`, foot link hidden there) vs the Stage 1 foot link "Recycle bin 3" (`p09`). **Needs one answer before the build** (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| U6 | **Awaiting Lee.** Binned items have no "Create under" (+): a binned tree node shows the ⋯ menu only (Restore; Delete or Delete permanently) (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| C1 | **Awaiting Lee.** Audit log wording drawn as stored by Core ("Recycle Binned" etc.); a sentence-case rewording needs a Core string change (Dev decision; old rows wouldn't change) (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| C2 | **Awaiting Lee.** Delete user confirm drops "To stop someone signing in but keep the account, lock it instead." (there is no lock action; dead-UI rule) (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| C3 | **Awaiting Lee.** Restore panel primary: "Save" drawn as "Restore" (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| C4 | **Awaiting Lee.** Dictionary create button: "Create Dictionary" drawn as "Create dictionary item" (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| C5 | **Awaiting Lee.** Delete language confirm OK button: "Delete" drawn as "Delete language" (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| C6 | **Awaiting Lee.** Global settings labels and descriptions drawn in sentence case with tightened descriptions (facts unchanged) (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| C7 | **Awaiting Lee.** Recycled-item notice: "cannot" drawn as "can’t" (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| D1 | **Awaiting Lee.** Media dashboard Size shown as KB/MB instead of raw bytes (display only) (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
+| D2 | **Awaiting Lee.** Max upload file size shows a "bytes · 20 MB" reading after the numeric box (display only; stored value stays in bytes) (batch 5, `mockups/admin/FLAGS.md`) | — | Pending |
 
 ## How to update this file
 1. **When you start a task:** set its Status to *In progress*.
