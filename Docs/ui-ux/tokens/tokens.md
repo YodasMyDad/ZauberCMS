@@ -83,6 +83,7 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Size | `size-workspace-footer` | `64px` | same | — (used by the component layer / composed components) | Workspace footer / action bar. Also scroll-padding-bottom (SC 2.4.11). |
 | Size | `size-label-column` | `240px` | same | — (used by the component layer / composed components) | Property label column at ≥1024px; stacks below 768px. |
 | Size | `size-content-max` | `1120px` | same | — (used by the component layer / composed components) | Max width of the property area inside the workspace. |
+| Size | `size-content-wide` | `1280px` | same | — (used by the component layer / composed components) | Wide column for lists, grids and dashboards (`.zauber-ws-inner.wide`). |
 | Focus | `focus-width` | `2px` | same | `--rz-outline-width` | Ring thickness (meets 2.4.13 ≥2px perimeter). |
 | Focus | `focus-offset` | `2px` | same | `--rz-outline-offset` | Gap between control and ring. |
 | Motion | `motion-fast` | `120ms cubic-bezier(0.2, 0, 0, 1)` | same | `--rz-transition` | Hover, focus, toggles. |
