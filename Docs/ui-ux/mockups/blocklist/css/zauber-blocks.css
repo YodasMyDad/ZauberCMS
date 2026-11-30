@@ -126,8 +126,7 @@
 .zp-title { display: flex; align-items: center; gap: var(--zauber-space-3); min-height: 60px; padding: 6px 12px 8px 24px; }
 .zp-title h2 { flex: 1; min-width: 0; margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em; color: var(--zauber-color-text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zp-title .sub { display: block; font-size: 12.5px; line-height: 18px; font-weight: 400; letter-spacing: 0; color: var(--zauber-color-text-secondary); }
-.zp-tabs { padding-inline: 24px; }
-.zp-tabs .rz-tabview-nav { border-bottom: 0; }
+/* panel tabs = the shared .zauber-ws-tabs (mockups/css/zauber-surface.css) */
 .zp-body { flex: 1; overflow: auto; padding: var(--zauber-space-5) var(--zauber-space-6) var(--zauber-space-8); scroll-padding-bottom: calc(var(--zauber-size-workspace-footer) + 16px); }
 .zp-body .zauber-box + .zauber-box { margin-top: var(--zauber-space-5); }
 .zp-foot { flex: 0 0 auto; display: flex; align-items: center; gap: var(--zauber-space-3); height: var(--zauber-size-workspace-footer); padding-inline: 24px; background: var(--zauber-color-surface); border-top: 1px solid var(--zauber-color-divider); }
@@ -194,11 +193,6 @@
   .zp-title { padding: 2px 4px 6px 4px; min-height: 52px; }
   .zp-title .rz-button.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
   .zp-title h2 { font-size: 17px; line-height: 24px; }
-  .zp-tabs { padding-inline: 12px; }
-  .zp-tabs .rz-tabview-nav button { min-height: 44px; padding-inline: 8px; }
-  .zp-tabs .rz-tabview-nav { gap: 8px; }
-  .zp-tabs .rz-tabview-nav li:first-child { margin-inline-start: -8px; }
-  .zp-tabs .rz-tabview-nav li.rz-tabview-selected::after { inset-inline: 8px; }
   .zp-body { padding: var(--zauber-space-3) var(--zauber-space-3) var(--zauber-space-6); }
   .zp .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
   .zp-foot { padding-inline: 12px; gap: 8px; }
@@ -218,3 +212,22 @@
   .zbl-status .zauber-dot { display: inline-block; }
 }
 .zbl-child:hover { background: var(--zauber-color-surface-hover); } .zbl-child:hover span:nth-child(2) { text-decoration: underline; text-underline-offset: 2px; }
+/* ---- 30 Nov 16:43 decisions: approved and deferred scope markers (annotations, never ship) ---- */
+.zscope.ok { background: #A21CAF; color: #fff; }
+.zscope.defer { background: #4B5163; color: #fff; }
+.zdefer { position: fixed; left: 16px; bottom: 16px; z-index: 120; max-width: 520px; padding: 10px 14px; border-radius: var(--zauber-radius-lg); background: #FFF7D6; color: #3D3300; border: 2px dashed #A08A1E; font: 500 13px/18px Inter, sans-serif; box-shadow: 0 6px 16px -6px rgba(0,0,0,.25); }
+.zdefer b { font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+
+/* mobile row menu: bottom action sheet */
+.zsheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 75; display: flex; flex-direction: column; padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); background: var(--zauber-color-surface-raised); border-radius: 16px 16px 0 0; box-shadow: var(--zauber-elevation-3); }
+.zsheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--zauber-color-border-control); margin: 2px auto 8px; }
+.zsheet .sh-head { display: flex; align-items: center; gap: 12px; padding: 4px 12px 12px; border-bottom: 1px solid var(--zauber-color-divider); margin-bottom: 4px; }
+.zsheet .sh-head b { display: block; font-size: 15px; color: var(--zauber-color-text-title); }
+.zsheet .sh-head small { font-size: 12.5px; color: var(--zauber-color-text-secondary); }
+.zsheet .it { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 12px; border: 0; background: none; border-radius: var(--zauber-radius-md); font: 500 15px/20px Inter, sans-serif; color: var(--zauber-color-text-title); text-align: start; }
+.zsheet .it > span { flex: 0 1 auto; }
+.zsheet .it small { margin-inline-start: auto; font-size: 13px; font-weight: 400; color: var(--zauber-color-text-secondary); }
+.zsheet .it .rzi { font-size: 22px; color: var(--zauber-color-text-secondary); }
+.zsheet .it.danger, .zsheet .it.danger .rzi { color: var(--zauber-color-danger-text); }
+.zsheet .it.cancel { justify-content: center; margin-top: 6px; border: 1px solid var(--zauber-color-border-control); }
+.zsheet .sep { height: 1px; background: var(--zauber-color-divider); margin: 4px 12px; }

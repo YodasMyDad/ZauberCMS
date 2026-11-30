@@ -17,7 +17,15 @@ What we take from inline: collapse/expand, previews and nested summaries in the 
 
 Stack rules: front panel L (960) for blocks, catalogue M (720). Parents show as 32px peeks (level number and name), up to 3; deeper levels fold into the breadcrumb's "…" menu. Back, a peek or a breadcrumb link goes up and **keeps** changes. Cancel discards this level and everything under it. Close (×) closes the whole stack and asks "Keep changes from N panels?" when anything changed.
 
-## 2. Backend scope (magenta B# marker on mock-ups; not built until Lee approves)
+## 2. Backend scope (magenta B# marker on mock-ups)
+
+**Lee's calls (30 Nov 16:43):**
+- B1: DEFERRED. Drawn only in the labelled variants `bl-01x-list-deferred-clipboard`, `bl-02x-catalogue-deferred-clipboard`, `bl-06-clipboard-paste-deferred` and `bl-09x-empty-deferred-clipboard`. The main states have no Copy, Clipboard or Paste.
+- B2: approved for P4, as a separate row per block.
+- B3 and B4: approved.
+- B5: phased. Opened blocks first; the whole tree later.
+- B6 (block grid): OUT.
+- Depth stays at 20. On a mock-up, the pill reads "B# ✓" when the scope is approved and "B1 deferred" for B1.
 
 | # | Feature | Where drawn | Backend needed |
 |---|---|---|---|
@@ -47,7 +55,7 @@ Without B5, the drawn bubbling still works for blocks opened in this session (cl
 ## 4. Weak spots (self-critique)
 
 - **Mobile labels truncate.** At 390 a long summary ("FAQ section · 4 questions · 3 links") ellipsises. Labels stay whole on the sample, but a 40-character label will cut.
-- **Mobile row menu isn't drawn open.** On touch, Edit is the row tap; Settings (B2), Copy (B1), Move up/down and Delete live in ⋮. Only the desktop menu is drawn.
+- **Mobile row menu is drawn open** in `bl-12-mobile-390-row-menu` as a bottom sheet: Settings (B2), Move up, Move down, Move to position… and Delete. There's no Copy (B1 deferred). Edit is the row tap.
 - **On mobile, expand/collapse is hidden** and containers always show their nested summary; long FAQ sections make long rows. Needs a check with real content.
 - **Peeks cap at 3.** Level 7 of 20 shows 3 peeks plus "…" in the breadcrumb; it's the right call for width, but untested with users.
 - **Empty labels.** Fallback is "type + position" in italics (e.g. "Link card 2"). Umbraco shows an icon only. Ours is better, still not great: authors should be nudged to set a label template.
@@ -57,13 +65,13 @@ Without B5, the drawn bubbling still works for blocks opened in this session (cl
 
 ## 5. Decisions for Dev
 
-1. **Footer wording:** rename the block footer's Save to **Done** (it only commits to the level above; "Save" suggests storing). Keep Cancel and Published.
-2. **Back keeps changes:** going up by Back, peek or breadcrumb commits the level (same as Done), even when it has errors; errors bubble. Confirm that `ContentEditScope` allows commit-with-errors.
+1. **Footer wording (decided, Lee 16:43: Done everywhere):** rename the block footer's Save to **Done** (it only commits to the level above; "Save" suggests storing). Keep Cancel and Published.
+2. **Back keeps changes (decided, Lee 16:43: as drawn; P4 backend):** going up by Back, peek or breadcrumb commits the level (same as Done), even when it has errors; errors bubble. Confirm that `ContentEditScope` allows commit-with-errors.
 3. **Close (×) on a stack:** one confirm for the whole stack ("Keep changes from N panels? Keep / Discard / Stay").
-4. **MaxDepth:** keep 20 (drawn) rather than unlimited.
+4. **MaxDepth (decided: 20):** keep 20 (drawn) rather than unlimited.
 5. **Collapse state:** per list, per user, in localStorage (no backend).
-6. **Clipboard persistence (if B1 approved):** server, per user, 7 days, vs browser-only. Drawn as server ("only for you, 7 days").
-7. **Settings element (if B2 approved):** separate Content row per block vs JSON on the block row.
-8. **Block grid:** out of scope for this phase (B6).
+6. **Clipboard persistence (B1 DEFERRED; open for later):** server, per user, 7 days, vs browser-only. Drawn as server ("only for you, 7 days").
+7. **Settings element (decided, Lee 16:43):** a separate Content row per block.
+8. **Block grid (decided: OUT, B6).**
 9. **Keyboard grab mode** is new UI on the handle; Move up / Move down stay in ⋮ as the simple path.
-10. **Validation without B5:** ship client-side bubbling for opened blocks first, server-side after.
+10. **Validation (decided, Lee 16:43: phased B5):** ship client-side bubbling for opened blocks first, server-side after.

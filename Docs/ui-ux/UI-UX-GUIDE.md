@@ -72,6 +72,7 @@ These override anything else in this guide, and anything a mock-up appears to sh
 6. **No `!important`, no new inline `Style=`, and no Tailwind spacing or colour utilities in admin markup.** The design-system guard test enforces this.
 7. **Local scratch database only.** Never point the app or a test at a live database or the working `app.db`.
 8. **Keep `ROADMAP.md` and the Progress log (§17) current.** Update them before you stop, every time.
+9. **One editor surface, everywhere** (Lee, 30 Nov 17:13). Every workspace uses the same tab bar, background, group cards and property rows as the content workspace (§6.14). No screen gets its own tab style, its own canvas, or a different card or row. If a screen seems to need one, extend §6.14 instead.
 
 ## 3. Design principles
 1. **The content is the loudest thing on screen.** The chrome steps back: neutral cool surfaces and hairlines instead of shadows, with one confident accent (Zauber blue).
@@ -484,7 +485,7 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 - **Paging:** Radzen's pager with our tokens, or "Show more" for long lists.
 - **Empty:** the shared empty state (§7.9) **inside** the grid's area, with a real action. Never show a bare "No records to display".
 - **Loading:** skeleton rows after 300ms, not a spinner over the grid.
-- **Bulk selection** only when bulk actions exist (SB8, §16).
+- **Bulk selection** only if Lee approves B7 (parked; SB8, §16).
 - **Sorting and filtering** only where the query supports it server-side.
 
 ### 6.6 Dialog and side panel
@@ -554,6 +555,48 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 - **`RadzenMenu`, `ContextMenuService`:** entity menus. Rows are 36px, with a title row, separators, and danger items last.
 - **`RadzenAppearanceToggle`:** the theme toggle. See §5.3.
 - **`RadzenUpload`:** inside `MultipleMediaUpload` only. Restyle the drop zone; don't replace it.
+
+### 6.14 One editor surface (every workspace)
+Lee, 30 Nov 17:13: *"there needs to be consistency."* The content type editor had a white tab strip on a grey band, then properties on separate white bubbles. That didn't match the content workspace. There is now **one** editor surface. Every screen that shows a workspace uses it, and nothing else restyles it:
+- content and Info
+- block editing panels
+- content, element and media type editors
+- data types
+- settings pages
+- dashboards
+- list views
+- media folders
+- every later screen
+
+| Part | What it looks like | Mock-up class (single source) | Tokens |
+|---|---|---|---|
+| Header | White band, 1px divider below. Back, icon tile, then the name (borderless `zauber-name-input`) or a read-only title with a meta line, then the view `RadzenSelectBar`, then Actions | `.zauber-ws-head > .zauber-ws-row`; `.zauber-ws-name` (`.zauber-ws-sub` + `.zauber-ws-meta` for alias and description; `.zauber-ws-title h1 + .meta` for read-only pages); `.zauber-viewbar`; `.zauber-ws-actions` | `color-surface`, `color-divider`, `size-workspace-header`, `space-3`/`space-4` |
+| Tab bar | `RadzenTabs` underline tabs, **inside the white header**, never on the grey canvas. Counts are **error counts only**. Tools that act on tabs (Add tab, Edit tab, Reorder) sit at the right end of the same row | `.zauber-ws-tabs` (+ `.zauber-ws-tools`). In a side panel it's the same class, inset `space-6` (`.zp-head .zauber-ws-tabs`) | `--rz-tabs-*` (§4.10), `space-8` inset, `color-danger` count |
+| Background | The grey canvas fills everything under the header. Content sits in one centred column | `.rz-body.zauber-body`, `.zauber-ws-scroll` (`.no-foot` when there's no footer), `.zauber-ws-inner` (`.wide` for grids, lists and dashboards) | `color-canvas`, `size-content-max` (1120), `size-content-wide` (1280), `space-6`/`space-8`, `space-5` gap |
+| Group card | One white `RadzenCard` per tab (groups are visual only), 1px divider border, `radius-lg`, no shadow. Optional head (h3 + one line) | `.rz-card.zauber-box` (`.zauber-tabcard` for property cards) `> .zauber-box-head` / `.zauber-box-body` (`.pad`, `.flush` for lists) | `color-surface`, `color-divider`, `radius-lg`, `space-6` |
+| Property row | `EditorRow`: label column (label, required star, help) then the editor. Hairline between rows. A type editor adds a fixed 160px row-actions column; the property's alias sits under its name | `.zauber-prop` (`.zauber-prop-label`, `.zauber-prop-editor`; `.has-actions` + `.zauber-prop-actions`; `.is-inherited`; `.zauber-alias`); `.zauber-prop-add` closes a type card | `size-label-column` (240), `space-7` column gap, `space-5` row padding |
+| Footer | Sticky 64px bar: breadcrumb, Ctrl S hint, buttons | `.zauber-ws-foot`, `.zauber-hint`, `.zauber-foot-btns` | `size-workspace-footer`, `color-surface`, `color-divider` |
+
+**Mobile (≤768px):**
+- The header row wraps.
+- The icon tile hides.
+- The tabs scroll.
+- Every target is 44px.
+- Property rows stack into one column.
+- The canvas inset drops to `space-3`.
+
+These rules all live in the same file.
+
+**How it's kept from drifting:**
+- In the mock-ups, every batch builds its workspace from one shared surface builder (kept in Design Manager's working folder, not in the repo) and styles it only with `mockups/css/zauber-surface.css`, which every batch imports.
+- Batch CSS (`zauber-blocks.css`, `zauber-screens.css`) may style **content inside** a card or a row. It may not style the header, tabs, canvas, card or row themselves.
+- In the app, build it once as shared workspace components:
+  - the header plus `RadzenTabs`
+  - the scroll area
+  - `AdminBox` on `RadzenCard`
+  - `EditorRow`
+  - the footer
+- Every editor composes those components. Review checks the before and after screenshots against `03-workspace-content-*`.
 
 ## 7. Screen specs
 - **What the IDs mean:** each spec names its screen IDs (from `SCREENS.md`) and mock-up files (`mockups/png/<name>@1x.png` / `@2x.png`, with live HTML in `mockups/html/<name>.html`). Open the HTML in a browser to inspect the exact markup and CSS.
@@ -738,7 +781,7 @@ A two-column, read-only view.
 **Recommendation (Design Manager, `mockups/blocklist/FLAGS.md` §1):** edit every block in a side panel, stacked; nothing is edited inline.
 
 **Lee scope calls (Lee, 30 Nov 16:43):**
-- **B1 copy/paste/clipboard (SB12): not in scope now. Deferred** (see `ROADMAP.md` Deferred). Its mock-ups are kept and marked DEFERRED: `bl-06-clipboard-paste` and the copy/clipboard parts of `bl-01`, `bl-02` and `bl-09`.
+- **B1 copy/paste/clipboard (SB12): not in scope now. Deferred** (see `ROADMAP.md` Deferred). Its mock-ups are kept and marked DEFERRED: `bl-06-clipboard-paste-deferred` and the deferred variants `bl-01x-list-deferred-clipboard`, `bl-02x-catalogue-deferred-clipboard` and `bl-09x-empty-deferred-clipboard`. The main states `bl-01`, `bl-02` and `bl-09` have no Copy, Clipboard or Paste.
 - **Hard rule (Lee, 30 Nov 16:43):** no Copy icon, Clipboard tab or Paste button is built until Lee approves B1 (no dead UI).
 - **B2 per-block settings tab (SB13): yes.** Each block's settings are stored as a separate Content row, saved, versioned, copied and deleted with the tree. This is a **data-model change**.
 - **B3: yes** to picker groups, cover images and panel size per block type.

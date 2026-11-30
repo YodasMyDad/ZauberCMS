@@ -2,17 +2,54 @@
 
 Design Manager, 30 Nov 2026. **Specs only.** Nothing here is built, uploaded, pushed or posted.
 This batch uses the Stage 1 system unchanged: Radzen.Blazor 13.4.0 Standard theme, `../../tokens/overrides.css`, `../css/zauber-components.css`, and the block list panel shell `../blocklist/css/zauber-blocks.css`. The new CSS for this batch is in `css/zauber-screens.css`.
-There are 30 pages, each in light and dark. That makes 60 HTML files and 120 PNGs (`png/<page>-<theme>@1x.png` and `@2x.png`).
+There are 31 pages, each in light and dark. That makes 62 HTML files and 124 PNGs (`png/<page>-<theme>@1x.png` and `@2x.png`). `png/before/` also holds 9 files: the 8 s06 before copies and one comparison image.
 - Desktop pages render at 1440×900.
 - Pages with `mobile-390` in the name render at 390×844.
 - Pages with `sheet` in the name render at full page height.
+
+## Media regeneration (30 Nov, 17:35)
+- **B7 bulk selection is PARKED** (Lee, 30 Nov).
+  - `s07-e-media-bulk-B7` is kept only as a parked reference, with a yellow PARKED note on the page. Its main state is `s07-a-media-grid`.
+  - No main state has checkboxes or a bulk bar: `s07-a`, `s07-b`, `s07-c`, `s07-d`, `s07-f` and `s07-g`. The content list (`s09-*`) and users list don't either.
+  - This holds for every later media, content-list and users screen.
+- **Upload shows busy and ready states only, never a progress %.**
+  - `s07-d-media-upload-queue` is the ready state: 3 files ready and 2 with errors.
+  - `s07-g-media-upload-busy` (new) is the busy state:
+    - each file shows a spinner with "Uploading…" or "Waiting"
+    - the button shows a spinner and reads "Uploading 3 files…"
+    - the queue has `aria-busy`, and a polite status message is announced
+- The s07 pages were rebuilt and re-QA'd: contrast, tags, and tap targets at 390 and 375. All passed.
+- SCREENS.md: G03 lists `s07-g`; G04 and C09 say PARKED.
+
+## One editor surface (30 Nov, 17:13 redo)
+Lee on s06-a: *"it's got like a white tab and then a grey background, and then the property editors are on like a white bubble... the tabs don't match... there needs to be consistency."*
+
+**What changed in s06-a and s06-b:** both are rebuilt on the shared surface that `03-workspace-content` uses, with the same DOM, classes and tokens:
+- **Header:** `.zauber-ws-head`. It has the borderless name, the alias and description line, the view selectbar and Actions.
+- **Tabs:** `.zauber-ws-tabs` sits inside the white header. Add tab, Edit tab and Reorder are on the same row.
+- **Canvas:** `.zauber-ws-scroll` / `.zauber-ws-inner`.
+- **Properties:** one `zauber-tabcard` of `.zauber-prop` rows. Name, alias and description sit in the label column. The property editor and its flags sit in the editor column. The row actions sit in a fixed 160px column.
+- **Reorder lists:** in s06-b they now sit inside the same cards.
+
+**Before copies:** `png/before/s06-a-*` and `png/before/s06-b-*`.
+
+**Shared files:** every batch now builds its workspace with one shared surface builder (kept in Design Manager's working folder, not in the repo) and imports `../css/zauber-surface.css`.
+- `sc.page_head`, `sc.page`, `sc.tabs` and `sc.save_foot` are thin wrappers over it.
+- The old parallel classes (`zs-head`, `zs-tabs`, `zs-page`, `zs-scroll`, `zs-inner`, `zs-typehead`, `zs-dprop`, `zs-tabbar`) are deleted.
+- **Side effects:**
+  - List, dashboard, media and settings headers now use the same header row (`.zauber-ws-title` for read-only titles).
+  - The wide column is the new token `--zauber-size-content-wide` (1280).
+  - Header action buttons get an 8px gap.
+  - Icon-only header actions are 44px on mobile.
+
+The rule is in `../../UI-UX-GUIDE.md`: hard rule 9 and §6.14.
 
 ## Index (AUDIT §7 → SCREENS.md rows)
 | § | Screen | Pages | SCREENS.md |
 |---|---|---|---|
 | 5 | Side panel shell: sizes, XL, stacked 2 deep, footer, mobile sheet | `s05-a-panel-sizes-sheet`, `s05-b-panel-xl`, `s05-c-panels-stacked`, `s05-d-mobile-390-panel-sheet` | K04 |
 | 6 | Content type editor: header, Design view (tabs, property cards, an inherited row), reorder mode | `s06-a-type-editor-design`, `s06-b-type-editor-reorder` | F02, F06 |
-| 7 | Media folder: grid, table, drag-over, upload queue with errors, bulk bar, mobile | `s07-a-media-grid`, `s07-b-media-table`, `s07-c-media-drag-over`, `s07-d-media-upload-queue`, `s07-e-media-bulk-B7`, `s07-f-mobile-390-media` | G02, G03, G04 (B7) |
+| 7 | Media folder: grid, table, drag-over, upload queue ready with errors, upload busy, mobile; bulk bar PARKED | `s07-a-media-grid`, `s07-b-media-table`, `s07-c-media-drag-over`, `s07-d-media-upload-queue`, `s07-g-media-upload-busy`, `s07-f-mobile-390-media`; parked: `s07-e-media-bulk-B7` | G02, G03, G04 (B7) |
 | 8 | Section dashboards: Content, plus the generic template (Structure), mobile | `s08-a-dashboard-content`, `s08-b-dashboard-generic`, `s08-c-mobile-390-dashboard` | C01, F01 (partly) |
 | 9 | List views: content children, users per role, states sheet (loading, empty, no matches, empty role, pager), mobile | `s09-a-list-view-content`, `s09-b-list-view-users`, `s09-c-list-states-sheet`, `s09-d-mobile-390-list-view` | C09, I02, K02 (partly) |
 | 10 | Empty states: no content, no content types, empty folder, empty bin, no results, no activity, empty Structure, plus the new-site page | `s10-a-empty-states-sheet`, `s10-b-empty-new-site` | K01 |
@@ -42,7 +79,7 @@ New UI with **no new backend** (it uses data the page already loads):
 - the sign-in split layout (the photo is a static file the site supplies, with a plain fallback)
 
 ## Backend scope (magenta markers)
-- **B7: Bulk selection and actions** (`s07-e`; the same bar would serve the content list view, C09). Select several items, then Move… or Move to recycle bin. Today Move and Delete are single-item. The bulk calls are new: either a loop over the existing commands with one result toast, or a batch command. The SCREENS.md row G04 says "Bulk backend (small)". Not built until Lee approves it.
+- **B7: Bulk selection and actions. PARKED (Lee, 30 Nov)** (`s07-e`, parked reference; the same bar would serve the content list view, C09). Select several items, then Move… or Move to recycle bin. Today Move and Delete are single-item. The bulk calls are new: either a loop over the existing commands with one result toast, or a batch command. The SCREENS.md row G04 says "Bulk backend (small)". Not built until Lee approves it.
 
 No other new backend in this batch. B1–B6 are in `../blocklist/FLAGS.md`.
 
@@ -61,11 +98,11 @@ These are flags 20–27 in `../../RADZEN-FLAGS.md`:
 - **Script:** a Playwright QA script (kept in Design Manager's working folder, not in the repo).
   - **Tap targets** at 390 and at 375 on all 7 mobile pages, light and dark. The script skips anything covered by a scrim or panel. It also skips stretched-link rows whose row is 44px or taller, and checkboxes inside a 44px label. Result: none under 44px. The logo link measures 44×44 after rounding.
   - **No horizontal scroll** at 390 or 375.
-  - **Text contrast scan** on all 60 pages: 0 failures, AA in light and dark. Fixes along the way:
+  - **Text contrast scan** on all 62 pages: 0 failures, AA in light and dark. Fixes along the way:
     - text-primary buttons in dark now use `accent-text`
     - danger icon buttons in dark now use `danger-text`
     - the PDF badge is opaque
-  - **Tag balance:** 60 of 60 OK.
+  - **Tag balance:** 62 of 62 OK.
 - **By eye:** every page, in both themes. I ran a squint test on each desktop page. Each region has at most one filled primary: the header or toolbar action, plus the footer Save on editing pages. Hierarchy reads from the title, then the primary, then the content.
 - **Fixes made by eye:**
   - DataGrid column borders were removed and the name column widened.
@@ -82,6 +119,9 @@ These are flags 20–27 in `../../RADZEN-FLAGS.md`:
   - The new site showed a recycle bin count.
 
 ## Self-critique and weak spots
+- **s06 redo:** the type header is taller than 03's (`.has-sub`) because it carries the alias and description line. That is the one sanctioned header variant.
+- **s06 redo:** in reorder mode the tab bar still shows Content selected, even though the list covers every tab. The tools swap to "Reordering · Done reordering". A developer could hide the tab selection in this mode.
+- **s06 redo:** property names are no longer edited inline. Settings (⚙) opens the property's settings, as ZauberCMS does. Inline editing would have put inputs in the label column and broken the shared row.
 - **No Umbraco reference sub-board this batch.** For comparison, use the Stage 1 board (`../../reference/board.png`: media, list, dashboard and settings shots).
 - **The type editor has no mobile drawing**, and neither do Global settings' Media and Identity tabs. The Structure, Templates and Settings type views (F03–F05) and the Info dashboard tab are the next batch.
 - **Copy.** The repo strings are Title Case ("Add Property", "Done reordering", "Optional Description"). I drew sentence case and plain-English rewrites, for example "The email or password is wrong" instead of "Invalid login credentials". That needs a copy pass in the `.resx` files: a Dev decision.

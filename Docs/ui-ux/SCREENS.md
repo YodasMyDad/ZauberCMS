@@ -50,7 +50,7 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 | C06 | Content | Info view: links, history (versions), general | `ContentEditor.razor` (`_showInfo`), `ContentVersions.razor` | P3 | Done stage 1 (`04-workspace-info-light/dark`) | "Created by" and page "Referenced by" are scope decisions |
 | C07 | Content | Version comparison panel | `ZC/Admin/ContentSection/Dialogs/VersionComparison.razor` | P3 | Not started | |
 | C08 | Content | Create content: choose a type (with or without a parent) | `/admin/content/createcontent[/{parentId}]` `EditContent.razor` | P3 | Not started | |
-| C09 | Content | Content list view (children grid) | `ZC/Admin/ContentSection/ContentListView.razor` | P3 | Done screens 5–12 batch (`s09-a-*`, `s09-c-*`, `s09-d-*`, confirm `s12-b-*`) | Bulk selection is PARKED (B7, Lee 30 Nov; parked reference `s07-e-*`) |
+| C09 | Content | Content list view (children grid) | `ZC/Admin/ContentSection/ContentListView.razor` | P3 | Done screens 5–12 batch (`s09-a-*`, `s09-c-*`, `s09-d-*`, confirm `s12-b-*`) | Bulk selection PARKED (B7, Lee 30 Nov; `s07-e-*` is a parked reference). No checkboxes or bulk bar in main states |
 | C10 | Content | Copy, Move, Sort children panels | `Dialogs/CopyContent.razor`, `Dialogs/MoveContent.razor`, `ZC/Shared/SortRows.razor` / `SortableList.razor` | P3 | Not started | |
 | C11 | Content | Public access (restrict to roles) | `Dialogs/RestrictAccess.razor` | P3 | Not started | |
 | C12 | Content | Culture and hostnames | `Dialogs/CultureDomains.razor` | P3 | Not started | |
@@ -66,21 +66,21 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 ## D. Block list editor (incl. nested to any depth)
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
-| D01 | Block list | List in a property: empty, one block, many blocks | `ZC/Editors/BlockListEditorProperty.razor`, `Components/BlockListItem.razor` | P4 | Done block list batch (`mockups/blocklist/png/bl-01-list`, `bl-09-empty`, `bl-10-mobile-390-list`) | See `BLOCKLIST-CURRENT.md`. Copy/clipboard parts of `bl-01` and `bl-09`: DEFERRED (B1, Lee 30 Nov) |
+| D01 | Block list | List in a property: empty, one block, many blocks | `ZC/Editors/BlockListEditorProperty.razor`, `Components/BlockListItem.razor` | P4 | Done block list batch (`mockups/blocklist/png/bl-01-list`, `bl-09-empty`, `bl-10-mobile-390-list`) | See `BLOCKLIST-CURRENT.md`. Copy/clipboard parts of `bl-01` and `bl-09`: DEFERRED (B1, Lee 30 Nov); main states drawn without them, clipboard versions in `bl-01x-list-deferred-clipboard`, `bl-09x-empty-deferred-clipboard`. Mobile ⋮ menu open: `bl-12-mobile-390-row-menu` |
 | D02 | Block list | Block row: preview, label, unpublished, hover, focus, drag handle, move up/down, edit, delete | `BlockListItem.razor`, `BlockPreview.razor` | P4 | Done block list batch (`bl-00b-block-states`, `bl-01-list`) | |
 | D03 | Block list | Insert points between blocks ("Add a block before …") | `Components/BlockListDropZone.razor` | P4 | Done block list batch (`bl-00b-block-states` Hover) | |
 | D04 | Block list | Drag in progress, drop targets | `BlockListItem.razor`, `BlockListDropZone.razor` | P4 | Done block list batch (`bl-08-drag`, keyboard lift in `bl-00b`) | No Umbraco drag reference (headless capture gap) |
-| D05 | Block list | Block catalogue (choose element type): cover images, search, empty | `ZC/Editors/Dialogs/ListContentTypes.razor` | P4 | Done block list batch (`bl-02-catalogue`) | Groups, cover images and panel size per type: B3 yes (Lee, 30 Nov). Clipboard tab in `bl-02`: DEFERRED (B1) |
+| D05 | Block list | Block catalogue (choose element type): cover images, search, empty | `ZC/Editors/Dialogs/ListContentTypes.razor` | P4 | Done block list batch (`bl-02-catalogue`) | Groups, cover images and panel size per type: B3 yes (Lee, 30 Nov). Clipboard tab: DEFERRED (B1); main `bl-02` has none, clipboard version in `bl-02x-catalogue-deferred-clipboard` |
 | D06 | Block list | Block editing side panel (level 1) with block footer (Save, Cancel, Published) | `ContentEditor.razor` (`IsBlockList`) via `ModalService.OpenSidePanel` | P4 | Done block list batch (`bl-03-edit-panel`, `bl-11-mobile-390-panel`) | Footer Save renamed Done: Dev decision |
 | D07 | Block list | Stacked panels at depth 2, 3 … 20 (offsets, breadcrumb, back) | `ContentEditScope.BeginChild()` | P4 | Done block list batch (`bl-04-nested-level2`, `bl-05-nested-level4-stacked`) | Depth limit `NestedContentTree.MaxDepth = 20` (state in `bl-00b`) |
 | D08 | Block list | Nested list inside a block, inside a block | — | P4 | Done block list batch (`bl-04`, `bl-05`, container rows in `bl-00b`) | |
-| D09 | Block list | Validation in a nested block (and bubbling to parents) | — | P4 | Done block list batch (`bl-07-validation-bubbled`) | P4: opened blocks only (Lee, 30 Nov). Bubbling from unopened blocks (B5 server-side) deferred |
+| D09 | Block list | Validation in a nested block (and bubbling to parents) | — | P4 | Done block list batch (`bl-07-validation-bubbled`) | P4: opened blocks only (Lee, 30 Nov). Bubbling from unopened blocks (B5 server-side) deferred. Copy/clipboard parts: DEFERRED (B1) |
 | D10 | Block list | Read-only list (recycle bin): Open … | `BlockListEditorProperty.razor` (`ReadOnly`) | P4 | Done block list batch (`bl-00b` Read-only) | |
 | D11 | Block list | Delete-block confirm, and limit messages (5,000 blocks, depth) | `DialogService.Confirm` in `BlockListEditorProperty.razor` | P4 | Done block list batch (`bl-00b` Delete confirm, List full, Depth limit) | 5,000-block cap reuses the List full message |
 | D12 | Block list | Collapse / expand, collapse all | — | P4 | Done block list batch (`bl-01-list`, `bl-00b` Expanded) | New UI (no backend). Lee approves the mock-up |
-| D13 | Block list | Copy / paste / clipboard | — | Deferred | DEFERRED (B1, Lee 30 Nov): `bl-06-clipboard-paste`, `bl-02`, `bl-09` kept | Not in scope now. No Copy icon, Clipboard tab or Paste button until Lee approves B1 |
-| D14 | Block list | Block settings (a second element per block) | — | P4 | Drawn as scope proposal B2 (Settings tab in `bl-05`; row icon) | B2 yes (Lee, 30 Nov): a separate Content row per block (data-model change) |
-| D15 | Block list | Min/max and hard allowed-types messages | — | P4 | Done block list batch (`bl-00b` List full, Type not allowed; `bl-09`) | Small backend (B4 yes, Lee 30 Nov: enforced on save) |
+| D13 | Block list | Copy / paste / clipboard | — | Deferred | DEFERRED (B1, Lee 30 Nov): deferred variants kept: `bl-06-clipboard-paste-deferred`, `bl-01x-list-deferred-clipboard`, `bl-02x-catalogue-deferred-clipboard`, `bl-09x-empty-deferred-clipboard` | Not in scope now. No Copy icon, Clipboard tab or Paste button until Lee approves B1 |
+| D14 | Block list | Block settings (a second element per block) | — | P4 | Approved for P4 (B2 yes, Lee 30 Nov). Drawn: Settings tab in `bl-05`; row icon | B2 yes (Lee, 30 Nov): a separate Content row per block (data-model change) |
+| D15 | Block list | Min/max and hard allowed-types messages | — | P4 | Approved for P4. Done block list batch (`bl-00b` List full, Type not allowed; `bl-09`) | Small backend (B4 yes, Lee 30 Nov: enforced on save) |
 | D16 | Block list | List settings panel (stylesheets, allowed element types) | `ZC/Editors/Settings/BlockListEditorSettings.razor` | P5 | Not started | |
 
 ## E. Property editors (in the content workspace) and their dialogs
@@ -127,7 +127,7 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 |---|---|---|---|---|---|---|
 | G01 | Media | Media landing (dashboard) | `/admin/media` `MediaIndex.razor`, `Dashboards/MainMediaDashboard.razor` | P8 | Not started (uses the dashboard template in `s08-b-*`) | |
 | G02 | Media | Folder: grid view, table view, empty, loading, "Show more" | `/admin/media/folder/{id}` `Folder.razor` | P6 | Done screens 5–12 batch (`s07-a/b/f-*`; empty `s10-a-*`; loading uses the `s09-c-*` skeleton) | |
-| G03 | Media | Folder: drag-over upload, upload progress, upload errors | `Folder.razor`, `ZC/Editors/MultipleMediaUpload.razor` | P6 | Done screens 5–12 batch (`s07-c-*`, `s07-d-*`; busy state, no % progress) | |
+| G03 | Media | Folder: drag-over upload, upload progress, upload errors | `Folder.razor`, `ZC/Editors/MultipleMediaUpload.razor` | P6 | Done screens 5–12 batch (`s07-c-*`, ready `s07-d-*`, busy `s07-g-media-upload-busy-*`; busy and ready only, never a % progress) | |
 | G04 | Media | Folder: bulk selection bar | — | Parked | PARKED (B7, Lee 30 Nov): `s07-e-*` kept as a parked reference | Bulk backend (small). No checkboxes, bulk bar or bulk actions until Lee approves B7 |
 | G05 | Media | Media item workspace (image, file, SVG), with usage ("Referenced by") | `/admin/media/updatemedia/{id}` `UpdateMedia.razor`, `Dialogs/UpdateMediaForm.razor` | P6 | Not started | |
 | G06 | Media | Create media, Create folder | `/admin/media/createmedia[/{parent}]` `CreateMedia.razor`; `/admin/media/createfolder[/{parent}]` | P6 | Not started | |

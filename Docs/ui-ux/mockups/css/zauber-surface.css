@@ -1,0 +1,164 @@
+/* ============================================================================================
+   ZauberCMS EDITOR SURFACE — the ONE shared pattern for every workspace (UI-UX-GUIDE.md §"One editor surface").
+   Content workspace, Info view, block panels, type editor, settings pages, list views, dashboards all use it.
+   Markup comes from mockups/src/surface.py (every batch imports it). Do not restyle these classes elsewhere.
+     .zauber-ws-head  white header: .zauber-ws-row (icon, name or title, view bar, actions) + .zauber-ws-tabs
+     .zauber-ws-tabs  the tab bar, INSIDE the white header, Radzen RadzenTabs markup, optional .zauber-ws-tools
+     .zauber-ws-scroll / .zauber-ws-inner   the canvas (--zauber-color-canvas) and the centred column
+     .rz-card.zauber-box(.zauber-tabcard) > .zauber-box-body > .zauber-prop   group card and property rows
+     .zauber-ws-foot  the sticky footer (breadcrumb, hint, buttons)
+   ============================================================================================ */
+
+/* ===== Body / workspace ===== */
+.rz-body.zauber-body { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--zauber-color-canvas); padding: 0; }
+.zauber-ws-head { background: var(--zauber-color-surface); border-bottom: 1px solid var(--zauber-color-divider); }
+.zauber-ws-row { display: flex; align-items: center; gap: var(--zauber-space-3); height: var(--zauber-size-workspace-header); padding-inline: var(--zauber-space-4) 0; }
+.zauber-ws-head.no-tabs .zauber-ws-row { height: 72px; }
+.zauber-ws-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: 0 0 36px; border-radius: var(--zauber-radius-md); background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); }
+.zauber-ws-icon .rzi { font-size: 20px; }
+.zauber-ws-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--zauber-space-3); }
+.rz-textbox.zauber-name-input { flex: 0 1 auto; width: 100%; max-width: 640px; height: 40px; padding-inline: 8px; margin-inline-start: -8px; font-size: 22px; line-height: 30px; font-weight: 600; letter-spacing: -0.015em;
+  color: var(--zauber-color-text-title); border-color: transparent; background: transparent; box-shadow: none; text-overflow: ellipsis; }
+.rz-textbox.zauber-name-input:hover, .rz-textbox.zauber-name-input.is-hover { border-color: var(--zauber-color-border-control); }
+.rz-textbox.zauber-name-input:focus, .rz-textbox.zauber-name-input.is-focus { border-color: var(--zauber-color-focus); box-shadow: 0 0 0 1px var(--zauber-color-focus); background: var(--zauber-color-surface); }
+.zauber-status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; color: var(--zauber-color-text-secondary); }
+.zauber-views { display: flex; align-items: stretch; height: var(--zauber-size-workspace-header); margin-inline-start: auto; border-inline-start: 1px solid var(--zauber-color-divider); }
+.zauber-view { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 76px; color: var(--zauber-color-text-secondary); font-size: 12px; font-weight: 500; line-height: 16px; background: none; border: 0; border-inline-end: 1px solid var(--zauber-color-divider); font-family: inherit; }
+.zauber-view .rzi { font-size: 20px; }
+.zauber-view[aria-selected="true"] { color: var(--zauber-color-text-title); }
+.zauber-view[aria-selected="true"] .rzi { color: var(--zauber-color-accent-text); }
+.zauber-view[aria-selected="true"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--zauber-color-accent); }
+.zauber-view.is-hover { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }
+.zauber-viewbar { margin-inline-start: auto; flex: 0 0 auto; }
+.zauber-ws-actions { display: flex; align-items: center; gap: var(--zauber-space-2); padding-inline: var(--zauber-space-2) var(--zauber-space-6); }
+.zauber-ws-tabs { padding-inline: var(--zauber-space-8); }
+.zauber-ws-tabs .rz-tabview-nav { border-bottom: 0; }
+.zauber-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-inline-start: 6px; padding-inline: 5px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--zauber-color-danger); color: #fff; }
+.zauber-ws-scroll { flex: 1; overflow: auto; padding: var(--zauber-space-6) var(--zauber-space-8) calc(var(--zauber-size-workspace-footer) + var(--zauber-space-6)); }
+.zauber-ws-scroll { scroll-padding-top: var(--zauber-space-4); scroll-padding-bottom: calc(var(--zauber-size-workspace-footer) + var(--zauber-space-4)); }
+.zauber-ws-inner { max-width: var(--zauber-size-content-max); margin: 0 auto; display: flex; flex-direction: column; gap: var(--zauber-space-5); }
+/* AdminBox v2 (group card) on RadzenCard */
+.rz-card.zauber-box { padding: 0; border: 1px solid var(--zauber-color-divider); box-shadow: none; border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); }
+.zauber-box-head { display: flex; align-items: center; gap: var(--zauber-space-3); padding: 14px var(--zauber-space-6); border-bottom: 1px solid var(--zauber-color-divider); min-height: 52px; }
+.zauber-box-head h3 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--zauber-color-text-title); letter-spacing: -0.005em; }
+.zauber-box-head p { margin: 0; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); }
+.zauber-box-head .grow { flex: 1; }
+.zauber-box-body { padding: var(--zauber-space-2) var(--zauber-space-6); }
+.zauber-box-body.pad { padding: var(--zauber-space-5) var(--zauber-space-6); }
+
+/* EditorRow v2 */
+.zauber-prop { display: grid; grid-template-columns: var(--zauber-size-label-column) minmax(0, 1fr); column-gap: var(--zauber-space-7); padding-block: var(--zauber-space-4); }
+.zauber-box-body > .zauber-prop:first-child { padding-top: var(--zauber-space-5); }
+.zauber-box-body > .zauber-prop:last-child { padding-bottom: var(--zauber-space-6); }
+
+.zauber-prop-label { padding-top: 8px; }
+.zauber-prop-label label { display: block; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--zauber-color-text-title); }
+.zauber-prop-label .req { color: var(--zauber-color-danger-text); margin-inline-start: 2px; }
+.zauber-prop-label .help { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); }
+.zauber-prop-editor { min-width: 0; }
+.zauber-prop-editor .rz-textbox, .zauber-prop-editor .rz-textarea { width: 100%; }
+.zauber-field-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--zauber-color-text-tertiary); font-variant-numeric: tabular-nums; }
+.zauber-field-error { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; font-size: 13px; line-height: 18px; color: var(--zauber-color-danger-text); font-weight: 500; }
+.zauber-field-error .rzi { font-size: 16px; margin-top: 1px; }
+.rz-textarea { resize: vertical; line-height: 20px; padding-block: 8px; }
+/* Footer / action bar */
+.zauber-ws-foot { position: absolute; left: 0; right: 0; bottom: 0; height: var(--zauber-size-workspace-footer); display: flex; align-items: center; gap: var(--zauber-space-3);
+  padding-inline: var(--zauber-space-8) var(--zauber-space-6); background: var(--zauber-color-surface); border-top: 1px solid var(--zauber-color-divider); box-shadow: 0 -1px 2px rgba(18,20,28,0.04); z-index: 5; }
+.zauber-ws-foot .rz-breadcrumb { flex: 1; min-width: 0; }
+.zauber-ws-foot .rz-breadcrumb-list { display: flex; align-items: center; flex-wrap: nowrap; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.zauber-ws-foot .rz-breadcrumb-item { white-space: nowrap; }
+.zauber-ws-foot .rz-breadcrumb-item:last-child { overflow: hidden; text-overflow: ellipsis; }
+.zauber-hint { font-size: 12px; color: var(--zauber-color-text-tertiary); display: inline-flex; align-items: center; gap: 6px; margin-inline-end: var(--zauber-space-2); }
+.zauber-hint .zauber-kbd { color: var(--zauber-color-text-secondary); border-color: var(--zauber-color-divider); background: var(--zauber-color-surface-alt); }
+.zauber-foot-btns { display: flex; align-items: center; gap: var(--zauber-space-2); position: relative; }
+.rz-splitbutton.zauber-publish .rz-splitbutton-menu { display: block; bottom: calc(100% + 8px); right: 0; top: auto; left: auto; position: absolute; z-index: 30; background: var(--zauber-color-surface-raised); box-shadow: var(--zauber-elevation-2); }
+/* Tab card: one card per existing content-type tab (visual-only groups). Hairlines keep long tabs scannable. */
+.zauber-tabcard .zauber-prop + .zauber-prop { border-top: 1px solid var(--zauber-color-divider); }
+.zauber-tabcard .zauber-prop { padding-block: var(--zauber-space-5); }
+
+/* --- surface additions (30 Nov, Lee 17:13: one surface everywhere) --- */
+/* A page title instead of an editable name (settings, lists, dashboards, media) */
+.zauber-ws-title { min-width: 0; }
+.zauber-ws-title h1 { margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; letter-spacing: -0.015em; color: var(--zauber-color-text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zauber-ws-title .meta { margin: 0; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zauber-ws-name .zauber-ws-sub { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+/* Tools that act on the tab bar (Add tab, Reorder …) sit at its right end, in the header */
+.zauber-ws-tabs { display: flex; align-items: center; gap: var(--zauber-space-2); }
+.zauber-ws-tabs .rz-tabview { flex: 1; min-width: 0; }
+.zauber-ws-tools { display: flex; align-items: center; gap: var(--zauber-space-2); padding-block: 6px; }
+/* Clickable type icon (type editors: opens the icon picker) — same tile as the content icon */
+button.zauber-ws-icon { border: 0; padding: 0; cursor: pointer; font: inherit; }
+button.zauber-ws-icon:hover, button.zauber-ws-icon.is-hover { box-shadow: inset 0 0 0 1px var(--zauber-color-accent); }
+/* Name with a second line (alias + description) */
+.zauber-ws-row.has-sub { height: auto; min-height: var(--zauber-size-workspace-header); padding-block: 10px; }
+.zauber-ws-meta { display: flex; align-items: center; gap: var(--zauber-space-2); min-width: 0; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); }
+.zauber-ws-meta .rz-textbox { height: 28px; flex: 1; min-width: 0; max-width: 560px; padding-inline: 8px; margin-inline-start: -2px; font-size: 13px; border-color: transparent; background: transparent; box-shadow: none; color: var(--zauber-color-text); }
+.zauber-ws-meta .rz-textbox:hover, .zauber-ws-meta .rz-textbox.is-hover { border-color: var(--zauber-color-border-control); }
+.zauber-alias { display: inline-flex; align-items: center; gap: 2px; font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace; font-size: 12px; color: var(--zauber-color-text-secondary); white-space: nowrap; }
+.zauber-alias .rz-button { width: 24px; min-width: 24px; height: 24px; }
+/* Property row in a type editor: alias under the name, add-property row at the end of the card */
+.zauber-prop-label .zauber-alias { margin-top: 2px; background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--zauber-color-divider); text-underline-offset: 3px; cursor: pointer; }
+.zauber-prop-add { display: flex; align-items: center; gap: var(--zauber-space-2); padding-block: var(--zauber-space-3) var(--zauber-space-4); border-top: 1px solid var(--zauber-color-divider); }
+.zauber-box-body.flush { padding: 0; }
+.zauber-ws-scroll { position: relative; }
+/* Same tab bar inside a side panel head (block editing, pickers): only the inset differs */
+.zp-head .zauber-ws-tabs { padding-inline: var(--zauber-space-6); }
+/* Wide column for lists, grids and dashboards */
+.zauber-ws-inner.wide { max-width: var(--zauber-size-content-wide); }
+.zauber-ws-scroll.no-foot { padding-bottom: var(--zauber-space-8); }
+/* Property row with row actions (type editor): label column, editor column, actions */
+.zauber-prop.has-actions { grid-template-columns: var(--zauber-size-label-column) minmax(0, 1fr) 160px; }
+.zauber-prop-actions { display: flex; align-items: flex-start; justify-content: flex-end; gap: 0; padding-top: 4px; }
+.zauber-prop.is-inherited .zauber-prop-label label, .zauber-prop.is-inherited .zauber-prop-label .help { color: var(--zauber-color-text-secondary); }
+.zauber-prop.is-hover { background: var(--zauber-color-surface-alt); margin-inline: calc(-1 * var(--zauber-space-6)); padding-inline: var(--zauber-space-6); }
+
+@media (max-width: 768px) {
+  .zauber-ws-tabs .rz-tabview-nav button { padding-inline: 8px; }
+  .zauber-ws-tabs .rz-tabview-nav { gap: var(--zauber-space-2); }
+  .zauber-ws-tabs .rz-tabview-nav li:first-child { margin-inline-start: -8px; }
+  .zauber-ws-tabs .rz-tabview-nav li.rz-tabview-selected::after { inset-inline: 8px; }
+  .zauber-prop-editor .rz-textbox, .zauber-prop-editor .rz-inputtext { min-height: 44px; }
+
+  /* Workspace stacks */
+  .zauber-ws-row { flex-wrap: wrap; height: auto; padding: var(--zauber-space-2) var(--zauber-space-3) var(--zauber-space-3); row-gap: var(--zauber-space-2); column-gap: var(--zauber-space-1); }
+  .zauber-ws-icon { display: none; }
+  .zauber-ws-row > .rz-button:first-child { align-self: flex-start; margin-top: 4px; }
+  .zauber-ws-name { flex: 1 1 calc(100% - 52px); flex-wrap: wrap; align-items: center; column-gap: var(--zauber-space-3); row-gap: 2px; }
+  .zauber-ws-name .zauber-name-input { flex: 1 1 100%; }
+  .rz-textbox.zauber-name-input { font-size: 18px; line-height: 24px; height: auto; min-height: 44px; white-space: normal; }
+  .zauber-ws-name .zauber-badge, .zauber-ws-name .zauber-status { margin-inline-start: 0; }
+  .zauber-mobile-status { display: flex; gap: var(--zauber-space-3); align-items: center; }
+  .zauber-viewbar { margin-inline-start: 0; flex: 1 1 auto; }
+  .zauber-viewbar .rz-button { flex: 1; min-height: 44px; }
+  .zauber-ws-actions { padding: 0; }
+  .zauber-ws-actions .rz-button { min-height: 44px; }
+  .zauber-ws-tabs .rz-tabview-nav button { min-height: 44px; }
+  .zauber-ws-row > .rz-button:first-child, .zauber-picked .acts .rz-button { min-width: 44px; min-height: 44px; }
+  .zauber-ws-tabs { padding-inline: var(--zauber-space-3); }
+  .zauber-ws-scroll { padding: var(--zauber-space-3) var(--zauber-space-3) calc(var(--zauber-size-workspace-footer) + var(--zauber-space-4)); }
+  .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); padding-inline: 0; }
+  .zauber-prop-label { padding-top: 0; }
+  .zauber-tabcard .zauber-prop { padding-block: var(--zauber-space-4); }
+  .zauber-box-body { padding-inline: var(--zauber-space-4); }
+  .zauber-prop-editor .rz-textarea { min-height: 128px; }
+  .zauber-ws-foot { padding-inline: var(--zauber-space-3); gap: var(--zauber-space-2); }
+  .zauber-ws-foot .rz-breadcrumb, .zauber-ws-foot .zauber-hint { display: none; }
+  .zauber-foot-btns { flex: 1; }
+  .zauber-foot-btns > .rz-variant-text .rz-button-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .zauber-foot-btns .rz-button { min-height: 44px; }
+  .zauber-foot-btns .zauber-publish { flex: 1; display: flex; }
+  .zauber-foot-btns .zauber-publish > .rz-button:first-child { flex: 1; }
+  .zauber-ws-title h1 { font-size: 18px; line-height: 24px; white-space: normal; }
+  .zauber-ws-tabs { flex-wrap: wrap; }
+  .zauber-ws-tools .rz-button { min-height: 44px; }
+  .zauber-prop.has-actions { grid-template-columns: minmax(0, 1fr); }
+  .zauber-prop-actions .rz-button { min-width: 44px; min-height: 44px; }
+  .zauber-prop.is-hover { margin-inline: calc(-1 * var(--zauber-space-4)); padding-inline: var(--zauber-space-4); }
+  .zauber-ws-scroll.no-foot { padding-bottom: var(--zauber-space-6); }
+  .zauber-ws-row.has-sub { padding-block: var(--zauber-space-2) var(--zauber-space-3); }
+  .zauber-ws-meta { flex-wrap: wrap; }
+  .zauber-alias .rz-button { width: 44px; min-width: 44px; height: 44px; }
+  .zauber-prop-add .rz-button { min-height: 44px; }
+  .zp-head .zauber-ws-tabs { padding-inline: var(--zauber-space-3); }
+  .zauber-ws-actions .rz-button.rz-button-icon-only { min-width: 44px; }
+}
