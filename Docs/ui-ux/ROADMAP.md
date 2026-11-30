@@ -41,7 +41,7 @@ Baseline: `origin/rework-2026` at `fee5f1f0` (30 Nov 2026).
 | P1 | Foundation: theme, tokens, buttons, forms, Tailwind out | large | P0 done |
 | P2 | Shell, navigation, tree and search | large (+medium if SB5 search approved) | P1 done (+ Lee's sign-off if per-phase) |
 | P3 | Content workspace, side panels, states kit, property editors | huge (+medium for each of SB1, SB2 approved) | P2 done |
-| P4 | Block list editor, incl. nesting | large (+medium if SB12 copy/paste approved) | P3's side-panel shell (R3.1) and workspace (R3.4–R3.8) done; block mock-ups approved |
+| P4 | Block list editor, incl. nesting | large (+large for SB13 block settings, approved 30 Nov; SB12 copy/paste deferred) | P3's side-panel shell (R3.1) and workspace (R3.4–R3.8) done; block mock-ups approved |
 | P5 | Structure: content, element type and composition editors | large | P3 done (it reuses the workspace) |
 | P6 | Media | medium (+small for SB8 bulk) | P3 done |
 | P7 | Settings, languages, dictionary, SEO, logs, users and roles | large | P3 done |
@@ -158,21 +158,24 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 
 ## P4. Block list editor, including nesting
 
-**Size:** large (+medium for SB12). **Goal:** Building a page out of blocks, nested several levels deep, is fast, clear and safe, and an error anywhere in the tree can't be missed.
+**Size:** large (+large for SB13). **Goal:** Building a page out of blocks, nested several levels deep, is fast, clear and safe, and an error anywhere in the tree can't be missed.
+
+**Mock-ups:** [`mockups/blocklist/`](mockups/blocklist/README.md) (D01–D15), with Lee for review. Recommendation: stacked side panels, nothing edited inline ([`FLAGS.md`](mockups/blocklist/FLAGS.md) §1).
+
+**Lee scope calls (Lee, 30 Nov 16:43):** B1 copy/paste deferred (R4.9 moved to Deferred); B2 per-block settings yes; B3 yes (picker groups, cover images, panel size per block type); B4 yes (min/max and allowed types, enforced on save); B5 opened blocks only in P4 (client-side bubbling), whole-tree server validation deferred; nesting depth stays 20; B6 block grid deferred. **Hard rule (Lee, 30 Nov 16:43):** no Copy icon, Clipboard tab or Paste button is built until Lee approves B1 (no dead UI).
 
 | ID | Phase | Area | Screens | UI work | Backend / feature work | Depends on | Size | Acceptance (end-to-end proof) | Status | Lee scope |
 |---|---|---|---|---|---|---|---|---|---|---|
 | R4.1 | P4 | Block list | D01, D02 | Block row redesign: compact card with icon, label, type, status, preview; drag handle; actions visible on hover/focus; move up/down; Tailwind and inline styles out of the block list files | — | R3.17, block mock-ups approved | medium | E2E `BlockListTests.Add_edit_move_delete_block_and_save_page`; `BlockListKeyboardTests` (existing) still pass; Snap D01/D02 | Mock-up pending | — |
 | R4.2 | P4 | Block list | D03, D04 | Insert points between blocks; clear drag drop indicators | — | R4.1 | small | E2E `BlockListTests.Drag_block_to_new_position_and_insert_between` | Mock-up pending | — |
-| R4.3 | P4 | Block list | D05 | Block catalogue as a side panel: search, cover images, keyboard, empty state | — | R3.1, R4.1 | small | E2E `BlockCatalogueTests.Search_and_pick_with_keyboard` | Mock-up pending | — |
+| R4.3 | P4 | Block list | D05 | Block catalogue as a side panel: search, cover images, keyboard, empty state; picker groups | B3 (Lee yes, 30 Nov): picker groups, cover images and panel size per block type | R3.1, R4.1 | small | E2E `BlockCatalogueTests.Search_and_pick_with_keyboard` | Mock-up pending | — |
 | R4.4 | P4 | Block list | D06, D07, D08 | Block panel stack on the R3.1 shell: offsets, a breadcrumb (page › block › block), Back, the block footer (Save, Cancel, Published); nested lists inside blocks | Breadcrumb reads the `ContentEditScope` chain. Leaving via the breadcrumb asks to save or discard (no silent loss) | R3.1, R4.1 | medium | E2E `NestedBlocksTests.Edit_three_levels_deep_save_and_reload` and `Cancel_at_level_2_rolls_back_level_3` | Mock-up pending | — |
 | R4.5 | P4 | Block list | D12 | Collapse / expand and Collapse all (state per editor session, no data) | — | R4.1 | small | E2E `BlockListTests.Collapse_all_then_expand_one_keeps_order` | Mock-up pending | — |
-| R4.6 | P4 | Block list | D09 | Error marks on the block, its parents, the list, the tab count and the summary, with a link that opens the panel stack at the invalid block | SB11: validate the whole block tree on page save, including unopened blocks; map errors to block paths | R4.4, R3.8 | medium | Unit `BlockTreeValidationTests.Invalid_level3_block_fails_page_publish`; E2E `NestedBlocksTests.Summary_link_opens_invalid_nested_block` | Mock-up pending | — |
-| R4.7 | P4 | Block list | D11, D15 | Min/max messages at the list; allowed-type refusal message | SB15: min/max settings fields and a save check; allowed types become a hard refusal | R4.1 | small | Unit `BlockListLimitsTests`; E2E `BlockListTests.Max_reached_hides_add_and_explains` | Mock-up pending | — |
+| R4.6 | P4 | Block list | D09 | Error marks on the block, its parents, the list, the tab count and the summary, with a link that opens the panel stack at the invalid block | Client-side bubbling for opened blocks only (Lee, 30 Nov). SB11 whole-tree server validation is deferred (see Deferred) | R4.4, R3.8 | medium | E2E `NestedBlocksTests.Summary_link_opens_invalid_nested_block` | Mock-up pending | Opened blocks only (Lee, 30 Nov) |
+| R4.7 | P4 | Block list | D11, D15 | Min/max messages at the list; allowed-type refusal message | SB15: min/max settings fields and a save check; allowed types become a hard refusal (enforced on save) | R4.1 | small | Unit `BlockListLimitsTests`; E2E `BlockListTests.Max_reached_hides_add_and_explains` | Mock-up pending | Yes (Lee, 30 Nov) |
 | R4.8 | P4 | Block list | D10, D11 | Read-only (recycle bin) and limit (depth 20, 5,000 blocks) messages | — | R4.1 | tiny | E2E `BlockListTests.Binned_page_blocks_open_read_only` | Mock-up pending | — |
-| R4.9 | P4 | Block list | D13 | Copy / paste / clipboard in the block menu and catalogue | SB12: copy a block subtree with new ids; paste at any depth with allowed-type and depth checks; per-user clipboard for the session | R4.4 | medium | Unit `BlockClipboardTests.Paste_remaps_ids_and_respects_allowed_types`; E2E `BlockClipboardTests.Copy_nested_block_paste_into_other_page` | Mock-up pending | ⚑ Lee (recommend build) |
-| R4.10 | P4 | Block list | D14 | Block Settings tab in the panel | SB13: a settings element per block across save, copy, versions and render | R4.4 | large | — | Not started | ⚑ Lee (recommend defer) |
-| R4.11 | P4 | Block list | D07 | Nesting past 20 levels | SB14: raise `NestedContentTree.MaxDepth` after a performance proof | R4.4 | small–medium | Unit `NestedContentTreeTests.Depth_limit_configurable` | Not started | ⚑ Lee (recommend keep 20) |
+| R4.10 | P4 | Block list | D14 | Block Settings tab in the panel | SB13 (**data-model change**): each block's settings are a separate Content row, saved, versioned, copied and deleted with the tree | R4.4 | large | — | Not started | Yes (Lee, 30 Nov) |
+| R4.11 | P4 | Block list | D07 | Nesting past 20 levels | SB14: raise `NestedContentTree.MaxDepth` after a performance proof | R4.4 | small–medium | Unit `NestedContentTreeTests.Depth_limit_configurable` | Not started | Keep the 20-level limit (Lee, 30 Nov): not built |
 
 **P4 definition of done:**
 - Every non-⚑ task is *Done*, and every approved ⚑ task too.
@@ -296,6 +299,16 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 - The Progress log row is written.
 - Lee has signed off (if sign-off is per phase).
 
+## Deferred (later phase, after P9; not scheduled)
+
+Out of this programme's phases by Lee's scope calls (Lee, 30 Nov 16:43). Nothing here is built, and none of its controls appear, until Lee schedules it.
+
+| ID | From | Item | Mock-ups | Lee call |
+|---|---|---|---|---|
+| R4.9 | P4 | B1 / SB12 copy / paste / clipboard (D13): copy a block subtree with new ids; paste at any depth with allowed-type and depth checks; per-user clipboard. Tests to create when scheduled: Unit `BlockClipboardTests.Paste_remaps_ids_and_respects_allowed_types`; E2E `BlockClipboardTests.Copy_nested_block_paste_into_other_page` | Kept, marked DEFERRED: `bl-06-clipboard-paste` and the copy/clipboard parts of `bl-01`, `bl-02`, `bl-09` | Not in scope now. No Copy icon, Clipboard tab or Paste button until Lee approves B1 |
+| D-SB11 | P4 | B5 / SB11 whole-tree server validation on page save, including blocks never opened; map errors to block paths. Test to create when scheduled: Unit `BlockTreeValidationTests.Invalid_level3_block_fails_page_publish` | `bl-07-validation-bubbled` (opened-block bubbling is in P4, R4.6) | Deferred to a later phase; P4 validates opened blocks only |
+| D-B6 | P4 | B6 block grid layouts (areas, column spans) | Not drawn | Out of this phase |
+
 ## Cross-cutting screens (every phase)
 - **K05 (dark), K06 (390/768), K07 (read-only) and K08 (focus, keyboard, reduced motion)** belong to every task that touches a screen. A task isn't *Done* until its screens pass Snap in both themes at all four widths, and Axe and keyboard checks pass. R9.1–R9.3 do the final sweep.
 - **H10** (`/admin/forms`) is a URL constant only. There's no screen in this repo, so there's no task. A plugin's screens must follow the guide.
@@ -334,7 +347,13 @@ Tasks marked **⚑ Lee** depend on these. Sizes are relative; recommendations ar
 
 | SB | Decision | Date | By |
 |---|---|---|---|
-| — | No decisions yet | 30 Nov 2026 | — |
+| SB12 (B1) | Copy/paste: not in scope now; deferred (R4.9 to Deferred). No Copy icon, Clipboard tab or Paste button until approved | 30 Nov 2026 | Lee (16:43, via DM) |
+| SB13 (B2) | Yes: per-block settings tab; each block's settings a separate Content row, saved, versioned, copied and deleted with the tree | 30 Nov 2026 | Lee (16:43, via DM) |
+| B3 | Yes: picker groups, cover images and panel size per block type | 30 Nov 2026 | Lee (16:43, via DM) |
+| SB15 (B4) | Yes: min/max counts and allowed types, enforced on save | 30 Nov 2026 | Lee (16:43, via DM) |
+| SB11 (B5) | P4 validates opened blocks only (client-side bubbling); whole-tree server validation deferred | 30 Nov 2026 | Lee (16:43, via DM) |
+| SB14 | Keep the 20-level safety limit | 30 Nov 2026 | Lee (16:43, via DM) |
+| B6 | Block grid: out of this phase, deferred | 30 Nov 2026 | Lee (16:43, via DM) |
 
 ## How to update this file
 1. **When you start a task:** set its Status to *In progress*.

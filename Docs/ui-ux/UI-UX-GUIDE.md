@@ -724,21 +724,33 @@ A two-column, read-only view.
 - **Interaction:** drag and keyboard reorder, live announcements, a catalogue with cover images and search, label templates, and previews rendered in a shadow root.
 - **Missing:** collapse, copy/paste, block settings, min/max, hard allowed types, validation that bubbles up from nested blocks, a panel breadcrumb and a design-system pass.
 
-**Design:** Design Manager's block-list mock-ups go in `mockups/` as `05-blocklist-*` (D01–D16) once approved. **Mock-up in progress (30 Nov).** Nothing in P4 is built until they're approved.
+**Design:** the block list mock-up pack is [`mockups/blocklist/`](mockups/blocklist/README.md) (D01–D15; start at its README, then [`FLAGS.md`](mockups/blocklist/FLAGS.md)). Drawn and QA'd 30 Nov; with Lee for review. Nothing in P4 is built until they're approved.
+
+**Recommendation (Design Manager, `mockups/blocklist/FLAGS.md` §1):** edit every block in a side panel, stacked; nothing is edited inline.
+
+**Lee scope calls (Lee, 30 Nov 16:43):**
+- **B1 copy/paste/clipboard (SB12): not in scope now. Deferred** (see `ROADMAP.md` Deferred). Its mock-ups are kept and marked DEFERRED: `bl-06-clipboard-paste` and the copy/clipboard parts of `bl-01`, `bl-02` and `bl-09`.
+- **Hard rule (Lee, 30 Nov 16:43):** no Copy icon, Clipboard tab or Paste button is built until Lee approves B1 (no dead UI).
+- **B2 per-block settings tab (SB13): yes.** Each block's settings are stored as a separate Content row, saved, versioned, copied and deleted with the tree. This is a **data-model change**.
+- **B3: yes** to picker groups, cover images and panel size per block type.
+- **B4 (SB15): yes** to min/max counts and allowed types, enforced on save.
+- **B5 (SB11):** P4 validates opened blocks only (client-side bubbling). Whole-tree server validation is deferred to a later phase (`ROADMAP.md` Deferred).
+- **Nesting depth (SB14):** keep the 20-level safety limit.
+- **B6 block grid:** out of this phase. Deferred.
 
 **UI spec (rules that apply whatever the mock-ups show):**
 1. **Block row (D01, D02):**
    - A compact card on `color-surface` with a `color-divider` border and `radius-lg`.
    - **Left:** a drag handle (it's also a "Move" button for screen readers, with the existing Move up/down buttons).
    - **Then:** the type icon, the **label** (`IBlockLabelService` output, `type-label`), the type name (`type-small`, secondary) and a status badge (Unpublished).
-   - **Right:** Edit, a "…" menu (Move up, Move down, Copy* and Delete) and collapse.
+   - **Right:** Edit, a "…" menu (Move up, Move down and Delete; Copy is deferred, B1) and collapse.
    - The actions show on hover and focus and are always visible on touch.
    - The **preview** (`BlockPreview`, inert, in a shadow root) shows under the header when the row is expanded.
    - The whole row is a labelled group (`aria-label` = label).
 2. **Collapse (D12):** each row collapses to its header row, and the list has a "Collapse all / Expand all" toggle. The state is kept for the editor session (no data). A collapsed block with errors still shows its error mark.
 3. **Insert points (D03):** between rows, an "Add block here" button appears on hover and focus (always on touch). The "Add block" button at the end of the list is secondary, full width.
 4. **Drag (D04):** while dragging, the row lifts (`elevation-2`) and a 2px accent insertion line shows the drop point. Invalid targets show nothing. Keyboard users use Move up/down, with live announcements (existing).
-5. **Catalogue (D05):** a side panel (M or L). It has a search field (focused on open), cards with the cover image or icon, name and description, and allowed types only. The empty result reads "No block types match". Paste* sits at the top when the clipboard holds a compatible block.
+5. **Catalogue (D05):** a side panel (M or L). It has a search field (focused on open), cards with the cover image or icon, name and description, and allowed types only. The empty result reads "No block types match". Paste is deferred (B1): not built.
 6. **Editing panel (D06–D08):**
    - It uses the side-panel shell, one per level, stacked with offsets.
    - The panel header shows a **breadcrumb** (Page › Block › Block), from the `ContentEditScope` chain.
@@ -746,16 +758,16 @@ A two-column, read-only view.
    - A breadcrumb click on a parent level asks "Save changes to *Block*?" (Save / Discard / Keep editing) and never loses work silently.
    - A nested block list inside a block renders the same list component, at any depth up to the limit.
 7. **Validation (D09, SB11):**
-   - On page Save or Publish the whole block tree is validated, including blocks that were never opened.
+   - P4 validates opened blocks only (client-side bubbling, Lee 30 Nov). Whole-tree server validation, including blocks that were never opened, is deferred (`ROADMAP.md` Deferred).
    - An invalid block shows a danger edge and "N problems" on its row; each parent block shows "Contains problems"; the property row shows the total; the tab count and the page's summary include it.
    - The summary link opens the panel stack down to the invalid block and focuses the field.
 8. **Limits (D11, D15, SB15):** at max, the Add controls are left out and replaced by the text "Maximum of N blocks reached". Under min, a list message shows on save. Disallowed types never appear in the catalogue, and a save that contains one is refused with a message. At the depth limit (20), Add is left out with the text "Blocks can't be nested deeper than 20 levels".
 9. **Read-only (D10):** in the recycle bin, rows show their previews and an "Open" button. The panel shows Close only.
-10. **Copy/paste (D13, SB12, ⚑ Lee):** Copy is in the row "…" menu, and Copy all is in the list menu. Paste is in the catalogue and at insert points, only when compatible (allowed type and depth). *Only if Lee approves SB12.*
-11. **Block settings (D14, SB13, ⚑ Lee):** not built (recommend defer). Don't draw a Settings tab in the block panel.
+10. **Copy/paste (D13, SB12, B1): deferred (Lee, 30 Nov).** Nothing is built until Lee approves B1: no Copy icon, Clipboard tab or Paste button.
+11. **Block settings (D14, SB13, B2): approved (Lee, 30 Nov).** A Settings tab in the block panel; each block's settings are a separate Content row, saved, versioned, copied and deleted with the tree (data-model change).
 12. **List settings panel (D16):** in the type editor's property settings (P5). It holds stylesheets and allowed element types, plus min/max once SB15 is built.
 
-**Backend / feature work (P4):** SB11 validation bubbling (medium, recommended), SB15 min/max and hard allowed types (small), SB12 copy/paste (medium, ⚑ Lee), SB13 block settings (large, ⚑ Lee, recommend defer) and SB14 depth past 20 (⚑ Lee, recommend keep 20). Everything else in P4 is UI only.
+**Backend / feature work (P4, Lee's calls 30 Nov):** client-side validation bubbling for opened blocks (SB11 whole-tree server validation deferred), SB15 min/max and allowed types enforced on save (small), SB13 block settings as a separate Content row per block (large, **data-model change**) and B3 catalogue groups, cover images and panel size per block type. Depth stays at 20 (SB14). Deferred: SB12 copy/paste (B1) and B6 block grid. Everything else in P4 is UI only.
 
 **Acceptance (P4):** see `ROADMAP.md` R4.1–R4.11. **Key end-to-end tests:**
 - `BlockListTests.Add_edit_move_delete_block_and_save_page`;
@@ -766,7 +778,7 @@ A two-column, read-only view.
 
 The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScopeTests` and `BlockListStateTests` must still pass.
 
-**Where it sits:** its own phase, **P4**, after P3's side-panel shell and workspace. It's large, plus medium if copy/paste is approved.
+**Where it sits:** its own phase, **P4**, after P3's side-panel shell and workspace. It's large, plus large for SB13 block settings (approved 30 Nov); copy/paste is deferred.
 
 ## 9. Accessibility (WCAG 2.2 AA, required)
 - **Target:** WCAG 2.2 level AA on every admin screen, in both themes, at every width. The axe run must show **zero violations** (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`), with menus, panels and dialogs both open and closed.
@@ -1203,6 +1215,8 @@ These features don't exist today and need substantial backend work. Their contro
 | Date | Agent | Phase | Commit | What was done | Next step | Blockers |
 |---|---|---|---|---|---|---|
 | 30 Nov 2026 | Design Manager + Development (docs) | Design stage 1 / docs | — (docs staged; Developer to commit to `rework-2026` locally) | Stage 1 mock-ups approved by Lee (16:02): tokens, shell and tree (14 states), content workspace (with validation), Info view, mobile shell. Wrote `AUDIT.md`, `PLAN.md`, `BLOCKLIST-CURRENT.md`, `SCREENS.md`, `ROADMAP.md` and this guide. Feature inventory taken at `fee5f1f0` | Developer copies `Docs/ui-ux/` into the repo and commits it. Design Manager draws stage 2 (block list first, then side panel, prompts and the rest of `SCREENS.md`). Lee decides the build go-ahead, sign-off style and §16 scope | **The build isn't approved yet**; §16 scope decisions; sign-off style |
+| 30 Nov 2026 | Developer (docs) | Design batch 2 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Added the block list mock-up pack [`mockups/blocklist/`](mockups/blocklist/README.md) (D01–D15), updated `SCREENS.md` and `RADZEN-FLAGS.md`, and the re-rendered DIRECTION and Stage 1 mock-ups. Recommendation: stacked side panels, nothing edited inline | Lee reviews the block list mock-ups | — |
+| 30 Nov 2026 | Developer (docs) | P4 scope / docs | Local commit on `rework-2026`, not pushed (see `git log`) | **Lee scope calls (16:43):** B1 copy/paste deferred (mock-ups kept, marked DEFERRED; no Copy icon, Clipboard tab or Paste button until Lee approves B1); B2 per-block settings yes (separate Content row, data-model change); B3 yes (picker groups, cover images, panel size per block type); B4 yes (min/max and allowed types enforced on save); B5 opened blocks only in P4, whole-tree server validation deferred; depth stays 20; B6 block grid deferred. Recorded in `ROADMAP.md` (P4, Deferred, decisions table) and `SCREENS.md` | — | B1 needs Lee's approval before any copy/paste UI |
 
 ## 18. File index (`Docs/ui-ux/`)
 

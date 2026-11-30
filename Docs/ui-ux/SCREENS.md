@@ -66,21 +66,21 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 ## D. Block list editor (incl. nested to any depth)
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
-| D01 | Block list | List in a property: empty, one block, many blocks | `ZC/Editors/BlockListEditorProperty.razor`, `Components/BlockListItem.razor` | P4 | Done block list batch (`mockups/blocklist/png/bl-01-list`, `bl-09-empty`, `bl-10-mobile-390-list`) | See `BLOCKLIST-CURRENT.md` |
+| D01 | Block list | List in a property: empty, one block, many blocks | `ZC/Editors/BlockListEditorProperty.razor`, `Components/BlockListItem.razor` | P4 | Done block list batch (`mockups/blocklist/png/bl-01-list`, `bl-09-empty`, `bl-10-mobile-390-list`) | See `BLOCKLIST-CURRENT.md`. Copy/clipboard parts of `bl-01` and `bl-09`: DEFERRED (B1, Lee 30 Nov) |
 | D02 | Block list | Block row: preview, label, unpublished, hover, focus, drag handle, move up/down, edit, delete | `BlockListItem.razor`, `BlockPreview.razor` | P4 | Done block list batch (`bl-00b-block-states`, `bl-01-list`) | |
 | D03 | Block list | Insert points between blocks ("Add a block before …") | `Components/BlockListDropZone.razor` | P4 | Done block list batch (`bl-00b-block-states` Hover) | |
 | D04 | Block list | Drag in progress, drop targets | `BlockListItem.razor`, `BlockListDropZone.razor` | P4 | Done block list batch (`bl-08-drag`, keyboard lift in `bl-00b`) | No Umbraco drag reference (headless capture gap) |
-| D05 | Block list | Block catalogue (choose element type): cover images, search, empty | `ZC/Editors/Dialogs/ListContentTypes.razor` | P4 | Done block list batch (`bl-02-catalogue`) | Groups need B3 |
+| D05 | Block list | Block catalogue (choose element type): cover images, search, empty | `ZC/Editors/Dialogs/ListContentTypes.razor` | P4 | Done block list batch (`bl-02-catalogue`) | Groups, cover images and panel size per type: B3 yes (Lee, 30 Nov). Clipboard tab in `bl-02`: DEFERRED (B1) |
 | D06 | Block list | Block editing side panel (level 1) with block footer (Save, Cancel, Published) | `ContentEditor.razor` (`IsBlockList`) via `ModalService.OpenSidePanel` | P4 | Done block list batch (`bl-03-edit-panel`, `bl-11-mobile-390-panel`) | Footer Save renamed Done: Dev decision |
 | D07 | Block list | Stacked panels at depth 2, 3 … 20 (offsets, breadcrumb, back) | `ContentEditScope.BeginChild()` | P4 | Done block list batch (`bl-04-nested-level2`, `bl-05-nested-level4-stacked`) | Depth limit `NestedContentTree.MaxDepth = 20` (state in `bl-00b`) |
 | D08 | Block list | Nested list inside a block, inside a block | — | P4 | Done block list batch (`bl-04`, `bl-05`, container rows in `bl-00b`) | |
-| D09 | Block list | Validation in a nested block (and bubbling to parents) | — | P4 | Done block list batch (`bl-07-validation-bubbled`) | Bubbling from unopened blocks needs B5 |
+| D09 | Block list | Validation in a nested block (and bubbling to parents) | — | P4 | Done block list batch (`bl-07-validation-bubbled`) | P4: opened blocks only (Lee, 30 Nov). Bubbling from unopened blocks (B5 server-side) deferred |
 | D10 | Block list | Read-only list (recycle bin): Open … | `BlockListEditorProperty.razor` (`ReadOnly`) | P4 | Done block list batch (`bl-00b` Read-only) | |
 | D11 | Block list | Delete-block confirm, and limit messages (5,000 blocks, depth) | `DialogService.Confirm` in `BlockListEditorProperty.razor` | P4 | Done block list batch (`bl-00b` Delete confirm, List full, Depth limit) | 5,000-block cap reuses the List full message |
 | D12 | Block list | Collapse / expand, collapse all | — | P4 | Done block list batch (`bl-01-list`, `bl-00b` Expanded) | New UI (no backend). Lee approves the mock-up |
-| D13 | Block list | Copy / paste / clipboard | — | Scope | Drawn as scope proposal B1 (`bl-06-clipboard-paste`, `bl-02`, `bl-09`) | Not to build until Lee approves B1 |
-| D14 | Block list | Block settings (a second element per block) | — | Scope | Drawn as scope proposal B2 (Settings tab in `bl-05`; row icon) | Not to build until Lee approves B2 |
-| D15 | Block list | Min/max and hard allowed-types messages | — | P4 | Done block list batch (`bl-00b` List full, Type not allowed; `bl-09`) | Small backend (B4) |
+| D13 | Block list | Copy / paste / clipboard | — | Deferred | DEFERRED (B1, Lee 30 Nov): `bl-06-clipboard-paste`, `bl-02`, `bl-09` kept | Not in scope now. No Copy icon, Clipboard tab or Paste button until Lee approves B1 |
+| D14 | Block list | Block settings (a second element per block) | — | P4 | Drawn as scope proposal B2 (Settings tab in `bl-05`; row icon) | B2 yes (Lee, 30 Nov): a separate Content row per block (data-model change) |
+| D15 | Block list | Min/max and hard allowed-types messages | — | P4 | Done block list batch (`bl-00b` List full, Type not allowed; `bl-09`) | Small backend (B4 yes, Lee 30 Nov: enforced on save) |
 | D16 | Block list | List settings panel (stylesheets, allowed element types) | `ZC/Editors/Settings/BlockListEditorSettings.razor` | P5 | Not started | |
 
 ## E. Property editors (in the content workspace) and their dialogs
