@@ -1,62 +1,124 @@
 # ZauberCMS backoffice redesign: design index
 
-Design Manager, 30 Nov 2026. **Specs only**: nothing here is built, uploaded, pushed or posted. Target branch for the build: `rework-2026`.
+The single index of the design package for the ZauberCMS admin (backoffice) redesign, 30 Nov 2026. **Specs only**: nothing here is built yet. Target branch for the build: `rework-2026`.
 Base: **Radzen.Blazor 13.4.0, free Standard theme** (unchanged) + ZauberCMS tokens. **No premium theme is needed.** Stage 1 approved by Lee (30 Nov 16:02). **Every admin screen and state gets a mock-up before it's built**: the master work list, with status, is `SCREENS.md`.
 
-## One editor surface (30 Nov, 17:13)
-Every batch builds its workspace with one shared surface builder (kept in Design Manager's working folder, not in the repo) and styles it only with `mockups/css/zauber-surface.css`. That covers the header, the tab bar, the canvas, the group cards, the property rows and the footer. The rule is `UI-UX-GUIDE.md` hard rule 9 and §6.14.
+## Start here
+
+1. [UI-UX-GUIDE.md](UI-UX-GUIDE.md): the rules. Read it in full before any admin UI change (AGENTS.md).
+2. [ROADMAP.md](ROADMAP.md): the one phased plan (build phases, design M-tasks, status) and the decision register.
+3. [SCREENS.md](SCREENS.md): every admin screen and state, with its ID, route, phase and mock-up status.
+4. [REVIEW.md](REVIEW.md): the 30 Nov review findings.
+
+Then open the batch you're working on (below): each batch folder has its own README, and most have a FLAGS file.
+
+## Glossary
+
+- **Design Manager**: the design agent that drew the mock-ups and owns the mock-up build scripts. **Dev Manager** (Development Manager): the development lead agent.
+- **Lee** is the owner. An agent's say-so is not Lee's approval.
 
 ## Batches
+
 | Batch | Folder | Status |
 |---|---|---|
-| Stage 1: direction, tokens, shell, tree, workspace | this folder (`DIRECTION.md`, `mockups/`, `tokens/`, `reference/`) | Approved 16:02. Context and publish menus since updated to the Dev Manager's calls (only actions ZauberCMS has) |
-| 2: Block list editor, nested to any depth | `mockups/blocklist/` (start at `mockups/blocklist/README.md`) | Drawn and QA'd 30 Nov; with Lee for review |
-| 3: Stage 1 screens 5–12 (side panels, type editor, media folder, dashboards, list views, empty states, settings and sign-in, feedback states) | `mockups/screens-05-12/` (start at `mockups/screens-05-12/README.md`) | Drawn and QA'd 30 Nov; with Lee for review. Backend scope B7 (bulk) |
-| 4: Content types, element types and compositions | `mockups/types/` (start at `mockups/types/README.md`) | Drawn and QA'd 30 Nov; ready for review. Lee (Lee, 30 Nov, via Jarvis, verified by DM): B8 and B10 yes, B9 dropped, T1 yes for the Structure tab; finished in batch 7 (below) |
-| 7: B8, B10 and T1 finished (picker with categories, composition Used by and delete confirms, ListBox back on Templates and Settings) | `mockups/types/` (README section "Batch 7", FLAGS §5) | Drawn and QA'd 30 Nov; ready for review. Replaces batch 4 `t02-a`, `t02-b`, `t10-b`, `t08-a` (kept, marked replaced) and overwrites `t06`, `t07-a`, `t08-b`; `t11-a`, `t11-b` new |
-| 5: Users, roles, members, languages, dictionary, Global settings (Media, Identity), audit log, recycle bins, Media dashboard | `mockups/admin/` (start at `mockups/admin/README.md`) | Drawn and QA'd 30 Nov; ready for review. Flags U1–U4, U6, C1–C7, D1–D2 pending with Lee; U5 decided (Lee, 30 Nov 19:15, via Jarvis, verified by DM) and drawn: `p08-a`…`p08-j`; no new backend |
-| 6: F10 editor settings forms (all 17) and the "feature not present" list | `mockups/editor-settings/` (start at `mockups/editor-settings/README.md`) | Drawn and QA'd 30 Nov; ready for review. Flags S1–S6, B6-C1, B6-C2, B6-R2 pending with Lee; code bug R5.11 recorded; no new backend |
+| 1 (Stage 1): direction, tokens, shell, tree, workspace, Info view, 390 shell | this folder (`DIRECTION.md`, `tokens/`, `reference/`) and `mockups/html/`, `mockups/png/` | Stage 1 approved (Lee, 30 Nov 16:02). Context and publish menus since updated to the Dev Manager's calls (only actions ZauberCMS has); `02b` bin cell redrawn for U5 |
+| 2: Block list editor, nested to 20 levels | `mockups/blocklist/` | Drawn, awaiting Lee's review; redraws listed in ROADMAP M-tasks. Clipboard variants (B1) deferred, in `html-deferred/` |
+| 3: Stage 1 screens 5–12 (side panels, type editor, media folder, dashboards, list views, empty states, settings and sign-in, feedback states) | `mockups/screens-05-12/` | Drawn, awaiting Lee's review; redraws listed in ROADMAP M-tasks. Bulk bar (B7) parked, in `html-deferred/` |
+| 4: Content types, element types and compositions | `mockups/types/` | Drawn, awaiting Lee's review; redraws listed in ROADMAP M-tasks. Five pages superseded by batches 6 and 7, in `html-superseded/` |
+| 5: Users, roles, members, languages, dictionary, Global settings (Media, Identity), audit log, recycle bins, Media dashboard | `mockups/admin/` | Drawn, awaiting Lee's review; redraws listed in ROADMAP M-tasks |
+| 6: F10 editor settings forms (all 17) and the "feature not present" list | `mockups/editor-settings/` | Drawn, awaiting Lee's review; redraws listed in ROADMAP M-tasks |
+| 7: B8, B10 and T1 finished (picker with categories, composition Used by and delete confirms, ListBox back on Templates and Settings) | `mockups/types/` (README section "Batch 7", FLAGS §5) | Drawn, awaiting Lee's review; redraws listed in ROADMAP M-tasks. Replaces batch 4 `t02-a`, `t02-b`, `t10-b`, `t08-a` (now in `types/html-superseded/`), overwrote `t06`, `t07-a`, `t08-b` in place; `t11-a`, `t11-b` new |
 
-## Stage 1
+## One editor surface (30 Nov, 17:13)
 
-### Read in this order
+Every batch builds its workspace with one shared surface builder and styles it only with `mockups/css/zauber-surface.css`. That covers the header, the tab bar, the canvas, the group cards, the property rows and the footer. The rule is `UI-UX-GUIDE.md` hard rule 9 and §6.14.
+
+## Stage 1: read in this order
+
 1. `DIRECTION.md`: the one direction (character, type, colour, density, shell, tree, workspace, mobile, buttons, states, self-critique, weak spots). One-page version: `DIRECTION.png` (1440 wide), `DIRECTION@2x.png`, `DIRECTION.pdf` (1 page).
 2. `mockups/png/01-tokens-{light,dark}@{1x,2x}.png`: token sheet. Then `contrast.md` (WCAG 2.2 AA: 104 pairs, 0 failures, plus the fix log and focus notes), `tokens/tokens.md` (token → `--rz-*` map) and `tokens/overrides.css`.
-3. `mockups/png/02-shell-tree-{light,dark}`: shell at 1440 with the tree, a hovered row and its entity menu open. `02b-tree-states-{light,dark}`: 14 tree states. The bin cell now shows the Recycle bin foot link (default, open, empty) instead of a tree group (U5, 30 Nov; before copies in `mockups/png/before/02b-tree-states-u5-before-*`, 4 files).
+3. `mockups/png/02-shell-tree-{light,dark}`: shell at 1440 with the tree, a hovered row and its entity menu open. `02b-tree-states-{light,dark}`: 14 tree states. The bin cell shows the Recycle bin foot link (default, open, empty) instead of a tree group (U5, 30 Nov; before copies in `mockups/png-before/02b-tree-states-u5-before-*`, 4 files).
 4. `mockups/png/03-workspace-content-{light,dark}`: content workspace, publish menu open (upward). `03-workspace-content-validation-light`: error state.
 5. `mockups/png/04-workspace-info-{light,dark}`: Info view.
 6. `mockups/png/02c-shell-mobile-390-drawer-{light,dark}` and `02d-shell-mobile-390-workspace-light`: 390 mobile shell.
-7. `RADZEN-FLAGS.md`: what each design choice needs from Radzen, cross-checked against audit L1–L8, and the decisions for the Development Manager.
+7. `RADZEN-FLAGS.md`: what each design choice needs from Radzen, cross-checked against audit L1–L8, and the decisions for the Dev Manager.
 8. `reference/board.png`: Umbraco 17 reference board (all LIVE captures; see `reference/SOURCES.md`).
 
-## Every file
+## Folder conventions
+
+- A page is `html/<page>-{light,dark}.html` with renders `png/<page>-{light,dark}@{1x,2x}.png`, inside a batch folder. Pages link `../css`, `../../css`, `../../vendor` and `../assets`, so every sibling folder of `html/` opens the same way.
+- `html/`, `png/`: the current pages.
+- `html-superseded/`, `png-superseded/`: pages replaced by a later batch, kept for history. Don't build from them.
+- `html-deferred/`, `png-deferred/`: deferred or parked scope (B1 clipboard, B7 bulk). Not built until Lee approves the scope.
+- `png-before/`: renders from before a redraw, kept for comparison.
+
+## File index (`Docs/ui-ux/`)
+
+### Documents
+
 | Path | What it is |
 |---|---|
 | `README.md` | This index |
-| `DIRECTION.md` / `.png` / `@2x.png` / `.pdf` | Direction spec and its one-page export |
-| `contrast.md` | WCAG 2.2 AA contrast table (generated), fix log, focus (2.4.7 / 2.4.11 / 2.4.13) and target-size notes |
-| `RADZEN-FLAGS.md` | Radzen flags, L1–L8 cross-check, Dev decisions |
-| `tokens/overrides.css` | **The deliverable CSS**: `--zauber-*` tokens (light + `:root[data-zauber-theme="dark"]`), 228 `--rz-*` mappings, and the component layer. Load after `standard.css` / `standard-dark.css` |
-| `tokens/tokens.md` | Human-readable token map: name, light, dark, Radzen variables, use |
-| `tokens/tokens.json` | Same tokens as JSON |
-| `mockups/html/*.html` | 15 mock-up pages, real Radzen DOM + vendored CSS; open directly in a browser |
-| `mockups/png/*@1x.png`, `*@2x.png` | Playwright renders of each page (desktop 1440×900, mobile 390×844; 00/01/02b full page) |
-| `mockups/css/zauber-components.css` | Composed ZauberCMS components used by the mock-ups (shell, sidebar, workspace, cards, footer, Info view, mobile) |
+| `UI-UX-GUIDE.md` | The rules (mandatory); its §18 points here |
+| `ROADMAP.md` | The one phased plan: every task by phase with its status, the design M-tasks and the decision register. Agents update it |
+| `SCREENS.md` | Every admin screen and state, with ID, route, component, phase and mock-up status |
+| `REVIEW.md` | The 30 Nov 2026 review of the design package: findings and the decisions taken |
+| `BLOCKLIST-CURRENT.md` | How the block list editor works today, and what's missing |
+| `DIRECTION.md`, `DIRECTION.pdf`, `DIRECTION.png`, `DIRECTION@2x.png` | Stage 1 design direction and its one-page export |
+| `RADZEN-FLAGS.md` | What the design needs from Radzen; L1–L8 cross-check, new flags, Dev decisions |
+| `contrast.md` | WCAG 2.2 AA contrast table (104 pairs, 0 failures), fix log, focus (2.4.7 / 2.4.11 / 2.4.13) and target-size notes |
+| `history/PLAN.md` | The first short plan for Lee (30 Nov). Superseded by `ROADMAP.md`; kept for history |
+| `history/AUDIT.md` | The audit at `fee5f1f0`: findings, evidence, Umbraco reference. Superseded by `REVIEW.md` and `ROADMAP.md`; kept for history |
+
+### Tokens
+
+| Path | What it is |
+|---|---|
+| `tokens/tokens.json` | Token source of truth in the repo |
+| `tokens/tokens.md` | Token map: name, light, dark, Radzen variables, use |
+| `tokens/overrides.css` | **The deliverable CSS**: `--zauber-*` tokens (light + `:root[data-zauber-theme="dark"]`), 228 `--rz-*` mappings and the component layer; the basis of `zauber-theme.css`. Load after `standard.css` / `standard-dark.css` |
+
+### Stage 1 and shared mock-up files (`mockups/`)
+
+| Path | What it is |
+|---|---|
+| `mockups/html/*.html` | 15 Stage 1 pages (00 direction, 01 tokens, 02 shell and tree, 02b tree states, 02c/02d mobile, 03 workspace, 04 Info): real Radzen DOM + vendored CSS; open directly in a browser |
+| `mockups/png/*@1x.png`, `*@2x.png` | 30 renders of the same (desktop 1440×900, mobile 390×844; 00/01/02b full page) |
+| `mockups/png-before/` | 4 renders of `02b-tree-states` from before the U5 bin link (`02b-tree-states-u5-before-*`) |
+| `mockups/css/zauber-surface.css` | The one editor surface every batch uses (header, tabs, canvas, group cards, property rows, footer) |
+| `mockups/css/zauber-components.css` | Composed ZauberCMS components (shell, sidebar, workspace, cards, footer, Info view, mobile); basis of the build's `zauber-components.css` |
 | `mockups/vendor/_content/Radzen.Blazor/` | Unchanged Standard theme CSS and fonts from the 13.4.0 nupkg (`SOURCE.txt`) |
 | `mockups/vendor/_content/ZauberCMS.Components/css/zauber-theme.css` | Copy of `tokens/overrides.css` at the path the app would serve it |
-| `mockups/assets/hackney-terrace-retrofit-480.jpg` | Stand-in hero photo for the sample article (generated with gptimg, 1 call); not a ZauberCMS asset |
-| `reference/board.png` | Combined reference board |
+| `mockups/assets/hackney-terrace-retrofit-480.jpg` | Stand-in hero photo for the sample article (AI-generated; not a ZauberCMS asset) |
+
+### Batch folders
+
+| Path | What it is |
+|---|---|
+| `mockups/blocklist/` | Batch 2, block list editor: README, FLAGS, `css/zauber-blocks.css`, `assets/`, `reference/` (Umbraco 17 sub-board, `SOURCES.md`, 12 raw captures); `html/` 25 files, `png/` 50 |
+| `mockups/blocklist/html-deferred/`, `png-deferred/` | The four B1 clipboard variants (`bl-01x`, `bl-02x`, `bl-06`, `bl-09x`): 8 HTML, 16 PNG. Deferred |
+| `mockups/screens-05-12/` | Batch 3, Stage 1 screens 5–12: README (index, QA, scope, decisions), `css/zauber-screens.css`, `assets/`; `html/` 60 files, `png/` 120 |
+| `mockups/screens-05-12/html-deferred/`, `png-deferred/` | `s07-e-media-bulk-B7`, the B7 bulk bar: 2 HTML, 4 PNG. Parked |
+| `mockups/screens-05-12/png-before/` | 29 before renders: s06 first round (`*-round1-before-*`) and second round (`*-round2-before-*`), one comparison image, s11-a Default language and API keys, s12-f |
+| `mockups/types/` | Batches 4 and 7, content types, element types and compositions: README, FLAGS, `css/zauber-types.css`, `css/zauber-b7.css`; `html/` 38 files, `png/` 76 |
+| `mockups/types/html-superseded/`, `png-superseded/` | The five batch 4 pages replaced by batches 6 and 7 (`t02-a-editor-picker`, `t02-b-editor-picker-search`, `t03-a-property-editor-settings`, `t08-a-composition-design`, `t10-b-mobile-390-editor-picker`): 10 HTML, 20 PNG |
+| `mockups/admin/` | Batch 5, users, roles, members, languages, dictionary, Global settings, audit log, recycle bins, Media dashboard: README, FLAGS, `css/zauber-b5.css`; `html/` 72 files, `png/` 144 |
+| `mockups/editor-settings/` | Batch 6, F10 editor settings forms: README, FLAGS, `FEATURE-NOT-PRESENT.md`, `css/zauber-b6.css`; `html/` 38 files, `png/` 76. Also uses batch 4's `mockups/types/css/zauber-types.css` |
+
+Every batch uses the shared surface files in `mockups/` (`css/`, `vendor/`) rather than copies.
+
+### Reference
+
+| Path | What it is |
+|---|---|
+| `reference/board.png` | Combined Umbraco 17 reference board |
 | `reference/SOURCES.md` | Capture details; all 10 shots are LIVE (local Umbraco 17.8.2) |
 | `reference/raw/u17-*.png` | The 10 Umbraco 17 screenshots |
-| `SCREENS.md` | Master list of every admin screen and state, with mock-up status |
-| `mockups/blocklist/` | Batch 2: block list editor (own README, FLAGS, reference sub-board; 33 HTML, 66 PNG; Lee 16:43 calls drawn) |
-| `mockups/screens-05-12/` | Batch 3: Stage 1 screens 5–12 (own README with index, QA, scope, decisions; `css/zauber-screens.css`; 62 HTML, 124 PNG, plus `png/before/` 29 files: s06 first-redo and second-round, s11-a Default language and API keys, and s12-f before copies) |
-| `mockups/types/` | Batch 4: content types, element types and compositions and batch 7 (own README and FLAGS; `css/zauber-types.css`, `css/zauber-b7.css`; 48 HTML, 96 PNG). Uses the shared surface files already in `mockups/` |
-| `mockups/admin/` | Batch 5: users, roles, members, languages, dictionary, Global settings, audit log, recycle bins, Media dashboard (own README and FLAGS; `css/zauber-b5.css`; 72 HTML, 144 PNG). Uses the shared surface files already in `mockups/` |
-| `mockups/editor-settings/` | Batch 6: F10 editor settings forms (own README, FLAGS and FEATURE-NOT-PRESENT list; `css/zauber-b6.css`; 38 HTML, 76 PNG). Uses the shared surface files already in `mockups/` and batch 4's `mockups/types/css/zauber-types.css` |
 
 ## Build scripts
-The build scripts (`tokens/src`, `mockups/src`, `reference/build_board.py`) and the scratch folder stay in Design Manager's working folder and aren't copied into the repo. The files here are the approved outputs.
+
+The token build (`tokens.py`, `build_tokens.py`), the mock-up build, render and QA scripts and `reference/build_board.py` stay in Design Manager's working folder, outside the repo, until ROADMAP task M0.3 brings them in. The files here are their outputs.
 
 ## Sample content
+
 Fenwick & Hale, a fictional London architecture practice. Article "Retrofit first: a Victorian terrace in Hackney" by Amara Okafor; signed-in user Lee M. No lorem ipsum.

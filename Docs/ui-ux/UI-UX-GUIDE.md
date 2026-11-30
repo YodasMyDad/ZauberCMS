@@ -2,19 +2,19 @@
 
 > **Mandatory for any work on the ZauberCMS admin/backoffice UI.** Any agent (Claude Code, Cursor, Codex and so on) or person must read this guide in full before changing an admin screen, and follow it end to end. It's written so you need no other context. Where it points to another file, that file lives in this folder (`Docs/ui-ux/`).
 
-- **Status:** design stage 1 approved by Lee on 30 Nov 2026 (16:02). **The build is not yet approved.** No app code until Lee says go (see §15 and the Progress log, §17).
+- **Status:** design stage 1 approved by Lee on 30 Nov 2026 (16:02). **The build is not yet approved.** No app code until Lee says go (see §15 and the Progress log, §17). Reviewed on 30 Nov: the findings are in [`REVIEW.md`](REVIEW.md), and the fixes are tasks in `ROADMAP.md`.
 - **Baseline:** `rework-2026` at `fee5f1f021b5e96336cd7a00e9aa40879a64e51f` (30 Nov 2026).
 - **Companion files:**
   - [`ROADMAP.md`](ROADMAP.md): every task, phase by phase, with its status. Update it as you work.
   - [`SCREENS.md`](SCREENS.md): every admin screen and state, with its ID and mock-up status.
-  - [`PLAN.md`](PLAN.md): the short plan for Lee.
-  - [`AUDIT.md`](AUDIT.md): why this work exists.
+  - [`REVIEW.md`](REVIEW.md): the 30 Nov review of the plan, mock-ups and compositions code.
+  - [`history/AUDIT.md`](history/AUDIT.md): why this work exists (frozen). [`history/PLAN.md`](history/PLAN.md): the first plan for Lee (superseded by `ROADMAP.md`).
   - [`BLOCKLIST-CURRENT.md`](BLOCKLIST-CURRENT.md): how the block list works today.
   - [`DIRECTION.md`](DIRECTION.md): the design direction.
   - [`tokens/`](tokens/): the source of every value.
   - [`contrast.md`](contrast.md): the contrast measurements.
   - [`RADZEN-FLAGS.md`](RADZEN-FLAGS.md): what the design needs from Radzen.
-  - [`mockups/`](mockups/): the approved screens.
+  - [`mockups/`](mockups/): the mock-ups. Stage 1 is approved; batches 2–7 await Lee's review. Superseded and deferred pages sit in each batch's `*-superseded/` and `*-deferred/` folders. Never build from those.
   - [`reference/`](reference/): the Umbraco captures.
 
 ## Contents
@@ -30,12 +30,12 @@
 10. Responsive rules
 11. Radzen limits and workarounds
 12. Feature inventory (what exists behind each control)
-13. Phases 0–9 (tasks, backend work, acceptance, done)
+13. Phases (in `ROADMAP.md`)
 14. Testing method
 15. Working rules for agents
-16. Significant new backend (Lee's scope decisions)
+16. Scope decisions (in `ROADMAP.md`)
 17. Progress and handover log
-18. File index
+18. File index (in `README.md`)
 
 ---
 
@@ -63,10 +63,10 @@
 These override anything else in this guide, and anything a mock-up appears to show.
 
 1. **No dead or placeholder UI ships** (Lee, 30 Nov 16:04). Every control is fully wired to working functionality and tested end to end on the scratch database. A control whose feature isn't built is **left out**. It's never stubbed, never "coming soon" and never disabled for show.
-   - The mock-ups draw some of Umbraco's controls that ZauberCMS doesn't have (for example Schedule publish, Create from blueprint, Publish with descendants). They appear in the UI **only** when §12 says *Full*, or when the backend in §16 has been approved and built.
+   - The mock-ups draw some of Umbraco's controls that ZauberCMS doesn't have (for example Schedule publish, Create from blueprint, Publish with descendants). They appear in the UI **only** when §12 says *Full*, or when their `ROADMAP.md` task is in a phase and built. Preview on site and Publish with descendants are approved (R3.12, R3.13). Schedule, blueprints, search and Help are not in this programme.
    - Disabled is allowed only for a real, temporary condition, such as "Save" while nothing has changed or while a save is running. When you use it, say why with a tooltip or helper text.
 2. **No screen is built without an approved mock-up.** A task moves to *Ready* in `ROADMAP.md` only when every screen ID it lists in `SCREENS.md` has an approved mock-up in light and dark. If a mock-up is missing, stop and ask for one; don't design it in code.
-3. **Lee decides scope** for anything in §16 and for every `ROADMAP.md` task marked ⚑ Lee.
+3. **Lee decides scope.** Nothing in `ROADMAP.md`'s "Deferred" or "Not in this programme" is built until Lee moves it into a phase.
 4. **Never push, merge or force-push** without Lee's explicit OK. Small local commits on `rework-2026` only.
 5. **Values come from the tokens.** Never invent a colour, size, space, radius, shadow, duration or z-index. If you need a new one, add it as a token (§5.5) and record it in the Progress log.
 6. **No `!important`, no new inline `Style=`, and no Tailwind spacing or colour utilities in admin markup.** The design-system guard test enforces this.
@@ -76,7 +76,7 @@ These override anything else in this guide, and anything a mock-up appears to sh
 
 ## 3. Design principles
 1. **The content is the loudest thing on screen.** The chrome steps back: neutral cool surfaces and hairlines instead of shadows, with one confident accent (Zauber blue).
-2. **Calm, editorial, precise.** Sentence case everywhere, no letter-spaced capitals, six type roles and a 4px spacing grid.
+2. **Calm, editorial, precise.** Sentence case everywhere, no letter-spaced capitals, seven type roles and a 4px spacing grid.
 3. **One way to do each thing.**
    - one button vocabulary;
    - one side-panel shell;
@@ -171,7 +171,7 @@ These override anything else in this guide, and anything a mock-up appears to sh
 
 
 ### 4.3 Type
-Six roles plus the font settings. Use tabular numerals (`font-variant-numeric: tabular-nums`) for dates, counts and IDs, and the system monospace for GUIDs. Buttons use `type-body` at weight 500.
+Seven roles plus the font settings. Use tabular numerals (`font-variant-numeric: tabular-nums`) for dates, counts and IDs, and the system monospace for GUIDs. Buttons use `type-body` at weight 500.
 
 | Token (`--zauber-*`) | Light | Dark | Radzen variables it drives | Use |
 |---|---|---|---|---|
@@ -485,7 +485,7 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 - **Paging:** Radzen's pager with our tokens, or "Show more" for long lists.
 - **Empty:** the shared empty state (§7.9) **inside** the grid's area, with a real action. Never show a bare "No records to display".
 - **Loading:** skeleton rows after 300ms, not a spinner over the grid.
-- **Bulk selection** only if Lee approves B7 (parked; SB8, §16).
+- **Bulk selection** only if Lee approves B7 (parked; SB8, `ROADMAP.md` Deferred).
 - **Sorting and filtering** only where the query supports it server-side.
 
 ### 6.6 Dialog and side panel
@@ -512,20 +512,20 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 
 ### 6.8 SplitButton (`RadzenSplitButton`)
 - **Footer use:** Save and publish ▾ (Success style).
-- **Menu items, only the real ones:** Unpublish and Clear changes today. Schedule, Publish with descendants and Preview appear only once they're built (§12, §16).
+- **Menu items, only the real ones:** Unpublish and Clear changes today. Publish with descendants (R3.13) appears once it is built. Schedule is not in this programme.
 - **Separator and danger:** a separator goes before destructive items, and Unpublish is red text, set with a class, not `!important`.
 - **The menu must open upward** from the footer (L6). Check it in the browser. If Radzen doesn't flip it, use a `RadzenButton` plus `ContextMenuService` (the `EntityActionsMenu` pattern).
 - **Keyboard:** Enter runs the main action, and Alt+Down or the arrow part opens the menu. Escape closes it and returns focus to the button.
 
 ### 6.9 Layout, Sidebar and Header (`RadzenLayout`, `RadzenHeader`, `RadzenSidebar`, `RadzenBody`)
 - **Header:** 56px, ink `color-header-bg` in **both** themes (text `color-header-text`, active `color-header-text-active`, indicator `color-header-indicator`).
-  - **Contents, in order:** the logo, then the section links, then search (only if SB5 is built), help (only with a real URL), the appearance toggle and the account menu.
+  - **Contents, in order:** the logo, then the section links, then the appearance toggle and the account menu. There is no Search (SB5) and no Help (SB10): neither is in this programme.
   - **Section links are `<a href>`** (or `RadzenLink`/`NavLink`) with `aria-current="page"` and a 3px indicator. They're never buttons.
 - **Landmarks** go on the layout parts through `@attributes`: `role="banner"` on the header, `role="navigation"` plus `aria-label` on the sidebar, and `role="main"` on the body. A skip link comes first in the body.
 - **Sidebar:**
   - 296px by default, resizable from 240 to 480 px (`admin-sidebar.js`), with a 48px rail when collapsed (Ctrl+[).
   - It sits on `color-surface-alt` with a `color-divider` edge.
-  - The section title and its "…"/"+" sit at the top. The Recycle bin is a link pinned to the bottom of the sidebar with a count badge, as on `s07-a`, in both the Content and Media sidebars; it is never a sidebar group (U5, Lee, 30 Nov 19:15, via Jarvis, verified by DM).
+  - The section title and its "…"/"+" sit at the top. The Recycle bin is a link pinned to the bottom of the sidebar with a count badge, as on `s07-a`, in both the Content and Media sidebars; it is never a sidebar group (U5, Lee, 30 Nov 19:15).
 - **Mobile (≤768px):** the sidebar is an overlay drawer driven by `@bind-Expanded` / `rz-sidebar-expanded`, with our scrim as a sibling of `RadzenLayout`. See §10.
 
 ### 6.10 HtmlEditor (`RadzenHtmlEditor`)
@@ -600,7 +600,7 @@ These rules all live in the same file.
 
 ## 7. Screen specs
 - **What the IDs mean:** each spec names its screen IDs (from `SCREENS.md`) and mock-up files (`mockups/png/<name>@1x.png` / `@2x.png`, with live HTML in `mockups/html/<name>.html`). Open the HTML in a browser to inspect the exact markup and CSS.
-- **Mock-up pending:** where the spec says **mock-up pending, Design Manager stage 2**, the rules below apply. Building still waits for the mock-up (§2.2).
+- **Mock-up status:** `SCREENS.md` holds the status of every screen's mock-up and wins over anything written here. Mock-ups live in `mockups/html|png` (stage 1) and in each batch folder (`mockups/<batch>/html|png`). Building waits for an approved mock-up (§2.2).
 - **Screens 5–12 (batch 3, 30 Nov):** [`mockups/screens-05-12/`](mockups/screens-05-12/README.md) (side panel shell, type editor, media, dashboards, list views, empty states, global settings and sign-in, feedback). The rows it covers are marked in `SCREENS.md`.
 - **Design decisions (30 Nov):**
   - confirm buttons are labelled with the action verb, and red only when the action can't be undone;
@@ -609,7 +609,7 @@ These rules all live in the same file.
   - drop-anywhere upload;
   - a static sign-in photo with a fallback;
   - 'Show more' on mobile lists.
-- **Bulk select (B7): parked (Lee, 30 Nov 17:14).** `s07-e-media-bulk-B7` is kept as a parked reference. **Hard rule (Lee, 30 Nov 17:14):** no checkboxes, bulk bar or bulk actions are built until Lee approves B7.
+- **Bulk select (B7): parked (Lee, 30 Nov 17:14).** `s07-e-media-bulk-B7` is kept as a parked reference in `mockups/screens-05-12/html-deferred/`. **Hard rule (Lee, 30 Nov 17:14):** no checkboxes, bulk bar or bulk actions are built until Lee approves B7.
 
 ### 7.1 Shell, header and navigation (A02–A05, A08–A10). Mock-ups: `02-shell-tree-light/dark`, `02c-shell-mobile-390-drawer-light/dark`
 - **Header (56px, ink in both themes):**
@@ -617,16 +617,15 @@ These rules all live in the same file.
     - Only show sections the user's role can open; `ISection` already gives role-based access.
     - The active link has `aria-current="page"`, `color-header-text-active` and a 3px `color-header-indicator` bar.
   - **Right:**
-    - **Search** ("Search", Ctrl K): only if SB5 is built.
-    - **Help:** only with a real docs URL (SB10).
+    - No Search and no Help (SB5, SB10: not in this programme, Lee 30 Nov).
     - **Appearance toggle:** the moon/sun icon, with an `aria-label` "Switch to dark/light theme".
     - **Account avatar (initials)**, which opens the account menu (A08): Your account (opens the current-user panel: name, email, change password, admin language), then Sign out. *Account menu mock-up pending, Design Manager stage 2.*
 - **Skip link:** "Skip to content" is the first focusable element. It's visible on focus and moves focus to `main`.
 - **Sidebar:**
   - The section title (`type-heading`) has the section's "…" (group menus: `SectionNavGroups`) and "+" (create at root).
   - Nav groups have caption headings (`type-caption`), as in Settings (Settings, Languages, Advanced, SEO) and Structure (Content types, Element types, Compositions).
-  - The Recycle bin is a link pinned to the bottom of the sidebar with a count badge (as on `s07-a`), in the Content and Media sidebars, not a sidebar group (U5, Lee, 30 Nov 19:15, via Jarvis, verified by DM; R2.9).
-- **Section load failure (A10):** an inline message in the header area, "Sections couldn't load", with Retry. *Mock-up pending.*
+  - The Recycle bin is a link pinned to the bottom of the sidebar with a count badge (as on `s07-a`), in the Content and Media sidebars, not a sidebar group (U5, Lee, 30 Nov 19:15; R2.9).
+- **Section load failure (A10):** an inline message in the header area, "Sections couldn't load", with Retry (M2.2).
 - **Mobile:** see §10.
 
 ### 7.2 Tree: all 14 states and its actions (B01–B08). Mock-ups: `02b-tree-states-light/dark`, `02-shell-tree-*`
@@ -644,7 +643,7 @@ These rules all live in the same file.
 | 10 | Scheduled | 16px `schedule` icon | **Only when SB3 is built.** Not shown today |
 | 11 | Protected | 16px `lock` icon | `zauber-tree-restricted` (Public access) |
 | 12 | Paging | "Show N more" row after a page of children | Existing `TreeLevelPages` / `TreeLoadMore.PageSize` |
-| 13 | Trashed | Inside the Recycle bin; row menu has Restore and Delete permanently | `RecycleBinTree` |
+| 13 | Trashed | Not a tree state any more (U5). Binned items are rows on the recycle bin page (C21, G08), opened from the link pinned to the sidebar foot; the row menu has Restore and Delete | Bin pages (R3.22) |
 | 14 | Context menu open | The "…" stays pressed while its menu is open | `aria-expanded` on the button |
 | — | Sidebar collapsed | 48px rail, Ctrl+[ toggles | Drawn in the same file |
 
@@ -693,7 +692,7 @@ These rules all live in the same file.
   - **Clearing:** fixing a field clears its message live.
 - **Unsaved changes (C05):**
   - **Status:** the amber badge and the tree dot.
-  - **Leaving:** leaving with changes (a link, the tree, Back or closing the tab) prompts "Discard unsaved changes?" with "Keep editing" (secondary, default focus) and "Discard" (danger). This uses `UnsavedChangesGuard`. *The prompt's mock-up is pending.*
+  - **Leaving:** leaving with changes (a link, the tree, Back or closing the tab) prompts "Discard unsaved changes?" with "Keep editing" (secondary, default focus) and "Discard" (danger). This uses `UnsavedChangesGuard`. Mock-up: `s12-a`, redrawn to this copy in M3.3.
 - **Ctrl+S** saves (as Save). **Ctrl+Shift+P** previews (only with SB1).
 - **Busy and success:** the pressed button shows busy, then a success toast ("'Retrofit first…' saved" or "… published").
 - **Mobile (A06):** the header stacks (back + name, then status, then the views and Actions). The tabs scroll. The footer keeps Preview (icon, only with SB1), Save, and a full-width Save and publish.
@@ -712,14 +711,14 @@ A two-column, read-only view.
   - Status, Created (date; "by" only with SB9), Last updated (date and by, from `LastUpdatedBy`), the content type (a link to its editor), the template (view) and the ID with copy.
   - The fields are text, not inputs. The old editable Created date picker goes.
 - **Right: Referenced by.** Shown on **media only** (from `MediaUsage`), unless SB7 is built.
-- **Version comparison (C07):** opens in the side-panel shell (L size). *Mock-up pending.*
+- **Version comparison (C07):** opens in the side-panel shell (L size) (M3.4).
 
-### 7.5 Content flows (C08–C16). Mock-up pending, Design Manager stage 2
+### 7.5 Content flows (C08–C16). Mock-up status: `SCREENS.md`
 - **Create content (C08):** a side panel (M size) listing the types allowed here (`AllowAtRoot` / `AllowedChildContentTypes`). Each shows its icon, name and description, with search when the list is long (Design Manager sets the threshold in the mock-up). If only one type is allowed, skip the panel and open the editor.
 - **List view (C09):** the shared grid (§6.5), showing name, status badge, updated date and by, and row actions. Bulk appears only if Lee approves B7 (parked).
 - **Copy, Move, Sort (C10):** side panels with a destination tree picker and the options that exist today. Sort is drag plus Move up/down buttons (`SortableList`, with keyboard support).
 - **Public access (C11)** and **Culture and hostnames (C12):** side panels, restyled only. They keep their current behaviour.
-- **Recycle bin item (C14):** the read-only workspace, with the notice "This page is in the recycle bin" (`RecycledItemNotice`) and the actions Restore and Restore to a chosen place. Mock-ups (batch 5): [`mockups/admin/`](mockups/admin/README.md) `p08-a`, `p08-b`, `p08-f`.
+- **Recycle bin item (C14):** the read-only workspace, with the notice "This page is in the recycle bin" (`RecycledItemNotice`) and the actions Restore and Restore to a chosen place. Mock-ups (batch 5): [`mockups/admin/`](mockups/admin/README.md) `p08-a`, `p08-b`, `p08-f`; the bin pages (C21, G08) are `p08-c`, `p08-d`, `p08-e`, `p08-g`…`p08-j` (redraws M3.8, task R3.22).
 - **Confirms (C15):** Radzen confirm dialogs, written as in §6.6.
 - **SEO checker (C16):** a side panel (P7).
 
@@ -731,29 +730,28 @@ A two-column, read-only view.
 - **Pickers** (content, media, navigation items, API keys) use the picked-item card and open the side-panel shell to choose. The card has remove and reorder (drag plus keyboard buttons).
 - **Rich text:** §6.10. **Code editor:** a monospace font, the theme follows light/dark, and a visible focus ring.
 - **Image cropper:** focal point and named crops in a side panel (L size), with keyboard nudging of the focal point (arrow keys).
-- **Each editor's settings panel** is in P5 (F09/F10). Mock-ups (batch 6): [`mockups/editor-settings/`](mockups/editor-settings/README.md) `f10-a`…`f10-r` (all 17 forms) and mobile `f10-s`; `f10-a` replaces batch 4 `t03-a`.
+- **Each editor's settings panel** is in P5 (F09/F10). Mock-ups (batch 6): [`mockups/editor-settings/`](mockups/editor-settings/README.md) `f10-a`…`f10-r` (all 17 forms) and mobile `f10-s`; `f10-a` replaces batch 4 `t03-a` (now in `mockups/types/html-superseded/`).
 
-### 7.7 Dashboards (C01, C13, F01, G01, H01, I01). Mock-up pending, Design Manager stage 2
+### 7.7 Dashboards (C01, C13, F01, G01, H01, I01). Mock-up status: `SCREENS.md`
 - **Layout:** card-based on the canvas, in a responsive grid (one column at 390, two at 768 and up, and three where the cards allow, per the mock-up).
 - **Content dashboard cards:**
   - **Welcome:** static text whose links go only to real screens.
-  - **Continue editing:** your recent drafts, from a new small "my drafts" query.
-  - **Recent activity** and **Your activity:** from the existing `LoadAllUserData` / `LoadYourUserData`.
-  - **Stat tiles:** only real counts (unpublished exists; others need small count queries).
+  - **Recent activity** and **Your activity:** from the existing `LoadAllUserData` / `LoadYourUserData`, with the type icon (pages have no image).
+  - **No stat tiles and no Continue editing** (Umbraco has neither; RV-6).
   - **Unpublished content:** opens C13.
 - **Other sections:** Media, Structure, Settings and Users keep their existing dashboards (`MainMediaDashboard`, `MainStructureDashboard`, `StructureInfoDashboard`, `LatestUsersDashboard`, `LatestRolesDashboard`), restyled as cards.
 - **No fake charts and no sample numbers.**
 
-### 7.8 Media (G01–G07). Mock-up pending, Design Manager stage 2
+### 7.8 Media (G01–G07). Mock-up status: `SCREENS.md`
 - **Folder (G02):**
   - **Grid view** (`RadzenDataList`) of thumbnail cards (from `GetResizeUrl`), showing name and type/size.
   - **Table view** on the shared grid, with a toggle that's remembered per user (local storage).
   - "Show more" paging, and empty and loading states.
-- **Upload (G03):** dropping files anywhere on the folder shows a full-area drop target ("Drop files to upload to *Folder*"). Uploads show per-file progress and per-file errors (type, size). It uses the `MultipleMediaUpload` path. The separate Upload tab goes.
+- **Upload (G03):** dropping files anywhere on the folder shows a full-area drop target ("Drop files to upload to *Folder*"). Uploads queue inline on the Media view with busy and ready states (never a percentage), and files refused at pick time (type, size) are listed as "These files weren't added". An Upload button is the keyboard path. It uses the `MultipleMediaUpload` path. There is no separate Upload tab (RV-5).
 - **Media item (G05):** the workspace pattern. It shows a preview (image with focal point / file icon / SVG), properties, and an Info view with **Referenced by** (usage).
 - **Bulk (G04):** only if Lee approves B7 (parked).
 
-### 7.9 Lists, empty, loading and error states (K01–K03, A11, A12, J06, J07). Mock-up pending, Design Manager stage 2
+### 7.9 Lists, empty, loading and error states (K01–K03, A11, A12, J06, J07). Mock-up status: `SCREENS.md`
 - **Empty state (`AdminEmptyState`, R3.3):** an icon, a title ("No pages yet"), one line of help, and **one real primary action** (for example Create page or Upload). A compact variant is used in trees and cards. No action at all is better than a fake one.
 - **Loading:** a skeleton matching the final layout after 300ms; button busy states; `aria-busy`.
 - **Errors:**
@@ -762,19 +760,19 @@ A two-column, read-only view.
   - **Blazor error bar:** restyled as a danger toast-style bar with Reload.
 - **404 / 403 (J06):** the workspace area shows "Page not found" or "You don't have access to this section", with a link back to the section's start. There's no stack trace.
 
-### 7.10 Structure, Settings, Users and Account (F*, H*, I*, J*). Mock-up pending, Design Manager stage 2
+### 7.10 Structure, Settings, Users and Account (F*, H*, I*, J*). Mock-up status: `SCREENS.md`
 - **Type editors (F02–F14):** the same workspace pattern as content, on the one editor surface (§6.14). Mock-ups: [`mockups/types/`](mockups/types/README.md) (batch 4; scope and flags in `mockups/types/FLAGS.md`). Content types have four views: Design, Structure, Templates and Settings (a select bar). **Element types and compositions have only Design and Settings.**
   - **Design:** one tabcard per tab (groups are visual only). Each property is the real `PropertyEditor.razor` row on `.zauber-prop.has-actions`: the name is edited **inline**, the alias sits under it (click to change, with a warning panel), then a description textarea; the editor chip is read-only (**there is no "change editor"**: delete and re-add); Value required and Full width switches; Validation opens its panel. Row actions: move up/down, settings, move to tab, delete. Properties from a composition show "From {composition}" and no actions.
   - **Structure** is the permissions view: Allowed at root, Allowed child content types, Enable list view. **Compositions are in Settings, not Structure.**
   - **Templates:** Allowed views only. Views are code; there is no template editor.
   - **Settings:** compositions, element type (with preview image and block label for element types), Details.
   - **No shared data types:** editor configuration lives per property, in the property's settings panel (`ZC/Editors/Settings/*`). Draw the editor picker and the per-property settings panel, never a data-type library.
-  - **Multi-selects:** the Structure tab's Allowed child content types is a closed `RadzenDropDown` Multiple with Chips, **not** the 250px `RadzenListBox` with checkboxes (T1, Lee, 30 Nov, via Jarvis, verified by DM). This is the only chips multi-select: allowed views, compositions and the F10 editor settings forms stay today's `RadzenListBox` unless Lee says otherwise.
-  - **Compositions "Used by"** (B8, Lee, 30 Nov, via Jarvis, verified by DM): composition Settings lists the types that use it, the header shows the count, and deleting a composition in use names those types (R5.12, R5.13).
-  - **Property editor picker** groups the editors by category, and search spans every group (B10, Lee, 30 Nov, via Jarvis, verified by DM; R5.14).
+  - **Multi-selects:** the Structure tab's Allowed child content types is a closed `RadzenDropDown` Multiple with Chips, **not** the 250px `RadzenListBox` with checkboxes (T1, Lee, 30 Nov). This is the only chips multi-select: allowed views, compositions and the F10 editor settings forms stay today's `RadzenListBox` unless Lee says otherwise.
+  - **Compositions "Used by"** (B8, Lee, 30 Nov): composition Settings lists the types that use it, the header shows the count, and deleting a composition in use names those types (R5.12, R5.13).
+  - **Property editor picker** groups the editors by category, and search spans every group (B10, Lee, 30 Nov; R5.14).
   - Reorder mode is a toggle. Details are in `ROADMAP.md` P5.
 - **Settings screens (H02–H09):** the workspace pattern for forms (Global settings with its tabs) and the shared list pattern for lists (languages, dictionary, audit log, redirects, sitemaps), with side panels for create and edit. Mock-ups (batch 5): [`mockups/admin/`](mockups/admin/README.md) `p06-*` (Global settings Media and Identity tabs), `p03-*` (languages, dictionary), `p07-*` (audit log).
-- **Users (I02–I04):** the shared list for users per role. The user editor and role editor use the workspace pattern. Section access in the role editor is a checkbox list with each section's icon and name. Mock-ups (batch 5): [`mockups/admin/`](mockups/admin/README.md) `p04-*` (users, user and role editors), `p02-*` (role tabs and properties), `p05-*` (members as users).
+- **Users (I02–I04):** the shared list for users per role. The user editor and role editor use the workspace pattern. Section access in the role editor is today's checkbox list with each section's name. There are no icons: `ISection` has none, and hard-coding ours would favour built-ins over plugins (RV-7). Mock-ups (batch 5): [`mockups/admin/`](mockups/admin/README.md) `p04-*` (users, user and role editors), `p02-*` (role tabs and properties), `p05-*` (members as users).
 - **Account pages (J01–J04, J08):** a centred card on the canvas with the logo, and labels above the fields. Errors use the summary and field rules. "Forgot password" is a link. External logins appear only when configured.
 - **Installer (J05):** the same card pattern, with a step indicator.
 
@@ -790,7 +788,7 @@ A two-column, read-only view.
 **Recommendation (Design Manager, `mockups/blocklist/FLAGS.md` §1):** edit every block in a side panel, stacked; nothing is edited inline.
 
 **Lee scope calls (Lee, 30 Nov 16:43):**
-- **B1 copy/paste/clipboard (SB12): not in scope now. Deferred** (see `ROADMAP.md` Deferred). Its mock-ups are kept and marked DEFERRED: `bl-06-clipboard-paste-deferred` and the deferred variants `bl-01x-list-deferred-clipboard`, `bl-02x-catalogue-deferred-clipboard` and `bl-09x-empty-deferred-clipboard`. The main states `bl-01`, `bl-02` and `bl-09` have no Copy, Clipboard or Paste.
+- **B1 copy/paste/clipboard (SB12): not in scope now. Deferred** (see `ROADMAP.md` Deferred). Its mock-ups are kept, marked DEFERRED, in `mockups/blocklist/html-deferred/`: `bl-06-clipboard-paste-deferred` and the deferred variants `bl-01x-list-deferred-clipboard`, `bl-02x-catalogue-deferred-clipboard` and `bl-09x-empty-deferred-clipboard`. The main states `bl-01`, `bl-02` and `bl-09` have no Copy, Clipboard or Paste.
 - **Hard rule (Lee, 30 Nov 16:43):** no Copy icon, Clipboard tab or Paste button is built until Lee approves B1 (no dead UI).
 - **B2 per-block settings tab (SB13): yes.** Each block's settings are stored as a separate Content row, saved, versioned, copied and deleted with the tree. This is a **data-model change**.
 - **B3: yes** to picker groups, cover images and panel size per block type.
@@ -808,15 +806,16 @@ A two-column, read-only view.
    - The actions show on hover and focus and are always visible on touch.
    - The **preview** (`BlockPreview`, inert, in a shadow root) shows under the header when the row is expanded.
    - The whole row is a labelled group (`aria-label` = label).
-2. **Collapse (D12):** each row collapses to its header row, and the list has a "Collapse all / Expand all" toggle. The state is kept for the editor session (no data). A collapsed block with errors still shows its error mark.
+2. **Collapse (D12):** each row collapses to its header row, and the list has a "Collapse all / Expand all" toggle. The state is kept for the editor session only (no data, no localStorage). A collapsed block with errors still shows its error mark.
 3. **Insert points (D03):** between rows, an "Add block here" button appears on hover and focus (always on touch). The "Add block" button at the end of the list is secondary, full width.
 4. **Drag (D04):** while dragging, the row lifts (`elevation-2`) and a 2px accent insertion line shows the drop point. Invalid targets show nothing. Keyboard users use Move up/down, with live announcements (existing).
 5. **Catalogue (D05):** a side panel (M or L). It has a search field (focused on open), cards with the cover image or icon, name and description, and allowed types only. The empty result reads "No block types match". Paste is deferred (B1): not built.
 6. **Editing panel (D06–D08):**
    - It uses the side-panel shell, one per level, stacked with offsets.
    - The panel header shows a **breadcrumb** (Page › Block › Block), from the `ContentEditScope` chain.
-   - The footer has **Save** (commit to the parent level, secondary), **Cancel** (roll back everything inside, tertiary) and the **Published** switch.
-   - A breadcrumb click on a parent level asks "Save changes to *Block*?" (Save / Discard / Keep editing) and never loses work silently.
+   - The footer has **Done** (commit to the parent level, secondary), **Cancel** (roll back everything inside, tertiary) and the **Published** switch (Lee, 30 Nov 16:43).
+   - **Back, a peek or a breadcrumb link** commits the level and keeps its changes, even with errors; the errors are marked and bubble (R4.12). Done validates its own block and stays open if it's invalid. **Close all** asks Keep / Discard / Stay.
+   - When the block's type has a settings element type, the panel header has **Content | Settings** views (R4.10d); the element type's own tabs sit below.
    - A nested block list inside a block renders the same list component, at any depth up to the limit.
 7. **Validation (D09, SB11):**
    - P4 validates opened blocks only (client-side bubbling, Lee 30 Nov). Whole-tree server validation, including blocks that were never opened, is deferred (`ROADMAP.md` Deferred).
@@ -853,7 +852,6 @@ The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScope
 | Where | Keys | Does |
 |---|---|---|
 | Anywhere | Tab / Shift+Tab | Move through controls in visual order |
-| Anywhere | Ctrl+K | Open search (only with SB5) |
 | Anywhere | Ctrl+[ | Collapse / expand the sidebar |
 | Workspace | Ctrl+S | Save |
 | Workspace | Ctrl+Shift+P | Preview (only with SB1) |
@@ -898,7 +896,7 @@ The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScope
 ## 10. Responsive rules
 | Width | Rules |
 |---|---|
-| **390** (mobile) | The header shows the menu button, logo mark, current section name, search icon (only with SB5) and avatar. Help and the appearance toggle move into the account menu. Sidebar becomes an overlay drawer, `min(336px, 88vw)`, under the header with the scrim; its top row is the sections as icon-and-label tiles; tree rows are 44px; "…" is always visible as a 44px target and Create moves into it. The workspace header stacks. Property rows stack. The footer shows Save and a full-width Save and publish. **All targets are 44px or more** |
+| **390** (mobile) | The header shows the menu button, logo mark, current section name and avatar. Help and the appearance toggle move into the account menu. Sidebar becomes an overlay drawer, `min(336px, 88vw)`, under the header with the scrim; its top row is the sections as icon-and-label tiles; tree rows are 44px; "…" is always visible as a 44px target and Create moves into it. The workspace header stacks. Property rows stack. The footer shows Save and a full-width Save and publish. **All targets are 44px or more** |
 | **768** | The same as mobile (Radzen's breakpoint is `max-width: 768px`). The drawer is still an overlay |
 | **1024+** | Sidebar inline (296px, resizable 240–480). The property label column is 240px |
 | **1280 / 1440** | The main design widths (the mock-ups are drawn at 1440) |
@@ -937,6 +935,8 @@ The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScope
 **Context menus show only the actions ZauberCMS actually has** (§7.2, §12). The mock-ups show Umbraco's full set for reference only.
 
 ## 12. Feature inventory (what exists behind each control)
+
+> What is built in this programme is decided in `ROADMAP.md`, not here. This table records what existed at `fee5f1f0`. Rows 9 (Search), 33 (Help), 46 (Continue editing) and 47 (stat tiles) are not in this programme.
 
 Checked against a fresh read-only clone of `origin/rework-2026` at **`fee5f1f021b5e96336cd7a00e9aa40879a64e51f`** (30 Nov 2026, deleted after use). Paths are relative to the repo root. `ZC` = `ZauberCMS.Components`.
 Status: **Full** = the feature works today, so only the UI changes. **Partly** = some of the data or behaviour exists and some must be built. **None** = it doesn't exist, so the control is left out until the feature is built (hard rule).
@@ -1025,177 +1025,11 @@ Status: **Full** = the feature works today, so only the UI changes. **Partly** =
 
 Hard rule §2.1 applies to every **None** row and to the missing part of every **Partly** row. The control appears only when its work is built and tested.
 
-## 13. Phases 0–9
-This is a summary of `ROADMAP.md`, which holds the live status of every task. If they differ, `ROADMAP.md` wins: fix this section in the same commit.
-- **Order:** P0 → P1 → P2 → P3 → P4, then P5, P6 and P7 in any order, then P8 → P9.
-- **Re-phasing:** the plan Lee first saw had Phases 0–5. This was re-phased on 30 Nov so the block list (P4) and the type editors (P5) each have a clear home. Media (P6) and settings/users (P7) split out of the old Phase 4, and the old Phase 5 polish became P9.
-- **Rules for every phase:** no task starts until its mock-ups are approved (§2.2). ⚑ tasks wait for Lee's scope call (§16).
+## 13. Phases
+The phases, every task (`R…`, `RB…`), the mock-up tasks (`M…`), the Definition of Done and the scope all live in [`ROADMAP.md`](ROADMAP.md), the one phased plan. This guide holds the rules and specs those tasks build to.
 
-**Definition of done (every phase):**
-1. Every in-scope task's acceptance test passes locally on the scratch DB.
-2. The full existing test suite, the design-system guard, the snapshots (390/1280/1440/1920, light and dark) and axe (0 violations) are all green.
-3. The keyboard journeys for the phase pass.
-4. A fresh doublecheck review has run on the phase's whole diff and its findings are fixed.
-5. Before/after pairs are saved for Lee.
-6. `ROADMAP.md` statuses and the Progress log (§17) are updated.
-7. Lee has signed off, if sign-off is per phase (§15).
-
-### P0. Baseline and test harness (size: small)
-**Goal:** Nothing changes visually. It gives every later phase a safety net and a 'before' picture.
-**Screens:** none.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R0.1** (Testing, small): (no UI) · *Backend: Create `tests/ZauberCMS.Admin.E2E` (Playwright .NET, xUnit). Add a fixture that starts the app on a **scratch SQLite DB** seeded with fixed sample content (pages with nested blocks 3 deep, media, types, users, roles, languages), signs in as admin and tears down. It never touches `app.db` or a live DB.* → E2E `SmokeTests.Admin_signs_in_and_opens_every_section` passes locally, twice in a row, with a fresh DB each time
-- [ ] **R0.2** (Testing, small): (no UI) · *Backend: Before-snapshots of about 25 screens (A02–A05, B01, C02–C06, D01, D06, F02, F09, G02, G05, H02–H05, I02–I04, J01) at 4 widths, light and dark. An axe report and a keyboard baseline, saved as artefacts (not committed) and shared with Lee.* → E2E `BaselineSnapshotTests` writes the full set. Known axe failures are listed in the Progress log
-- [ ] **R0.3** (Testing, tiny): (no UI) · *Backend: Design-system guard baseline: count today's inline `Style=`, Tailwind classes in admin files, `!important`, raw hex and off-vocabulary buttons into an allow-list that may only shrink* → Unit `DesignSystemGuardTests.Violations_never_exceed_baseline` passes, and fails when one inline style is added
-
-### P1. Foundation: theme, tokens, buttons, forms, Tailwind out (size: large)
-**Goal:** Every admin screen renders on Radzen Standard plus `zauber-theme.css`, with no Material look left.
-**Screens:** A01.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R1.1** (Theme, small): Switch to Radzen **Standard** / **standard-dark** (free, 13.4.0 or the version in `Directory.Packages.props`) · *Backend: `AdminTheme.cs`: new theme names; old cookie values (`material`, `material-dark` …) map to the new ones; `CookieThemeService` setup* → Unit `AdminThemeTests.Old_cookie_maps_to_standard`; E2E `ThemeTests.Dark_toggle_persists_after_reload`
-- [ ] **R1.2** (Theme, medium): Add `zauber-theme.css` (the tokens from `tokens/overrides.css` + the selector layer) at the RCL path in the guide, loaded after the Radzen theme. Add the dark-mode glue (`data-zauber-theme`) → Guard `Theme_file_has_no_important_and_only_token_values`; Snap of C02 compared with `03-workspace-content-*`; Axe contrast passes in both themes
-- [ ] **R1.3** (Type, small): Inter from Radzen's own fonts folder; move `admin-type.css` onto the type tokens (`type-display` 600 24/32 …) → Guard `No_font_size_outside_type_tokens`; Snap C02
-- [ ] **R1.4** (Buttons, medium): Sentence case; the button vocabulary (primary, secondary, tertiary/text, danger; default and small); migrate every `RadzenButton` → Guard `Buttons_use_the_vocabulary`; bUnit `ButtonVocabularyTests`
-- [ ] **R1.5** (Forms, small): Inputs, selects, switches, checkboxes, radios and validation colours on tokens → Snap of the inputs on C02/C03; Axe
-- [ ] **R1.6** (Clean-up, large): Remove Tailwind and inline `Style=` from the admin (about 215 inline styles, 156 Tailwind utilities) onto tokens and the selector layer. Remove Tailwind from the admin build only if nothing else uses it · *Backend: Build: drop the admin Tailwind input once unused* → Guard baseline reaches 0 for admin files; all R0.2 screens re-snapped and reviewed with no layout regressions
-- [ ] **R1.7** (Testing, small): (no UI) · *Backend: Extend the guard: no `!important`, no new inline `Style=`, no Tailwind spacing in admin files, no raw hex, buttons in the vocabulary* → Guard tests fail on a seeded violation and pass on the tree
-- [ ] **R1.8** (Copy, small): Sentence-case copy pass on the resource strings (`.resx`), to match the mock-ups · *Backend: Resource files only* → Unit `ZauberTextResourceTests` (existing) pass
-- [ ] **R1.9** (Copy, tiny): One display name per editor from `Editors.resx`, the same in the property editor picker and the property row's editor chip (both read `IContentProperty.Name` today; the mock-ups draw "Textbox" and "Text box") · *Backend: Resource files only* → Unit `ZauberTextResourceTests` (existing) pass; bUnit `EditorDisplayNameTests.Picker_and_property_row_show_the_same_editor_name`
-
-### P2. Shell, navigation, tree and search (size: large (+medium for SB5))
-**Goal:** The header, sidebar and trees match stage 1, and every tree action is reachable by keyboard.
-**Screens:** A02, A03, A04, A05, A07, A08, A09, A10, B01, B02, B03, B04, B04–B08, B05.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R2.1** (Header, small): Dark neutral header; section tabs as real `<a href>` with an accent underline and `aria-current`; right-hand tools → E2E `HeaderTests.Section_links_are_links_and_navigate`; Snap A02; Axe
-- [ ] **R2.2** (A11y, tiny): Landmarks (`header`, `nav`, `main`) via attributes; a skip link to main → E2E `ShellA11yTests.Skip_link_moves_focus_to_main`; Axe landmark rules
-- [ ] **R2.3** (Sidebar, small): Sidebar surface, nav groups, 296px default, resize 240–480, 48px rail when collapsed, tooltips on truncated names · *Backend: Ctrl+[ toggles the sidebar (JS)* → E2E `SidebarTests.Collapse_with_ctrl_bracket_and_resize_persists`
-- [ ] **R2.4** (Mobile, small): Drawer navigation at 390 and 768; 44px targets → E2E `MobileShellTests.Drawer_opens_navigates_and_closes` at 390
-- [ ] **R2.5** (Tree, medium): The 13 states we support (Scheduled waits for SB3) in every section tree; 'Show N more' paging → Snap B01 per state; E2E `TreeTests.Show_more_loads_next_page`; Axe
-- [ ] **R2.6** (Tree, medium): '…' and '+' row actions in the RadzenTreeLevel template, shown on hover/focus; Shift+F10 / Menu key; menus list **only real ZauberCMS actions** → E2E `TreeActionsTests.Every_menu_action_runs` (create, copy, move, sort, public access, culture and hostnames, refresh, SEO checker, bin, restore, delete) and `TreeKeyboardTests.Menu_key_opens_actions`
-- [ ] **R2.7** (Tree, small): 'Publish' and 'Unpublish' in the content tree menu · *Backend: Two `ITreeContextMenu`s that call the same save path, permission checks and audit as the editor* → E2E `TreeActionsTests.Publish_from_tree_publishes_and_audits`
-- [ ] **R2.8** (Tree, small): Unsaved-changes dot on the node that's open in the editor · *Backend: Read `ContentChangeTracker` for the open node* → E2E `TreeTests.Editing_shows_unsaved_dot_and_save_clears_it`
-- [ ] **R2.9** (Tree, small): Recycle bin as a link pinned to the bottom of the Content and Media sidebars with a count badge, as on `s07-a` (U5, Lee, 30 Nov 19:15, via Jarvis, verified by DM); not a sidebar group · *Backend: none new; the count is `TreeLevel.TotalItems` from the existing bin tree-level queries, refreshed on `AppState` content and media events* → E2E `TreeTests.Bin_count_updates_after_delete_and_restore`
-- [ ] **R2.10** (Account, small): Account menu and current-user panel (name, email, password, admin language, sign out) → E2E `AccountMenuTests.Change_admin_language_and_sign_out`
-- [ ] **R2.11** (Header, tiny) **⚑ Lee**: Help link · *Backend: SB10: a real docs URL* → E2E `HeaderTests.Help_opens_docs_in_new_tab`
-- [ ] **R2.12** (Search, medium) **⚑ Lee**: Ctrl+K command palette: empty, typing, results grouped by section, no results, keyboard · *Backend: SB5: a search service across content, media, types and users (name and alias) using existing queries, filtered by section access* → E2E `SearchTests.CtrlK_finds_page_by_name_and_opens_it` and `Search_hides_sections_without_access`
-- [ ] **R2.13** (Shell, tiny): Section load failure with Retry → bUnit `SectionLinksTests.Failure_shows_retry_and_retry_reloads`
-
-### P3. Content workspace, side panels, states kit and property editors (size: huge (+medium each for SB1, SB2))
-**Goal:** Editing a page matches stage 1 end to end: header band, cards, footer, validation, Info, panels and every property editor.
-**Screens:** A06, C02, C03, C04, C05, C06, C07, C08–C12, C14, C15, C17, C18, C19, C20, E01–E14, E07, K01, K02, K03, K04.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R3.1** (Side panel, medium): One side-panel shell (S/M/L/XL, stacked offsets, header/body/footer, focus trap and return) on Blazored.Modal; Radzen dialogs for confirms only → E2E `SidePanelTests.Stacked_panels_trap_and_return_focus`; Axe with a panel open
-- [ ] **R3.2** (Feedback, small): One toast helper (success, info, warning, error) and the confirm-dialog style · *Backend: Route the ≈60 `NotificationService` calls through the helper* → bUnit `ToastHelperTests`; E2E `ContentWorkspaceTests.Save_shows_success_toast`
-- [ ] **R3.3** (States kit, small): Skeleton (after 300ms), empty-state, error-state components; busy and success states on buttons → bUnit `StatesKitTests.Skeleton_waits_300ms` and `Empty_state_requires_a_real_action`
-- [ ] **R3.4** (Workspace, medium): Header band: back, icon, name (type-display), Content/Info views as tabs, Actions ▾ → E2E `ContentWorkspaceTests.Rename_and_switch_views`; Snap C02
-- [ ] **R3.5** (Workspace, medium): Visual-only group cards (one per content-type tab, no data change); responsive `EditorRow` (label above the field below 768) → Snap C02 and A06; bUnit `EditorRowTests.Stacks_below_768`
-- [ ] **R3.6** (Footer, small): Full-width sticky footer: Save, Save and publish ▾ (Unpublish, Clear changes). Only real items → E2E `ContentWorkspaceTests.Save_draft_then_publish_then_unpublish` and `Clear_changes_restores_published`
-- [ ] **R3.7** (Keyboard, tiny): Ctrl+S saves · *Backend: A JS key handler that calls the footer's Save* → E2E `ContentWorkspaceTests.CtrlS_saves_draft`
-- [ ] **R3.8** (Validation, small): Summary with links, field messages, tab error counts → E2E `ContentWorkspaceTests.Required_field_blocks_publish_and_summary_link_focuses_field`
-- [ ] **R3.9** (Unsaved, small): Unsaved status and the 'Discard changes?' prompt on leave → E2E `UnsavedChangesTests.Leaving_with_changes_prompts_and_stay_keeps_edits`
-- [ ] **R3.10** (Info, medium): Info view: links (URL, culture, redirects), history timeline from versions (compare, restore), general box (status, dates, updated by, type link, template, ID copy) · *Backend: A per-page redirects query (small)* → E2E `InfoViewTests.History_restore_rolls_back` and `Links_show_redirects_for_page`; Snap C06
-- [ ] **R3.11** (Info, small) **⚑ Lee**: 'Created … by' in the general box · *Backend: SB9: `CreatedById` on content, with three migrations (SQLite, SQL Server, PostgreSQL)* → Unit `ContentCreatedByTests`; E2E `InfoViewTests.Shows_created_by`
-- [ ] **R3.12** (Preview, medium) **⚑ Lee**: Save and preview, Preview on site, Ctrl+Shift+P · *Backend: SB1: signed-in draft rendering route* → E2E `PreviewTests.Preview_shows_unsaved_draft_not_published`
-- [ ] **R3.13** (Publish, medium) **⚑ Lee**: Publish with descendants… (with a summary) · *Backend: SB2: recursive publish with permissions, a progress summary and audit* → Unit `PublishDescendantsTests`; E2E `PublishTests.Publish_with_descendants_publishes_children`
-- [ ] **R3.14** (Schedule, large) **⚑ Lee (recommend defer)**: Schedule publish… and the tree clock state · *Backend: SB3: publish and expiry dates, background job, time zones* → E2E `ScheduleTests.Scheduled_page_publishes_at_time` (fake clock)
-- [ ] **R3.15** (Blueprints, large) **⚑ Lee (recommend drop)**: Create from blueprint… · *Backend: SB4* → —
-- [ ] **R3.16** (Content flows, medium): Create content (type chooser), list view, copy/move/sort panels, public access, culture and hostnames, recycle-bin read-only notice and Restore to place, delete confirms → E2E `ContentFlowsTests.Create_copy_move_sort_restrict_domains_bin_restore` (one test per flow)
-- [ ] **R3.17** (Property editors, large): Restyle every property editor and its dialogs; one picked-item card for content, media and blocks; default, focus, error and read-only states → bUnit per editor (`<Editor>VisualStateTests`); E2E `PropertyEditorsTests.Every_editor_saves_and_reloads_its_value`
-- [ ] **R3.18** (RTE, small): Radzen HtmlEditor toolbar restyle; Insert link / Insert media panels → E2E `RichTextTests.Insert_link_and_media_and_save`
-
-### P4. Block list editor, including nesting (size: large (+medium for SB12))
-**Goal:** Building a page out of blocks, nested several levels deep, is fast, clear and safe, and an error anywhere in the tree can't be missed.
-**Screens:** D01, D02, D03, D04, D05, D06, D07, D08, D09, D10, D11, D12, D13, D14, D15.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R4.1** (Block list, medium): Block row redesign: compact card with icon, label, type, status, preview; drag handle; actions visible on hover/focus; move up/down; Tailwind and inline styles out of the block list files → E2E `BlockListTests.Add_edit_move_delete_block_and_save_page`; `BlockListKeyboardTests` (existing) still pass; Snap D01/D02
-- [ ] **R4.2** (Block list, small): Insert points between blocks; clear drag drop indicators → E2E `BlockListTests.Drag_block_to_new_position_and_insert_between`
-- [ ] **R4.3** (Block list, small): Block catalogue as a side panel: search, cover images, keyboard, empty state → E2E `BlockCatalogueTests.Search_and_pick_with_keyboard`
-- [ ] **R4.4** (Block list, medium): Block panel stack on the R3.1 shell: offsets, a breadcrumb (page › block › block), Back, the block footer (Save, Cancel, Published); nested lists inside blocks · *Backend: Breadcrumb reads the `ContentEditScope` chain. Leaving via the breadcrumb asks to save or discard (no silent loss)* → E2E `NestedBlocksTests.Edit_three_levels_deep_save_and_reload` and `Cancel_at_level_2_rolls_back_level_3`
-- [ ] **R4.5** (Block list, small): Collapse / expand and Collapse all (state per editor session, no data) → E2E `BlockListTests.Collapse_all_then_expand_one_keeps_order`
-- [ ] **R4.6** (Block list, medium): Error marks on the block, its parents, the list, the tab count and the summary, with a link that opens the panel stack at the invalid block · *Backend: SB11: validate the whole block tree on page save, including unopened blocks; map errors to block paths* → Unit `BlockTreeValidationTests.Invalid_level3_block_fails_page_publish`; E2E `NestedBlocksTests.Summary_link_opens_invalid_nested_block`
-- [ ] **R4.7** (Block list, small): Min/max messages at the list; allowed-type refusal message · *Backend: SB15: min/max settings fields and a save check; allowed types become a hard refusal* → Unit `BlockListLimitsTests`; E2E `BlockListTests.Max_reached_hides_add_and_explains`
-- [ ] **R4.8** (Block list, tiny): Read-only (recycle bin) and limit (depth 20, 5,000 blocks) messages → E2E `BlockListTests.Binned_page_blocks_open_read_only`
-- [ ] **R4.9** (Block list, medium) **Deferred (B1, Lee 30 Nov): moved to `ROADMAP.md` Deferred; not built**: B1 / SB12 copy / paste / clipboard (D13). Not in scope now. No Copy icon, Clipboard tab or Paste button until Lee approves B1 · *Backend: copy a block subtree with new ids; paste at any depth with allowed-type and depth checks; per-user clipboard* → tests to create when scheduled: Unit `BlockClipboardTests.Paste_remaps_ids_and_respects_allowed_types`; E2E `BlockClipboardTests.Copy_nested_block_paste_into_other_page`
-- [ ] **R4.10** (Block list, large) **Yes (Lee, 30 Nov)**: Block Settings tab in the panel · *Backend: SB13 (**data-model change**): each block's settings are a separate Content row, saved, versioned, copied and deleted with the tree* → —
-- [ ] **R4.11** (Block list, small–medium) **Keep the 20-level limit (Lee, 30 Nov): not built**: Nesting past 20 levels · *Backend: SB14: raise `NestedContentTree.MaxDepth` after a performance proof* → Unit `NestedContentTreeTests.Depth_limit_configurable`
-- [ ] **R4.12** (Block list, small–medium): Back, a peek or a breadcrumb link commits the level and keeps its changes even when it has errors; the errors bubble (`mockups/blocklist/FLAGS.md` §5.2). **No Back button ships without this task** · *Backend: A new commit path that skips `CanSave` and marks the block invalid. Today `CanSave` blocks the commit (`ContentEditor.razor` L910–913); `ContentEditScope.Commit()` has no check (`ContentEditScope.cs` L72–80)* → bUnit `ContentEditorBlockBackTests.Back_with_errors_commits_and_marks_block_invalid`; E2E `NestedBlocksTests.Back_with_errors_keeps_changes_and_shows_error`
-
-### P5. Structure: content, element type and composition editors (size: large)
-**Goal:** Building and changing types feels like the content workspace, and every editor's settings form follows one pattern.
-**Screens:** D16, F02, F02–F05, F03, F06, F07, F08, F09–F11, F12–F14, F15, F16, F17.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R5.1** (Type editor, medium): Workspace header band (icon picker, name, alias lock) and the Design / Structure / Templates / Settings views as tabs → E2E `TypeEditorTests.Create_type_rename_and_switch_views`; Snap F02
-- [ ] **R5.2** (Type editor, medium): Design view: one tabcard per tab, property rows as today's `PropertyEditor.razor` on the shared row (inline name, alias, description, read-only editor chip, Value required and Full width switches, Validation), empty tab state, Add property, Add/edit tab, move to tab → E2E `TypeEditorTests.Add_tab_and_property_then_save_and_use_in_content`
-- [ ] **R5.3** (Type editor, small): Reorder mode for tabs, properties and compositions → E2E `TypeEditorTests.Reorder_properties_persists`
-- [ ] **R5.4** (Type editor, small): Property editor picker panel: search, icons, descriptions → E2E `TypeEditorTests.Pick_editor_by_search`
-- [ ] **R5.5** (Type editor, medium): Property settings panel; the 17 editor settings forms on one form pattern (crops and block list designed separately); validation settings; change alias → E2E `PropertySettingsTests.Every_editor_settings_form_saves` (one case per editor); bUnit `PropertySettingsChangesTests` still pass
-- [ ] **R5.6** (Type editor, small): Structure view: allowed at root, allowed children, list view; compositions picker in Settings; Allowed child content types as `RadzenDropDown` Multiple + Chips (T1); allowed views and compositions stay today's `RadzenListBox` → E2E `TypeStructureTests.Allowed_children_limit_create_menu`
-- [ ] **R5.7** (Type flows, small): Create type / element type / composition / folder, copy, move, delete confirm (a composition in use names the types that use it, B8), export/import; "Used by" on composition Settings and the header count (B8) → E2E `TypeFlowsTests.Create_copy_move_delete_export_import`
-- ~~**R5.8** (Data types, huge): Data types list and editor · *Backend: SB16*~~ **Dropped (Lee, 30 Nov, via Jarvis, verified by DM, as B9)**; see `ROADMAP.md` Dropped
-- [ ] **R5.9** (Media types, large) **⚑ Lee (recommend defer)**: Media types list and editor · *Backend: SB17* → —
-- [ ] **R5.10** (Member types, large) **⚑ Lee (recommend drop)**: Member types · *Backend: SB18* → —
-- [ ] **R5.12** (Type flows, small) **new backend scope (B8)**: Composition "Used by" on Settings plus the header count · *Backend: expose the existing private composition-usage query on `IContentService`; no model or migration change* → Unit `CompositionUsageTests.Used_by_lists_types_that_include_the_composition`; E2E `TypeFlowsTests.Composition_settings_lists_used_by_and_header_count`
-- [ ] **R5.13** (Type flows, tiny) **new backend scope (B8)**: Delete guard for a composition in use, naming its types · *Backend: the service guard exists; the confirm calls R5.12's query and the refusal message names the types* → Unit `CompositionDeleteGuardTests.In_use_composition_is_refused_and_named`; E2E `TypeFlowsTests.Delete_composition_in_use_names_its_types_and_keeps_it`
-- [ ] **R5.14** (Type editor, small) **new backend scope (B10)**: Property editor picker grouped by category · *Backend: a `Category` default member on `IContentProperty`, set on the built-in editors; no database* → bUnit `ListContentTypePropertiesTests.Editors_are_grouped_by_category_and_search_spans_groups`; bUnit `ContentPropertyCategoryTests.Editor_without_category_is_in_Common`
-
-### P6. Media (size: medium; bulk select parked, B7)
-**Goal:** Media is a visual library with grid, upload by drop and a proper item workspace.
-**Screens:** C09, G02, G03, G04, G05, G06, G07.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R6.1** (Media, medium): Folder grid view (Radzen DataList) with a table toggle; 'Show more' paging; empty and loading states → E2E `MediaFolderTests.Toggle_grid_table_and_page`; Snap G02
-- [ ] **R6.2** (Media, small): Page-wide drag-and-drop upload with progress and errors · *Backend: Reuse the `MultipleMediaUpload` upload path* → E2E `MediaUploadTests.Drop_two_files_uploads_both_and_reports_bad_type`
-- [ ] **R6.3** (Media, small): Media item workspace (image, file, SVG) with Referenced by (usage) → E2E `MediaItemTests.Edit_alt_text_and_see_usage`
-- [ ] **R6.4** (Media, small): Create media and folder, move panel, delete, empty bin, restore → E2E `MediaFlowsTests.Create_move_bin_restore`
-- [ ] **R6.5** (Bulk, small + small) **Parked (B7, Lee 30 Nov): moved to `ROADMAP.md` Deferred; not built**: Bulk selection bar for media and the content list view (move, delete, restore) · *Backend: SB8: bulk actions with one confirm, per-item permission checks and audit* → Unit `BulkActionsTests`; E2E `BulkTests.Select_three_and_move`
-
-### P7. Settings, languages, dictionary, SEO, logs, users and roles (size: large)
-**Goal:** Every settings and user screen follows the workspace and list patterns, with no stock grids left.
-**Screens:** C16, H02, H03, H04, H05, H06, H07–H09, I02, I03, I04, I05, I06, I07.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R7.1** (Settings, small): Global settings (General, Media, Identity tabs; API keys; admin IP allow-list) on the workspace pattern → E2E `GlobalSettingsTests.Change_setting_saves_and_reloads`
-- [ ] **R7.2** (Languages, small): Languages list and Create language panel → E2E `LanguagesTests.Add_language_and_set_default`
-- [ ] **R7.3** (Dictionary, small): Dictionary list and Save item panel → E2E `DictionaryTests.Add_item_with_two_languages`
-- [ ] **R7.4** (Logs, small): Audit log on the shared grid defaults, filters and empty state → E2E `AuditLogTests.Filter_by_user_shows_their_save`
-- [ ] **R7.5** (SEO, medium): Page checker, redirects (+ add/edit), sitemaps (+ new), SEO checker panel → E2E `SeoTests.Add_redirect_and_it_redirects`, `New_sitemap_lists_page`, `Page_checker_runs`
-- [ ] **R7.6** (Users, small): Users list per role on the shared list pattern → E2E `UsersTests.List_shows_role_members`
-- [ ] **R7.7** (Users, small): User editor: profile, roles, change password, admin language, delete → E2E `UsersTests.Edit_user_roles_and_password`
-- [ ] **R7.8** (Roles, medium): Role editor: name, section access, role tabs and properties → E2E `RolesTests.Remove_section_access_hides_section_for_user`
-- [ ] **R7.9** (Users, small–medium) **⚑ Lee (recommend defer)**: Invite user · *Backend: SB19: email invite, set-password link, expiry* → E2E `InviteTests.Invite_link_sets_password` (fake email sender)
-- [ ] **R7.10** (Members, large) **⚑ Lee (recommend drop)**: Separate Members section · *Backend: SB18* → —
-- [ ] **R7.11** (Permissions, huge) **⚑ Lee (recommend defer)**: Per-node, per-action permission matrix · *Backend: SB20* → —
-- [ ] **R7.12** (Logs, medium) **⚑ Lee (recommend defer)**: System log viewer · *Backend: SB21* → —
-
-### P8. Dashboards, sign-in, installer, system and empty states (size: medium)
-**Goal:** Every landing page is useful, every empty list offers a real next step, and sign-in and the error pages match the brand.
-**Screens:** A11, A12, C01, C13, F01, G01, H01, I01, J01–J04, J05, J06, J07, J08, K01.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R8.1** (Empty states, small): Apply the R3.3 empty state to every list, tree, folder, search and bin, each with a real action → E2E `EmptyStatesTests.Every_empty_list_shows_a_working_action` (fresh DB)
-- [ ] **R8.2** (Dashboard, medium): Content dashboard: welcome (links to real screens only), continue editing, recent activity, your activity, stat tiles; unpublished list panel · *Backend: 'My drafts' query; count queries (small)* → E2E `ContentDashboardTests.Continue_editing_opens_my_draft` and `Stat_tiles_match_counts`
-- [ ] **R8.3** (Dashboards, small): Media, Structure, Settings and Users landings on the card pattern · *Backend: Count queries where tiles need them* → E2E `DashboardsTests.Each_section_landing_links_work`
-- [ ] **R8.4** (Account, small): Sign in, forgot/reset password, register, confirm email, external login, access denied; site fallback pages in the same card → E2E `AccountTests.Sign_in_wrong_password_then_right` and `Forgot_password_sends_link` (fake email)
-- [ ] **R8.5** (Installer, small): Installer steps, messages and notices → E2E `InstallerTests.Fresh_install_completes_on_empty_db`
-- [ ] **R8.6** (System, small): Admin 404 and 403 pages, error boundary panel, Blazor error bar; decide whether the IP refusal gets a page → E2E `SystemStatesTests.Unknown_admin_route_shows_404_with_way_back`; bUnit `AdminErrorBoundaryTests`
-
-### P9. Accessibility and polish sweep (size: medium)
-**Goal:** Zero axe failures, every keyboard journey passes, and Lee signs off the final before/after pairs.
-**Screens:** B01.
-
-**Tasks** (UI work · *backend/feature work* → acceptance test):
-- [ ] **R9.1** (A11y, medium): WCAG 2.2 AA sweep: focus not obscured by sticky bars (2.4.11), 24px targets (2.5.8), reflow at 320 (1.4.10), contrast, labels → Axe across the whole E2E suite: 0 violations; E2E `KeyboardJourneyTests` (all) pass
-- [ ] **R9.2** (Motion, tiny): Reduced motion respected → E2E `MotionTests.Reduced_motion_disables_transitions`
-- [ ] **R9.3** (Theme, small): Dark-theme pass on every screen → Snap dark set reviewed; Axe contrast in dark
-- [ ] **R9.4** (Wording, small): Wording pass: sentence case, verbs on buttons, plain messages · *Backend: Resource files only* → Unit `ZauberTextResourceTests` (existing) pass; review list in the Progress log
-- [ ] **R9.5** (Sign-off, small): Final before/after pairs for Lee → Lee's sign-off recorded in the Progress log
-- [ ] **R9.6** (Tree, tiny): ZA-472 (tree focus after redraw): keep our workaround; **held, not raised upstream without Lee** → E2E `TreeKeyboardTests.Focus_survives_expand_and_refresh`
+- **Order:** P0 and PB first. PB, the composition and element-type fixes, runs beside P0–P4 and must be done before P5. Then P1 → P2 → P3 → P4; P5, P6 and P7 in any order; then P8 → P9.
+- **Every phase:** no task starts until the build go-ahead is given and its mock-ups are approved (§2.2).
 
 ## 14. Testing method
 **Principle:** every control is proven to work end to end before it's called done (§2.1). Tests run **locally** against a **scratch database only**.
@@ -1235,7 +1069,7 @@ This is a summary of `ROADMAP.md`, which holds the live status of every task. If
 
 ## 15. Working rules for agents
 1. **Read this guide in full** before any admin UI work, then read `ROADMAP.md` (to find the next *Ready* task) and the task's mock-ups.
-2. **Where:** Developer works on Morpheus in `C:\Projects\ZauberCMS`, branch **`rework-2026` only**. There are no feature branches. Never push or merge `main-static`.
+2. **Where:** your local clone of the repository, branch **`rework-2026` only**; parallel parts go in their own git worktrees. There are no feature branches. Never push or merge `main-static`.
 3. **Commits:** small, one logical step each, following the repo's own commit rules (see `AGENTS.md`). Commit the code, its tests, the `ROADMAP.md` status change and the Progress log row together.
 4. **Never push, merge or force-push without Lee's explicit OK.** Never rewrite pushed history.
 5. **Model:** use the best available coding model with high reasoning, and confirm it with Lee before coding starts.
@@ -1243,40 +1077,14 @@ This is a summary of `ROADMAP.md`, which holds the live status of every task. If
 7. **No dead UI** (§2.1). If you find that a control's feature doesn't exist, leave the control out and record it in the Progress log.
 8. **Review:** at the end of each phase, run a **fresh doublecheck review** (a new agent with no build context, over the phase's whole diff) and fix what it finds.
 9. **Phase approval:** Lee approves each phase's result (before/after pairs and the test report) before the next phase starts, unless he says otherwise.
-   - **Sign-off style:** _to be decided by Lee (per phase, or the whole plan once; see `PLAN.md` §6)_.
+   - **Sign-off style:** per phase unless Lee decides otherwise (`ROADMAP.md` OL-4).
 10. **Keep values in tokens** (§5.5). Keep Radzen upgrades out of UI tasks: an upgrade is its own task with a full snapshot run.
 11. **Don't touch the front-end sites or starter kits** as part of this work.
 12. **Before you stop:** add a Progress log row (§17) with the date, who you are, the phase, the commit, what you did, the next step and any blockers. Leave the working tree clean or explain why not.
 13. **If you're unsure:** stop and ask Lee (through the owning agent) rather than guess. Write the question in the Progress log's Blockers column.
 
-## 16. Significant new backend (Lee's scope decisions)
-These features don't exist today and need substantial backend work. Their controls stay out of the UI until Lee approves and they're built. Record decisions in `ROADMAP.md` ("Record each decision here").
-
-| # | Feature | Controls it unlocks | Size | Recommendation |
-|---|---|---|---|---|
-| SB1 | **Preview on site** (signed-in rendering of the draft) | Save and preview, Preview on site, Ctrl+Shift+P | medium | **Build in this programme (P3).** It's a core editorial action. Until it ships, the footer shows no preview control |
-| SB2 | **Publish with descendants** (recursive publish with permission checks, a progress summary and an audit entry) | Publish menu item | medium | **Build in this programme (P3)**, or defer if Lee wants a smaller P3 |
-| SB3 | **Scheduled publish / unpublish** (publish and expiry dates on content, a background job, time zones, status, tree clock icon, permissions) | Schedule publish…, Scheduled tree state | large | **Defer.** Leave it out of the menu and the tree until it's built as its own feature |
-| SB4 | **Blueprints** (save a page as a template and create from it) | Create from blueprint… | large | **Drop from the UI.** Revisit as a separate feature if Lee wants it |
-| SB5 | **Global search** (Ctrl+K across content, media, content types and users, by name and alias, filtered by section permission, using existing queries, no index) | Header search, command palette | medium | **Build in this programme (P2).** A full-text search index would be a separate large item; defer it |
-| SB6 | **Per-page action history** (moves, publishes, unpublishes and access changes from the audit log on the Info timeline) | Full Info history | medium | **Defer.** P3 builds the timeline from versions (small), which is real data |
-| SB7 | **Content references** ("Referenced by" between pages) | Info: Referenced by | medium | **Defer.** Show Referenced by on media items only, where usage already exists |
-| SB8 | **Bulk actions** (move, delete and restore many, in one confirm, with per-item permission checks and audit) | Media and list bulk bar | small | **Parked (Lee, 30 Nov 17:14, as B7).** `ROADMAP.md` Deferred |
-| SB9 | **Created by** on content (schema, three migrations) | Info: "Created … by" | small | **Build in P3** if Lee wants it, otherwise show the date only |
-| SB10 | Help destination | Header Help | tiny | **Build only if there's a real docs URL**, otherwise drop |
-| SB11 | **Block validation bubbling** (validate the whole block tree on page save, including unopened blocks; map errors to block paths; marks on the block, parents, list, tab count and summary; a link that opens the panel stack) | Block error marks, summary links | medium | **Lee, 30 Nov:** P4 validates opened blocks only (client-side bubbling). Whole-tree server validation is deferred (`ROADMAP.md` Deferred) |
-| SB12 | **Block copy / paste / clipboard** (copy one or many blocks with their subtree, paste into any list at any depth, new ids, allowed-type and depth checks; clipboard per user, kept for the session) | Copy, Paste, Clipboard in the block menu and catalogue | medium | **Lee, 30 Nov: deferred** (not in P4; `ROADMAP.md` Deferred). No Copy icon, Clipboard tab or Paste button until Lee approves B1 |
-| SB13 | **Block settings** (an optional second element type per block for layout options, saved with the block, shown in the panel's Settings tab, versioned and copied with the block) | Block "Settings" tab | large | **Lee, 30 Nov: yes (P4).** Each block's settings are a separate Content row, saved, versioned, copied and deleted with the tree (data-model change) |
-| SB14 | **Unlimited block depth** (lift `NestedContentTree.MaxDepth = 20`) | Nesting past 20 levels | small (code) / medium (performance proof) | **Lee, 30 Nov: keep the 20-level safety limit**, with a clear message at the limit |
-| SB15 | **Block min / max and hard allowed types** | List limit messages | small | **Lee, 30 Nov: yes (P4)**, min/max counts and allowed types enforced on save |
-| SB16 | **Data types** (shared, named editor configurations reused across properties, with "used by") | Data types list and editor | huge | **Dropped (Lee, 30 Nov, via Jarvis, verified by DM, as B9).** ZauberCMS configures editors per property (F09), which works. `ROADMAP.md` Dropped |
-| SB17 | **Media types** (user-defined media types with their own properties) | Media types list and editor | large | **Defer.** `MediaType` is a fixed enum today |
-| SB18 | **Member types** and a separate **Members** section | Member types, Members list and editor | large | **Drop for now.** Members are users in member roles, and roles already carry properties |
-| SB19 | **Invite user** (email invite, set-password link, expiry) | Users: Invite | small–medium | **Defer** unless Lee wants it. It needs the email sender to be configured |
-| SB20 | **Granular permissions** (per node and per action, like Umbraco's user group permissions) | Permission matrix in the role editor | huge | **Defer.** Section access per role exists today |
-| SB21 | **System log viewer** (application logs, filters, levels) | Settings: Logs | medium | **Defer.** The audit log covers editor actions |
-| SB22 | **Template editor** | Structure: Templates editor | — | **Drop.** Views are code (code-first by design) |
-| — | Culture and hostnames | Menu item | — | Already exists. No new backend |
+## 16. Scope decisions
+Every scope decision lives in [`ROADMAP.md`](ROADMAP.md): its **Decision register**, and its "Deferred" and "Not in this programme" tables. That covers what is built, deferred, not in this programme or dropped. A control whose feature is deferred or not in the programme never appears in the UI. On 30 Nov Lee approved Preview on site (SB1), Publish with descendants (SB2) and Created by (SB9). Search, scheduling, blueprints, invite, the log viewer, media and member types, granular permissions and the Help link are not in this programme.
 
 ## 17. Progress and handover log
 **Every agent adds a row before stopping.** Newest at the bottom. Dates are UK time.
@@ -1290,30 +1098,10 @@ These features don't exist today and need substantial backend work. Their contro
 | 30 Nov 2026 | Developer (docs) | Design batch 4 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Added the type editor mock-ups [`mockups/types/`](mockups/types/README.md) (batch 4: F01–F11, 18 pages) on the shared surface, and the s06 second round (today's `PropertyEditor.razor` row, no "Change editor"). Applied the §7.10, R5.2 and R5.6 changes; refreshed `SCREENS.md`; `ROADMAP.md` P5 links the batch. Scope: B8 Used by, B9 shared data types, B10 picker categories and T1 chips multi-select awaiting Lee; B11 groups inside a tab not planned (clashes with Lee's 15:40 visual-only call) | Lee reviews batch 4 and decides B8–B10 and T1 | T1 and B8–B10 await Lee |
 | 30 Nov 2026 | Developer (docs) | Design batch 5 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Added batch 5 mock-ups [`mockups/admin/`](mockups/admin/README.md) (32 pages: users, roles, members, languages, dictionary, Global settings Media and Identity, audit log, recycle bins with Restore to a chosen place, Media dashboard) on the shared surface. Applied Design's `SCREENS.md` changes (B08, C14, F16, F17, G01, G07, H02–H05, I01, I03, I04, I06, K07; F17 now points to I04). `ROADMAP.md` P7 links the batch; U1–U6, C1–C7 and D1–D2 recorded as awaiting Lee. No guide rule changes | Lee reviews batch 5; **U5 needs one answer before the build** (bin as a sidebar group in `p08` or a foot link in `p09`) | U1–U6, C1–C7, D1–D2 await Lee |
 | 30 Nov 2026 | Developer (docs) | Design batch 6 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Added batch 6 mock-ups [`mockups/editor-settings/`](mockups/editor-settings/README.md) (F10: all 17 editor settings forms `f10-a`…`f10-r`, mobile `f10-s`) and the "feature not present" list (`FEATURE-NOT-PRESENT.md`, nothing drawn). `f10-a` replaces batch 4 `t03-a` (marked in `SCREENS.md` and `mockups/types/README.md`). Applied Design's `SCREENS.md` changes (F10, H02). `ROADMAP.md` P5 links the batch; S1–S6, B6-C1, B6-C2 and B6-R2 recorded as awaiting Lee; code bug R5.11 (Google Maps default longitude `0.1278` → `-0.1278`) recorded, docs only. No guide rule changes | Lee reviews batch 6 and decides S1–S6, B6-C1, B6-C2, B6-R2; R5.11 waits for the build go-ahead | S1–S6, B6-C1, B6-C2, B6-R2 await Lee |
-| 30 Nov 2026 | Developer (docs) | P5 scope, U5 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | **Lee's scope calls (Lee, 30 Nov, via Jarvis, verified by DM):** B8 "Used by" for compositions yes (new backend scope R5.12 usage query, R5.13 delete guard); B10 picker categories yes (R5.14, code only); T1 chips yes for the Structure tab's Allowed child content types only (views, compositions and F10 forms stay ListBox); B9 / SB16 shared data types dropped (R5.8 to `ROADMAP.md` Dropped). **U5 (Lee, 30 Nov 19:15, via Jarvis, verified by DM):** the recycle bin is a link pinned to the bottom of the Content and Media sidebars with a count badge, as on `s07-a`; no new backend (R2.9). §7.10 and the sidebar rules updated; `SCREENS.md` marks the redraws | Design Manager redraws batch 7: `t02-a`, `t02-b`, `t10-b`, `t06`, `t07-a`, `t08-a`, `t08-b`, a composition delete confirm, and batch 5 `p08-*` | — |
+| 30 Nov 2026 | Developer (docs) | P5 scope, U5 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | **Lee's scope calls (Lee, 30 Nov):** B8 "Used by" for compositions yes (new backend scope R5.12 usage query, R5.13 delete guard); B10 picker categories yes (R5.14, code only); T1 chips yes for the Structure tab's Allowed child content types only (views, compositions and F10 forms stay ListBox); B9 / SB16 shared data types dropped (R5.8 to `ROADMAP.md` Dropped). **U5 (Lee, 30 Nov 19:15):** the recycle bin is a link pinned to the bottom of the Content and Media sidebars with a count badge, as on `s07-a`; no new backend (R2.9). §7.10 and the sidebar rules updated; `SCREENS.md` marks the redraws | Design Manager redraws batch 7: `t02-a`, `t02-b`, `t10-b`, `t06`, `t07-a`, `t08-a`, `t08-b`, a composition delete confirm, and batch 5 `p08-*` | — |
 | 30 Nov 2026 | Developer (docs) | Design batch 7 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Added batch 7 to [`mockups/types/`](mockups/types/README.md) (9 pages, light and dark; `css/zauber-b7.css`): B10 picker with categories (`t02-a-editor-picker-categories-B10`, `t02-b-editor-picker-search-B10`, `t10-b-mobile-390-editor-picker-B10`), B8 Used by (`t08-a-composition-design-B8`, `t08-b-composition-settings-B8`) and composition delete confirms (`t11-a-delete-composition-in-use-B8`, `t11-b-delete-composition-unused`), T1 ListBox back on `t06` and `t07-a`. Same-name pages overwritten in place; renamed ones added and batch 4's marked replaced. `SCREENS.md` F02–F05, F08, F09, F13 and the ROADMAP P5 rows updated; batch 7 redraw marks cleared | U5, B9 and the rest (next commit) | — |
-| 30 Nov 2026 | Developer (docs) | U5, B9, R1.9 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | U5 drawn: main `02b-tree-states` (bin foot link, `../css/zauber-components.css` current style), batch 5 `p08-a`…`p08-e` re-rendered and `p08-g`…`p08-j` added (bin list, empty, mobile). s11-a API keys as today's control and s12-f re-rendered (`zauber-screens.css`). B9 traces removed: batch 4 `t03-a`, 18 batch 6 `f10-*` forms. ROADMAP R2.9, R3.16, R6.4 and the U5 row updated; new copy task R1.9 (one editor display name, with code citations). Lee attributions now read "via Jarvis, verified by DM" | Lee's review of the round 7 mock-ups; the open U, C, D, S and B6 flags | — |
+| 30 Nov 2026 | Developer (docs) | U5, B9, R1.9 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | U5 drawn: main `02b-tree-states` (bin foot link, `../css/zauber-components.css` current style), batch 5 `p08-a`…`p08-e` re-rendered and `p08-g`…`p08-j` added (bin list, empty, mobile). s11-a API keys as today's control and s12-f re-rendered (`zauber-screens.css`). B9 traces removed: batch 4 `t03-a`, 18 batch 6 `f10-*` forms. ROADMAP R2.9, R3.16, R6.4 and the U5 row updated; new copy task R1.9 (one editor display name, with code citations). Lee attributions simplified to "Lee, date" | Lee's review of the round 7 mock-ups; the open U, C, D, S and B6 flags | — |
+| 30 Nov 2026 | Claude (review agent) | Review / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Reviewed the whole plan, all seven mock-up batches and the compositions code: [`REVIEW.md`](REVIEW.md) (COMP, BL, SC, TY, AD, DOC findings; 7 composition defects confirmed by tests; GitHub #86 and #50 still reproduce). Lee's scope calls: SB1, SB2, SB9 built; SB3–SB5, SB10, SB17–SB21 not in this programme. `ROADMAP.md` rewritten as the one plan: new phase PB (composition fixes), M-tasks for every redraw, the P4 block settings design, one decision register (review decisions RV-1…RV-17). Guide §13, §16 and §18 are now pointers; §7 and §8 fixed. Superseded, deferred and parked mock-ups moved to `*-superseded/`, `*-deferred/` and `png-before/`; `PLAN.md` and `AUDIT.md` moved to `history/`; `SCREENS.md` statuses normalised, with C21 and G08 added; `README.md` is the single index | Lee: the build go-ahead (OL-1) and the repo-size call before the first push (OL-3). Design Manager: M0.3 first, then the M-tasks. On go-ahead: P0 and PB in parallel | OL-1…OL-4 |
 
-## 18. File index (`Docs/ui-ux/`)
-
-| Path | What it is |
-|---|---|
-| `UI-UX-GUIDE.md` | This guide (mandatory) |
-| `ROADMAP.md` | Every task by phase, with its status. Agents update it |
-| `SCREENS.md` | Every admin screen and state, with ID and mock-up status (Design Manager's work list) |
-| `PLAN.md` | The short plan for Lee |
-| `AUDIT.md` | The audit at `fee5f1f0`: findings, evidence, Umbraco reference |
-| `BLOCKLIST-CURRENT.md` | How the block list editor works today, and what's missing |
-| `DIRECTION.md`, `DIRECTION.pdf`, `DIRECTION.png`, `DIRECTION@2x.png` | Design direction (stage 1) |
-| `README.md` | Design Manager's index of the design package |
-| `RADZEN-FLAGS.md` | What the design needs from Radzen; L1–L8 cross-check and new flags |
-| `contrast.md` | WCAG 2.2 AA contrast measurements (104 pairs, 0 fails) |
-| `tokens/tokens.json` | Token source of truth |
-| `tokens/tokens.md` | Token explanations and Radzen mapping |
-| `tokens/overrides.css` | Token and selector layer, the basis of `zauber-theme.css` |
-| `mockups/png/*@1x.png`, `*@2x.png` | Approved stage 1 screens (00 direction, 01 tokens, 02 shell and tree, 02b tree states, 02c/02d mobile, 03 workspace, 04 Info) |
-| `mockups/html/*.html` | Live HTML of the same screens (open in a browser) |
-| `mockups/css/zauber-components.css` | Composed-component CSS used by the mock-ups (basis of the build's `zauber-components.css`) |
-| `mockups/vendor/_content/…` | Radzen Standard CSS, fonts and icons the HTML needs to render |
-| `mockups/assets/` | Sample image used in the mock-ups (AI-generated stand-in, not a ZauberCMS asset) |
-| `reference/board.png`, `reference/raw/*.png`, `reference/SOURCES.md` | Umbraco 17.8.2 reference captures and their sources |
+## 18. File index
+The index of every file in `Docs/ui-ux/` is [`README.md`](README.md).

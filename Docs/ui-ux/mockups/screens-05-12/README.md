@@ -1,15 +1,17 @@
-# Batch 3: Stage 1 screens 5–12 (AUDIT.md §7)
+# Batch 3: Stage 1 screens 5–12 (history/AUDIT.md §7)
+
+> **Status (30 Nov 2026 review):** what must be redrawn before a build, and why, is in [REVIEW.md](../../REVIEW.md) and the M-tasks in [ROADMAP.md](../../ROADMAP.md). Superseded and deferred pages are in the `*-superseded/` and `*-deferred/` folders.
 
 Design Manager, 30 Nov 2026. **Specs only.** Nothing here is built, uploaded, pushed or posted.
 This batch uses the Stage 1 system unchanged: Radzen.Blazor 13.4.0 Standard theme, `../../tokens/overrides.css`, `../css/zauber-components.css`, and the block list panel shell `../blocklist/css/zauber-blocks.css`. The new CSS for this batch is in `css/zauber-screens.css`.
-There are 31 pages, each in light and dark. That makes 62 HTML files and 124 PNGs (`png/<page>-<theme>@1x.png` and `@2x.png`). `png/before/` also holds 29 files: the 8 s06 first-redo before copies, one comparison image, the 8 s06 second-round before copies (`*-round2-before-*`), the 4 s11-a copies from before the Default language fix (`s11-a-global-settings-dlang-before-{light,dark}@{1x,2x}.png`), the 4 s11-a copies from before the API keys fix (`s11-a-global-settings-apikeys-before-*`), and 4 s12-f copies (`s12-f-save-error-toast-s11-before-*`).
+There are 31 pages, each in light and dark. That makes 62 HTML files and 124 PNGs (`png/<page>-<theme>@1x.png` and `@2x.png`); the parked `s07-e` (2 HTML, 4 PNGs) is in `html-deferred/` and `png-deferred/`, the other 30 in `html/` and `png/`. `png-before/` (moved from `png/before/` in the 30 Nov review) holds 29 files: the 8 s06 first-redo before copies (`*-round1-before-*`, renamed so they no longer share names with the current pages), one comparison image, the 8 s06 second-round before copies (`*-round2-before-*`), the 4 s11-a copies from before the Default language fix (`s11-a-global-settings-dlang-before-{light,dark}@{1x,2x}.png`), the 4 s11-a copies from before the API keys fix (`s11-a-global-settings-apikeys-before-*`), and 4 s12-f copies (`s12-f-save-error-toast-s11-before-*`).
 - Desktop pages render at 1440×900.
 - Pages with `mobile-390` in the name render at 390×844.
 - Pages with `sheet` in the name render at full page height.
 
 ## Media regeneration (30 Nov, 17:35)
 - **B7 bulk selection is PARKED** (Lee, 30 Nov).
-  - `s07-e-media-bulk-B7` is kept only as a parked reference, with a yellow PARKED note on the page. Its main state is `s07-a-media-grid`.
+  - `s07-e-media-bulk-B7` (parked, `html-deferred/`) is kept only as a parked reference, with a yellow PARKED note on the page. Its main state is `s07-a-media-grid`.
   - No main state has checkboxes or a bulk bar: `s07-a`, `s07-b`, `s07-c`, `s07-d`, `s07-f` and `s07-g`. The content list (`s09-*`) and users list don't either.
   - This holds for every later media, content-list and users screen.
 - **Upload shows busy and ready states only, never a progress %.**
@@ -29,7 +31,7 @@ Dev Mgr, on Lee's ask: s06-a and s06-b now match batch 4's `t01` (`../types/`, t
 - Add property moved into the tab tools row (primary), as in t01.
 - s06-b: the same header; the row icons now match s06-a's editor icons.
 - Row CSS: the `.zt-*` row block in `css/zauber-screens.css` (shared with batch 4). The old `.zs-chip` and `.zs-flags` rules are deleted.
-- **Before copies:** `png/before/s06-a-type-editor-design-round2-before-{light,dark}@{1x,2x}.png` and the matching `s06-b-…-round2-before-…` files.
+- **Before copies:** `png-before/s06-a-type-editor-design-round2-before-{light,dark}@{1x,2x}.png` and the matching `s06-b-…-round2-before-…` files.
 - Re-rendered light and dark, @1x and @2x, and re-QA'd with the rest of the batch: contrast, tag balance, and tap targets at 390 and 375. All passed.
 
 ## One editor surface (30 Nov, 17:13 redo)
@@ -42,7 +44,7 @@ Lee on s06-a: *"it's got like a white tab and then a grey background, and then t
 - **Properties:** one `zauber-tabcard` of `.zauber-prop` rows. Name, alias and description sit in the label column. The property editor and its flags sit in the editor column. The row actions sit in a fixed 160px column. (Second round: the name is an inline text box; see above.)
 - **Reorder lists:** in s06-b they now sit inside the same cards.
 
-**Before copies:** `png/before/s06-a-type-editor-*` and `png/before/s06-b-type-editor-*` (without `round2`).
+**Before copies:** `png-before/s06-a-type-editor-design-round1-before-*` and `png-before/s06-b-type-editor-reorder-round1-before-*`.
 
 **Shared files:** every batch now builds its workspace with one shared surface builder (kept in Design Manager's working folder, not in the repo) and imports `../css/zauber-surface.css`.
 - `sc.page_head`, `sc.page`, `sc.tabs` and `sc.save_foot` are thin wrappers over it.
@@ -60,7 +62,7 @@ The rule is in `../../UI-UX-GUIDE.md`: hard rule 9 and §6.14.
 |---|---|---|---|
 | 5 | Side panel shell: sizes, XL, stacked 2 deep, footer, mobile sheet | `s05-a-panel-sizes-sheet`, `s05-b-panel-xl`, `s05-c-panels-stacked`, `s05-d-mobile-390-panel-sheet` | K04 |
 | 6 | Content type editor: header, Design view (tabs, the real property rows, an inherited row), reorder mode. Detailed reference: batch 4 `t01` | `s06-a-type-editor-design`, `s06-b-type-editor-reorder` | F02, F06 |
-| 7 | Media folder: grid, table, drag-over, upload queue ready with errors, upload busy, mobile; bulk bar PARKED | `s07-a-media-grid`, `s07-b-media-table`, `s07-c-media-drag-over`, `s07-d-media-upload-queue`, `s07-g-media-upload-busy`, `s07-f-mobile-390-media`; parked: `s07-e-media-bulk-B7` | G02, G03, G04 (B7) |
+| 7 | Media folder: grid, table, drag-over, upload queue ready with errors, upload busy, mobile; bulk bar PARKED | `s07-a-media-grid`, `s07-b-media-table`, `s07-c-media-drag-over`, `s07-d-media-upload-queue`, `s07-g-media-upload-busy`, `s07-f-mobile-390-media`; parked: `s07-e-media-bulk-B7` (`html-deferred/`) | G02, G03, G04 (B7) |
 | 8 | Section dashboards: Content, plus the generic template (Structure), mobile | `s08-a-dashboard-content`, `s08-b-dashboard-generic`, `s08-c-mobile-390-dashboard` | C01, F01 (partly) |
 | 9 | List views: content children, users per role, states sheet (loading, empty, no matches, empty role, pager), mobile | `s09-a-list-view-content`, `s09-b-list-view-users`, `s09-c-list-states-sheet`, `s09-d-mobile-390-list-view` | C09, I02, K02 (partly) |
 | 10 | Empty states: no content, no content types, empty folder, empty bin, no results, no activity, empty Structure, plus the new-site page | `s10-a-empty-states-sheet`, `s10-b-empty-new-site` | K01 |
@@ -79,9 +81,9 @@ Every button and menu was checked against the repo at commit `fee5f1f` (read-onl
 - **List view:** Name link, status, last updated, updated by, Move to recycle bin with confirm, filters, pager, Edit (opens the parent in a side panel).
 - **Users list:** Username, Email, Last updated. There is **no** "create user" or "invite user", so none is drawn (I05 is not present).
 - **Global settings:** Site name, Default language, API keys (the saved-value placeholder; "Add the key").
-- **s11-a Default language (fixed 30 Nov):** it is now a text box holding a culture code such as `en-GB`, as the real `RadzenTextBox MaxLength="14"` in `GlobalSettings.razor`, with the real description. It was drawn as a dropdown. Before copies are in `png/before/s11-a-global-settings-dlang-before-*`.
-- **s11-a API keys (fixed 30 Nov, round 7):** now today's control from `GlobalSettings.razor`: a Name + Value row with a primary + IconButton ("Add the key" is its accessible label, not visible text), then one row per saved key (name, a value box with the placeholder "Saved: type a new value to replace it", and a primary − IconButton). There is no red delete. The description is the real `settings_apiKeysDescription`. Before copies: `png/before/s11-a-global-settings-apikeys-before-*`. Done in main, not as batch 7 replacement pages.
-- **s12-f** (the save-error toast over Global settings) draws the same form. Its HTML had not been rebuilt after the Default language fix, so it still showed the dropdown; it now shows the text box and the new API key rows. Before copies: `png/before/s12-f-save-error-toast-s11-before-*`.
+- **s11-a Default language (fixed 30 Nov):** it is now a text box holding a culture code such as `en-GB`, as the real `RadzenTextBox MaxLength="14"` in `GlobalSettings.razor`, with the real description. It was drawn as a dropdown. Before copies are in `png-before/s11-a-global-settings-dlang-before-*`.
+- **s11-a API keys (fixed 30 Nov, round 7):** now today's control from `GlobalSettings.razor`: a Name + Value row with a primary + IconButton ("Add the key" is its accessible label, not visible text), then one row per saved key (name, a value box with the placeholder "Saved: type a new value to replace it", and a primary − IconButton). There is no red delete. The description is the real `settings_apiKeysDescription`. Before copies: `png-before/s11-a-global-settings-apikeys-before-*`. Done in main, not as batch 7 replacement pages.
+- **s12-f** (the save-error toast over Global settings) draws the same form. Its HTML had not been rebuilt after the Default language fix, so it still showed the dropdown; it now shows the text box and the new API key rows. Before copies: `png-before/s12-f-save-error-toast-s11-before-*`.
 - **Sign-in:** Email, Password, Remember me, Forgot password. "Register" shows only when Allow registration is on. External providers show only when they are configured.
 - **Errors:** AdminErrorBoundary ("could not be shown", "The details are in the site's log", Try again) and `#blazor-error-ui` (Reload).
 

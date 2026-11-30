@@ -1,5 +1,7 @@
 # Block list editor (design batch 2)
 
+> **Status (30 Nov 2026 review):** what must be redrawn before a build, and why, is in [REVIEW.md](../../REVIEW.md) and the M-tasks in [ROADMAP.md](../../ROADMAP.md). Superseded and deferred pages are in the `*-superseded/` and `*-deferred/` folders.
+
 Design Manager, 30 Nov 2026. **Specs only**: nothing here is built, uploaded, pushed or posted. SCREENS.md rows D01–D15 (D16 list settings is P5, not started).
 Built on the Stage 1 tokens (`../../tokens/overrides.css`) and the free Radzen.Blazor 13.4.0 Standard theme, on top of today's block list (`../../BLOCKLIST-CURRENT.md`). Benchmarked live on Umbraco 17.8.2.
 
@@ -10,7 +12,7 @@ Built on the Stage 1 tokens (`../../tokens/overrides.css`) and the free Radzen.B
 **Lee's calls (30 Nov 16:43), drawn in this pass:**
 - **B1 clipboard: DEFERRED.**
   - Copy, Clipboard and Paste are left out of every main state.
-  - The clipboard versions are kept only as labelled deferred variants (`bl-01x`, `bl-02x`, `bl-06-clipboard-paste-deferred`, `bl-09x`), each with a yellow DEFERRED VARIANT note.
+  - The clipboard versions are kept only as labelled deferred variants (`bl-01x`, `bl-02x`, `bl-06-clipboard-paste-deferred`, `bl-09x`), each with a yellow DEFERRED VARIANT note. Since the 30 Nov review they live in `html-deferred/` and `png-deferred/`.
   - From now on, every main state leaves Copy, Clipboard and Paste out.
 - **B2 block settings: approved (P4).** Settings are stored as a separate row per block. The pill shows "B2 ✓".
 - **B3 catalogue groups, covers and panel size: approved.**
@@ -31,24 +33,24 @@ Built on the Stage 1 tokens (`../../tokens/overrides.css`) and the free Radzen.B
 4. `FLAGS.md`: recommendation, backend scope, Radzen flags, weak spots, Dev decisions. The Radzen part is also in `../../RADZEN-FLAGS.md` (flags 13–19).
 5. `reference/board.png`: Umbraco 17 block list and block grid, 12 LIVE captures (`reference/SOURCES.md`).
 
-All 33 pages (`html/<name>.html` and `png/<name>@{1x,2x}.png`, so 66 PNGs):
+All 33 HTML files (`html/<name>.html` and `png/<name>@{1x,2x}.png`, so 66 PNGs). The 8 HTML files and 16 PNGs of the four deferred variants are in `html-deferred/` and `png-deferred/`:
 
 | Page | Themes | Shows |
 |---|---|---|
 | `bl-00-overview` | light | Recommendation, behaviour, scope legend (approved ✓, B1 deferred, depth 20, grid out). Full page |
 | `bl-00b-block-states` | light, dark | 16 row and list states. Full page |
 | `bl-01-list` | light, dark | **Main.** Block list in the workspace: compact rows, FAQ section expanded, hover actions (Edit, Settings B2 ✓, ⋮), insert point, "6 of 8 blocks". No Copy |
-| `bl-01x-list-deferred-clipboard` | light, dark | DEFERRED variant of bl-01 with the B1 Copy icon |
+| `bl-01x-list-deferred-clipboard` (deferred, `html-deferred/`) | light, dark | DEFERRED variant of bl-01 with the B1 Copy icon |
 | `bl-02-catalogue` | light, dark | **Main.** Catalogue (panel M): search, groups (B3 ✓), schematic previews, a disabled type with its reason. No Clipboard tab |
-| `bl-02x-catalogue-deferred-clipboard` | light, dark | DEFERRED variant of bl-02 with the Create new / Clipboard tabs |
+| `bl-02x-catalogue-deferred-clipboard` (deferred, `html-deferred/`) | light, dark | DEFERRED variant of bl-02 with the Create new / Clipboard tabs |
 | `bl-03-edit-panel` | light, dark | Level 1 side panel: breadcrumb, Content / Settings (B2 ✓) tabs, nested list, footer (Published, Cancel, Done) |
 | `bl-04-nested-level2` | light, dark | Level 2 stacked over level 1: peek strip, breadcrumb, level chip, "2 of 3 links" (B4 ✓) |
 | `bl-05-nested-level4-stacked` | light, dark | Level 4: three peeks, folded breadcrumb, Settings tab |
-| `bl-06-clipboard-paste-deferred` | light, dark | DEFERRED variant only. The catalogue Clipboard tab (B1). There is no main state |
+| `bl-06-clipboard-paste-deferred` (deferred, `html-deferred/`) | light, dark | DEFERRED variant only. The catalogue Clipboard tab (B1). There is no main state |
 | `bl-07-validation-bubbled` | light, dark | Error at level 3 bubbled to the row, list, tab badge, summary and save bar (opened blocks, P4) |
 | `bl-08-drag` | light, dark | Drag in progress with drop slot and ghost; keyboard-route callout |
 | `bl-09-empty` | light, dark | **Main.** Empty list on a new page: explanation, Add block, "needs at least 1" (B4 ✓). No Paste |
-| `bl-09x-empty-deferred-clipboard` | light, dark | DEFERRED variant of bl-09 with Paste (B1) |
+| `bl-09x-empty-deferred-clipboard` (deferred, `html-deferred/`) | light, dark | DEFERRED variant of bl-09 with Paste (B1) |
 | `bl-10-mobile-390-list` | light, dark | 390: rows with 44px handle and ⋮; tap the row to edit |
 | `bl-11-mobile-390-panel` | light, dark | 390: level 2 as a full-screen sheet |
 | `bl-12-mobile-390-row-menu` | light, dark | 390: the ⋮ menu open as a bottom sheet: Settings (B2 ✓), Move up, Move down, Move to position…, Delete. No Copy |
@@ -69,8 +71,9 @@ The workspace and the panels already matched 03 visually. To stop drift, the pan
 ## Files
 | Path | What it is |
 |---|---|
-| `html/*.html` | 33 pages; open directly (they use `../../vendor` and `../css`) |
-| `png/*@1x.png`, `*@2x.png` | 66 renders (desktop 1440×900, mobile 390×844, `bl-00*` full page) |
+| `html/*.html` | 25 HTML files of the main states; open directly (they use `../../vendor` and `../css`) |
+| `png/*@1x.png`, `*@2x.png` | 50 renders (desktop 1440×900, mobile 390×844, `bl-00*` full page) |
+| `html-deferred/`, `png-deferred/` | The four B1 clipboard variants: 8 HTML files, 16 renders (deferred, not built) |
 | `css/zauber-blocks.css` | Block list, side panel shell (`.zp*`), catalogue, clipboard and scope-marker styles |
 | `assets/*.jpg` | Studio and model photos for the gallery preview, generated with gptimg (2 calls, $0.0685 total); the terrace photo is from Stage 1 |
 | `reference/` | Umbraco 17 sub-board, sources and the 12 raw captures |

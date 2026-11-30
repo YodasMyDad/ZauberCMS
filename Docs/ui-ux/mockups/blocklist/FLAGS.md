@@ -1,5 +1,7 @@
 # Block list editor: flags, scope and decisions
 
+> **Status (30 Nov 2026 review):** every flag here now has a decision in [ROADMAP.md](../../ROADMAP.md) → "Decision register". Where this file says "awaiting Lee" or "recommend", the register wins.
+
 Batch: block list editor (SCREENS.md D01–D16). Built on Stage 1 tokens, the free Radzen.Blazor 13.4.0 Standard theme and today's ZauberCMS block list (`BLOCKLIST-CURRENT.md`).
 
 ## 1. Recommendation: side panels, stacked (one model only)
@@ -20,7 +22,7 @@ Stack rules: front panel L (960) for blocks, catalogue M (720). Parents show as 
 ## 2. Backend scope (magenta B# marker on mock-ups)
 
 **Lee's calls (30 Nov 16:43):**
-- B1: DEFERRED. Drawn only in the labelled variants `bl-01x-list-deferred-clipboard`, `bl-02x-catalogue-deferred-clipboard`, `bl-06-clipboard-paste-deferred` and `bl-09x-empty-deferred-clipboard`. The main states have no Copy, Clipboard or Paste.
+- B1: DEFERRED. Drawn only in the labelled variants `bl-01x-list-deferred-clipboard`, `bl-02x-catalogue-deferred-clipboard`, `bl-06-clipboard-paste-deferred` and `bl-09x-empty-deferred-clipboard` (all four in `html-deferred/` and `png-deferred/`). The main states have no Copy, Clipboard or Paste.
 - B2: approved for P4, as a separate row per block.
 - B3 and B4: approved.
 - B5: phased. Opened blocks first; the whole tree later.

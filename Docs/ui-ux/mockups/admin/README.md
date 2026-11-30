@@ -1,5 +1,7 @@
 # ZauberCMS design, batch 5 (items 1–9)
 
+> **Status (30 Nov 2026 review):** what must be redrawn before a build, and why, is in [REVIEW.md](../../REVIEW.md) and the M-tasks in [ROADMAP.md](../../ROADMAP.md). Superseded and deferred pages are in the `*-superseded/` and `*-deferred/` folders.
+
 These mock-ups (36 pages) cover users, roles (user groups and ZauberCMS's stand-in for member types), members, languages, dictionary, Global settings (Media and Identity tabs), the audit log ("logs"), recycle bins (including C14 Restore to a chosen place) and the Media dashboard (G01). Items 10 (F10 editor settings forms) and 11 ("feature not present" list) come in the next run.
 
 Every control and string is read from the real code (a read-only clone at `fee5f1f`). Where the drawing deviates, FLAGS.md says so. No new backend is needed, so there are no B# markers (the next would be B12).

@@ -1,5 +1,7 @@
 # ZauberCMS admin redesign: plan for Lee
 
+> **Superseded (30 Nov 2026).** Kept for history. The live plan is [ROADMAP.md](../ROADMAP.md); the review is [REVIEW.md](../REVIEW.md).
+
 30 Nov 2026. Covers the admin/backoffice only. It's based on `AUDIT.md` (same folder), which audited commit `fee5f1f0` on `rework-2026`.
 **Your decisions (15:40):**
 - Build on `rework-2026`.

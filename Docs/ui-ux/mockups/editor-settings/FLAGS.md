@@ -1,5 +1,7 @@
 # Batch 6 flags (item 10: F10 editor settings forms)
 
+> **Status (30 Nov 2026 review):** every flag here now has a decision in [ROADMAP.md](../../ROADMAP.md) → "Decision register". Where this file says "awaiting Lee" or "recommend", the register wins.
+
 All of these are pending with Lee or Dev. An agent's say-so is not approval.
 
 ## New backend
@@ -7,7 +9,7 @@ All of these are pending with Lee or Dev. An agent's say-so is not approval.
 
 ## Decisions
 - **T1 (Lee 19:14: chips only on Structure › Allowed child content types): multi-selects here stay today's `RadzenListBox`.** Batch 6 draws no chips. Block list "Allowed element types" and the TinyMCE menu bar and toolbar lists are drawn as Radzen draws `ListBox Multiple + AllowFiltering + SelectAllText`: a header with the select-all box and a filter, then the items, each with its check box. Like U1 in batch 5, this is a form control, not bulk selection (B7).
-- **S1. Batch 4 `t03-a` is superseded by `f10-a`.** t03-a drew Content picker "Content types" as chips with a "Done" button. The real control is a vertical `RadzenCheckBoxList`, and the footer is Cancel + Save (`AdminFooterActions`). f10-a draws it that way. **Developer/Dev Mgr:** treat t03-a as replaced (I didn't edit batch 4's t03-a).
+- **S1. Batch 4 `t03-a` is superseded by `f10-a`** (`t03-a-property-editor-settings` now lives in `../types/html-superseded/`). t03-a drew Content picker "Content types" as chips with a "Done" button. The real control is a vertical `RadzenCheckBoxList`, and the footer is Cancel + Save (`AdminFooterActions`). f10-a draws it that way. **Developer/Dev Mgr:** treat t03-a as replaced (I didn't edit batch 4's t03-a).
 - **S2. Label above the control in settings panels.** The real forms use `EditorRow` (label column + control). Inside the M/L side panels the label column would squeeze the controls, so batch 6 stacks the label above the control. The rule is in `zauber-b6.css`, and batch 5 uses the same rule for small panels.
 - **S3. Mobile RadzenNumeric.** Radzen's stacked arrow buttons are about 24×21 px. At ≤768 px, batch 6 draws them side by side at 44×44 (same two actions), in batch-local CSS. **Proposal for main:** move the rule into `../css/zauber-components.css` so every numeric on mobile passes.
 - **S4. The "These settings belong to … on Article only." line** (from t03-a) is kept on every form. Its second sentence ("There are no shared data types.") was removed on 30 Nov after Lee dropped B9 (19:14).

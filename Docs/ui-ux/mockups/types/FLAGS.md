@@ -1,6 +1,8 @@
 # Batch 4 (types): flags, scope and decisions
 
-Mock-ups: `html/*.html`, `png/*@1x.png` and `*@2x.png`, light and dark. Everything sits on the shared editor surface: the pages link the existing files in `Docs/ui-ux/mockups/` (`../css/`, `../vendor/`, `../blocklist/css/`, `../screens-05-12/css/`), which Design checked byte-identical by sha256 after the token fix (06bd3ec7) and the s06 second round.
+> **Status (30 Nov 2026 review):** every flag here now has a decision in [ROADMAP.md](../../ROADMAP.md) → "Decision register". Where this file says "awaiting Lee" or "recommend", the register wins.
+
+Mock-ups: `html/*.html`, `png/*@1x.png` and `*@2x.png`, light and dark; the five batch 4 pages that batch 6 and 7 replaced are in `html-superseded/` and `png-superseded/`. Everything sits on the shared editor surface: the pages link the existing files in `Docs/ui-ux/mockups/` (`../css/`, `../vendor/`, `../blocklist/css/`, `../screens-05-12/css/`), which Design checked byte-identical by sha256 after the token fix (06bd3ec7) and the s06 second round.
 
 ## 1. Backend scope (magenta B# marker on mock-ups; numbering continues from B7)
 
@@ -17,7 +19,7 @@ Nothing in t01–t10 needs backend apart from B8. Every action drawn exists in t
 
 | # | Where | Today | Drawn | Why |
 |---|---|---|---|---|
-| **T1** (Lee, 19:14: yes for Allowed child content types only) | Allowed child content types (t05): chips, batch 7. Allowed views (t06), Compositions (t07-a), Content picker → Content types (t03-a): stay ListBox / CheckBoxList (batch 7 `t06`, `t07-a`; batch 6 `f10-a`) | `RadzenListBox` Multiple, 250px tall, with checkboxes | `RadzenDropDown Multiple Chips` (closed state, chips with ×, "Add …" affordance) | Mostly-empty 250px boxes dominate the view; checkboxes are parked in main states (B7). Same component and binding, so it's a markup swap. |
+| **T1** (Lee, 19:14: yes for Allowed child content types only) | Allowed child content types (t05): chips, batch 7. Allowed views (t06), Compositions (t07-a), Content picker → Content types (t03-a, superseded, `html-superseded/`; replaced by batch 6 `f10-a`): stay ListBox / CheckBoxList (batch 7 `t06`, `t07-a`; batch 6 `f10-a`) | `RadzenListBox` Multiple, 250px tall, with checkboxes | `RadzenDropDown Multiple Chips` (closed state, chips with ×, "Add …" affordance) | Mostly-empty 250px boxes dominate the view; checkboxes are parked in main states (B7). Same component and binding, so it's a markup swap. |
 | T2 | Property editor picker (t02, t10-b) | `ListContentTypeProperties` custom list | Same custom markup on the shared list: search, count (live region), icon, name, description, active row, keyboard hint | Not a Radzen component; keep it custom. Count says "N editors" / "N of 19 editors". |
 | T3 | Type views (all) | Select bar | Shared `.zauber-viewbar` | At 390, four views don't fit with icons: `zauber-types.css` hides the view icons and keeps labels (proposed for the surface, see §4). |
 | T4 | Dialogs (t02–t04) | Blazored side panels | `zpanel` S/M on the shared surface; full-screen sheet at ≤768 | Unchanged pattern from screens 5–12. |

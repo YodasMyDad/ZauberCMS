@@ -1,5 +1,7 @@
 # ZauberCMS design, batch 6: F10 editor settings forms (item 10) and the feature-not-present list (item 11)
 
+> **Status (30 Nov 2026 review):** what must be redrawn before a build, and why, is in [REVIEW.md](../../REVIEW.md) and the M-tasks in [ROADMAP.md](../../ROADMAP.md). Superseded and deferred pages are in the `*-superseded/` and `*-deferred/` folders.
+
 Each of the 17 settings forms in `ZauberCMS.Components/Editors/Settings/` (read from a read-only clone at `fee5f1f`) is drawn with exactly the fields, controls and defaults its razor file and model define. None is invented. Each one sits in the side panel that a property row's Settings button opens, over the Article design view (the batch 4 / s06 / t01 surface).
 
 ## Layout
@@ -14,7 +16,7 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 ## Pages (each in light and dark)
 | Page | Settings class | Fields |
 |---|---|---|
-| `f10-a-content-picker-settings` | ContentPickerPropertySettings | Max allowed items; Content types (vertical CheckBoxList); Root content only. Replaces t03-a. |
+| `f10-a-content-picker-settings` | ContentPickerPropertySettings | Max allowed items; Content types (vertical CheckBoxList); Root content only. Replaces t03-a (superseded, `../types/html-superseded/`). |
 | `f10-b-block-list-settings` | BlockListEditorSettings | Stylesheets (ListEditor); Allowed element types (ListBox) |
 | `f10-c-code-editor-settings` | CodeEditorPropertySettings | Editor height (200); Default language (25 languages) |
 | `f10-d-colour-theme-picker-settings` | ColourThemePickerPropertySettings | Add colour (colour picker); swatches that remove on select |

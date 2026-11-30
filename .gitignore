@@ -41,5 +41,6 @@ riderModule.iml
 # Agent tooling: personal/machine-local settings and empty editor rule folders
 /.claude/settings.local.json
 /.cursor/
+/.playwright-mcp/
 *.csproj.user
 /ZauberCMS.Core/app.db*

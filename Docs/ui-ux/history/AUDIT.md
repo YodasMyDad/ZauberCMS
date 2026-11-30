@@ -1,5 +1,7 @@
 # ZauberCMS backoffice: UI/UX audit against Umbraco (Bellissima, v14+)
 
+> **Superseded (30 Nov 2026).** Kept for history. The live plan is [ROADMAP.md](../ROADMAP.md); the review is [REVIEW.md](../REVIEW.md).
+
 Date: Mon 30 Nov 2026. Read-only. Scope: the **admin/backoffice only** (`/admin`, its side panels and dialogs, and the
 admin sign-in/account pages). Front-end sites are out of scope. Constraint (Lee, 30 Nov 15:02–15:03): **stay on Radzen
 Blazor**. Every recommendation below can be done inside Radzen with theming, CSS variables, layout, custom styling and
