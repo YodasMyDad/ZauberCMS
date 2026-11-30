@@ -1,0 +1,34 @@
+/* Batch 7: content inside the shared surface only. ListBox = batch 6 z6-lb rules, renamed z7-. */
+.z7-lb { border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); overflow: hidden; height: var(--h); display: flex; flex-direction: column; }
+.z7-lbh { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--zauber-color-divider); background: var(--zauber-color-surface-alt); }
+.z7-lball { display: inline-flex; cursor: pointer; }
+.z7-lbf { flex: 1; display: flex; align-items: center; gap: 6px; }
+.z7-lbf .rzi { font-size: 18px; color: var(--zauber-color-text-secondary); }
+.z7-lbf .rz-textbox { flex: 1; min-width: 0; height: 32px; }
+.z7-lbl { list-style: none; margin: 0; padding: 4px 0; overflow: auto; flex: 1; }
+.z7-lbi { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; font-size: 14px; color: var(--zauber-color-text); cursor: pointer; }
+.z7-lbi.on { background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); }
+.z7-lb .bx { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 4px; border: 1.5px solid var(--zauber-color-border-control); display: inline-flex; align-items: center; justify-content: center; background: var(--zauber-color-surface); }
+.z7-lb .bx .rzi { font-size: 14px; }
+.z7-lb .bx.on { background: var(--zauber-color-accent); border-color: var(--zauber-color-accent); color: var(--zauber-color-on-accent); }
+.z7-sw { display: inline-flex; align-items: center; min-height: 36px; }
+/* B10 grouped picker */
+.z7-opts { padding: 0 4px 4px; max-height: none; }
+.z7-grp { list-style: none; }
+.z7-gh { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 12px 8px 6px; background: var(--zauber-color-surface); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--zauber-color-text-secondary); }
+.z7-gh span { font-weight: 500; text-transform: none; color: var(--zauber-color-text-secondary); }
+.z7-gh span::before { content: "· "; }
+.z7-gl { list-style: none; margin: 0; padding: 0; }
+.z7-grp + .z7-grp .z7-gh { border-top: 1px solid var(--zauber-color-divider); margin-top: 4px; }
+.zt-count .zscope { margin-left: 6px; }
+/* F13 */
+.z7-used { margin-top: 8px; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); padding: 0 12px; }
+.z7-used .zauber-ref { padding: 8px 0; }
+.z7-help { margin: 8px 0 0; font-size: 13px; color: var(--zauber-color-text-secondary); }
+@media (max-width: 768px) {
+  .z7-lbi { min-height: 44px; }
+}
+.z7-find { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.z7-find .zcat-search { flex: 1; margin-bottom: 0; }
+.z7-find .zt-dd { flex: 0 0 auto; }
+.z7-find .zt-dd { height: 40px; display: flex; align-items: center; }

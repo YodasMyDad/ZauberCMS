@@ -8,10 +8,11 @@ Part B of the 30 Nov brief. Status: **QA'd, ready for review.**
 mockups/types/
   README.md                 this file
   FLAGS.md                  backend scope (B8+), Radzen flags (T1–T7), decisions, token fix
+  css/zauber-b7.css         batch 7: styles only for content inside the shared surface
   css/zauber-types.css      styles only for content inside cards and panels (no surface restyling, except the 390 viewbar rule, FLAGS T3);
                             the property row CSS lives in ../screens-05-12/css/zauber-screens.css (shared with s06)
-  html/  36 files           18 pages x light/dark
-  png/   72 files           @1x and @2x
+  html/  48 files           24 pages x light/dark (18 batch 4, 9 batch 7; batch 7's t06, t07-a and t08-b overwrote batch 4's in place)
+  png/   96 files           @1x and @2x
 ```
 
 The shared editor surface is not duplicated here: the pages link the existing `../css/zauber-surface.css`, `../css/zauber-components.css`, `../vendor/`, `../blocklist/css/zauber-blocks.css` and `../screens-05-12/css/zauber-screens.css`, and the one photo comes from `../screens-05-12/assets/`. Design's build, render and QA scripts, the queued SCREENS.md changes (already applied to `../../SCREENS.md`) and the guide patch (applied to `../../UI-UX-GUIDE.md`) stay in Design Manager's working folder.
@@ -22,22 +23,28 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 |---|---|---|
 | t01-a-type-design | F02, F09 | Article, Design view: tabs, real property rows, an inherited row from Page header |
 | t01-b-type-empty-tab | F02 | Empty tab: Add property, Delete this tab |
-| t02-a-editor-picker | F08 | Add property panel: search, "19 editors", list with active row |
-| t02-b-editor-picker-search | F08 | Search "picker": "4 of 19 editors" |
+| t02-a-editor-picker | F08 | **Replaced by `t02-a-editor-picker-categories-B10`** (batch 7, B10). Add property panel: search, "19 editors", list with active row |
+| t02-b-editor-picker-search | F08 | **Replaced by `t02-b-editor-picker-search-B10`** (batch 7, B10). Search "picker": "4 of 19 editors" |
 | t03-a-property-editor-settings | F09, F10 | **Replaced by `f10-a`** (batch 6, [`../editor-settings/`](../editor-settings/README.md); FLAGS S1). Author (Content picker) settings: content types (chips), max items, root only. Note: no shared data types |
 | t03-b-property-validation | F11 | Value required, required message, pattern preset + regex, pattern message |
 | t03-c-change-alias | F11 | Warning, alias field |
 | t04-a-add-tab | F07 | Tab name, sort order |
 | t04-b-move-to-tab | F07 | Move Author to another tab |
 | t05-type-structure-permissions | F03 | Journal: allowed at root, allowed child types, list view |
-| t06-type-templates | F04 | Allowed views; "no template editor" note |
-| t07-a-type-settings | F05 | Compositions, element type, Details |
+| t06-type-templates | F04 | **Batch 7 (overwritten in place):** Allowed views as today's `RadzenListBox` (Multiple, filter, Select all, 250 px), real label and description; "no template editor" note |
+| t07-a-type-settings | F05 | **Batch 7 (overwritten in place):** Compositions as today's `RadzenListBox`, Is element type switch, Details |
 | t07-b-element-type-settings | F05 | FAQ item (Design and Settings only): preview image, block label, label preview |
-| t08-a-composition-design | F02 | SEO composition, Design: info note, rows with sort order |
-| t08-b-composition-settings-B8 | F05 | SEO, Settings: Details and **B8 Used by** |
+| t08-a-composition-design | F02 | **Replaced by `t08-a-composition-design-B8`** (batch 7, B8). SEO composition, Design: info note, rows with sort order |
+| t08-b-composition-settings-B8 | F05 | **Batch 7 (overwritten in place):** SEO, Settings: Details, then "Used by 4 content types" listing each type as a link (B8) |
 | t09-structure-info | F01 | Structure section, Info tab |
 | t10-a-mobile-390-type-design | F02 | Type editor at 390 |
-| t10-b-mobile-390-editor-picker | F08 | Picker as a full-screen sheet at 390 |
+| t10-b-mobile-390-editor-picker | F08 | **Replaced by `t10-b-mobile-390-editor-picker-B10`** (batch 7, B10). Picker as a full-screen sheet at 390 |
+| t02-a-editor-picker-categories-B10 | F08 | Batch 7. Add property: all 29 real editors in 6 groups, a group dropdown beside the search (B10) |
+| t02-b-editor-picker-search-B10 | F08 | Batch 7. Search "picker": 9 of 29, still grouped (B10) |
+| t08-a-composition-design-B8 | F02 | Batch 7. Composition Design view; "Used by 4 content types" in the header links to the list on Settings (B8) |
+| t10-b-mobile-390-editor-picker-B10 | F08 | Batch 7. The grouped picker as a 390 full-screen sheet (no group dropdown, no keyboard hint) (B10) |
+| t11-a-delete-composition-in-use-B8 | F13 | Batch 7, new. Delete on a composition in use: the dialog names the 4 types and says to remove it from them first; one Close button, no red (B8) |
+| t11-b-delete-composition-unused | F13 | Batch 7, new. Not in use: today's confirm text, red Delete (can't be undone), plus "No content types use it." (B8) |
 
 ## Real-facts basis (read from a read-only clone of the repo)
 
@@ -70,6 +77,27 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 6. Desktop row icon buttons and chip × buttons are below 44px. That's fine on desktop, and on mobile they grow to 44px.
 7. The SEO header's "Used by" count sits after a long description and can wrap on narrower desktops.
 8. Contrast QA skips elements with opacity below 1 (disabled options, inherited flags); they're intentionally muted.
+
+## Batch 7 (30 Nov, round 7)
+
+Batch 7 finishes Lee's answers of 30 Nov 19:14 (via Jarvis, verified by DM): **B8** (composition "Used by" and delete), **B10** (property editor picker with categories) and **T1** (chips on the Structure tab's Allowed child content types only, so `t05` stays as drawn; Allowed views and Compositions go back to today's `RadzenListBox`). Flags: `FLAGS.md` §5. Styles: `css/zauber-b7.css` (content inside the shared surface only).
+
+**Overwrite or add:** pages with the same name as batch 4's (`t06-type-templates`, `t07-a-type-settings`, `t08-b-composition-settings-B8`) were overwritten in place, so every existing link to them shows batch 7. Pages with new names were added beside batch 4's, which stay on disk and are marked **Replaced** in the table above: `t02-a-editor-picker` → `t02-a-editor-picker-categories-B10`, `t02-b-editor-picker-search` → `t02-b-editor-picker-search-B10`, `t10-b-mobile-390-editor-picker` → `t10-b-mobile-390-editor-picker-B10`, `t08-a-composition-design` → `t08-a-composition-design-B8`. `t11-a` and `t11-b` are new.
+
+Editor categories (B10), derived from the 29 real editors only:
+Text (6): Textbox, TextArea, Text Editor (Radzen), Text Editor (TinyMCE), Text Editor (ZauberCMS RTE), Code Editor ·
+Lists and choices (7): Checkbox List, Dropdown List, Radio Button List, True/False, Tags, Simple List Manager, Simple Dictionary Manager ·
+Numbers and dates (3): Numeric Text Field, Date Picker, Rating ·
+Content and media (4): Content Picker, Media Picker, Image Cropper, Navigation Tree ·
+Colour, icons, maps and keys (5): Colour Picker, Colour Theme Picker, Material Icon Picker, Google Map Picker, Api Key Picker ·
+Layout and page tools (4): Block List Editor, Custom Component Picker, SEO, Editor Notes.
+
+### Batch 7 QA (30 Nov)
+- **Contrast (WCAG 2.2 AA, light and dark):** 18/18 HTML, 0 fails.
+- **Tap targets at 390 and 375:** t10-b, light and dark: 0 under 44 px, no horizontal scroll (logo included).
+- **Tags:** 18/18 balanced.
+- **Eye check:** all 9 pages at 1440 and 390, light and dark.
+- **Shared surface:** every file the pages link is byte-identical (sha256) to the copy in `Docs/ui-ux/mockups/`; batch 7's copy of `zauber-types.css` is identical to this folder's, so the pages link it; Design's token sync check passed.
 
 ## Rebuild
 The build, render and QA scripts stay in Design Manager's working folder and aren't in the repo.
