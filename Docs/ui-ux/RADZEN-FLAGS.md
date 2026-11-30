@@ -1,6 +1,6 @@
 # Radzen flags: what the Stage 1 design needs from Radzen.Blazor 13.4.0
 
-Every screen here is drawn on the **unchanged free Standard theme** (`standard.css` / `standard-dark.css` from the 13.4.0 nupkg, vendored in `mockups/vendor/`). The markup was harvested from a static render of real Radzen components. Our styling is `tokens/overrides.css`: 228 `--rz-*` variables set from `--zauber-*` tokens, plus a 118-line selector layer with **no `!important`**.
+Every screen here is drawn on the **unchanged free Standard theme** (`standard.css` / `standard-dark.css` from the 13.4.0 nupkg, vendored in `mockups/vendor/`). The markup was harvested from a static render of real Radzen components (`_work/probe`). Our styling is `tokens/overrides.css`: 228 `--rz-*` variables set from `--zauber-*` tokens, plus a 118-line selector layer with **no `!important`**.
 
 **No premium theme is needed.** Only `standard*.css` is vendored and nothing references Material 3, Fluent or Zen (audit L2).
 
@@ -43,3 +43,17 @@ Target branch: `rework-2026`. Effort labels are relative only (S / M / L); no ti
 - When (if) a property-groups data model lands, so the one-card-per-tab layout can split into headed group cards.
 - Whether to raise ZA-472 upstream (needs Lee's OK).
 - Verify the split-button menu flips upward in the browser (L6).
+
+**Dev Manager's calls (30 Nov 16:09):** tree actions go in the `RadzenTreeLevel` template; add the dark-mode glue; sidebar 296px, resizable 240–480 with tooltips; `RadzenHtmlEditor` restyle is Phase 3; real property-group data is out of scope; ZA-472 held; context menus list only actions ZauberCMS has (applied to the Stage 1 mock-ups).
+
+## Block list editor (batch 2, 30 Nov)
+
+Full detail, backend scope and Dev decisions: `mockups/blocklist/FLAGS.md`.
+
+13. **No stacked side panels in Radzen.** `DialogService.OpenSideAsync` opens one side dialog. Keep Blazored.Modal `OpenSidePanel` (exists, one child `ContentEditScope` per level) and restyle it as the shared panel shell (K04): sizes, 32px peek strips for up to 3 parents, breadcrumb with "…", level chip. Dev effort: M.
+14. **No sortable list.** Reorder stays on today's HTML5 drag in `BlockListItem` / `BlockListDropZone`, restyled (lifted ghost, dashed drop slot). A keyboard grab mode on the handle (Space, arrows, Esc) is new component code; Move up / Move down already exist. Dev effort: M.
+15. **Catalogue is our own markup.** Radzen has no card picker. `RadzenTextBox` for search, plain cards with an arrow-key grid, `RadzenTabs` for Create new / Clipboard. Dev effort: S–M.
+16. **Panel tabs, switch and segmented controls are stock:** `RadzenTabs` (Content / Settings), `RadzenSwitch` (Published), `RadzenSelectBar` (e.g. Align). Restyled by the Stage 1 layer.
+17. **Delete confirm** stays on `DialogService.Confirm`; restyle, and start focus on Cancel (Radzen focuses the first button, so put Cancel first in the markup).
+18. **Row ⋮ menu** needs a small menu component (or `ContextMenuService` anchored to the button, as the tree does). Same markup as the tree menu.
+19. **Previews** stay as today's server-rendered HTML in a shadow root; the expand/collapse wrapper and 300 ms skeleton are ours.

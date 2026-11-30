@@ -6,7 +6,9 @@ Taken from the code at `origin/rework-2026` **`fee5f1f0`** (30 Nov 2026): every 
 **Hard rule (Lee, 30 Nov 16:09):** no admin screen or state is built without an approved mock-up. A phase's build starts only when **all** its screens below are mocked up and Lee has seen them.
 **Hard rule (Lee, 16:04):** no dead UI. A screen marked **Feature not present** is listed so nothing is forgotten, but it gets **no UI and no mock-up** until Lee approves the feature (see the scope table in `ROADMAP.md`).
 
-Mock-up status values: `Done stage 1 (<file>)` · `In progress` · `Not started` · `n/a (feature not present)`.
+Mock-up status values: `Done stage 1 (<file>)` · `Done block list batch (<file>)` · `Drawn as scope proposal B# (<file>)` · `Partly drawn …` · `In progress` · `Not started` · `n/a (feature not present)`.
+
+`Drawn as scope proposal` is used only where Lee's block list brief (16:08) asked for the feature to be designed (clipboard, settings). Those controls carry a magenta B# marker on the mock-ups and are not built until Lee approves the backend item (see `blocklist/FLAGS.md`).
 Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and search · P3 Content workspace · P4 Block list editor · P5 Structure (types) · P6 Media · P7 Settings, languages, SEO, users and roles · P8 Dashboards, sign-in, installer and system states · P9 Accessibility and polish (all).
 
 ## A. Foundation and shell
@@ -64,21 +66,21 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 ## D. Block list editor (incl. nested to any depth)
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
-| D01 | Block list | List in a property: empty, one block, many blocks | `ZC/Editors/BlockListEditorProperty.razor`, `Components/BlockListItem.razor` | P4 | In progress | See `BLOCKLIST-CURRENT.md` |
-| D02 | Block list | Block row: preview, label, unpublished, hover, focus, drag handle, move up/down, edit, delete | `BlockListItem.razor`, `BlockPreview.razor` | P4 | In progress | |
-| D03 | Block list | Insert points between blocks ("Add a block before …") | `Components/BlockListDropZone.razor` | P4 | In progress | |
-| D04 | Block list | Drag in progress, drop targets | `BlockListItem.razor`, `BlockListDropZone.razor` | P4 | In progress | |
-| D05 | Block list | Block catalogue (choose element type): cover images, search, empty | `ZC/Editors/Dialogs/ListContentTypes.razor` | P4 | In progress | |
-| D06 | Block list | Block editing side panel (level 1) with block footer (Save, Cancel, Published) | `ContentEditor.razor` (`IsBlockList`) via `ModalService.OpenSidePanel` | P4 | In progress | |
-| D07 | Block list | Stacked panels at depth 2, 3 … 20 (offsets, breadcrumb, back) | `ContentEditScope.BeginChild()` | P4 | In progress | Depth limit `NestedContentTree.MaxDepth = 20` |
-| D08 | Block list | Nested list inside a block, inside a block | — | P4 | In progress | |
-| D09 | Block list | Validation in a nested block (and bubbling to parents) | — | P4 | In progress | Bubbling is new backend/UI work |
-| D10 | Block list | Read-only list (recycle bin): Open … | `BlockListEditorProperty.razor` (`ReadOnly`) | P4 | In progress | |
-| D11 | Block list | Delete-block confirm, and limit messages (5,000 blocks, depth) | `DialogService.Confirm` in `BlockListEditorProperty.razor` | P4 | In progress | |
-| D12 | Block list | Collapse / expand, collapse all | — | P4 | In progress | New UI (no backend). Lee approves the mock-up |
-| D13 | Block list | Copy / paste / clipboard | — | Scope | n/a until approved | Backend scope item |
-| D14 | Block list | Block settings (a second element per block) | — | Scope | n/a (feature not present) | Backend scope item |
-| D15 | Block list | Min/max and hard allowed-types messages | — | P4 | In progress | Small backend |
+| D01 | Block list | List in a property: empty, one block, many blocks | `ZC/Editors/BlockListEditorProperty.razor`, `Components/BlockListItem.razor` | P4 | Done block list batch (`mockups/blocklist/png/bl-01-list`, `bl-09-empty`, `bl-10-mobile-390-list`) | See `BLOCKLIST-CURRENT.md` |
+| D02 | Block list | Block row: preview, label, unpublished, hover, focus, drag handle, move up/down, edit, delete | `BlockListItem.razor`, `BlockPreview.razor` | P4 | Done block list batch (`bl-00b-block-states`, `bl-01-list`) | |
+| D03 | Block list | Insert points between blocks ("Add a block before …") | `Components/BlockListDropZone.razor` | P4 | Done block list batch (`bl-00b-block-states` Hover) | |
+| D04 | Block list | Drag in progress, drop targets | `BlockListItem.razor`, `BlockListDropZone.razor` | P4 | Done block list batch (`bl-08-drag`, keyboard lift in `bl-00b`) | No Umbraco drag reference (headless capture gap) |
+| D05 | Block list | Block catalogue (choose element type): cover images, search, empty | `ZC/Editors/Dialogs/ListContentTypes.razor` | P4 | Done block list batch (`bl-02-catalogue`) | Groups need B3 |
+| D06 | Block list | Block editing side panel (level 1) with block footer (Save, Cancel, Published) | `ContentEditor.razor` (`IsBlockList`) via `ModalService.OpenSidePanel` | P4 | Done block list batch (`bl-03-edit-panel`, `bl-11-mobile-390-panel`) | Footer Save renamed Done: Dev decision |
+| D07 | Block list | Stacked panels at depth 2, 3 … 20 (offsets, breadcrumb, back) | `ContentEditScope.BeginChild()` | P4 | Done block list batch (`bl-04-nested-level2`, `bl-05-nested-level4-stacked`) | Depth limit `NestedContentTree.MaxDepth = 20` (state in `bl-00b`) |
+| D08 | Block list | Nested list inside a block, inside a block | — | P4 | Done block list batch (`bl-04`, `bl-05`, container rows in `bl-00b`) | |
+| D09 | Block list | Validation in a nested block (and bubbling to parents) | — | P4 | Done block list batch (`bl-07-validation-bubbled`) | Bubbling from unopened blocks needs B5 |
+| D10 | Block list | Read-only list (recycle bin): Open … | `BlockListEditorProperty.razor` (`ReadOnly`) | P4 | Done block list batch (`bl-00b` Read-only) | |
+| D11 | Block list | Delete-block confirm, and limit messages (5,000 blocks, depth) | `DialogService.Confirm` in `BlockListEditorProperty.razor` | P4 | Done block list batch (`bl-00b` Delete confirm, List full, Depth limit) | 5,000-block cap reuses the List full message |
+| D12 | Block list | Collapse / expand, collapse all | — | P4 | Done block list batch (`bl-01-list`, `bl-00b` Expanded) | New UI (no backend). Lee approves the mock-up |
+| D13 | Block list | Copy / paste / clipboard | — | Scope | Drawn as scope proposal B1 (`bl-06-clipboard-paste`, `bl-02`, `bl-09`) | Not to build until Lee approves B1 |
+| D14 | Block list | Block settings (a second element per block) | — | Scope | Drawn as scope proposal B2 (Settings tab in `bl-05`; row icon) | Not to build until Lee approves B2 |
+| D15 | Block list | Min/max and hard allowed-types messages | — | P4 | Done block list batch (`bl-00b` List full, Type not allowed; `bl-09`) | Small backend (B4) |
 | D16 | Block list | List settings panel (stylesheets, allowed element types) | `ZC/Editors/Settings/BlockListEditorSettings.razor` | P5 | Not started | |
 
 ## E. Property editors (in the content workspace) and their dialogs
@@ -174,7 +176,7 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 | K01 | Empty states (section, folder, list, tree, search, recycle bin) | All lists, trees and dashboards | P8 (component in P3) | Partly (tree empty in `02b-*`) | Each one must use real data and offer a real action |
 | K02 | Loading (skeletons after 300 ms; busy buttons) | All | P3 | Partly (tree loading in `02b-*`) | |
 | K03 | Toasts (success, info, warning, error) and confirm dialogs | All | P3 | Not started | |
-| K04 | Side panel shell: sizes S/M/L/XL, stacked, header, body, footer | All side panels | P3 | Not started | Blocks reuse it (D06–D07) |
+| K04 | Side panel shell: sizes S/M/L/XL, stacked, header, body, footer | All side panels | P3 | Partly drawn in block list batch (M, L, stacked, mobile sheet; `mockups/blocklist/css/zauber-blocks.css` `.zp*`) | S and XL not drawn yet |
 | K05 | Dark theme of every screen | All | per phase | Done stage 1 for A01–A05, B01, C02, C06 | Every new mock-up needs light and dark |
 | K06 | Mobile 390 and tablet 768 of every screen | All | per phase | Done stage 1 for A05, A06 | |
 | K07 | Read-only (recycle bin) variants | Content, media, block list | P3/P4/P6 | Not started | |
