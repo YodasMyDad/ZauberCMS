@@ -39,7 +39,7 @@ It replaces stock Material 2: no purple/pink, no UPPERCASE letter-spaced buttons
 ## Shell
 - **Header (56px).** The logo, then the sections as real links (`<a href>` with `aria-current`) with a 3px indicator bar. Then search (Ctrl K), help, the appearance toggle and the account menu.
 - **Landmarks.** There's a skip link, and `banner`, `navigation` and `main` roles are passed through `@attributes`.
-- **Sidebar (296px, resizable).** It sits on surface-alt, with the section title and its "…"/"+" actions at the top and the Recycle bin pinned at the bottom with a count.
+- **Sidebar (296px, resizable 240–480px, Dev Mgr 30 Nov).** Truncated node names show the full name in a tooltip (`title`). It sits on surface-alt, with the section title and its "…"/"+" actions at the top and the Recycle bin pinned at the bottom with a count.
 
 ## Tree
 - **Rows:** full-width 32px rows. Indentation is 16px per `aria-level` and is pure CSS, so `RadzenTree` keeps its keyboard model.
@@ -61,7 +61,7 @@ It replaces stock Material 2: no purple/pink, no UPPERCASE letter-spaced buttons
 - **Picked items** (media, content, members) share one card with a thumbnail or icon, name, meta and inline actions.
 - **Footer action bar (64px, full width, sticky).**
   - Left: the breadcrumb.
-  - Right: a "Ctrl S to save" hint, then **Save and preview** (tertiary), **Save** (secondary) and **Save and publish ▾** (positive split). Its menu opens upward with Schedule publish, Publish with descendants, Preview, a separator, then Unpublish in red.
+  - Right: a "Ctrl S to save" hint, then **Save** (secondary) and **Save and publish ▾** (positive split). Its menu opens upward with ZauberCMS's real actions only: Clear changes, a separator, then Unpublish in red. (Save and preview, Schedule publish and Publish with descendants were removed on 30 Nov: they're not ZauberCMS features yet; SCREENS.md C17/C18.)
   - `scroll-padding-bottom` keeps focused fields clear of the bar (SC 2.4.11).
 - **Validation.** There's an error summary at the top with links to each field, an inline message under the field, a red 2px edge, and count badges on the tabs.
 - **Info view.** Two columns. On the left are Links (URL, culture, redirects) and a History timeline (avatar, who, action badge, note, time, version menu, Roll back). On the right are General (status, dates with "by", content-type and template links, ID with copy) and Referenced by. It's read-only: Created is no longer an editable date picker.
@@ -69,7 +69,7 @@ It replaces stock Material 2: no purple/pink, no UPPERCASE letter-spaced buttons
 ## Mobile (≤768px, Radzen's own `.rz-sidebar-responsive` breakpoint)
 - **Header.** Menu button, the logo mark and the current section name, then search and the account avatar. Help and the appearance toggle move into the account menu. Every touch target on the mobile screens is 44px or larger (checked in the browser at 390 and 375).
 - **Navigation drawer.** The sidebar becomes an overlay drawer (`min(336px, 88vw)`) under the header with a 48% scrim. Its top row is the five sections as icon-and-label tiles, then the section's tree with 44px rows. There's no hover on touch, so every row shows its "…" as a 44px target, and Create moves into that menu. Recycle bin stays pinned at the bottom. Drawn in `02c-shell-mobile-390-drawer-*`.
-- **Workspace.** The header stacks: back plus name, then status, then the Content | Info segmented control and Actions. Tabs stay in one row with 44px targets. Property rows stack label over editor. The footer keeps Preview (icon), Save and a full-width Save and publish split; the breadcrumb and shortcut hint drop. Drawn in `02d-shell-mobile-390-workspace-light`.
+- **Workspace.** The header stacks: back plus name, then status, then the Content | Info segmented control and Actions. Tabs stay in one row with 44px targets. Property rows stack label over editor. The footer keeps Save and a full-width Save and publish split; the breadcrumb and shortcut hint drop. Drawn in `02d-shell-mobile-390-workspace-light`.
 
 ## Buttons
 | Role | Radzen | Use |

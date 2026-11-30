@@ -176,6 +176,7 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 | R4.8 | P4 | Block list | D10, D11 | Read-only (recycle bin) and limit (depth 20, 5,000 blocks) messages | — | R4.1 | tiny | E2E `BlockListTests.Binned_page_blocks_open_read_only` | Mock-up pending | — |
 | R4.10 | P4 | Block list | D14 | Block Settings tab in the panel | SB13 (**data-model change**): each block's settings are a separate Content row, saved, versioned, copied and deleted with the tree | R4.4 | large | — | Not started | Yes (Lee, 30 Nov) |
 | R4.11 | P4 | Block list | D07 | Nesting past 20 levels | SB14: raise `NestedContentTree.MaxDepth` after a performance proof | R4.4 | small–medium | Unit `NestedContentTreeTests.Depth_limit_configurable` | Not started | Keep the 20-level limit (Lee, 30 Nov): not built |
+| R4.12 | P4 | Block list | D06, D07 | Back, a peek or a breadcrumb link commits the level and keeps its changes even when it has errors; the errors bubble (`mockups/blocklist/FLAGS.md` §5.2). **No Back button ships without this task** | A new commit path that skips `CanSave` and marks the block invalid. Today `CanSave` blocks the commit (`ContentEditor.razor` L910–913); `ContentEditScope.Commit()` has no check (`ContentEditScope.cs` L72–80) | R4.4, R4.6 | small–medium | bUnit `ContentEditorBlockBackTests.Back_with_errors_commits_and_marks_block_invalid`; E2E `NestedBlocksTests.Back_with_errors_keeps_changes_and_shows_error` | Mock-up pending | — |
 
 **P4 definition of done:**
 - Every non-⚑ task is *Done*, and every approved ⚑ task too.

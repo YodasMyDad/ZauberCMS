@@ -30,7 +30,7 @@ Built on the Stage 1 tokens (`../../tokens/overrides.css`) and the free Radzen.B
 
 ## QA (30 Nov)
 - **Contrast:** automatic scan of every page, light and dark (computed text colour against the nearest opaque background, AA thresholds): 0 failures. New pair: white on the B# magenta #A21CAF = 6.32:1. The yellow spec callout is #3D3300 on #FFF7D6.
-- **Tap targets:** `src/qa.py` at 390 and 375 on both mobile pages, light and dark: every visible target ≥ 44px, no horizontal scroll. Desktop targets meet WCAG 2.2 SC 2.5.8 (24px minimum).
+- **Tap targets:** an automated tap-target check at 390 and 375 on both mobile pages, light and dark: every visible target ≥ 44px, no horizontal scroll. Desktop targets meet WCAG 2.2 SC 2.5.8 (24px minimum).
 - **HTML:** all 25 pages parse with balanced tags.
 - **By eye:** every PNG checked; fixes made in this pass are in the self-critique below.
 
@@ -44,11 +44,9 @@ Built on the Stage 1 tokens (`../../tokens/overrides.css`) and the free Radzen.B
 | `html/*.html` | 25 pages; open directly (they use `../../vendor` and `../css`) |
 | `png/*@1x.png`, `*@2x.png` | Renders (desktop 1440×900, mobile 390×844, `bl-00*` full page) |
 | `css/zauber-blocks.css` | Block list, side panel shell (`.zp*`), catalogue, clipboard and scope-marker styles |
-| `src/bl.py` | Builds every page (`python3 src/bl.py`); `src/bl_sheets.py` adds the overview and states sheet |
-| `src/render.py` | PNG renders (`../_work/venv/bin/python src/render.py [prefix]`) |
-| `src/qa.py` | Tap targets, contrast scan, tag balance |
-| `assets/*.jpg` | Studio and model photos for the gallery preview, generated with gptimg (2 calls, $0.0685 total, `assets/cost-log.jsonl`); the terrace photo is from Stage 1 |
+| `assets/*.jpg` | Studio and model photos for the gallery preview, generated with gptimg (2 calls, $0.0685 total); the terrace photo is from Stage 1 |
 | `reference/` | Umbraco 17 sub-board, sources and the 12 raw captures |
-| `_work/` | Capture scripts for the reference (Playwright). Not a deliverable |
+
+The build, render and QA scripts and the capture scripts stay in Design Manager's working folder and aren't in the repo.
 
 Sample content: Fenwick & Hale's page "Visiting the studio" (Hero, Text, Tabs, FAQ section › FAQ item › Link card, Image gallery, Call to action).

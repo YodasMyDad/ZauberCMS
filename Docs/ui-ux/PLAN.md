@@ -63,12 +63,14 @@ Re-phased so the block list and the type editors each have their own home. Each 
 | **P1 Foundation** | Radzen Standard + `zauber-theme.css` tokens, Inter, button vocabulary, forms, Tailwind and inline styles out of the admin, guard extended. *Backend:* theme cookie mapping | large | Guard at zero; all screens re-snapped; contrast AA in both themes | Token sheet ✔ |
 | **P2 Shell, nav, tree, search** | Header with link tabs, landmarks, skip link, sidebar rail and resize, mobile drawer, 13 tree states, "…" and "+" actions (real ones only), account menu. *Backend:* tree Publish/Unpublish menus, unsaved dot, bin counts; **search (Ctrl+K)** if you approve it | large (+medium for search) | Every tree action runs from the keyboard; header and tree match the mock-ups | Shell and tree ✔; other section trees, account menu, search |
 | **P3 Content workspace** | Header band, visual-only group cards, full-width footer, Ctrl+S, validation, unsaved prompt, Info view (links, history from versions, general box), one side-panel shell, toasts, skeletons and empty/error states, every property editor, the content flows (create, copy, move, sort, public access, hostnames, recycle bin). *Backend:* per-page redirects query; **preview on site**, **publish with descendants** and **"created by"** if approved | huge (+medium for each of preview and publish-with-descendants) | Save, publish, unpublish, clear, Ctrl+S and every editor save and reload end to end | Content ✔, validation ✔, Info ✔; side panel, prompts, flows, editors |
-| **P4 Block list editor** | Compact block rows, insert points, drag indicators, catalogue panel, stacked panels with a breadcrumb, nesting, collapse/expand. *Backend:* **validation bubbling** from nested blocks (must have), min/max and hard allowed types; **copy/paste** if approved | large (+medium for copy/paste) | A page with blocks 3 levels deep is built, edited, reordered, validated and saved end to end; an invalid nested block blocks publish and the summary opens it | Block list set (Design Manager drawing now) |
+| **P4 Block list editor** | Compact block rows, insert points, drag indicators, catalogue panel, stacked panels with a breadcrumb, nesting, collapse/expand. *Backend:* **validation bubbling** for opened blocks (client-side), min/max and allowed types enforced on save, **block settings** (a separate Content row per block: data-model change), catalogue groups, cover images and panel size per block type. Copy/paste is **deferred** (Lee, 30 Nov) | large (+large for block settings) | A page with blocks 3 levels deep is built, edited, reordered, validated and saved end to end; an error in an opened nested block bubbles up and the summary opens it | Block list set (Design Manager drawing now) |
 | **P5 Structure (types)** | Content/element type and composition editors on the workspace pattern: Design/Structure/Templates/Settings views, tabs and properties, reorder, property editor picker, property settings and the 17 editor settings forms, allowed children, compositions, create/copy/move/export | large | A new type is built, used in content and changed, end to end | Type editor set |
 | **P6 Media** | Grid view, page-wide drop upload, media workspace with usage, create/move/bin. *Backend:* **bulk actions** if approved | medium (+small) | A drop upload, edit and move work end to end | Media folder, item |
 | **P7 Settings and users** | Global settings, languages, dictionary, audit log, SEO tools, users, user editor, roles with section access | large | Each screen saves and reloads end to end | Settings, users, roles |
 | **P8 Dashboards and system** | Dashboards (continue editing, activity, stat tiles), empty states everywhere, sign-in and account pages, installer, 404/403/error states. *Backend:* "my drafts" and count queries | medium | Every empty list offers a working action; sign-in works | Dashboards, sign-in, errors |
 | **P9 Polish** | WCAG 2.2 AA sweep, reduced motion, dark pass, wording, final before/after for you | medium | Zero axe failures; all keyboard journeys pass; your sign-off | none new |
+
+**Deferred (after P9, not scheduled; Lee, 30 Nov 16:43; see `ROADMAP.md` Deferred):** block copy/paste and clipboard (B1), whole-tree server validation of blocks (B5 server side) and the block grid (B6). **Hard rule:** no Copy icon, Clipboard tab or Paste button is built until Lee approves B1 (no dead UI).
 
 **Block list editor (its own phase, P4).** Today it's solid underneath:
 - one-transaction saves;
@@ -92,19 +94,19 @@ Missing features are left out of the UI unless you approve them. The full list w
 | Preview on site | medium | Build (P3) |
 | Publish with descendants | medium | Build (P3) or defer |
 | Global search (Ctrl+K) | medium | Build (P2) |
-| Block validation bubbling | medium | Build (P4), a must |
-| Block copy/paste and clipboard | medium | Build (P4) |
-| Block min/max, hard allowed types | small | Build (P4) |
+| Block validation bubbling | medium | **Lee, 30 Nov:** opened blocks only in P4 (client-side); whole-tree server validation deferred |
+| Block copy/paste and clipboard | medium | **Lee, 30 Nov:** deferred (not in P4); no Copy, Clipboard or Paste UI until approved |
+| Block min/max, hard allowed types | small | **Lee, 30 Nov:** yes (P4), enforced on save |
 | Bulk actions (media, lists) | small | Build (P6) |
 | "Created by" on pages | small | Build if you want it |
 | Scheduled publishing | large | Defer |
-| Block settings (per-block layout element) | large | Defer |
+| Block settings (per-block layout element) | large | **Lee, 30 Nov:** yes (P4); a separate Content row per block (data-model change) |
 | Per-page action history; page "Referenced by" | medium each | Defer |
 | Invite user; system log viewer | small–medium; medium | Defer |
 | Media types; member types / Members section | large each | Defer; drop |
 | Data types; granular permissions | huge each | Defer / drop |
 | Blueprints; template editor | large; n/a | Drop |
-| Block depth past 20 levels | small–medium | Keep 20 |
+| Block depth past 20 levels | small–medium | **Lee, 30 Nov:** keep 20 |
 
 ## 4. Radzen limits and workarounds
 - **Tree:** no built-in row actions, and its focus is lost after a redraw (known bug ZA-472). We'll add the action buttons in the row template and keep our own keyboard script. Replacing the tree is a last resort only.

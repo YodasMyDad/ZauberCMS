@@ -4,7 +4,7 @@ All 12 screenshots are **LIVE** captures. None come from the web.
 
 - **Instance:** the same local Umbraco CMS 17.8.2 scratch install used for Stage 1 (`https://127.0.0.1:5443`, SQLite, Starter Kit). Local only: nothing was published or exposed.
 - **Nested blocks:** the Starter Kit has no nesting, so a local-only composer, `ReferenceBlocksComposer.cs` (in a local scratch Umbraco project, not in this repo), added element types (FAQ section › FAQ item › Link card), a nested block list, block settings and a block grid layout to the About Us page. The Management API refused the cookie session (401); session tokens were deliberately not taken from the browser.
-- **Captured:** 30 Nov 2026 (Europe/London), Playwright (Chromium), 1440×900. Scripts: `../_work/c1.py` … `c6.py`.
+- **Captured:** 30 Nov 2026 (Europe/London), Playwright (Chromium), 1440×900. The capture scripts aren't in the repo.
 
 | File | Shows |
 |---|---|
@@ -23,4 +23,4 @@ All 12 screenshots are **LIVE** captures. None come from the web.
 
 **Gap:** drag in progress couldn't be captured. Umbraco uses HTML5 drag, which doesn't fire in a headless browser, so `bl-08-drag` has no Umbraco reference.
 
-`board.png` combines them; `board.html` and `build_board.py` rebuild it.
+`board.png` combines them; `board.html` is its source page.
