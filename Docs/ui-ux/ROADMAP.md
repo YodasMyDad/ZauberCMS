@@ -78,7 +78,7 @@ Test names are the names to create. Keep them, so this file stays traceable.
 5. Docs that the phase made wrong are updated in the same change: the project docs named in the tasks, and release notes
    for anything a consumer could notice (AGENTS.md "Definition of Done").
 6. Before/after pairs are saved for Lee. This file's statuses and the Progress log row are updated.
-7. Lee has signed off (per phase unless he says otherwise; OL-4).
+7. Lee has signed off the phase (per phase; OL-4).
 
 **Parallel work:**
 - **PB** touches Core only, so it runs in its own worktree alongside P0–P4.
@@ -112,7 +112,7 @@ superseded pages by moving them to the batch's `*-superseded/` folder.
 |---|---|---|---|
 | M0.1 | P2+ | **Header on every page:** logo, sections, appearance toggle, avatar. No Search (SB5) and no Help (SB10). Mobile: menu, logo, section name, avatar. Re-render every batch; update DIRECTION.md and `00-direction` (SC-1, AD-17) | To draw |
 | M0.2 | P2+ | Move batch-local surface overrides into `mockups/css/zauber-surface.css` and write them into guide §6.14: stacked labels in M/L side panels (S2), 44×44 numeric steppers at ≤768 (S3), the 390 view bar and header meta (TY-9). No non-token values | To draw |
-| M0.3 | all | Commit the mock-up build sources (shared surface builder, render scripts, `tokens/src`) to `Docs/ui-ux/mockups/src/` and `Docs/ui-ux/tokens/src/` with a README on how to rebuild; `tokens.json` stays the source of truth (DOC-8) | To draw |
+| M0.3 | all | Commit the mock-up build sources (shared surface builder, render scripts, `tokens/src`) to `Docs/ui-ux/mockups/src/` and `Docs/ui-ux/tokens/src/` with a README on how to rebuild, including @2x renders on demand (they are gitignored, OL-3); `tokens.json` stays the source of truth (DOC-8) | To draw |
 | M0.4 | P2 | Reference-sheet fixes: `02b` without the Scheduled state (SB3) and with the "Show 100 more" paging caption (`TreeLoadMore.PageSize` = 100); `02` tree menu without the "Del" hint (SC-6, SC-17) | To draw |
 | M2.1 | R2.10 | A08: account menu and the current-user panel ("Your account": name, email, password, admin language, sign out) | To draw |
 | M2.2 | R2.13 | A10: section load failure with Retry | To draw |
@@ -498,8 +498,8 @@ disagree, this wins.
 | RV-17 | **Trees.** "+" only where Create exists; no "Del" shortcut hint | Review, 30 Nov | R2.6 |
 | OL-1 | **Open:** the build go-ahead | Lee | P0, PB |
 | OL-2 | **Open:** approve batches 2–7 once their M-task redraws are done | Lee | all M-tasks |
-| OL-3 | **Open:** before the first push of `rework-2026` (19 local commits), what to do with 118 MiB of mock-ups (73 MiB of @2x PNGs): keep as is, drop @2x, or Git LFS | Lee | — |
-| OL-4 | **Open:** sign-off per phase (the default) or once for the whole programme | Lee | Definition of done |
+| OL-3 | **Decided:** @2x mock-up renders are not committed. They were dropped from the 20 unpushed commits (no pushed history changed), `.gitignore` keeps them out, and they are re-rendered from the HTML on demand (M0.3) | Lee, 30 Nov | M0.3 |
+| OL-4 | **Decided:** Lee signs off **per phase** (before/after pairs and the test report) before the next phase starts | Lee, 30 Nov | Definition of done |
 
 ## How to update this file
 

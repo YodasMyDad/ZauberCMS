@@ -42,5 +42,8 @@ riderModule.iml
 /.claude/settings.local.json
 /.cursor/
 /.playwright-mcp/
+
+# UI redesign mock-ups: @2x renders are made on demand from the HTML, never committed (Lee, 30 Nov 2026)
+/Docs/ui-ux/**/*@2x.png
 *.csproj.user
 /ZauberCMS.Core/app.db*

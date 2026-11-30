@@ -72,7 +72,7 @@ The workspace and the panels already matched 03 visually. To stop drift, the pan
 | Path | What it is |
 |---|---|
 | `html/*.html` | 25 HTML files of the main states; open directly (they use `../../vendor` and `../css`) |
-| `png/*@1x.png`, `*@2x.png` | 50 renders (desktop 1440×900, mobile 390×844, `bl-00*` full page) |
+| `png/*@1x.png` | 25 renders (@2x made on demand, not committed) (desktop 1440×900, mobile 390×844, `bl-00*` full page) |
 | `html-deferred/`, `png-deferred/` | The four B1 clipboard variants: 8 HTML files, 16 renders (deferred, not built) |
 | `css/zauber-blocks.css` | Block list, side panel shell (`.zp*`), catalogue, clipboard and scope-marker styles |
 | `assets/*.jpg` | Studio and model photos for the gallery preview, generated with gptimg (2 calls, $0.0685 total); the terrace photo is from Stage 1 |

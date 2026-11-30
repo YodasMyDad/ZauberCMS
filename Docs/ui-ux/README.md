@@ -35,7 +35,7 @@ Every batch builds its workspace with one shared surface builder and styles it o
 
 ## Stage 1: read in this order
 
-1. `DIRECTION.md`: the one direction (character, type, colour, density, shell, tree, workspace, mobile, buttons, states, self-critique, weak spots). One-page version: `DIRECTION.png` (1440 wide), `DIRECTION@2x.png`, `DIRECTION.pdf` (1 page).
+1. `DIRECTION.md`: the one direction (character, type, colour, density, shell, tree, workspace, mobile, buttons, states, self-critique, weak spots). One-page version: `DIRECTION.png` (1440 wide), `DIRECTION.pdf` (1 page).
 2. `mockups/png/01-tokens-{light,dark}@{1x,2x}.png`: token sheet. Then `contrast.md` (WCAG 2.2 AA: 104 pairs, 0 failures, plus the fix log and focus notes), `tokens/tokens.md` (token → `--rz-*` map) and `tokens/overrides.css`.
 3. `mockups/png/02-shell-tree-{light,dark}`: shell at 1440 with the tree, a hovered row and its entity menu open. `02b-tree-states-{light,dark}`: 14 tree states. The bin cell shows the Recycle bin foot link (default, open, empty) instead of a tree group (U5, 30 Nov; before copies in `mockups/png-before/02b-tree-states-u5-before-*`, 4 files).
 4. `mockups/png/03-workspace-content-{light,dark}`: content workspace, publish menu open (upward). `03-workspace-content-validation-light`: error state.
@@ -64,7 +64,7 @@ Every batch builds its workspace with one shared surface builder and styles it o
 | `SCREENS.md` | Every admin screen and state, with ID, route, component, phase and mock-up status |
 | `REVIEW.md` | The 30 Nov 2026 review of the design package: findings and the decisions taken |
 | `BLOCKLIST-CURRENT.md` | How the block list editor works today, and what's missing |
-| `DIRECTION.md`, `DIRECTION.pdf`, `DIRECTION.png`, `DIRECTION@2x.png` | Stage 1 design direction and its one-page export |
+| `DIRECTION.md`, `DIRECTION.pdf`, `DIRECTION.png` | Stage 1 design direction and its one-page export |
 | `RADZEN-FLAGS.md` | What the design needs from Radzen; L1–L8 cross-check, new flags, Dev decisions |
 | `contrast.md` | WCAG 2.2 AA contrast table (104 pairs, 0 failures), fix log, focus (2.4.7 / 2.4.11 / 2.4.13) and target-size notes |
 | `history/PLAN.md` | The first short plan for Lee (30 Nov). Superseded by `ROADMAP.md`; kept for history |
@@ -83,7 +83,7 @@ Every batch builds its workspace with one shared surface builder and styles it o
 | Path | What it is |
 |---|---|
 | `mockups/html/*.html` | 15 Stage 1 pages (00 direction, 01 tokens, 02 shell and tree, 02b tree states, 02c/02d mobile, 03 workspace, 04 Info): real Radzen DOM + vendored CSS; open directly in a browser |
-| `mockups/png/*@1x.png`, `*@2x.png` | 30 renders of the same (desktop 1440×900, mobile 390×844; 00/01/02b full page) |
+| `mockups/png/*@1x.png` | 15 renders (@2x made on demand, not committed) of the same (desktop 1440×900, mobile 390×844; 00/01/02b full page) |
 | `mockups/png-before/` | 4 renders of `02b-tree-states` from before the U5 bin link (`02b-tree-states-u5-before-*`) |
 | `mockups/css/zauber-surface.css` | The one editor surface every batch uses (header, tabs, canvas, group cards, property rows, footer) |
 | `mockups/css/zauber-components.css` | Composed ZauberCMS components (shell, sidebar, workspace, cards, footer, Info view, mobile); basis of the build's `zauber-components.css` |

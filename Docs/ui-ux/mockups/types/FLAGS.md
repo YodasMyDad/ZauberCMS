@@ -2,7 +2,7 @@
 
 > **Status (30 Nov 2026 review):** every flag here now has a decision in [ROADMAP.md](../../ROADMAP.md) → "Decision register". Where this file says "awaiting Lee" or "recommend", the register wins.
 
-Mock-ups: `html/*.html`, `png/*@1x.png` and `*@2x.png`, light and dark; the five batch 4 pages that batch 6 and 7 replaced are in `html-superseded/` and `png-superseded/`. Everything sits on the shared editor surface: the pages link the existing files in `Docs/ui-ux/mockups/` (`../css/`, `../vendor/`, `../blocklist/css/`, `../screens-05-12/css/`), which Design checked byte-identical by sha256 after the token fix (06bd3ec7) and the s06 second round.
+Mock-ups: `html/*.html`, `png/*@1x.png` (@2x on demand, not committed), light and dark; the five batch 4 pages that batch 6 and 7 replaced are in `html-superseded/` and `png-superseded/`. Everything sits on the shared editor surface: the pages link the existing files in `Docs/ui-ux/mockups/` (`../css/`, `../vendor/`, `../blocklist/css/`, `../screens-05-12/css/`), which Design checked byte-identical by sha256 after the token fix (06bd3ec7) and the s06 second round.
 
 ## 1. Backend scope (magenta B# marker on mock-ups; numbering continues from B7)
 

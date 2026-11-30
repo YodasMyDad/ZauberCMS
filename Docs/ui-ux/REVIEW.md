@@ -187,7 +187,7 @@ can't do.
 | DOC-8 | Major | The mock-up build scripts and token build are outside the repo (and `tokens.md` called the script the source of truth), so no agent can redraw | **M0.3**; `tokens.json` is the source of truth |
 | DOC-9 | Minor | R0.3's new shrinking allow-list guard conflicted with D406 (no known offenders) and the guide's "extend the existing guard" | RV-12; **R0.3**, **R1.7** |
 | DOC-10 | Minor | Internal names: "via Jarvis, verified by DM" on 49 lines; "Morpheus" and a machine path | Credits now read "Lee, date"; glossary in README |
-| DOC-11 | Minor | Hygiene: `.playwright-mcp/` (504 untracked files, 5.3 MB of browser-tool output from 28–29 Nov) isn't ignored. Docs/ui-ux is 118 MiB tracked (73 MiB of @2x PNGs), and 19 local commits are unpushed | `.gitignore` entry added (folder left for Lee to delete); repo size is **OL-3** |
+| DOC-11 | Minor | Hygiene: `.playwright-mcp/` (504 untracked files, 5.3 MB of browser-tool output from 28–29 Nov) isn't ignored. Docs/ui-ux is 118 MiB tracked (73 MiB of @2x PNGs), and 19 local commits are unpushed | `.gitignore` entry added (folder left for Lee to delete). OL-3, decided by Lee: @2x renders were dropped from the unpushed commits and are gitignored |
 | DOC-12 | Minor | Reading cost: the guide plus ROADMAP was about 55k tokens before an agent starts | Guide §13, §16 and §18 cut to pointers; superseded docs moved out |
 
 ## 4. Mock-ups still needed
@@ -201,6 +201,6 @@ Every redraw and new drawing above is a design task (`M…`) in `ROADMAP.md`, in
 |---|---|
 | OL-1 | Build go-ahead (P0 and PB can start as soon as it's given) |
 | OL-2 | Review and approve batches 2–7 once their M-task redraws are done |
-| OL-3 | Before the first push of `rework-2026`, decide what to do about 118 MiB of mock-ups: keep as is, drop the @2x PNGs, or move PNGs to Git LFS |
-| OL-4 | Sign-off style: per phase (the default in the guide §15) or once for the whole programme |
+| OL-3 | **Decided (Lee, 30 Nov):** @2x renders dropped from the unpushed commits and gitignored; re-rendered on demand |
+| OL-4 | **Decided (Lee, 30 Nov):** sign-off per phase |
 | OL-5 | Overturn any review decision RV-1…RV-15 in the ROADMAP register |

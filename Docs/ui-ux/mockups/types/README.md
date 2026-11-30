@@ -14,9 +14,9 @@ mockups/types/
   css/zauber-types.css      styles only for content inside cards and panels (no surface restyling, except the 390 viewbar rule, FLAGS T3);
                             the property row CSS lives in ../screens-05-12/css/zauber-screens.css (shared with s06)
   html/  38 files           19 current pages x light/dark (10 batch 4, 9 batch 7; batch 7's t06, t07-a and t08-b overwrote batch 4's in place)
-  png/   76 files           @1x and @2x
+  png/   38 files           @1x (@2x made on demand, not committed)
   html-superseded/  10 files  the 5 batch 4 pages replaced by batch 6 and 7 (moved here in the 30 Nov review)
-  png-superseded/   20 files  their @1x and @2x
+  png-superseded/   10 files  their @1x
 ```
 
 The shared editor surface is not duplicated here: the pages link the existing `../css/zauber-surface.css`, `../css/zauber-components.css`, `../vendor/`, `../blocklist/css/zauber-blocks.css` and `../screens-05-12/css/zauber-screens.css`, and the one photo comes from `../screens-05-12/assets/`. Design's build, render and QA scripts, the queued SCREENS.md changes (already applied to `../../SCREENS.md`) and the guide patch (applied to `../../UI-UX-GUIDE.md`) stay in Design Manager's working folder.
