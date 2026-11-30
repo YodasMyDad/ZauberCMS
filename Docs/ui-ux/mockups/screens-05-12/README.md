@@ -1,0 +1,109 @@
+# Batch 3: Stage 1 screens 5–12 (AUDIT.md §7)
+
+Design Manager, 30 Nov 2026. **Specs only.** Nothing here is built, uploaded, pushed or posted.
+This batch uses the Stage 1 system unchanged: Radzen.Blazor 13.4.0 Standard theme, `../../tokens/overrides.css`, `../css/zauber-components.css`, and the block list panel shell `../blocklist/css/zauber-blocks.css`. The new CSS for this batch is in `css/zauber-screens.css`.
+There are 30 pages, each in light and dark. That makes 60 HTML files and 120 PNGs (`png/<page>-<theme>@1x.png` and `@2x.png`).
+- Desktop pages render at 1440×900.
+- Pages with `mobile-390` in the name render at 390×844.
+- Pages with `sheet` in the name render at full page height.
+
+## Index (AUDIT §7 → SCREENS.md rows)
+| § | Screen | Pages | SCREENS.md |
+|---|---|---|---|
+| 5 | Side panel shell: sizes, XL, stacked 2 deep, footer, mobile sheet | `s05-a-panel-sizes-sheet`, `s05-b-panel-xl`, `s05-c-panels-stacked`, `s05-d-mobile-390-panel-sheet` | K04 |
+| 6 | Content type editor: header, Design view (tabs, property cards, an inherited row), reorder mode | `s06-a-type-editor-design`, `s06-b-type-editor-reorder` | F02, F06 |
+| 7 | Media folder: grid, table, drag-over, upload queue with errors, bulk bar, mobile | `s07-a-media-grid`, `s07-b-media-table`, `s07-c-media-drag-over`, `s07-d-media-upload-queue`, `s07-e-media-bulk-B7`, `s07-f-mobile-390-media` | G02, G03, G04 (B7) |
+| 8 | Section dashboards: Content, plus the generic template (Structure), mobile | `s08-a-dashboard-content`, `s08-b-dashboard-generic`, `s08-c-mobile-390-dashboard` | C01, F01 (partly) |
+| 9 | List views: content children, users per role, states sheet (loading, empty, no matches, empty role, pager), mobile | `s09-a-list-view-content`, `s09-b-list-view-users`, `s09-c-list-states-sheet`, `s09-d-mobile-390-list-view` | C09, I02, K02 (partly) |
+| 10 | Empty states: no content, no content types, empty folder, empty bin, no results, no activity, empty Structure, plus the new-site page | `s10-a-empty-states-sheet`, `s10-b-empty-new-site` | K01 |
+| 11 | Global settings (General tab), sign-in (desktop, and mobile with an error) | `s11-a-global-settings`, `s11-b-sign-in`, `s11-c-mobile-390-sign-in-error` | H02 (partly), J01 |
+| 12 | Toasts, confirms, unsaved-changes prompt, error boundary, unhandled-error bar | `s12-a-feedback-sheet`, `s12-b-confirm-list-view`, `s12-c-error-boundary`, `s12-d-mobile-390-confirm`, `s12-e-mobile-390-toast`, `s12-f-save-error-toast` | K03, A11, A12, C05, C15 (partly) |
+
+Mobile pages are drawn only where the screen has a real phone use. The type editor (6), Global settings (11a) and the media table (7b) have no 390 version. Structure and settings work is a desktop task. At 390 they reflow with the same rules as the Stage 1 workspace, and Lee can ask for 390 versions.
+
+## Only real ZauberCMS actions
+Every button and menu was checked against the repo at commit `fee5f1f` (read-only clone).
+- **Type editor:** icon picker; name; locked alias; description; Design / Structure / Templates / Settings; Add tab, Edit tab, Reorder, Add property.
+- **Property row:** change alias; change editor; Value required; Full width; up/down; settings; move to another tab; delete. Composition rows are read-only.
+- **Reorder:** drag handle, sort order number, up/down; composition order; locked composition rows.
+- **Media:** Create folder / Create file; Edit; the Media and Upload tabs; Show more. Upload rules: 30 files at most, max size from Global settings, unreadable files, Save and Clear.
+- **Content dashboard:** unpublished count (opens the list), Your activity, Recent activity (filterable).
+- **List view:** Name link, status, last updated, updated by, Move to recycle bin with confirm, filters, pager, Edit (opens the parent in a side panel).
+- **Users list:** Username, Email, Last updated. There is **no** "create user" or "invite user", so none is drawn (I05 is not present).
+- **Global settings:** Site name, Default language, API keys (the saved-value placeholder; "Add the key").
+- **Sign-in:** Email, Password, Remember me, Forgot password. "Register" shows only when Allow registration is on. External providers show only when they are configured.
+- **Errors:** AdminErrorBoundary ("could not be shown", "The details are in the site's log", Try again) and `#blazor-error-ui` (Reload).
+
+New UI with **no new backend** (it uses data the page already loads):
+- the media grid view (thumbnails from `GetResizeUrl`) and its sort control
+- the drag-over drop target on the Media tab (it uses the same `MultipleMediaUpload` code)
+- the dashboard greeting
+- the empty-state copy
+- the sign-in split layout (the photo is a static file the site supplies, with a plain fallback)
+
+## Backend scope (magenta markers)
+- **B7: Bulk selection and actions** (`s07-e`; the same bar would serve the content list view, C09). Select several items, then Move… or Move to recycle bin. Today Move and Delete are single-item. The bulk calls are new: either a loop over the existing commands with one result toast, or a batch command. The SCREENS.md row G04 says "Bulk backend (small)". Not built until Lee approves it.
+
+No other new backend in this batch. B1–B6 are in `../blocklist/FLAGS.md`.
+
+## Radzen flags
+These are flags 20–27 in `../../RADZEN-FLAGS.md`:
+- grid view without a DataGrid
+- the bulk bar
+- toast restyle (no actions)
+- confirm text and focus
+- sign-in outside the Radzen layout
+- RadzenNumeric sort order
+- SelectBar for views
+- side panel S/XL sizes
+
+## QA
+- **Script:** a Playwright QA script (kept in Design Manager's working folder, not in the repo).
+  - **Tap targets** at 390 and at 375 on all 7 mobile pages, light and dark. The script skips anything covered by a scrim or panel. It also skips stretched-link rows whose row is 44px or taller, and checkboxes inside a 44px label. Result: none under 44px. The logo link measures 44×44 after rounding.
+  - **No horizontal scroll** at 390 or 375.
+  - **Text contrast scan** on all 60 pages: 0 failures, AA in light and dark. Fixes along the way:
+    - text-primary buttons in dark now use `accent-text`
+    - danger icon buttons in dark now use `danger-text`
+    - the PDF badge is opaque
+  - **Tag balance:** 60 of 60 OK.
+- **By eye:** every page, in both themes. I ran a squint test on each desktop page. Each region has at most one filled primary: the header or toolbar action, plus the footer Save on editing pages. Hierarchy reads from the title, then the primary, then the content.
+- **Fixes made by eye:**
+  - DataGrid column borders were removed and the name column widened.
+  - Header and cell padding were aligned.
+  - Sheet grids that overflowed were made full width.
+  - The mobile dashboard overflowed. The dashboard grid now uses `minmax(0, 1fr)`.
+  - The box-head filter collided with its title.
+  - Radzen's `.rz-dialog` absolute positioning broke centring. The dialog now centres on desktop and docks to the bottom on mobile.
+  - The type-editor tab badges showed counts in error red. They were removed: in ZauberCMS those badges are **error** counts.
+  - A toast said "page wasn't saved" on a dashboard. Errors are now in context: the boundary on the dashboard, and the save-error toast on Global settings (`s12-f`).
+  - The mobile toast list still showed the item that had been binned.
+  - "Move to recycle bin" was red, but it can be undone, so it is now blue. Red is kept for permanent actions only.
+  - "Register" note text sat on the live sign-in screen. It was moved here.
+  - The new site showed a recycle bin count.
+
+## Self-critique and weak spots
+- **No Umbraco reference sub-board this batch.** For comparison, use the Stage 1 board (`../../reference/board.png`: media, list, dashboard and settings shots).
+- **The type editor has no mobile drawing**, and neither do Global settings' Media and Identity tabs. The Structure, Templates and Settings type views (F03–F05) and the Info dashboard tab are the next batch.
+- **Copy.** The repo strings are Title Case ("Add Property", "Done reordering", "Optional Description"). I drew sentence case and plain-English rewrites, for example "The email or password is wrong" instead of "Invalid login credentials". That needs a copy pass in the `.resx` files: a Dev decision.
+- **Upload progress** is busy/ready only. There is no percentage, because `MultipleMediaUpload` doesn't report one. A real progress bar would be new code.
+- **The grid view is new UI.** It is cheap, but Dev should confirm that thumbnails come from `GetResizeUrl` at about 352px, so the media grid doesn't load full-size images.
+- **The 20 MB limit** and the file types shown are example values. The real values come from Global settings (`MaxUploadFileSizeInBytes`, Allowed file types).
+- **Stretched-link rows** on mobile lists and dashboards make the whole row the target, which is 60px or taller. Their ⋮ buttons sit above the link (z-index).
+- **The skeleton** shows only after 300 ms, as Stage 1 set out. The timing isn't something a still image can show.
+- **The XL panel** for "Edit Journal" from a list view uses today's `ContentEditor` in a side panel. Its form is just the parent page's own fields.
+
+## Decisions for the Development Manager
+1. **Confirm buttons say what happens** ("Move to recycle bin", "Empty recycle bin", "Leave without saving") rather than Yes/No. Focus starts on Cancel. Red is only for permanent actions. This uses `ConfirmOptions.OkButtonText` and `CancelButtonText`.
+2. **Toasts have no Undo or action button.** Success and info toasts close after 5 s. Warnings and errors stay until dismissed.
+3. **Media grid view:** add a Grid/Table switch, Grid by default, remembered per user in local storage. The table stays the existing DataGrid.
+4. **Drag-over on the Media tab:** dropping files anywhere on the folder uploads them through the existing component. Upload keeps its own tab.
+5. **B7 bulk actions:** approve or park (Lee scopes first).
+6. **Sentence-case copy pass** in the resource files.
+7. **Sign-in split layout:** the photo is a static file in the site's `wwwroot`. If there isn't one, the form shows on its own.
+8. **Mobile list views** use "Show more" instead of the pager (the same query, page size 20).
+
+## Image generation
+4 gptimg calls: kitchen extension, sash window, insulation and street front at dusk. Cost: $0.1367. Two images are reused from the block list batch and one from Stage 1. These are stand-in photos for the sample site, not ZauberCMS assets.
+
+## Rebuild
+The build, render and QA scripts stay in Design Manager's working folder and aren't in the repo.

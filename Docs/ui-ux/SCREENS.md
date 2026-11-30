@@ -6,9 +6,9 @@ Taken from the code at `origin/rework-2026` **`fee5f1f0`** (30 Nov 2026): every 
 **Hard rule (Lee, 30 Nov 16:09):** no admin screen or state is built without an approved mock-up. A phase's build starts only when **all** its screens below are mocked up and Lee has seen them.
 **Hard rule (Lee, 16:04):** no dead UI. A screen marked **Feature not present** is listed so nothing is forgotten, but it gets **no UI and no mock-up** until Lee approves the feature (see the scope table in `ROADMAP.md`).
 
-Mock-up status values: `Done stage 1 (<file>)` · `Done block list batch (<file>)` · `Drawn as scope proposal B# (<file>)` · `Partly drawn …` · `In progress` · `Not started` · `n/a (feature not present)`.
+Mock-up status values: `Done stage 1 (<file>)` · `Done block list batch (<file>)` · `Done screens 5–12 batch (<file>)` · `Drawn as scope proposal B# (<file>)` · `Partly drawn …` · `In progress` · `Not started` · `n/a (feature not present)`.
 
-`Drawn as scope proposal` is used only where Lee's block list brief (16:08) asked for the feature to be designed (clipboard, settings). Those controls carry a magenta B# marker on the mock-ups and are not built until Lee approves the backend item (see `blocklist/FLAGS.md`).
+`Drawn as scope proposal` is used only where Lee's block list brief (16:08) asked for the feature to be designed (clipboard, settings). Those controls carry a magenta B# marker on the mock-ups and are not built until Lee approves the backend item (see `mockups/blocklist/FLAGS.md`).
 Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and search · P3 Content workspace · P4 Block list editor · P5 Structure (types) · P6 Media · P7 Settings, languages, SEO, users and roles · P8 Dashboards, sign-in, installer and system states · P9 Accessibility and polish (all).
 
 ## A. Foundation and shell
@@ -24,8 +24,8 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 | A08 | Shell | Account menu and the current-user side panel (name, email, password, admin language) | `ZC/Admin/Layout/UserProfile.razor`, `CurrentUserPanel.razor`, `ProfileMenuItem.razor`, `ZC/Admin/UsersSection/YourAdminLanguage.razor`, `AdminLanguagePicker.razor` | P2 | Not started | |
 | A09 | Shell | Skip link and focus order | `SectionLayout.razor` | P2 | Done stage 1 (in `02-*`, `03-*`) | |
 | A10 | Shell | Section load failure ("sections failed", retry) | `SectionLinks.razor` (`_failed`) | P2 | Not started | |
-| A11 | Shell | Error boundary in page, navigation and dialogs | `ZC/Shared/AdminErrorBoundary` usages in `SectionLayout.razor` | P8 | Not started | |
-| A12 | Shell | Blazor "unhandled error" bar | `SectionLayout.razor` `#blazor-error-ui` | P8 | Not started | |
+| A11 | Shell | Error boundary in page, navigation and dialogs | `ZC/Shared/AdminErrorBoundary` usages in `SectionLayout.razor` | P8 | Done screens 5–12 batch (`mockups/screens-05-12/png/s12-a-*`, `s12-c-*`) | |
+| A12 | Shell | Blazor "unhandled error" bar | `SectionLayout.razor` `#blazor-error-ui` | P8 | Done screens 5–12 batch (`s12-a-*`) | |
 
 ## B. Trees (all sections)
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
@@ -42,21 +42,21 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 ## C. Content
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
-| C01 | Content | Content section landing (header + dashboards) | `/admin/content` `ZC/Admin/ContentSection/ContentIndex.razor` | P8 | Not started | |
+| C01 | Content | Content section landing (header + dashboards) | `/admin/content` `ZC/Admin/ContentSection/ContentIndex.razor` | P8 | Done screens 5–12 batch (`s08-a-*`, `s08-c-*`; new site `s10-b-*`) | |
 | C02 | Content | Content workspace, Content view | `/admin/content/updatecontent/{id}` `EditContent.razor` › `ContentEditor.razor` | P3 | Done stage 1 (`03-workspace-content-light/dark`) | Visual-only groups: one card per tab |
 | C03 | Content | Content workspace, validation errors | `ContentEditor.razor`, `ZC/Shared/FormErrorSummary.razor`, `FieldMessage.razor`, `FieldErrorCount` | P3 | Done stage 1 (`03-workspace-content-validation-light`) | Dark not drawn |
 | C04 | Content | Footer: Save, Save and publish ▾ (Unpublish, Clear changes) | `ContentEditor.razor`, `ZC/Shared/AdminFooterActions.razor` | P3 | Done stage 1 (`03-*`, menu open) | Save and preview, Schedule and Publish with descendants are drawn but **not built** until their backend is approved |
-| C05 | Content | Unsaved changes: status, "Discard changes?" prompt | `ZC/Shared/UnsavedChangesGuard.razor` | P3 | Partly (status in `03-*`; the prompt is not drawn) | |
+| C05 | Content | Unsaved changes: status, "Discard changes?" prompt | `ZC/Shared/UnsavedChangesGuard.razor` | P3 | Done screens 5–12 batch (prompt `s12-a-*`; status in Stage 1 `03-*`) | |
 | C06 | Content | Info view: links, history (versions), general | `ContentEditor.razor` (`_showInfo`), `ContentVersions.razor` | P3 | Done stage 1 (`04-workspace-info-light/dark`) | "Created by" and page "Referenced by" are scope decisions |
 | C07 | Content | Version comparison panel | `ZC/Admin/ContentSection/Dialogs/VersionComparison.razor` | P3 | Not started | |
 | C08 | Content | Create content: choose a type (with or without a parent) | `/admin/content/createcontent[/{parentId}]` `EditContent.razor` | P3 | Not started | |
-| C09 | Content | Content list view (children grid) | `ZC/Admin/ContentSection/ContentListView.razor` | P3 | Not started | Bulk selection is a scope item |
+| C09 | Content | Content list view (children grid) | `ZC/Admin/ContentSection/ContentListView.razor` | P3 | Done screens 5–12 batch (`s09-a-*`, `s09-c-*`, `s09-d-*`, confirm `s12-b-*`) | Bulk selection is PARKED (B7, Lee 30 Nov; parked reference `s07-e-*`) |
 | C10 | Content | Copy, Move, Sort children panels | `Dialogs/CopyContent.razor`, `Dialogs/MoveContent.razor`, `ZC/Shared/SortRows.razor` / `SortableList.razor` | P3 | Not started | |
 | C11 | Content | Public access (restrict to roles) | `Dialogs/RestrictAccess.razor` | P3 | Not started | |
 | C12 | Content | Culture and hostnames | `Dialogs/CultureDomains.razor` | P3 | Not started | |
 | C13 | Content | Unpublished content list | `Dialogs/UnpublishedContentList.razor` | P8 | Not started | Opened from the dashboard |
 | C14 | Content | Recycle bin item (read-only) and "Restore to a chosen place" | `ZC/Admin/Shared/RecycledItemNotice.razor`, `ZC/Admin/Shared/Dialogs/RestoreToPlace.razor` | P3 | Not started | |
-| C15 | Content | Delete, empty bin and delete-permanently confirms | `DeleteContentContextMenu.cs`, `RecycleBinMenus/*` (Radzen confirm) | P3 | Not started | |
+| C15 | Content | Delete, empty bin and delete-permanently confirms | `DeleteContentContextMenu.cs`, `RecycleBinMenus/*` (Radzen confirm) | P3 | Partly drawn in screens 5–12 batch (move-to-bin and empty-bin confirms `s12-a/b/d-*`; delete permanently uses the same destructive pattern) | |
 | C16 | Content | SEO checker panel (from the tree) | `ZC/Seo/SeoChecker.razor`, `SeoCheckerContextMenu.cs` | P7 | Not started | |
 | C17 | Content | Save and preview / Preview on site | — | Scope | n/a (feature not present) | |
 | C18 | Content | Schedule publish | — | Scope | n/a (feature not present) | |
@@ -104,12 +104,12 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 ## F. Structure: content types, element types, compositions
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
-| F01 | Structure | Structure landing (dashboards: main, info) | `/admin/structure` `StructureIndex.razor`, `ZC/Admin/Dashboards/{MainStructureDashboard,StructureInfoDashboard}.razor` | P8 | Not started | |
-| F02 | Structure | Type editor, **Design** view: name, alias, icon, tabs, property rows (as group cards) | `/admin/structure/updatecontentype/{id}` `ContentTypeEditor.razor` | P5 | Not started | The same workspace pattern as C02 |
+| F01 | Structure | Structure landing (dashboards: main, info) | `/admin/structure` `StructureIndex.razor`, `ZC/Admin/Dashboards/{MainStructureDashboard,StructureInfoDashboard}.razor` | P8 | Partly drawn in screens 5–12 batch (`s08-b-*`: Latest content types tab and the dashboard template; Info tab not drawn) | |
+| F02 | Structure | Type editor, **Design** view: name, alias, icon, tabs, property rows (as group cards) | `/admin/structure/updatecontentype/{id}` `ContentTypeEditor.razor` | P5 | Done screens 5–12 batch (`s06-a-*`) | The same workspace pattern as C02 |
 | F03 | Structure | Type editor, **Structure** view: allowed at root, allowed children, compositions | `ContentTypeEditor.razor` (`structure_viewStructure`; `ContentType.AllowAtRoot`, `AllowedChildContentTypes`) | P5 | Not started | This is ZauberCMS's "permissions / allowed children" |
 | F04 | Structure | Type editor, **Templates** view (choose views) | `ContentTypeEditor.razor` (`structure_viewTemplates`) | P5 | Not started | Views are code. **A template editor is not present** (and not wanted, code-first) |
 | F05 | Structure | Type editor, **Settings** view (block label, element options …) | `ContentTypeEditor.razor` (`structure_viewSettings`) | P5 | Not started | |
-| F06 | Structure | Reorder mode (tabs and properties, composition order) | `ContentTypeReorder.razor` | P5 | Not started | |
+| F06 | Structure | Reorder mode (tabs and properties, composition order) | `ContentTypeReorder.razor` | P5 | Done screens 5–12 batch (`s06-b-*`) | |
 | F07 | Structure | Add tab, Change tab | `Dialogs/AddTab.razor`, `Dialogs/ChangeTab.razor` | P5 | Not started | |
 | F08 | Structure | **Property editor picker** (choose an editor for a new property) | `Dialogs/ListContentTypeProperties.razor` | P5 | Not started | |
 | F09 | Structure | **Property settings panel** (name, alias, description, editor config) | `Dialogs/ContentTypePropertySettingsEditor.razor`, `ZC/Admin/Shared/PropertyEditor.razor` | P5 | Not started | This is where editor configuration lives (no shared data types) |
@@ -125,10 +125,10 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 ## G. Media
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
-| G01 | Media | Media landing (dashboard) | `/admin/media` `MediaIndex.razor`, `Dashboards/MainMediaDashboard.razor` | P8 | Not started | |
-| G02 | Media | Folder: grid view, table view, empty, loading, "Show more" | `/admin/media/folder/{id}` `Folder.razor` | P6 | Not started | |
-| G03 | Media | Folder: drag-over upload, upload progress, upload errors | `Folder.razor`, `ZC/Editors/MultipleMediaUpload.razor` | P6 | Not started | |
-| G04 | Media | Folder: bulk selection bar | — | Scope | n/a until approved | Bulk backend (small) |
+| G01 | Media | Media landing (dashboard) | `/admin/media` `MediaIndex.razor`, `Dashboards/MainMediaDashboard.razor` | P8 | Not started (uses the dashboard template in `s08-b-*`) | |
+| G02 | Media | Folder: grid view, table view, empty, loading, "Show more" | `/admin/media/folder/{id}` `Folder.razor` | P6 | Done screens 5–12 batch (`s07-a/b/f-*`; empty `s10-a-*`; loading uses the `s09-c-*` skeleton) | |
+| G03 | Media | Folder: drag-over upload, upload progress, upload errors | `Folder.razor`, `ZC/Editors/MultipleMediaUpload.razor` | P6 | Done screens 5–12 batch (`s07-c-*`, `s07-d-*`; busy state, no % progress) | |
+| G04 | Media | Folder: bulk selection bar | — | Parked | PARKED (B7, Lee 30 Nov): `s07-e-*` kept as a parked reference | Bulk backend (small). No checkboxes, bulk bar or bulk actions until Lee approves B7 |
 | G05 | Media | Media item workspace (image, file, SVG), with usage ("Referenced by") | `/admin/media/updatemedia/{id}` `UpdateMedia.razor`, `Dialogs/UpdateMediaForm.razor` | P6 | Not started | |
 | G06 | Media | Create media, Create folder | `/admin/media/createmedia[/{parent}]` `CreateMedia.razor`; `/admin/media/createfolder[/{parent}]` | P6 | Not started | |
 | G07 | Media | Move media panel; delete / empty bin / restore | `Dialogs/MoveMedia.razor`, `MediaRecycleBinMenus/*` | P6 | Not started | |
@@ -137,7 +137,7 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
 | H01 | Settings | Settings landing | `/admin/settings` `SettingsIndex.razor` | P8 | Not started | |
-| H02 | Settings | **Global settings**: General, Media and Identity tabs | `/admin/settings/globalsettings` `GlobalSettings.razor` | P7 | Not started | Also API keys (`ApiKeyEdits.cs`), admin IP allow-list |
+| H02 | Settings | **Global settings**: General, Media and Identity tabs | `/admin/settings/globalsettings` `GlobalSettings.razor` | P7 | Partly drawn in screens 5–12 batch (General tab `s11-a-*`, save error `s12-f-*`; Media and Identity tabs not drawn) | Also API keys (`ApiKeyEdits.cs`), admin IP allow-list |
 | H03 | Settings | **Languages** list, Create language | `/admin/settings/languages` `Languages.razor`, `Dialogs/CreateLanguage.razor` | P7 | Not started | |
 | H04 | Settings | **Dictionary** list, Save dictionary item | `/admin/settings/languagedictionaries` `LanguageDictionaries.razor`, `Dialogs/SaveLanguageDictionary.razor` | P7 | Not started | |
 | H05 | Settings | **Audit log** | `/admin/settings/auditlog` `AuditLog.razor` | P7 | Not started | This is ZauberCMS's "logs" |
@@ -151,7 +151,7 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
 | I01 | Users | Users landing (latest users, latest roles) | `/admin/users` `UsersIndex.razor`, `Dashboards/{LatestUsersDashboard,LatestRolesDashboard}.razor` | P8 | Not started | |
-| I02 | Users | Users list per role | `/admin/users/list/{roleId}` `UsersList.razor` | P7 | Not started | |
+| I02 | Users | Users list per role | `/admin/users/list/{roleId}` `UsersList.razor` | P7 | Done screens 5–12 batch (`s09-b-*`; empty role `s09-c-*`) | |
 | I03 | Users | **User editor** (profile, roles, password, admin language, delete) | `/admin/users/edit/{id}` `UserEditor.razor`, `Dialogs/UpdateRoles.razor`, `Dialogs/ChangePassword.razor` | P7 | Not started | |
 | I04 | Users | **Role editor** (user groups): name, **section access (permissions)**, role tabs and properties | `/admin/users/addrole`, `/admin/users/editrole/{id}` `RoleEditor.razor` | P7 | Not started | Roles are the user groups. Section access per role (D38) |
 | I05 | Users | **Invite user** | — | Scope | n/a (feature not present) | |
@@ -161,7 +161,7 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 ## J. Sign-in, account, installer and system states
 | ID | Area | Screen or state | Route / component | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|---|
-| J01 | Account | Sign in | `/Account/Login` `ZC/Account/Pages/Login.razor` (in `ZC/Pages/BlankLayout.razor`) | P8 | Not started | |
+| J01 | Account | Sign in | `/Account/Login` `ZC/Account/Pages/Login.razor` (in `ZC/Pages/BlankLayout.razor`) | P8 | Done screens 5–12 batch (`s11-b-*`, `s11-c-*`) | |
 | J02 | Account | Forgot password, Reset password | `/Account/ForgotPassword`, `/Account/ResetPassword` | P8 | Not started | |
 | J03 | Account | Register, Confirm email, External login | `/Account/Register`, `/Account/ConfirmEmail`, `/Account/ExternalLogin` | P8 | Not started | Register only when the registration switch is on |
 | J04 | Account | Access denied (403) | `/Account/AccessDenied` | P8 | Not started | |
@@ -173,10 +173,10 @@ Phases (see `ROADMAP.md`): P1 Foundation · P2 Shell, navigation, tree and searc
 ## K. Cross-cutting states (every screen)
 | ID | State | Applies to | Phase | Mock-up | Notes |
 |---|---|---|---|---|---|
-| K01 | Empty states (section, folder, list, tree, search, recycle bin) | All lists, trees and dashboards | P8 (component in P3) | Partly (tree empty in `02b-*`) | Each one must use real data and offer a real action |
-| K02 | Loading (skeletons after 300 ms; busy buttons) | All | P3 | Partly (tree loading in `02b-*`) | |
-| K03 | Toasts (success, info, warning, error) and confirm dialogs | All | P3 | Not started | |
-| K04 | Side panel shell: sizes S/M/L/XL, stacked, header, body, footer | All side panels | P3 | Partly drawn in block list batch (M, L, stacked, mobile sheet; `mockups/blocklist/css/zauber-blocks.css` `.zp*`) | S and XL not drawn yet |
+| K01 | Empty states (section, folder, list, tree, search, recycle bin) | All lists, trees and dashboards | P8 (component in P3) | Done screens 5–12 batch (`s10-a-*`, `s10-b-*`, `s09-c-*`; tree empty Stage 1 `02b-*`) | Each one must use real data and offer a real action |
+| K02 | Loading (skeletons after 300 ms; busy buttons) | All | P3 | Partly drawn (tree loading `02b-*`; list skeleton `s09-c-*`; busy buttons not drawn) | |
+| K03 | Toasts (success, info, warning, error) and confirm dialogs | All | P3 | Done screens 5–12 batch (`s12-a…f-*`) | |
+| K04 | Side panel shell: sizes S/M/L/XL, stacked, header, body, footer | All side panels | P3 | Done screens 5–12 batch (sizes `s05-a-*`, XL `s05-b-*`, stacked `s05-c-*`, mobile `s05-d-*`; M/L/stacked also in block list batch) | S and XL drawn in screens 5–12 batch |
 | K05 | Dark theme of every screen | All | per phase | Done stage 1 for A01–A05, B01, C02, C06 | Every new mock-up needs light and dark |
 | K06 | Mobile 390 and tablet 768 of every screen | All | per phase | Done stage 1 for A05, A06 | |
 | K07 | Read-only (recycle bin) variants | Content, media, block list | P3/P4/P6 | Not started | |

@@ -57,3 +57,16 @@ Full detail, backend scope and Dev decisions: `mockups/blocklist/FLAGS.md`.
 17. **Delete confirm** stays on `DialogService.Confirm`; restyle, and start focus on Cancel (Radzen focuses the first button, so put Cancel first in the markup).
 18. **Row ⋮ menu** needs a small menu component (or `ContextMenuService` anchored to the button, as the tree does). Same markup as the tree menu.
 19. **Previews** stay as today's server-rendered HTML in a shadow root; the expand/collapse wrapper and 300 ms skeleton are ours.
+
+## Screens 5–12 (batch 3, 30 Nov)
+
+Full detail, backend scope (B7) and Dev decisions: `mockups/screens-05-12/README.md`.
+
+20. **Media grid view isn't a DataGrid.** `RadzenDataGrid` has no card layout. Use `RadzenDataList` (or a plain CSS grid) fed by the same paged query as today's grid. Keep the DataGrid for the Table view. A `RadzenSelectBar` switches between the two. Dev effort: S–M.
+21. **No bulk-selection bar in Radzen.** It's our own sticky bar over the grid. Card checkboxes are `RadzenCheckBox`. The DataGrid's own `SelectionMode.Multiple` can drive the Table view. Needs B7 for the actions.
+22. **Toasts** stay on `NotificationService` and are restyled through the layer: a left tone bar, title plus one line, a close button, and top right under the header. No action buttons are drawn. Durations: 5 s for success and info, sticky for warning and error (`Duration = null`).
+23. **Confirm dialogs** stay on `DialogService.Confirm`. Set `OkButtonText` and `CancelButtonText` to the verb. Render Cancel first so it gets first focus. Restyle `.rz-dialog`: one shared class, centred on desktop, docked to the bottom with full-width buttons at ≤768. Radzen positions `.rz-dialog` absolutely; the layer overrides that inside our wrapper.
+24. **Sign-in page** is in `BlankLayout`, outside the Radzen shell, so it has a plain two-column grid. Inputs are stock `RadzenTextBox`, `RadzenPassword`, `RadzenCheckBox` and `RadzenButton`, at 44px.
+25. **Reorder sort order** uses `RadzenNumeric` (as today) at 64px, centred, with tabular numbers. Drag stays on today's HTML5 handlers, and keyboard lift is new code, as in flag 14.
+26. **Type views and Grid/Table** use `RadzenSelectBar`, restyled as the Stage 1 view bar (icon plus label, 36px; 44px on touch).
+27. **Side panel sizes S and XL** (480 and 1200) join M and L (flag 13) as CSS classes on the Blazored.Modal side panel. At ≤768 every size is a full-screen sheet.

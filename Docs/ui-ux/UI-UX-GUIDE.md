@@ -558,6 +558,15 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 ## 7. Screen specs
 - **What the IDs mean:** each spec names its screen IDs (from `SCREENS.md`) and mock-up files (`mockups/png/<name>@1x.png` / `@2x.png`, with live HTML in `mockups/html/<name>.html`). Open the HTML in a browser to inspect the exact markup and CSS.
 - **Mock-up pending:** where the spec says **mock-up pending, Design Manager stage 2**, the rules below apply. Building still waits for the mock-up (§2.2).
+- **Screens 5–12 (batch 3, 30 Nov):** [`mockups/screens-05-12/`](mockups/screens-05-12/README.md) (side panel shell, type editor, media, dashboards, list views, empty states, global settings and sign-in, feedback). The rows it covers are marked in `SCREENS.md`.
+- **Design decisions (30 Nov):**
+  - confirm buttons are labelled with the action verb, and red only when the action can't be undone;
+  - no Undo in toasts;
+  - Grid/Table view is remembered per user in localStorage;
+  - drop-anywhere upload;
+  - a static sign-in photo with a fallback;
+  - 'Show more' on mobile lists.
+- **Bulk select (B7): parked (Lee, 30 Nov 17:14).** `s07-e-media-bulk-B7` is kept as a parked reference. **Hard rule (Lee, 30 Nov 17:14):** no checkboxes, bulk bar or bulk actions are built until Lee approves B7.
 
 ### 7.1 Shell, header and navigation (A02–A05, A08–A10). Mock-ups: `02-shell-tree-light/dark`, `02c-shell-mobile-390-drawer-light/dark`
 - **Header (56px, ink in both themes):**
@@ -1000,6 +1009,7 @@ This is a summary of `ROADMAP.md`, which holds the live status of every task. If
 - [ ] **R1.5** (Forms, small): Inputs, selects, switches, checkboxes, radios and validation colours on tokens → Snap of the inputs on C02/C03; Axe
 - [ ] **R1.6** (Clean-up, large): Remove Tailwind and inline `Style=` from the admin (about 215 inline styles, 156 Tailwind utilities) onto tokens and the selector layer. Remove Tailwind from the admin build only if nothing else uses it · *Backend: Build: drop the admin Tailwind input once unused* → Guard baseline reaches 0 for admin files; all R0.2 screens re-snapped and reviewed with no layout regressions
 - [ ] **R1.7** (Testing, small): (no UI) · *Backend: Extend the guard: no `!important`, no new inline `Style=`, no Tailwind spacing in admin files, no raw hex, buttons in the vocabulary* → Guard tests fail on a seeded violation and pass on the tree
+- [ ] **R1.8** (Copy, small): Sentence-case copy pass on the resource strings (`.resx`), to match the mock-ups · *Backend: Resource files only* → Unit `ZauberTextResourceTests` (existing) pass
 
 ### P2. Shell, navigation, tree and search (size: large (+medium for SB5))
 **Goal:** The header, sidebar and trees match stage 1, and every tree action is reachable by keyboard.
@@ -1077,7 +1087,7 @@ This is a summary of `ROADMAP.md`, which holds the live status of every task. If
 - [ ] **R5.9** (Media types, large) **⚑ Lee (recommend defer)**: Media types list and editor · *Backend: SB17* → —
 - [ ] **R5.10** (Member types, large) **⚑ Lee (recommend drop)**: Member types · *Backend: SB18* → —
 
-### P6. Media (size: medium (+small for SB8))
+### P6. Media (size: medium; bulk select parked, B7)
 **Goal:** Media is a visual library with grid, upload by drop and a proper item workspace.
 **Screens:** C09, G02, G03, G04, G05, G06, G07.
 
@@ -1086,7 +1096,7 @@ This is a summary of `ROADMAP.md`, which holds the live status of every task. If
 - [ ] **R6.2** (Media, small): Page-wide drag-and-drop upload with progress and errors · *Backend: Reuse the `MultipleMediaUpload` upload path* → E2E `MediaUploadTests.Drop_two_files_uploads_both_and_reports_bad_type`
 - [ ] **R6.3** (Media, small): Media item workspace (image, file, SVG) with Referenced by (usage) → E2E `MediaItemTests.Edit_alt_text_and_see_usage`
 - [ ] **R6.4** (Media, small): Create media and folder, move panel, delete, empty bin, restore → E2E `MediaFlowsTests.Create_move_bin_restore`
-- [ ] **R6.5** (Bulk, small + small) **⚑ Lee (recommend build)**: Bulk selection bar for media and the content list view (move, delete, restore) · *Backend: SB8: bulk actions with one confirm, per-item permission checks and audit* → Unit `BulkActionsTests`; E2E `BulkTests.Select_three_and_move`
+- [ ] **R6.5** (Bulk, small + small) **Parked (B7, Lee 30 Nov): moved to `ROADMAP.md` Deferred; not built**: Bulk selection bar for media and the content list view (move, delete, restore) · *Backend: SB8: bulk actions with one confirm, per-item permission checks and audit* → Unit `BulkActionsTests`; E2E `BulkTests.Select_three_and_move`
 
 ### P7. Settings, languages, dictionary, SEO, logs, users and roles (size: large)
 **Goal:** Every settings and user screen follows the workspace and list patterns, with no stock grids left.
@@ -1194,7 +1204,7 @@ These features don't exist today and need substantial backend work. Their contro
 | SB5 | **Global search** (Ctrl+K across content, media, content types and users, by name and alias, filtered by section permission, using existing queries, no index) | Header search, command palette | medium | **Build in this programme (P2).** A full-text search index would be a separate large item; defer it |
 | SB6 | **Per-page action history** (moves, publishes, unpublishes and access changes from the audit log on the Info timeline) | Full Info history | medium | **Defer.** P3 builds the timeline from versions (small), which is real data |
 | SB7 | **Content references** ("Referenced by" between pages) | Info: Referenced by | medium | **Defer.** Show Referenced by on media items only, where usage already exists |
-| SB8 | **Bulk actions** (move, delete and restore many, in one confirm, with per-item permission checks and audit) | Media and list bulk bar | small | **Build in this programme (P6)** |
+| SB8 | **Bulk actions** (move, delete and restore many, in one confirm, with per-item permission checks and audit) | Media and list bulk bar | small | **Parked (Lee, 30 Nov 17:14, as B7).** `ROADMAP.md` Deferred |
 | SB9 | **Created by** on content (schema, three migrations) | Info: "Created … by" | small | **Build in P3** if Lee wants it, otherwise show the date only |
 | SB10 | Help destination | Header Help | tiny | **Build only if there's a real docs URL**, otherwise drop |
 | SB11 | **Block validation bubbling** (validate the whole block tree on page save, including unopened blocks; map errors to block paths; marks on the block, parents, list, tab count and summary; a link that opens the panel stack) | Block error marks, summary links | medium | **Lee, 30 Nov:** P4 validates opened blocks only (client-side bubbling). Whole-tree server validation is deferred (`ROADMAP.md` Deferred) |
@@ -1219,6 +1229,7 @@ These features don't exist today and need substantial backend work. Their contro
 | 30 Nov 2026 | Design Manager + Development (docs) | Design stage 1 / docs | — (docs staged; Developer to commit to `rework-2026` locally) | Stage 1 mock-ups approved by Lee (16:02): tokens, shell and tree (14 states), content workspace (with validation), Info view, mobile shell. Wrote `AUDIT.md`, `PLAN.md`, `BLOCKLIST-CURRENT.md`, `SCREENS.md`, `ROADMAP.md` and this guide. Feature inventory taken at `fee5f1f0` | Developer copies `Docs/ui-ux/` into the repo and commits it. Design Manager draws stage 2 (block list first, then side panel, prompts and the rest of `SCREENS.md`). Lee decides the build go-ahead, sign-off style and §16 scope | **The build isn't approved yet**; §16 scope decisions; sign-off style |
 | 30 Nov 2026 | Developer (docs) | Design batch 2 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Added the block list mock-up pack [`mockups/blocklist/`](mockups/blocklist/README.md) (D01–D15), updated `SCREENS.md` and `RADZEN-FLAGS.md`, and the re-rendered DIRECTION and Stage 1 mock-ups. Recommendation: stacked side panels, nothing edited inline | Lee reviews the block list mock-ups | — |
 | 30 Nov 2026 | Developer (docs) | P4 scope / docs | Local commit on `rework-2026`, not pushed (see `git log`) | **Lee scope calls (16:43):** B1 copy/paste deferred (mock-ups kept, marked DEFERRED; no Copy icon, Clipboard tab or Paste button until Lee approves B1); B2 per-block settings yes (separate Content row, data-model change); B3 yes (picker groups, cover images, panel size per block type); B4 yes (min/max and allowed types enforced on save); B5 opened blocks only in P4, whole-tree server validation deferred; depth stays 20; B6 block grid deferred. Recorded in `ROADMAP.md` (P4, Deferred, decisions table) and `SCREENS.md` | — | B1 needs Lee's approval before any copy/paste UI |
+| 30 Nov 2026 | Developer (docs) | Design batch 3 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Added screens 5–12 mock-ups [`mockups/screens-05-12/`](mockups/screens-05-12/README.md) and refreshed `SCREENS.md` and `RADZEN-FLAGS.md` (flags 20–27). Recorded the design decisions in §7 and R1.8 (sentence-case copy pass, P1). **B7 bulk select parked (Lee, 17:14):** R6.5 moved to `ROADMAP.md` Deferred, G04 and `s07-e` marked PARKED; hard rule: no checkboxes, bulk bar or bulk actions until Lee approves B7 | — | B7 parked until Lee approves |
 
 ## 18. File index (`Docs/ui-ux/`)
 

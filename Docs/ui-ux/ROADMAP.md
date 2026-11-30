@@ -6,6 +6,7 @@
 - `SCREENS.md`: screen IDs and mock-up status.
 - `PLAN.md`: the short plan for Lee.
 - `BLOCKLIST-CURRENT.md`: how the block list works today.
+- [`mockups/screens-05-12/`](mockups/screens-05-12/README.md): screens 5–12 mock-ups (batch 3, 30 Nov). Its design decisions are recorded in `UI-UX-GUIDE.md` §7.
 
 Baseline: `origin/rework-2026` at `fee5f1f0` (30 Nov 2026).
 
@@ -43,7 +44,7 @@ Baseline: `origin/rework-2026` at `fee5f1f0` (30 Nov 2026).
 | P3 | Content workspace, side panels, states kit, property editors | huge (+medium for each of SB1, SB2 approved) | P2 done |
 | P4 | Block list editor, incl. nesting | large (+large for SB13 block settings, approved 30 Nov; SB12 copy/paste deferred) | P3's side-panel shell (R3.1) and workspace (R3.4–R3.8) done; block mock-ups approved |
 | P5 | Structure: content, element type and composition editors | large | P3 done (it reuses the workspace) |
-| P6 | Media | medium (+small for SB8 bulk) | P3 done |
+| P6 | Media | medium (bulk select parked: B7/SB8, Lee 30 Nov) | P3 done |
 | P7 | Settings, languages, dictionary, SEO, logs, users and roles | large | P3 done |
 | P8 | Dashboards, sign-in, installer, system and empty states | medium | P6 and P7 done |
 | P9 | Accessibility and polish sweep | medium | All above done |
@@ -86,6 +87,7 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 | R1.5 | P1 | Forms | A01 | Inputs, selects, switches, checkboxes, radios and validation colours on tokens | — | R1.2 | small | Snap of the inputs on C02/C03; Axe | Not started | — |
 | R1.6 | P1 | Clean-up | All | Remove Tailwind and inline `Style=` from the admin (about 215 inline styles, 156 Tailwind utilities) onto tokens and the selector layer. Remove Tailwind from the admin build only if nothing else uses it | Build: drop the admin Tailwind input once unused | R1.2–R1.5 | large | Guard baseline reaches 0 for admin files; all R0.2 screens re-snapped and reviewed with no layout regressions | Not started | — |
 | R1.7 | P1 | Testing | — | — | Extend the guard: no `!important`, no new inline `Style=`, no Tailwind spacing in admin files, no raw hex, buttons in the vocabulary | R1.6 | small | Guard tests fail on a seeded violation and pass on the tree | Not started | — |
+| R1.8 | P1 | Copy | All | Sentence-case copy pass on the resource strings (`.resx`), to match the mock-ups (`mockups/screens-05-12/README.md`, Copy) | Resource files only | R1.4 | small | Unit `ZauberTextResourceTests` (existing) pass | Not started | — |
 
 **P1 definition of done:**
 - Every non-⚑ task is *Done*, and every approved ⚑ task too.
@@ -213,7 +215,7 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 
 ## P6. Media
 
-**Size:** medium (+small for SB8). **Goal:** Media is a visual library with grid, upload by drop and a proper item workspace.
+**Size:** medium (bulk select parked: B7/SB8, Lee 30 Nov; R6.5 moved to Deferred). **Goal:** Media is a visual library with grid, upload by drop and a proper item workspace.
 
 | ID | Phase | Area | Screens | UI work | Backend / feature work | Depends on | Size | Acceptance (end-to-end proof) | Status | Lee scope |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -221,7 +223,6 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 | R6.2 | P6 | Media | G03 | Page-wide drag-and-drop upload with progress and errors | Reuse the `MultipleMediaUpload` upload path | R6.1 | small | E2E `MediaUploadTests.Drop_two_files_uploads_both_and_reports_bad_type` | Mock-up pending | — |
 | R6.3 | P6 | Media | G05 | Media item workspace (image, file, SVG) with Referenced by (usage) | — | R6.1, R3.4 | small | E2E `MediaItemTests.Edit_alt_text_and_see_usage` | Mock-up pending | — |
 | R6.4 | P6 | Media | G06, G07 | Create media and folder, move panel, delete, empty bin, restore | — | R6.1 | small | E2E `MediaFlowsTests.Create_move_bin_restore` | Mock-up pending | — |
-| R6.5 | P6 | Bulk | G04, C09 | Bulk selection bar for media and the content list view (move, delete, restore) | SB8: bulk actions with one confirm, per-item permission checks and audit | R6.1, R3.16 | small + small | Unit `BulkActionsTests`; E2E `BulkTests.Select_three_and_move` | Mock-up pending | ⚑ Lee (recommend build) |
 
 **P6 definition of done:**
 - Every non-⚑ task is *Done*, and every approved ⚑ task too.
@@ -309,6 +310,7 @@ Out of this programme's phases by Lee's scope calls (Lee, 30 Nov 16:43). Nothing
 | R4.9 | P4 | B1 / SB12 copy / paste / clipboard (D13): copy a block subtree with new ids; paste at any depth with allowed-type and depth checks; per-user clipboard. Tests to create when scheduled: Unit `BlockClipboardTests.Paste_remaps_ids_and_respects_allowed_types`; E2E `BlockClipboardTests.Copy_nested_block_paste_into_other_page` | Kept, marked DEFERRED: `bl-06-clipboard-paste` and the copy/clipboard parts of `bl-01`, `bl-02`, `bl-09` | Not in scope now. No Copy icon, Clipboard tab or Paste button until Lee approves B1 |
 | D-SB11 | P4 | B5 / SB11 whole-tree server validation on page save, including blocks never opened; map errors to block paths. Test to create when scheduled: Unit `BlockTreeValidationTests.Invalid_level3_block_fails_page_publish` | `bl-07-validation-bubbled` (opened-block bubbling is in P4, R4.6) | Deferred to a later phase; P4 validates opened blocks only |
 | D-B6 | P4 | B6 block grid layouts (areas, column spans) | Not drawn | Out of this phase |
+| R6.5 | P6 | B7 / SB8 bulk select in Media and content lists, with "Move…" and "Move to recycle bin" (G04, C09). Tests to create when scheduled: Unit `BulkActionsTests`; E2E `BulkTests.Select_three_and_move` | Kept as a parked reference: `mockups/screens-05-12/` `s07-e-media-bulk-B7` | Parked for later (Lee, 30 Nov 17:14: "Park bulk select for later"). No checkboxes, bulk bar or bulk actions until Lee approves B7 |
 
 ## Cross-cutting screens (every phase)
 - **K05 (dark), K06 (390/768), K07 (read-only) and K08 (focus, keyboard, reduced motion)** belong to every task that touches a screen. A task isn't *Done* until its screens pass Snap in both themes at all four widths, and Axe and keyboard checks pass. R9.1–R9.3 do the final sweep.
@@ -327,7 +329,7 @@ Tasks marked **⚑ Lee** depend on these. Sizes are relative; recommendations ar
 | SB5 | **Global search** (Ctrl+K across content, media, content types and users, by name and alias, filtered by section permission, using existing queries, no index) | Header search, command palette | medium | **Build in this programme (P2).** A full-text search index would be a separate large item; defer it |
 | SB6 | **Per-page action history** (moves, publishes, unpublishes and access changes from the audit log on the Info timeline) | Full Info history | medium | **Defer.** P3 builds the timeline from versions (small), which is real data |
 | SB7 | **Content references** ("Referenced by" between pages) | Info: Referenced by | medium | **Defer.** Show Referenced by on media items only, where usage already exists |
-| SB8 | **Bulk actions** (move, delete and restore many, in one confirm, with per-item permission checks and audit) | Media and list bulk bar | small | **Build in this programme (P6)** |
+| SB8 | **Bulk actions** (move, delete and restore many, in one confirm, with per-item permission checks and audit) | Media and list bulk bar | small | **Parked (Lee, 30 Nov 17:14, as B7).** See Deferred |
 | SB9 | **Created by** on content (schema, three migrations) | Info: "Created … by" | small | **Build in P3** if Lee wants it, otherwise show the date only |
 | SB10 | Help destination | Header Help | tiny | **Build only if there's a real docs URL**, otherwise drop |
 | SB11 | **Block validation bubbling** (validate the whole block tree on page save, including unopened blocks; map errors to block paths; marks on the block, parents, list, tab count and summary; a link that opens the panel stack) | Block error marks, summary links | medium | **Build in this programme (P4).** Without it, invalid nested blocks can be published unnoticed |
@@ -355,6 +357,7 @@ Tasks marked **⚑ Lee** depend on these. Sizes are relative; recommendations ar
 | SB11 (B5) | P4 validates opened blocks only (client-side bubbling); whole-tree server validation deferred | 30 Nov 2026 | Lee (16:43, via DM) |
 | SB14 | Keep the 20-level safety limit | 30 Nov 2026 | Lee (16:43, via DM) |
 | B6 | Block grid: out of this phase, deferred | 30 Nov 2026 | Lee (16:43, via DM) |
+| B7 (SB8) | Bulk select (Media and content lists; Move…, Move to recycle bin): parked for later (R6.5 to Deferred) | 30 Nov 2026 | Lee (17:14, via Jarvis and DM) |
 
 ## How to update this file
 1. **When you start a task:** set its Status to *In progress*.
