@@ -113,13 +113,6 @@
 .zs-empty .row { display: flex; gap: var(--zauber-space-2); flex-wrap: wrap; justify-content: center; margin-top: 4px; }
 
 /* ---------- Content type editor ---------- */
-.zs-chip { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px 4px 8px; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); }
-.zs-chip .ci { width: 28px; height: 28px; border-radius: 6px; background: var(--zauber-color-accent-tint); color: var(--zauber-color-accent-text); display: inline-flex; align-items: center; justify-content: center; }
-.zs-chip .ci .rzi { font-size: 17px; }
-.zs-chip .cn { font-size: 13.5px; font-weight: 500; color: var(--zauber-color-text-title); }
-.zs-chip .ca { font-size: 12px; color: var(--zauber-color-text-secondary); margin-inline-start: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.zs-flags { display: flex; gap: var(--zauber-space-5); flex-wrap: wrap; font-size: 13px; color: var(--zauber-color-text-secondary); }
-.zs-flags label { display: inline-flex; align-items: center; gap: 8px; }
 .zs-from { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--zauber-color-text-secondary); }
 .zs-from .rzi { font-size: 15px; }
 .zs-ro { display: flex; flex-direction: column; } /* list inside a shared-surface card (.zauber-box-body.flush) */
@@ -307,10 +300,6 @@
 .rz-button.rz-variant-text.rz-danger, .rz-button.rz-variant-text.rz-danger .rzi { color: var(--zauber-color-danger-text) !important; }
 
 /* s06 type editor on the shared surface (30 Nov redo): only content INSIDE the shared prop rows is styled here */
-.zs-flags { gap: 6px; margin-top: 8px; }
-.zs-flags .zauber-badge { font-weight: 500; }
-.zauber-prop.is-inherited .zs-chip { background: var(--zauber-color-surface-alt); }
-.zauber-prop-actions .zs-from { margin-inline-end: 4px; padding-top: 6px; }
 .zauber-prop-actions .rz-button.rz-variant-text.rz-primary { color: var(--zauber-color-accent-text) !important; }
 .zs-romode { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--zauber-color-text-secondary); }
 .zs-romode .rzi { font-size: 18px; }
@@ -320,3 +309,24 @@
 .zs-spin.on-primary { border-color: rgba(255,255,255,.4); border-top-color: #fff; }
 .zs-queue .q.is-busy .t2 { display: flex; align-items: center; }
 .rz-button.is-busy.rz-state-disabled { opacity: 1; }
+
+/* Type editor property row: today's PropertyEditor.razor on the shared .zauber-prop row (s06-a; same rules as batch4 t01). */
+.zauber-prop.zt-prow .zauber-prop-label { display: flex; flex-direction: column; gap: 4px; padding-top: 0; }
+.zt-pname.rz-textbox { width: 100%; font-weight: 500; color: var(--zauber-color-text-title); }
+.zt-palias { align-self: flex-start; }
+.zt-pdesc.rz-textarea { width: 100%; min-height: 54px; height: 54px; font-size: 13px; line-height: 18px; padding-block: 8px; resize: vertical; color: var(--zauber-color-text); }
+.zt-pdesc::placeholder { color: var(--zauber-color-text-secondary); }
+.zauber-prop.zt-prow.is-inherited .zt-pname, .zauber-prop.zt-prow.is-inherited .zt-pdesc { background: var(--zauber-color-surface-alt); border-color: var(--zauber-color-divider); color: var(--zauber-color-text-secondary); }
+.zt-chip { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 12px 4px 6px; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); }
+.zt-chip .ci { width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); }
+.zt-chip .ci .rzi { font-size: 16px; }
+.zt-chip .cn { font-size: 13.5px; font-weight: 500; color: var(--zauber-color-text-title); }
+.zt-chip .ca { margin-inline-start: auto; font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 12px; color: var(--zauber-color-text-secondary); }
+.zt-flags { display: flex; flex-wrap: wrap; gap: 6px var(--zauber-space-5); margin-top: 10px; font-size: 13px; color: var(--zauber-color-text-secondary); }
+.zt-flags label { display: inline-flex; align-items: center; gap: 8px; }
+.zt-flags.zt-off { opacity: .7; }
+.zt-val { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; margin-inline-start: -8px; }
+.zt-val .zauber-mono { font-size: 12px; color: var(--zauber-color-text-secondary); }
+.zt-sort { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; color: var(--zauber-color-text-secondary); }
+.zauber-prop-actions .zs-from { padding-top: 8px; white-space: nowrap; }
+

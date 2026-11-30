@@ -2,7 +2,7 @@
 
 Design Manager, 30 Nov 2026. **Specs only.** Nothing here is built, uploaded, pushed or posted.
 This batch uses the Stage 1 system unchanged: Radzen.Blazor 13.4.0 Standard theme, `../../tokens/overrides.css`, `../css/zauber-components.css`, and the block list panel shell `../blocklist/css/zauber-blocks.css`. The new CSS for this batch is in `css/zauber-screens.css`.
-There are 31 pages, each in light and dark. That makes 62 HTML files and 124 PNGs (`png/<page>-<theme>@1x.png` and `@2x.png`). `png/before/` also holds 9 files: the 8 s06 before copies and one comparison image.
+There are 31 pages, each in light and dark. That makes 62 HTML files and 124 PNGs (`png/<page>-<theme>@1x.png` and `@2x.png`). `png/before/` also holds 17 files: the 8 s06 first-redo before copies, one comparison image, and the 8 s06 second-round before copies (`*-round2-before-*`).
 - Desktop pages render at 1440×900.
 - Pages with `mobile-390` in the name render at 390×844.
 - Pages with `sheet` in the name render at full page height.
@@ -21,6 +21,17 @@ There are 31 pages, each in light and dark. That makes 62 HTML files and 124 PNG
 - The s07 pages were rebuilt and re-QA'd: contrast, tags, and tap targets at 390 and 375. All passed.
 - SCREENS.md: G03 lists `s07-g`; G04 and C09 say PARKED.
 
+## s06 second round: the real property row (30 Nov, 18:00)
+Dev Mgr, on Lee's ask: s06-a and s06-b now match batch 4's `t01` (`../types/`, the detailed reference).
+- **Property rows are today's `PropertyEditor.razor` row** on the shared `.zauber-prop` row: the name is edited **inline** (text box), with the alias under it (button: Change alias) and a description text area. The editor column has a **read-only** editor chip, the Value required and Full width switches, and Validation (with the pattern summary). The actions are Move up, Move down, Settings, Move to another tab and Delete.
+- **The "Change editor" swap button is removed.** ZauberCMS can't change a property's editor; you delete the property and add it again.
+- The composition row ("From Page header") is read-only and sits last, as in t01.
+- Add property moved into the tab tools row (primary), as in t01.
+- s06-b: the same header; the row icons now match s06-a's editor icons.
+- Row CSS: the `.zt-*` row block in `css/zauber-screens.css` (shared with batch 4). The old `.zs-chip` and `.zs-flags` rules are deleted.
+- **Before copies:** `png/before/s06-a-type-editor-design-round2-before-{light,dark}@{1x,2x}.png` and the matching `s06-b-…-round2-before-…` files.
+- Re-rendered light and dark, @1x and @2x, and re-QA'd with the rest of the batch: contrast, tag balance, and tap targets at 390 and 375. All passed.
+
 ## One editor surface (30 Nov, 17:13 redo)
 Lee on s06-a: *"it's got like a white tab and then a grey background, and then the property editors are on like a white bubble... the tabs don't match... there needs to be consistency."*
 
@@ -28,10 +39,10 @@ Lee on s06-a: *"it's got like a white tab and then a grey background, and then t
 - **Header:** `.zauber-ws-head`. It has the borderless name, the alias and description line, the view selectbar and Actions.
 - **Tabs:** `.zauber-ws-tabs` sits inside the white header. Add tab, Edit tab and Reorder are on the same row.
 - **Canvas:** `.zauber-ws-scroll` / `.zauber-ws-inner`.
-- **Properties:** one `zauber-tabcard` of `.zauber-prop` rows. Name, alias and description sit in the label column. The property editor and its flags sit in the editor column. The row actions sit in a fixed 160px column.
+- **Properties:** one `zauber-tabcard` of `.zauber-prop` rows. Name, alias and description sit in the label column. The property editor and its flags sit in the editor column. The row actions sit in a fixed 160px column. (Second round: the name is an inline text box; see above.)
 - **Reorder lists:** in s06-b they now sit inside the same cards.
 
-**Before copies:** `png/before/s06-a-*` and `png/before/s06-b-*`.
+**Before copies:** `png/before/s06-a-type-editor-*` and `png/before/s06-b-type-editor-*` (without `round2`).
 
 **Shared files:** every batch now builds its workspace with one shared surface builder (kept in Design Manager's working folder, not in the repo) and imports `../css/zauber-surface.css`.
 - `sc.page_head`, `sc.page`, `sc.tabs` and `sc.save_foot` are thin wrappers over it.
@@ -48,7 +59,7 @@ The rule is in `../../UI-UX-GUIDE.md`: hard rule 9 and §6.14.
 | § | Screen | Pages | SCREENS.md |
 |---|---|---|---|
 | 5 | Side panel shell: sizes, XL, stacked 2 deep, footer, mobile sheet | `s05-a-panel-sizes-sheet`, `s05-b-panel-xl`, `s05-c-panels-stacked`, `s05-d-mobile-390-panel-sheet` | K04 |
-| 6 | Content type editor: header, Design view (tabs, property cards, an inherited row), reorder mode | `s06-a-type-editor-design`, `s06-b-type-editor-reorder` | F02, F06 |
+| 6 | Content type editor: header, Design view (tabs, the real property rows, an inherited row), reorder mode. Detailed reference: batch 4 `t01` | `s06-a-type-editor-design`, `s06-b-type-editor-reorder` | F02, F06 |
 | 7 | Media folder: grid, table, drag-over, upload queue ready with errors, upload busy, mobile; bulk bar PARKED | `s07-a-media-grid`, `s07-b-media-table`, `s07-c-media-drag-over`, `s07-d-media-upload-queue`, `s07-g-media-upload-busy`, `s07-f-mobile-390-media`; parked: `s07-e-media-bulk-B7` | G02, G03, G04 (B7) |
 | 8 | Section dashboards: Content, plus the generic template (Structure), mobile | `s08-a-dashboard-content`, `s08-b-dashboard-generic`, `s08-c-mobile-390-dashboard` | C01, F01 (partly) |
 | 9 | List views: content children, users per role, states sheet (loading, empty, no matches, empty role, pager), mobile | `s09-a-list-view-content`, `s09-b-list-view-users`, `s09-c-list-states-sheet`, `s09-d-mobile-390-list-view` | C09, I02, K02 (partly) |
@@ -61,7 +72,7 @@ Mobile pages are drawn only where the screen has a real phone use. The type edit
 ## Only real ZauberCMS actions
 Every button and menu was checked against the repo at commit `fee5f1f` (read-only clone).
 - **Type editor:** icon picker; name; locked alias; description; Design / Structure / Templates / Settings; Add tab, Edit tab, Reorder, Add property.
-- **Property row:** change alias; change editor; Value required; Full width; up/down; settings; move to another tab; delete. Composition rows are read-only.
+- **Property row:** name (inline); change alias; description; read-only editor chip; Value required; Full width; Validation; up/down; settings; move to another tab; delete. Composition rows are read-only.
 - **Reorder:** drag handle, sort order number, up/down; composition order; locked composition rows.
 - **Media:** Create folder / Create file; Edit; the Media and Upload tabs; Show more. Upload rules: 30 files at most, max size from Global settings, unreadable files, Save and Clear.
 - **Content dashboard:** unpublished count (opens the list), Your activity, Recent activity (filterable).
@@ -121,9 +132,9 @@ These are flags 20–27 in `../../RADZEN-FLAGS.md`:
 ## Self-critique and weak spots
 - **s06 redo:** the type header is taller than 03's (`.has-sub`) because it carries the alias and description line. That is the one sanctioned header variant.
 - **s06 redo:** in reorder mode the tab bar still shows Content selected, even though the list covers every tab. The tools swap to "Reordering · Done reordering". A developer could hide the tab selection in this mode.
-- **s06 redo:** property names are no longer edited inline. Settings (⚙) opens the property's settings, as ZauberCMS does. Inline editing would have put inputs in the label column and broken the shared row.
+- **s06 second round:** the inline name, alias and description put inputs in the label column. That is today's `PropertyEditor.razor`, and it still fits the shared row, but rows are taller than a read-only label would be.
 - **No Umbraco reference sub-board this batch.** For comparison, use the Stage 1 board (`../../reference/board.png`: media, list, dashboard and settings shots).
-- **The type editor has no mobile drawing**, and neither do Global settings' Media and Identity tabs. The Structure, Templates and Settings type views (F03–F05) and the Info dashboard tab are the next batch.
+- **The type editor has no mobile drawing**, and neither do Global settings' Media and Identity tabs. The Structure, Templates and Settings type views (F03–F05), the Info dashboard tab and a 390 type editor are drawn in batch 4 (`../types/`).
 - **Copy.** The repo strings are Title Case ("Add Property", "Done reordering", "Optional Description"). I drew sentence case and plain-English rewrites, for example "The email or password is wrong" instead of "Invalid login credentials". That needs a copy pass in the `.resx` files: a Dev decision.
 - **Upload progress** is busy/ready only. There is no percentage, because `MultipleMediaUpload` doesn't report one. A real progress bar would be new code.
 - **The grid view is new UI.** It is cheap, but Dev should confirm that thumbnails come from `GetResizeUrl` at about 352px, so the media grid doesn't load full-size images.

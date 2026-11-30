@@ -1,0 +1,81 @@
+/* Batch 4 (types). Styles ONLY content inside the shared surface (cards, .zauber-prop rows, panels).
+   Header, tabs, canvas, card and row come from ../../css/zauber-surface.css, untouched. */
+
+/* --- the property row (.zt-prow, .zt-pname … .zt-sort, .zt-chip) now lives in ../../screens-05-12/css/zauber-screens.css (shared with s06) --- */
+
+/* --- small Radzen controls --- */
+.zt-num.rz-numeric { display: inline-flex; align-items: stretch; height: 36px; padding: 0; overflow: hidden; }
+.zt-num .rz-numeric-input { flex: 1; min-width: 0; border: 0; height: 100%; padding-inline: 10px; font-variant-numeric: tabular-nums; background: transparent; box-shadow: none; }
+.zt-num .rz-numeric-button-group { position: static; inset: auto; height: auto; display: flex; flex-direction: column; border-inline-start: 1px solid var(--zauber-color-divider); }
+.zt-num .rz-numeric-button { position: static; height: auto; min-height: 0; flex: 1; width: 24px; border: 0; background: none; color: var(--zauber-color-text-secondary); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.zt-num .rz-numeric-button .rzi { font-size: 16px; }
+.zt-mono.rz-textbox, .rz-textbox.zt-mono { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
+.zauber-prop-editor .rz-textbox { width: 100%; }
+.zt-dd.rz-dropdown { display: flex; flex-direction: row; align-items: center; height: 36px; max-width: 320px; padding-inline: 10px 4px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.zt-dd .rz-dropdown-label { flex: 1; border: 0; padding: 0; background: none; box-shadow: none; color: var(--zauber-color-text); }
+.zt-dd .rz-dropdown-trigger, .zt-chips .rz-dropdown-trigger { display: inline-flex; align-items: center; color: var(--zauber-color-text-secondary); background: none; border: 0; position: static; width: auto; }
+.zt-swrow { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; color: var(--zauber-color-text); }
+.zt-static { display: block; padding-top: 8px; font-size: 14px; line-height: 20px; color: var(--zauber-color-text); }
+
+/* --- multi-select with chips (RadzenDropDown Multiple Chips), replaces the 250px ListBox --- */
+.zt-chips.rz-dropdown { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 40px; height: auto; width: 100%; padding: 4px 4px 4px 6px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.zt-chips-in { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.zt-c { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding-inline: 10px 2px; border-radius: 999px; background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); font-size: 13px; font-weight: 500; }
+.zt-c .rz-button { width: 24px; min-width: 24px; height: 24px; min-height: 24px; color: var(--zauber-color-on-accent-tint) !important; }
+.zt-chips .ph { padding-inline: 6px; font-size: 13.5px; color: var(--zauber-color-text-secondary); }
+.zt-add { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--zauber-color-accent-text); white-space: nowrap; }
+.zt-add .rzi { font-size: 18px; }
+
+/* --- empty tab --- */
+.zt-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 16px 44px; }
+.zt-empty .zbl-icon { width: 44px; height: 44px; margin-bottom: 12px; }
+.zt-empty h4 { margin: 0; font-size: 15px; font-weight: 600; color: var(--zauber-color-text-title); }
+.zt-empty p { margin: 4px 0 16px; font-size: 14px; color: var(--zauber-color-text-secondary); }
+.zt-empty .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* --- item chooser (ListContentTypeProperties / ChangeTab) --- */
+.zt-chooser .zcat-search { margin-bottom: 8px; }
+.zt-count { margin: 0 0 8px; font-size: 12.5px; color: var(--zauber-color-text-secondary); }
+.zt-opts { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); }
+.zt-opts.flush { border: 0; }
+.zt-opt { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px 6px 8px; border-radius: var(--zauber-radius-md); cursor: pointer; }
+.zt-opt + .zt-opt { margin-top: 2px; }
+.zt-opt .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.zt-opt b { font-weight: 500; font-size: 14px; color: var(--zauber-color-text-title); }
+.zt-opt small { font-size: 12.5px; line-height: 17px; color: var(--zauber-color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zt-opt .go { font-size: 20px; color: var(--zauber-color-text-secondary); opacity: 0; }
+.zt-opt.is-active { background: var(--zauber-color-accent-tint); box-shadow: inset 0 0 0 1px var(--zauber-color-accent); }
+.zt-opt.is-active b { color: var(--zauber-color-on-accent-tint); }
+.zt-opt.is-active .go { opacity: 1; color: var(--zauber-color-accent-text); }
+.zt-opt.is-off { opacity: .55; cursor: default; }
+.zt-kbd { margin: 12px 0 0; font-size: 12.5px; color: var(--zauber-color-text-secondary); display: flex; align-items: center; gap: 4px; }
+.zt-lede { margin: 0 0 12px; font-size: 14px; color: var(--zauber-color-text); }
+.zt-pinfo { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); }
+.zt-pinfo .zt-chip { flex: 0 0 auto; }
+.zt-pinfo b { color: var(--zauber-color-text-title); font-weight: 600; }
+.zt-labelprev { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.zt-labelprev b { font-weight: 600; color: var(--zauber-color-text-title); font-size: 14px; }
+.zt-labelprev small { font-size: 12.5px; color: var(--zauber-color-text-secondary); }
+.zt-usedby { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.zt-usedby .rzi { font-size: 15px; }
+.zauber-box-head h3 .zscope { margin-inline-start: 8px; vertical-align: 2px; }
+
+@media (max-width: 768px) {
+  /* Type editors have four views; at 390 the shared viewbar keeps labels and drops icons so all four fit (guide patch proposes this for the surface). */
+  .zauber-viewbar { flex: 1 1 100%; display: flex; }
+  .zauber-viewbar .rz-button { min-width: 0; padding-inline: 4px; justify-content: center; }
+  .zauber-viewbar .rz-button .rzi { display: none; }
+  .zauber-ws-meta > .rz-textbox { flex: 1 1 100%; min-width: 0; min-height: 44px; }
+  .zauber-ws-meta > span[aria-hidden] { display: none; }
+  .zauber-ws-tools { flex-wrap: wrap; gap: 8px; width: 100%; }
+  .zauber-ws-tools .rz-button { flex: 1 1 auto; }
+  .zauber-prop.zt-prow .zauber-prop-actions { justify-content: flex-start; margin-inline-start: -10px; flex-wrap: wrap; }
+  .zt-pname.rz-textbox, .zt-pdesc.rz-textarea { min-height: 44px; }
+  .zt-palias { min-height: 44px; display: inline-flex; align-items: center; }
+  .zt-flags label { min-height: 44px; }
+  .zt-val .rz-button { min-height: 44px; }
+  .zt-opt { min-height: 56px; }
+  .zt-chooser .zcat-search input { min-height: 44px; }
+  .zt-pinfo { flex-direction: column; align-items: flex-start; }
+  .zt-kbd { display: none; }
+}

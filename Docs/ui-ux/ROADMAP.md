@@ -192,15 +192,17 @@ P5, P6 and P7 can run in any order after P3. Each still needs its own mock-ups a
 
 **Size:** large. **Goal:** Building and changing types feels like the content workspace, and every editor's settings form follows one pattern.
 
+**Mock-ups (batch 4, 30 Nov):** [`mockups/types/`](mockups/types/README.md) (F01–F11, 18 pages, light and dark; scope and Radzen flags in `mockups/types/FLAGS.md`), plus the s06 second round in `mockups/screens-05-12/` (`s06-a`, `s06-b`). Element types and compositions have only Design and Settings; compositions are in Settings, not Structure. **Scope awaiting Lee:** B8 "Used by" for compositions, B9 shared data types (= SB16, R5.8), B10 categories in the property editor picker, T1 multi-selects as `RadzenDropDown` Multiple + Chips. **Not planned:** B11 property groups inside a tab (clashes with Lee's 15:40 call: groups are visual only, one card per tab). See the decisions table below.
+
 | ID | Phase | Area | Screens | UI work | Backend / feature work | Depends on | Size | Acceptance (end-to-end proof) | Status | Lee scope |
 |---|---|---|---|---|---|---|---|---|---|---|
-| R5.1 | P5 | Type editor | F02–F05 | Workspace header band (icon picker, name, alias lock) and the Design / Structure / Templates / Settings views as tabs | — | P3 | medium | E2E `TypeEditorTests.Create_type_rename_and_switch_views`; Snap F02 | Mock-up pending | — |
-| R5.2 | P5 | Type editor | F02, F07 | Design view: tabs as cards, property rows (name, alias, editor, mandatory/validation marks), Add property, Add/rename tab | — | R5.1 | medium | E2E `TypeEditorTests.Add_tab_and_property_then_save_and_use_in_content` | Mock-up pending | — |
-| R5.3 | P5 | Type editor | F06 | Reorder mode for tabs, properties and compositions | — | R5.2 | small | E2E `TypeEditorTests.Reorder_properties_persists` | Mock-up pending | — |
-| R5.4 | P5 | Type editor | F08 | Property editor picker panel: search, icons, descriptions | — | R5.2, R3.1 | small | E2E `TypeEditorTests.Pick_editor_by_search` | Mock-up pending | — |
-| R5.5 | P5 | Type editor | F09–F11, D16 | Property settings panel; the 17 editor settings forms on one form pattern (crops and block list designed separately); validation settings; change alias | — | R5.4 | medium | E2E `PropertySettingsTests.Every_editor_settings_form_saves` (one case per editor); bUnit `PropertySettingsChangesTests` still pass | Mock-up pending | — |
-| R5.6 | P5 | Type editor | F03 | Structure view: allowed at root, allowed children, compositions picker | — | R5.1 | small | E2E `TypeStructureTests.Allowed_children_limit_create_menu` | Mock-up pending | — |
-| R5.7 | P5 | Type flows | F12–F14 | Create type / element type / composition / folder, copy, move, delete confirm, export/import | — | R5.1 | small | E2E `TypeFlowsTests.Create_copy_move_delete_export_import` | Mock-up pending | — |
+| R5.1 | P5 | Type editor | F02–F05 | Workspace header band (icon picker, name, alias lock) and the Design / Structure / Templates / Settings views as tabs | — | P3 | medium | E2E `TypeEditorTests.Create_type_rename_and_switch_views`; Snap F02 | Mock-up done (batch 4 `t01`, `t05`–`t07`) | — |
+| R5.2 | P5 | Type editor | F02, F07 | Design view: one tabcard per tab, property rows as today's `PropertyEditor.razor` on the shared row (inline name, alias, description, read-only editor chip, Value required and Full width switches, Validation), empty tab state, Add property, Add/edit tab, move to tab | — | R5.1 | medium | E2E `TypeEditorTests.Add_tab_and_property_then_save_and_use_in_content` | Mock-up done (batch 4 `t01`, `t04`, `t08-a`, `t10-a`; `s06-a` second round) | — |
+| R5.3 | P5 | Type editor | F06 | Reorder mode for tabs, properties and compositions | — | R5.2 | small | E2E `TypeEditorTests.Reorder_properties_persists` | Mock-up done (`s06-b` second round) | — |
+| R5.4 | P5 | Type editor | F08 | Property editor picker panel: search, icons, descriptions | — | R5.2, R3.1 | small | E2E `TypeEditorTests.Pick_editor_by_search` | Mock-up done (batch 4 `t02`, `t10-b`) | B10 categories awaiting Lee |
+| R5.5 | P5 | Type editor | F09–F11, D16 | Property settings panel; the 17 editor settings forms on one form pattern (crops and block list designed separately); validation settings; change alias | — | R5.4 | medium | E2E `PropertySettingsTests.Every_editor_settings_form_saves` (one case per editor); bUnit `PropertySettingsChangesTests` still pass | Mock-up partly done (batch 4 `t03-a`–`t03-c`; crops and block list settings forms still to draw) | — |
+| R5.6 | P5 | Type editor | F03, F05 | Structure view: allowed at root, allowed children, list view; compositions picker in Settings; multi-selects as DropDown Multiple + Chips (not ListBox) if Lee approves T1 | — | R5.1 | small | E2E `TypeStructureTests.Allowed_children_limit_create_menu` | Mock-up done (batch 4 `t05`, `t07-a`) | T1 awaiting Lee |
+| R5.7 | P5 | Type flows | F12–F14 | Create type / element type / composition / folder, copy, move, delete confirm, export/import | — | R5.1 | small | E2E `TypeFlowsTests.Create_copy_move_delete_export_import` | Mock-up pending | B8 "Used by" (composition Settings `t08-b`, header count `t08-a`) awaiting Lee |
 | R5.8 | P5 | Data types | F15 | Data types list and editor | SB16 | — | huge | — | Not started | ⚑ Lee (recommend defer/drop) |
 | R5.9 | P5 | Media types | F16 | Media types list and editor | SB17 | — | large | — | Not started | ⚑ Lee (recommend defer) |
 | R5.10 | P5 | Member types | F17 | Member types | SB18 | — | large | — | Not started | ⚑ Lee (recommend drop) |
@@ -358,6 +360,11 @@ Tasks marked **⚑ Lee** depend on these. Sizes are relative; recommendations ar
 | SB14 | Keep the 20-level safety limit | 30 Nov 2026 | Lee (16:43, via DM) |
 | B6 | Block grid: out of this phase, deferred | 30 Nov 2026 | Lee (16:43, via DM) |
 | B7 (SB8) | Bulk select (Media and content lists; Move…, Move to recycle bin): parked for later (R6.5 to Deferred) | 30 Nov 2026 | Lee (17:14, via Jarvis and DM) |
+| B8 | **Awaiting Lee.** "Used by" for compositions: the types whose `CompositionIds` include it, plus a header count (small read query, no schema change; batch 4 `t08-a`, `t08-b`) | — | Pending |
+| B9 (SB16) | **Awaiting Lee.** Shared data types (not drawn; = F15, R5.8; recommendation stays defer/drop) | — | Pending |
+| B10 | **Awaiting Lee.** Categories in the property editor picker (small; drawn flat with search in `t02`) | — | Pending |
+| T1 | **Awaiting Lee.** Multi-selects (allowed child types, allowed views, compositions, picker content types) as `RadzenDropDown` Multiple + Chips instead of the 250px `RadzenListBox` with checkboxes (markup only) | — | Pending |
+| B11 | **Not planned** (clashes with Lee's 15:40 visual-only call: groups are visual only, one card per tab). Property groups inside a tab | 30 Nov 2026 | Dev Manager |
 
 ## How to update this file
 1. **When you start a task:** set its Status to *In progress*.

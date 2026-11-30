@@ -1,9 +1,23 @@
-# ZauberCMS backoffice redesign: Stage 1 (visual direction and first mock-ups)
+# ZauberCMS backoffice redesign: design index
 
 Design Manager, 30 Nov 2026. **Specs only**: nothing here is built, uploaded, pushed or posted. Target branch for the build: `rework-2026`.
-Base: **Radzen.Blazor 13.4.0, free Standard theme** (unchanged) + ZauberCMS tokens. **No premium theme is needed.** Screens 5–12 are not started; they wait for Lee.
+Base: **Radzen.Blazor 13.4.0, free Standard theme** (unchanged) + ZauberCMS tokens. **No premium theme is needed.** Stage 1 approved by Lee (30 Nov 16:02). **Every admin screen and state gets a mock-up before it's built**: the master work list, with status, is `SCREENS.md`.
 
-## Read in this order
+## One editor surface (30 Nov, 17:13)
+Every batch builds its workspace with one shared surface builder (kept in Design Manager's working folder, not in the repo) and styles it only with `mockups/css/zauber-surface.css`. That covers the header, the tab bar, the canvas, the group cards, the property rows and the footer. The rule is `UI-UX-GUIDE.md` hard rule 9 and §6.14.
+
+## Batches
+| Batch | Folder | Status |
+|---|---|---|
+| Stage 1: direction, tokens, shell, tree, workspace | this folder (`DIRECTION.md`, `mockups/`, `tokens/`, `reference/`) | Approved 16:02. Context and publish menus since updated to the Dev Manager's calls (only actions ZauberCMS has) |
+| 2: Block list editor, nested to any depth | `mockups/blocklist/` (start at `mockups/blocklist/README.md`) | Drawn and QA'd 30 Nov; with Lee for review |
+| 3: Stage 1 screens 5–12 (side panels, type editor, media folder, dashboards, list views, empty states, settings and sign-in, feedback states) | `mockups/screens-05-12/` (start at `mockups/screens-05-12/README.md`) | Drawn and QA'd 30 Nov; with Lee for review. Backend scope B7 (bulk) |
+| 4: Content types, element types and compositions | `mockups/types/` (start at `mockups/types/README.md`) | Drawn and QA'd 30 Nov; ready for review. Backend scope B8–B10 and Radzen flag T1 pending with Lee |
+| Next: data types, media, users … | — | Not started (one batch at a time, in `SCREENS.md` order; "feature not present" screens last) |
+
+## Stage 1
+
+### Read in this order
 1. `DIRECTION.md`: the one direction (character, type, colour, density, shell, tree, workspace, mobile, buttons, states, self-critique, weak spots). One-page version: `DIRECTION.png` (1440 wide), `DIRECTION@2x.png`, `DIRECTION.pdf` (1 page).
 2. `mockups/png/01-tokens-{light,dark}@{1x,2x}.png`: token sheet. Then `contrast.md` (WCAG 2.2 AA: 104 pairs, 0 failures, plus the fix log and focus notes), `tokens/tokens.md` (token → `--rz-*` map) and `tokens/overrides.css`.
 3. `mockups/png/02-shell-tree-{light,dark}`: shell at 1440 with the tree, a hovered row and its entity menu open. `02b-tree-states-{light,dark}`: 14 tree states.
@@ -23,25 +37,21 @@ Base: **Radzen.Blazor 13.4.0, free Standard theme** (unchanged) + ZauberCMS toke
 | `tokens/overrides.css` | **The deliverable CSS**: `--zauber-*` tokens (light + `:root[data-zauber-theme="dark"]`), 228 `--rz-*` mappings, and the component layer. Load after `standard.css` / `standard-dark.css` |
 | `tokens/tokens.md` | Human-readable token map: name, light, dark, Radzen variables, use |
 | `tokens/tokens.json` | Same tokens as JSON |
-| `tokens/src/tokens.py` | Single source of every token value and the contrast pairs |
-| `tokens/src/layer.css` | Selector layer over Radzen internals (no `!important`) |
-| `tokens/src/build_tokens.py` | Generates `overrides.css`, `tokens.md`, `tokens.json`, `contrast.md`; validates every `--rz-*` name against the Standard light and dark themes |
 | `mockups/html/*.html` | 15 mock-up pages, real Radzen DOM + vendored CSS; open directly in a browser |
 | `mockups/png/*@1x.png`, `*@2x.png` | Playwright renders of each page (desktop 1440×900, mobile 390×844; 00/01/02b full page) |
 | `mockups/css/zauber-components.css` | Composed ZauberCMS components used by the mock-ups (shell, sidebar, workspace, cards, footer, Info view, mobile) |
 | `mockups/vendor/_content/Radzen.Blazor/` | Unchanged Standard theme CSS and fonts from the 13.4.0 nupkg (`SOURCE.txt`) |
 | `mockups/vendor/_content/ZauberCMS.Components/css/zauber-theme.css` | Copy of `tokens/overrides.css` at the path the app would serve it |
-| `mockups/assets/hackney-terrace-retrofit.jpg`, `-480.jpg` | Stand-in hero photo for the sample article (generated with gptimg, 1 call); not a ZauberCMS asset |
-| `mockups/assets/cost-log.jsonl` | Image-generation cost log |
-| `mockups/src/build_pages.py` | Builds all HTML pages (uses `parts.py`, `workspace.py`, `sheets.py`, `tokensheet.py`, `direction.py`) |
-| `mockups/src/render.py` | Renders PNGs at 1x and 2x (`render.py [prefix]`) |
-| `mockups/src/export_direction_pdf.py` | Exports `DIRECTION.pdf` (run from the folder root) |
-| `mockups/src/qa_tap_targets.py` | Mobile QA: flags any visible target under 44px and horizontal overflow at 390 and 375 (run from the folder root) |
-| `reference/board.png` / `board.html` / `build_board.py` | Combined reference board and its source |
+| `mockups/assets/hackney-terrace-retrofit-480.jpg` | Stand-in hero photo for the sample article (generated with gptimg, 1 call); not a ZauberCMS asset |
+| `reference/board.png` | Combined reference board |
 | `reference/SOURCES.md` | Capture details; all 10 shots are LIVE (local Umbraco 17.8.2) |
 | `reference/raw/u17-*.png` | The 10 Umbraco 17 screenshots |
+| `SCREENS.md` | Master list of every admin screen and state, with mock-up status |
+| `mockups/blocklist/` | Batch 2: block list editor (own README, FLAGS, reference sub-board; 33 HTML, 66 PNG; Lee 16:43 calls drawn) |
+| `mockups/screens-05-12/` | Batch 3: Stage 1 screens 5–12 (own README with index, QA, scope, decisions; `css/zauber-screens.css`; 62 HTML, 124 PNG, plus `png/before/` 17 files: s06 first-redo and second-round before copies) |
+| `mockups/types/` | Batch 4: content types, element types and compositions (own README and FLAGS; `css/zauber-types.css`; 36 HTML, 72 PNG). Uses the shared surface files already in `mockups/` |
 
-## Rebuild
+## Build scripts
 The build scripts (`tokens/src`, `mockups/src`, `reference/build_board.py`) and the scratch folder stay in Design Manager's working folder and aren't copied into the repo. The files here are the approved outputs.
 
 ## Sample content
