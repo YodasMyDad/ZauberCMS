@@ -1,0 +1,40 @@
+@* A whole page's state, in place of the workspace it can't show, at the page's own address (UI-UX guide §7.3, §7.9;
+   Roadmap R3.4, RV-27, RV-161; mock-ups workspace/c02-c, and the same look for account/j06-a, j06-b, admin/p11-b,
+   p11-c, p12-c): a neutral tile, the page's h1 ("Content not found"), one line on why, and one primary link back to
+   the section's start ("Go to Content"). The workspace kit's state (.zws-state, RV-47), centred in the canvas. Umbraco
+   shows its entity-detail-not-found in the workspace's place in the same way. The link shows only with both its text
+   and its address, so a dead one can't be drawn. *@
+<div class="zauber-page-state">
+    <span class="zauber-page-state-tile" aria-hidden="true">
+        <RadzenIcon Icon="@Icon"/>
+    </span>
+    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@Title</AdminHeading>
+    @if (!string.IsNullOrWhiteSpace(Text))
+    {
+        <p class="zauber-page-state-text">@Text</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(ActionText) && !string.IsNullOrWhiteSpace(ActionUrl))
+    {
+        @* A link, as it goes to another address; drawn as the primary button (guide §6.1), as the mock-ups' <a> is *@
+        <a class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default zauber-page-state-action" href="@ActionUrl">
+            <span class="rz-button-box"><span class="rz-button-text">@ActionText</span></span>
+        </a>
+    }
+</div>
+
+@code {
+    /// <summary>The tile's icon (Material Symbols): "search_off" for not found, "lock" for no access.</summary>
+    [Parameter] public string Icon { get; set; } = "search_off";
+
+    /// <summary>The page's h1: what the page can't show ("Content not found").</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>One line on why, or what to do.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>The link's text, "Go to Content"; shown only with <see cref="ActionUrl"/>.</summary>
+    [Parameter] public string? ActionText { get; set; }
+
+    /// <summary>Where the link goes: the section's start, as a site address (<c>NavigationManager.ToSiteUrl</c>).</summary>
+    [Parameter] public string? ActionUrl { get; set; }
+}

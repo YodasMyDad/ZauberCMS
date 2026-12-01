@@ -460,4 +460,16 @@
     <value>Delete the domain {0}? It is deleted now, with the redirects made for it, whether or not the panel is saved.</value>
     <comment>Culture and domains panel: asked before a stored domain's Delete. {0} = the domain (or the row's number when it has none)</comment>
   </data>
+  <data name="content_notFoundTitle" xml:space="preserve">
+    <value>Content not found</value>
+    <comment>The content workspace's h1 when no page is stored at its address (c02-c)</comment>
+  </data>
+  <data name="content_notFoundText" xml:space="preserve">
+    <value>There's no page at this address. It may have been deleted permanently, or the link is out of date.</value>
+    <comment>Under Content not found (c02-c)</comment>
+  </data>
+  <data name="content_goToContent" xml:space="preserve">
+    <value>Go to Content</value>
+    <comment>The link from Content not found to the Content section's start (c02-c)</comment>
+  </data>
 </root>

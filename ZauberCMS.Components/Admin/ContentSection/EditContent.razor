@@ -8,8 +8,9 @@
 @layout SectionLayout
 @implements IDisposable
 
-@* The browser title names the page being edited (ZP-024) *@
-<PageTitle>@(_title is { Length: > 0 } name ? L["content_pageTitle", name] : L["content_createAndUpdateContent"])</PageTitle>
+@* The browser title names the page being edited (ZP-024), or says it is not there (c02-c) *@
+<PageTitle>@(_title is { Length: > 0 } name ? L["content_pageTitle", name]
+             : _missing ? L["content_notFoundTitle"] : L["content_createAndUpdateContent"])</PageTitle>
 
 @* Each view gives the page its header and its box (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
 @if (ShowListView)
@@ -34,6 +35,9 @@ else
 
     // The name in the browser's title: the stored one, kept up to date when the page is saved (renamed)
     private string? _title;
+
+    // No page is stored at the address: the editor says so in place (c02-c), and so does the title
+    private bool _missing;
     private bool ShowListView { get; set; }
 
     protected override void OnInitialized()
@@ -63,6 +67,7 @@ else
             // A page in the recycle bin opens in the editor, read-only with Restore, list view or not (ZA-524, D421)
             ShowListView = Content is { Deleted: false, ContentType.EnableListView: true };
             _title = Content?.Name;
+            _missing = Content == null;
         }
         else
         {
@@ -70,6 +75,7 @@ else
             Content = null;
             ShowListView = false;
             _title = null;
+            _missing = false;
         }
     }
 

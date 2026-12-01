@@ -296,6 +296,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.AdminHeadingRole
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminLoadError
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminLoadRegion
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminPageHeader
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminPageState
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminStateButton
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminToastHost
 ZauberCMS.Components: ZauberCMS.Components.Shared.BootstrapPagination

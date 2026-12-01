@@ -642,18 +642,21 @@ public class EditorAndMediaFixesTests
         Assert.DoesNotContain(editor.Renderer.Elements(), e => e["class"]?.Contains("zauber-footer-actions", StringComparison.Ordinal) == true);
     }
 
+    // R3.4 (RV-27, c02-c) replaced ZA-524's toast and redirect: the page says so in place, at its address, with the
+    // way to the section's start; still never the content type list, as if creating a page
     [Fact]
-    public async Task ZA524_a_page_not_stored_says_so_and_goes_to_the_section_s_start_not_the_create_list()
+    public async Task ZA524_a_page_not_stored_says_so_in_place_not_the_create_list()
     {
         await using var editor = await ContentEditorSite.RenderAsync(null, null);
 
         Assert.Empty(editor.Renderer.Errors);
-        Assert.Contains(editor.Notifications.Messages, m => m.Severity == NotificationSeverity.Error && m.Summary == "Unable to load this content item");
-        // Once drawn, in place of the address (a navigation during a full load's first draw lost the notification)
-        Assert.Equal("https://localhost/admin/content", editor.Navigation.Requested);
-        Assert.True(editor.Navigation.Replaced);
-        // It showed the content type list, as if creating a page
-        Assert.DoesNotContain(editor.Renderer.Elements(), e => e.Name == "h1");
+        Assert.Empty(editor.Notifications.Messages);
+        Assert.Null(editor.Navigation.Requested);
+        Assert.Equal("Content not found", Assert.Single(editor.Renderer.Elements(), e => e.Name == "h1").Text.Trim());
+        var link = Assert.Single(editor.Renderer.Elements(), e => e.Name == "a");
+        Assert.Equal("Go to Content", link.Text.Trim());
+        Assert.EndsWith("/admin/content", link["href"], StringComparison.Ordinal);
+        Assert.DoesNotContain(editor.Renderer.Elements(), e => e["class"]?.Contains("zauber-ws-head", StringComparison.Ordinal) == true);
     }
 
     [Fact]

@@ -92,6 +92,67 @@ public class StatesKitTests
         region.WaitForAssertion(() => Assert.Single(region.FindAll(".rows")));
     }
 
+    // R3.4, c02-b: the content workspace draws the band's and the footer's skeleton outside the region, while the
+    // region says its bars show; nothing on a load that ends inside 300 ms
+    [Fact]
+    public void Skeleton_changed_says_when_the_bars_show_and_go()
+    {
+        using var context = NewContext(out var time);
+        var changes = new List<bool>();
+        var region = context.Render<AdminLoadRegion>(p => p
+            .Add(r => r.Name, "Retrofit first")
+            .Add(r => r.Loading, true)
+            .Add(r => r.SkeletonChanged, (bool shown) => changes.Add(shown))
+            .AddChildContent("<p class=\"rows\">Rows</p>"));
+
+        time.Advance(299 * Ms);
+        Assert.Empty(changes);
+        time.Advance(Ms);
+        region.WaitForAssertion(() => Assert.Equal([true], changes));
+
+        // Loaded 100 ms after the bars came: they stay their 300 ms, and only then go
+        time.Advance(100 * Ms);
+        region.Render(p => p.Add(r => r.Loading, false));
+        Assert.Equal([true], changes);
+        time.Advance(199 * Ms);
+        Assert.Equal([true], changes);
+        time.Advance(Ms);
+        region.WaitForAssertion(() => Assert.Equal([true, false], changes));
+        Assert.Single(region.FindAll(".rows"));
+
+        // A fast load: no bars, nothing said
+        region.Render(p => p.Add(r => r.Loading, true));
+        time.Advance(100 * Ms);
+        region.Render(p => p.Add(r => r.Loading, false));
+        time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal([true, false], changes);
+    }
+
+    // R3.4, c02-c: a page's state in place of its workspace: the neutral tile, the page's h1, its line and the link to
+    // the section's start, drawn as the primary button; no link without its address (no dead control)
+    [Fact]
+    public void Page_state_is_the_h1_its_line_and_a_link()
+    {
+        using var context = NewContext(out _);
+        var state = context.Render<AdminPageState>(p => p
+            .Add(s => s.Title, "Content not found")
+            .Add(s => s.Text, "There's no page at this address.")
+            .Add(s => s.ActionText, "Go to Content")
+            .Add(s => s.ActionUrl, "/admin/content"));
+
+        Assert.Equal("Content not found", state.Find("h1").TextContent.Trim());
+        Assert.Equal("true", state.Find(".zauber-page-state-tile").GetAttribute("aria-hidden"));
+        Assert.Equal("search_off", state.Find(".zauber-page-state-tile .rzi").TextContent.Trim());
+        Assert.Equal("There's no page at this address.", state.Find(".zauber-page-state-text").TextContent.Trim());
+        var link = state.Find("a.zauber-page-state-action");
+        Assert.Equal("/admin/content", link.GetAttribute("href"));
+        Assert.Contains("rz-primary", link.ClassList);
+        Assert.Equal("Go to Content", link.TextContent.Trim());
+
+        state.Render(p => p.Add(s => s.ActionUrl, (string?)null));
+        Assert.Empty(state.FindAll("a"));
+    }
+
     [Fact]
     public void Empty_state_requires_a_real_action()
     {

@@ -16,130 +16,93 @@
 
 @implements IDisposable
 
-@if (Loading)
+@if (_notFound)
 {
-    <div class="zauber-center zauber-loading">
-        <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate"
-                                   Size="ProgressBarCircularSize.Medium">
-            <Template>@L["general_loading"]</Template>
-        </RadzenProgressBarCircular>
-    </div>
-}
-else
-{
-    @if (ContentType != null && WorkingCopy != null)
+    @if (IsPage)
     {
-        <CascadingValue Value="@CurrentScope">
-        @* On the page the form is the workspace (UI-UX guide §6.14, §7.3; mock-ups 03-workspace-content, workspace/c02):
-           the header band, the canvas that scrolls under it, the footer *@
-        <EditForm @ref="@ContentForm" Model="@WorkingCopy" class="@(IsPage ? "zauber-ws" : null)">
-        @* Validation next to the field (Roadmap D232): messages under the fields, a count on each tab, a summary *@
-        <CascadingValue Value="@_validation" IsFixed="true">
-            @* "Discard changes?" before this page or block panel drops its edits (ZA-317) *@
-            <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-
-            @if (IsPage)
-            {
-                @* The header band (R3.4): Back, the type's icon, the name with its status, the Content | Info views and
-                   the page's Actions (D220); the content type's tabs under them, inside the band. The name is also the
-                   page's h1, for screen readers *@
-                <div class="zauber-ws-head">
-                    <AdminHeading Role="AdminHeadingRole.Page" Level="1" class="zauber-visually-hidden">@PageHeading</AdminHeading>
-                    <div class="zauber-ws-row">
-                        <IconButton Icon="arrow_back" Label="@L["content_backTo", _backName]" Click="@GoBack"/>
-                        @* The type's icon, as the tree shows it: none for a type without one *@
-                        @if (!string.IsNullOrWhiteSpace(ContentType.Icon))
-                        {
-                            <span class="zauber-ws-icon" title="@ContentType.Name">
-                                <RadzenIcon Icon="@ContentType.Icon" aria-hidden="true"/>
-                            </span>
-                        }
-                        <div class="zauber-ws-name">
-                            @* The name's tooltip is on its box, so a long name cut short can be read (c02-d) and a screen
-                               reader is not given it twice *@
-                            <span class="zauber-ws-name-box" title="@WorkingCopy.Name">
-                                @NameBox("zauber-name-field zauber-name-input")
-                            </span>
-                            @StatusBadges
-                        </div>
-                        @WorkspaceViews
-                        <EntityActionsMenu ContentId="@ContentId" class="zauber-ws-actions"/>
-                    </div>
-                    <div class="zauber-ws-message">
-                        <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
-                    </div>
-                    @if (!_showInfo)
-                    {
-                        <div class="zauber-ws-tabs">@TabBar</div>
-                    }
-                </div>
-                <div class="zauber-ws-scroll">
-                    <div class="zauber-ws-inner">
-                        @Notices
-                        <div hidden="@_showInfo">@TabCards</div>
-                        <div hidden="@(!_showInfo)">
-                            <AdminBox>@InfoView</AdminBox>
-                        </div>
-                    </div>
-                </div>
-                @Footer
-            }
-            else
-            {
-                @* A side panel (a block's): its title is its heading, so the name box and its meta line head the body *@
-                <AdminPageHeader Icon="@ContentType.Icon">
-                    <TitleContent>
-                        <div class="zauber-workspace-name">
-                            @NameBox("zauber-name-field")
-                            @WorkspaceViews
-                        </div>
-                        <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
-                        <div class="zauber-editor-status">
-                            @if (ShowPublicationStatus)
-                            {
-                                <span class="zauber-status @PublicationTone">
-                                    <span class="zauber-status-mark" aria-hidden="true"></span>
-                                    @PublicationStatusText
-                                </span>
-                            }
-                            <RadzenIcon Icon="schedule" class="zauber-icon-sm zauber-icon-muted" aria-hidden="true"/>
-                            <span class="zauber-meta">@(L["content_lastUpdatedLabel", WorkingCopy.DateUpdated.Humanize()])</span>
-                        </div>
-                    </TitleContent>
-                </AdminPageHeader>
-                @Notices
-                <div hidden="@(IsBlockList != true && _showInfo)">
-                    @TabBar
-                    <div class="zauber-ws-panels">@TabCards</div>
-                </div>
-                @if (IsBlockList != true)
-                {
-                    <div hidden="@(!_showInfo)">@InfoView</div>
-                }
-                @Footer
-            }
-        </CascadingValue>
-        </EditForm>
-        </CascadingValue>
+        @* Not stored (deleted for good, a stale address or bookmark): said in place, at its address, with the way to the
+           section's start (R3.4, RV-27; mock-up workspace/c02-c). No toast and no redirect (ZA-453, ZA-524 left) *@
+        <div class="zauber-ws">
+            <div class="zauber-ws-scroll">
+                <AdminPageState Icon="search_off" Title="@L["content_notFoundTitle"]" Text="@L["content_notFoundText"]"
+                                ActionText="@L["content_goToContent"]"
+                                ActionUrl="@NavigationManager.ToSiteUrl(Urls.AdminContentBaseUrl)"/>
+            </div>
+        </div>
     }
-    else if (!_notFound)
+}
+else if (ShowsPageWorkspace)
+{
+    @PageWorkspace
+}
+else if (!IsPage && Loading)
+{
+    @* A block's panel while it loads: the panel's header is the shell's, its body the cards' skeleton (guide §6.12) *@
+    <AdminLoadRegion Name="@L["content_workspaceContent"]" Loading="true">
+        <Skeleton>@CardSkeleton</Skeleton>
+    </AdminLoadRegion>
+}
+else if (!IsPage && HasWorkspace)
+{
+    <CascadingValue Value="@CurrentScope">
+    <EditForm @ref="@ContentForm" Model="@WorkingCopy">
+    @* Validation next to the field (Roadmap D232): messages under the fields, a count on each tab, a summary *@
+    <CascadingValue Value="@_validation" IsFixed="true">
+        @* "Discard unsaved changes?" before this block panel drops its edits (ZA-317) *@
+        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+
+        @* A side panel (a block's): its title is its heading, so the name box and its meta line head the body *@
+        <AdminPageHeader Icon="@ContentType!.Icon">
+            <TitleContent>
+                <div class="zauber-workspace-name">
+                    @NameBox("zauber-name-field")
+                    @WorkspaceViews
+                </div>
+                <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
+                <div class="zauber-editor-status">
+                    @if (ShowPublicationStatus)
+                    {
+                        <span class="zauber-status @PublicationTone">
+                            <span class="zauber-status-mark" aria-hidden="true"></span>
+                            @PublicationStatusText
+                        </span>
+                    }
+                    <RadzenIcon Icon="schedule" class="zauber-icon-sm zauber-icon-muted" aria-hidden="true"/>
+                    <span class="zauber-meta">@(L["content_lastUpdatedLabel", WorkingCopy!.DateUpdated.Humanize()])</span>
+                </div>
+            </TitleContent>
+        </AdminPageHeader>
+        @Notices
+        <div hidden="@(IsBlockList != true && _showInfo)">
+            @TabBar
+            <div class="zauber-ws-panels">@TabCards</div>
+        </div>
+        @if (IsBlockList != true)
+        {
+            <div hidden="@(!_showInfo)">@InfoView</div>
+        }
+        @Footer
+    </CascadingValue>
+    </EditForm>
+    </CascadingValue>
+}
+else if (!Loading)
+{
+    @* Creating: the types the new page or block can be *@
+    RenderFragment typeList = @<ListContentTypes ContentTypeSelected="@UpdateContentTypeId"
+                                                  RootOnly="@RootOnly"
+                                                  ElementTypesOnly="@ElementTypesOnly"
+                                                  ParentId="@ParentId"
+                                                  AllowedElementTypeIds="@AllowedElementTypeIds" />;
+    @if (ContentEditorModal == null)
     {
-        @* A page that is not stored shows nothing: it said so and left (ZA-524); it showed the type list, as if creating *@
-        RenderFragment typeList = @<ListContentTypes ContentTypeSelected="@UpdateContentTypeId"
-                                                      RootOnly="@RootOnly"
-                                                      ElementTypesOnly="@ElementTypesOnly"
-                                                      ParentId="@ParentId"
-                                                      AllowedElementTypeIds="@AllowedElementTypeIds" />;
-        @if (ContentEditorModal == null)
-        {
-            @* Creating a page: the types it can be, in the page's box (Roadmap D370) *@
-            <AdminPageHeader Title="@L["content_createAndUpdateContent"]" Icon="add"/>
-            <AdminBox>@typeList</AdminBox>
-        }
-        else
-        {
-            @typeList
-        }
+        @* Creating a page: the types it can be, in the page's box (Roadmap D370) *@
+        <AdminPageHeader Title="@L["content_createAndUpdateContent"]" Icon="add"/>
+        <AdminBox>@typeList</AdminBox>
+    }
+    else
+    {
+        @typeList
     }
 }
 
@@ -232,8 +195,155 @@ else
     // title has it, or "Create content" for a page not saved yet
     private string PageHeading => Content?.Name is { Length: > 0 } name ? name : L["content_createAndUpdateContent"].Value;
 
-    // The form is the page's workspace; in a side panel (a block's) the panel is the frame
+    // On the page the editor is the workspace; in a side panel (a block's) the panel is the frame
     private bool IsPage => ContentEditorModal == null;
+
+    // The page or block and its type are loaded
+    private bool HasWorkspace => ContentType != null && WorkingCopy != null;
+
+    // The page's workspace: a stored page from the start of its load (the band stays, guide §7.3, c02-b), or a new page
+    // once its type is chosen
+    private bool ShowsPageWorkspace => IsPage && (HasWorkspace || (ContentId != null && (Loading || _skeletonShown)));
+
+    // The workspace shows the page: loaded, and its skeleton (if it showed) gone
+    private bool ShowsLoaded => HasWorkspace && !Loading && !_skeletonShown;
+
+    // The cards' skeleton is up (AdminLoadRegion, after 300 ms and for at least 300 ms): the band and the footer show
+    // theirs with it (c02-b)
+    private bool _skeletonShown;
+
+    private void OnSkeletonChanged(bool shown) => _skeletonShown = shown;
+
+    // The region's name: the page's, for "{0} loaded." (RV-110); the view's until the page is read
+    private string LoadRegionName => Content?.Name is { Length: > 0 } name ? name : L["content_workspaceContent"].Value;
+
+    // The page's workspace (UI-UX guide §6.14, §7.3; mock-ups 03-workspace-content, workspace/c02): the header band,
+    // the canvas that scrolls under it, the footer. Only the cards are the form, inside the load region, so the band,
+    // the region and the footer stay while the page loads and when it reloads after a save (a button's "Saved" stays
+    // its 2 s); the name box, the tabs and the footer's buttons need no form round them
+    private RenderFragment PageWorkspace => @<CascadingValue Value="@CurrentScope">
+        @* Validation next to the field (Roadmap D232): messages under the fields, a count on each tab, a summary *@
+        <CascadingValue Value="@_validation" IsFixed="true">
+            <div class="zauber-ws">
+                @* "Discard unsaved changes?" before the page drops its edits (ZA-317, R3.9): the workspace is its region *@
+                <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+                @* The header band (R3.4): Back, the type's icon, the name with its status, the Content | Info views and
+                   the page's Actions (D220); the content type's tabs under them, inside the band. The name is also the
+                   page's h1, for screen readers. While the page loads, Back and the skeleton (c02-b) *@
+                <div class="zauber-ws-head">
+                    @if (ShowsLoaded)
+                    {
+                        <AdminHeading Role="AdminHeadingRole.Page" Level="1" class="zauber-visually-hidden">@PageHeading</AdminHeading>
+                    }
+                    <div class="zauber-ws-row">
+                        <IconButton Icon="arrow_back" Label="@L["content_backTo", _backName]" Click="@GoBack"/>
+                        @if (ShowsLoaded)
+                        {
+                            @* The type's icon, as the tree shows it: none for a type without one *@
+                            @if (!string.IsNullOrWhiteSpace(ContentType!.Icon))
+                            {
+                                <span class="zauber-ws-icon" title="@ContentType.Name">
+                                    <RadzenIcon Icon="@ContentType.Icon" aria-hidden="true"/>
+                                </span>
+                            }
+                            <div class="zauber-ws-name">
+                                @* The name's tooltip is on its box, so a long name cut short can be read (c02-d) and a
+                                   screen reader is not given it twice *@
+                                <span class="zauber-ws-name-box" title="@WorkingCopy!.Name">
+                                    @NameBox("zauber-name-field zauber-name-input")
+                                </span>
+                                @StatusBadges
+                            </div>
+                            @WorkspaceViews
+                            <EntityActionsMenu ContentId="@ContentId" class="zauber-ws-actions"/>
+                        }
+                        else if (_skeletonShown)
+                        {
+                            <RadzenSkeleton class="zauber-skel is-tile" aria-hidden="true"/>
+                            <div class="zauber-ws-name" aria-hidden="true">
+                                <RadzenSkeleton class="zauber-skel is-name"/>
+                                <RadzenSkeleton class="zauber-skel is-badge"/>
+                            </div>
+                        }
+                    </div>
+                    @if (ShowsLoaded)
+                    {
+                        <div class="zauber-ws-message">
+                            <FieldMessage For="@_nameMessageFor" Field="@nameof(Content.Name)"/>
+                        </div>
+                        @if (!_showInfo)
+                        {
+                            <div class="zauber-ws-tabs">@TabBar</div>
+                        }
+                    }
+                    else if (_skeletonShown)
+                    {
+                        <div class="zauber-ws-tabs zauber-ws-tabs-skeleton" aria-hidden="true">
+                            @for (var tab = 0; tab < 3; tab++)
+                            {
+                                <RadzenSkeleton class="zauber-skel is-tab"/>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="zauber-ws-scroll">
+                    <div class="zauber-ws-inner">
+                        <AdminLoadRegion Name="@LoadRegionName" Loading="@Loading" SkeletonChanged="@OnSkeletonChanged">
+                            <Skeleton>@CardSkeleton</Skeleton>
+                            <ChildContent>
+                                @if (HasWorkspace)
+                                {
+                                    <EditForm @ref="@ContentForm" Model="@WorkingCopy" class="zauber-ws-form">
+                                        @Notices
+                                        <div hidden="@_showInfo">@TabCards</div>
+                                        <div hidden="@(!_showInfo)">
+                                            <AdminBox>@InfoView</AdminBox>
+                                        </div>
+                                    </EditForm>
+                                }
+                            </ChildContent>
+                        </AdminLoadRegion>
+                    </div>
+                </div>
+                @if (ShowsLoaded)
+                {
+                    @Footer
+                }
+                else if (_skeletonShown)
+                {
+                    @* The footer's frame with the breadcrumb's skeleton; its buttons come with the page (c02-b) *@
+                    <div class="zauber-footer-actions" aria-hidden="true">
+                        <div class="zauber-footer-actions-start zauber-crumbs-skeleton">
+                            @for (var crumb = 0; crumb < 4; crumb++)
+                            {
+                                <RadzenSkeleton class="@(crumb == 3 ? "zauber-skel is-crumb is-long" : "zauber-skel is-crumb")"/>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </CascadingValue>
+    </CascadingValue>;
+
+    // A tab's card at its rows' final heights, in skeleton bars (guide §6.12; c02-b): a label and its help, then a box
+    private static RenderFragment CardSkeleton => @<RadzenCard class="zauber-box zauber-tabcard">
+        <div class="zauber-box-body">
+            @for (var row = 0; row < 5; row++)
+            {
+                <div class="zauber-prop-row">
+                    <div class="zauber-prop">
+                        <div class="zauber-prop-label">
+                            <RadzenSkeleton class="zauber-skel is-label"/>
+                            <RadzenSkeleton class="zauber-skel is-help"/>
+                        </div>
+                        <div class="zauber-prop-editor">
+                            <RadzenSkeleton class="@(row is 1 or 4 ? "zauber-skel is-area" : "zauber-skel is-field")"/>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </RadzenCard>;
 
     // Content and Info as a select bar (guide §6.4: the views are not tabs, so two underlines never stack). A block has no Info
     private RenderFragment? WorkspaceViews => IsBlockList == true ? null : @<RadzenSelectBar TValue="bool" Value="@_showInfo"
@@ -599,6 +709,8 @@ else
         // there would attach a new handler each time and invoke HandleContentChanged N times
         // per event.
         AppState.OnContentChanged += HandleContentChanged;
+        // Back while the page loads: the Content section's start, until the page's parent is read (c02-b)
+        _backName = L["sections_content"].Value;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -718,19 +830,13 @@ else
                 // was deleted for good, and the page round the editor opens its parent (Roadmap D223, ZA-373)
                 if (!afterChange)
                 {
-                    NotificationService.ShowErrorNotification(L["content_unableToLoadContent"]);
-                    // Not stored (deleted for good, a stale address or bookmark): the page goes to the section's start
-                    // in place of this address, as the content type page does (ZA-453, ZA-524)
+                    // Not stored (deleted for good, a stale address or bookmark): the page says so in place, at its
+                    // address, with the way to the section's start (R3.4, RV-27, c02-c), not a toast and a redirect
                     _notFound = true;
-                    if (ContentEditorModal == null)
+                    if (ContentEditorModal != null)
                     {
-                        // Once drawn (OnAfterRenderAsync): a navigation while a full page load is still drawing its
-                        // first page loads the next one in full, and the notification went with it
-                        _leaveTo = NavigationManager.ToSiteUrl(Urls.AdminContentBaseUrl);
-                    }
-                    else
-                    {
-                        // A side panel holds nothing to show: it closes, as the media form's does
+                        // A side panel holds nothing to show: it says so and closes, as the media form's does
+                        NotificationService.ShowErrorNotification(L["content_unableToLoadContent"]);
                         await ContentEditorModal.CloseAsync(ModalResult.Cancel());
                     }
                 }
@@ -1199,8 +1305,8 @@ else
 
     [Inject] private ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
 
+    // The page is not stored: shown in place (c02-c)
     private bool _notFound;
-    private string? _leaveTo;
     private bool _mayRestore;
     private EventCallback RestoreCallback => _mayRestore ? EventCallback.Factory.Create(this, RestoreAsync) : default;
 
@@ -1309,13 +1415,6 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         TellUnsavedState();
-        if (_leaveTo is { } address)
-        {
-            _leaveTo = null;
-            NavigationManager.NavigateTo(address, replace: true);
-            return;
-        }
-
         if (!_focusName || _nameBox == null)
         {
             return;

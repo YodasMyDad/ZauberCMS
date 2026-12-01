@@ -117,9 +117,9 @@ public partial class ContentWorkspaceTests(AdminSite site)
         }
     }
 
-    // c02-c (RV-27): an address with no page says so in place, the band's frame kept, with Go to Content; today's toast
-    // and redirect to the section's start stay until R3.4's wave 2 builds it with R3.3's states kit
-    [Fact(Skip = "R3.4 wave 2: the not-found state in place (c02-c) is built with R3.3's states kit")]
+    // c02-c (RV-27): an address with no page says so in place, at that address, with Go to Content (a link); no toast
+    // and no redirect to the section's start, and the browser's title says it too
+    [Fact]
     public async Task Unknown_page_shows_not_found_in_place()
     {
         await using var context = await site.NewContextAsync(1440, 900);
@@ -132,6 +132,9 @@ public partial class ContentWorkspaceTests(AdminSite site)
             "There's no page at this address. It may have been deleted permanently, or the link is out of date.")).ToBeVisibleAsync();
         Assert.EndsWith(address, page.Url, StringComparison.Ordinal);
         Assert.Equal(0, await page.Locator(".rz-notification-item").CountAsync());
+        await Assertions.Expect(page).ToHaveTitleAsync(new Regex("^Content not found"));
+        // The state alone: no band, no footer
+        Assert.Equal(0, await page.Locator(".zauber-ws-head, .zauber-footer-actions").CountAsync());
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Go to Content" }).ClickAsync();
         await AdminPage.WaitForUrlAsync(page, url => url.EndsWith("/admin/content", StringComparison.Ordinal));

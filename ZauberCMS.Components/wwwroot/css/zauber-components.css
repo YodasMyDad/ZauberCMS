@@ -1339,6 +1339,136 @@ button:not(:disabled):hover > .zauber-swatch {
 }
 
 
+/* ---- The workspace's states (R3.4; guide §7.3, §6.12; mock-ups workspace/c02-b, c02-c; the workspace kit's .zws-skel
+   and .zws-state, RV-47). ---- */
+
+/* The load region round the cards, and the form in it, keep the canvas column's space-5 steps */
+.zauber-ws-inner > .zauber-load-region,
+.zauber-ws-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-5);
+}
+
+/* Loading (c02-b): the band keeps Back, and the type's tile, the name, the status and the tabs are skeleton bars; the
+   cards' rows are bars at their final heights; the footer keeps its frame, the breadcrumb in bars. RadzenSkeleton on
+   surface-hover, radius-sm (the theme's --rz-skeleton-*), no shimmer */
+.rz-skeleton.zauber-skel.is-tile {
+  flex: none;
+  width: var(--zauber-size-control-md);
+  height: var(--zauber-size-control-md);
+  border-radius: var(--zauber-radius-md);
+}
+
+.rz-skeleton.zauber-skel.is-name {
+  width: 46%;
+  max-width: calc(var(--zauber-space-10) * 6.5);
+  height: calc(var(--zauber-space-5) + var(--zauber-space-1) / 2);
+}
+
+.rz-skeleton.zauber-skel.is-badge {
+  flex: none;
+  width: calc(var(--zauber-space-10) + var(--zauber-space-6));
+  height: calc(var(--zauber-space-5) + var(--zauber-space-1) / 2);
+  border-radius: var(--zauber-radius-full);
+}
+
+.zauber-ws-tabs-skeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-6);
+  height: var(--zauber-space-9);
+}
+
+.rz-skeleton.zauber-skel.is-tab {
+  flex: none;
+  width: calc(var(--zauber-space-9) + var(--zauber-space-2));
+  height: var(--zauber-space-3);
+}
+
+.rz-skeleton.zauber-skel.is-label {
+  width: 38%;
+  height: var(--zauber-space-3);
+}
+
+.rz-skeleton.zauber-skel.is-help {
+  width: 72%;
+  margin-top: var(--zauber-space-1);
+}
+
+.rz-skeleton.zauber-skel.is-field {
+  height: var(--zauber-size-control-md);
+  border-radius: var(--zauber-radius-md);
+}
+
+.rz-skeleton.zauber-skel.is-area {
+  height: calc(var(--zauber-space-10) + var(--zauber-space-6) - var(--zauber-space-1));
+  border-radius: var(--zauber-radius-md);
+}
+
+.zauber-crumbs-skeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-4);
+}
+
+.rz-skeleton.zauber-skel.is-crumb {
+  flex: none;
+  width: var(--zauber-space-10);
+}
+
+.rz-skeleton.zauber-skel.is-crumb.is-long {
+  width: calc(var(--zauber-space-10) * 3 - var(--zauber-space-3));
+}
+
+/* AdminPageState (c02-c; j06-a, j06-b, p11-b, p11-c, p12-c): centred in the canvas, a neutral tile, the page's h1
+   (type-title), one line in type-body, the primary link */
+.zauber-page-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zauber-space-3);
+  min-height: 100%;
+  padding: var(--zauber-space-8) var(--zauber-space-6);
+  text-align: center;
+}
+
+.zauber-page-state-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--zauber-space-9) + var(--zauber-space-2));
+  height: calc(var(--zauber-space-9) + var(--zauber-space-2));
+  border-radius: var(--zauber-radius-xl);
+  background: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-page-state-tile .rzi {
+  font-size: var(--zauber-size-icon-lg);
+}
+
+.zauber-page-state-text {
+  max-width: calc(var(--zauber-space-8) * 11);
+  margin: 0;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* The link drawn as the primary button: no underline, as a button has none */
+.rz-button.zauber-page-state-action,
+.rz-button.zauber-page-state-action:hover {
+  margin-top: var(--zauber-space-1);
+  text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .rz-button.zauber-page-state-action {
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
 /* ---- The shell (SectionLayout; UI-UX guide §6.9, §7.1, §10; mock-ups 02-shell-tree, 02c-shell-mobile-390-drawer,
    shell/a10). Radzen 13.4: RadzenHeader, RadzenSidebar and RadzenBody are styled by their classes here. ---- */
 

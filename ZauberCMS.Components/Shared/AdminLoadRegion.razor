@@ -7,7 +7,8 @@
    region is aria-busy while it loads, and a load that showed the skeleton ends with a polite "{0} loaded." for screen
    readers (RV-110). Retry runs OnRetry, shows the skeleton and moves the focus to the region. The page owns the load:
    it sets Loading while it runs and Failed when it failed. Give a Skeleton at the content's final row heights;
-   without one it is Rows bars. *@
+   without one it is Rows bars. A page that draws more of its skeleton outside the region (the content workspace's
+   header band and footer, c02-b) follows SkeletonChanged, so all of it shows and goes together. *@
 <div @ref="_region" class="zauber-load-region" role="group" aria-label="@Name" aria-busy="@(IsBusy ? "true" : "false")" tabindex="-1">
     @if (_phase != Phase.Idle)
     {
@@ -65,6 +66,14 @@
 
     /// <summary>The loaded content.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// True when the skeleton's bars show (300 ms into a load), false when the region shows its content or its error
+    /// again (the bars kept at least 300 ms): a page that draws more of its skeleton outside the region (the content
+    /// workspace's header band and footer, mock-up workspace/c02-b) shows it while this is true, so nothing of it
+    /// flashes on a fast load and all of it goes at once.
+    /// </summary>
+    [Parameter] public EventCallback<bool> SkeletonChanged { get; set; }
 
     [Inject] public IServiceProvider Services { get; set; } = null!;
 
@@ -163,12 +172,14 @@
     {
         _phase = Phase.Showing;
         _shownAt = Time.GetUtcNow();
+        _ = SkeletonChanged.InvokeAsync(true);
     }
 
     private void Finish()
     {
         Stop();
         _phase = Phase.Idle;
+        _ = SkeletonChanged.InvokeAsync(false);
         if (!Failed)
         {
             // A failure says itself (the error is role="alert")
