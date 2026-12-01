@@ -189,7 +189,8 @@ public partial class ContentService
         var pages = new Dictionary<Guid, Guid>();
         var at = starts.Where(s => s.Value != null).ToDictionary(s => s.Key, s => s.Value!.Value);
         // A cycle check per start (Brent's): a few values each, not the items each passed (ZA-682), and a looped start
-        // ends within about twice its loop's length, not after as many steps as rows read (ZA-689)
+        // ends within about twice the chain's length up to and around its loop, not after as many steps as rows read
+        // (ZA-689)
         var cycle = at.ToDictionary(s => s.Key, s => (Tortoise: s.Value, Power: 1, Lam: 0));
         var rows = new Dictionary<Guid, (bool IsNestedContent, Guid? RelatedContentId)>();
         var round = 0;

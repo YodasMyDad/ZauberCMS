@@ -6,7 +6,7 @@
 ## Status (2026-11-29)
 
 > **Phase 10 complete** (10a–10z, 10y-2/3, 10z-2, 10ui-1…3). **Phase 11 complete.** **Phase 12 done** (.NET 11, D501–D504).
-> Next is release planning with the owner. Pickup note: [handoff/README.md](handoff/README.md). Next free IDs: ZA-650, ZP-340, D508.
+> Next is release planning with the owner. Pickup note: [handoff/README.md](handoff/README.md). Next free IDs: ZA-702, ZP-340, D508.
 
 - Branch **`rework-2026`** (pushed). All rework happens here. **Do not merge or push to `main-static`** until the
   owner says so — every push there publishes to nuget.org.
@@ -221,7 +221,7 @@
   **Installer, existing site** (D500, 2026-11-29): a database that already has pages asks only for the
   administrator. The stored site name, language and registration stay; when no name is stored the root page's
   name is saved. Starter content is not offered, and a posted kit does not run.
-  **Next free IDs: ZA-650, ZP-340, D505** (D500 is the existing-site installer; D501–D504 are Phase 12, 2026-11-29).
+  **Next free IDs: ZA-702, ZP-340, D508** (D500 is the existing-site installer; D501–D504 are Phase 12, 2026-11-29; D505–D507 are the UI programme's P1).
   **1 open finding** (ZA-472, Low, Radzen's tree keyboard focus after a redraw). Phase 12 moved Radzen to 13.4.0.
   D341 already compared that build: it does not fix the focus, so the two tests stay skipped and the caveat in
   AdminUI.md "Tree data" stays. ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581 and ZA-593
@@ -6423,8 +6423,10 @@ compositions". No migration.
   refusal and every removal read the content as close to the write as Read Committed allows.
 - ZA-691: the lookup of the values naming an unreached block looks for each id written lower and upper case instead
   of lowering every value in every term (cheaper on large sites, the same on every provider).
+- From the P1 review (ZA-699): the step's drafts batch reads and writes inside one repeatable-read transaction, so a
+  draft an editor saves while it runs is no longer overwritten by the step's older copy.
 
-### UI redesign P1 — theme foundation (R1.1–R1.3, `Docs/ui-ux/ROADMAP.md`)
+### UI redesign P1 — theme foundation (R1.1–R1.9, `Docs/ui-ux/ROADMAP.md`)
 
 The admin redesign has its own plan, `Docs/ui-ux/ROADMAP.md` (tasks, status, owner decisions), and guide,
 `Docs/ui-ux/UI-UX-GUIDE.md`. Decisions that change a fact in these docs are recorded in this file's register.
@@ -6445,6 +6447,12 @@ The admin redesign has its own plan, `Docs/ui-ux/ROADMAP.md` (tasks, status, own
   `App.razor` no longer links `admin.css`, and `admin.css`, `Tailwind/`, `tailwind.config.js`, `package.json` and
   `package-lock.json` are gone, with the `npm run site-css` step. The shared classes three or more screens repeated
   are one `zauber-*` class each (AdminUI.md "Styling").
+- **R1.4**: every admin button in the vocabulary of UI-UX guide §6.1 (primary filled; Success only for "Save and
+  publish"; secondary outlined, tertiary text; danger filled in a confirm; Medium and Small only).
+- **R1.7**: one design-system guard (`TypographyGuardTests`) with no list of known offenders: each rule fails with the
+  file and line, and its few exemptions name their reason (AdminUI.md "Typography and page layout").
+- **R1.8**: the admin's English text in sentence case and UK spelling (430 values; no key renamed).
+- **R1.9**: the editor picker and a property row's chip show one name per editor.
 - **Release notes (D18):**
   - The admin and the default account pages are on Radzen's free Standard theme (`standard`, `standard-dark`) in place
     of material with its WCAG file. A user's light or dark choice is kept: the `ZauberAdminTheme` cookie's old values
@@ -6486,7 +6494,18 @@ The admin redesign has its own plan, `Docs/ui-ux/ROADMAP.md` (tasks, status, own
     `--zauber-version-colour` → `--zc-version-colour`, `--zauber-code-height` → `--zc-code-editor-height`,
     `--zauber-drop-x` → `--zc-drop-zone-x`, the image cropper's `--zauber-focal-*`, `--zauber-crop-*` and
     `--zauber-preview-*` → `--zc-cropper-focal-*`, `-crop-*`, `-preview-*`. A site stylesheet that read or set one
-    uses the new name; `PickerItem.DefaultIconFontSize` and the editors' settings are unchanged.
+    uses the new name; the editors' settings are unchanged.
+  - Changed defaults of public components (R1.4): `IconButton`'s `ButtonStyle` and `Variant` default to `Base` and
+    `Text` (they were `Primary` and `Filled`), so a plugin's `<IconButton>` that set neither turns from a filled
+    button into a text button: set both for another role. `AdminFooterActions`' Save is primary and filled (it was
+    Success) and its Cancel outlined (it was text). `PickerItem.DefaultIconFontSize` keeps its name but has no default
+    (it was `1.7rem`): left empty, the icon is the stylesheet's size, `--zauber-space-6` (24px).
+  - The admin's English text changed (R1.8): sentence case and UK spelling ("Global settings", "Colour"). The keys are
+    the same, so a language pack or a site's own `ZauberText` overrides are unaffected; a site test or script that
+    matches the old English text needs the new wording.
+  - Every admin data grid is named with `RadzenDataGrid`'s own `AriaLabel` (ZA-685): the audit log's, a page's
+    version history's and Culture and domains' had no accessible name. A grid that set the rework's
+    `data-zauber-grid-label` (no released package had it) sets `AriaLabel` instead; the script that copied it is gone.
 
 ## Open questions for the owner
 
