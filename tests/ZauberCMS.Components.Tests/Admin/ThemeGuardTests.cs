@@ -116,6 +116,23 @@ public class ThemeGuardTests
         }
     }
 
+    /// <summary>
+    /// ZA-TBD: an off switch's track was Radzen's --rz-base-200 in light (the divider, #E4E6EB: 1.26:1 on the white
+    /// card, its white knob 1.26:1 on it) and base-600 in dark (1.9:1): a switch that is off could not be told from
+    /// the card (WCAG 1.4.11). It is a control's boundary, color-border-control (3.45:1 light, 3.67:1 dark; the knob
+    /// 3.45:1 and 4.83:1 on it, Docs/ui-ux/contrast.md), as guide §9 says of every control boundary.
+    /// </summary>
+    [Fact]
+    public void ZATBD_an_off_switch_s_track_is_a_control_boundary()
+    {
+        var theme = WithoutComments(ReadCss("zauber-theme.css"));
+        Assert.Contains("--rz-switch-background-color: var(--zauber-color-border-control);", theme, StringComparison.Ordinal);
+
+        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "Docs", "ui-ux", "tokens", "tokens.json")));
+        Assert.Equal("var(--zauber-color-border-control)",
+            json.RootElement.GetProperty("radzen").GetProperty("--rz-switch-background-color").GetString());
+    }
+
     [Fact]
     public void The_theme_files_load_in_the_guide_s_order()
     {

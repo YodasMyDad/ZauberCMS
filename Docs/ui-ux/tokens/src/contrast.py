@@ -67,6 +67,8 @@ PAIRS = [
     ("Input border on canvas (bare inputs)", "color-border-control", "color-canvas", "ui"),
     ("Input border (hover) on surface", "color-border-control-hover", "color-surface", "ui"),
     ("Checkbox/outlined button border on surface", "color-border-control", "color-surface", "ui"),
+    ("Switch track (off) on surface", "color-border-control", "color-surface", "ui"),
+    ("Switch knob (white) on its off track", "color-on-accent", "color-border-control", "ui"),
     ("Primary button fill vs surface", "color-accent", "color-surface", "ui"),
     ("Save and publish fill vs surface", "color-positive", "color-surface", "ui"),
     ("Selected tree bar (accent) vs sidebar", "color-accent", "color-surface-alt", "ui"),

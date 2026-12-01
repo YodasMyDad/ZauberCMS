@@ -3,7 +3,7 @@
 Computed with the WCAG 2.x relative-luminance formula from the token values in `tokens/tokens.json`, the source of truth in the repo (`tokens/src/build_tokens.py` builds the CSS from it). The Light and Dark tables are generated: `python Docs/ui-ux/tokens/src/contrast.py --write` (the pairs are listed in that script; `--check` fails when a pair fails or these tables are stale). A translucent token is composited over what it sits on before it is measured.
 Thresholds: text 4.5:1 (all admin text is ≤18.66px bold or <24px, so the large-text 3:1 allowance is never relied on); UI component boundaries, state indicators and focus rings 3:1.
 
-**Result: 104 pairs measured (52 per mode), 0 failures.**
+**Result: 108 pairs measured (54 per mode), 0 failures.**
 
 ## Light
 
@@ -46,6 +46,8 @@ Thresholds: text 4.5:1 (all admin text is ≤18.66px bold or <24px, so the large
 | Input border on canvas (bare inputs) | `color-border-control` #848A9A | `color-canvas` #F4F5F7 | 1.4.11 non-text | 3.0:1 | **3.16:1** | Pass |
 | Input border (hover) on surface | `color-border-control-hover` #5B6170 | `color-surface` #FFFFFF | 1.4.11 non-text | 3.0:1 | **6.20:1** | Pass |
 | Checkbox/outlined button border on surface | `color-border-control` #848A9A | `color-surface` #FFFFFF | 1.4.11 non-text | 3.0:1 | **3.45:1** | Pass |
+| Switch track (off) on surface | `color-border-control` #848A9A | `color-surface` #FFFFFF | 1.4.11 non-text | 3.0:1 | **3.45:1** | Pass |
+| Switch knob (white) on its off track | `color-on-accent` #FFFFFF | `color-border-control` #848A9A | 1.4.11 non-text | 3.0:1 | **3.45:1** | Pass |
 | Primary button fill vs surface | `color-accent` #3B55E6 | `color-surface` #FFFFFF | 1.4.11 non-text | 3.0:1 | **5.79:1** | Pass |
 | Save and publish fill vs surface | `color-positive` #0E7A46 | `color-surface` #FFFFFF | 1.4.11 non-text | 3.0:1 | **5.40:1** | Pass |
 | Selected tree bar (accent) vs sidebar | `color-accent` #3B55E6 | `color-surface-alt` #F9FAFB | 1.4.11 non-text | 3.0:1 | **5.54:1** | Pass |
@@ -103,6 +105,8 @@ Thresholds: text 4.5:1 (all admin text is ≤18.66px bold or <24px, so the large
 | Input border on canvas (bare inputs) | `color-border-control` #71717A | `color-canvas` #09090B | 1.4.11 non-text | 3.0:1 | **4.12:1** | Pass |
 | Input border (hover) on surface | `color-border-control-hover` #A1A1AA | `color-surface` #18181B | 1.4.11 non-text | 3.0:1 | **6.91:1** | Pass |
 | Checkbox/outlined button border on surface | `color-border-control` #71717A | `color-surface` #18181B | 1.4.11 non-text | 3.0:1 | **3.67:1** | Pass |
+| Switch track (off) on surface | `color-border-control` #71717A | `color-surface` #18181B | 1.4.11 non-text | 3.0:1 | **3.67:1** | Pass |
+| Switch knob (white) on its off track | `color-on-accent` #FFFFFF | `color-border-control` #71717A | 1.4.11 non-text | 3.0:1 | **4.83:1** | Pass |
 | Primary button fill vs surface | `color-accent` #4A63E8 | `color-surface` #18181B | 1.4.11 non-text | 3.0:1 | **3.58:1** | Pass |
 | Save and publish fill vs surface | `color-positive` #13804B | `color-surface` #18181B | 1.4.11 non-text | 3.0:1 | **3.56:1** | Pass |
 | Selected tree bar (accent) vs sidebar | `color-accent` #4A63E8 | `color-surface-alt` #1C1C1F | 1.4.11 non-text | 3.0:1 | **3.43:1** | Pass |

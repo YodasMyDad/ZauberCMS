@@ -367,6 +367,7 @@
   --rz-success-darker: var(--zauber-color-positive-pressed);
   --rz-success-light: var(--zauber-color-positive);
   --rz-success-lighter: var(--zauber-color-positive-tint);
+  --rz-switch-background-color: var(--zauber-color-border-control);
   --rz-tabs-background-color: var(--zauber-color-surface);
   --rz-tabs-border: none;
   --rz-tabs-border-radius: var(--zauber-radius-md);

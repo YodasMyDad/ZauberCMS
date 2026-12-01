@@ -203,6 +203,7 @@ no page layout or component CSS differs between modes. Contrast: `contrast.md` (
 | `--rz-dropdown-item-hover-color` | `var(--zauber-color-text-title)` |
 | `--rz-dropdown-panel-border` | `none` |
 | `--rz-splitbutton-menu-min-width` | `15rem` |
+| `--rz-switch-background-color` | `var(--zauber-color-border-control)` |
 | `--rz-selectbar-border` | `var(--rz-border-width) solid var(--zauber-color-border-control)` |
 | `--rz-selectbar-selected-border` | `var(--rz-border-width) solid var(--zauber-color-accent)` |
 | `--rz-selectbar-border-radius` | `var(--zauber-radius-md)` |
