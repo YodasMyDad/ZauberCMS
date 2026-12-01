@@ -301,9 +301,10 @@
         }
 
         // A part of the grid that is not a Tab stop itself (a cell Radzen focused): the stops either side of it
-        const after = stops.findIndex(candidate =>
-            from.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING && !from.contains(candidate));
-        return step > 0 ? (after >= 0 ? stops[after] : null) : (after > 0 ? stops[after - 1] : after < 0 ? stops.at(-1) : null);
+        return step > 0
+            ? stops.find(candidate => from.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING &&
+                !from.contains(candidate)) ?? null
+            : stops.findLast(candidate => from.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_PRECEDING) ?? null;
     }
 
     // On the window, after the document's listeners (Blazor's among them) have had the key
