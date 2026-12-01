@@ -50,6 +50,38 @@ public static class Screens
             await AdminPage.OpenSidebarAsync(page);
         }),
 
+        // The account menu and Your account (R2.10, shell/a08-*): the menu, the panel at its top and its end, a link
+        // sent to a new address, a password refused (nothing the administrator signs in with changes)
+        new("A08", "account-menu", _ => "/admin/content", async (page, _) =>
+        {
+            await Page(page, ".zauber-page-title");
+            await AccountMenu(page);
+        }),
+        new("A08", "your-account", _ => "/admin/content", (page, _) => YourAccount(page)),
+        new("A08", "your-account-end", _ => "/admin/content", async (page, _) =>
+        {
+            await YourAccount(page);
+            await page.Locator("[data-zauber-panel] .zauber-panel-body").EvaluateAsync("b => b.scrollTop = b.scrollHeight");
+        }),
+        new("A08", "email-link-sent", _ => "/admin/content", async (page, _) =>
+        {
+            await YourAccount(page);
+            await page.Locator("input[name=NewEmail]").FillAsync("ada.new@example.test");
+            await page.Locator("input[name=EmailCurrentPassword]").FillAsync(SampleSite.Password);
+            await page.GetByRole(AriaRole.Button, new() { Name = "Send the link" }).ClickAsync();
+            await Visible(page, ".zauber-current-user-note");
+            await page.Locator(".zauber-current-user-note").ScrollIntoViewIfNeededAsync();
+        }),
+        new("A08", "password-refused", _ => "/admin/content", async (page, _) =>
+        {
+            await YourAccount(page);
+            await page.Locator("input[name=CurrentPassword]").FillAsync("Not-the-passw0rd");
+            await page.Locator("input[name=NewPassword]").FillAsync("Another-Passw0rd");
+            await page.Locator("input[name=ConfirmPassword]").FillAsync("Another-Passw0rd");
+            await page.GetByRole(AriaRole.Button, new() { Name = "Change password" }).ClickAsync();
+            await Visible(page, "[data-zauber-panel] .zauber-form-errors");
+        }),
+
         // Trees (P2): expanded branches with draft, pending, protected and selected items; then the item menu
         new("B01", "content-tree", site => $"/admin/content/updatecontent/{site.AboutId}", async (page, site) =>
         {
@@ -198,6 +230,26 @@ public static class Screens
         }
 
         await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    /// <summary>Opens the header's account menu and waits until it has settled under the button.</summary>
+    private static async Task AccountMenu(IPage page)
+    {
+        await page.Locator(".rz-header [data-zauber-profile]").ClickAsync();
+        await Visible(page, ".zauber-account-menu");
+        await page.WaitForFunctionAsync(
+            "() => { const p = document.querySelector('.zauber-account-menu')?.closest('.rz-popup'); " +
+            "return !!p && p.style.visibility !== 'hidden' && !p.getAnimations({ subtree: true }).some(a => a.playState === 'running'); }");
+    }
+
+    /// <summary>Opens Your account from the account menu and waits for its forms.</summary>
+    private static async Task YourAccount(IPage page)
+    {
+        await Page(page, ".zauber-page-title");
+        await AccountMenu(page);
+        await page.Locator(".zauber-account-menu .rz-navigation-item-text").Filter(new() { HasText = "Your account" }).ClickAsync();
+        await Visible(page, "[data-zauber-panel] input[name=CurrentUserName]");
+        await AdminPage.WaitForLoadedAsync(page);
     }
 
     private static async Task Grid(IPage page)

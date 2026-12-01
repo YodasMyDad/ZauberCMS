@@ -1,0 +1,310 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Accessibility;
+using ZauberCMS.Admin.E2E.Infrastructure;
+using ZauberCMS.Core;
+using ZauberCMS.Core.Languages;
+using ZauberCMS.Core.Membership.Interfaces;
+using ZauberCMS.Core.Membership.Parameters;
+
+namespace ZauberCMS.Admin.E2E;
+
+/// <summary>
+/// The account menu and "Your account" (UI redesign R2.10, guide §7.1, mock-ups shell/a08-*): the header's avatar opens
+/// a menu (Your account, Sign out; at 768px and below the appearance toggle first), from the keyboard too, and gives
+/// the focus back; "Your account" is a side panel in the one shell (R3.1) whose every form works: the name, the email
+/// address by a link, the password with the current one, the admin language. A test that changes an account signs in
+/// with a user of its own.
+/// </summary>
+public class AccountMenuTests(AdminSite site)
+{
+    private const string Avatar = ".rz-header [data-zauber-profile]";
+    private const string Menu = ".rz-context-menu .zauber-account-menu";
+    private const string MenuItems = Menu + " .rz-navigation-item-text";
+    private const string Panel = "[data-zauber-panel]";
+
+    // The menu has the focus and points at its active item (Radzen's aria-activedescendant): is it this one?
+    private const string ActiveItemIs =
+        "text => { const menu = document.activeElement?.closest('.zauber-account-menu'); " +
+        "const id = menu?.getAttribute('aria-activedescendant'); const item = id ? document.getElementById(id) : null; " +
+        "return !!item && item.textContent.includes(text); }";
+
+    // The menu as the browser shows it: open, and its items' texts
+    private static ILocator OpenMenu(IPage page) => page.Locator(Menu).Locator("visible=true");
+
+    // Open and still: Radzen's popup fades and grows in, and is moved under the button once it has its width
+    private static async Task MenuOpenedAsync(IPage page)
+    {
+        await Assertions.Expect(OpenMenu(page)).ToBeVisibleAsync();
+        await page.WaitForFunctionAsync(
+            "() => { const p = document.querySelector('.zauber-account-menu')?.closest('.rz-popup'); " +
+            "return !!p && p.style.visibility !== 'hidden' && !p.getAnimations({ subtree: true }).some(a => a.playState === 'running'); }");
+        await page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
+    }
+
+    [Fact]
+    public async Task The_menu_opens_from_the_keyboard_and_Escape_gives_the_focus_back()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        var avatar = page.Locator(Avatar);
+        await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-label", "Your account menu");
+        await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-expanded", "false");
+
+        // The arrow key opens it (the menu button pattern), its first item focused
+        await avatar.FocusAsync();
+        await page.Keyboard.PressAsync("ArrowDown");
+        await MenuOpenedAsync(page);
+        await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-expanded", "true");
+        await Assertions.Expect(page.Locator(MenuItems)).ToHaveTextAsync(["Your account", "Sign out"]);
+        await Assertions.Expect(page.Locator(Menu)).ToHaveAttributeAsync("aria-label", "Your account menu");
+        await Assertions.Expect(page.Locator(Menu + " [role=separator]")).ToHaveCountAsync(1);
+        await page.WaitForFunctionAsync(ActiveItemIs, "Your account");
+
+        // Under the header, its end under the button's end (a08-a)
+        var menu = await Box(page.Locator(".rz-context-menu").Filter(new() { Has = page.Locator(".zauber-account-menu") }));
+        var button = await Box(avatar);
+        var header = await Box(page.Locator(".rz-header"));
+        Assert.True(menu.Y >= header.Y + header.Height, $"The menu ({menu.Y}) is over the header ({header.Y + header.Height})");
+        Assert.Equal(button.X + button.Width, menu.X + menu.Width, 1.5);
+
+        // The arrows move through it; Escape closes it and the focus is back on the button
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForFunctionAsync(ActiveItemIs, "Sign out");
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(OpenMenu(page)).ToHaveCountAsync(0);
+        await Assertions.Expect(avatar).ToBeFocusedAsync();
+        await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-expanded", "false");
+
+        // Desktop: the appearance toggle is in the header, named by the theme it switches to (RV-22)
+        var toggle = page.Locator(".rz-header .zauber-appearance-toggle");
+        await Assertions.Expect(toggle).ToBeVisibleAsync();
+        await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-label", "Switch to dark theme");
+        await toggle.ClickAsync();
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "dark");
+        await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-label", "Switch to light theme");
+    }
+
+    [Fact]
+    public async Task Your_account_opens_its_panel_and_Close_gives_the_focus_back()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await OpenYourAccountAsync(page, keyboard: true);
+
+        // The one shell: the title, the user's name as its sub line, the person icon; the first card's way to Users
+        var panel = page.Locator(Panel);
+        await Assertions.Expect(panel.Locator("h2")).ToHaveTextAsync("Your account");
+        await Assertions.Expect(panel.Locator(".zauber-panel-subtitle")).ToHaveTextAsync(SampleSite.AdminName);
+        await Assertions.Expect(panel.Locator(".zauber-panel-icon")).ToHaveCountAsync(1);
+        await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Open your page in Users" })).ToBeVisibleAsync();
+        await Assertions.Expect(panel.Locator(".zauber-current-user-card")).ToHaveCountAsync(5);
+
+        // Each field a row, its label in the label column beside the box (the one panel width)
+        var label = await Box(panel.Locator("label[for=CurrentUserName]"));
+        var box = await Box(panel.Locator("input[name=CurrentUserName]"));
+        Assert.True(label.X + label.Width < box.X, "The name's label is beside its box");
+
+        // Close, in the footer, closes it and the focus is back on the avatar
+        await panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator(Panel)).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator(Avatar)).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task At_390_the_appearance_toggle_is_the_menu_s_first_item()
+    {
+        await using var context = await site.NewContextAsync(390, 844);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+
+        // The header hides its toggle: the menu has it, first, 44px rows, a hairline between every two
+        await Assertions.Expect(page.Locator(".rz-header .zauber-appearance-toggle")).ToBeHiddenAsync();
+        await page.Locator(Avatar).ClickAsync();
+        await Assertions.Expect(page.Locator(MenuItems)).ToHaveTextAsync(["Switch to dark theme", "Your account", "Sign out"]);
+        await Assertions.Expect(page.Locator(Menu + " [role=separator]")).ToHaveCountAsync(2);
+        Assert.True((await Box(page.Locator(Menu + " .rz-navigation-item-link").First)).Height >= 44);
+
+        // It switches the theme, and names the other one next time
+        await page.Locator(MenuItems).First.ClickAsync();
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "dark");
+        await page.Locator(Avatar).ClickAsync();
+        await Assertions.Expect(page.Locator(MenuItems).First).ToHaveTextAsync("Switch to light theme");
+        await page.Locator(MenuItems).First.ClickAsync();
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "light");
+
+        // Your account is a full-screen sheet whose rows stack: the label over its box (a08-e)
+        await OpenYourAccountAsync(page, keyboard: false);
+        var label = await Box(page.Locator(Panel + " label[for=CurrentUserName]"));
+        var box = await Box(page.Locator(Panel + " input[name=CurrentUserName]"));
+        Assert.True(label.Y + label.Height <= box.Y, "The name's label is over its box at 390");
+        Assert.Equal(390, (await Box(page.Locator(".zauber-panel-sheet"))).Width, 0.5);
+    }
+
+    [Fact]
+    public async Task The_panel_changes_the_name_the_email_address_and_the_password()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var user = await site.Data.CreateUserAsync("Nina Name", "nina@example.test", Constants.Roles.EditorRoleName, ct);
+        await using var context = await site.NewContextAsync(1440, 900, signedIn: false);
+        var page = await context.NewPageAsync();
+        await AdminPage.SignInAsync(page, "nina@example.test", SampleSite.Password);
+        await OpenYourAccountAsync(page, keyboard: false);
+        var panel = page.Locator(Panel);
+
+        // An editor has no Users section: no way to their page there
+        await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Open your page in Users" })).ToHaveCountAsync(0);
+
+        // The name: saved, said under the box, and the panel's sub line and the avatar follow
+        await panel.Locator("input[name=CurrentUserName]").FillAsync("Nina Newname");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Save name" }).ClickAsync();
+        await Assertions.Expect(panel.Locator(".zauber-current-user-note")).ToContainTextAsync("Your name was changed.");
+        await Assertions.Expect(panel.Locator(".zauber-panel-subtitle")).ToHaveTextAsync("Nina Newname");
+        await Assertions.Expect(page.Locator(Avatar + " .zauber-avatar")).ToHaveTextAsync("NN");
+
+        // The email address: a link to the new one, the line naming it, both boxes cleared (a08-c)
+        var sentBefore = FakeEmailProvider.Sent.Count(e => e.To == "nina.new@example.test");
+        await panel.Locator("input[name=NewEmail]").FillAsync("nina.new@example.test");
+        await panel.Locator("input[name=EmailCurrentPassword]").FillAsync(SampleSite.Password);
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Send the link" }).ClickAsync();
+        var sent = panel.Locator(".zauber-current-user-note").Filter(new() { HasText = "A link was sent to" });
+        await Assertions.Expect(sent).ToContainTextAsync("A link was sent to nina.new@example.test. Your address changes when you open it.");
+        await Assertions.Expect(sent.Locator("strong")).ToHaveTextAsync("nina.new@example.test");
+        await Assertions.Expect(panel.Locator("input[name=NewEmail]")).ToHaveValueAsync("");
+        await Assertions.Expect(panel.Locator("input[name=EmailCurrentPassword]")).ToHaveValueAsync("");
+        Assert.Equal(sentBefore + 1, FakeEmailProvider.Sent.Count(e => e.To == "nina.new@example.test"));
+
+        // The password, refused: the summary, the message under the current one, which is cleared and focused (a08-d)
+        await panel.Locator("input[name=CurrentPassword]").FillAsync("Not-the-passw0rd");
+        await panel.Locator("input[name=NewPassword]").FillAsync("Nina-Passw0rd-2");
+        await panel.Locator("input[name=ConfirmPassword]").FillAsync("Nina-Passw0rd-2");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Change password" }).ClickAsync();
+        await Assertions.Expect(panel.Locator(".zauber-form-errors")).ToContainTextAsync("One field needs correcting before this can be saved.");
+        await Assertions.Expect(panel.Locator("input[name=CurrentPassword]")).ToHaveValueAsync("");
+        await Assertions.Expect(panel.Locator("input[name=CurrentPassword]")).ToBeFocusedAsync();
+        await Assertions.Expect(panel.Locator("input[name=CurrentPassword]")).ToHaveAttributeAsync("aria-invalid", "true");
+
+        // And with the current one: changed, the page loaded again with the sign-in renewed, still signed in
+        await panel.Locator("input[name=CurrentPassword]").FillAsync(SampleSite.Password);
+        await page.EvaluateAsync("() => { window.zauberBeforeReload = true; }");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Change password" }).ClickAsync();
+        await page.WaitForFunctionAsync("() => !window.zauberBeforeReload && document.readyState === 'complete'");
+        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
+        await AdminPage.WaitForShellAsync(page);
+        using var scope = site.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<ZauberCMS.Core.Membership.Models.User>>();
+        var saved = await userManager.FindByIdAsync(user.Id.ToString());
+        Assert.NotNull(saved);
+        Assert.Equal("Nina Newname", saved.UserName);
+        Assert.True(await userManager.CheckPasswordAsync(saved, "Nina-Passw0rd-2"));
+    }
+
+    [Fact]
+    public async Task Change_admin_language_and_sign_out()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var user = await site.Data.CreateUserAsync("Lena Lang", "lena@example.test", Constants.Roles.EditorRoleName, ct);
+        await using var context = await site.NewContextAsync(1440, 900, signedIn: false);
+        var page = await context.NewPageAsync();
+        await AdminPage.SignInAsync(page, "lena@example.test", SampleSite.Password);
+        await OpenYourAccountAsync(page, keyboard: false);
+        var panel = page.Locator(Panel);
+
+        // Save language is off, and says why, until another language is picked
+        var save = panel.GetByRole(AriaRole.Button, new() { Name = "Save language" });
+        await Assertions.Expect(save).ToBeDisabledAsync();
+        await Assertions.Expect(save).ToHaveAttributeAsync("title", "Choose another language to save it");
+        var dropdown = panel.Locator(".zauber-current-user-card .rz-dropdown").Last;
+        var before = (await dropdown.Locator(".rz-dropdown-label").TextContentAsync())?.Trim();
+        await dropdown.ClickAsync();
+        var other = page.Locator(".rz-dropdown-item:visible").Filter(new() { HasNotText = before ?? "" }).First;
+        var picked = (await other.TextContentAsync())?.Trim();
+        await other.ClickAsync();
+        await Assertions.Expect(save).ToBeEnabledAsync();
+        await Assertions.Expect(save).Not.ToHaveAttributeAsync("title", new System.Text.RegularExpressions.Regex("."));
+
+        // Saved, and the admin starts again in it (a full load: the panel is gone)
+        await save.ClickAsync();
+        await Assertions.Expect(page.Locator(Panel)).ToHaveCountAsync(0);
+        await AdminPage.WaitForShellAsync(page);
+        using (var scope = site.Services.CreateScope())
+        {
+            var membership = scope.ServiceProvider.GetRequiredService<IMembershipService>();
+            var saved = await membership.GetUserAsync(new GetUserParameters { Id = user.Id, Cached = false }, ct);
+            Assert.NotNull(saved);
+            Assert.False(string.IsNullOrEmpty(saved.GetAdminLanguage()), $"The admin language was not saved (picked {picked})");
+        }
+
+        // The panel shows the language saved, and Save is off again
+        await OpenYourAccountAsync(page, keyboard: false);
+        await Assertions.Expect(page.Locator(Panel + " .zauber-current-user-card .rz-dropdown-label").Last).ToHaveTextAsync(picked ?? "");
+        await Assertions.Expect(page.Locator(Panel).GetByRole(AriaRole.Button, new() { Name = "Save language" })).ToBeDisabledAsync();
+        await page.Locator(Panel + " .bm-close").ClickAsync();
+
+        // Sign out: the sign-in cookie is gone, so the admin asks for it again
+        await page.Locator(Avatar).ClickAsync();
+        await page.Locator(MenuItems).Last.ClickAsync();
+        await page.WaitForURLAsync(url => !new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
+        await page.GotoAsync("/admin/content");
+        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/Account/Login", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(1440, false)]
+    [InlineData(1440, true)]
+    [InlineData(390, false)]
+    [InlineData(390, true)]
+    public async Task Axe_finds_nothing_with_the_menu_or_the_panel_open(int width, bool dark)
+    {
+        await using var context = await site.NewContextAsync(width, width == 390 ? 844 : 900, dark: dark);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await AdminPage.WaitForLoadedAsync(page);
+
+        await page.Locator(Avatar).ClickAsync();
+        await MenuOpenedAsync(page);
+        var menu = await AxeReport.RunAsync(page);
+        Assert.True(menu.Count == 0, "The menu:\n" + Describe(menu));
+        await page.Keyboard.PressAsync("Escape");
+
+        await OpenYourAccountAsync(page, keyboard: false);
+        var panel = await AxeReport.RunAsync(page);
+        Assert.True(panel.Count == 0, "Your account:\n" + Describe(panel));
+    }
+
+    private static async Task OpenYourAccountAsync(IPage page, bool keyboard)
+    {
+        var avatar = page.Locator(Avatar);
+        if (keyboard)
+        {
+            await avatar.FocusAsync();
+            await page.Keyboard.PressAsync("ArrowDown");
+            await Assertions.Expect(OpenMenu(page)).ToBeVisibleAsync();
+            // The items' order depends on the width: the active item is Your account before Enter
+            for (var i = 0; i < 3 && !await page.EvaluateAsync<bool>(ActiveItemIs, "Your account"); i++)
+            {
+                await page.Keyboard.PressAsync("ArrowDown");
+            }
+
+            await page.Keyboard.PressAsync("Enter");
+        }
+        else
+        {
+            await avatar.ClickAsync();
+            await page.Locator(MenuItems).Filter(new() { HasText = "Your account" }).ClickAsync();
+        }
+
+        await Assertions.Expect(page.Locator(Panel)).ToHaveCountAsync(1);
+        await page.Locator(Panel + " input[name=CurrentUserName]").WaitForAsync();
+        await AdminPage.WaitForLoadedAsync(page);
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    private static async Task<LocatorBoundingBoxResult> Box(ILocator locator) =>
+        await locator.BoundingBoxAsync() ?? throw new InvalidOperationException("The element is not drawn.");
+
+    private static string Describe(List<AxeViolation> violations) => string.Join("\n", violations.Select(v =>
+        $"{v.Rule} ({v.Impact}): {v.Help}\n  " + string.Join("\n  ", v.Nodes.Select(n => $"{n.Target} {n.Html}"))));
+}

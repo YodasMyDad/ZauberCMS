@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components.Forms;
@@ -551,6 +551,13 @@ public sealed class SampleSite
         await AsAdminAsync(async sp => Ok(await sp.GetRequiredService<IContentService>().SetContentRolesAsync(
             new SetContentRolesParameters { ContentId = MembersAreaId, RoleIds = [MemberRoleId] }, ct), "Protect members area"));
     }
+
+    /// <summary>
+    /// A user of its own for a test that changes the account it signs in with (its name, address, password or admin
+    /// language), so no other test's user changes under it: <paramref name="role"/>, the sample password, confirmed.
+    /// </summary>
+    public Task<User> CreateUserAsync(string name, string email, string role, CancellationToken ct) =>
+        UserAsync(name, email, role, ct);
 
     private Task<User> UserAsync(string name, string email, string role, CancellationToken ct) =>
         AsAdminAsync(async sp => Ok(await sp.GetRequiredService<IMembershipService>().SaveUserAsync(new SaveUserParameters
