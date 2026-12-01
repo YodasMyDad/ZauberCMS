@@ -154,13 +154,11 @@ else
 
         if (value is Media media)
         {
-            if (SettingsModel.AllowedMediaTypes != null)
+            // No types ticked means any type (ZA-650)
+            if (!PickerTypeFilter.Allows(SettingsModel.AllowedMediaTypes, media.MediaType))
             {
-                if (!SettingsModel.AllowedMediaTypes.Contains(media.MediaType))
-                {
-                    NotificationService.ShowErrorNotification(L["editors_mediaTypeNotAllowed"]);
-                    return;
-                }
+                NotificationService.ShowErrorNotification(L["editors_mediaTypeNotAllowed"]);
+                return;
             }
 
             if (PickerLimit.Replaces(SettingsModel.MaxAllowed))

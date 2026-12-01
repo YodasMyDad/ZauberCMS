@@ -135,13 +135,11 @@ else
 
         if (value is Content content)
         {
-            if (SettingsModel.AllowedContentTypes != null)
+            // No types ticked means any type (ZA-650)
+            if (!PickerTypeFilter.Allows(SettingsModel.AllowedContentTypes, content.ContentTypeId))
             {
-                if (!SettingsModel.AllowedContentTypes.Contains(content.ContentTypeId))
-                {
-                    NotificationService.ShowErrorNotification(L["editors_contentTypeNotAllowed"]);
-                    return;
-                }
+                NotificationService.ShowErrorNotification(L["editors_contentTypeNotAllowed"]);
+                return;
             }
 
             if (SettingsModel.OnlyRootContent)
