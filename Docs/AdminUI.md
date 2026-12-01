@@ -115,6 +115,13 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   in) back to it when it is on this site (ZA-201). A refused signed-in user goes to
   `/account/accessdenied` (the cookie's default access-denied address, status 403; links to the admin and to sign in
   as someone else); nobody signed in goes to the login page.
+- **The preview of a saved draft (R3.12).** `/admin/content/preview/{id}` and its frame `…/page` are Content's pages
+  (`Admin/ContentSection/Preview/`, the folder's `[AuthorizeSection]`), but render static, outside the admin's
+  interactive mode and error boundary (`App.razor`, `Routes.razor`: `ContentPreview.IsPreviewPath`), as the site's pages
+  do. Signed out, the sign-in page comes back to the preview; without Content, `/account/accessdenied`. Both are
+  `no-store` and `noindex`. A plugin opens a page's preview with `ContentPreview.Url(id)` through
+  `NavigationManager.ToSiteUrl`, in the tab `ContentPreview.WindowName(id)` (one per page); nothing else to register.
+  What a site's views see in it: [FrontEnd.md](FrontEnd.md) "Preview of a saved draft".
 - **Navigation and extensions.** `SectionLinks` shows the user's sections only. A nav item (`ISectionNav`), nav group
   action (`ISectionNavGroupAction`), dashboard (`ISectionDashboard`) or tree context menu (`ITreeContextMenu`) whose
   type carries `[Authorize]`/`[AuthorizeSection]` shows only to users who pass it (a nav group left with no item is

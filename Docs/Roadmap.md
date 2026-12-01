@@ -6469,6 +6469,22 @@ compositions". No migration.
 - **New API (R3.10, RV-142):** `QueryRedirectsParameters.ContentId`, the redirects whose To URL is a page's address.
 - **Fix (ZA-800):** a redirect's save and delete write their audit row in their own save, so a vetoed or failed one
   leaves none.
+### UI redesign P3 — the preview of a saved draft (R3.12's route, SB1, `Docs/ui-ux/ROADMAP.md`)
+
+- **New:** `/admin/content/preview/{id}`, the page's saved draft as the site renders it, in a frame under ZauberCMS's
+  preview bar, for users who may open Content (RV-150–RV-156; Docs/FrontEnd.md "Preview of a saved draft"). No schema
+  change. New public API: `IContentService.GetContentPreviewAsync` and `GetContentPreviewParameters`, `ContentPreview`
+  (routes, `Url`, `PageUrl`, `WindowName`, `IsPreviewPath`), `Urls.AdminContentPreview`, `Content.IsPreview` (read
+  only), `EntryPage.PreviewContentId`, and the two pages `ContentPreviewTab`, `ContentPreviewFrame`. Breaking only
+  for a class that implements `IContentService` itself: it needs the new method.
+- **Behaviour a site may notice:** `GetBlocks` on a page with `IsPreview` reads the blocks' saved drafts (only the
+  preview sets it). The preview's two responses are `no-store`, `X-Robots-Tag: noindex, nofollow`; the frame's page
+  is `frame-ancestors 'self'` where every other page ZauberCMS renders is `'none'`. An interactive component in the
+  preview's frame runs in the page's language (its circuit is under `/admin`). A site that sends its own `frame-ancestors 'none'` or
+  `X-Frame-Options: DENY` on every response must leave `/admin/content/preview` out.
+- **ZA-810, fixed:** a page with no language of its own took the language of the root-most page above it that has
+  one, not the nearest, against this documentation. It takes the nearest now: a site whose section page sets another
+  language than its root page shows that section's pages in the section's language.
 
 ### UI redesign P1 — theme foundation (R1.1–R1.9, `Docs/ui-ux/ROADMAP.md`)
 

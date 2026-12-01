@@ -394,6 +394,29 @@ Picker" property editor; the view renders the chosen ones with
 needs the page loads it: `await ContentService.GetContentAsync(new GetContentParameters { Id = ContentId, Cached = true })`
 (only a published page that is not in the recycle bin is returned by default).
 
+## Preview of a saved draft (UI redesign R3.12)
+
+An editor sees a page's saved draft, before it is published, at `/admin/content/preview/{id}` (the admin's Save and
+preview opens it; `ContentPreview.Url(id)`, through `NavigationManager.ToSiteUrl` under a path base). That tab is
+ZauberCMS's: its bar ("Preview mode", Exit preview) under a frame, and the frame (`…/{id}/page`) renders the page with
+`EntryPage`, the path a live page takes: the page's own view and layout, static, its language and dictionary, its
+public access. Views need no change:
+
+- `Content` is the draft: the stored draft's name, URL, view and values over the live page (a page never published as
+  saved). `Content.IsPreview` is true on it and on its blocks; a view or layout may read it, for example to leave out
+  the site's analytics (a layout reads it from the cascaded `EntryModel.Content`).
+- `GetBlocks(alias, contentService)` gives each block as its saved draft and leaves out a block switched off, at every
+  level. Everything else the page reads is live: other pages, children lists, links, navigation, pickers, media. A
+  link in the frame goes to the live site.
+- No domain applies (the preview is on the admin's address): the page's language is its own, else the nearest set
+  above it, else the site's default. An internal redirect is followed, to that page's saved draft.
+- The frame's page is a sandboxed same-site frame (Umbraco's: scripts, forms; no pop-ups or top-level navigation),
+  `noindex` and never cached. Every site page is sent with `Content-Security-Policy: frame-ancestors 'none'`; the
+  frame's page alone says `'self'`. A site that adds its own `frame-ancestors 'none'` or `X-Frame-Options: DENY` to every
+  response must leave `/admin/content/preview` out, or the preview shows an empty frame.
+- An interactive component (`@rendermode`) in the frame runs in the page's language, as on the site
+  (`ContentCultureCircuitHandler`), though its circuit is under `/admin`.
+
 ## Discovery of site code
 
 The host's entry assembly is scanned automatically. Views/blocks/plugins in other class libraries must be passed to

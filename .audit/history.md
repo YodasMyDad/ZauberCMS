@@ -10,6 +10,7 @@ one line at the top of the run log.
 ## Run log
 
 UI programme P3j (2026-12-01, on `ui-p3j`, RV-140–RV-145; not an audit run): the backend of R3.6 (a publish needs every page above it published), R3.10 (Restore saves, never publishes; the redirects that point to a page) and R3.13 (publish with descendants, SB2). Tests: the full Core suite on SQLite, PostgreSQL and SQL Server, 2481 passed, 0 failed, 0 skipped; E2E `TreeActionsTests` 31 passed; release build 0 warnings; the template smoke test passed. ZA-800 fixed; ZA-801 open. Next free IDs in this range: ZA-802, RV-146
+UI programme P3k (2026-12-01, on `ui-p3k`, RV-150–RV-156; not an audit run): SB1, the preview of a page's saved draft at `/admin/content/preview/{id}` (R3.12's route and tab; the footer's button is R3.6's lane). Tests at `71802734`: release build 0 warnings; Core 2421 (1973 passed, 448 skipped: the providers this machine was not given), Components 904 (902 passed, 2 skipped: ZA-472) and the E2E suite 191 (159 passed, 32 skipped: the gated snapshot screens), 0 failed; the template smoke test passed (at `114d5ab3`). ZA-810 found and fixed. Used: ZA-810. Next free in the P3k range: ZA-811
 UI programme P3d (2026-12-01, on `ui-p3d`, RV-130–RV-133; not an audit run): RB.8, a type's alias change reaches its pages, blocks, drafts and versions; R3.11's backend, `Content.CreatedById` with the migration `AddContentCreatedById`. Tests: the full Core suite at `98346bb4` on SQLite, PostgreSQL and SQL Server, 2389 passed, 0 failed, 0 skipped; release build 0 warnings; the template smoke test passed. ZA-790 fixed. Next free IDs in this range: ZA-791, RV-134
 UI programme P3a (2026-12-01, on `ui-p3a`, beside the other P3 parts, RV-100–RV-106; not an audit run): R3.4 in part (the content workspace's header band) and R3.5 (a card per tab, `EditorRow` as the property row). Tests: release build 0 warnings; Components 908 passed, 2 skipped; E2E 156 passed, 33 skipped (the 32 gated snapshot screens and `Unknown_page_shows_not_found_in_place`, waiting for R3.4's wave 2), 0 failed, on SQLite. ZA-752 found and fixed. This part's range: ZA-752…ZA-769, RV-100…RV-109; used ZA-752, RV-100…RV-106.
 UI programme P2 part 2 (2026-12-01, on `ui-int` / `rework-2026`, RV-82–RV-99; not an audit run): the trees (R2.5–R2.8, R2.14, R2.15), the account menu and Your account (R2.10), the integrated P2 review's fixes, the after-P2 pairs' fixes. Tests: the fix pass at `234cdb5a`, release build 0 warnings, Components 898, Core 1906 and E2E 115 passed, 0 failed; the full run after P2, on `ui-int` at `3c7fedd2` (SQLite, PostgreSQL and SQL Server), 3426 tests: 3392 passed, 34 skipped (the 32 gated snapshot screens and the two ZA-472 tests), 0 failed. ZA-651, ZA-702…ZA-705 and ZA-715…ZA-751 fixed; ZA-654, ZA-713 and ZA-472 open; ZP-340 proposed. Next free IDs: ZA-752, ZP-341, D508; RV-100
@@ -98,6 +99,19 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     hook vetoed, or one that failed, still read as done in the audit (rule 5, as ZA-012). The row is staged on the
     change's context and written by its one save. Test: `RedirectAuditTests.ZA800_a_vetoed_redirect_save_or_delete_writes_no_audit_row`
     (3 DBs), failing before the fix (3 rows for 1). `dedc088f`. The same pattern in `LanguageService` is ZA-801 (open).
+- **UI programme P3k (2026-12-01, SB1: the preview route and tab of R3.12; on `ui-p3k`).** Not an audit run. The
+  account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-150–RV-156) in `Docs/ui-ux/ROADMAP.md`, the release
+  notes in `Docs/Roadmap.md` ("UI redesign P3 — the preview of a saved draft"), `Docs/FrontEnd.md` "Preview of a saved
+  draft" and `Docs/AdminUI.md` "Access". Tests at `71802734`: release build 0 warnings; Core 2421 (448 skipped, no PostgreSQL or
+  SQL Server given), Components 904 and E2E 191 (32 gated snapshot screens skipped), 0 failed, with
+  `ContentPreviewTests` (Core) and `PreviewTests` (E2E, axe on the bar in both themes); the template smoke test passed.
+  - **ZA-810 (Medium)** found building the preview's language (RV-152): `ContentService.LoadEntryAsync` walked a
+    page's stored path from the root down and stopped at the first page with a language, so a page with none of its
+    own took the root-most ancestor's language instead of the nearest one's, against `Docs/FrontEnd.md` ("its own, or
+    its nearest ancestor's") and Umbraco (`DomainUtilities.FindWildcardDomainInPath`). The path is read from the page
+    up now (`ContentService.PageLanguage`, shared by the live lookup and the preview). Test:
+    `ContentPreviewTests.ZA810_a_page_takes_the_language_of_its_nearest_ancestor_on_the_site_and_in_the_preview`,
+    failing before the fix (it gave the root's `en-GB`). `6adf9bb0`.
 - **UI programme P3d (2026-12-01, RB.8 and R3.11's backend; on `ui-p3d`).** Not an audit run. The account in
   `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-130–RV-133) in `Docs/ui-ux/ROADMAP.md`, the release notes in
   `Docs/Roadmap.md` (the PB section's RB.8 line, and "UI redesign P3 — Created by on content"). Tests: release build 0
