@@ -58,7 +58,9 @@ public partial class TypographyGuardTests
         new(InstallerFolder + "/InstallerAssets.cs", RawColour, "",
             "The installer's own stylesheet: it runs before the theme's static files exist, so it holds its colours."),
         new(ComponentsFolder + "/Shared/IconButton.razor", OffVocabularyButton, "ButtonStyle=\"@ButtonStyle\"",
-            "IconButton passes on the role it is given: every IconButton is checked where it is used.")
+            "IconButton passes on the role it is given: every IconButton is checked where it is used."),
+        new(ComponentsFolder + "/Shared/AdminStateButton.razor", OffVocabularyButton, "ButtonStyle=\"@ButtonStyle\"",
+            "AdminStateButton passes on the role it is given: every AdminStateButton is checked where it is used (R3.3).")
     ];
 
     // ---- The rules ----
@@ -803,7 +805,7 @@ public partial class TypographyGuardTests
         if (file.Kind == SourceKind.CSharp)
         {
             // A button built in code cannot be read here: build it in markup
-            foreach (Match built in Regex.Matches(file.Text, @"OpenComponent<(RadzenButton|RadzenSplitButton|IconButton)>"))
+            foreach (Match built in Regex.Matches(file.Text, @"OpenComponent<(RadzenButton|RadzenSplitButton|IconButton|AdminStateButton)>"))
             {
                 yield return new Offence(file.Path, LineOf(file.Text, built.Index), OffVocabularyButton, built.Value);
             }
@@ -816,7 +818,7 @@ public partial class TypographyGuardTests
             yield break;
         }
 
-        foreach (var tag in Tags(file.Text, "RadzenButton", "RadzenSplitButton", "IconButton"))
+        foreach (var tag in Tags(file.Text, "RadzenButton", "RadzenSplitButton", "IconButton", "AdminStateButton"))
         {
             var problem = ButtonProblem(file.Path, tag);
             if (problem != null)

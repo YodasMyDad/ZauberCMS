@@ -1,0 +1,78 @@
+@* The admin's confirm (UI-UX guide §6.6, §9; Roadmap R3.9; mock-ups screens-05-12/s12-a, s12-d), the body of a
+   Radzen dialog: open it with DialogService.ConfirmAsync (AdminConfirmExtensions), not on its own. A lead icon, the
+   title (what will happen, ending with "?"), the consequence, then Cancel (secondary) and the verb (primary, or
+   danger red for what can't be undone). The focus starts on Cancel (RV-32: the accessibility rule over Umbraco's
+   focus on the verb) and Escape cancels. At 768px and below it is a sheet at the bottom, the verb on top. *@
+<div class="zauber-dlg-head">
+    @if (!string.IsNullOrEmpty(Options?.Icon))
+    {
+        <span class="zauber-dlg-lead@(LeadClass)" aria-hidden="true">
+            <RadzenIcon Icon="@Options.Icon"/>
+        </span>
+    }
+    <AdminHeading Role="AdminHeadingRole.Page" Level="2">@Options?.Title</AdminHeading>
+</div>
+@if (!string.IsNullOrWhiteSpace(Options?.Text))
+{
+    <div class="zauber-dlg-body@(string.IsNullOrEmpty(Options.Icon) ? null : " is-inset")">
+        <p class="zauber-dlg-text">@Options.Text</p>
+    </div>
+}
+<div class="zauber-dlg-btns">
+    <RadzenButton @ref="_cancel" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                  Text="@(Options?.CancelText ?? L["general_cancel"])" Click="@(() => DialogService.Close(false))"/>
+    @if (Options?.Danger == true)
+    {
+        <RadzenButton ButtonStyle="ButtonStyle.Danger" Variant="Variant.Filled" Text="@Options.ConfirmText"
+                      Click="@(() => DialogService.Close(true))"/>
+    }
+    else
+    {
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@Options?.ConfirmText"
+                      Click="@(() => DialogService.Close(true))"/>
+    }
+</div>
+
+@code {
+    /// <summary>What it asks: the title, the consequence, the verb, and whether the verb is red.</summary>
+    [Parameter, EditorRequired] public AdminConfirmOptions? Options { get; set; }
+
+    [Inject] public DialogService DialogService { get; set; } = null!;
+
+    private RadzenButton? _cancel;
+
+    private string LeadClass => (Options?.IconTone ?? (Options?.Danger == true ? AdminConfirmTone.Danger : AdminConfirmTone.Info)) switch
+    {
+        AdminConfirmTone.Warning => " is-warning",
+        AdminConfirmTone.Info => " is-info",
+        _ => string.Empty
+    };
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (Options is null)
+        {
+            throw new InvalidOperationException($"{nameof(AdminConfirm)} needs its {nameof(Options)}: open it with DialogService.ConfirmAsync.");
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _cancel is null)
+        {
+            return;
+        }
+
+        try
+        {
+            // Cancel first (guide §9): what can't be undone is never one Enter away
+            await _cancel.Element.FocusAsync();
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // The dialog closed before it was drawn, or the circuit has gone
+        }
+    }
+}

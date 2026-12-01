@@ -411,7 +411,7 @@ public class EditorAndMediaFixesTests
         var name = page.Renderer.Elements().Single(e => e.Name == "input");
         Assert.Equal("True", name["readonly"]);
         Assert.False(name.Attributes.ContainsKey("disabled"));
-        Assert.DoesNotContain(page.Renderer.Elements(), e => e.Name == "button" && e.Text.EndsWith("Save", StringComparison.Ordinal));
+        Assert.DoesNotContain(page.Renderer.Elements(), e => e.Name == "button" && e["class"]?.Contains("zauber-btn-state", StringComparison.Ordinal) == true);
         Assert.DoesNotContain(page.Renderer.Elements(), e => e.Text.Contains("Create", StringComparison.Ordinal) && e.Name == "button");
         Assert.Single(page.Renderer.Elements(), e => e.Name == "button" && e.Text.EndsWith("Restore", StringComparison.Ordinal));
         // The page asks nothing on leaving: it holds nothing to save
@@ -456,7 +456,7 @@ public class EditorAndMediaFixesTests
         Assert.Contains(page.Notifications.Messages, m => m.Severity == NotificationSeverity.Success && m.Summary == "'Old logo' restored");
         Assert.DoesNotContain(page.Renderer.Elements(), e => e.Text.Contains("This item is in the recycle bin", StringComparison.Ordinal));
         Assert.False(page.Renderer.Elements().Single(e => e.Name == "fieldset").Attributes.ContainsKey("disabled"));
-        Assert.Single(page.Renderer.Elements(), e => e.Name == "button" && e.Text.EndsWith("Save", StringComparison.Ordinal));
+        Assert.Single(page.Renderer.Elements(), e => e.Name == "button" && e["class"]?.Contains("zauber-btn-state", StringComparison.Ordinal) == true);
         Assert.Empty(page.Renderer.Errors);
     }
 
@@ -501,7 +501,7 @@ public class EditorAndMediaFixesTests
         await page.Renderer.Dispatcher.InvokeAsync(() => page.AppState.NotifyMediaSaved(item, "someone"));
 
         Assert.DoesNotContain(page.Renderer.Elements(), e => e.Text.Contains("This item is in the recycle bin", StringComparison.Ordinal));
-        Assert.Single(page.Renderer.Elements(), e => e.Name == "button" && e.Text.EndsWith("Save", StringComparison.Ordinal));
+        Assert.Single(page.Renderer.Elements(), e => e.Name == "button" && e["class"]?.Contains("zauber-btn-state", StringComparison.Ordinal) == true);
         Assert.Empty(page.Renderer.Errors);
     }
 
@@ -803,7 +803,7 @@ public class EditorAndMediaFixesTests
         await using var page = await MediaPage.RenderAsync(MediaService(_ => image), mayRestore: true, image.Id);
 
         Assert.DoesNotContain(page.Renderer.Elements(), e => e["class"]?.Contains("zauber-footer-actions-start", StringComparison.Ordinal) == true);
-        Assert.Single(page.Renderer.Elements(), e => e.Name == "button" && e.Text.EndsWith("Save", StringComparison.Ordinal));
+        Assert.Single(page.Renderer.Elements(), e => e.Name == "button" && e["class"]?.Contains("zauber-btn-state", StringComparison.Ordinal) == true);
     }
 
     // ------------------------------------------------------------------------------------------------------------
@@ -913,10 +913,10 @@ public class EditorAndMediaFixesTests
         public Task<IModalReference> OpenPanelAsync<TPanel>(Dictionary<string, object> parameters) where TPanel : ComponentBase =>
             Renderer.Dispatcher.InvokeAsync(() => ModalService.OpenSidePanel<TPanel>("Panel", parameters));
 
-        // The footer's Save: the primary button with the save icon (guide §6.1, R1.4)
+        // The footer's Save: the primary button that shows its own work (guide §6.1, R1.4; AdminStateButton, R3.3)
         public RenderedElement SaveButton() =>
             Renderer.Elements().Single(e => e.Name == "button" && e["class"]?.Contains("rz-primary", StringComparison.Ordinal) == true &&
-                                            e.Text.StartsWith("save", StringComparison.Ordinal));
+                                            e["class"]?.Contains("zauber-btn-state", StringComparison.Ordinal) == true);
 
         public Task ClickCloseButtonAsync() =>
             Renderer.RaiseAsync(Renderer.Elements().Single(e => e["class"] == "bm-close"), "onclick", new MouseEventArgs());

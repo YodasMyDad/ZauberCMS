@@ -2197,3 +2197,276 @@ button.zauber-tree-load-more {
 .zauber-menu-item--danger .rz-navigation-item-text {
   color: var(--zauber-color-danger-text);
 }
+
+/* ---- The states kit (UI redesign R3.3 and R3.9's confirm; guide §6.1, §6.6, §6.12, §7.9; mock-ups screens-05-12/s12-g,
+   s09-c, s10-a, s12-a, s12-d): a button's busy and success faces (AdminStateButton), the skeleton and its region
+   (AdminLoadRegion), the inline error with Retry (AdminLoadError), the empty state (AdminEmptyState) and our confirm
+   (AdminConfirm, opened through Radzen's DialogService by DialogService.ConfirmAsync). The mock-ups' .zauber-spin,
+   .zauber-btn-state, .zauber-btn-face, .zauber-empty and .zauber-dlg, on tokens. ---- */
+
+/* The spinner: a ring with its top in the accent (.on-primary: on a filled button), one turn per motion-spin
+   (Umbraco's uui-loader-circle); it stands still under reduced motion, where motion-spin is 0ms, and the busy text says
+   it. Never a percentage (guide §6.12) */
+@keyframes zauber-spin {
+  to { transform: rotate(1turn); }
+}
+
+.zauber-spin {
+  display: inline-block;
+  flex: none;
+  width: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2);
+  height: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2);
+  border: calc(var(--zauber-space-1) / 2) solid var(--zauber-color-divider);
+  border-top-color: var(--zauber-color-accent);
+  border-radius: var(--zauber-radius-full);
+  animation: zauber-spin var(--zauber-motion-spin) infinite;
+}
+
+.zauber-spin.on-primary {
+  border-color: color-mix(in srgb, var(--zauber-color-on-accent) 40%, transparent);
+  border-top-color: var(--zauber-color-on-accent);
+}
+
+/* AdminStateButton: every face it can show sits in one grid cell and one is visible, so the button keeps the width of
+   its longest label. Busy is aria-disabled, not disabled, and stays at full strength (rz-state-disabled only keeps
+   Radzen's hover off) */
+.zauber-btn-state .rz-button-box {
+  display: inline-grid;
+  justify-items: center;
+  align-items: center;
+}
+
+.zauber-btn-state .zauber-btn-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zauber-space-icon-gap);
+}
+
+.zauber-btn-state .zauber-btn-face.is-off {
+  visibility: hidden;
+}
+
+.zauber-btn-state.rz-variant-outlined .zauber-btn-face.is-ok > .rzi {
+  color: var(--zauber-color-positive-text);
+}
+
+.rz-button.zauber-btn-state.is-busy {
+  cursor: progress;
+}
+
+.rz-button.zauber-btn-state.is-busy.rz-state-disabled {
+  opacity: 1;
+}
+
+/* AdminLoadRegion: nothing drawn for the first 300ms (the skeleton keeps its frame and row heights, .is-waiting), then
+   the bars; the region is where the focus goes after Retry */
+.zauber-load-region:focus {
+  outline: none;
+}
+
+.zauber-load-region:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+.zauber-skeleton.is-waiting .rz-skeleton {
+  visibility: hidden;
+}
+
+.rz-skeleton.zauber-skel {
+  display: block;
+  width: 100%;
+  height: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+}
+
+.zauber-skeleton-row {
+  display: flex;
+  align-items: center;
+  min-height: var(--zauber-size-control-md);
+}
+
+.zauber-skeleton-row + .zauber-skeleton-row {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-skeleton-row .zauber-skel {
+  width: 60%;
+}
+
+/* AdminLoadError: the danger notice (.zauber-alert-error) in place of the region's content: its title, the log line and
+   Retry */
+.zauber-load-error .zauber-alert-icon {
+  font-size: var(--zauber-size-icon);
+}
+
+.zauber-load-error-text {
+  margin: calc(var(--zauber-space-1) / 2) 0 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+}
+
+.zauber-load-error-retry {
+  margin-top: var(--zauber-space-3);
+}
+
+/* AdminEmptyState: a tile (accent when its next step is to create something, .is-neutral when there is nothing to do),
+   the title in type-heading, one line in type-body, then its real actions. Inside a list's grid it fills the body */
+.zauber-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  padding: var(--zauber-space-8) var(--zauber-space-6);
+  text-align: center;
+}
+
+.zauber-empty-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--zauber-space-9) + var(--zauber-space-2));
+  height: calc(var(--zauber-space-9) + var(--zauber-space-2));
+  border-radius: calc(var(--zauber-radius-lg) * 2);
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-accent-text);
+}
+
+.zauber-empty-tile .rzi {
+  font-size: var(--zauber-size-icon-lg);
+}
+
+.zauber-empty-tile.is-neutral {
+  background: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-empty-text {
+  max-width: calc(var(--zauber-space-8) * 11);
+  margin: 0;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--zauber-space-2);
+  margin-top: var(--zauber-space-1);
+}
+
+/* AdminConfirm in Radzen's dialog (.rz-dialog.rz-dialog-confirm.zauber-dlg; its wrapper .zauber-dlg-wrap): centred,
+   size-dialog wide, radius-xl, elevation-3 on surface-raised over the scrim; a lead icon (danger, .is-warning,
+   .is-info), the title, the consequence lined up under the title, then Cancel and the verb. rz-dialog-confirm keeps
+   Radzen's 768px rule from pinning it full width to the top; at 768px and below it is a sheet at the bottom with the
+   buttons stacked full width, the verb on top (s12-d) */
+.rz-dialog.rz-dialog-confirm.zauber-dlg {
+  max-width: calc(100% - var(--zauber-space-7));
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--zauber-radius-xl);
+  background: var(--zauber-color-surface-raised);
+  box-shadow: var(--zauber-elevation-3);
+}
+
+.zauber-dlg > .rz-dialog-content {
+  padding: 0;
+}
+
+.zauber-dlg-wrap > .rz-dialog-mask {
+  opacity: 1;
+  background-color: var(--zauber-color-scrim);
+}
+
+.zauber-dlg-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-3);
+  padding: var(--zauber-space-5) var(--zauber-space-5) 0 var(--zauber-space-6);
+}
+
+.zauber-dlg-head .zauber-page-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.zauber-dlg-lead {
+  display: inline-flex;
+  flex: 0 0 var(--zauber-size-control-md);
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-size-control-md);
+  height: var(--zauber-size-control-md);
+  border-radius: var(--zauber-radius-full);
+  background: var(--zauber-color-danger-tint);
+  color: var(--zauber-color-danger-text);
+}
+
+.zauber-dlg-lead.is-warning {
+  background: var(--zauber-color-warning-tint);
+  color: var(--zauber-color-on-warning-tint);
+}
+
+.zauber-dlg-lead.is-info {
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-accent-text);
+}
+
+.zauber-dlg-lead .rzi {
+  font-size: var(--zauber-size-icon);
+}
+
+.zauber-dlg-body {
+  padding: var(--zauber-space-2) var(--zauber-space-6) 0;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+.zauber-dlg-body.is-inset {
+  padding-inline-start: calc(var(--zauber-space-6) + var(--zauber-size-control-md) + var(--zauber-space-3));
+}
+
+.zauber-dlg-text {
+  margin: 0 0 var(--zauber-space-2);
+}
+
+.zauber-dlg-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--zauber-space-2);
+  padding: var(--zauber-space-4) var(--zauber-space-5) var(--zauber-space-5) var(--zauber-space-6);
+}
+
+.zauber-dlg-btns .rz-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .rz-dialog-wrapper.zauber-dlg-wrap {
+    align-items: flex-end;
+    padding-bottom: var(--zauber-space-3);
+  }
+
+  .rz-dialog.rz-dialog-confirm.zauber-dlg {
+    max-width: calc(100% - var(--zauber-space-6));
+  }
+
+  .zauber-dlg-body.is-inset {
+    padding-inline-start: var(--zauber-space-6);
+  }
+
+  .zauber-dlg-btns {
+    flex-direction: column-reverse;
+  }
+
+  .zauber-dlg-btns .rz-button {
+    width: 100%;
+    min-height: var(--zauber-size-touch-target);
+    justify-content: center;
+  }
+}

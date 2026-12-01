@@ -1,0 +1,230 @@
+@using Microsoft.Extensions.DependencyInjection
+@implements IDisposable
+
+@* A button that shows its own work (UI-UX guide §6.1, Roadmap R3.3; mock-up screens-05-12/s12-g; Umbraco's
+   workspace action, uui-button's waiting and success states). Only the pressed button changes: busy at once (a
+   spinner and "Saving…"), then success for 2 s (a check and "Saved") when its Run says it worked, then idle; a refused
+   or failed run goes straight back to idle. Busy is aria-busy and aria-disabled, never disabled (Radzen's IsBusy sets
+   disabled, which drops the keyboard focus), and clicks are ignored while it runs. Every face sits in one grid cell
+   (zauber-btn-state), so the button keeps the width of its longest label. Attributes it does not declare (class, id,
+   aria-keyshortcuts …) go to the button. *@
+<RadzenButton @ref="_button" ButtonType="@(IsShowingBusy ? ButtonType.Button : ButtonType)" ButtonStyle="@ButtonStyle" Variant="@Variant" Size="@Size" Shade="@Shade"
+              Disabled="@(Disabled && !IsShowingBusy)" Click="@OnClickAsync" class="@ButtonClass"
+              aria-busy="@(IsShowingBusy ? "true" : null)" aria-disabled="@(IsShowingBusy ? "true" : null)"
+              @attributes="OtherAttributes">
+    <span class="zauber-btn-face@(Shows(Face.Idle))" aria-hidden="@Hidden(Face.Idle)">
+        @if (!string.IsNullOrEmpty(Icon))
+        {
+            <RadzenIcon Icon="@Icon"/>
+        }
+        <span class="rz-button-text">@Text</span>
+    </span>
+    <span class="zauber-btn-face@(Shows(Face.Busy))" aria-hidden="@Hidden(Face.Busy)">
+        <span class="zauber-spin@(Variant == Variant.Filled ? " on-primary" : null)" aria-hidden="true"></span>
+        <span class="rz-button-text">@(BusyText ?? L["general_saving"])</span>
+    </span>
+    <span class="zauber-btn-face is-ok@(Shows(Face.Success))" aria-hidden="@Hidden(Face.Success)">
+        <RadzenIcon Icon="check"/>
+        <span class="rz-button-text">@(SuccessText ?? L["general_saved"])</span>
+    </span>
+</RadzenButton>
+
+@code {
+    /// <summary>How long the success face shows before the button is idle again (RV-32; Umbraco's 2000 ms).</summary>
+    public static readonly TimeSpan SuccessDuration = TimeSpan.FromSeconds(2);
+
+    /// <summary>The idle label, "Save".</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    /// <summary>The label while it runs: "Saving…" (<c>general_saving</c>) when not set; "Publishing…" for Save and publish.</summary>
+    [Parameter] public string? BusyText { get; set; }
+
+    /// <summary>The label for 2 s after it worked: "Saved" (<c>general_saved</c>) when not set; "Published" for Save and publish.</summary>
+    [Parameter] public string? SuccessText { get; set; }
+
+    /// <summary>An icon before the idle label (Material Symbols); none by default, as the mock-ups draw Save.</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>
+    /// The work the button does: true when it worked (the success face shows for 2 s), false when it was refused or
+    /// failed (back to idle at once; the summary, the field messages or a toast say why). Wins over <see cref="Click"/>.
+    /// </summary>
+    [Parameter] public Func<Task<bool>>? Run { get; set; }
+
+    /// <summary>
+    /// A click whose outcome the button is not told: it is busy while the callback runs, then idle (a side panel that
+    /// closes when it saves shows no success state).
+    /// </summary>
+    [Parameter] public EventCallback<MouseEventArgs> Click { get; set; }
+
+    /// <summary>
+    /// Busy shown from outside: a form's submit handler that is saving (the button is then the form's submit button,
+    /// <see cref="ButtonType"/> Submit), or a shortcut that runs the same work.
+    /// </summary>
+    [Parameter] public bool IsBusy { get; set; }
+
+    /// <summary>
+    /// True when the button's own work starts or ends (not <see cref="IsBusy"/>): a footer disables its other buttons
+    /// while it runs.
+    /// </summary>
+    [Parameter] public EventCallback<bool> BusyChanged { get; set; }
+
+    /// <summary>Disabled for a real reason the page explains (nothing has changed; another save is running). Not while busy.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The button's role (guide §6.1): Primary by default.</summary>
+    [Parameter] public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Primary;
+
+    /// <summary>Filled by default; Outlined for the secondary role.</summary>
+    [Parameter] public Variant Variant { get; set; } = Variant.Filled;
+
+    [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Medium;
+    [Parameter] public Shade Shade { get; set; } = Shade.Default;
+    /// <summary>Button by default; Submit for a form's save. A plain button while busy, so the form is not sent twice.</summary>
+    [Parameter] public ButtonType ButtonType { get; set; } = ButtonType.Button;
+
+    /// <summary>Other attributes, given to the button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    [Inject] public IServiceProvider Services { get; set; } = null!;
+
+    private enum Face { Idle, Busy, Success }
+
+    private RadzenButton? _button;
+    private bool _running;
+    private bool _succeeded;
+    private CancellationTokenSource? _successTimer;
+
+    /// <summary>True while the button shows that it is busy: its own work, or <see cref="IsBusy"/>.</summary>
+    public bool IsShowingBusy => _running || IsBusy;
+
+    private Face Current => IsShowingBusy ? Face.Busy : _succeeded ? Face.Success : Face.Idle;
+
+    private string? Shows(Face face) => Current == face ? null : " is-off";
+
+    private string? Hidden(Face face) => Current == face ? null : "true";
+
+    private string ButtonClass
+    {
+        get
+        {
+            var css = "zauber-btn-state";
+            if (IsShowingBusy)
+            {
+                // rz-state-disabled keeps Radzen's hover off while it runs; zauber-components.css keeps it at full strength
+                css += " is-busy rz-state-disabled";
+            }
+
+            return AdditionalAttributes?.TryGetValue("class", out var extra) == true ? $"{css} {extra}" : css;
+        }
+    }
+
+    // The attributes besides class, which ButtonClass has joined to the button's own
+    private IReadOnlyDictionary<string, object>? OtherAttributes =>
+        AdditionalAttributes?.Where(a => !string.Equals(a.Key, "class", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(a => a.Key, a => a.Value);
+
+    /// <summary>
+    /// Runs the button's work as a click does, so a shortcut (Ctrl S) shows the same busy and success states; nothing
+    /// while it is busy or disabled.
+    /// </summary>
+    public Task RunAsync() => RunCoreAsync(new MouseEventArgs());
+
+    private Task OnClickAsync(MouseEventArgs args) => RunCoreAsync(args);
+
+    private async Task RunCoreAsync(MouseEventArgs args)
+    {
+        if (IsShowingBusy || Disabled || (Run is null && !Click.HasDelegate))
+        {
+            return;
+        }
+
+        StopSuccess();
+        _running = true;
+        await BusyChanged.InvokeAsync(true);
+        StateHasChanged();
+        var worked = false;
+        try
+        {
+            if (Run is not null)
+            {
+                worked = await Run();
+            }
+            else
+            {
+                await Click.InvokeAsync(args);
+            }
+        }
+        finally
+        {
+            _running = false;
+            await BusyChanged.InvokeAsync(false);
+        }
+
+        if (worked && Run is not null)
+        {
+            ShowSuccess();
+        }
+
+        StateHasChanged();
+    }
+
+    private void ShowSuccess()
+    {
+        _succeeded = true;
+        var timer = _successTimer = new CancellationTokenSource();
+        var time = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+        _ = EndSuccessAsync(time, timer.Token);
+    }
+
+    private async Task EndSuccessAsync(TimeProvider time, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(SuccessDuration, time, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _succeeded = false;
+            StateHasChanged();
+        });
+    }
+
+    private void StopSuccess()
+    {
+        _succeeded = false;
+        _successTimer?.Cancel();
+        _successTimer?.Dispose();
+        _successTimer = null;
+    }
+
+    /// <summary>Gives the button the focus; nothing when it is not on the page or the browser is gone.</summary>
+    public async Task FocusAsync()
+    {
+        if (_button is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _button.Element.FocusAsync();
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // Not on the page any more, or the circuit has gone
+        }
+    }
+
+    public void Dispose() => StopSuccess();
+}

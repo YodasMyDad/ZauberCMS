@@ -149,7 +149,8 @@ public class AdminTypographyComponentsTests
         Assert.Matches(@"<button[^>]*class=""[^""]*rz-variant-outlined[^""]*rz-base[^""]*""[^>]*>(?:(?!</button>)[\s\S])*>Cancel<", both);
         Assert.Matches(@"<button[^>]*class=""[^""]*rz-variant-filled[^""]*rz-primary[^""]*""[^>]*>(?:(?!</button>)[\s\S])*>Save<", both);
         Assert.DoesNotContain("rz-success", both, StringComparison.Ordinal);
-        Assert.Contains(">save</i>", both, StringComparison.Ordinal);
+        // No icon on Save: the mock-ups draw "Save" alone (s12-g, s11-a; RV-111)
+        Assert.DoesNotContain(">save</i>", both, StringComparison.Ordinal);
 
         Assert.DoesNotContain(">Save<", none, StringComparison.Ordinal);
         Assert.DoesNotContain(">Cancel<", none, StringComparison.Ordinal);

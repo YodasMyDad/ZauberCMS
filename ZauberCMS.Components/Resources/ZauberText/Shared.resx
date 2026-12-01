@@ -79,6 +79,14 @@
     <value>Leave this field empty</value>
     <comment>Registration form: label of the hidden anti-spam field</comment>
   </data>
+  <data name="shared_loaded" xml:space="preserve">
+    <value>{0} loaded.</value>
+    <comment>Said politely to screen readers when a region that showed its skeleton has loaded (AdminLoadRegion; guide §9, RV-110). {0} = the region's name, "Recent activity"</comment>
+  </data>
+  <data name="shared_loadFailed" xml:space="preserve">
+    <value>{0} could not be loaded</value>
+    <comment>The inline error's title, in place of a region whose load failed (AdminLoadError; R3.3, s12-g). {0} = the region's name, "Recent activity"</comment>
+  </data>
   <data name="shared_mediaDeleted" xml:space="preserve">
     <value>Media deleted</value>
     <comment>Rich text check: notification summary</comment>

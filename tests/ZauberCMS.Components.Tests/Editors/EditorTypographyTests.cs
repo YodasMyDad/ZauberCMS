@@ -27,7 +27,8 @@ public class EditorTypographyTests
         // The form's submit (ZP-231, Roadmap D465), after Cancel
         var save = Regex.Match(footer, "<button [^>]*type=\"submit\"[^>]*>").Value;
         Assert.Contains("rz-primary", save);
-        Assert.Contains(">save</i>", footer);
+        // No icon on Save: the mock-ups draw "Save" alone (s12-g; RV-111)
+        Assert.DoesNotContain(">save</i>", footer);
         Assert.Contains("Save", footer);
         Assert.DoesNotContain("Store Settings", html);
     }

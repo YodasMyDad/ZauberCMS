@@ -1,0 +1,38 @@
+@* The inline error (UI-UX guide §7.9, Roadmap R3.3; mock-ups screens-05-12/s12-g, s09-c): in place of a region's
+   content when its load failed (the call threw or returned a failure), so the region keeps its title and the page its
+   shape. "{0} could not be loaded", the log line and Retry (Umbraco's general_retry), only where trying again can
+   work: Retry is shown when OnRetry is given. role="alert", so it is read out when it appears. It is the one way a
+   load failure shows (the s12-g table): a part that throws is the error boundary's, a save's the summary's or a
+   toast's. AdminLoadRegion shows it for its region; a list shows it in its grid's body, the header kept. *@
+<div class="zauber-alert zauber-alert-error zauber-load-error" role="alert">
+    <RadzenIcon Icon="error" class="zauber-alert-icon"/>
+    <div class="zauber-alert-body">
+        <div class="zauber-alert-title">@(Title ?? L["shared_loadFailed", Name ?? string.Empty])</div>
+        <p class="zauber-load-error-text">@L["shared_errorDetailsInLog"]</p>
+        @if (OnRetry.HasDelegate)
+        {
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="refresh"
+                          Text="@L["general_retry"]" class="zauber-load-error-retry" Click="@OnRetry"/>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The region's name: the title is then "{Name} could not be loaded" ("Recent activity could not be loaded").</summary>
+    [Parameter] public string? Name { get; set; }
+
+    /// <summary>The whole title, when the region's name does not fit "{0} could not be loaded" ("The pages under Journal could not be loaded"); it wins over <see cref="Name"/>.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Runs the load again; without it there is no Retry (trying again can't work).</summary>
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrWhiteSpace(Title) && string.IsNullOrWhiteSpace(Name))
+        {
+            throw new InvalidOperationException($"{nameof(AdminLoadError)} needs the region's {nameof(Name)} or a {nameof(Title)}.");
+        }
+    }
+}

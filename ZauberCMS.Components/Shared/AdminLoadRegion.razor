@@ -1,0 +1,208 @@
+@using Microsoft.Extensions.DependencyInjection
+@implements IDisposable
+
+@* A region that loads (UI-UX guide §6.12, §7.9, §9; Roadmap R3.3; mock-ups screens-05-12/s12-g, s09-c): its content
+   once loaded, a skeleton while it loads and the inline error with Retry when the load failed. The skeleton shows only
+   after 300 ms, so a fast load goes straight to the content with no flash; once shown it stays at least 300 ms. The
+   region is aria-busy while it loads, and a load that showed the skeleton ends with a polite "{0} loaded." for screen
+   readers (RV-110). Retry runs OnRetry, shows the skeleton and moves the focus to the region. The page owns the load:
+   it sets Loading while it runs and Failed when it failed. Give a Skeleton at the content's final row heights;
+   without one it is Rows bars. *@
+<div @ref="_region" class="zauber-load-region" role="group" aria-label="@Name" aria-busy="@(IsBusy ? "true" : "false")" tabindex="-1">
+    @if (_phase != Phase.Idle)
+    {
+        <div class="zauber-skeleton@(_phase == Phase.Waiting ? " is-waiting" : null)" aria-hidden="true">
+            @if (Skeleton is not null)
+            {
+                @Skeleton
+            }
+            else
+            {
+                @for (var row = 0; row < Rows; row++)
+                {
+                    <div class="zauber-skeleton-row">
+                        <RadzenSkeleton class="zauber-skel"/>
+                    </div>
+                }
+            }
+        </div>
+    }
+    else if (Failed)
+    {
+        <AdminLoadError Name="@Name" Title="@ErrorTitle" OnRetry="@(OnRetry.HasDelegate ? EventCallback.Factory.Create(this, RetryAsync) : default)"/>
+    }
+    else
+    {
+        @ChildContent
+    }
+    <span class="zauber-visually-hidden" role="status">@_announcement</span>
+</div>
+
+@code {
+    /// <summary>How long a load runs before its skeleton shows, and the least time a shown skeleton stays (guide §6.12).</summary>
+    public static readonly TimeSpan SkeletonDelay = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>The region's name ("Recent activity"): its accessible name, "{0} could not be loaded" and "{0} loaded.".</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    /// <summary>True while the page loads the region's content.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>True when the last load failed: the inline error shows in place of the content.</summary>
+    [Parameter] public bool Failed { get; set; }
+
+    /// <summary>Runs the load again (the page sets <see cref="Loading"/>); without it the error has no Retry.</summary>
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    /// <summary>The error's whole title, when "{Name} could not be loaded" does not fit ("The pages under Journal could not be loaded").</summary>
+    [Parameter] public string? ErrorTitle { get; set; }
+
+    /// <summary>The skeleton: the content's layout in <c>RadzenSkeleton</c> bars (class <c>zauber-skel</c>), at its final row heights.</summary>
+    [Parameter] public RenderFragment? Skeleton { get; set; }
+
+    /// <summary>Rows of the default skeleton, when no <see cref="Skeleton"/> is given.</summary>
+    [Parameter] public int Rows { get; set; } = 3;
+
+    /// <summary>The loaded content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Inject] public IServiceProvider Services { get; set; } = null!;
+
+    private enum Phase { Idle, Waiting, Showing, Holding }
+
+    private ElementReference _region;
+    private Phase _phase;
+    private DateTimeOffset _shownAt;
+    private CancellationTokenSource? _timer;
+    private bool _wasLoading;
+    private bool _focusRegion;
+    private string? _announcement;
+
+    // Holding: the load ended while the skeleton had shown for less than its least time
+    private bool IsBusy => _phase != Phase.Idle;
+
+    private TimeProvider Time => Services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (Loading == _wasLoading)
+        {
+            return;
+        }
+
+        _wasLoading = Loading;
+        if (Loading)
+        {
+            // A new load: nothing drawn yet, the skeleton after the delay
+            _announcement = null;
+            _phase = Phase.Waiting;
+            Wait(SkeletonDelay, ShowSkeleton);
+            return;
+        }
+
+        if (_phase == Phase.Waiting)
+        {
+            // Done before the skeleton showed: straight to the content, nothing to announce
+            Stop();
+            _phase = Phase.Idle;
+            return;
+        }
+
+        if (_phase == Phase.Showing)
+        {
+            var left = SkeletonDelay - (Time.GetUtcNow() - _shownAt);
+            if (left <= TimeSpan.Zero)
+            {
+                Finish();
+            }
+            else
+            {
+                _phase = Phase.Holding;
+                Wait(left, Finish);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusRegion)
+        {
+            return;
+        }
+
+        _focusRegion = false;
+        try
+        {
+            await _region.FocusAsync();
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // The region is gone, or the circuit has
+        }
+    }
+
+    private async Task RetryAsync()
+    {
+        // Retry goes when the load starts, so the focus moves to the region that loads (s12-g)
+        _focusRegion = true;
+        await OnRetry.InvokeAsync();
+    }
+
+    private void ShowSkeleton()
+    {
+        _phase = Phase.Showing;
+        _shownAt = Time.GetUtcNow();
+    }
+
+    private void Finish()
+    {
+        Stop();
+        _phase = Phase.Idle;
+        if (!Failed)
+        {
+            // A failure says itself (the error is role="alert")
+            _announcement = L["shared_loaded", Name];
+        }
+    }
+
+    private void Wait(TimeSpan delay, Action then)
+    {
+        Stop();
+        var timer = _timer = new CancellationTokenSource();
+        _ = WaitAsync(delay, then, timer.Token);
+    }
+
+    private async Task WaitAsync(TimeSpan delay, Action then, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(delay, Time, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            then();
+            StateHasChanged();
+        });
+    }
+
+    private void Stop()
+    {
+        _timer?.Cancel();
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    public void Dispose() => Stop();
+}

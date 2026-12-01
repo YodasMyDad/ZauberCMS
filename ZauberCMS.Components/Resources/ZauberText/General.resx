@@ -181,6 +181,10 @@
   <data name="general_restore" xml:space="preserve">
     <value>Restore</value>
   </data>
+  <data name="general_retry" xml:space="preserve">
+    <value>Retry</value>
+    <comment>The inline error's button that runs a failed load again (AdminLoadError; R3.3, s12-g; Umbraco's general_retry)</comment>
+  </data>
   <data name="general_role" xml:space="preserve">
     <value>Role</value>
   </data>
@@ -189,6 +193,14 @@
   </data>
   <data name="general_save" xml:space="preserve">
     <value>Save</value>
+  </data>
+  <data name="general_saved" xml:space="preserve">
+    <value>Saved</value>
+    <comment>A save button's face for 2 s after it saved (AdminStateButton; R3.3, s12-g)</comment>
+  </data>
+  <data name="general_saving" xml:space="preserve">
+    <value>Saving…</value>
+    <comment>A save button's face while it saves (AdminStateButton; R3.3, s12-g)</comment>
   </data>
   <data name="general_search" xml:space="preserve">
     <value>Search</value>

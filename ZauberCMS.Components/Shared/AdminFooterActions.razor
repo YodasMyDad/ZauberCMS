@@ -1,11 +1,13 @@
 @* The bottom row of an admin page, a box or a side panel (Docs/AdminUI.md "Typography and page layout", Roadmap D361;
-   Umbraco's workspace footer): the breadcrumb at the start, the actions at the end. Given Save, it shows the one
-   Save button (the primary role: Primary, filled, the save icon, "Save"; guide §6.1, R1.4); given Cancel, a Cancel
-   before it (the secondary role: Base, outlined). Success is only for Save and publish, which is not here. Other buttons go in
-   ChildContent, before them. In a form whose Save is its submit button (an EditForm's OnValidSubmit), put that button
-   in ChildContent instead of giving Save: a Save here is a plain button, so the form is not sent twice. A side panel
-   that is a form (Enter in a box saves) sets SaveSubmitsForm: its Save is the form's submit button, Cancel before it
-   (ZP-231, Roadmap D443). *@
+   Umbraco's workspace footer): the breadcrumb at the start, the actions at the end. Given Save or SaveAsync, it shows
+   the one Save button (the primary role: Primary, filled, "Save"; guide §6.1, R1.4); given Cancel, a Cancel before it
+   (the secondary role: Base, outlined). Save shows its own work (AdminStateButton, R3.3, mock-up s12-g): busy at once
+   ("Saving…", aria-busy and aria-disabled, so the focus stays on it), and with SaveAsync "Saved" for 2 s when it
+   saved; Cancel is disabled while it runs. Other buttons go in ChildContent, before them. In a form whose Save is its
+   submit button (an EditForm's OnValidSubmit), put that button in ChildContent instead of giving Save: a Save here is
+   a plain button, so the form is not sent twice. A side panel that is a form (Enter in a box saves) sets
+   SaveSubmitsForm: its Save is the form's submit button, Cancel before it (ZP-231, Roadmap D443); the form's handler
+   shows its busy state through IsBusy. *@
 <div class="zauber-footer-actions">
     @if (Breadcrumb != null)
     {
@@ -18,18 +20,19 @@
         @if (Cancel.HasDelegate)
         {
             <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_cancel"]"
-                          Click="@Cancel" Disabled="@IsBusy"/>
+                          Click="@Cancel" Disabled="@Busy"/>
         }
         @if (SaveSubmitsForm)
         {
             @* The form's submit: the form's own submit handler saves, so Save is not called here too *@
-            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="save" Text="@L["general_save"]"
-                          BusyText="@L["general_save"]" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
+            <AdminStateButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled"
+                              Text="@L["general_save"]" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
         }
-        else if (Save.HasDelegate)
+        else if (SaveAsync is not null || Save.HasDelegate)
         {
-            <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="save" Text="@L["general_save"]"
-                          BusyText="@L["general_save"]" Click="@Save" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
+            <AdminStateButton @ref="_save" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["general_save"]"
+                              Run="@SaveAsync" Click="@Save" IsBusy="@IsBusy" BusyChanged="@OnSaveBusyChanged"
+                              Disabled="@SaveDisabled"/>
         }
     </div>
 </div>
@@ -41,8 +44,16 @@
     /// <summary>Other buttons, at the end of the row before Cancel and Save.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>When set, the Save button is shown and runs it.</summary>
+    /// <summary>When set, the Save button is shown and runs it: busy while it runs, then idle.</summary>
     [Parameter] public EventCallback<MouseEventArgs> Save { get; set; }
+
+    /// <summary>
+    /// When set, the Save button is shown and runs it (it wins over <see cref="Save"/>): true when it saved, and the
+    /// button shows "Saved" for 2 s; false when the save was refused or failed, and the button is idle again at once
+    /// (the summary and the field messages, or the "Not saved" toast, say why). A side panel that closes when it saves
+    /// gives <see cref="Save"/> instead: it shows no success state.
+    /// </summary>
+    [Parameter] public Func<Task<bool>>? SaveAsync { get; set; }
 
     /// <summary>
     /// True when the footer is inside a form whose submit saves (a side panel's <c>&lt;form @onsubmit&gt;</c>): Save is
@@ -54,9 +65,25 @@
     /// <summary>When set, the Cancel button is shown and runs it (a side panel's <c>RequestCloseAsync</c>).</summary>
     [Parameter] public EventCallback<MouseEventArgs> Cancel { get; set; }
 
-    /// <summary>While true, Save shows that it is busy and both buttons are disabled.</summary>
+    /// <summary>
+    /// While true, Save shows that it is busy (a form's submit handler that is saving) and Cancel is disabled. Save given
+    /// by <see cref="Save"/> or <see cref="SaveAsync"/> shows its own run without it.
+    /// </summary>
     [Parameter] public bool IsBusy { get; set; }
 
     /// <summary>True to disable Save, such as while nothing has changed.</summary>
     [Parameter] public bool SaveDisabled { get; set; }
+
+    private AdminStateButton? _save;
+    private bool _saving;
+
+    private bool Busy => IsBusy || _saving;
+
+    /// <summary>
+    /// Runs Save as its button does, with the same busy and success states (Ctrl S, guide §7.3); nothing when there is
+    /// no Save here (a form's submit) or it is already running.
+    /// </summary>
+    public Task SaveFromShortcutAsync() => _save?.RunAsync() ?? Task.CompletedTask;
+
+    private void OnSaveBusyChanged(bool busy) => _saving = busy;
 }
