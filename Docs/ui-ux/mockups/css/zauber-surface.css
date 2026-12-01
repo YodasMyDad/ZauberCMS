@@ -112,8 +112,9 @@ button.zauber-ws-icon:hover, button.zauber-ws-icon.is-hover { box-shadow: inset 
 .zauber-prop-actions { display: flex; align-items: flex-start; justify-content: flex-end; gap: 0; padding-top: 4px; }
 .zauber-prop.is-inherited .zauber-prop-label label, .zauber-prop.is-inherited .zauber-prop-label .help { color: var(--zauber-color-text-secondary); }
 .zauber-prop.is-hover { background: var(--zauber-color-surface-alt); margin-inline: calc(-1 * var(--zauber-space-6)); padding-inline: var(--zauber-space-6); }
-/* Property rows in side panels (S2): S (480) and M (720) stack the label above the control; L (960) and XL (1200)
-   keep the workspace label column. Size decides, not the screen: a settings form and a block use the same rule. */
+/* Property rows in side panels (S2, RV-19): a row narrower than 700px stacks, Umbraco's umb-property-layout rule.
+   So S (480) and M (720) stack the label above the control; L (960) and XL (1200) keep the workspace label column.
+   The app does it with a container query on EditorRow; the mock-ups, drawn at fixed sizes, by panel size. */
 .zp.s .zauber-prop, .zp.m .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
 .zp.s .zauber-prop-label, .zp.m .zauber-prop-label { padding-top: 0; }
 
