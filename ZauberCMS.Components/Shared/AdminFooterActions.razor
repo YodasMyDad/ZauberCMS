@@ -26,13 +26,14 @@
         {
             @* The form's submit: the form's own submit handler saves, so Save is not called here too *@
             <AdminStateButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled"
-                              Text="@L["general_save"]" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
+                              Text="@(SaveText ?? L["general_save"])" BusyText="@SaveBusyText" IsBusy="@IsBusy"
+                              Disabled="@SaveDisabled"/>
         }
         else if (SaveAsync is not null || Save.HasDelegate)
         {
-            <AdminStateButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["general_save"]"
-                              Run="@SaveAsync" Click="@Save" IsBusy="@IsBusy" BusyChanged="@OnSaveBusyChanged"
-                              Disabled="@SaveDisabled"/>
+            <AdminStateButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@(SaveText ?? L["general_save"])"
+                              BusyText="@SaveBusyText" Run="@SaveAsync" Click="@Save" IsBusy="@IsBusy"
+                              BusyChanged="@OnSaveBusyChanged" Disabled="@SaveDisabled"/>
         }
     </div>
 </div>
@@ -73,6 +74,15 @@
 
     /// <summary>True to disable Save, such as while nothing has changed.</summary>
     [Parameter] public bool SaveDisabled { get; set; }
+
+    /// <summary>
+    /// The Save button's verb when the panel does something other than save (R3.16: "Copy", "Move", "Sort", "Restore";
+    /// Umbraco's modals name their submit by what it does). Null for "Save".
+    /// </summary>
+    [Parameter] public string? SaveText { get; set; }
+
+    /// <summary>The Save button's busy text for that verb ("Copying…"). Null for "Saving…".</summary>
+    [Parameter] public string? SaveBusyText { get; set; }
 
     private bool _saving;
 
