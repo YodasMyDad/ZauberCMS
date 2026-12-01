@@ -417,12 +417,22 @@
     padding: 0;
     margin: 0;
     border-radius: var(--zauber-radius-md);
-    color: var(--rz-text-color);
+    color: var(--zauber-color-text-secondary);
+}
+
+/* ZA-745: drawn as Back is, a tertiary icon button (a08-b, s05-c): its icon 18px in color-text-secondary, kept on the
+   hover fill (3:1 or more on both), and the one focus ring outside it (guide §4.8). It was a 20px icon in color-text,
+   color-text-title under the pointer, with the centred dialog's inset ring. */
+.side-panel .bm-close ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
 }
 
 .side-panel .bm-close:hover {
     background-color: var(--zauber-color-surface-hover);
-    color: var(--zauber-color-text-title);
+}
+
+.side-panel .bm-close:focus-visible {
+    outline-offset: var(--zauber-focus-offset);
 }
 
 /* ---- The body: scrolls on the canvas, laid out as the workspace at the panel's width; its last field stays clear

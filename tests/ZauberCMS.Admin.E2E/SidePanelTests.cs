@@ -360,6 +360,69 @@ public class SidePanelTests(AdminSite site)
         Assert.All(heights, h => Assert.Equal(height, h, 0.5));
     }
 
+    /// <summary>
+    /// ZA-745: the panel's close is drawn as Back is, a tertiary icon button (<c>shell/a08-b</c>, <c>s05-c</c>): its
+    /// icon 18px in color-text-secondary, a color-surface-hover fill under the pointer with the icon at 3:1 or more on
+    /// it, and the one focus ring (2px at a 2px offset, guide §4.8). It was a 20px icon in color-text, with an inset
+    /// ring.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ZA745_the_close_is_drawn_as_Back_is(bool dark)
+    {
+        await using var context = await site.NewContextAsync(1440, 900, dark: dark);
+        var page = await HomeAsync(context);
+        await OpenAsync(page, PageEditButton(page), level: 1);
+        await OpenAsync(page, PanelEditButton(page, 0), level: 2);
+
+        var title = TopDialog(page).Locator(".zauber-panel-title");
+        var close = title.Locator(".bm-close");
+        var back = title.Locator(".rz-button[aria-label^=\"Back to \"]");
+        var secondary = await TokenColourAsync(page, "--zauber-color-text-secondary");
+        Assert.Equal(secondary, await IconStyleAsync(back, "color"));
+        Assert.Equal(secondary, await IconStyleAsync(close, "color"));
+        Assert.Equal(await IconStyleAsync(back, "fontSize"), await IconStyleAsync(close, "fontSize"));
+        Assert.Equal(36, (await Box(close)).Height, 0.5);
+
+        // Under the pointer: the hover fill, the icon still readable on it
+        await close.HoverAsync();
+        var hover = await TokenColourAsync(page, "--zauber-color-surface-hover");
+        Assert.Equal(hover, await close.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
+        Assert.True(Contrast(await IconStyleAsync(close, "color"), hover) >= 3, "The close icon on its hover fill is under 3:1");
+
+        // The keyboard's ring: the one ring, outside the button, as Back's
+        await back.FocusAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(close).ToBeFocusedAsync();
+        var ring = await close.EvaluateAsync<string>(
+            "e => { const s = getComputedStyle(e); return `${s.outlineStyle} ${s.outlineWidth} ${s.outlineOffset} ${s.outlineColor}`; }");
+        Assert.Equal($"solid 2px 2px {await TokenColourAsync(page, "--zauber-color-focus")}", ring);
+    }
+
+    // A token's colour as the browser computes it (rgb(…))
+    private static Task<string> TokenColourAsync(IPage page, string token) => page.EvaluateAsync<string>(
+        "t => { const e = document.createElement('i'); e.style.color = `var(${t})`; document.body.append(e); " +
+        "const c = getComputedStyle(e).color; e.remove(); return c; }", token);
+
+    // A computed style of a button's icon (Radzen's .rzi)
+    private static Task<string> IconStyleAsync(ILocator button, string property) =>
+        button.Locator(".rzi").EvaluateAsync<string>("(e, p) => getComputedStyle(e)[p]", property);
+
+    private static double Contrast(string a, string b)
+    {
+        static double Luminance(string rgb)
+        {
+            var c = System.Text.RegularExpressions.Regex.Matches(rgb, @"\d+(\.\d+)?").Take(3)
+                .Select(m => double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture) / 255)
+                .Select(v => v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4)).ToArray();
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        }
+
+        var (x, y) = (Luminance(a), Luminance(b));
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
     private async Task<IPage> HomeAsync(IBrowserContext context)
     {
         var page = await context.NewPageAsync();
