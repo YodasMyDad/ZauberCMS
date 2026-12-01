@@ -25,7 +25,7 @@ public class EditorConstructionTests
     {
         var editor = new TextProperty();
 
-        Assert.Equal("Textbox", editor.Name);
+        Assert.Equal("Text box", editor.Name);
         Assert.Equal("Standard text box", editor.Description);
         Assert.Equal("ZauberCMS.Textbox", editor.Alias);
     }

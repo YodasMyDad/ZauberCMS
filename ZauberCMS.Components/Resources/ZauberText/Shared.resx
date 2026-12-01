@@ -21,7 +21,7 @@
     <comment>List editor: placeholder of the new value box</comment>
   </data>
   <data name="shared_changeAlias" xml:space="preserve">
-    <value>Change Alias</value>
+    <value>Change alias</value>
     <comment>Property editor: the side panel's title and its field label</comment>
   </data>
   <data name="shared_changeAliasOf" xml:space="preserve">
@@ -29,14 +29,14 @@
     <comment>Accessible name of a property's alias, which opens the alias dialog; {0} = the alias</comment>
   </data>
   <data name="shared_changeAliasWarning" xml:space="preserve">
-    <value>Changing the alias can break the front end of your site!</value>
+    <value>Changing the alias can break the front end of your site.</value>
   </data>
   <data name="shared_changeTab" xml:space="preserve">
-    <value>Change Tab</value>
+    <value>Change tab</value>
     <comment>Property editor: button title</comment>
   </data>
   <data name="shared_contentTypesSource" xml:space="preserve">
-    <value>Content Types</value>
+    <value>Content types</value>
     <comment>Data list source: name</comment>
   </data>
   <data name="shared_contentTypesSourceInfo" xml:space="preserve">
@@ -44,7 +44,7 @@
     <comment>Data list source: description</comment>
   </data>
   <data name="shared_contentViewsSource" xml:space="preserve">
-    <value>Content Views</value>
+    <value>Content views</value>
     <comment>Data list source: name</comment>
   </data>
   <data name="shared_contentViewsSourceInfo" xml:space="preserve">
@@ -52,7 +52,7 @@
     <comment>Data list source: description</comment>
   </data>
   <data name="shared_countriesSource" xml:space="preserve">
-    <value>Countries Data</value>
+    <value>Countries data</value>
     <comment>Data list source: name</comment>
   </data>
   <data name="shared_countriesSourceInfo" xml:space="preserve">
@@ -60,11 +60,11 @@
     <comment>Data list source: description (the country names are data, in English)</comment>
   </data>
   <data name="shared_descriptionPlaceholder" xml:space="preserve">
-    <value>Description...</value>
+    <value>Description…</value>
     <comment>Property editor: placeholder of the description box</comment>
   </data>
   <data name="shared_editSettings" xml:space="preserve">
-    <value>Edit Settings</value>
+    <value>Edit settings</value>
     <comment>Property editor: button title</comment>
   </data>
   <data name="shared_errorDetailsInLog" xml:space="preserve">
@@ -72,7 +72,7 @@
     <comment>Error boundary and side panel: shown instead of the error when detailed errors are off</comment>
   </data>
   <data name="shared_fullWidth" xml:space="preserve">
-    <value>Full Width</value>
+    <value>Full width</value>
     <comment>Property editor: switch label</comment>
   </data>
   <data name="shared_honeypotLabel" xml:space="preserve">
@@ -80,7 +80,7 @@
     <comment>Registration form: label of the hidden anti-spam field</comment>
   </data>
   <data name="shared_mediaDeleted" xml:space="preserve">
-    <value>Media Deleted</value>
+    <value>Media deleted</value>
     <comment>Rich text check: notification summary</comment>
   </data>
   <data name="shared_mediaDeletedDetail_one" xml:space="preserve">
@@ -92,7 +92,7 @@
     <comment>Plural form. {0} = the number of media items</comment>
   </data>
   <data name="shared_mediaUpdated" xml:space="preserve">
-    <value>Media Updated</value>
+    <value>Media updated</value>
     <comment>Rich text check: notification summary</comment>
   </data>
   <data name="shared_mediaUpdatedDetail_one" xml:space="preserve">
@@ -104,7 +104,7 @@
     <comment>Plural form. {0} = the number of media items</comment>
   </data>
   <data name="shared_moveDown" xml:space="preserve">
-    <value>Move Down</value>
+    <value>Move down</value>
     <comment>Property editor: button title</comment>
   </data>
   <data name="shared_moveUp" xml:space="preserve">
@@ -172,7 +172,7 @@
     <comment>The last row of a tree node or media folder shown a page at a time. Plural form (English has one for every count), by the next page. {0} = how many the next page shows; {1} = how many are not shown yet (shared_treeNotShown)</comment>
   </data>
   <data name="shared_valueRequired" xml:space="preserve">
-    <value>Value Required</value>
+    <value>Value required</value>
     <comment>Property editor: switch label</comment>
   </data>
   <data name="shared_actionsItemNotFound" xml:space="preserve">
@@ -200,11 +200,11 @@
     <comment>Plural form. Read by screen readers after a tab's name when fields on it have a validation message (the badge shows the number). {0} = the number of fields.</comment>
   </data>
   <data name="shared_valueRequiredFor" xml:space="preserve">
-    <value>Value Required for {0}</value>
+    <value>Value required for {0}</value>
     <comment>Accessible name of a property row's "Value Required" switch on the content type and role pages, so each row's switch is told apart; {0} = the property's name</comment>
   </data>
   <data name="shared_fullWidthFor" xml:space="preserve">
-    <value>Full Width for {0}</value>
+    <value>Full width for {0}</value>
     <comment>Accessible name of a property row's "Full Width" switch on the content type and role pages; {0} = the property's name</comment>
   </data>
   <data name="shared_propertyDescriptionOf" xml:space="preserve">
@@ -268,7 +268,7 @@
     <comment>Plural form. {0} = the number of items left in a chooser as the search is typed</comment>
   </data>
   <data name="shared_discardChangesTitle" xml:space="preserve">
-    <value>Discard changes?</value>
+    <value>Discard unsaved changes?</value>
     <comment>Title of the question asked before an editor's unsaved changes are dropped (leaving the page, closing a side panel)</comment>
   </data>
   <data name="shared_discardChangesMessage" xml:space="preserve">
@@ -316,7 +316,7 @@
     <comment>Validation panel: the regular expression a value must match</comment>
   </data>
   <data name="shared_validationPatternDescription" xml:space="preserve">
-    <value>A .NET regular expression the value must match before it is saved. It may match anywhere in the value: start it with ^ and end it with $ to match the whole value. An empty value is not checked; use Value Required for that.</value>
+    <value>A .NET regular expression the value must match before it is saved. It may match anywhere in the value: start it with ^ and end it with $ to match the whole value. An empty value is not checked; use Value required for that.</value>
     <comment>Validation panel: description of the pattern box</comment>
   </data>
   <data name="shared_validationPatternPreset" xml:space="preserve">
@@ -380,7 +380,7 @@
     <comment>The notice at the top of a page or media item's page while the item is in the recycle bin; the page is read-only (ZA-524)</comment>
   </data>
   <data name="shared_recycledItemRestoreText" xml:space="preserve">
-    <value>It cannot be changed here. Restore it to edit it again.</value>
+    <value>It can't be changed here. Restore it to edit it again.</value>
     <comment>Under shared_recycledItemTitle when the notice offers Restore (general_restore) beside it</comment>
   </data>
   <data name="shared_recycledItemText" xml:space="preserve">

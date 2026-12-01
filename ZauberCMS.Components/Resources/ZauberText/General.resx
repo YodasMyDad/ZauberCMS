@@ -121,7 +121,7 @@
     <value>Last</value>
   </data>
   <data name="general_lastUpdated" xml:space="preserve">
-    <value>Last Updated</value>
+    <value>Last updated</value>
   </data>
   <data name="general_loading" xml:space="preserve">
     <value>Loading…</value>
@@ -227,7 +227,7 @@
     <value>Updated</value>
   </data>
   <data name="general_updatedBy" xml:space="preserve">
-    <value>Updated By</value>
+    <value>Updated by</value>
   </data>
   <data name="general_upload" xml:space="preserve">
     <value>Upload</value>
@@ -245,7 +245,7 @@
     <value>Users</value>
   </data>
   <data name="general_validationError" xml:space="preserve">
-    <value>Validation Error</value>
+    <value>Validation error</value>
   </data>
   <data name="general_value" xml:space="preserve">
     <value>Value</value>

@@ -35,7 +35,7 @@ public class ContentAndMediaTests
         var (withChildren, _) = ContentListView.RecycleBinQuestion(Text, "Home", hasChildren: true);
 
         Assert.Equal("Move to recycle bin", title);
-        Assert.Equal("Move Home to the recycle bin?", question);
+        Assert.Equal("Move 'Home' to the recycle bin?", question);
         Assert.Equal("Move Home and its children to the recycle bin?", withChildren);
     }
 
@@ -134,7 +134,7 @@ public class ContentAndMediaTests
             }));
         }, new Dictionary<string, object?> { [nameof(CreateMediaButtons.ParentId)] = (Guid?)folder.Id });
 
-        Assert.Contains("aria-label=\"Create Folder\"", html);
+        Assert.Contains("aria-label=\"Create folder\"", html);
         Assert.Contains("aria-label=\"More create options\"", html);
         // Radzen's own names, which say nothing about the button
         Assert.DoesNotContain("aria-label=\"Button\"", html);
@@ -169,7 +169,7 @@ public class ContentAndMediaTests
             RegexOptions.Singleline);
         Assert.True(button.Success, "The unpublished count is not a button");
         Assert.Contains("aria-describedby=\"unpublishedContentHelp\"", button.Value);
-        Assert.Contains("Unpublished Content", button.Groups["content"].Value);
+        Assert.Contains("Unpublished content", button.Groups["content"].Value);
         Assert.Contains("id=\"unpublishedContentHelp\"", html);
     }
 

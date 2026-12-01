@@ -16,7 +16,7 @@
     <value>This media is already in the recycle bin</value>
   </data>
   <data name="media_deleteNotFound" xml:space="preserve">
-    <value>Unable to delete, as no Media with that id exists</value>
+    <value>Unable to delete, as no media with that ID exists</value>
   </data>
   <data name="media_fileContentsMismatch" xml:space="preserve">
     <value>File contents do not match the file extension</value>
@@ -81,13 +81,13 @@
     <value>There is no media to save?</value>
   </data>
   <data name="media_restoreNotFound" xml:space="preserve">
-    <value>Unable to restore, as no Media with that id exists</value>
+    <value>Unable to restore, as no media with that ID exists</value>
   </data>
   <data name="media_restoreParentFirst" xml:space="preserve">
     <value>Restore the parent folder first: it is still in the recycle bin</value>
   </data>
   <data name="media_updateNotFound" xml:space="preserve">
-    <value>Unable to update, as no Media with that id exists</value>
+    <value>Unable to update, as no media with that ID exists</value>
   </data>
   <data name="media_urlRequired" xml:space="preserve">
     <value>Choose a file</value>

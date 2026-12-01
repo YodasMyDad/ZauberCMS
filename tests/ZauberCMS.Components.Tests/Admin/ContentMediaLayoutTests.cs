@@ -65,8 +65,8 @@ public class ContentMediaLayoutTests
         // group role; no Radzen display style (an h6 before)
         Assert.Contains("<h3 class=\"zauber-group-title\">Version 1</h3>", html, StringComparison.Ordinal);
         Assert.Contains("<h3 class=\"zauber-group-title\">Version 2</h3>", html, StringComparison.Ordinal);
-        Assert.Contains("<h3 class=\"zauber-group-title\">Content Field Changes</h3>", html, StringComparison.Ordinal);
-        Assert.Contains("<h3 class=\"zauber-group-title\">Property Changes</h3>", html, StringComparison.Ordinal);
+        Assert.Contains("<h3 class=\"zauber-group-title\">Content field changes</h3>", html, StringComparison.Ordinal);
+        Assert.Contains("<h3 class=\"zauber-group-title\">Property changes</h3>", html, StringComparison.Ordinal);
         Assert.Contains("<h4 class=\"zauber-group-title\">subHeading</h4>", html, StringComparison.Ordinal);
         Assert.Contains("<h4 class=\"zauber-group-title\">Blocks</h4>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("rz-text-subtitle", html, StringComparison.Ordinal);
@@ -161,7 +161,7 @@ public class ContentMediaLayoutTests
         // Create Folder's page: its title is the page's h1, the form its box
         var page = await AdminRenderer.RenderAsync<UpdateMediaForm>(services => AddMediaFormServices(services));
         Assert.Contains("<div class=\"zauber-page-header\">", page, StringComparison.Ordinal);
-        Assert.Contains("<h1 class=\"zauber-page-title\">Create Folder</h1>", page, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"zauber-page-title\">Create folder</h1>", page, StringComparison.Ordinal);
         Assert.Contains("zauber-box", page, StringComparison.Ordinal);
         Assert.Contains("zauber-footer-actions", page, StringComparison.Ordinal);
 

@@ -13,11 +13,11 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="structure_addProperty" xml:space="preserve">
-    <value>Add Property</value>
+    <value>Add property</value>
     <comment>Content type editor: the button, and the title of the side panel that lists the property editors</comment>
   </data>
   <data name="structure_addTab" xml:space="preserve">
-    <value>Add Tab</value>
+    <value>Add tab</value>
     <comment>Content type editor: button</comment>
   </data>
   <data name="structure_addTabFirst" xml:space="preserve">
@@ -25,28 +25,28 @@
     <comment>Content type editor: Add Property pressed while the type has no tab of its own</comment>
   </data>
   <data name="structure_allowedAtRoot" xml:space="preserve">
-    <value>Allowed At Tree Root</value>
+    <value>Allowed at root</value>
     <comment>Content type editor, System tab: setting name</comment>
   </data>
   <data name="structure_allowedAtRootDescription" xml:space="preserve">
-    <value>Whether this content can be created at the root of the content tree</value>
+    <value>Whether this content can be created at the root of the content tree.</value>
   </data>
   <data name="structure_allowedChildContentTypes" xml:space="preserve">
-    <value>Allowed Child Content Types</value>
+    <value>Allowed child content types</value>
     <comment>Content type editor, System tab: setting name</comment>
   </data>
   <data name="structure_allowedChildContentTypesDescription" xml:space="preserve">
     <value>Optionally limit what child content types can be created</value>
   </data>
   <data name="structure_allowedViews" xml:space="preserve">
-    <value>Allowed Views</value>
+    <value>Allowed views</value>
     <comment>Content type editor, System tab: setting name</comment>
   </data>
   <data name="structure_allowedViewsDescription" xml:space="preserve">
     <value>The views the user can pick to display their content</value>
   </data>
   <data name="structure_chooseIcon" xml:space="preserve">
-    <value>Choose Icon</value>
+    <value>Choose icon</value>
     <comment>Content type editor: title of the icon side panel</comment>
   </data>
   <data name="structure_chooseWhereToMove" xml:space="preserve">
@@ -69,19 +69,19 @@
     <comment>Content type editor: notification. {0} = the content type's name</comment>
   </data>
   <data name="structure_copyOf" xml:space="preserve">
-    <value>Copy Of {0}</value>
+    <value>Copy of {0}</value>
     <comment>The name a copied content type starts with. {0} = the copied type's name</comment>
   </data>
   <data name="structure_createContentType" xml:space="preserve">
-    <value>Create Content Type</value>
+    <value>Create content type</value>
     <comment>Content type editor: page title</comment>
   </data>
   <data name="structure_deleteThisProperty" xml:space="preserve">
-    <value>Delete This Property</value>
+    <value>Delete this property</value>
     <comment>Content type editor: button under a property whose editor is missing</comment>
   </data>
   <data name="structure_deleteThisTab" xml:space="preserve">
-    <value>Delete This Tab</value>
+    <value>Delete this tab</value>
     <comment>Content type editor: button on an empty tab</comment>
   </data>
   <data name="structure_emptyTab" xml:space="preserve">
@@ -93,7 +93,7 @@
     <comment>Content type editor, Design: under structure_emptyTab</comment>
   </data>
   <data name="structure_editTab" xml:space="preserve">
-    <value>Edit Tab</value>
+    <value>Edit tab</value>
     <comment>Content type editor: button</comment>
   </data>
   <data name="structure_editorNotFound" xml:space="preserve">
@@ -101,28 +101,28 @@
     <comment>Content type editor: shown in place of a property whose editor is missing. {0} = the editor's type name</comment>
   </data>
   <data name="structure_elementTypePreviewImage" xml:space="preserve">
-    <value>Element Type Preview Image</value>
+    <value>Element type preview image</value>
     <comment>Content type editor, System tab: setting name</comment>
   </data>
   <data name="structure_elementTypePreviewImageDescription" xml:space="preserve">
     <value>Choose an image to show for this element type when it is displayed in the block list editor</value>
   </data>
   <data name="structure_enableListView" xml:space="preserve">
-    <value>Enable List View</value>
+    <value>Enable list view</value>
     <comment>Content type editor, System tab: setting name</comment>
   </data>
   <data name="structure_enableListViewDescription" xml:space="preserve">
     <value>Show list view of child content instead of them showing as child items in the tree</value>
   </data>
   <data name="structure_isElementType" xml:space="preserve">
-    <value>Is Element Type</value>
+    <value>Is element type</value>
     <comment>Content type editor, System tab: setting name and its switch's screen-reader label</comment>
   </data>
   <data name="structure_isElementTypeDescription" xml:space="preserve">
-    <value>Allows this content type to be used in the Block List Editor</value>
+    <value>Allows this type to be used in the block list editor.</value>
   </data>
   <data name="structure_missingEditor" xml:space="preserve">
-    <value>Missing Editor</value>
+    <value>Missing editor</value>
     <comment>Content type editor: summary of the notification for a property whose editor is missing</comment>
   </data>
   <data name="structure_missingEditorDetail" xml:space="preserve">
@@ -130,7 +130,7 @@
     <comment>Content type editor: notification. {0} = the editor's type name</comment>
   </data>
   <data name="structure_moveIntoFoldersOnly" xml:space="preserve">
-    <value>Content Types can only be moved into folders</value>
+    <value>Content types can only be moved into folders</value>
     <comment>Move content type side panel: a content type was picked as the target</comment>
   </data>
   <data name="structure_noPropertySettings" xml:space="preserve">
@@ -138,11 +138,11 @@
     <comment>Property settings side panel</comment>
   </data>
   <data name="structure_notAContentType" xml:space="preserve">
-    <value>This is not a Content Type</value>
+    <value>This is not a content type</value>
     <comment>Move content type side panel: the picked item is not a content type</comment>
   </data>
   <data name="structure_optionalDescription" xml:space="preserve">
-    <value>Optional Description</value>
+    <value>Optional description</value>
     <comment>Content type editor: placeholder of the description box</comment>
   </data>
   <data name="structure_orphanedPropertiesReassigned_one" xml:space="preserve">
@@ -162,7 +162,7 @@
     <comment>The tabs orphaned properties moved to, as structure_orphanedPropertiesReassigned shows them. Plural form. {0} = how many (not shown in English)</comment>
   </data>
   <data name="structure_propertiesReassigned" xml:space="preserve">
-    <value>Properties Reassigned</value>
+    <value>Properties reassigned</value>
     <comment>Content type editor: summary of the notification about properties moved to another tab</comment>
   </data>
   <data name="structure_propertyFromComposition" xml:space="preserve">
@@ -174,15 +174,15 @@
     <comment>Content type editor: screen-reader label of the Allowed Child Content Types list</comment>
   </data>
   <data name="structure_selectCompositions" xml:space="preserve">
-    <value>Select Compositions</value>
+    <value>Select compositions</value>
     <comment>Content type editor: placeholder and screen-reader label of the Compositions list</comment>
   </data>
   <data name="structure_selectContentTypes" xml:space="preserve">
-    <value>Select Content Types</value>
+    <value>Select content types</value>
     <comment>Content type editor: placeholder of the Allowed Child Content Types list</comment>
   </data>
   <data name="structure_selectContentViews" xml:space="preserve">
-    <value>Select Content Views</value>
+    <value>Select content views</value>
     <comment>Content type editor: placeholder and screen-reader label of the Allowed Views list</comment>
   </data>
   <data name="structure_selectNewTab" xml:space="preserve">
@@ -198,11 +198,11 @@
     <comment>Content type editor: warning</comment>
   </data>
   <data name="structure_tabName" xml:space="preserve">
-    <value>Tab Name</value>
+    <value>Tab name</value>
     <comment>Tab side panel: placeholder and label of the name box</comment>
   </data>
   <data name="structure_tabSortOrder" xml:space="preserve">
-    <value>Tab Sort Order</value>
+    <value>Tab sort order</value>
     <comment>Tab side panel: screen-reader label of the sort order box</comment>
   </data>
   <data name="structure_updateTab" xml:space="preserve">
@@ -246,7 +246,7 @@
     <comment>Content type page: read by screen readers when "Done reordering" is pressed</comment>
   </data>
   <data name="structure_reorderHint" xml:space="preserve">
-    <value>Drag a tab or a property by its handle, or use its Up and Down buttons or its sort order. A composition's tabs and properties are shown where they sit; they are changed on the composition's own page.</value>
+    <value>Drag a tab or a property by its handle, or use its Move up and Move down buttons or its sort order. A composition's tabs and properties are shown where they sit; they are changed on the composition's own page.</value>
     <comment>Content type page, Reorder: the text above the list</comment>
   </data>
   <data name="structure_reorderCompositionsDescription" xml:space="preserve">
@@ -290,15 +290,15 @@
     <comment>Content type page, Reorder: read by screen readers after a composition moved in the type's list; {0} = the composition's name, {1} = its new place, {2} = how many compositions the type has</comment>
   </data>
   <data name="structure_createElementType" xml:space="preserve">
-    <value>Create Element Type</value>
+    <value>Create element type</value>
     <comment>Content type editor: page title of a new element type</comment>
   </data>
   <data name="structure_createComposition" xml:space="preserve">
-    <value>Create Composition</value>
+    <value>Create composition</value>
     <comment>Content type editor: page title of a new composition</comment>
   </data>
   <data name="structure_createFolder" xml:space="preserve">
-    <value>Create Folder</value>
+    <value>Create folder</value>
     <comment>Content type editor: page title of a new folder (of content types, element types or compositions)</comment>
   </data>
   <data name="structure_deleteContentTypeNamedConfirm" xml:space="preserve">

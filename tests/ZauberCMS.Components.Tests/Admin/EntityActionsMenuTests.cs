@@ -170,7 +170,7 @@ public class EntityActionsMenuTests
 
         Assert.Contains("Refresh", tree);
         Assert.Equal(tree.Where(t => t != "Refresh"), actions);
-        Assert.Equal(["Create", "Copy", "Move", "Sort", "Culture & Domains", "Public Access", "SEO Checker", "Delete"],
+        Assert.Equal(["Create", "Copy", "Move", "Sort", "Culture and domains", "Public access", "SEO checker", "Delete"],
             actions);
         // Nothing ran while the menu was built: the items read only the item they were given
         Assert.Empty(services.GetRequiredService<NotificationService>().Messages);
@@ -203,7 +203,7 @@ public class EntityActionsMenuTests
         var actions = Texts(TreeContextMenuSource.Select(BuiltInMenus(services), target.Section, target.TreeAlias,
             actionsMenu: true), TreeContextMenuSource.ArgsFor(target.Item, target.Name, 0, 0));
 
-        Assert.Equal(["Create Folder", "Move", "Upload Media", "Sort", "Delete"], actions);
+        Assert.Equal(["Create folder", "Move", "Upload media", "Sort", "Delete"], actions);
     }
 
     [Fact]

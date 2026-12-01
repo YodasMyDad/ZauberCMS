@@ -62,7 +62,7 @@
     <value>Content is null</value>
   </data>
   <data name="content_contentTypeAliasExists" xml:space="preserve">
-    <value>Content Type Alias already exists, change the content type name</value>
+    <value>The content type alias already exists: change the content type name</value>
   </data>
   <data name="content_contentTypeHasChildren" xml:space="preserve">
     <value>Unable to delete, because this ContentType has children</value>
@@ -77,19 +77,19 @@
     <value>Content copied successfully.</value>
   </data>
   <data name="content_copyNotFound" xml:space="preserve">
-    <value>Unable to copy, as no Content with that ID exists</value>
+    <value>Unable to copy, as no content with that ID exists</value>
   </data>
   <data name="content_deleteContentTypeNotFound" xml:space="preserve">
-    <value>Unable to delete, as no ContentType with that id exists</value>
+    <value>Unable to delete, as no content type with that ID exists</value>
   </data>
   <data name="content_deleteDomainNotFound" xml:space="preserve">
-    <value>Unable to delete, as no Domain with that id exists</value>
+    <value>Unable to delete, as no domain with that ID exists</value>
   </data>
   <data name="content_deleteHasChildren" xml:space="preserve">
     <value>Unable to delete content with child content, delete or move those items first</value>
   </data>
   <data name="content_deleteNotFound" xml:space="preserve">
-    <value>Unable to delete, as no Content with that id exists</value>
+    <value>Unable to delete, as no content with that ID exists</value>
   </data>
   <data name="content_disallowedBlockType" xml:space="preserve">
     <value>Block list '{0}' contains a disallowed element type</value>
@@ -230,7 +230,7 @@
     <comment>Version comparison: shown in place of a block's content type alias when it has none</comment>
   </data>
   <data name="content_unnamedContent" xml:space="preserve">
-    <value>Unnamed Content</value>
+    <value>Unnamed content</value>
     <comment>Version comparison: shown in place of a block's name when it has none</comment>
   </data>
   <data name="content_urlTaken" xml:space="preserve">

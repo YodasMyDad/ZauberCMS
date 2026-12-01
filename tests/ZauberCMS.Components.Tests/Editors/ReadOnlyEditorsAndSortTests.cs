@@ -145,8 +145,8 @@ public class ReadOnlyEditorsAndSortTests
     }
 
     [Theory]
-    [InlineData(typeof(ContentPickerProperty), "Add Content")]
-    [InlineData(typeof(MediaPickerProperty), "Add Media")]
+    [InlineData(typeof(ContentPickerProperty), "Add content")]
+    [InlineData(typeof(MediaPickerProperty), "Add media")]
     public async Task ZP260_a_picker_shows_no_add_or_remove_and_does_not_drag_when_read_only(Type picker, string add)
     {
         var editable = await RenderPickerAsync(picker, readOnly: false);
@@ -169,13 +169,13 @@ public class ReadOnlyEditorsAndSortTests
         Assert.DoesNotContain("aria-label=\"Edit Intro\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-label=\"Delete Intro\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-label=\"Move Intro up\"", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Add New Block", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Add new block", html, StringComparison.Ordinal);
         Assert.DoesNotContain("block-drop-zone", html, StringComparison.Ordinal);
         Assert.Contains("draggable=\"false\"", html, StringComparison.Ordinal);
 
         var editable = await RenderBlockListAsync(readOnly: false, new Content { Name = "Intro", ContentTypeId = PlainTypeId, IsNestedContent = true, Published = true });
         Assert.Matches("<button [^>]*aria-label=\"Edit Intro\"", editable);
-        Assert.Contains("Add New Block", editable, StringComparison.Ordinal);
+        Assert.Contains("Add new block", editable, StringComparison.Ordinal);
     }
 
     [Fact]

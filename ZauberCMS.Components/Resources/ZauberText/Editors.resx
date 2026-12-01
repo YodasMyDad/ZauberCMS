@@ -13,29 +13,29 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="editors_addColour" xml:space="preserve">
-    <value>Add Colour</value>
+    <value>Add colour</value>
   </data>
   <data name="editors_addColourInfo" xml:space="preserve">
-    <value>Add a colour to the list of allowed colours.</value>
+    <value>Add a colour to the colours editors can choose.</value>
   </data>
   <data name="editors_addContent" xml:space="preserve">
-    <value>Add Content</value>
+    <value>Add content</value>
   </data>
   <data name="editors_addItem" xml:space="preserve">
-    <value>Add Item</value>
+    <value>Add item</value>
   </data>
   <data name="editors_addMedia" xml:space="preserve">
-    <value>Add Media</value>
+    <value>Add media</value>
   </data>
   <data name="editors_addNewBlock" xml:space="preserve">
-    <value>Add New Block</value>
+    <value>Add new block</value>
   </data>
   <data name="editors_apiKeyPicker" xml:space="preserve">
-    <value>Api Key Picker</value>
+    <value>API key picker</value>
     <comment>Property editor list: the API Key Picker's name</comment>
   </data>
   <data name="editors_apiKeyPickerInfo" xml:space="preserve">
-    <value>Pick one of the site's API keys by name (Global Settings or Zauber:ApiKeys); the page stores the name</value>
+    <value>Pick one of the site's API keys by name (Global settings or Zauber:ApiKeys); the page stores the name</value>
     <comment>Property editor list: the API Key Picker's description</comment>
   </data>
   <data name="editors_apiKeyPickerLabel" xml:space="preserve">
@@ -62,13 +62,13 @@
     <comment>A new block's name; {0} = its number in words, in the admin's language (one, two, …)</comment>
   </data>
   <data name="editors_blockElementTypes" xml:space="preserve">
-    <value>Allowed Element Types</value>
+    <value>Allowed element types</value>
   </data>
   <data name="editors_blockElementTypesInfo" xml:space="preserve">
-    <value>Select which element types can be used in this block list. If none are selected, all element types will be available.</value>
+    <value>The element types this block list can use. None: all element types.</value>
   </data>
   <data name="editors_blockList" xml:space="preserve">
-    <value>Block List Editor</value>
+    <value>Block list editor</value>
   </data>
   <data name="editors_blockListInfo" xml:space="preserve">
     <value>Creates a list of content blocks with drag-and-drop ordering</value>
@@ -77,7 +77,7 @@
     <value>Stylesheets</value>
   </data>
   <data name="editors_blockStylesheetsInfo" xml:space="preserve">
-    <value>Add the stylesheets needed for this block list editor (Path should be relative to the website root i.e. '/css/styles.css')</value>
+    <value>Stylesheets the blocks need in the editor, relative to the site root, such as /css/styles.css.</value>
   </data>
   <data name="editors_changeFrequencyAlways" xml:space="preserve">
     <value>Always</value>
@@ -108,13 +108,13 @@
     <comment>A sitemap change frequency</comment>
   </data>
   <data name="editors_checkboxList" xml:space="preserve">
-    <value>Checkbox List</value>
+    <value>Checkbox list</value>
   </data>
   <data name="editors_checkboxListInfo" xml:space="preserve">
     <value>Checkbox list using manual or custom data</value>
   </data>
   <data name="editors_chooseContent" xml:space="preserve">
-    <value>Choose Content</value>
+    <value>Choose content</value>
     <comment>The side panel's title</comment>
   </data>
   <data name="editors_chooseFiles" xml:space="preserve">
@@ -122,45 +122,45 @@
     <comment>Accessible name of the file input in the media upload editor</comment>
   </data>
   <data name="editors_chooseIcon" xml:space="preserve">
-    <value>Choose Icon</value>
+    <value>Choose icon</value>
     <comment>The side panel's title</comment>
   </data>
   <data name="editors_chooseMedia" xml:space="preserve">
-    <value>Choose Media</value>
+    <value>Choose media</value>
     <comment>The side panel's title</comment>
   </data>
   <data name="editors_codeEditor" xml:space="preserve">
-    <value>Code Editor</value>
+    <value>Code editor</value>
   </data>
   <data name="editors_codeEditorInfo" xml:space="preserve">
     <value>Editor for writing code</value>
   </data>
   <data name="editors_codeHeight" xml:space="preserve">
-    <value>Editor Height</value>
+    <value>Editor height</value>
   </data>
   <data name="editors_codeHeightInfo" xml:space="preserve">
-    <value>The height of the editor in pixels.</value>
+    <value>The editor's height in pixels.</value>
   </data>
   <data name="editors_codeLanguage" xml:space="preserve">
-    <value>Default Language</value>
+    <value>Default language</value>
   </data>
   <data name="editors_codeLanguageInfo" xml:space="preserve">
-    <value>Choose the default language for the editor.</value>
+    <value>The language of the code, which the editor highlights.</value>
   </data>
   <data name="editors_colourPicker" xml:space="preserve">
-    <value>Colour Picker</value>
+    <value>Colour picker</value>
   </data>
   <data name="editors_colourPickerInfo" xml:space="preserve">
     <value>Standard colour picker</value>
   </data>
   <data name="editors_colourThemePicker" xml:space="preserve">
-    <value>Colour Theme Picker</value>
+    <value>Colour theme picker</value>
   </data>
   <data name="editors_colourThemePickerInfo" xml:space="preserve">
     <value>Allows you to pick from a specified colour list</value>
   </data>
   <data name="editors_contentPicker" xml:space="preserve">
-    <value>Content Picker</value>
+    <value>Content picker</value>
   </data>
   <data name="editors_contentPickerInfo" xml:space="preserve">
     <value>Content picker using the content tree</value>
@@ -169,56 +169,56 @@
     <value>You are not allowed to pick that content type</value>
   </data>
   <data name="editors_contentTypes" xml:space="preserve">
-    <value>Content Types</value>
+    <value>Content types</value>
   </data>
   <data name="editors_contentTypesInfo" xml:space="preserve">
-    <value>Select the allowed content types for this picker</value>
+    <value>The content types editors can pick.</value>
   </data>
   <data name="editors_customComponentPicker" xml:space="preserve">
-    <value>Custom Component Picker</value>
+    <value>Custom component picker</value>
   </data>
   <data name="editors_customComponentPickerInfo" xml:space="preserve">
     <value>Renders custom Blazor components on the page</value>
   </data>
   <data name="editors_dateInline" xml:space="preserve">
-    <value>Inline Calendar</value>
+    <value>Inline calendar</value>
   </data>
   <data name="editors_dateInlineInfo" xml:space="preserve">
-    <value>Turns the date picker into an inline calendar on the page</value>
+    <value>Shows the calendar on the page instead of in a drop-down.</value>
   </data>
   <data name="editors_dateMax" xml:space="preserve">
-    <value>Max End Date</value>
+    <value>Max end date</value>
   </data>
   <data name="editors_dateMaxInfo" xml:space="preserve">
-    <value>Set the max/end date value for the picker</value>
+    <value>The latest date that can be picked.</value>
   </data>
   <data name="editors_dateMin" xml:space="preserve">
-    <value>Starting Date</value>
+    <value>Starting date</value>
   </data>
   <data name="editors_dateMinInfo" xml:space="preserve">
-    <value>Set the min/starting date value for the picker</value>
+    <value>The earliest date that can be picked.</value>
   </data>
   <data name="editors_datePicker" xml:space="preserve">
-    <value>Date Picker</value>
+    <value>Date picker</value>
   </data>
   <data name="editors_datePickerInfo" xml:space="preserve">
     <value>Standard date picker</value>
   </data>
   <data name="editors_dateTimeOnly" xml:space="preserve">
-    <value>Show Time Only</value>
+    <value>Show time only</value>
   </data>
   <data name="editors_dateTimeOnlyInfo" xml:space="preserve">
-    <value>Turns the date picker into a time only picker</value>
+    <value>Turns the date picker into a time picker.</value>
   </data>
   <data name="editors_deleteBlock" xml:space="preserve">
-    <value>Delete Block</value>
+    <value>Delete block</value>
     <comment>The confirm's title</comment>
   </data>
   <data name="editors_deleteBlockConfirm" xml:space="preserve">
     <value>Are you sure you want to delete this block?</value>
   </data>
   <data name="editors_deletedItemsRemoved" xml:space="preserve">
-    <value>Deleted Items Removed</value>
+    <value>Deleted items removed</value>
     <comment>A notification's summary</comment>
   </data>
   <data name="editors_deletedItemsRemovedDetail_one" xml:space="preserve">
@@ -234,13 +234,13 @@
     <comment>{0} = the block's name</comment>
   </data>
   <data name="editors_dictionaryManager" xml:space="preserve">
-    <value>Simple Dictionary Manager</value>
+    <value>Simple dictionary manager</value>
   </data>
   <data name="editors_dictionaryManagerInfo" xml:space="preserve">
     <value>Simple editor to manage a dictionary of strings</value>
   </data>
   <data name="editors_dropdownList" xml:space="preserve">
-    <value>Dropdown List</value>
+    <value>Dropdown list</value>
   </data>
   <data name="editors_dropdownListInfo" xml:space="preserve">
     <value>Dropdown list using manual or custom data, for multiple select items</value>
@@ -254,13 +254,13 @@
     <comment>{0} = the block's name</comment>
   </data>
   <data name="editors_editorNotes" xml:space="preserve">
-    <value>Editor Notes</value>
+    <value>Editor notes</value>
   </data>
   <data name="editors_editorNotesInfo" xml:space="preserve">
     <value>Add useful notes for editors either inline or in a dialog panel</value>
   </data>
   <data name="editors_editTags" xml:space="preserve">
-    <value>Edit Tags</value>
+    <value>Edit tags</value>
     <comment>The button and the side panel's title</comment>
   </data>
   <data name="editors_fileNotRead" xml:space="preserve">
@@ -268,25 +268,25 @@
     <comment>{0} = the file name</comment>
   </data>
   <data name="editors_googleMapPicker" xml:space="preserve">
-    <value>Google Map Picker</value>
+    <value>Google map picker</value>
   </data>
   <data name="editors_googleMapPickerInfo" xml:space="preserve">
     <value>Pick and save a location with a Google map</value>
   </data>
   <data name="editors_googleMapsNoApiKey" xml:space="preserve">
-    <value>There is no API key named 'GoogleMaps' (Global Settings, or Zauber:ApiKeys in the site's configuration)</value>
+    <value>There is no API key named 'GoogleMaps' (Global settings, or Zauber:ApiKeys in the site's configuration)</value>
     <comment>GoogleMaps and Zauber:ApiKeys are names: keep them</comment>
   </data>
   <data name="editors_insertLink" xml:space="preserve">
-    <value>Insert Link</value>
+    <value>Insert link</value>
     <comment>The toolbar button, its tooltip and the side panel's title</comment>
   </data>
   <data name="editors_insertMedia" xml:space="preserve">
-    <value>Insert Media</value>
+    <value>Insert media</value>
     <comment>The toolbar button and the side panel's title</comment>
   </data>
   <data name="editors_linksUpdated" xml:space="preserve">
-    <value>URLs Updated</value>
+    <value>URLs updated</value>
     <comment>A notification's summary</comment>
   </data>
   <data name="editors_linksUpdatedDetail_one" xml:space="preserve">
@@ -298,7 +298,7 @@
     <comment>Plural form. {0} = the number of links whose address changed</comment>
   </data>
   <data name="editors_listAmountAllowed" xml:space="preserve">
-    <value>Amount Allowed</value>
+    <value>Amount allowed</value>
   </data>
   <data name="editors_listChooseDataSource" xml:space="preserve">
     <value>Choose available data sources:</value>
@@ -315,19 +315,19 @@
     <comment>Accessible name of the Manual Data / Datasource switch in the list editors' settings</comment>
   </data>
   <data name="editors_listManager" xml:space="preserve">
-    <value>Simple List Manager</value>
+    <value>Simple list manager</value>
   </data>
   <data name="editors_listManagerInfo" xml:space="preserve">
     <value>Simple editor to manage a list of strings</value>
   </data>
   <data name="editors_listManualData" xml:space="preserve">
-    <value>Manual Data</value>
+    <value>Manual data</value>
   </data>
   <data name="editors_mapLatitude" xml:space="preserve">
     <value>Latitude</value>
   </data>
   <data name="editors_mapLatitudeInfo" xml:space="preserve">
-    <value>Set the default latitude for the map</value>
+    <value>Where the map starts.</value>
   </data>
   <data name="editors_mapLocation" xml:space="preserve">
     <value>Latitude: {0}, Longitude: {1}</value>
@@ -337,16 +337,16 @@
     <value>Longitude</value>
   </data>
   <data name="editors_mapLongitudeInfo" xml:space="preserve">
-    <value>Set the default longitude for the map</value>
+    <value>Where the map starts.</value>
   </data>
   <data name="editors_mapZoom" xml:space="preserve">
-    <value>Zoom Level</value>
+    <value>Zoom level</value>
   </data>
   <data name="editors_mapZoomInfo" xml:space="preserve">
-    <value>Set the default zoom level for the map</value>
+    <value>How close the map starts, from 0 to 20.</value>
   </data>
   <data name="editors_materialIconPicker" xml:space="preserve">
-    <value>Material Icon Picker</value>
+    <value>Material icon picker</value>
   </data>
   <data name="editors_materialIconPickerInfo" xml:space="preserve">
     <value>Pick an icon from the Material icons list</value>
@@ -356,23 +356,23 @@
     <comment>{0} = the most items that can be chosen</comment>
   </data>
   <data name="editors_maxAllowedItems" xml:space="preserve">
-    <value>Max Allowed Items</value>
+    <value>Max allowed items</value>
   </data>
   <data name="editors_maxAllowedItemsInfo" xml:space="preserve">
-    <value>The maximum allowed items to be picked</value>
+    <value>The most items an editor can pick.</value>
   </data>
   <data name="editors_maxLength" xml:space="preserve">
-    <value>Max Length: {0}</value>
+    <value>Max length: {0}</value>
     <comment>{0} = the most characters the field takes</comment>
   </data>
   <data name="editors_mediaPicker" xml:space="preserve">
-    <value>Media Picker</value>
+    <value>Media picker</value>
   </data>
   <data name="editors_mediaPickerInfo" xml:space="preserve">
     <value>Media picker using the media tree</value>
   </data>
   <data name="editors_mediaSaved_other" xml:space="preserve">
-    <value>{0} Media Saved</value>
+    <value>{0} media saved</value>
     <comment>Plural form (English has one for every count). {0} = the number of media items saved</comment>
   </data>
   <data name="editors_mediaTypeArchive" xml:space="preserve">
@@ -403,10 +403,10 @@
     <comment>A media type</comment>
   </data>
   <data name="editors_mediaTypes" xml:space="preserve">
-    <value>Media Types</value>
+    <value>Media types</value>
   </data>
   <data name="editors_mediaTypesInfo" xml:space="preserve">
-    <value>Select the allowed media types for this picker</value>
+    <value>The media types editors can pick.</value>
   </data>
   <data name="editors_mediaTypeSpreadsheet" xml:space="preserve">
     <value>Spreadsheet</value>
@@ -421,7 +421,7 @@
     <comment>A media type</comment>
   </data>
   <data name="editors_navigationItem" xml:space="preserve">
-    <value>Navigation Item</value>
+    <value>Navigation item</value>
     <comment>The side panel's title</comment>
   </data>
   <data name="editors_navigationItems" xml:space="preserve">
@@ -429,52 +429,52 @@
     <comment>Accessible name of the navigation editor's tree</comment>
   </data>
   <data name="editors_navigationTree" xml:space="preserve">
-    <value>Navigation Tree</value>
+    <value>Navigation tree</value>
   </data>
   <data name="editors_navigationTreeInfo" xml:space="preserve">
     <value>A navigation builder in a tree</value>
   </data>
   <data name="editors_noteBackground" xml:space="preserve">
-    <value>Background Color</value>
+    <value>Background colour</value>
   </data>
   <data name="editors_noteBackgroundInfo" xml:space="preserve">
-    <value>Optional background color override</value>
+    <value>Optional. Replaces the note's background colour.</value>
   </data>
   <data name="editors_noteIconInfo" xml:space="preserve">
-    <value>Optional icon override</value>
+    <value>Optional. Replaces the note's icon.</value>
   </data>
   <data name="editors_noteInline" xml:space="preserve">
-    <value>Show Inline</value>
+    <value>Show inline</value>
   </data>
   <data name="editors_noteInlineInfo" xml:space="preserve">
-    <value>Notes open in a side dialog by default, change the note to be inline within the page</value>
+    <value>Notes open in a side panel. On: the note shows on the page instead.</value>
   </data>
   <data name="editors_noteText" xml:space="preserve">
     <value>Note</value>
   </data>
   <data name="editors_noteTextInfo" xml:space="preserve">
-    <value>The main note you want the editor to know</value>
+    <value>What editors need to know.</value>
   </data>
   <data name="editors_noteTitle" xml:space="preserve">
     <value>Title</value>
   </data>
   <data name="editors_noteTitleInfo" xml:space="preserve">
-    <value>Title first shown to the user</value>
+    <value>The title editors see first.</value>
   </data>
   <data name="editors_numeric" xml:space="preserve">
-    <value>Numeric Text Field</value>
+    <value>Numeric text field</value>
   </data>
   <data name="editors_numericAlignRight" xml:space="preserve">
-    <value>Align Right</value>
+    <value>Align right</value>
   </data>
   <data name="editors_numericAlignRightInfo" xml:space="preserve">
-    <value>Align the numbers to the right</value>
+    <value>Aligns the number to the right.</value>
   </data>
   <data name="editors_numericFormat" xml:space="preserve">
     <value>Format</value>
   </data>
   <data name="editors_numericFormatInfo" xml:space="preserve">
-    <value>Format the input using a string format (i.e. #.0000, c, ### m2)</value>
+    <value>A .NET number format, such as #.0000, c or ### m2.</value>
   </data>
   <data name="editors_numericInfo" xml:space="preserve">
     <value>Text field that only allows numbers</value>
@@ -483,25 +483,25 @@
     <value>Max</value>
   </data>
   <data name="editors_numericMaxInfo" xml:space="preserve">
-    <value>Set a maximum value</value>
+    <value>The highest value allowed.</value>
   </data>
   <data name="editors_numericMin" xml:space="preserve">
     <value>Min</value>
   </data>
   <data name="editors_numericMinInfo" xml:space="preserve">
-    <value>Set a minimum starting value</value>
+    <value>The lowest value allowed.</value>
   </data>
   <data name="editors_numericPlaceholder" xml:space="preserve">
     <value>Placeholder</value>
   </data>
   <data name="editors_numericPlaceholderInfo" xml:space="preserve">
-    <value>Set placeholder text for the user</value>
+    <value>Text shown while it's empty.</value>
   </data>
   <data name="editors_numericStep" xml:space="preserve">
-    <value>Increment Step</value>
+    <value>Increment step</value>
   </data>
   <data name="editors_numericStepInfo" xml:space="preserve">
-    <value>Set the incremental step (i.e. 0.5)</value>
+    <value>How much the arrows change the value, such as 0.5.</value>
   </data>
   <data name="editors_numericValue" xml:space="preserve">
     <value>Enter numeric value</value>
@@ -512,23 +512,23 @@
     <comment>{0} = the most items that can be picked</comment>
   </data>
   <data name="editors_pickRootContentOnly" xml:space="preserve">
-    <value>You can only pick content at the root of the tree</value>
+    <value>Only pages at the top level can be chosen here.</value>
   </data>
   <data name="editors_previewFailed" xml:space="preserve">
     <value>{0}: the preview could not be shown</value>
     <comment>{0} = the block's name</comment>
   </data>
   <data name="editors_radioButtonList" xml:space="preserve">
-    <value>Radio Button List</value>
+    <value>Radio button list</value>
   </data>
   <data name="editors_radioButtonListInfo" xml:space="preserve">
     <value>Radio button list using manual or custom data</value>
   </data>
   <data name="editors_radzenEditor" xml:space="preserve">
-    <value>Text Editor (Radzen)</value>
+    <value>Text editor (Radzen)</value>
   </data>
   <data name="editors_radzenEditorInfo" xml:space="preserve">
-    <value>Radzen's Rich Text Editor</value>
+    <value>Radzen's rich text editor</value>
   </data>
   <data name="editors_rating" xml:space="preserve">
     <value>Rating</value>
@@ -537,118 +537,118 @@
     <value>A property that allows star ratings</value>
   </data>
   <data name="editors_ratingStars" xml:space="preserve">
-    <value>Amount Of Stars</value>
+    <value>Amount of stars</value>
   </data>
   <data name="editors_ratingStarsInfo" xml:space="preserve">
-    <value>The amount of stars to display</value>
+    <value>How many stars to show.</value>
   </data>
   <data name="editors_rootContentOnly" xml:space="preserve">
-    <value>Root Content Only</value>
+    <value>Root content only</value>
   </data>
   <data name="editors_rootContentOnlyInfo" xml:space="preserve">
-    <value>Only allow the user to pick content that is in the root of the tree</value>
+    <value>Only content at the root of the tree can be picked.</value>
   </data>
   <data name="editors_rteAlignCenter" xml:space="preserve">
-    <value>Align Center</value>
+    <value>Align centre</value>
   </data>
   <data name="editors_rteAlignCenterInfo" xml:space="preserve">
-    <value>Align text to the center</value>
+    <value>Align text to the centre.</value>
   </data>
   <data name="editors_rteAlignLeft" xml:space="preserve">
-    <value>Align Left</value>
+    <value>Align left</value>
   </data>
   <data name="editors_rteAlignLeftInfo" xml:space="preserve">
-    <value>Align text to the left</value>
+    <value>Align text to the left.</value>
   </data>
   <data name="editors_rteAlignRight" xml:space="preserve">
-    <value>Align Right</value>
+    <value>Align right</value>
   </data>
   <data name="editors_rteAlignRightInfo" xml:space="preserve">
-    <value>Align text to the right</value>
+    <value>Align text to the right.</value>
   </data>
   <data name="editors_rteBackgroundColor" xml:space="preserve">
-    <value>Background Color</value>
+    <value>Background colour</value>
   </data>
   <data name="editors_rteBackgroundColorInfo" xml:space="preserve">
-    <value>Change the background color of selected text</value>
+    <value>Change the background colour of selected text.</value>
   </data>
   <data name="editors_rteBold" xml:space="preserve">
     <value>Bold</value>
   </data>
   <data name="editors_rteBoldInfo" xml:space="preserve">
-    <value>Toggle bold style for selected text</value>
+    <value>Bold selected text.</value>
   </data>
   <data name="editors_rteFontColor" xml:space="preserve">
-    <value>Font Color</value>
+    <value>Font colour</value>
   </data>
   <data name="editors_rteFontColorInfo" xml:space="preserve">
-    <value>Change the color of the selected text</value>
+    <value>Change the colour of selected text.</value>
   </data>
   <data name="editors_rteFontName" xml:space="preserve">
-    <value>Font Name</value>
+    <value>Font name</value>
   </data>
   <data name="editors_rteFontNameInfo" xml:space="preserve">
-    <value>Choose the font family for selected text</value>
+    <value>Choose the font of selected text.</value>
   </data>
   <data name="editors_rteFontSize" xml:space="preserve">
-    <value>Font Size</value>
+    <value>Font size</value>
   </data>
   <data name="editors_rteFontSizeInfo" xml:space="preserve">
-    <value>Change font size of selected text</value>
+    <value>Change the size of selected text.</value>
   </data>
   <data name="editors_rteFormatBlock" xml:space="preserve">
-    <value>Format Block</value>
+    <value>Format block</value>
   </data>
   <data name="editors_rteFormatBlockInfo" xml:space="preserve">
-    <value>Apply paragraph or heading format</value>
+    <value>Apply a paragraph or heading format.</value>
   </data>
   <data name="editors_rteIndent" xml:space="preserve">
     <value>Indent</value>
   </data>
   <data name="editors_rteIndentInfo" xml:space="preserve">
-    <value>Indent selected text</value>
+    <value>Indent selected text.</value>
   </data>
   <data name="editors_rteItalic" xml:space="preserve">
     <value>Italic</value>
   </data>
   <data name="editors_rteItalicInfo" xml:space="preserve">
-    <value>Toggle italic style for selected text</value>
+    <value>Italicise selected text.</value>
   </data>
   <data name="editors_rteJustify" xml:space="preserve">
     <value>Justify</value>
   </data>
   <data name="editors_rteJustifyInfo" xml:space="preserve">
-    <value>Justify text across the line width</value>
+    <value>Justify text across the line.</value>
   </data>
   <data name="editors_rteLink" xml:space="preserve">
     <value>Link</value>
   </data>
   <data name="editors_rteLinkInfo" xml:space="preserve">
-    <value>Insert a hyperlink</value>
+    <value>Insert a link.</value>
   </data>
   <data name="editors_rteOrderedList" xml:space="preserve">
-    <value>Ordered List</value>
+    <value>Ordered list</value>
   </data>
   <data name="editors_rteOrderedListInfo" xml:space="preserve">
-    <value>Insert a numbered list</value>
+    <value>Insert a numbered list.</value>
   </data>
   <data name="editors_rteOutdent" xml:space="preserve">
     <value>Outdent</value>
   </data>
   <data name="editors_rteOutdentInfo" xml:space="preserve">
-    <value>Outdent selected text</value>
+    <value>Outdent selected text.</value>
   </data>
   <data name="editors_rteRedo" xml:space="preserve">
     <value>Redo</value>
   </data>
   <data name="editors_rteRedoInfo" xml:space="preserve">
-    <value>Button to allow the user to redo the last undone action</value>
+    <value>Show the redo button.</value>
   </data>
   <data name="editors_rteRemoveFormat" xml:space="preserve">
-    <value>Remove Format</value>
+    <value>Remove format</value>
   </data>
   <data name="editors_rteRemoveFormatInfo" xml:space="preserve">
-    <value>Clear formatting from selected text</value>
+    <value>Clear formatting from selected text.</value>
   </data>
   <data name="editors_rteShowRedo" xml:space="preserve">
     <value>Show redo button</value>
@@ -659,61 +659,61 @@
     <comment>The undo switch, read by screen readers</comment>
   </data>
   <data name="editors_rteSourceEdit" xml:space="preserve">
-    <value>Source Edit</value>
+    <value>Source edit</value>
   </data>
   <data name="editors_rteSourceEditInfo" xml:space="preserve">
-    <value>Edit the raw HTML source</value>
+    <value>Edit the raw HTML.</value>
   </data>
   <data name="editors_rteStrikethrough" xml:space="preserve">
     <value>Strikethrough</value>
   </data>
   <data name="editors_rteStrikethroughInfo" xml:space="preserve">
-    <value>Toggle strikethrough style for selected text</value>
+    <value>Strike through selected text.</value>
   </data>
   <data name="editors_rteSubscript" xml:space="preserve">
     <value>Subscript</value>
   </data>
   <data name="editors_rteSubscriptInfo" xml:space="preserve">
-    <value>Format text as subscript</value>
+    <value>Format text as subscript.</value>
   </data>
   <data name="editors_rteSuperscript" xml:space="preserve">
     <value>Superscript</value>
   </data>
   <data name="editors_rteSuperscriptInfo" xml:space="preserve">
-    <value>Format text as superscript</value>
+    <value>Format text as superscript.</value>
   </data>
   <data name="editors_rteUnderline" xml:space="preserve">
     <value>Underline</value>
   </data>
   <data name="editors_rteUnderlineInfo" xml:space="preserve">
-    <value>Toggle underline style for selected text</value>
+    <value>Underline selected text.</value>
   </data>
   <data name="editors_rteUndo" xml:space="preserve">
     <value>Undo</value>
   </data>
   <data name="editors_rteUndoInfo" xml:space="preserve">
-    <value>Button to allow the user to undo the last action</value>
+    <value>Show the undo button.</value>
   </data>
   <data name="editors_rteUnlink" xml:space="preserve">
     <value>Unlink</value>
   </data>
   <data name="editors_rteUnlinkInfo" xml:space="preserve">
-    <value>Remove a hyperlink</value>
+    <value>Remove a link.</value>
   </data>
   <data name="editors_rteUnorderedList" xml:space="preserve">
-    <value>Unordered List</value>
+    <value>Unordered list</value>
   </data>
   <data name="editors_rteUnorderedListInfo" xml:space="preserve">
-    <value>Insert a bulleted list</value>
+    <value>Insert a bulleted list.</value>
   </data>
   <data name="editors_selectComponents" xml:space="preserve">
     <value>Select components</value>
   </data>
   <data name="editors_selectElementTypes" xml:space="preserve">
-    <value>Select Element Types</value>
+    <value>Select element types</value>
   </data>
   <data name="editors_selectFolder" xml:space="preserve">
-    <value>Select Folder</value>
+    <value>Select folder</value>
   </data>
   <data name="editors_selectItems" xml:space="preserve">
     <value>Select items</value>
@@ -729,27 +729,27 @@
     <value>SEO</value>
   </data>
   <data name="editors_seoChangeFrequency" xml:space="preserve">
-    <value>Change Frequency</value>
+    <value>Change frequency</value>
   </data>
   <data name="editors_seoChangeFrequencyInfo" xml:space="preserve">
     <value>How frequently the page is likely to change. This affects how search engines treat your page.</value>
   </data>
   <data name="editors_seoChecker" xml:space="preserve">
-    <value>SEO Checker</value>
+    <value>SEO checker</value>
     <comment>A tab</comment>
   </data>
   <data name="editors_seoExcludeFromSitemap" xml:space="preserve">
-    <value>Exclude From Sitemap</value>
+    <value>Exclude from sitemap</value>
   </data>
   <data name="editors_seoExcludeFromSitemapInfo" xml:space="preserve">
-    <value>Removes this page from your website's sitemap, so search engines won't prioritize it. Useful for utility pages or duplicates.</value>
+    <value>Removes this page from your website's sitemap, so search engines won't prioritise it. Useful for utility pages or duplicates.</value>
   </data>
   <data name="editors_seoFields" xml:space="preserve">
     <value>Fields</value>
     <comment>A tab</comment>
   </data>
   <data name="editors_seoHideFromSearchEngines" xml:space="preserve">
-    <value>Hide From Search Engines</value>
+    <value>Hide from search engines</value>
   </data>
   <data name="editors_seoHideFromSearchEnginesInfo" xml:space="preserve">
     <value>Prevents this page from appearing in Google and other search engines. Use this for private or low-value pages.</value>
@@ -758,7 +758,7 @@
     <value>Adds meta and SEO tools to your page</value>
   </data>
   <data name="editors_seoMetaDescription" xml:space="preserve">
-    <value>Meta Description</value>
+    <value>Meta description</value>
   </data>
   <data name="editors_seoMetaDescriptionInfo" xml:space="preserve">
     <value>A short summary of the page that appears in search results. Aim for 150–160 characters to ensure it's fully visible.</value>
@@ -768,13 +768,13 @@
     <comment>Plural form (shown above 160 characters: English has one form). {0} = the number of characters</comment>
   </data>
   <data name="editors_seoOpenGraphImage" xml:space="preserve">
-    <value>Open Graph Image</value>
+    <value>Open Graph image</value>
   </data>
   <data name="editors_seoOpenGraphImageInfo" xml:space="preserve">
     <value>The image used when your page is shared on social media (Facebook, X, etc.). Upload a high-quality image, ideally 1200x630 pixels.</value>
   </data>
   <data name="editors_seoPageTitle" xml:space="preserve">
-    <value>Page Title</value>
+    <value>Page title</value>
   </data>
   <data name="editors_seoPageTitleInfo" xml:space="preserve">
     <value>The title that appears in search engine results and browser tabs. Keep it under 60 characters for the best SEO results.</value>
@@ -794,7 +794,7 @@
     <comment>A tab</comment>
   </data>
   <data name="editors_sortItems" xml:space="preserve">
-    <value>Sort Items</value>
+    <value>Sort items</value>
     <comment>The button and the side panel's title</comment>
   </data>
   <data name="editors_switchValue" xml:space="preserve">
@@ -806,10 +806,10 @@
     <comment>The editor's name</comment>
   </data>
   <data name="editors_tagsAllowEditing" xml:space="preserve">
-    <value>Allow Tag Editing</value>
+    <value>Allow tag editing</value>
   </data>
   <data name="editors_tagsAllowEditingInfo" xml:space="preserve">
-    <value>Enables the user to add/edit/update the tags below from within the tag property</value>
+    <value>Editors can add, edit and remove the tags below from the property itself.</value>
   </data>
   <data name="editors_tagsInfo" xml:space="preserve">
     <value>Tags are used for categorising items</value>
@@ -819,55 +819,55 @@
     <comment>The setting that lists the tags</comment>
   </data>
   <data name="editors_tagsListInfo" xml:space="preserve">
-    <value>Manage the tags the user can pick from</value>
+    <value>The tags editors can pick from. Changes here apply to the whole site at once.</value>
   </data>
   <data name="editors_textArea" xml:space="preserve">
-    <value>TextArea</value>
+    <value>Text area</value>
   </data>
   <data name="editors_textAreaInfo" xml:space="preserve">
     <value>Standard text area</value>
   </data>
   <data name="editors_textbox" xml:space="preserve">
-    <value>Textbox</value>
+    <value>Text box</value>
   </data>
   <data name="editors_textboxInfo" xml:space="preserve">
     <value>Standard text box</value>
   </data>
   <data name="editors_textMaxLength" xml:space="preserve">
-    <value>Max Length</value>
+    <value>Max length</value>
   </data>
   <data name="editors_textMaxLengthInfo" xml:space="preserve">
-    <value>The maximum allowed length in the textbox</value>
+    <value>The most characters the box takes. Empty: no limit.</value>
   </data>
   <data name="editors_tinyMce" xml:space="preserve">
-    <value>Text Editor (TinyMCE)</value>
+    <value>Text editor (TinyMCE)</value>
   </data>
   <data name="editors_tinyMceApiKey" xml:space="preserve">
-    <value>TinyMCE API Key</value>
+    <value>TinyMCE API key</value>
   </data>
   <data name="editors_tinyMceApiKeyInfo" xml:space="preserve">
-    <value>Select the API key to use for TinyMCE</value>
+    <value>The site API key TinyMCE uses (Global settings, API keys).</value>
   </data>
   <data name="editors_tinyMceInfo" xml:space="preserve">
-    <value>TinyMCE Rich Text Editor</value>
+    <value>TinyMCE rich text editor</value>
   </data>
   <data name="editors_tinyMceMenuBar" xml:space="preserve">
-    <value>Show Menu Bar</value>
+    <value>Show menu bar</value>
   </data>
   <data name="editors_tinyMceMenuBarInfo" xml:space="preserve">
-    <value>Show the top drop down menus</value>
+    <value>Show the drop-down menus above the toolbar.</value>
   </data>
   <data name="editors_tinyMceMenuItems" xml:space="preserve">
-    <value>Choose Menu Bar</value>
+    <value>Choose menu bar</value>
   </data>
   <data name="editors_tinyMceMenuItemsInfo" xml:space="preserve">
-    <value>Choose which menu items to show</value>
+    <value>The menus to show.</value>
   </data>
   <data name="editors_tinyMceToolbarItems" xml:space="preserve">
-    <value>Choose Toolbar Items</value>
+    <value>Choose toolbar items</value>
   </data>
   <data name="editors_tinyMceToolbarItemsInfo" xml:space="preserve">
-    <value>Choose which buttons to show in the toolbar</value>
+    <value>The buttons to show in the toolbar.</value>
   </data>
   <data name="editors_tooManyFiles_one" xml:space="preserve">
     <value>Only {0} file can be uploaded</value>
@@ -878,22 +878,22 @@
     <comment>Plural form. {0} = the most files uploaded at a time</comment>
   </data>
   <data name="editors_trueFalse" xml:space="preserve">
-    <value>True/False</value>
+    <value>True/false</value>
   </data>
   <data name="editors_trueFalseInfo" xml:space="preserve">
-    <value>True false picker (Switch)</value>
+    <value>True/false picker (switch)</value>
   </data>
   <data name="editors_zauberBase64" xml:space="preserve">
-    <value>Allow Base64 Upload</value>
+    <value>Allow Base64 upload</value>
   </data>
   <data name="editors_zauberBase64Info" xml:space="preserve">
-    <value>Allow uploading images as base64</value>
+    <value>Images can be uploaded as Base64 inside the text.</value>
   </data>
   <data name="editors_zauberEditor" xml:space="preserve">
-    <value>Text Editor (ZauberCMS RTE)</value>
+    <value>Text editor (ZauberCMS RTE)</value>
   </data>
   <data name="editors_zauberEditorInfo" xml:space="preserve">
-    <value>ZauberCMS Rich Text Editor - Modern Blazor native editor</value>
+    <value>ZauberCMS rich text editor, a modern Blazor-native editor</value>
   </data>
   <data name="editors_zauberHeight" xml:space="preserve">
     <value>Height</value>
@@ -903,24 +903,24 @@
     <comment>The height field's placeholder</comment>
   </data>
   <data name="editors_zauberHeightInfo" xml:space="preserve">
-    <value>Optional initial height (e.g., 300px, 50vh). Leave empty for default.</value>
+    <value>Optional starting height, such as 300px or 50vh. Empty: the default.</value>
   </data>
   <data name="editors_zauberToolbar" xml:space="preserve">
-    <value>Toolbar Layout</value>
+    <value>Toolbar layout</value>
   </data>
   <data name="editors_zauberToolbarFull" xml:space="preserve">
     <value>Full</value>
     <comment>A toolbar layout</comment>
   </data>
   <data name="editors_zauberToolbarInfo" xml:space="preserve">
-    <value>Choose between full-featured or simple toolbar</value>
+    <value>Full or minimal toolbar.</value>
   </data>
   <data name="editors_zauberToolbarMinimal" xml:space="preserve">
     <value>Minimal</value>
     <comment>A toolbar layout</comment>
   </data>
   <data name="editors_imageCropper" xml:space="preserve">
-    <value>Image Cropper</value>
+    <value>Image cropper</value>
   </data>
   <data name="editors_imageCropperInfo" xml:space="preserve">
     <value>An image from the media library with a focal point and named crops</value>
@@ -1086,11 +1086,11 @@
     <comment>The side panel title when a new block is added</comment>
   </data>
   <data name="editors_replaceMedia" xml:space="preserve">
-    <value>Replace Media</value>
+    <value>Replace media</value>
     <comment>Media picker of one item that holds one: picking another replaces it</comment>
   </data>
   <data name="editors_replaceContent" xml:space="preserve">
-    <value>Replace Content</value>
+    <value>Replace content</value>
     <comment>Content picker of one item that holds one: picking another replaces it</comment>
   </data>
   <data name="editors_pickerFull_other" xml:space="preserve">

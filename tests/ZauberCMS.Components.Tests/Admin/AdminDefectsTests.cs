@@ -14,7 +14,7 @@ public class AdminDefectsTests
         // ParentId unset: the root, where there is nothing else to create (the service is never asked)
         var html = await AdminRenderer.RenderAsync<CreateMediaButtons>(services => services.AddRadzenComponents());
 
-        Assert.Contains("Create Folder", html);
+        Assert.Contains("Create folder", html);
         Assert.DoesNotContain("rz-splitbutton", html);
     }
 

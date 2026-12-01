@@ -29,11 +29,11 @@
     <comment>Content section: the nav group of the content tree</comment>
   </data>
   <data name="sections_contentTypesGroup" xml:space="preserve">
-    <value>Content Types</value>
+    <value>Content types</value>
     <comment>Structure section: the nav group of content types</comment>
   </data>
   <data name="sections_elementTypesGroup" xml:space="preserve">
-    <value>Element Types</value>
+    <value>Element types</value>
     <comment>Structure section: the nav group of element types</comment>
   </data>
   <data name="sections_languagesGroup" xml:space="preserve">
@@ -69,7 +69,7 @@
     <comment>The Users section's name</comment>
   </data>
   <data name="sections_usersGroup" xml:space="preserve">
-    <value>User Management</value>
+    <value>User management</value>
     <comment>Users section: the nav group of users and roles</comment>
   </data>
 </root>

@@ -352,9 +352,9 @@ public class EditorPanelFixesTests
     }
 
     [Theory]
-    [InlineData("structure_createElementType", "Create Element Type")]
-    [InlineData("structure_createComposition", "Create Composition")]
-    [InlineData("structure_createFolder", "Create Folder")]
+    [InlineData("structure_createElementType", "Create element type")]
+    [InlineData("structure_createComposition", "Create composition")]
+    [InlineData("structure_createFolder", "Create folder")]
     public void ZA549_a_new_element_type_composition_or_folder_is_titled_as_what_it_is(string key, string english)
     {
         var source = Source("Admin/StructureSection/ContentTypeEditor.razor");

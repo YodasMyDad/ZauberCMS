@@ -13,41 +13,41 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="seo_aiAverageSentenceLength" xml:space="preserve">
-    <value>Average Sentence Length: {0:F2} characters</value>
+    <value>Average sentence length: {0:F2} characters</value>
     <comment>{0} = the average length of a sentence in characters. A detail of the AI content check</comment>
   </data>
   <data name="seo_aiContentCheck" xml:space="preserve">
-    <value>AI Content Analysis</value>
+    <value>AI content analysis</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_aiContentDetected" xml:space="preserve">
-    <value>Potential AI Generated Content Detected</value>
+    <value>Potential AI-generated content detected</value>
   </data>
   <data name="seo_aiContentNatural" xml:space="preserve">
     <value>Content appears natural</value>
   </data>
   <data name="seo_aiRepeatedPhrases" xml:space="preserve">
-    <value>Repeated AI Phrases: {0}</value>
+    <value>Repeated AI phrases: {0}</value>
     <comment>{0} = the phrases found more than twice, separated by commas (English words)</comment>
   </data>
   <data name="seo_aiShortSentenceRatio" xml:space="preserve">
-    <value>Short Sentence Ratio: {0:P2}</value>
+    <value>Short sentence ratio: {0:P2}</value>
     <comment>{0} = the share of short sentences, as a percentage</comment>
   </data>
   <data name="seo_aiTransitionDensity" xml:space="preserve">
-    <value>Transition Density: {0:P2}</value>
+    <value>Transition density: {0:P2}</value>
     <comment>{0} = transition words per sentence, as a percentage</comment>
   </data>
   <data name="seo_brokenLink" xml:space="preserve">
-    <value>Broken link: {0} (Status: {1})</value>
+    <value>Broken link: {0} (status: {1})</value>
     <comment>{0} = the link address, {1} = the HTTP status the link answered with (NotFound, ...)</comment>
   </data>
   <data name="seo_brokenLinksCheck" xml:space="preserve">
-    <value>Broken Links Checker</value>
+    <value>Broken links checker</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_canonicalLinkCheck" xml:space="preserve">
-    <value>Canonical Link Checker</value>
+    <value>Canonical link checker</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_canonicalMissing" xml:space="preserve">
@@ -57,7 +57,7 @@
     <value>Canonical link is present.</value>
   </data>
   <data name="seo_headingOneCheck" xml:space="preserve">
-    <value>H1 Checker</value>
+    <value>H1 checker</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_headingOneMissing" xml:space="preserve">
@@ -71,7 +71,7 @@
     <value>Page contains an &lt;h1&gt; heading tag.</value>
   </data>
   <data name="seo_imageAltCheck" xml:space="preserve">
-    <value>Image Alt Checker</value>
+    <value>Image alt checker</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_imagesAllHaveAlt" xml:space="preserve">
@@ -89,7 +89,7 @@
     <value>Page title and &lt;h1&gt; contain keywords that match.</value>
   </data>
   <data name="seo_keywordMatchCheck" xml:space="preserve">
-    <value>Keyword Match Check</value>
+    <value>Keyword match check</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_keywordNoMatch" xml:space="preserve">
@@ -99,7 +99,7 @@
     <value>Either the page title or the &lt;h1&gt; is missing, making keyword consistency impossible.</value>
   </data>
   <data name="seo_metaDescriptionCheck" xml:space="preserve">
-    <value>Meta Description Checker</value>
+    <value>Meta description checker</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_metaDescriptionFine" xml:space="preserve">
@@ -112,7 +112,7 @@
     <value>Meta description is missing.</value>
   </data>
   <data name="seo_mobileFriendlyCheck" xml:space="preserve">
-    <value>Mobile-Friendliness Check</value>
+    <value>Mobile-friendliness check</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_noBodyContent" xml:space="preserve">
@@ -129,7 +129,7 @@
     <comment>An SEO check, or the SEO checker loading the page</comment>
   </data>
   <data name="seo_pageTitleCheck" xml:space="preserve">
-    <value>Page Title Checker</value>
+    <value>Page title checker</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_pageTitleLength" xml:space="preserve">
@@ -171,7 +171,7 @@
     <comment>{0} = the address redirected from. Saving a redirect</comment>
   </data>
   <data name="seo_responseStatusCheck" xml:space="preserve">
-    <value>Response Status Code Checker</value>
+    <value>Response status code checker</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_statusNetworkError" xml:space="preserve">
@@ -186,7 +186,7 @@
     <comment>{0} = the HTTP status code</comment>
   </data>
   <data name="seo_statusRedirect" xml:space="preserve">
-    <value>The response status code is {0} (Redirect). Consider checking redirection setup.</value>
+    <value>The response status code is {0} (redirect). Consider checking redirection setup.</value>
     <comment>{0} = the HTTP status code (301 or 302)</comment>
   </data>
   <data name="seo_tooManyLinks" xml:space="preserve">
@@ -208,11 +208,11 @@
     <value>Missing &lt;meta name="viewport"&gt; tag. The page may not be mobile-friendly.</value>
   </data>
   <data name="seo_viewportNotOptimized" xml:space="preserve">
-    <value>Viewport tag detected but may not be fully optimized: {0}. Recommended: "{1}"</value>
+    <value>Viewport tag detected but may not be fully optimised: {0}. Recommended: "{1}"</value>
     <comment>{0} = the viewport tag's content, {1} = the recommended content</comment>
   </data>
   <data name="seo_wordCountCheck" xml:space="preserve">
-    <value>Word Count Check</value>
+    <value>Word count check</value>
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_wordCountFair_other" xml:space="preserve">

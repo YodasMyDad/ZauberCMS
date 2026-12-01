@@ -41,7 +41,7 @@
     <comment>Reset password page: placeholder of the password confirmation</comment>
   </data>
   <data name="account_confirmationCheckFailed" xml:space="preserve">
-    <value>Unable to check User Id or Confirmation Code</value>
+    <value>Unable to check the user ID or confirmation code</value>
     <comment>Email confirmation page: the link has no user id or code</comment>
   </data>
   <data name="account_createAccount" xml:space="preserve">
@@ -109,7 +109,7 @@
     <comment>Access-denied page: link</comment>
   </data>
   <data name="account_goToLoginPage" xml:space="preserve">
-    <value>Go to the Login Page</value>
+    <value>Go to the login page</value>
     <comment>Email confirmation page: link</comment>
   </data>
   <data name="account_logIn" xml:space="preserve">
@@ -129,15 +129,15 @@
     <comment>Login page: link for a visitor who is signed in</comment>
   </data>
   <data name="account_missingView" xml:space="preserve">
-    <value>Missing View</value>
+    <value>Missing view</value>
     <comment>Missing view page: title and heading</comment>
   </data>
   <data name="account_missingViewDetail" xml:space="preserve">
-    <value>It looks like you haven't selected a Component View for the {0} page, or the Component View has been deleted.</value>
+    <value>It looks like you haven't selected a content view for the {0} page, or the content view has been deleted.</value>
     <comment>Missing view page. {0} = the page's name</comment>
   </data>
   <data name="account_newInstall" xml:space="preserve">
-    <value>New Install</value>
+    <value>New install</value>
     <comment>New site page (no content yet): title</comment>
   </data>
   <data name="account_newSiteDocumentation" xml:space="preserve">
@@ -161,7 +161,7 @@
     <comment>Not-found page: heading</comment>
   </data>
   <data name="account_notFoundTitle" xml:space="preserve">
-    <value>404 Missing Page</value>
+    <value>404: page not found</value>
     <comment>Not-found page: title</comment>
   </data>
   <data name="account_pageNotFound" xml:space="preserve">

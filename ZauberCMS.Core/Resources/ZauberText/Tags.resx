@@ -17,7 +17,7 @@
     <comment>Saving an item's tags without the item's id</comment>
   </data>
   <data name="tags_tagNameMissing" xml:space="preserve">
-    <value>Tag Name is null</value>
+    <value>Tag name is null</value>
     <comment>Saving a tag without a name</comment>
   </data>
 </root>

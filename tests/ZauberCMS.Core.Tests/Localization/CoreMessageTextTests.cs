@@ -45,7 +45,7 @@ public class CoreMessageTextTests
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
             var english = await check.Check("https://example.com/", withoutTitle, new ContentItemModel(),
                 TestContext.Current.CancellationToken);
-            Assert.Equal("Page Title Checker", check.Name);
+            Assert.Equal("Page title checker", check.Name);
             Assert.Equal("Page title is missing.", Assert.Single(english.Items).DefaultMessage);
 
             // The same (cached) instance answers in the culture of each call

@@ -41,7 +41,7 @@
     <comment>Password reset email with a code (ASP.NET Identity's endpoints). {0} = the code</comment>
   </data>
   <data name="email_resetPasswordSubject" xml:space="preserve">
-    <value>Reset Password</value>
+    <value>Reset password</value>
     <comment>Password reset email ("Forgot your password"): subject</comment>
   </data>
   <data name="email_resetYourPasswordSubject" xml:space="preserve">

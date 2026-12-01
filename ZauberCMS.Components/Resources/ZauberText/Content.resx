@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="content_addDomain" xml:space="preserve">
-    <value>Add Domain</value>
+    <value>Add domain</value>
   </data>
   <data name="content_afterValue" xml:space="preserve">
     <value>After: {0}</value>
@@ -46,7 +46,7 @@
     <value>Cannot restore</value>
   </data>
   <data name="content_changedElsewhere" xml:space="preserve">
-    <value>{0} was changed elsewhere</value>
+    <value>'{0}' was changed elsewhere</value>
     <comment>{0} = the page name; notification summary when the page being edited was saved, moved, restored or cleared elsewhere (a tree action, another person) while it had unsaved changes</comment>
   </data>
   <data name="content_changedElsewhereDetail" xml:space="preserve">
@@ -62,11 +62,11 @@
     <comment>{0} = the page name</comment>
   </data>
   <data name="content_clearChanges" xml:space="preserve">
-    <value>Clear Changes</value>
+    <value>Clear changes</value>
     <comment>Button: drops the unpublished changes of a page</comment>
   </data>
   <data name="content_commentsLabel" xml:space="preserve">
-    <value>Comments:</value>
+    <value>Comments</value>
     <comment>Version comparison: the version's comments follow</comment>
   </data>
   <data name="content_compare" xml:space="preserve">
@@ -82,24 +82,24 @@
     <comment>Tooltip of the Compare button</comment>
   </data>
   <data name="content_comparisonFailed" xml:space="preserve">
-    <value>Comparison Failed</value>
+    <value>Comparison failed</value>
   </data>
   <data name="content_comparisonFailedDetail" xml:space="preserve">
     <value>Failed to compare versions. Please try again.</value>
   </data>
   <data name="content_containsUnpublishedChanges" xml:space="preserve">
-    <value>Unpublished changes</value>
+    <value>Published, with changes</value>
     <comment>A published page with a draft: under the name in the content editor, and the list view</comment>
   </data>
   <data name="content_contentFieldChanges" xml:space="preserve">
-    <value>Content Field Changes</value>
+    <value>Content field changes</value>
     <comment>Version comparison heading</comment>
   </data>
   <data name="content_contentTypeDoesNotExist" xml:space="preserve">
-    <value>Content Type does not exist</value>
+    <value>Content type does not exist</value>
   </data>
   <data name="content_contentView" xml:space="preserve">
-    <value>Content View</value>
+    <value>Template</value>
     <comment>Content editor, Info view</comment>
   </data>
   <data name="content_contentViewDescription" xml:space="preserve">
@@ -110,11 +110,11 @@
     <comment>Browser tab title of the content editor page while a page is created (or loads)</comment>
   </data>
   <data name="content_createContent" xml:space="preserve">
-    <value>Create Content</value>
+    <value>Create content</value>
     <comment>Button on the Content section start page</comment>
   </data>
   <data name="content_createdByLabel" xml:space="preserve">
-    <value>Created by:</value>
+    <value>Created by</value>
     <comment>Version comparison: the user's name follows</comment>
   </data>
   <data name="content_currentVersion" xml:space="preserve">
@@ -122,7 +122,7 @@
     <comment>Version history badge: the version that is published now</comment>
   </data>
   <data name="content_dateCreated" xml:space="preserve">
-    <value>Date Created</value>
+    <value>Date created</value>
   </data>
   <data name="content_deleteDomain" xml:space="preserve">
     <value>Delete domain {0}</value>
@@ -145,7 +145,7 @@
     <comment>Version comparison: the field has no value</comment>
   </data>
   <data name="content_errorLoadingVersions" xml:space="preserve">
-    <value>Error Loading Versions</value>
+    <value>Error loading versions</value>
   </data>
   <data name="content_errorLoadingVersionsDetail" xml:space="preserve">
     <value>Failed to load version history. Please try refreshing.</value>
@@ -159,22 +159,22 @@
     <comment>Content editor, Info view: the group with the template, URL, navigation and redirect</comment>
   </data>
   <data name="content_hideFromNavigation" xml:space="preserve">
-    <value>Hide From Navigation</value>
+    <value>Hide from navigation</value>
     <comment>Content editor, Info view</comment>
   </data>
   <data name="content_hideFromNavigationDescription" xml:space="preserve">
     <value>Optional: Hides this page from any navigation if the developer has integrated it</value>
   </data>
   <data name="content_id" xml:space="preserve">
-    <value>Id</value>
+    <value>ID</value>
     <comment>Content editor, Info view: the page's id</comment>
   </data>
   <data name="content_includeDescendants" xml:space="preserve">
-    <value>Include Descendants</value>
+    <value>Include descendants</value>
     <comment>Copy dialog switch: copy the pages below it too</comment>
   </data>
   <data name="content_internalRedirect" xml:space="preserve">
-    <value>Internal Redirect</value>
+    <value>Internal redirect</value>
     <comment>Content editor, Info view</comment>
   </data>
   <data name="content_internalRedirectDescription" xml:space="preserve">
@@ -185,7 +185,7 @@
     <comment>{0} = the page name; notification summary when a save fails</comment>
   </data>
   <data name="content_itemSaved" xml:space="preserve">
-    <value>{0} Saved</value>
+    <value>'{0}' saved</value>
     <comment>{0} = the page name; notification summary after a save</comment>
   </data>
   <data name="content_languageDescription" xml:space="preserve">
@@ -193,7 +193,7 @@
     <comment>Culture and domains dialog</comment>
   </data>
   <data name="content_lastUpdatedLabel" xml:space="preserve">
-    <value>Last Updated: {0}</value>
+    <value>Last updated: {0}</value>
     <comment>{0} = how long ago, e.g. "2 hours ago"; under the page name in the content editor</comment>
   </data>
   <data name="content_lastUpdatedWhen" xml:space="preserve">
@@ -201,10 +201,10 @@
     <comment>{0} = how long ago, e.g. "2 hours ago"; list view header</comment>
   </data>
   <data name="content_loadingComparison" xml:space="preserve">
-    <value>Loading comparison...</value>
+    <value>Loading comparison…</value>
   </data>
   <data name="content_loadingVersions" xml:space="preserve">
-    <value>Loading versions...</value>
+    <value>Loading versions…</value>
   </data>
   <data name="content_movedToRecycleBin" xml:space="preserve">
     <value>Moved to the recycle bin</value>
@@ -219,11 +219,11 @@
     <comment>List view: a row's button, and the title of the question it asks</comment>
   </data>
   <data name="content_moveToRecycleBinConfirm" xml:space="preserve">
-    <value>Move {0} to the recycle bin?</value>
+    <value>Move '{0}' to the recycle bin?</value>
     <comment>{0} = the page name; asked before a list view row's page goes to the recycle bin</comment>
   </data>
   <data name="content_moveToRoot" xml:space="preserve">
-    <value>Move To Root</value>
+    <value>Move to root</value>
     <comment>Move dialog: make the page a root page</comment>
   </data>
   <data name="content_moveWithChildrenToRecycleBinConfirm" xml:space="preserve">
@@ -238,7 +238,7 @@
     <value>No changes found between versions</value>
   </data>
   <data name="content_noCurrentVersion" xml:space="preserve">
-    <value>No Current Version</value>
+    <value>No current version</value>
   </data>
   <data name="content_noCurrentVersionDetail" xml:space="preserve">
     <value>Cannot compare - no current published version found.</value>
@@ -257,7 +257,7 @@
     <comment>Restrict access dialog</comment>
   </data>
   <data name="content_propertyChanges" xml:space="preserve">
-    <value>Property Changes</value>
+    <value>Property changes</value>
     <comment>Version comparison heading</comment>
   </data>
   <data name="content_propertyChangesLabel" xml:space="preserve">
@@ -273,11 +273,11 @@
     <comment>Block editor switch: whether the block is shown</comment>
   </data>
   <data name="content_recycleBin" xml:space="preserve">
-    <value>Recycle Bin</value>
+    <value>Recycle bin</value>
     <comment>Content tree: the recycle bin node</comment>
   </data>
   <data name="content_restoreFailed" xml:space="preserve">
-    <value>Restore Failed</value>
+    <value>Restore failed</value>
   </data>
   <data name="content_restoreFailedDetail" xml:space="preserve">
     <value>Failed to restore to the selected version. Please try again.</value>
@@ -298,7 +298,7 @@
     <comment>Restrict access dialog: the roles to pick from</comment>
   </data>
   <data name="content_saveAndPublish" xml:space="preserve">
-    <value>Save &amp; Publish</value>
+    <value>Save and publish</value>
     <comment>Content editor button</comment>
   </data>
   <data name="content_saveOptions" xml:space="preserve">
@@ -306,11 +306,11 @@
     <comment>Content editor: the name screen readers say for the arrow of the Save and publish button, which opens Unpublish</comment>
   </data>
   <data name="content_selectedRolesLabel" xml:space="preserve">
-    <value>Selected Roles:</value>
+    <value>Selected roles:</value>
     <comment>Restrict access dialog: the roles that have access</comment>
   </data>
   <data name="content_statusLabel" xml:space="preserve">
-    <value>Status:</value>
+    <value>Status</value>
     <comment>Version comparison: the version's status follows</comment>
   </data>
   <data name="content_statusNotPublished" xml:space="preserve">
@@ -344,11 +344,11 @@
     <comment>Version history column</comment>
   </data>
   <data name="content_versionComparison" xml:space="preserve">
-    <value>Version Comparison</value>
+    <value>Version comparison</value>
     <comment>Side panel title</comment>
   </data>
   <data name="content_versionHistory" xml:space="preserve">
-    <value>Version History</value>
+    <value>Version history</value>
   </data>
   <data name="content_versionHistoryIntro" xml:space="preserve">
     <value>Restore to any previous version</value>
@@ -359,7 +359,7 @@
     <comment>{0} = the version number</comment>
   </data>
   <data name="content_versionRestored" xml:space="preserve">
-    <value>Version Restored</value>
+    <value>Version restored</value>
   </data>
   <data name="content_versionRestoredDetail" xml:space="preserve">
     <value>Content has been restored to the selected version.</value>

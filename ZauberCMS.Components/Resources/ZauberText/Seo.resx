@@ -13,11 +13,11 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="seo_addNewSitemap" xml:space="preserve">
-    <value>Add New Sitemap</value>
+    <value>Add new sitemap</value>
     <comment>Side panel title: adding or editing a sitemap</comment>
   </data>
   <data name="seo_addSitemap" xml:space="preserve">
-    <value>Add Sitemap</value>
+    <value>Add sitemap</value>
     <comment>Button</comment>
   </data>
   <data name="seo_anyDomain" xml:space="preserve">
@@ -40,13 +40,13 @@
     <comment>Title of the SEO checker error message</comment>
   </data>
   <data name="seo_contentTypes" xml:space="preserve">
-    <value>Content Types</value>
+    <value>Content types</value>
   </data>
   <data name="seo_contentTypesDescription" xml:space="preserve">
     <value>Choose the content types that should be included in the sitemap.</value>
   </data>
   <data name="seo_createRedirect" xml:space="preserve">
-    <value>Create Redirect</value>
+    <value>Create redirect</value>
     <comment>Button and side panel title</comment>
   </data>
   <data name="seo_domain" xml:space="preserve">
@@ -60,11 +60,11 @@
     <comment>SEO checker</comment>
   </data>
   <data name="seo_fileName" xml:space="preserve">
-    <value>File Name</value>
+    <value>File name</value>
     <comment>Sitemap list column</comment>
   </data>
   <data name="seo_filePath" xml:space="preserve">
-    <value>File Path</value>
+    <value>File path</value>
     <comment>Sitemap list column</comment>
   </data>
   <data name="seo_fromUrl" xml:space="preserve">
@@ -75,13 +75,13 @@
     <value>The address to redirect from, starting with / (the query string too, if it has one)</value>
   </data>
   <data name="seo_fromUrlEmpty" xml:space="preserve">
-    <value>From url must not be empty</value>
+    <value>From URL must not be empty</value>
   </data>
   <data name="seo_fromUrlInvalidRegex" xml:space="preserve">
-    <value>From url is not a valid regular expression</value>
+    <value>From URL is not a valid regular expression</value>
   </data>
   <data name="seo_fromUrlNoSlash" xml:space="preserve">
-    <value>From url must start with /</value>
+    <value>From URL must start with /</value>
   </data>
   <data name="seo_match" xml:space="preserve">
     <value>Match</value>
@@ -104,7 +104,7 @@
     <comment>Placeholder of the SEO page checker's address box when no page is open</comment>
   </data>
   <data name="seo_pageCheckerTitle" xml:space="preserve">
-    <value>SEO Page Checker</value>
+    <value>SEO page checker</value>
     <comment>Browser tab title</comment>
   </data>
   <data name="seo_pageLoadFailed" xml:space="preserve">
@@ -112,7 +112,7 @@
     <comment>{0} = why (.NET's message, in English)</comment>
   </data>
   <data name="seo_permanentRedirect" xml:space="preserve">
-    <value>Permanent Redirect?</value>
+    <value>Permanent redirect?</value>
   </data>
   <data name="seo_permanentRedirectDescription" xml:space="preserve">
     <value>Do you want a permanent (301) or temporary redirect (302)?</value>
@@ -121,14 +121,14 @@
     <value>Optional domain to restrict the redirect to</value>
   </data>
   <data name="seo_redirects" xml:space="preserve">
-    <value>SEO Redirects</value>
+    <value>SEO redirects</value>
     <comment>Browser tab title and tree item</comment>
   </data>
   <data name="seo_redirectSaved" xml:space="preserve">
-    <value>Redirect Saved</value>
+    <value>Redirect saved</value>
   </data>
   <data name="seo_redirectType" xml:space="preserve">
-    <value>Redirect Type</value>
+    <value>Redirect type</value>
     <comment>Redirect list column: 301 or 302</comment>
   </data>
   <data name="seo_regexCaseIgnored" xml:space="preserve">
@@ -146,38 +146,38 @@
     <value>On: the From URL is a regular expression matched against the address (path and query string). Off: the address must be exactly the From URL.</value>
   </data>
   <data name="seo_runChecks" xml:space="preserve">
-    <value>Run SEO Checks</value>
+    <value>Run SEO checks</value>
     <comment>Button</comment>
   </data>
   <data name="seo_selectContentTypes" xml:space="preserve">
-    <value>Select Content Types</value>
+    <value>Select content types</value>
     <comment>Placeholder of the content type list</comment>
   </data>
   <data name="seo_selectWebsiteRoot" xml:space="preserve">
-    <value>Select Website Root</value>
+    <value>Select website root</value>
   </data>
   <data name="seo_selectWebsiteRootDescription" xml:space="preserve">
     <value>Select the website root that should be used for the sitemap.</value>
   </data>
   <data name="seo_seoChecker" xml:space="preserve">
-    <value>SEO Checker</value>
+    <value>SEO checker</value>
     <comment>Tree item</comment>
   </data>
   <data name="seo_sitemapContentExists" xml:space="preserve">
     <value>Unable to add sitemap, you already have this content in the list</value>
   </data>
   <data name="seo_sitemapDomainDescription" xml:space="preserve">
-    <value>The domain of the website (Used for the sitemap url)</value>
+    <value>The domain of the website (used for the sitemap URL)</value>
   </data>
   <data name="seo_sitemapNameDescription" xml:space="preserve">
-    <value>The name of the sitemap (Used for the file name)</value>
+    <value>The name of the sitemap (used for the file name)</value>
   </data>
   <data name="seo_sitemaps" xml:space="preserve">
     <value>Sitemaps</value>
     <comment>Tree item</comment>
   </data>
   <data name="seo_sitemapsTitle" xml:space="preserve">
-    <value>SEO Sitemaps</value>
+    <value>SEO sitemaps</value>
     <comment>Browser tab title</comment>
   </data>
   <data name="seo_sitemapsUpdated" xml:space="preserve">
@@ -195,10 +195,10 @@
     <value>URL you want to redirect to</value>
   </data>
   <data name="seo_toUrlEmpty" xml:space="preserve">
-    <value>To url must not be empty</value>
+    <value>To URL must not be empty</value>
   </data>
   <data name="seo_toUrlInvalid" xml:space="preserve">
-    <value>To url must be a path on this site (/new-page) or a full http or https address</value>
+    <value>To URL must be a path on this site (/new-page) or a full http or https address</value>
   </data>
   <data name="seo_wait" xml:space="preserve">
     <value>Wait</value>

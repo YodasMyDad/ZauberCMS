@@ -13,11 +13,11 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="media_altTag" xml:space="preserve">
-    <value>Alt Tag</value>
+    <value>Alt tag</value>
     <comment>The image's alt text field, in the media editor</comment>
   </data>
   <data name="media_altTagDescription" xml:space="preserve">
-    <value>Optional: Image alt tag</value>
+    <value>Optional: image alt tag</value>
   </data>
   <data name="media_chooseFile" xml:space="preserve">
     <value>Choose a file</value>
@@ -28,13 +28,13 @@
     <comment>{0} = the media item's name</comment>
   </data>
   <data name="media_createFile" xml:space="preserve">
-    <value>Create File</value>
+    <value>Create file</value>
   </data>
   <data name="media_createFolder" xml:space="preserve">
-    <value>Create Folder</value>
+    <value>Create folder</value>
   </data>
   <data name="media_createMedia" xml:space="preserve">
-    <value>Create Media</value>
+    <value>Create media</value>
     <comment>Page title</comment>
   </data>
   <data name="media_createOptions" xml:space="preserve">
@@ -42,7 +42,7 @@
     <comment>Media section: the name screen readers say for the arrow of the Create Folder button, which opens Create File</comment>
   </data>
   <data name="media_deleteImage" xml:space="preserve">
-    <value>Delete Image</value>
+    <value>Delete image</value>
   </data>
   <data name="media_fileUrl" xml:space="preserve">
     <value>File URL</value>
@@ -52,21 +52,21 @@
     <comment>An image's height</comment>
   </data>
   <data name="media_listingMedia" xml:space="preserve">
-    <value>Listing Media</value>
+    <value>Listing media</value>
     <comment>Page title of a media folder</comment>
   </data>
   <data name="media_moveToRoot" xml:space="preserve">
-    <value>Move To Root</value>
+    <value>Move to root</value>
   </data>
   <data name="media_nameDescription" xml:space="preserve">
     <value>The name shown in the tree</value>
   </data>
   <data name="media_recycleBin" xml:space="preserve">
-    <value>Recycle Bin</value>
+    <value>Recycle bin</value>
     <comment>The media recycle bin's tree root</comment>
   </data>
   <data name="media_requiresAuthentication" xml:space="preserve">
-    <value>Requires Authentication</value>
+    <value>Requires authentication</value>
   </data>
   <data name="media_requiresAuthenticationDescription" xml:space="preserve">
     <value>Check if the media requires authentication to view</value>
@@ -76,7 +76,7 @@
     <comment>Notification after a media item is saved</comment>
   </data>
   <data name="media_updateMedia" xml:space="preserve">
-    <value>Update Media</value>
+    <value>Update media</value>
     <comment>Page title</comment>
   </data>
   <data name="media_width" xml:space="preserve">
@@ -92,7 +92,7 @@
     <comment>The point of an image that its crops keep in view</comment>
   </data>
   <data name="media_focalPointDescription" xml:space="preserve">
-    <value>The point of the image that its crops keep in view, wherever it is used. A Media Picker or an Image Cropper can set its own.</value>
+    <value>The point of the image that its crops keep in view, wherever it is used. A media picker or an image cropper can set its own.</value>
   </data>
   <data name="media_itemNotFound" xml:space="preserve">
     <value>This media item does not exist. It may have been deleted.</value>

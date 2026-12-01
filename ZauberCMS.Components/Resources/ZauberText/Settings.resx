@@ -17,32 +17,32 @@
     <comment>Global settings, API keys: tooltip and label of the add button</comment>
   </data>
   <data name="settings_adminEmailAddresses" xml:space="preserve">
-    <value>Admin Email Addresses</value>
+    <value>Admin email addresses</value>
     <comment>Global settings, Identity tab: setting name</comment>
   </data>
   <data name="settings_adminEmailAddressesDescription" xml:space="preserve">
-    <value>An account with one of these email addresses becomes an administrator once its owner has proven the address. A social login proves it. Someone who registers with a password is emailed a link to choose the password, and using it makes the account an administrator</value>
+    <value>An account with one of these addresses becomes an administrator once its owner has proven the address. A social login proves it. Someone who registers with a password is emailed a link to choose the password, and using it makes the account an administrator.</value>
   </data>
   <data name="settings_allowRegistration" xml:space="preserve">
-    <value>Allow Registration</value>
+    <value>Allow registration</value>
     <comment>Global settings, Identity tab: setting name</comment>
   </data>
   <data name="settings_allowRegistrationDescription" xml:space="preserve">
-    <value>Visitors can create an account, on the registration page or with a social login. Off: the registration page answers 404 and the link on the login page is hidden</value>
+    <value>Visitors can create an account, on the registration page or with a social login. Off: the registration page answers 404 and its link on the login page is hidden.</value>
   </data>
   <data name="settings_allowedAdminIpAddresses" xml:space="preserve">
-    <value>Allowed Admin IP Addresses</value>
+    <value>Allowed admin IP addresses</value>
     <comment>Global settings, Identity tab: setting name</comment>
   </data>
   <data name="settings_allowedAdminIpAddressesDescription" xml:space="preserve">
-    <value>Restrict access to this admin CMS by IP address</value>
+    <value>Only these addresses can open the admin. Empty: any address can.</value>
   </data>
   <data name="settings_allowedFileTypes" xml:space="preserve">
-    <value>Allowed File Types</value>
+    <value>Allowed file types</value>
     <comment>Global settings, Media tab: setting name</comment>
   </data>
   <data name="settings_allowedFileTypesDescription" xml:space="preserve">
-    <value>The allowed file types that can be uploaded into the CMS</value>
+    <value>The file types that can be uploaded.</value>
   </data>
   <data name="settings_apiKeyName" xml:space="preserve">
     <value>API key name</value>
@@ -77,11 +77,11 @@
     <comment>Global settings, API keys: save refused. {0} = the key's name</comment>
   </data>
   <data name="settings_apiKeys" xml:space="preserve">
-    <value>Api Keys</value>
+    <value>API keys</value>
     <comment>Global settings, General tab: setting name</comment>
   </data>
   <data name="settings_apiKeysDescription" xml:space="preserve">
-    <value>Keys that the API Key Picker and the editors (TinyMCE, Google Maps) use by name. A saved key's value is never shown again: type a new value to replace it. Pages and editor settings keep the name, so renaming or removing a key leaves them without it. A key in the site's configuration (Zauber:ApiKeys) wins over one of the same name here</value>
+    <value>Keys that the API key picker and the editors (TinyMCE, Google Maps) use by name. A saved key's value is never shown again: type a new value to replace it. Pages and editor settings keep the name, so renaming or removing a key leaves them without it. A key in the site's configuration (Zauber:ApiKeys) wins over one of the same name here.</value>
   </data>
   <data name="settings_apiKeysInConfiguration" xml:space="preserve">
     <value>In the site's configuration, which wins over a key of the same name here: {0}</value>
@@ -92,7 +92,7 @@
     <comment>Global settings: notification</comment>
   </data>
   <data name="settings_auditLog" xml:space="preserve">
-    <value>Audit Log</value>
+    <value>Audit log</value>
     <comment>Settings: page title and its navigation item</comment>
   </data>
   <data name="settings_chooseFromNavigation" xml:space="preserve">
@@ -100,30 +100,30 @@
     <comment>Settings section start page, when no dashboard is installed</comment>
   </data>
   <data name="settings_createContentType" xml:space="preserve">
-    <value>Create Content Type</value>
+    <value>Create content type</value>
     <comment>Settings section start page: button</comment>
   </data>
   <data name="settings_createDictionary" xml:space="preserve">
-    <value>Create Dictionary</value>
+    <value>Create dictionary item</value>
     <comment>Language dictionary items page: button</comment>
   </data>
   <data name="settings_createLanguage" xml:space="preserve">
-    <value>Create Language</value>
+    <value>Create language</value>
     <comment>Languages page: button, the new language side panel's title and its field label</comment>
   </data>
   <data name="settings_createLanguageDictionary" xml:space="preserve">
-    <value>Create Language Dictionary</value>
+    <value>Create dictionary item</value>
     <comment>Language dictionary items page: side panel title</comment>
   </data>
   <data name="settings_defaultLanguage" xml:space="preserve">
-    <value>Default Language</value>
+    <value>Default language</value>
     <comment>Global settings, General tab: setting name</comment>
   </data>
   <data name="settings_defaultLanguageDescription" xml:space="preserve">
-    <value>The culture (for example en-GB) of pages that have no language set on themselves, a parent page or their domain. Empty: the admin language is used</value>
+    <value>The culture (for example en-GB) of pages with no language set on themselves, a parent page or their domain. Empty: the admin language is used.</value>
   </data>
   <data name="settings_defaultLanguageNotCulture" xml:space="preserve">
-    <value>Default Language is not a culture such as en-GB</value>
+    <value>Default language is not a culture such as en-GB</value>
     <comment>Global settings: save refused</comment>
   </data>
   <data name="settings_deleted" xml:space="preserve">
@@ -135,7 +135,7 @@
     <comment>Settings navigation: the language dictionary items</comment>
   </data>
   <data name="settings_dictionaryKeyDescription" xml:space="preserve">
-    <value>The text key used to get the language values</value>
+    <value>The text key the site's code uses to get the values.</value>
     <comment>Dictionary item side panel: description of the Key field</comment>
   </data>
   <data name="settings_dictionaryValueFor" xml:space="preserve">
@@ -147,7 +147,7 @@
     <comment>Dictionary item side panel</comment>
   </data>
   <data name="settings_editLanguage" xml:space="preserve">
-    <value>Edit Language</value>
+    <value>Edit language</value>
     <comment>Languages page: the side panel's title when a language is opened</comment>
   </data>
   <data name="settings_generalTab" xml:space="preserve">
@@ -155,7 +155,7 @@
     <comment>Global settings: tab name</comment>
   </data>
   <data name="settings_globalSettings" xml:space="preserve">
-    <value>Global Settings</value>
+    <value>Global settings</value>
     <comment>Settings: page title and its navigation item</comment>
   </data>
   <data name="settings_identityTab" xml:space="preserve">
@@ -163,11 +163,11 @@
     <comment>Global settings: tab name</comment>
   </data>
   <data name="settings_isoCode" xml:space="preserve">
-    <value>ISO Code</value>
+    <value>ISO code</value>
     <comment>Languages page: column title</comment>
   </data>
   <data name="settings_languageDictionaryItems" xml:space="preserve">
-    <value>Language Dictionary Items</value>
+    <value>Dictionary</value>
     <comment>Language dictionary items page: page title</comment>
   </data>
   <data name="settings_languages" xml:space="preserve">
@@ -175,18 +175,18 @@
     <comment>Languages page: page title and its navigation item</comment>
   </data>
   <data name="settings_maxImageSize" xml:space="preserve">
-    <value>Max Image Size</value>
+    <value>Max image size</value>
     <comment>Global settings, Media tab: setting name</comment>
   </data>
   <data name="settings_maxImageSizeDescription" xml:space="preserve">
-    <value>The maximum allowed width/height of an image in pixels (Images over this will be resized where possible)</value>
+    <value>The widest or tallest an image can be, in pixels. Bigger images are resized where possible.</value>
   </data>
   <data name="settings_maxUploadFileSize" xml:space="preserve">
-    <value>Max Upload File Size</value>
+    <value>Max upload file size</value>
     <comment>Global settings, Media tab: setting name</comment>
   </data>
   <data name="settings_maxUploadFileSizeDescription" xml:space="preserve">
-    <value>The maximum allowed file size upload in bytes</value>
+    <value>The largest file that can be uploaded, in bytes.</value>
   </data>
   <data name="settings_newApiKeyName" xml:space="preserve">
     <value>New API key name</value>
@@ -209,14 +209,14 @@
     <comment>Global settings: notification</comment>
   </data>
   <data name="settings_siteName" xml:space="preserve">
-    <value>Site Name</value>
+    <value>Site name</value>
     <comment>Global settings, General tab: setting name</comment>
   </data>
   <data name="settings_siteNameDescription" xml:space="preserve">
-    <value>The name of the site. Views and emails can show it</value>
+    <value>The name of the site. Views and emails can show it.</value>
   </data>
   <data name="settings_updateLanguageDictionary" xml:space="preserve">
-    <value>Update Language Dictionary</value>
+    <value>Edit dictionary item</value>
     <comment>Language dictionary items page: side panel title</comment>
   </data>
   <data name="settings_values" xml:space="preserve">

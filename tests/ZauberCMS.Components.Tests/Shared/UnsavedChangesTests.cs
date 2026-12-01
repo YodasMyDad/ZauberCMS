@@ -269,7 +269,7 @@ public class UnsavedChangesTests
 
         Assert.True(await first);
         Assert.True(await second);
-        Assert.Equal(["Discard changes?"], opened);
+        Assert.Equal(["Discard unsaved changes?"], opened);
 
         // Answered: the next one is a new question, and Stay is false
         var third = prompt.ConfirmDiscardAsync();

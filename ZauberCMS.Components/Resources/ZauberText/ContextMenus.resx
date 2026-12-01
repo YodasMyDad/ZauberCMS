@@ -19,49 +19,49 @@
     <value>Sorry, nothing to sort as this content has no children</value>
   </data>
   <data name="contextMenus_contentMoved" xml:space="preserve">
-    <value>Content Moved</value>
+    <value>Content moved</value>
   </data>
   <data name="contextMenus_contentTypeMoved" xml:space="preserve">
-    <value>Content Type Moved</value>
+    <value>Content type moved</value>
   </data>
   <data name="contextMenus_contentTypeNotAllowedAtRoot" xml:space="preserve">
-    <value>Content Type does not allow this to be moved to the root</value>
+    <value>The content type does not allow this to be moved to the root</value>
   </data>
   <data name="contextMenus_copyContent" xml:space="preserve">
-    <value>Copy Content</value>
+    <value>Copy content</value>
   </data>
   <data name="contextMenus_createComposition" xml:space="preserve">
-    <value>Create Composition</value>
+    <value>Create composition</value>
   </data>
   <data name="contextMenus_createContent" xml:space="preserve">
-    <value>Create Content</value>
+    <value>Create content</value>
   </data>
   <data name="contextMenus_createContentType" xml:space="preserve">
-    <value>Create Content Type</value>
+    <value>Create content type</value>
   </data>
   <data name="contextMenus_createElementType" xml:space="preserve">
-    <value>Create Element Type</value>
+    <value>Create element type</value>
   </data>
   <data name="contextMenus_createFolder" xml:space="preserve">
-    <value>Create Folder</value>
+    <value>Create folder</value>
   </data>
   <data name="contextMenus_createLanguage" xml:space="preserve">
-    <value>Create Language</value>
+    <value>Create language</value>
   </data>
   <data name="contextMenus_createMedia" xml:space="preserve">
-    <value>Create Media</value>
+    <value>Create media</value>
   </data>
   <data name="contextMenus_culture" xml:space="preserve">
     <value>Culture</value>
   </data>
   <data name="contextMenus_cultureAndDomains" xml:space="preserve">
-    <value>Culture &amp; Domains</value>
+    <value>Culture and domains</value>
   </data>
   <data name="contextMenus_cultureUpdated" xml:space="preserve">
-    <value>Culture Updated</value>
+    <value>Culture updated</value>
   </data>
   <data name="contextMenus_deleteAll" xml:space="preserve">
-    <value>Delete All</value>
+    <value>Empty recycle bin</value>
   </data>
   <data name="contextMenus_deleteAllContentConfirm_one" xml:space="preserve">
     <value>Permanently delete the item in the recycle bin, and everything below it? This action cannot be undone.</value>
@@ -80,14 +80,14 @@
     <comment>{0} = the media name</comment>
   </data>
   <data name="contextMenus_deleteMedia" xml:space="preserve">
-    <value>Delete Media</value>
+    <value>Delete media</value>
   </data>
   <data name="contextMenus_deleteMediaPermanentlyConfirm" xml:space="preserve">
     <value>{0} Permanently delete this media and its file? This can't be undone.</value>
     <comment>{0} = the sentence saying which pages and members still use the media (a space follows it), or nothing</comment>
   </data>
   <data name="contextMenus_deletePermanently" xml:space="preserve">
-    <value>Delete permanently</value>
+    <value>Delete</value>
   </data>
   <data name="contextMenus_deletePermanentlyConfirm" xml:space="preserve">
     <value>Permanently delete this?</value>
@@ -115,7 +115,7 @@
     <comment>{0} = the media name</comment>
   </data>
   <data name="contextMenus_mediaMoved" xml:space="preserve">
-    <value>Media Moved</value>
+    <value>Media moved</value>
   </data>
   <data name="contextMenus_mediaMovedToRecycleBin" xml:space="preserve">
     <value>Moved to the recycle bin</value>
@@ -173,13 +173,13 @@
     <comment>{0} = the pages and blocks (contextMenus_mediaUsagePages); {1} = the members (contextMenus_mediaUsageMembers)</comment>
   </data>
   <data name="contextMenus_moveContent" xml:space="preserve">
-    <value>Move Content</value>
+    <value>Move content</value>
   </data>
   <data name="contextMenus_moveContentToRecycleBinConfirm" xml:space="preserve">
     <value>Move this content to the recycle bin?</value>
   </data>
   <data name="contextMenus_moveContentType" xml:space="preserve">
-    <value>Move Content Type</value>
+    <value>Move content type</value>
   </data>
   <data name="contextMenus_moveContentWithChildrenToRecycleBinConfirm" xml:space="preserve">
     <value>Move this content and its children to the recycle bin?</value>
@@ -189,7 +189,7 @@
     <comment>{0} = the folder's name</comment>
   </data>
   <data name="contextMenus_moveMedia" xml:space="preserve">
-    <value>Move Media</value>
+    <value>Move media</value>
   </data>
   <data name="contextMenus_moveMediaToRecycleBinConfirm" xml:space="preserve">
     <value>Move {0} to the recycle bin?</value>
@@ -209,10 +209,10 @@
     <value>Unable to sort as there is only one root content</value>
   </data>
   <data name="contextMenus_partiallyCompleted" xml:space="preserve">
-    <value>Partially Completed</value>
+    <value>Partially completed</value>
   </data>
   <data name="contextMenus_publicAccess" xml:space="preserve">
-    <value>Public Access</value>
+    <value>Public access</value>
   </data>
   <data name="contextMenus_publicAccessRemoved" xml:space="preserve">
     <value>Public access removed</value>
@@ -221,7 +221,7 @@
     <value>Public access updated</value>
   </data>
   <data name="contextMenus_recycleBinEmpty" xml:space="preserve">
-    <value>Recycle Bin Empty</value>
+    <value>Recycle bin emptied</value>
   </data>
   <data name="contextMenus_recycleBinIsEmpty" xml:space="preserve">
     <value>The recycle bin is empty</value>
@@ -247,29 +247,29 @@
     <comment>Plural form, by the number deleted. {0} = the number of items deleted; {1} = the ones that could not be deleted (contextMenus_recycleBinItemsFailed)</comment>
   </data>
   <data name="contextMenus_seoChecker" xml:space="preserve">
-    <value>SEO Checker</value>
+    <value>SEO checker</value>
   </data>
   <data name="contextMenus_sorry" xml:space="preserve">
     <value>Sorry</value>
     <comment>Summary of the notice that the root pages cannot be sorted</comment>
   </data>
   <data name="contextMenus_sortChildren" xml:space="preserve">
-    <value>Sort Children</value>
+    <value>Sort children</value>
   </data>
   <data name="contextMenus_sortContent" xml:space="preserve">
-    <value>Sort Content</value>
+    <value>Sort content</value>
   </data>
   <data name="contextMenus_sortRootItems" xml:space="preserve">
-    <value>Sort Root Items</value>
+    <value>Sort root items</value>
   </data>
   <data name="contextMenus_unableToLoadContent" xml:space="preserve">
     <value>Unable to load this content item</value>
   </data>
   <data name="contextMenus_uploadMedia" xml:space="preserve">
-    <value>Upload Media</value>
+    <value>Upload media</value>
   </data>
   <data name="contextMenus_cultureAndDomainsOf" xml:space="preserve">
-    <value>Culture &amp; Domains: {0}</value>
+    <value>Culture and domains: {0}</value>
     <comment>Side panel title of a root page's language and domains. {0} = the page's name</comment>
   </data>
   <data name="contextMenus_cultureOf" xml:space="preserve">

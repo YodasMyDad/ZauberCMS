@@ -662,7 +662,7 @@ public class EditorAndMediaFixesTests
         await using var site = await ContentEditorSite.RenderContentTypeAsync();
 
         Assert.Empty(site.Renderer.Errors);
-        Assert.Contains(site.Notifications.Messages, m => m.Severity == NotificationSeverity.Error && m.Summary == "Content Type does not exist");
+        Assert.Contains(site.Notifications.Messages, m => m.Severity == NotificationSeverity.Error && m.Summary == "Content type does not exist");
         // Navigated after the first draw (a navigation during a full page load's first draw loaded the next page in
         // full and lost the notification), in place of the address
         Assert.Equal("https://localhost/admin/structure", site.Navigation.Requested);

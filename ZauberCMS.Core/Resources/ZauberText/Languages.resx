@@ -37,11 +37,11 @@
     <comment>Saving a dictionary item whose key another one has (in any case). {0} = the key</comment>
   </data>
   <data name="languages_deleteRefusedDefault" xml:space="preserve">
-    <value>{0} is the site's default language, so it cannot be deleted. Choose another default language in Global Settings first.</value>
+    <value>{0} is the site's default language, so it cannot be deleted. Choose another default language in Global settings first.</value>
     <comment>Deleting a language (Roadmap D430). {0} = the language's name</comment>
   </data>
   <data name="languages_deleteRefusedInUse" xml:space="preserve">
-    <value>{0} cannot be deleted: it is the language of {1}. Choose another language in Culture &amp; Domains first.</value>
+    <value>{0} cannot be deleted: it is the language of {1}. Choose another language in Culture and domains first.</value>
     <comment>Deleting a language that pages or domains have (Roadmap D430): nothing is deleted. {0} = the language's name; {1} = what has it (languages_usagePages, languages_usageDomains, or both in languages_usagePagesAndDomains). Culture &amp; Domains is the page's menu item (contextMenus_cultureAndDomains)</comment>
   </data>
   <data name="languages_usagePages_one" xml:space="preserve">
@@ -81,7 +81,7 @@
     <comment>Deleting a language failed for a reason the site's log has (Roadmap D430); nothing was deleted. {0} = the language's name</comment>
   </data>
   <data name="languages_deleteRefusedInUseRecycleBin" xml:space="preserve">
-    <value>{0} cannot be deleted: it is the language of {1}. Choose another language in Culture &amp; Domains first; a page in the recycle bin keeps it until it is deleted from the bin.</value>
+    <value>{0} cannot be deleted: it is the language of {1}. Choose another language in Culture and domains first; a page in the recycle bin keeps it until it is deleted from the bin.</value>
     <comment>Deleting a language that pages or domains have, some of the pages in the recycle bin (Roadmap D430): nothing is deleted. {0} = the language's name; {1} = what has it (languages_usagePages, languages_usageDomains, or both in languages_usagePagesAndDomains)</comment>
   </data>
 </root>

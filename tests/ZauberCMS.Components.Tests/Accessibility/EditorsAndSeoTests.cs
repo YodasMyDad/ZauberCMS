@@ -91,7 +91,7 @@ public class EditorsAndSeoTests
         Assert.Contains("aria-label=\"Page heading\"", input);
         var hint = Regex.Match(input, "aria-describedby=\"(?<id>[^\"]+)\"");
         Assert.True(hint.Success, "The length limit does not describe the input");
-        Assert.Contains($"id=\"{hint.Groups["id"].Value}\">Max Length: 60<", html);
+        Assert.Contains($"id=\"{hint.Groups["id"].Value}\">Max length: 60<", html);
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public class EditorsAndSeoTests
         var html = await AdminRenderer.RenderAsync<MediaPickerPropertySettings>(AddScreenServices);
 
         Assert.Contains("<div role=\"group\" aria-labelledby=\"mediaPickerSettingsMediaTypesLabel\">", html);
-        Assert.Contains("id=\"mediaPickerSettingsMediaTypesLabel\">Media Types<", html);
+        Assert.Contains("id=\"mediaPickerSettingsMediaTypesLabel\">Media types<", html);
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public class EditorsAndSeoTests
         var html = await AdminRenderer.RenderAsync<EditorNotePropertySettings>(AddScreenServices);
 
         // Found by its name: the note's editor has colour pickers of its own in its toolbar
-        Assert.Contains("class=\"rz-colorpicker ", TagWith(html, "aria-label=\"Background Color\""));
+        Assert.Contains("class=\"rz-colorpicker ", TagWith(html, "aria-label=\"Background colour\""));
         var note = TagWith(html, "class=\"rz-html-editor ");
         Assert.Contains("role=\"group\"", note);
         Assert.Contains("aria-label=\"Note\"", note);
@@ -209,7 +209,7 @@ public class EditorsAndSeoTests
 
         Assert.StartsWith("<button type=\"button\"", TagWith(html, "aria-label=\"Remove #123456\""));
         // The colour picker on its own, without a page's property, is named by the editor's name
-        Assert.Contains("class=\"rz-colorpicker ", TagWith(html, "aria-label=\"Colour Picker\""));
+        Assert.Contains("class=\"rz-colorpicker ", TagWith(html, "aria-label=\"Colour picker\""));
     }
 
     // Every label names an element on the page, once; every input a person can reach has a name, and Radzen's
