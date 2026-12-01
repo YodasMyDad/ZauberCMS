@@ -46,6 +46,7 @@ public class ResnapRegressionTests
     /// <summary>
     /// ZA-TBD: at 390 the content footer's breadcrumb was squeezed to a letter beside Save and Save and publish ("/ H"),
     /// a link far under 24px (axe target-size on C02 to C06). Guide §7.3: at 768 and below the footer is its buttons.
+    /// Only the breadcrumb goes: in a block's panel the footer's start holds its Published switch, which must stay.
     /// </summary>
     [Fact]
     public void ZATBD_the_footer_s_breadcrumb_is_left_out_at_768_and_below()
@@ -53,7 +54,8 @@ public class ResnapRegressionTests
         var css = Css("zauber-components.css");
         var narrow = Regex.Matches(css, @"@media \(max-width: 768px\)\s*\{(?<body>(?:[^{}]*\{[^}]*\})*)\s*\}")
             .Select(m => m.Groups["body"].Value);
-        Assert.Contains(narrow, body => Regex.IsMatch(body, @"\.zauber-footer-actions-start\s*\{\s*display: none;"));
+        Assert.Contains(narrow, body => Regex.IsMatch(body, @"\.zauber-footer-actions-start:has\(\.rz-breadcrumb\)\s*\{\s*display: none;"));
+        Assert.DoesNotContain(narrow, body => Regex.IsMatch(body, @"\.zauber-footer-actions-start\s*\{"));
     }
 
     /// <summary>
