@@ -243,7 +243,7 @@ public class TypographyGuardTests
         Assert.Contains("zauber-account-card", defined); // account.css
         Assert.Contains("zauber-field-message", defined); // validation.css
         Assert.Contains("bm-title", defined);           // a .razor.css
-        Assert.Contains("block-drop-zone", defined);    // a .razor file's <style>
+        Assert.Contains("block-drop-zone", defined);    // a .razor.css (BlockListDropZone; a <style> block before R1.6)
         Assert.Contains("flex", defined);               // admin.css (Tailwind)
         Assert.DoesNotContain("text-muted", defined);
         Assert.DoesNotContain("rz-text-success", defined);
