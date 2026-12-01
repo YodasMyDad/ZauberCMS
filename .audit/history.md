@@ -92,6 +92,34 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **ZA-801 and the audit rows of the other services (2026-12-01, P3l; on `ui-p3l`).** Not an audit run. Release notes
+  in `Docs/Roadmap.md` ("Audit rows in the change's own save"), the patterns in `Docs/Services.md` "Audit". Tests:
+  release build 0 warnings; the full Core suite at `fb41231a` on SQLite, PostgreSQL (Docker) and SQL Server (local),
+  2538: 2537 passed, 0 skipped, 1 failed, `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text`
+  on `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor` (from R3.4/R3.5, `d2276441`; failing at the base
+  `bfc4dff3`, not touched here); at `e15ec29c` `LanguageAuditTests`, `ChangeAuditTests`, `LanguageDeleteTests`,
+  `LanguageDictionaryTests`, `ContentLanguageTests`, `RedirectAuditTests` and `SaveHookTests`, 49 passed on each of
+  the three.
+  - **ZA-801 (Medium)**: `LanguageService.SaveLanguageAsync`, the dictionary save and the dictionary delete wrote the
+    audit row through `IAuditService` in a save of its own before the change, so a change a save hook vetoed, or one
+    that failed, still read as done in the audit (rule 5, as ZA-800). The row is staged on the change's context by
+    the new internal `AuditExtensions.StageAudit` (the text `AddAudit` writes) and written by its one save. Tests:
+    `LanguageAuditTests.ZA801_a_vetoed_language_save_writes_no_audit_row`, `ZA801_a_vetoed_dictionary_save_writes_no_audit_row`,
+    `ZA801_a_vetoed_dictionary_delete_writes_no_audit_row` and `ZA801_a_hook_that_refuses_the_audit_row_stops_the_change_it_belongs_to`
+    (3 DBs), each failing before the fix. `fb0305ad`.
+  - **ZA-880 (Medium)** found checking `MediaService` for ZA-801, whose note had it writing after the save:
+    `SaveMediaAsync` (create and update) wrote its row the same way, before the change. Staged. Test:
+    `ChangeAuditTests.ZA880_a_vetoed_media_save_writes_no_audit_row` (3 DBs), failing before (3 rows for 1). `fb41231a`.
+  - **ZA-881 (Medium)** found beside it: `TagService`'s tag save and delete and tag link delete (`DeleteTagItemAsync`)
+    the same. Staged. Test: `ChangeAuditTests.ZA881_a_vetoed_tag_save_or_delete_writes_no_audit_row` (3 DBs), failing
+    before (7 rows for 4). `fb41231a`.
+  - Moved with them, not a defect (ZA-801's note): the media bin, restore, permanent delete and emptied bin and
+    `MembershipService.DeleteUserAsync` wrote theirs after the change, in a save of their own; now staged in the
+    change (in the media transaction), so a hook that refuses the row stops the change. Tests:
+    `ChangeAuditTests.A_hook_that_refuses_the_audit_row_stops_the_media_change_it_belongs_to` and
+    `A_hook_that_refuses_the_audit_row_stops_the_user_delete_it_belongs_to` (3 DBs), failing before. `fb41231a`. Left
+    as they are: the account changes in `MembershipService.Profile.cs`, which Identity's `UserManager` saves, not
+    `SaveChangesAndLog`, so their row follows the stored change in a save of its own.
 - **UI programme P3j (2026-12-01, the backend of R3.6, R3.10 and R3.13; on `ui-p3j`).** Not an audit run. The
   account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-140–RV-145) in `Docs/ui-ux/ROADMAP.md`, the release
   notes in `Docs/Roadmap.md` ("UI redesign P3 — publishing"). Tests: release build 0 warnings; the full Core suite at `dedc088f` (with `RedirectAuditTests` on the three providers) on SQLite, PostgreSQL (Docker) and SQL Server (local), 2481 passed, 0 failed, 0 skipped, with `ContentPublishTests` (7 a provider), `PublishDescendantsTests` (10), `ContentVersionRestoreTests` (5, now on all three), `RedirectsToContentTests` (4) and `RedirectAuditTests` (1) in it; after the doublecheck fix (`a76211c6`) those five and `PublicApiTests` again on the three, 90 passed; the admin E2E `TreeActionsTests` (Release), 31 passed, none changed (no test published under an unpublished page); the template smoke test passed. The restore tests that relied on a restore publishing (`ContentIntegrityTests.ZA075_…`, renamed `…_replaces_the_draft`, two in `ContentTreeSaveTests`, and the ones in `PropertyAliasRenameTests`, `TypeAliasRenameTests`, `ContentLanguageTests` and `ContentVersionRestoreTests`) publish the saved draft first, and the block, alias and language ones run on both paths (a published and an unpublished page).

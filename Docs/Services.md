@@ -328,7 +328,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
 - User (D35): `DeleteUserAsync` keeps the row, marked deleted, and erases the person in one `SaveChangesAndLog`:
   user name `deleted-<id>`, email, phone and password cleared, profile values, logins, tokens, claims and roles
   removed, a new security stamp (sessions end). The address and the old name can register again; there is no
-  restore. Audit rows keep the text they were written with (the audit row of the delete is written after the save).
+  restore. Audit rows keep the text they were written with (the audit row of the delete, under the erased name, is
+  written by the same save).
   Refused: deleting your own account, and the last administrator. Deleting is not a ban: the person can register or
   sign in through a provider again; to keep someone out, lock the account.
 - Redirects (D34): `SaveRedirectAsync` refuses a From URL that is empty, an exact one that does not start with `/`,
@@ -479,13 +480,22 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
 
 ## Audit
 
-`SaveChangesAndLog` does **not** write audit rows ("Log" = error logging). Two patterns:
+`SaveChangesAndLog` does **not** write audit rows ("Log" = error logging). A change stages its audit row on its own
+context (`dbContext.Audits.Add`) before the one `SaveChangesAndLog` that writes the change, so the save writes both
+or neither: a change a save hook refuses, or one that fails, leaves no row, and a hook that refuses the row stops the
+change (rule 5 above; ZA-012, ZA-800, ZA-801):
 
-- `user.AddAudit(entity, name, AuditAction.X, auditService, cancellationToken)` (`Extensions/AuditExtensions.cs`) —
-  Media, Tag, Seo, Language services.
-- inline audit inside the save transaction — `ContentService`.
+- `user.StageAudit(entity, name, AuditAction.X, dbContext)` (internal, `Extensions/AuditExtensions.cs`) — the
+  Language, Media and Tag services and `MembershipService.DeleteUserAsync`; in a media transaction the row is rolled
+  back with the change.
+- staged inline, with the same wording — `ContentService`, `SeoService`, `LanguageService.DeleteLanguageAsync`,
+  `TagService.SaveTagItemAsync`.
+- after the change, through `IAuditService` in a save of its own — only the account changes in
+  `MembershipService.Profile.cs`, which Identity's `UserManager` saves, not `SaveChangesAndLog`. The public
+  `user.AddAudit(entity, name, AuditAction.X, auditService, cancellationToken)` writes a row this way, for a site's
+  own code; code that saves through `SaveChangesAndLog` stages its row instead.
 
-Both name the caller from `ICurrentUserAccessor`; with nobody signed in no audit row is written.
+All name the caller from `ICurrentUserAccessor`; with nobody signed in no audit row is written.
 
 Audit rows older than 90 days are removed by the daily job (`CleanupOldAuditsAsync`, one `DELETE` in the database).
 

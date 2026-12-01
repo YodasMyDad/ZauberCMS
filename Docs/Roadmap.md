@@ -6469,6 +6469,19 @@ compositions". No migration.
 - **New API (R3.10, RV-142):** `QueryRedirectsParameters.ContentId`, the redirects whose To URL is a page's address.
 - **Fix (ZA-800):** a redirect's save and delete write their audit row in their own save, so a vetoed or failed one
   leaves none.
+
+### Audit rows in the change's own save (ZA-801, ZA-880, ZA-881; P3l)
+
+- **Fix:** a language's save, a dictionary item's save and delete, a media item's save, and a tag's save and delete
+  and a tag link's delete wrote their audit row in a save of its own before the change, so a vetoed or failed change
+  still read as done in the audit. Each row is now written by the change's own save, or not at all. The media recycle
+  bin, restore, permanent delete and emptied bin and the user delete, which wrote theirs after the change, write it
+  in the change too.
+- **Behaviour a site may notice:** the audit row is a row of the change (Services.md "Audit"): a site's
+  `IBeforeEntitySave<Audit>` and `IAfterEntitySave<Audit>` hooks run in that change's save, and one that refuses the
+  row stops the change, as it already did for content. The public `AuditExtensions.AddAudit` is unchanged (a row in a
+  save of its own).
+
 ### UI redesign P3 — the preview of a saved draft (R3.12's route, SB1, `Docs/ui-ux/ROADMAP.md`)
 
 - **New:** `/admin/content/preview/{id}`, the page's saved draft as the site renders it, in a frame under ZauberCMS's
