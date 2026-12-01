@@ -4,7 +4,7 @@
    never the shared surface classes (guide §6.14). Token values only. The b0*-* pages of this folder have their own
    file. */
 
-/* ===== A08: the "Your account" panel (S, 480) ===== */
+/* ===== A08: the "Your account" panel (the one panel width) ===== */
 
 /* First card: who sets your roles and sections, and the way to your own page in Users (only for those who may open
    Users: CurrentUserPanel.razor:120-125). Umbraco puts its "Edit" (to the user's page) first, in "Your profile". */

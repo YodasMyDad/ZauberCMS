@@ -40,7 +40,7 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 - Members are users; their role's tabs sit under the account card (U2–U4).
 - The bin is the link pinned to the sidebar foot with a count badge (s07-a), in Content and Media. Its list opens in the workspace; each row has ⋯ with Restore and Delete (U5, resolved).
 - The Users sidebar is one Roles group, as `s09-b` (redrawn 1 Dec, M2.5, AD-1). A role opens its users list; users are never tree nodes; roles have no "+"; Administrators has no "…" and the other roles have Delete; each role shows its own icon. A role's page selects its role, a user's or member's page selects none (RV-21). The header "+" is Create role (R2.15).
-- Red is used only for irreversible actions: Delete user, Delete language, Delete permanently, and the content bin's Delete. Confirm buttons use verb labels. Text is sentence case. Small side panels stack the label over the editor.
+- Red is used only for irreversible actions: Delete user, Delete language, Delete permanently, and the content bin's Delete. Confirm buttons use verb labels. Text is sentence case. Side panels have the one width (min(1200px, window − 64px), Lee 1 Dec 2026), so their rows keep the label column; rows stack at ≤768.
 
 ## Self-critique / weak spots
 - The account card repeats on every member tab. That is faithful to today, but heavier than a single account tab would be; no account tab is drawn because the real editor has none.

@@ -15,7 +15,7 @@ Built on the Stage 1 tokens (`../../tokens/overrides.css`) and the free Radzen.B
   - The clipboard versions are kept only as labelled deferred variants (`bl-01x`, `bl-02x`, `bl-06-clipboard-paste-deferred`, `bl-09x`), each with a yellow DEFERRED VARIANT note. Since the 30 Nov review they live in `html-deferred/` and `png-deferred/`.
   - From now on, every main state leaves Copy, Clipboard and Paste out.
 - **B2 block settings: approved (P4).** Settings are stored as a separate row per block. The pill shows "B2 ✓".
-- **B3 catalogue groups, covers and panel size: approved.**
+- **B3 catalogue groups and covers: approved.** The per-type panel size is dropped: every panel has one width, min(1200px, window − 64px) (Lee, 1 Dec 2026).
 - **B4 min/max and enforced allowed types: approved** (enforced on save).
 - **B5 validation bubbling: phased.**
   - Bubbling for blocks opened in this session ships first (P4).
@@ -41,7 +41,7 @@ All 33 HTML files (`html/<name>.html` and `png/<name>@1x.png`, so 33 PNGs; @2x o
 | `bl-00b-block-states` | light, dark | 16 row and list states. Full page |
 | `bl-01-list` | light, dark | **Main.** Block list in the workspace: compact rows, FAQ section expanded, hover actions (Edit, Settings B2 ✓, ⋮), insert point, "6 of 8 blocks". No Copy |
 | `bl-01x-list-deferred-clipboard` (deferred, `html-deferred/`) | light, dark | DEFERRED variant of bl-01 with the B1 Copy icon |
-| `bl-02-catalogue` | light, dark | **Main.** Catalogue (panel M): search, groups (B3 ✓), schematic previews, a disabled type with its reason. No Clipboard tab |
+| `bl-02-catalogue` | light, dark | **Main.** Catalogue: search, groups (B3 ✓), schematic previews, a disabled type with its reason. No Clipboard tab |
 | `bl-02x-catalogue-deferred-clipboard` (deferred, `html-deferred/`) | light, dark | DEFERRED variant of bl-02 with the Create new / Clipboard tabs |
 | `bl-03-edit-panel` | light, dark | Level 1 side panel: breadcrumb, Content / Settings (B2 ✓) tabs, nested list, footer (Published, Cancel, Done) |
 | `bl-04-nested-level2` | light, dark | Level 2 stacked over level 1: peek strip, breadcrumb, level chip, "2 of 3 links" (B4 ✓) |

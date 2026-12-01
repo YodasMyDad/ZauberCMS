@@ -17,7 +17,7 @@ Why:
 
 What we take from inline: collapse/expand, previews and nested summaries in the list. The cost: a panel hides the page; peeks, breadcrumb and the "block 2 of 2 in …" subtitle offset that.
 
-Stack rules: front panel L (960) for blocks, catalogue M (720). Parents show as 32px peeks (level number and name), up to 3; deeper levels fold into the breadcrumb's "…" menu. Back, a peek or a breadcrumb link goes up and **keeps** changes. Cancel discards this level and everything under it. Close (×) closes the whole stack and asks "Keep changes from N panels?" when anything changed.
+Stack rules: every panel, block or catalogue, has the one width, min(1200px, window − 64px) (Lee, 1 Dec 2026; Umbraco's large sidebar). Each parent sits 64px further left (Umbraco's stacked sidebars) and its edge shows as a 64px peek (level number and name), up to 3, only those that fit the window; deeper levels fold into the breadcrumb's "…" menu. Back, a peek or a breadcrumb link goes up and **keeps** changes. Cancel discards this level and everything under it. Close (×) closes the whole stack and asks "Keep changes from N panels?" when anything changed.
 
 ## 2. Backend scope (magenta B# marker on mock-ups)
 
@@ -33,7 +33,7 @@ Stack rules: front panel L (960) for blocks, catalogue M (720). Parents show as 
 |---|---|---|---|
 | B1 | Clipboard: copy a block with everything nested in it; paste into any list at any level that allows the type; kept per user for 7 days | Row Copy icon (01, 00b), catalogue Clipboard tab (02, 06), Paste on the empty state (09) | Per-user clipboard storage; subtree clone with new ids; allowed-type check on paste |
 | B2 | Block settings: a second element type per block | Row Settings icon, Settings tab in the panel (03, 05) | Data model change: a settings Content row per block, saved, versioned, copied and deleted with the tree |
-| B3 | Catalogue config per block type: groups, cover, panel size | Group headings in the catalogue (02) | New fields on the block list settings model and its settings form (F10/D16) |
+| B3 | Catalogue config per block type: groups, cover (no panel size: one width for every panel, Lee 1 Dec 2026) | Group headings in the catalogue (02) | New fields on the block list settings model and its settings form (F10/D16) |
 | B4 | Min/max per list; enforced allowed types | "6 of 8 blocks" bar (01), Related links "2 of 3" (04, 11), List full, Type not allowed (00b), "needs at least 1" (09) | Settings fields plus server validation on save. Small |
 | B5 | Validation bubbling from any depth, including blocks never opened in this session | Error summary path, row "1 error", tab badge and save bar link (07, 00b) | Server-side validation of the whole block tree on save, returning the block-id path to each error |
 | B6 | Block grid layouts (areas, column spans) | Not drawn | A different editor; listed so it isn't lost |

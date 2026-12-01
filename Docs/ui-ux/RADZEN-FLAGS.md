@@ -2,7 +2,7 @@
 
 > **Status (30 Nov 2026 review):** every flag here now has a decision in [ROADMAP.md](ROADMAP.md) → "Decision register". Where this file says "awaiting Lee" or "recommend", the register wins.
 
-Every screen here is drawn on the **unchanged free Standard theme** (`standard.css` / `standard-dark.css` from the 13.4.0 nupkg, vendored in `mockups/vendor/`). The markup was harvested from a static render of real Radzen components. Our styling is `tokens/overrides.css`: 228 `--rz-*` variables set from `--zauber-*` tokens, plus a 118-line selector layer with **no `!important`**.
+Every screen here is drawn on the **unchanged free Standard theme** (`standard.css` / `standard-dark.css` from the 13.4.0 nupkg, vendored in `mockups/vendor/`). The markup was harvested from a static render of real Radzen components. Our styling is `tokens/overrides.css`: 228 `--rz-*` variables set from `--zauber-*` tokens, plus a 126-line selector layer with **no `!important`** (its last 7 lines are the dark-only variable re-points of flag 28).
 
 **No premium theme is needed.** Only `standard*.css` is vendored and nothing references Material 3, Fluent or Zen (audit L2).
 
@@ -72,3 +72,18 @@ Full detail, backend scope (B7) and Dev decisions: `mockups/screens-05-12/README
 25. **Reorder sort order** uses `RadzenNumeric` (as today) at 64px, centred, with tabular numbers. Drag stays on today's HTML5 handlers, and keyboard lift is new code, as in flag 14.
 26. **Type views and Grid/Table** use `RadzenSelectBar`, restyled as the Stage 1 view bar (icon plus label, 36px; 44px on touch).
 27. **Side panel sizes S and XL** (480 and 1200) join M and L (flag 13) as CSS classes on the Blazored.Modal side panel. At ≤768 every size is a full-screen sheet.
+
+## Dark theme rework (Lee, 1 Dec 2026: "more like shadcn dark")
+
+The dark token values are now shadcn/ui's zinc dark set (`tokens/tokens.md` → "Dark mode layering"). Almost all of it is
+tokens. The `--rz-*` map in `tokens.json` is shared by both modes, so where only dark needs a different Radzen variable,
+the layer sets it under `:root[data-zauber-theme="dark"]` (end of `tokens/src/layer.css`):
+
+28. **Dark-only Radzen variables.** Snapshot both in dark.
+    - `--rz-header-border` → a `color-divider` hairline. In dark the `RadzenHeader` is the page background (`#09090B`),
+      so its bottom edge needs the hairline shadcn's site header has. Light keeps `none` (its ink header stands out on
+      its own).
+    - `--rz-grid-stripe-background-color` → `color-surface-alt`. `standard-dark` stripes `RadzenDataGrid`'s alternating
+      rows with `--rz-base-900`, which is now the page black, so a grid on a card would get near-black bands. Dark now
+      stripes as faintly as light does (Radzen's own `#f7f8fb` on white). No mock-up shows striped rows; this guards the
+      default `AllowAlternatingRows="true"`.

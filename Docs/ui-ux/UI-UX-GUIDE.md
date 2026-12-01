@@ -102,72 +102,70 @@ These override anything else in this guide, and anything a mock-up appears to sh
 - **"Radzen variables it drives"** lists the `--rz-*` variables that `zauber-theme.css` sets from the token, so Radzen components pick it up with no selector overrides.
 
 **Known value mismatch to fix during the build.**
-- The mock-up component CSS uses `rgba(10, 12, 17, 0.48)` for the mobile drawer scrim (`mockups/css/zauber-components.css`).
-- The token `color-scrim` is `rgba(13,15,24,0.48)` in light and `rgba(0,0,0,0.6)` in dark.
-- **Use the token.**
+- The scrims in the mock-ups use the token `color-scrim` (fixed 1 Dec).
 - Likewise, `RADZEN-FLAGS.md` flag 5 says the name field is 22px/600. The token `type-display` is **600 24px/32px**, and the token wins.
 
 ### 4.1 Colour (light and dark)
 | Token (`--zauber-*`) | Light | Dark | Radzen variables it drives | Use |
 |---|---|---|---|---|
-| `color-canvas` | `#F4F5F7` | `#0F1117` | `--rz-body-background-color` | Page background behind cards (RadzenBody). |
-| `color-surface` | `#FFFFFF` | `#171A22` | `--rz-base-background-color`, `--rz-card-background-color`, `--rz-input-background-color`, `--rz-input-hover-background-color`, `--rz-input-focus-background-color`, `--rz-tabs-background-color`, `--rz-tabs-tab-selected-background-color`, `--rz-dialog-background-color`, `--rz-dialog-title-background-color`, `--rz-panel-background-color` | Cards, workspace header band, footer, inputs, dialogs. |
-| `color-surface-alt` | `#F9FAFB` | `#13151C` | `--rz-sidebar-background-color`, `--rz-tree-background-color`, `--rz-card-flat-background-color`, `--rz-input-disabled-background-color` | Tree sidebar, flat cards, disabled inputs. |
-| `color-surface-raised` | `#FFFFFF` | `#1F2330` | `--rz-dropdown-open-background-color`, `--rz-menu-background-color` | Menus, popovers, split-button menu (with elevation-2). |
-| `color-surface-hover` | `#EEF0F3` | `#252A37` | `--rz-tree-node-hover-background-color`, `--rz-menu-item-hover-background-color`, `--rz-dropdown-item-hover-background-color`, `--rz-button-base-background-color` | Hover fill for rows, menu items, text buttons. |
-| `color-divider` | `#E4E6EB` | `#2A2E3A` | `--rz-base-200` | Hairlines: card borders, header/footer rules, table rows. Decorative, not a control boundary. |
-| `color-border-control` | `#848A9A` | `#737B8E` | — (used by the component layer / composed components) | Input, checkbox and outlined-button borders (WCAG 1.4.11 ≥3:1). |
-| `color-border-control-hover` | `#5B6170` | `#9AA1B1` | — (used by the component layer / composed components) | Input border on hover. |
-| `color-text-title` | `#12141C` | `#F2F3F6` | `--rz-text-title-color` | Workspace name, card headings, selected header tab. |
-| `color-text` | `#2B2F3A` | `#DADDE5` | `--rz-text-color`, `--rz-input-value-color`, `--rz-menu-item-color`, `--rz-tabs-tab-color`, `--rz-grid-cell-color`, `--rz-button-base-color` | Body text, values, menu items. |
-| `color-text-secondary` | `#555B6A` | `#A3A9B8` | `--rz-text-secondary-color` | Help text, meta, unselected icons. |
-| `color-text-tertiary` | `#60667A` | `#8C93A3` | `--rz-text-tertiary-color`, `--rz-input-placeholder-color`, `--rz-tree-node-toggle-color` | Placeholders, captions, tree carets. Still ≥4.5:1. |
-| `color-text-disabled` | `#8A90A0` | `#6E7588` | `--rz-text-disabled-color` | Disabled text only (exempt from 1.4.3). |
+| `color-canvas` | `#F4F5F7` | `#09090B` | `--rz-body-background-color` | Page background behind cards (RadzenBody). |
+| `color-surface` | `#FFFFFF` | `#18181B` | `--rz-base-background-color`, `--rz-card-background-color`, `--rz-input-background-color`, `--rz-input-hover-background-color`, `--rz-input-focus-background-color`, `--rz-tabs-background-color`, `--rz-tabs-tab-selected-background-color`, `--rz-dialog-background-color`, `--rz-dialog-title-background-color`, `--rz-panel-background-color` | Cards, workspace header band, footer, inputs, dialogs. |
+| `color-surface-alt` | `#F9FAFB` | `#1C1C1F` | `--rz-sidebar-background-color`, `--rz-tree-background-color`, `--rz-card-flat-background-color`, `--rz-input-disabled-background-color` | Tree sidebar, flat cards, disabled inputs. |
+| `color-surface-raised` | `#FFFFFF` | `#1C1C1F` | `--rz-dropdown-open-background-color`, `--rz-menu-background-color` | Menus, popovers, split-button menu (with elevation-2). |
+| `color-surface-hover` | `#EEF0F3` | `#27272A` | `--rz-tree-node-hover-background-color`, `--rz-menu-item-hover-background-color`, `--rz-dropdown-item-hover-background-color`, `--rz-button-base-background-color` | Hover fill for rows, menu items, text buttons. |
+| `color-divider` | `#E4E6EB` | `rgba(255,255,255,0.1)` | `--rz-base-200` | Hairlines: card borders, header/footer rules, table rows. Decorative, not a control boundary. |
+| `color-border-control` | `#848A9A` | `#71717A` | — (used by the component layer / composed components) | Input, checkbox and outlined-button borders (WCAG 1.4.11 ≥3:1). |
+| `color-border-control-hover` | `#5B6170` | `#A1A1AA` | — (used by the component layer / composed components) | Input border on hover. |
+| `color-text-title` | `#12141C` | `#FAFAFA` | `--rz-text-title-color` | Workspace name, card headings, selected header tab. |
+| `color-text` | `#2B2F3A` | `#E4E4E7` | `--rz-text-color`, `--rz-input-value-color`, `--rz-menu-item-color`, `--rz-tabs-tab-color`, `--rz-grid-cell-color`, `--rz-button-base-color` | Body text, values, menu items. |
+| `color-text-secondary` | `#555B6A` | `#A1A1AA` | `--rz-text-secondary-color` | Help text, meta, unselected icons. |
+| `color-text-tertiary` | `#60667A` | `#8B8B94` | `--rz-text-tertiary-color`, `--rz-input-placeholder-color`, `--rz-tree-node-toggle-color` | Placeholders, captions, tree carets. Still ≥4.5:1. |
+| `color-text-disabled` | `#8A90A0` | `#63636B` | `--rz-text-disabled-color` | Disabled text only (exempt from 1.4.3). |
 | `color-accent` | `#3B55E6` | `#4A63E8` | `--rz-primary`, `--rz-secondary`, `--rz-info`, `--rz-splitbutton-background-color` | Primary actions, selected indicators, links on light. |
 | `color-accent-hover` | `#2F47CC` | `#3F59DA` | `--rz-primary-dark`, `--rz-secondary-dark`, `--rz-info-dark`, `--rz-primary-light`, `--rz-secondary-light`, `--rz-info-light` | Hover on primary fill. |
 | `color-accent-pressed` | `#263CB0` | `#3650CC` | `--rz-primary-darker`, `--rz-secondary-darker`, `--rz-info-darker` | Pressed primary. |
-| `color-accent-text` | `#3348D1` | `#9AABFF` | `--rz-link-color` | Links and accent-coloured text on surfaces. |
-| `color-accent-tint` | `#ECEFFE` | `#232A4A` | `--rz-primary-lighter`, `--rz-secondary-lighter`, `--rz-info-lighter`, `--rz-tree-node-selected-background-color`, `--rz-dropdown-item-selected-background-color`, `--rz-dropdown-item-selected-hover-background-color` | Selected row fill (tree, list, menu). |
-| `color-on-accent` | `#FFFFFF` | `#FFFFFF` | `--rz-on-primary`, `--rz-on-primary-dark`, `--rz-on-primary-darker`, `--rz-on-secondary`, `--rz-on-info` | Text and icons on accent fill. |
-| `color-on-accent-tint` | `#2236B0` | `#C3CCFF` | `--rz-on-primary-lighter`, `--rz-on-secondary-lighter`, `--rz-on-info-lighter`, `--rz-tree-node-selected-color`, `--rz-dropdown-item-selected-color`, `--rz-dropdown-item-selected-hover-color` | Text on the selected tint. |
+| `color-accent-text` | `#3348D1` | `#8C9EFF` | `--rz-link-color` | Links and accent-coloured text on surfaces. |
+| `color-accent-tint` | `#ECEFFE` | `#27272A` | `--rz-primary-lighter`, `--rz-secondary-lighter`, `--rz-info-lighter`, `--rz-tree-node-selected-background-color`, `--rz-dropdown-item-selected-background-color`, `--rz-dropdown-item-selected-hover-background-color` | Selected row fill (tree, list, menu). |
+| `color-on-accent` | `#FFFFFF` | same | `--rz-on-primary`, `--rz-on-primary-dark`, `--rz-on-primary-darker`, `--rz-on-secondary`, `--rz-on-info` | Text and icons on accent fill. |
+| `color-on-accent-tint` | `#2236B0` | `#FAFAFA` | `--rz-on-primary-lighter`, `--rz-on-secondary-lighter`, `--rz-on-info-lighter`, `--rz-tree-node-selected-color`, `--rz-dropdown-item-selected-color`, `--rz-dropdown-item-selected-hover-color` | Text on the selected tint. |
 | `color-positive` | `#0E7A46` | `#13804B` | `--rz-success`, `--rz-success-light` | Save and publish fill; published dot. |
 | `color-positive-hover` | `#0B6B3D` | `#0F7343` | `--rz-success-dark` | Hover on positive fill. |
 | `color-positive-pressed` | `#095A33` | `#0D6B3E` | `--rz-success-darker` | Pressed positive. |
 | `color-positive-text` | `#0E7A46` | `#5FD394` | — (used by the component layer / composed components) | Positive text on surfaces. |
-| `color-positive-tint` | `#E7F4EC` | `#14301F` | `--rz-success-lighter` | Published badge fill, success toast. |
+| `color-positive-tint` | `#E7F4EC` | `#1A2E25` | `--rz-success-lighter` | Published badge fill, success toast. |
 | `color-on-positive-tint` | `#0B5E36` | `#8EE3B4` | `--rz-on-success-lighter` | Text on positive tint. |
 | `color-danger` | `#C62B3B` | `#D0384A` | `--rz-danger`, `--rz-danger-light` | Destructive confirm fill; error borders. |
 | `color-danger-hover` | `#A82331` | `#B92E3F` | `--rz-danger-dark`, `--rz-danger-darker` | Hover on danger fill. |
-| `color-danger-text` | `#C62B3B` | `#FF8A95` | — (used by the component layer / composed components) | Error messages, destructive menu items. |
-| `color-danger-tint` | `#FCECEE` | `#3A1A1F` | `--rz-danger-lighter` | Error summary, invalid tab badge. |
+| `color-danger-text` | `#C62B3B` | `#FF6467` | — (used by the component layer / composed components) | Error messages, destructive menu items. |
+| `color-danger-tint` | `#FCECEE` | `#342124` | `--rz-danger-lighter` | Error summary, invalid tab badge. |
 | `color-on-danger-tint` | `#A3202F` | `#FFB3BA` | `--rz-on-danger-lighter` | Text on danger tint. |
 | `color-warning` | `#B26A00` | `#F5B454` | `--rz-warning`, `--rz-warning-light`, `--rz-warning-dark`, `--rz-warning-darker` | Warning icon, unsaved-changes dot. |
-| `color-warning-tint` | `#FFF4E0` | `#33260F` | `--rz-warning-lighter` | Draft/unsaved badge fill. |
+| `color-warning-tint` | `#FFF4E0` | `#332B22` | `--rz-warning-lighter` | Draft/unsaved badge fill. |
 | `color-on-warning-tint` | `#7A4800` | `#F8CD86` | `--rz-on-warning-lighter` | Text on warning tint. |
-| `color-header-bg` | `#121527` | `#0A0C11` | `--rz-header-background-color` | 56px section header. |
-| `color-header-text` | `#A9AFC2` | `#A9AFC2` | `--rz-header-color` | Unselected section links, header icons. |
-| `color-header-text-active` | `#FFFFFF` | `#FFFFFF` | — (used by the component layer / composed components) | Selected section link. |
-| `color-header-hover` | `#1E2236` | `#171A24` | — (used by the component layer / composed components) | Header link/icon hover fill. |
-| `color-header-indicator` | `#8D9BFF` | `#8D9BFF` | — (used by the component layer / composed components) | 3px selected-section bar. |
-| `color-spark` | `#F2B544` | `#F2B544` | — (used by the component layer / composed components) | Logo star only. Never a UI colour. |
-| `color-focus` | `#3B55E6` | `#9AABFF` | `--rz-outline-color` | Focus ring on surfaces. |
-| `color-focus-on-dark` | `#9AABFF` | `#9AABFF` | — (used by the component layer / composed components) | Focus ring inside the dark header. |
+| `color-header-bg` | `#121527` | `#09090B` | `--rz-header-background-color` | 56px section header. |
+| `color-header-text` | `#A9AFC2` | `#A1A1AA` | `--rz-header-color` | Unselected section links, header icons. |
+| `color-header-text-active` | `#FFFFFF` | `#FAFAFA` | — (used by the component layer / composed components) | Selected section link. |
+| `color-header-hover` | `#1E2236` | `#18181B` | — (used by the component layer / composed components) | Header link/icon hover fill. |
+| `color-header-indicator` | `#8D9BFF` | `#4A63E8` | — (used by the component layer / composed components) | 3px selected-section bar. |
+| `color-spark` | `#F2B544` | same | — (used by the component layer / composed components) | Logo star only. Never a UI colour. |
+| `color-focus` | `#3B55E6` | `#7185F4` | `--rz-outline-color` | Focus ring on surfaces. |
+| `color-focus-on-dark` | `#9AABFF` | `#7185F4` | — (used by the component layer / composed components) | Focus ring inside the dark header. |
 | `color-scrim` | `rgba(13,15,24,0.48)` | `rgba(0,0,0,0.6)` | — (used by the component layer / composed components) | Backdrop behind side panels and dialogs. |
 
 ### 4.2 Neutral ramp (Radzen `--rz-base-*`)
 
 | Step | Light | Dark | Why |
 |---|---|---|---|
-| 50 | `#FFFFFF` | `#F2F3F6` |  |
-| 100 | `#F4F5F7` | `#DADDE5` | light body bg |
-| 200 | `#E4E6EB` | `#C4C8D2` | light dividers |
-| 300 | `#D5D8DF` | `#A3A9B8` |  |
-| 400 | `#B4B9C4` | `#8C93A3` |  |
-| 500 | `#848A9A` | `#737B8E` | control borders (both) |
-| 600 | `#60667A` | `#2A2E3A` |  |
-| 700 | `#555B6A` | `#1F2330` |  |
-| 800 | `#2B2F3A` | `#171A22` | light text / dark surface |
-| 900 | `#12141C` | `#0F1117` | light title / dark canvas |
+| 50 | `#FFFFFF` | `#FAFAFA` |  |
+| 100 | `#F4F5F7` | `#E4E4E7` | light body bg |
+| 200 | `#E4E6EB` | `#D4D4D8` | light dividers |
+| 300 | `#D5D8DF` | `#A1A1AA` |  |
+| 400 | `#B4B9C4` | `#8B8B94` |  |
+| 500 | `#848A9A` | `#71717A` | control borders (both) |
+| 600 | `#60667A` | `#3F3F46` |  |
+| 700 | `#555B6A` | `#27272A` |  |
+| 800 | `#2B2F3A` | `#18181B` | light text / dark surface |
+| 900 | `#12141C` | `#09090B` | light title / dark canvas |
 
 
 ### 4.3 Type
@@ -213,10 +211,10 @@ The only spacing in admin markup. It replaces Tailwind `p-*`/`gap-*`, Radzen `rz
 ### 4.6 Elevation (shadows)
 | Token (`--zauber-*`) | Light | Dark | Radzen variables it drives | Use |
 |---|---|---|---|---|
-| `elevation-0` | `none` | `none` | `--rz-card-shadow`, `--rz-header-shadow`, `--rz-button-shadow`, `--rz-button-hover-shadow`, `--rz-button-focus-shadow`, `--rz-button-active-shadow`, `--rz-panel-shadow`, `--rz-shadow-0` | Everything in the page: cards sit on the canvas with a 1px divider, no shadow. |
+| `elevation-0` | `none` | same | `--rz-card-shadow`, `--rz-header-shadow`, `--rz-button-shadow`, `--rz-button-hover-shadow`, `--rz-button-focus-shadow`, `--rz-button-active-shadow`, `--rz-panel-shadow`, `--rz-shadow-0` | Everything in the page: cards sit on the canvas with a 1px divider, no shadow. |
 | `elevation-1` | `0 1px 2px rgba(18,20,28,0.06)` | `0 1px 2px rgba(0,0,0,0.4)` | `--rz-shadow-1` | Sticky workspace header/footer once content scrolls under them. |
-| `elevation-2` | `0 0 0 1px rgba(18,20,28,0.08), 0 4px 8px -2px rgba(18,20,28,0.08), 0 12px 24px -4px rgba(18,20,28,0.12)` | `0 0 0 1px rgba(255,255,255,0.06), 0 4px 8px -2px rgba(0,0,0,0.4), 0 12px 24px -4px rgba(0,0,0,0.5)` | `--rz-shadow-2`, `--rz-shadow-3`, `--rz-splitbutton-menu-shadow`, `--rz-dropdown-panel-shadow`, `--rz-notification-shadow` | Menus, popovers, split-button menu, toasts. |
-| `elevation-3` | `0 24px 64px -12px rgba(18,20,28,0.28), 0 0 0 1px rgba(18,20,28,0.06)` | `0 24px 64px -12px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.06)` | `--rz-dialog-shadow`, `--rz-shadow-4`, `--rz-shadow-5` | Side panels and dialogs. |
+| `elevation-2` | `0 0 0 1px rgba(18,20,28,0.08), 0 4px 8px -2px rgba(18,20,28,0.08), 0 12px 24px -4px rgba(18,20,28,0.12)` | `0 0 0 1px rgba(255,255,255,0.1), 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.3)` | `--rz-shadow-2`, `--rz-shadow-3`, `--rz-splitbutton-menu-shadow`, `--rz-dropdown-panel-shadow`, `--rz-notification-shadow` | Menus, popovers, split-button menu, toasts. |
+| `elevation-3` | `0 24px 64px -12px rgba(18,20,28,0.28), 0 0 0 1px rgba(18,20,28,0.06)` | `0 24px 64px -12px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1)` | `--rz-dialog-shadow`, `--rz-shadow-4`, `--rz-shadow-5` | Side panels and dialogs. |
 
 ### 4.7 Motion
 Everything drops to 0ms under `prefers-reduced-motion: reduce` (the rule is already in `overrides.css`).
@@ -248,6 +246,8 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 | `size-workspace-footer` | `64px` | same | — (used by the component layer / composed components) | Workspace footer / action bar. Also scroll-padding-bottom (SC 2.4.11). |
 | `size-label-column` | `240px` | same | — (used by the component layer / composed components) | Property label column at ≥1024px; stacks below 768px. |
 | `size-content-max` | `1120px` | same | — (used by the component layer / composed components) | Max width of the property area inside the workspace. |
+| `size-content-wide` | `1280px` | same | — (used by the component layer / composed components) | Max width of the wide column (lists, grids, dashboards). |
+| `size-panel` | `1200px` | same | — (used by the component layer / composed components) | Side-panel width: every slide-out panel, capped at the window minus `space-10` (L-6). |
 
 ### 4.10 Other `--rz-*` settings (not 1:1 with a token)
 
@@ -409,7 +409,7 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 
 ### 5.4 Selector-layer rules
 - **Variables first.** If Radzen exposes a `--rz-*` variable for something, set it in `zauber-theme.css`. Write a selector only when no variable exists.
-- **The selector layer stays small** (it's 118 lines in the mock-ups), in one clearly commented block at the end of `zauber-theme.css`, with a comment naming the Radzen version it was written against.
+- **The selector layer stays small** (it's 126 lines in the mock-ups; dark-only `--rz-*` settings go at its end under `:root[data-zauber-theme="dark"]`), in one clearly commented block at the end of `zauber-theme.css`, with a comment naming the Radzen version it was written against.
 - **No `!important`. Ever.** The mock-up components file has two (red text for the Unpublish and Move to recycle bin menu items). In the build, give those items a class (`zauber-menu-item--danger`) and a selector specific enough to win.
 - **No new inline `Style=`** and no `style="…"` in admin markup. Layout goes in a class.
 - **No Tailwind spacing or colour utilities** in admin files (`p-*`, `m-*`, `gap-*`, `text-*` colours, `bg-*`, `grid-cols-*` and so on). Use tokens through classes.
@@ -421,7 +421,7 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 ### 5.5 How to add or change a token
 1. Add it to `Docs/ui-ux/tokens/tokens.json` (name, light, dark, use) and `tokens.md` (the same row).
 2. Add it to the token block in `zauber-theme.css` (light under `:root`, dark under `:root[data-zauber-theme="dark"]`), plus any `--rz-*` variable it drives.
-3. If it's a colour used for text or a control boundary, add the pair to `contrast.md` and measure it (AA: 4.5:1 for text, 3:1 for large text and UI). Do this in both themes.
+3. If it's a colour used for text or a control boundary, add the pair to `tokens/src/contrast.py` and run `python Docs/ui-ux/tokens/src/contrast.py --write`, which rewrites `contrast.md` (AA: 4.5:1 for text, 3:1 for large text and UI, both themes). `build_tokens.py` writes the CSS (`tokens/src/README.md`).
 4. Update the table in §4 of this guide.
 5. Commit all four files together, with a Progress log row.
 6. **Never rename or remove a token** without searching the whole repo (including plugins) and updating every use in the same commit.
@@ -491,8 +491,9 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 
 ### 6.6 Dialog and side panel
 - **Side panels** (all editing in an overlay: pickers, block editing, copy/move, settings) use **one shell** (`AdminSidePanel`, R3.1) on the existing **Blazored.Modal** stack (`DialogExtensions.OpenSidePanel`):
-  - **Sizes:** four (S, M, L, XL), each capped at `100vw`. The widths aren't designed yet. They come from the stage 2 side-panel mock-up (K04) and are then added as `size-panel-*` tokens. Don't pick widths in code.
-  - **Stacking:** each new panel offsets the one below and dims it.
+  - **Width:** one width for every side panel, `min(size-panel, 100% − space-10)`: 1200px, leaving a 64px gap on smaller windows (Lee, 1 Dec, L-6; Umbraco's large sidebar and its 64px left gap). No per-panel or per-block size. At ≤768 a panel is a full-screen sheet. Don't pick widths in code.
+  - **Body:** laid out like the workspace at the panel's width, with no extra centred column; lists and card grids use auto-fill columns.
+  - **Stacking:** each panel below moves 64px left a level (Umbraco's `uui-modal-container`, sidebar gap 64). Its visible 64px edge is a peek with the level and name, which goes back to that level (R4.4). At most three peeks, and only those that fit the window.
   - **Layout:** header (title `type-title`, close button), a scrolling body, and a sticky footer (the actions, in button order).
   - **Elevation and scrim:** `elevation-3` over the `color-scrim` scrim.
   - **Motion:** `motion-panel` slide-in.
@@ -519,7 +520,7 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 - **Keyboard:** Enter runs the main action, and Alt+Down or the arrow part opens the menu. Escape closes it and returns focus to the button.
 
 ### 6.9 Layout, Sidebar and Header (`RadzenLayout`, `RadzenHeader`, `RadzenSidebar`, `RadzenBody`)
-- **Header:** 56px, ink `color-header-bg` in **both** themes (text `color-header-text`, active `color-header-text-active`, indicator `color-header-indicator`).
+- **Header:** 56px on `color-header-bg` (text `color-header-text`, active `color-header-text-active`, indicator `color-header-indicator`): ink in light; in dark it is the page background with a `color-divider` hairline under it, shadcn's site header (L-7, RADZEN-FLAGS flag 28).
   - **Contents, in order:** the logo, then the section links, then the appearance toggle and the account menu. There is no Search (SB5) and no Help (SB10): neither is in this programme.
   - **Section links are `<a href>`** (or `RadzenLink`/`NavLink`) with `aria-current="page"` and a 3px indicator. They're never buttons.
 - **Landmarks** go on the layout parts through `@attributes`: `role="banner"` on the header, `role="navigation"` plus `aria-label` on the sidebar, and `role="main"` on the body. A skip link comes first in the body.
@@ -576,7 +577,7 @@ Lee, 30 Nov 17:13: *"there needs to be consistency."* The content type editor ha
 | Background | The grey canvas fills everything under the header. Content sits in one centred column | `.rz-body.zauber-body`, `.zauber-ws-scroll` (`.no-foot` when there's no footer), `.zauber-ws-inner` (`.wide` for grids, lists and dashboards) | `color-canvas`, `size-content-max` (1120), `size-content-wide` (1280), `space-6`/`space-8`, `space-5` gap |
 | Group card | One white `RadzenCard` per tab (groups are visual only), 1px divider border, `radius-lg`, no shadow. Optional head (h3 + one line) | `.rz-card.zauber-box` (`.zauber-tabcard` for property cards) `> .zauber-box-head` / `.zauber-box-body` (`.pad`, `.flush` for lists) | `color-surface`, `color-divider`, `radius-lg`, `space-6` |
 | Property row | `EditorRow`: label column (label, required star, help) then the editor. Hairline between rows. A type editor adds a fixed 160px row-actions column; the property's alias sits under its name | `.zauber-prop` (`.zauber-prop-label`, `.zauber-prop-editor`; `.has-actions` + `.zauber-prop-actions`; `.is-inherited`; `.zauber-alias`); `.zauber-prop-add` closes a type card | `size-label-column` (240), `space-7` column gap, `space-5` row padding |
-| Property row in a side panel | **A row narrower than 700px stacks the label above the control** (Umbraco's `umb-property-layout` rule, RV-19). So S (480) and M (720) panels stack; L (960) and XL (1200) keep the workspace label column. The width decides, never the kind of screen: a settings form and a block in the same size of panel look the same (S2). In the app `EditorRow` does this with a container query on the row, so a narrow desktop window stacks too | `.zp.s .zauber-prop`, `.zp.m .zauber-prop` | `size-label-column`, `space-2` row gap |
+| Property row in a side panel | The same rule as the workspace: **a row narrower than 700px stacks the label above the control** (Umbraco's `umb-property-layout`, RV-19). Panels are 1200px wide (L-6), so their rows use the label column; at ≤768 and in narrow windows they stack. In the app `EditorRow` does this with a container query on the row | `.zauber-prop` (no panel-specific rule) | `size-label-column`, `space-2` row gap |
 | Footer | Sticky 64px bar: breadcrumb, Ctrl S hint, buttons | `.zauber-ws-foot`, `.zauber-hint`, `.zauber-foot-btns` | `size-workspace-footer`, `color-surface`, `color-divider` |
 
 **Mobile (≤768px):**
@@ -617,7 +618,7 @@ These rules all live in the same file.
 - **Bulk select (B7): parked (Lee, 30 Nov 17:14).** `s07-e-media-bulk-B7` is kept as a parked reference in `mockups/screens-05-12/html-deferred/`. **Hard rule (Lee, 30 Nov 17:14):** no checkboxes, bulk bar or bulk actions are built until Lee approves B7.
 
 ### 7.1 Shell, header and navigation (A02–A05, A08–A10). Mock-ups: `02-shell-tree-light/dark`, `02c-shell-mobile-390-drawer-light/dark`
-- **Header (56px, ink in both themes):**
+- **Header (56px; ink in light, the page background with a hairline in dark, L-7):**
   - **Left:** the Zauber logo (the amber `color-spark` star is the only use of that colour), then the five sections as links: Content, Media, Structure, Settings, Users.
     - Only show sections the user's role can open; `ISection` already gives role-based access.
     - The active link has `aria-current="page"`, `color-header-text-active` and a 3px `color-header-indicator` bar.
@@ -797,7 +798,7 @@ A two-column, read-only view.
 - **B1 copy/paste/clipboard (SB12): not in scope now. Deferred** (see `ROADMAP.md` Deferred). Its mock-ups are kept, marked DEFERRED, in `mockups/blocklist/html-deferred/`: `bl-06-clipboard-paste-deferred` and the deferred variants `bl-01x-list-deferred-clipboard`, `bl-02x-catalogue-deferred-clipboard` and `bl-09x-empty-deferred-clipboard`. The main states `bl-01`, `bl-02` and `bl-09` have no Copy, Clipboard or Paste.
 - **Hard rule (Lee, 30 Nov 16:43):** no Copy icon, Clipboard tab or Paste button is built until Lee approves B1 (no dead UI).
 - **B2 per-block settings tab (SB13): yes.** Each block's settings are stored as a separate Content row, saved, versioned, copied and deleted with the tree. This is a **data-model change**.
-- **B3: yes** to picker groups, cover images and panel size per block type.
+- **B3: yes** to picker groups and cover images. Panel size per block type was dropped on 1 Dec: every panel has one width (L-6).
 - **B4 (SB15): yes** to min/max counts and allowed types, enforced on save.
 - **B5 (SB11):** P4 validates opened blocks only (client-side bubbling). Whole-tree server validation is deferred to a later phase (`ROADMAP.md` Deferred).
 - **Nesting depth (SB14):** keep the 20-level safety limit.
@@ -1110,6 +1111,7 @@ Every scope decision lives in [`ROADMAP.md`](ROADMAP.md): its **Decision registe
 | 30 Nov 2026 | Claude (review agent) | Review / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Reviewed the whole plan, all seven mock-up batches and the compositions code: [`REVIEW.md`](REVIEW.md) (COMP, BL, SC, TY, AD, DOC findings; 7 composition defects confirmed by tests; GitHub #86 and #50 still reproduce). Lee's scope calls: SB1, SB2, SB9 built; SB3–SB5, SB10, SB17–SB21 not in this programme. `ROADMAP.md` rewritten as the one plan: new phase PB (composition fixes), M-tasks for every redraw, the P4 block settings design, one decision register (review decisions RV-1…RV-17). Guide §13, §16 and §18 are now pointers; §7 and §8 fixed. Superseded, deferred and parked mock-ups moved to `*-superseded/`, `*-deferred/` and `png-before/`; `PLAN.md` and `AUDIT.md` moved to `history/`; `SCREENS.md` statuses normalised, with C21 and G08 added; `README.md` is the single index | Lee: the build go-ahead (OL-1). Lee decided OL-3 (@2x renders dropped from the unpushed commits and gitignored) and OL-4 (sign-off per phase). Design Manager: M0.3 first, then the M-tasks. On go-ahead: P0 and PB in parallel | OL-1, OL-2 |
 | 1 Dec 2026 | Claude (design agent) | M0.1–M0.4 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | **M0.3:** the Design Manager's builders weren't available, so the HTML pages are now the source (RV-18): added `mockups/src/render.py` and `tokens/src/build_tokens.py` (+ `layer.css`, READMEs); the token build reproduces `overrides.css` byte for byte, and `--check` guards it and `tokens.md`. **M0.1:** Search and Help removed from 238 headers (every current and deferred page); `00-direction`, `DIRECTION.md` (also "seven roles"), `DIRECTION.png` and `DIRECTION.pdf` updated. **M0.4:** `02b` Protected cell only, "100 children a page"; `02` menu without "Del"; paging rows use the real `shared_treeShowMore` string. **M0.2:** side-panel rows by panel size (RV-19); numeric stepper as `.zauber-num` (§6.2, S3); 390 view bar, header meta, actions and tab tools in `zauber-surface.css` (§6.14). Every current page was rendered before and after on the same machine and diffed: 141 changed in the header only, 71 not at all (header covered or absent), 36 in the body exactly where intended. **Lee approved M0.1–M0.4 on 1 Dec**; RV-19 confirmed against Umbraco's `property-layout.element.ts` (rows under 700px stack) | M2.1–M2.5 (P2 gate) | OL-1, OL-2 |
 | 1 Dec 2026 | Claude (design lead, 3 drawing agents) | M2.1–M2.5, M2.3 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | New batch 8 [`mockups/shell/`](mockups/shell/README.md): A08 account menu and Your account panel (7 pages incl. 390 and the appearance item), A10 section load failure (2), B03 tree menus sheet, B05–B07 Media, Structure and Settings tree-state sheets; every control traced to code or a task. M2.5: the Users sidebar redrawn on 26 batch 5 pages and `s09-b` (only the sidebar changed, by before/after diff). Appearance toggle fixed on every dark page (sun, "Switch to light theme"; 61 renders changed, nothing below the header). Design calls decided the Umbraco way from its source (RV-20–RV-23); build notes for R2.5, R2.6, R2.10, R2.13–R2.15 in the batch README. Found: the sidebars on `s06`/`s07`/`s11-a` predate the code (M2.6); shared CSS candidates (M0.6) | Lee reviews M2.1–M2.5; then M3.* (P3 gate), M2.6 before P5 | OL-1, OL-2 |
+| 1 Dec 2026 | Claude (design lead, 2 agents) | M0.7, M0.8 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | **Lee's calls:** every side panel one width (L-6: `min(1200px, window − 64px)`, Umbraco's large sidebar; per-block panel size dropped, R4.16 struck) and a shadcn-like dark theme (L-7). M0.7: 92 pages lose their size class; stacked panels 64px a level (Umbraco `uui-modal-container`); catalogue and editor picker auto-fill; `s05-a` is now a width sheet; new token `size-panel`. M0.8: dark tokens and ramp to shadcn zinc, accent kept; header in dark = page background + hairline; `tokens/src/contrast.py` regenerates `contrast.md` (104 pairs, 0 failures); scrims use `color-scrim` in both themes; guide §4 tables synced from `tokens.json`. Light pages re-rendered only where the picture changed (before/after against HEAD); every dark page re-rendered | Lee reviews M0.7, M0.8 with M2 | OL-1, OL-2 |
 
 ## 18. File index
 The index of every file in `Docs/ui-ux/` is [`README.md`](README.md).

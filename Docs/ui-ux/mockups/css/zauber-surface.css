@@ -34,7 +34,7 @@
 .zauber-ws-actions { display: flex; align-items: center; gap: var(--zauber-space-2); padding-inline: var(--zauber-space-2) var(--zauber-space-6); }
 .zauber-ws-tabs { padding-inline: var(--zauber-space-8); }
 .zauber-ws-tabs .rz-tabview-nav { border-bottom: 0; }
-.zauber-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-inline-start: 6px; padding-inline: 5px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--zauber-color-danger); color: #fff; }
+.zauber-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-inline-start: 6px; padding-inline: 5px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--zauber-color-danger); color: var(--zauber-color-on-accent); }
 .zauber-ws-scroll { flex: 1; overflow: auto; padding: var(--zauber-space-6) var(--zauber-space-8) calc(var(--zauber-size-workspace-footer) + var(--zauber-space-6)); }
 .zauber-ws-scroll { scroll-padding-top: var(--zauber-space-4); scroll-padding-bottom: calc(var(--zauber-size-workspace-footer) + var(--zauber-space-4)); }
 .zauber-ws-inner { max-width: var(--zauber-size-content-max); margin: 0 auto; display: flex; flex-direction: column; gap: var(--zauber-space-5); }
@@ -112,11 +112,7 @@ button.zauber-ws-icon:hover, button.zauber-ws-icon.is-hover { box-shadow: inset 
 .zauber-prop-actions { display: flex; align-items: flex-start; justify-content: flex-end; gap: 0; padding-top: 4px; }
 .zauber-prop.is-inherited .zauber-prop-label label, .zauber-prop.is-inherited .zauber-prop-label .help { color: var(--zauber-color-text-secondary); }
 .zauber-prop.is-hover { background: var(--zauber-color-surface-alt); margin-inline: calc(-1 * var(--zauber-space-6)); padding-inline: var(--zauber-space-6); }
-/* Property rows in side panels (S2, RV-19): a row narrower than 700px stacks, Umbraco's umb-property-layout rule.
-   So S (480) and M (720) stack the label above the control; L (960) and XL (1200) keep the workspace label column.
-   The app does it with a container query on EditorRow; the mock-ups, drawn at fixed sizes, by panel size. */
-.zp.s .zauber-prop, .zp.m .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
-.zp.s .zauber-prop-label, .zp.m .zauber-prop-label { padding-top: 0; }
+/* Property rows in side panels (RV-19): a row narrower than 700px stacks, so in the one panel width rows keep the label column, and at ≤768 they stack through the media rule below. */
 
 @media (max-width: 768px) {
   .zauber-ws-tabs .rz-tabview-nav button { padding-inline: 8px; }

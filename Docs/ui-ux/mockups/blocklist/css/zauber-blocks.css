@@ -102,12 +102,23 @@
 /* Block row "…" menu */
 .zbl-menu { position: absolute; right: 8px; top: 48px; z-index: 30; }
 
-/* ===== Side panel shell (K04): sizes S 480 / M 720 / L 960 / XL 1200, stacked ===== */
-.zp-scrim { position: fixed; inset: 0; z-index: 50; background: rgba(10, 12, 17, 0.48); }
+/* ===== Side panel shell (K04): one width for every panel, stacked (Lee, 1 Dec 2026) =====
+   Umbraco's large sidebar (@umbraco-ui/uui-modal, uui-modal-sidebar[size=large]):
+   width min(1200px, 100% − --uui-modal-sidebar-left-gap), the gap 64px from 600px up (24px below; ours is a
+   full-screen sheet at ≤768 instead). No per-panel or per-block-type size. */
+.zp-scrim { position: fixed; inset: 0; z-index: 50; background: var(--zauber-color-scrim); }
 .zp { position: fixed; top: 0; bottom: 0; right: 0; z-index: 60; display: flex; flex-direction: column; background: var(--zauber-color-canvas); box-shadow: var(--zauber-elevation-3); }
-.zp.s { width: 480px; } .zp.m { width: 720px; } .zp.l { width: 960px; } .zp.xl { width: 1200px; }
+.zp, .zp-peek { width: min(var(--zauber-size-panel), calc(100% - var(--zauber-space-10))); }
+/* Stacked panels (uui-modal-container, updateSidebars): every panel is the same width and each one underneath
+   moves left by the container's sidebarGap, 64px a level, so its first 64px show. Ours draws that edge as the
+   peek (level and name, Back to that level: R4.4), up to 3; a peek that would leave the window is not drawn. */
 .zp-peek { position: fixed; top: 0; bottom: 0; z-index: 55; background: var(--zauber-color-surface-alt); border-inline-start: 1px solid var(--zauber-color-divider); box-shadow: -8px 0 24px -12px rgba(0,0,0,.25);
-  display: flex; flex-direction: column; align-items: center; padding-top: 18px; gap: 8px; }
+  display: grid; grid-template-columns: var(--zauber-space-10); justify-items: center; align-content: start; padding-top: 18px; row-gap: 8px; }
+.zp-peek.d1 { right: var(--zauber-space-10); z-index: 58; }
+.zp-peek.d2 { right: calc(2 * var(--zauber-space-10)); z-index: 57; }
+.zp-peek.d3 { right: calc(3 * var(--zauber-space-10)); z-index: 56; }
+@media (max-width: 1391px) { .zp-peek.d3 { display: none; } } /* 1200 + 3 × 64 */
+@media (max-width: 1327px) { .zp-peek.d2 { display: none; } } /* 1200 + 2 × 64; below 1264 the panel leaves 64px, room for d1 */
 .zp-peek button { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; width: 32px; padding: 6px 0; border: 0; background: none; border-radius: var(--zauber-radius-md); color: var(--zauber-color-text-secondary); font: 600 11px/1 Inter, sans-serif; cursor: pointer; }
 .zp-peek button:hover, .zp-peek button.is-hover { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }
 .zp-peek button .rzi { font-size: 18px; }
@@ -142,7 +153,8 @@
 .zcat-search .rzi { position: absolute; left: 10px; top: 10px; font-size: 20px; color: var(--zauber-color-text-secondary); }
 .zcat-group { margin-bottom: var(--zauber-space-5); }
 .zcat-group h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--zauber-space-2); font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--zauber-color-text-secondary); }
-.zcat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--zauber-space-3); }
+/* As many columns as fit (Umbraco's block catalogue: repeat(auto-fill, minmax(min(card min, 100%), 1fr))) */
+.zcat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: var(--zauber-space-3); }
 .zcat-card { position: relative; display: flex; flex-direction: column; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); overflow: hidden; text-align: left; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .zcat-card .thumb { height: 104px; background: var(--zauber-color-surface-alt); border-bottom: 1px solid var(--zauber-color-divider); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .zcat-card .thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -170,6 +182,10 @@
 .zlive { position: fixed; z-index: 70; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--zauber-radius-lg); background: #1B1F2B; color: #F2F3F6; font-size: 13px; line-height: 18px; box-shadow: var(--zauber-elevation-2); }
 .zlive .rzi { font-size: 18px; color: #9AABFF; }
 .zlive .zauber-kbd { background: #2B3040; color: #DADDE5; border-color: #3A4052; }
+/* Dark: the light theme's ink chip would vanish on the dark canvas, so it becomes a raised popover (shadcn's toast). */
+:root[data-zauber-theme="dark"] .zlive { background: var(--zauber-color-surface-raised); color: var(--zauber-color-text-title); }
+:root[data-zauber-theme="dark"] .zlive .rzi { color: var(--zauber-color-accent-text); }
+:root[data-zauber-theme="dark"] .zlive .zauber-kbd { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text); border-color: var(--zauber-color-divider); }
 
 /* Footer error chip (save bar) */
 .zfoot-err { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding-inline: 10px; border-radius: var(--zauber-radius-md); background: var(--zauber-color-danger-tint); color: var(--zauber-color-on-danger-tint); font-size: 13px; font-weight: 600; border: 0; font-family: inherit; }
@@ -182,7 +198,7 @@
 
 /* ===== Mobile (≤768px): panels become full-screen sheets ===== */
 @media (max-width: 768px) {
-  .zp.s, .zp.m, .zp.l, .zp.xl { width: 100vw; }
+  .zp { width: 100vw; }
   .zp-peek { display: none; }
   .zp-crumbs { padding: 0 12px 0 4px; min-height: 44px; }
   .zp-crumbs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: 0; }

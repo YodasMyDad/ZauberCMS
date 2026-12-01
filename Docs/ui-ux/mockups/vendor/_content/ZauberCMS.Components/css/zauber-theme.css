@@ -82,6 +82,7 @@
   --zauber-size-label-column: 240px;
   --zauber-size-content-max: 1120px;
   --zauber-size-content-wide: 1280px;
+  --zauber-size-panel: 1200px;
   --zauber-focus-width: 2px;
   --zauber-focus-offset: 2px;
   --zauber-motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
@@ -105,57 +106,61 @@
 }
 
 :root[data-zauber-theme="dark"] {
-  --zauber-color-canvas: #0F1117;
-  --zauber-color-surface: #171A22;
-  --zauber-color-surface-alt: #13151C;
-  --zauber-color-surface-raised: #1F2330;
-  --zauber-color-surface-hover: #252A37;
-  --zauber-color-divider: #2A2E3A;
-  --zauber-color-border-control: #737B8E;
-  --zauber-color-border-control-hover: #9AA1B1;
-  --zauber-color-text-title: #F2F3F6;
-  --zauber-color-text: #DADDE5;
-  --zauber-color-text-secondary: #A3A9B8;
-  --zauber-color-text-tertiary: #8C93A3;
-  --zauber-color-text-disabled: #6E7588;
+  --zauber-color-canvas: #09090B;
+  --zauber-color-surface: #18181B;
+  --zauber-color-surface-alt: #1C1C1F;
+  --zauber-color-surface-raised: #1C1C1F;
+  --zauber-color-surface-hover: #27272A;
+  --zauber-color-divider: rgba(255,255,255,0.1);
+  --zauber-color-border-control: #71717A;
+  --zauber-color-border-control-hover: #A1A1AA;
+  --zauber-color-text-title: #FAFAFA;
+  --zauber-color-text: #E4E4E7;
+  --zauber-color-text-secondary: #A1A1AA;
+  --zauber-color-text-tertiary: #8B8B94;
+  --zauber-color-text-disabled: #63636B;
   --zauber-color-accent: #4A63E8;
   --zauber-color-accent-hover: #3F59DA;
   --zauber-color-accent-pressed: #3650CC;
-  --zauber-color-accent-text: #9AABFF;
-  --zauber-color-accent-tint: #232A4A;
-  --zauber-color-on-accent-tint: #C3CCFF;
+  --zauber-color-accent-text: #8C9EFF;
+  --zauber-color-accent-tint: #27272A;
+  --zauber-color-on-accent-tint: #FAFAFA;
   --zauber-color-positive: #13804B;
   --zauber-color-positive-hover: #0F7343;
   --zauber-color-positive-pressed: #0D6B3E;
   --zauber-color-positive-text: #5FD394;
-  --zauber-color-positive-tint: #14301F;
+  --zauber-color-positive-tint: #1A2E25;
   --zauber-color-on-positive-tint: #8EE3B4;
   --zauber-color-danger: #D0384A;
   --zauber-color-danger-hover: #B92E3F;
-  --zauber-color-danger-text: #FF8A95;
-  --zauber-color-danger-tint: #3A1A1F;
+  --zauber-color-danger-text: #FF6467;
+  --zauber-color-danger-tint: #342124;
   --zauber-color-on-danger-tint: #FFB3BA;
   --zauber-color-warning: #F5B454;
-  --zauber-color-warning-tint: #33260F;
+  --zauber-color-warning-tint: #332B22;
   --zauber-color-on-warning-tint: #F8CD86;
-  --zauber-color-header-bg: #0A0C11;
-  --zauber-color-header-hover: #171A24;
-  --zauber-color-focus: #9AABFF;
+  --zauber-color-header-bg: #09090B;
+  --zauber-color-header-text: #A1A1AA;
+  --zauber-color-header-text-active: #FAFAFA;
+  --zauber-color-header-hover: #18181B;
+  --zauber-color-header-indicator: #4A63E8;
+  --zauber-color-focus: #7185F4;
+  --zauber-color-focus-on-dark: #7185F4;
   --zauber-color-scrim: rgba(0,0,0,0.6);
   --zauber-elevation-1: 0 1px 2px rgba(0,0,0,0.4);
-  --zauber-elevation-2: 0 0 0 1px rgba(255,255,255,0.06), 0 4px 8px -2px rgba(0,0,0,0.4), 0 12px 24px -4px rgba(0,0,0,0.5);
-  --zauber-elevation-3: 0 24px 64px -12px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.06);
+  --zauber-elevation-2: 0 0 0 1px rgba(255,255,255,0.1), 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.3);
+  --zauber-elevation-3: 0 24px 64px -12px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1);
   /* Radzen neutral ramp, re-pointed at the Zauber neutrals */
-  --rz-base-50: #F2F3F6;
-  --rz-base-100: #DADDE5;
-  --rz-base-200: #C4C8D2;
-  --rz-base-300: #A3A9B8;
-  --rz-base-400: #8C93A3;
-  --rz-base-500: #737B8E;
-  --rz-base-600: #2A2E3A;
-  --rz-base-700: #1F2330;
-  --rz-base-800: #171A22;
-  --rz-base-900: #0F1117;
+  --rz-base-50: #FAFAFA;
+  --rz-base-100: #E4E4E7;
+  --rz-base-200: #D4D4D8;
+  --rz-base-300: #A1A1AA;
+  --rz-base-400: #8B8B94;
+  --rz-base-500: #71717A;
+  --rz-base-600: #3F3F46;
+  --rz-base-700: #27272A;
+  --rz-base-800: #18181B;
+  --rz-base-900: #09090B;
 }
 
 /* Radzen variables -> Zauber tokens (same for both modes; the tokens change underneath) */
@@ -508,3 +513,11 @@ body { font-family: var(--zauber-font-sans); font-feature-settings: var(--zauber
 .rz-selectbar .rz-button:first-child { border-start-start-radius: var(--zauber-radius-md); border-end-start-radius: var(--zauber-radius-md); }
 .rz-selectbar .rz-button:last-child { border-start-end-radius: var(--zauber-radius-md); border-end-end-radius: var(--zauber-radius-md); }
 .rz-selectbar .rz-button:not(.rz-state-active):hover { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }
+
+/* ---- Dark mode (shadcn-style layering, Lee 1 Dec 2026). The --rz-* map above is shared by both modes; these say
+   what only dark needs. RADZEN-FLAGS.md flag 28. ---- */
+/* RadzenHeader: in dark the header is the page background, so a hairline marks its bottom edge (light has none). */
+:root[data-zauber-theme="dark"] { --rz-header-border: var(--rz-border-width) solid var(--zauber-color-divider); }
+/* RadzenDataGrid alternating rows: standard-dark stripes with --rz-base-900, the page background, so a grid on a card
+   would get near-black bands. Dark stripes as faintly as light does (Radzen's own #f7f8fb on white). */
+:root[data-zauber-theme="dark"] { --rz-grid-stripe-background-color: var(--zauber-color-surface-alt); }

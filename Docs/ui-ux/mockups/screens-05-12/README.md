@@ -60,7 +60,7 @@ The rule is in `../../UI-UX-GUIDE.md`: hard rule 9 and §6.14.
 ## Index (AUDIT §7 → SCREENS.md rows)
 | § | Screen | Pages | SCREENS.md |
 |---|---|---|---|
-| 5 | Side panel shell: sizes, XL, stacked 2 deep, footer, mobile sheet | `s05-a-panel-sizes-sheet`, `s05-b-panel-xl`, `s05-c-panels-stacked`, `s05-d-mobile-390-panel-sheet` | K04 |
+| 5 | Side panel shell: the one width (1440 and 1280), a whole page in a panel, stacked 2 deep, footer, mobile sheet | `s05-a-panel-sizes-sheet`, `s05-b-panel-xl`, `s05-c-panels-stacked`, `s05-d-mobile-390-panel-sheet` | K04 |
 | 6 | Content type editor: header, Design view (tabs, the real property rows, an inherited row), reorder mode. Detailed reference: batch 4 `t01` | `s06-a-type-editor-design`, `s06-b-type-editor-reorder` | F02, F06 |
 | 7 | Media folder: grid, table, drag-over, upload queue ready with errors, upload busy, mobile; bulk bar PARKED | `s07-a-media-grid`, `s07-b-media-table`, `s07-c-media-drag-over`, `s07-d-media-upload-queue`, `s07-g-media-upload-busy`, `s07-f-mobile-390-media`; parked: `s07-e-media-bulk-B7` (`html-deferred/`) | G02, G03, G04 (B7) |
 | 8 | Section dashboards: Content, plus the generic template (Structure), mobile | `s08-a-dashboard-content`, `s08-b-dashboard-generic`, `s08-c-mobile-390-dashboard` | C01, F01 (partly) |
@@ -108,7 +108,7 @@ These are flags 20–27 in `../../RADZEN-FLAGS.md`:
 - sign-in outside the Radzen layout
 - RadzenNumeric sort order
 - SelectBar for views
-- side panel S/XL sizes
+- side panel S/XL sizes (replaced 1 Dec 2026 by one width for every panel, min(1200px, window − 64px))
 
 ## QA
 - **Script:** a Playwright QA script (kept in Design Manager's working folder, not in the repo).
@@ -146,7 +146,7 @@ These are flags 20–27 in `../../RADZEN-FLAGS.md`:
 - **The 20 MB limit** and the file types shown are example values. The real values come from Global settings (`MaxUploadFileSizeInBytes`, Allowed file types).
 - **Stretched-link rows** on mobile lists and dashboards make the whole row the target, which is 60px or taller. Their ⋮ buttons sit above the link (z-index).
 - **The skeleton** shows only after 300 ms, as Stage 1 set out. The timing isn't something a still image can show.
-- **The XL panel** for "Edit Journal" from a list view uses today's `ContentEditor` in a side panel. Its form is just the parent page's own fields.
+- **The panel** for "Edit Journal" from a list view (`s05-b`, file name kept) uses today's `ContentEditor` in a side panel. Its form is just the parent page's own fields.
 
 ## Decisions for the Development Manager
 1. **Confirm buttons say what happens** ("Move to recycle bin", "Empty recycle bin", "Leave without saving") rather than Yes/No. Focus starts on Cancel. Red is only for permanent actions. This uses `ConfirmOptions.OkButtonText` and `CancelButtonText`.

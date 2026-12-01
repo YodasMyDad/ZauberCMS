@@ -8,7 +8,7 @@ Every page is light and dark. Render with `../src/render.py` (`../src/README.md`
 | Pages | Screen | Task | Shows |
 |---|---|---|---|
 | `a08-a-account-menu` | A08 | M2.1 → R2.10 | The avatar menu open on the content workspace: Your account, Sign out |
-| `a08-b-your-account-panel` | A08 | M2.1 | Your account (S panel): roles line and "Open your page in Users", Name, Email address, Password, Admin language |
+| `a08-b-your-account-panel` | A08 | M2.1 | Your account (the one panel width): roles line and "Open your page in Users", Name, Email address, Password, Admin language |
 | `a08-c-email-link-sent` | A08 | M2.1 | After "Send the link": the success line, both boxes cleared |
 | `a08-d-password-refused` | A08 | M2.1 | The server refuses the current password: summary, field message, current password cleared and focused |
 | `a08-e-mobile-390-your-account-panel`, `a08-f-…-end` | A08 | M2.1 | The panel as a full-screen sheet at 390, top and end |
@@ -25,8 +25,9 @@ actions) are listed for the shared files in ROADMAP M0.6.
 
 ## Decisions (Umbraco basis; ROADMAP decision register)
 - **RV-20, account:** the avatar keeps its menu (approved DIRECTION); the panel follows Umbraco's current-user modal
-  (small panel, Close in the footer, "Open your page in Users" first and only with Users access, a label above each
-  field). At ≤768 the appearance toggle is the menu's first item.
+  (Close in the footer, "Open your page in Users" first and only with Users access). It has the one panel width (Lee,
+  1 Dec 2026), so every field is a row with its label in the label column; Name and Admin language are one-row cards
+  whose row label names them. At ≤768 the rows stack and the appearance toggle is the menu's first item.
 - **RV-21, Users tree:** no user nodes; each role shows its own icon; a user's page selects no role.
 - **RV-22, appearance toggle:** shows the mode it switches to (moon "Switch to dark theme" in light, sun "Switch to
   light theme" in dark). Every dark page was fixed on 1 Dec.

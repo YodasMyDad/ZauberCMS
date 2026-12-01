@@ -26,4 +26,4 @@ After changing a token:
 1. Run the build.
 2. Update its row in `tokens.md`.
 3. Re-render the mock-ups that show it (`mockups/src/README.md`).
-4. Re-check contrast (`contrast.md`).
+4. Re-check contrast: `python Docs/ui-ux/tokens/src/contrast.py --write` (rewrites `contrast.md`; `--check` fails on any pair under AA).

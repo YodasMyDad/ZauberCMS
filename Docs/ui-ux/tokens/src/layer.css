@@ -116,3 +116,11 @@ body { font-family: var(--zauber-font-sans); font-feature-settings: var(--zauber
 .rz-selectbar .rz-button:first-child { border-start-start-radius: var(--zauber-radius-md); border-end-start-radius: var(--zauber-radius-md); }
 .rz-selectbar .rz-button:last-child { border-start-end-radius: var(--zauber-radius-md); border-end-end-radius: var(--zauber-radius-md); }
 .rz-selectbar .rz-button:not(.rz-state-active):hover { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }
+
+/* ---- Dark mode (shadcn-style layering, Lee 1 Dec 2026). The --rz-* map above is shared by both modes; these say
+   what only dark needs. RADZEN-FLAGS.md flag 28. ---- */
+/* RadzenHeader: in dark the header is the page background, so a hairline marks its bottom edge (light has none). */
+:root[data-zauber-theme="dark"] { --rz-header-border: var(--rz-border-width) solid var(--zauber-color-divider); }
+/* RadzenDataGrid alternating rows: standard-dark stripes with --rz-base-900, the page background, so a grid on a card
+   would get near-black bands. Dark stripes as faintly as light does (Radzen's own #f7f8fb on white). */
+:root[data-zauber-theme="dark"] { --rz-grid-stripe-background-color: var(--zauber-color-surface-alt); }

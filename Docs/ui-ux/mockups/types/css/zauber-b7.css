@@ -19,6 +19,9 @@
 .z7-gh span { font-weight: 500; text-transform: none; color: var(--zauber-color-text-secondary); }
 .z7-gh span::before { content: "· "; }
 .z7-gl { list-style: none; margin: 0; padding: 0; }
+/* A group's editors in as many columns as fit the panel (Umbraco's editor picker: a grid per group, auto-fill) */
+.z7-gl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 2px 4px; }
+.z7-gl .zt-opt + .zt-opt { margin-top: 0; }
 .z7-grp + .z7-grp .z7-gh { border-top: 1px solid var(--zauber-color-divider); margin-top: 4px; }
 .zt-count .zscope { margin-left: 6px; }
 /* F13 */
