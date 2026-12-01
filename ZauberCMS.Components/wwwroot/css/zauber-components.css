@@ -535,7 +535,7 @@
 /* The header until P2 rebuilds it on the header tokens: SectionLayout gives RadzenHeader Radzen's primary-darker fill
    (an accent), so its text buttons, their icons and the sidebar toggle take the colour made for that fill
    (--rz-on-primary-darker), not the page's text colours: those were 1.3:1 in light (the icons) and 4:1 in dark (the
-   current section's name) on it (ZA-TBD). Scoped to that fill, so it stops when P2 takes the class away. */
+   current section's name) on it (ZA-667). Scoped to that fill, so it stops when P2 takes the class away. */
 .rz-header.rz-background-color-primary-darker .rz-button.rz-variant-text,
 .rz-header.rz-background-color-primary-darker .rz-button.rz-variant-text .rzi,
 .rz-header.rz-background-color-primary-darker .rz-sidebar-toggle,

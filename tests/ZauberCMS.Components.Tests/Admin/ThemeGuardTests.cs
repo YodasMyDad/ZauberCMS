@@ -76,13 +76,13 @@ public class ThemeGuardTests
     }
 
     /// <summary>
-    /// ZA-TBD: <c>--rz-base-200</c> is <c>color-divider</c> (guide §4.1), but the dark ramp's step 200 (a light grey,
+    /// ZA-666: <c>--rz-base-200</c> is <c>color-divider</c> (guide §4.1), but the dark ramp's step 200 (a light grey,
     /// <c>#D4D4D8</c>) was written under <c>:root[data-zauber-theme="dark"]</c>, which beats the map's <c>:root</c>: in
     /// dark every Radzen hairline and <c>rz-background-color-base-200</c> fill was light grey, and the type editor's
     /// property cards put white text on it (about 1.5:1). A ramp step the map sets is now left to the map in both modes.
     /// </summary>
     [Fact]
-    public void ZA_TBD_dark_base_200_is_the_divider_not_the_ramp_s_light_grey()
+    public void ZA666_dark_base_200_is_the_divider_not_the_ramp_s_light_grey()
     {
         var theme = WithoutComments(ReadCss("zauber-theme.css"));
         var tokenBlock = theme[..theme.IndexOf("@font-face", StringComparison.Ordinal)];

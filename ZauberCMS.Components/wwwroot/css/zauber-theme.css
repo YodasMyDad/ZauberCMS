@@ -439,7 +439,7 @@ html {
 /* The body type and colours. Radzen sets them only on a body with a RadzenLayout near the top: a plugin page with a
    layout of its own and the account pages get them here. The background shorthand also drops Standard's decorative
    picture (standard-base.css: body { background: … url("data:image/svg+xml…") }, a coloured blob at the right of
-   every page), as the mock-ups' does (ZA-TBD). */
+   every page), as the mock-ups' does (ZA-668). */
 body {
   font: var(--zauber-type-body) var(--zauber-font-sans);
   font-feature-settings: var(--zauber-font-features);
@@ -469,7 +469,7 @@ body {
 .rz-button.rz-variant-flat.rz-danger.rz-shade-lighter { background-color: var(--zauber-color-danger-tint); color: var(--zauber-color-on-danger-tint); }
 /* Accent, danger and positive text on a surface (Primary, Secondary, Info, Danger, Success as Text or Outlined): the
    text tokens, not the fills. Radzen colours them with the fill (.rz-variant-text.rz-primary.rz-shade-default …), and
-   the dark accent on the dark surface is 3.6:1 (ZA-TBD) */
+   the dark accent on the dark surface is 3.6:1 (ZA-667) */
 .rz-button:is(.rz-variant-text, .rz-variant-outlined):is(.rz-primary, .rz-secondary, .rz-info).rz-shade-default { color: var(--zauber-color-accent-text); }
 .rz-button:is(.rz-variant-text, .rz-variant-outlined).rz-danger.rz-shade-default { color: var(--zauber-color-danger-text); }
 .rz-button:is(.rz-variant-text, .rz-variant-outlined).rz-success.rz-shade-default { color: var(--zauber-color-positive-text); }

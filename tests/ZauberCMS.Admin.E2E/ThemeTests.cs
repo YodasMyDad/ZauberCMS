@@ -97,7 +97,7 @@ public class ThemeTests(AdminSite site)
     }
 
     /// <summary>
-    /// ZA-TBD: on Radzen Standard with the tokens, dark text failed axe's colour contrast on 20 screens: the current
+    /// ZA-667: on Radzen Standard with the tokens, dark text failed axe's colour contrast on 20 screens: the current
     /// section's name on the header's accent fill (4.0:1), Primary/Danger text and outlined buttons in the accent fill's
     /// colour on the dark surface (3.6:1), the sign-in page's link (3.6:1), and the type editor's property cards (white
     /// on the dark ramp's light grey, --rz-base-200, 1.5:1). One screen for each, in both themes.
@@ -109,7 +109,7 @@ public class ThemeTests(AdminSite site)
     [InlineData("C06-info-view")]
     [InlineData("F02-type-editor")]
     [InlineData("J01-sign-in")]
-    public async Task ZA_TBD_text_meets_contrast_in_both_themes(string screenName)
+    public async Task ZA667_text_meets_contrast_in_both_themes(string screenName)
     {
         var screen = Snapshots.Screens.All.Single(s => s.FileName == screenName);
         var failures = new List<string>();
@@ -127,14 +127,14 @@ public class ThemeTests(AdminSite site)
     }
 
     /// <summary>
-    /// ZA-TBD: Radzen Standard draws a decorative picture on <c>body</c> (a coloured blob at the right of the page,
+    /// ZA-668: Radzen Standard draws a decorative picture on <c>body</c> (a coloured blob at the right of the page,
     /// <c>standard-base.css</c>); the canvas token set only the colour, so it showed behind the admin and the sign-in
     /// card. The page is the canvas token alone, in both themes.
     /// </summary>
     [Theory]
     [InlineData("/admin/content", true)]
     [InlineData("/Account/Login", false)]
-    public async Task ZA_TBD_the_page_is_the_canvas_without_radzen_s_body_picture(string path, bool signedIn)
+    public async Task ZA668_the_page_is_the_canvas_without_radzen_s_body_picture(string path, bool signedIn)
     {
         foreach (var dark in new[] { false, true })
         {

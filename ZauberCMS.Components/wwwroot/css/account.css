@@ -54,7 +54,7 @@ body {
     margin-top: var(--zauber-space-4);
 }
 
-/* A link on the card: the accent's text colour (the accent fill was 3.6:1 on the dark card, ZA-TBD) */
+/* A link on the card: the accent's text colour (the accent fill was 3.6:1 on the dark card, ZA-667) */
 .zauber-account a {
     color: var(--zauber-color-accent-text);
 }
