@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
 using ZauberCMS.Core.Content;
@@ -54,7 +55,10 @@ public class PreviewTests(AdminSite site)
             Assert.Equal(40, barBox.Height, 0.5);
             Assert.Equal(800, barBox.Y + barBox.Height, 0.5);
             Assert.Equal(barBox.Y, frameBox.Y + frameBox.Height, 0.5);
+            Assert.Equal(40, (await preview.Locator(Exit).BoundingBoxAsync())!.Height, 0.5);
             await Assertions.Expect(preview.Locator(Frame)).ToHaveAttributeAsync("title", "Page preview");
+            var axe = await AxeReport.RunAsync(bar);
+            Assert.True(axe.Count == 0, "axe: " + string.Join("; ", axe.Select(v => v.Rule + " " + v.Help)));
 
             // The frame shows the saved draft, by the page's own view and layout
             var page = preview.FrameLocator(Frame);
@@ -149,12 +153,16 @@ public class PreviewTests(AdminSite site)
     [Fact]
     public async Task Exit_preview_in_a_tab_the_browser_keeps_open_goes_to_the_page_s_editor()
     {
-        // A tab with somewhere to go back to, which no script opened: the browser refuses to close it
-        await using var context = await site.NewContextAsync(1280, 800);
+        // A tab with somewhere to go back to, which no script opened: the browser refuses to close it. In the dark
+        // theme, at 390px, where the bar is a 44px target (guide §10)
+        await using var context = await site.NewContextAsync(390, 844, dark: true);
         var page = await context.NewPageAsync();
         await AdminPage.GotoAsync(page, "/admin/content");
         await page.GotoAsync(ContentPreview.Url(site.Data.AboutId));
         await Assertions.Expect(page.Locator(Bar)).ToBeVisibleAsync();
+        Assert.Equal(44, (await page.Locator(Exit).BoundingBoxAsync())!.Height, 0.5);
+        var axe = await AxeReport.RunAsync(page.Locator(Bar));
+        Assert.True(axe.Count == 0, "axe: " + string.Join("; ", axe.Select(v => v.Rule + " " + v.Help)));
 
         await page.Locator(Exit).ClickAsync();
 

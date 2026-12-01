@@ -27,8 +27,17 @@
     padding-inline-start: var(--zauber-space-4);
     background: var(--zauber-color-header-bg);
     color: var(--zauber-color-header-text);
-    border-top: var(--rz-border-width) solid color-mix(in srgb, var(--zauber-color-header-text) 20%, transparent);
     font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+/* The bar's top hairline, drawn over it rather than as a border, so Exit preview fills the bar's whole height */
+.zauber-preview-bar::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    border-top: var(--rz-border-width) solid color-mix(in srgb, var(--zauber-color-header-text) 20%, transparent);
+    pointer-events: none;
 }
 
 .zauber-preview-mode {
