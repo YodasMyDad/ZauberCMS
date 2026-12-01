@@ -31,7 +31,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   language, give the subclass a constructor taking `IStringLocalizer<ZauberText>` that passes it to the base, and
   mark it `[ActivatorUtilitiesConstructor]`: the attribute is not inherited, and a component with two public
   constructors and no mark cannot be built by Blazor ("multiple constructors") or by discovery.
-- `Alias` must be globally unique (the "Add Property" picker resolves by it). Third-party editors must not use the
+- `Alias` must be globally unique (the "Add property" picker resolves by it). Third-party editors must not use the
   `ZauberCMS.` prefix.
 - Required `[Parameter]`s — `DynamicContentProperty` always passes them and throws if one is missing:
   `string? Value`, `EventCallback<string> ValueChanged`, `string? Settings`, `Content? Content`.
@@ -58,7 +58,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   the save writes the item's tag links from the published value (the built-in `ZauberCMS.Tags` editor does this;
   [Services.md](Services.md) "Deletes", Tags).
 - `[CascadingParameter] IModalService? ModalService` for dialogs (`ModalService.OpenSidePanel<T>(…)`, then `await modal.Result`).
-- **Unsaved changes** ([AdminUI.md](AdminUI.md) "Unsaved changes", ZA-317): the page asks "Discard changes?" when a
+- **Unsaved changes** ([AdminUI.md](AdminUI.md) "Unsaved changes", ZA-317): the page asks "Discard unsaved changes?" when a
   value differs from the one it loaded. Raise `ValueChanged` when the person changes the value, not as the editor
   loads: an editor that rewrites its value on load (to tidy its format) makes the page ask before it is left, as
   Umbraco's does. Reporting the same value again is no change.
@@ -67,7 +67,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   `[CascadingParameter] public DynamicContentProperty? Host { get; set; }` and `aria-label="@Host?.PropertyName"`
   (null outside a page); an editor with several controls names each by its job (`L["myPlugin_…"]`). Icon-only
   buttons are `<IconButton Icon="…" Label="@L["…"]"/>`; nothing but a button or a link takes a click.
-- **Validation** ([AdminUI.md](AdminUI.md) "Validation next to the field", Roadmap D231, D270): "Value Required" and a
+- **Validation** ([AdminUI.md](AdminUI.md) "Validation next to the field", Roadmap D231, D270): "Value required" and a
   property's pattern are checked on the value the editor reports, as stored (the save, and the host as soon as
   `ValueChanged` is raised), with the message under the editor; an editor needs nothing for that. A pattern suits an
   editor whose value is the text typed; on a JSON value it matches the JSON.
@@ -90,7 +90,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   which also reads a bare id from before D30. Query the items with `AmountPerPage = ids.Count` (the default is 10)
   and put them back in order with `InPickerOrder`; queries return their own order. Save after a drag, not only after
   an add or remove. `GetContentItems` / `GetMediaItems` / `GetUsers` do this for views. At its most items
-  (`MaxAllowed`) a picker of one item replaces it ("Replace Media", "Replace Content"), and a picker of more disables
+  (`MaxAllowed`) a picker of one item replaces it ("Replace media", "Replace content"), and a picker of more disables
   its add button with a caption tied to it by `aria-describedby` ("You can pick up to 3 items: remove one to pick
   another"; `PickerLimit`, ZP-026, D209), as Umbraco's pickers do.
 - **API keys** are stored by name, never by value (ZA-214, Roadmap D73): the API Key Picker and TinyMCE's settings
@@ -118,7 +118,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   (`ZauberCMS.Core/Extensions/PropertyExtensions.cs`). Saving closes the panel with the JSON, which is written to
   `PropertyType.Settings` and persisted **when the content type is saved**.
 - **Unsaved settings** (ZP-040, [AdminUI.md](AdminUI.md) "Unsaved changes"): closing the settings panel asks
-  "Discard changes?" while the component's `Settings` (the interface's) differ, as JSON, both from the
+  "Discard unsaved changes?" while the component's `Settings` (the interface's) differ, as JSON, both from the
   `SettingsModel` it was given and from what it held once it had loaded (so defaults filled in as it loads, such as
   an empty first row, are no change); a plugin's settings component gets this with nothing to add.
 - **The panel's look** (Roadmap D380, [AdminUI.md](AdminUI.md) "Typography and page layout"): each setting is an
@@ -126,7 +126,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   @onsubmit:preventDefault>` round its rows, ending in `<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() =>
   BlazoredModal.RequestCloseAsync())"/>` (`[CascadingParameter] BlazoredModalInstance BlazoredModal`): the admin's one
   Save (Success, the save icon, "Save") is the form's submit, so Enter in a box saves, and `Save` runs
-  `SavePropertySettings`; Cancel beside it asks "Discard changes?" after an edit. A plugin's settings component does
+  `SavePropertySettings`; Cancel beside it asks "Discard unsaved changes?" after an edit. A plugin's settings component does
   the same, so its panel looks and works like ZauberCMS's own (one with `<AdminFooterActions Save="Save"/>` still
   works, without Enter or Cancel).
 - **An editor's own text** uses the admin's roles, as the content editor's fields do: a hint under an input (a limit,
@@ -149,7 +149,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
 
 ## Availability
 
-Editors appear in the "Add Property" panel (`Admin/StructureSection/Dialogs/ListContentTypeProperties.razor`) for
+Editors appear in the "Add property" panel (`Admin/StructureSection/Dialogs/ListContentTypeProperties.razor`) for
 content types **and** roles. An editor in a separate class library appears only if that assembly is scanned
 (`builder.AddZauberCms(assembly)`).
 
@@ -213,7 +213,7 @@ does on load; a colour in a `style` is written in the sanitiser's form (`rgba(�
   left (ZA-537).
 - The navigation editor's item panel shows its messages under their boxes, tied to them (`FormValidation`, ZA-537);
   its Sort panel orders a copy and closes with the ordered list on Save (`ModalResult.Ok(List<NavigationItem>)`),
-  asking "Discard changes?" when closed with a new order (ZA-539). The list it was given takes the new order on Save
+  asking "Discard unsaved changes?" when closed with a new order (ZA-539). The list it was given takes the new order on Save
   only (it was reordered while it was dragged), so a caller that opened `NavigationItemSort` itself keeps working.
   Each row has an Up and a Down named with the item beside the drag, the focus kept and the place said politely, and
   "Sort by" Name, A to Z or Z to A (ZA-571, ZP-281, D463, D464; the content Sort panel's `SortRows`). Both panels are

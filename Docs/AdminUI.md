@@ -97,7 +97,7 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   password) and their password (the current one, then the new one twice; the other sessions end and this page
   reloads through the sign-in refresh). Nothing else: roles, sections and profile properties stay on the user's page
   in Users, which the panel links to for users who may open Users (on their own page there the address box is
-  read-only and "Change Password" opens the panel). The panel acts only on the signed-in user, read from their
+  read-only and "Change password" opens the panel). The panel acts only on the signed-in user, read from their
   sign-in for each change, never from a parameter (D27); a wrong current password counts towards the lockout as at
   sign-in, one link a minute is sent per account, and only the newest link works. The sign-in renewal after a
   password change (`/api/auth/refreshsignin` with the change's ticket) also takes a cookie the five-minute stamp
@@ -212,7 +212,7 @@ as D320 does, so ties and each database's ordering are the pages' own (counting 
 is not: each database orders GUIDs, NULLs and text its own way). A section tree follows the page shown with
 `TreeAddressFollower` (public, ZP-180, D410; "A section tree follows the page shown" below): its function is given the
 address shown (below the path base, unescaped, without its query) on every navigation and after an editor kept one
-("Discard changes?", Stay), with whether that is still the latest, which `RevealAsync` takes as `isCurrent`. A plugin's section
+("Discard unsaved changes?", Stay), with whether that is still the latest, which `RevealAsync` takes as `isCurrent`. A plugin's section
 tree of products (`ProductTree.razor`), a page of 100 at a time, selecting and scrolling to the product whose page is
 open (the `@code` is tested as written, `tests/ZauberCMS.Components.Tests/Shared/ExampleProductTree.cs`):
 
@@ -249,7 +249,7 @@ open (the `@code` is tested as written, `tests/ZauberCMS.Components.Tests/Shared
 
     protected override async Task OnInitializedAsync()
     {
-        // The tree follows the page shown: on every navigation, and after one an editor kept ("Discard changes?", Stay).
+        // The tree follows the page shown: on every navigation, and after one an editor kept ("Discard unsaved changes?", Stay).
         // Made before the first await, so no navigation is missed while the first page loads
         _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
         _firstPage = LoadFirstPageAsync();
@@ -526,7 +526,7 @@ if (result is { Confirmed: true, Data: MyType value }) { … }
   The modal is the vendored Blazored.Modal source in `ZauberCMS.Components/Modal/` (not a NuGet package; namespaces
   `Blazored.Modal*`): panels nest, and fixes go there.
 - Closing: the panel's close button, Escape and a click beside it call `BlazoredModal.RequestCloseAsync()`, which
-  asks "Discard changes?" first when an `UnsavedChangesGuard` in the panel has changes (below); a panel's own Cancel
+  asks "Discard unsaved changes?" first when an `UnsavedChangesGuard` in the panel has changes (below); a panel's own Cancel
   button calls it too. `CloseAsync`/`CancelAsync` close without asking (a save, or code that is done).
 - Yes/no: Radzen `DialogService.Confirm(...)`.
 - A list row's Delete asks first (Roadmap D431, ZA-545; Umbraco asks before every delete): the question names the item
@@ -639,7 +639,7 @@ the summary, so nothing is lost.
   `aria-describedby="@Host?.ValidationMessageId"` (with a hint of its own: both ids, the message's first), as the
   built-in text, text area, drop-down, numeric and date editors do.
 - **A property's validation (D270–D272, Umbraco's property "Validation").** Each property row on a content type or
-  role has a Validation button (`Admin/Shared/PropertyValidationSetting`, beside "Value Required" and "Full Width";
+  role has a Validation button (`Admin/Shared/PropertyValidationSetting`, beside "Value required" and "Full width";
   the row shows the pattern it has) that opens a side panel (`Dialogs/PropertyValidationSettings`): Value Required
   and its message, a pattern (a preset, Umbraco's: an email address, a number, a URL, or one typed) and its
   message. A message written there is shown as written (plain text, any language); left empty, ZauberCMS's is shown in
@@ -659,7 +659,7 @@ the summary, so nothing is lost.
 An editor that holds changes until a Save puts `<UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>`
 (`Shared/UnsavedChangesGuard.razor`) inside its markup, next to its fields. `HasChanges` is a `Func<bool>` asked each
 time something would drop the changes: return whether the values differ from the ones loaded or saved (compare
-them; don't count events, so a value set back is no change). The guard then asks "Discard changes?" ("Discard
+them; don't count events, so a value set back is no change). The guard then asks "Discard unsaved changes?" ("Discard
 changes" / "Stay") before:
 
 - a navigation inside the admin (a tree item, a link, Back): `NavigationLock`; Stay keeps the page, and the trees
@@ -732,11 +732,11 @@ above it restored): it reloads and is editable again, the focus on its name.
 A plugin's editor uses the guard the same way. When the page is changed elsewhere while it has unsaved changes (a tree action such as Move, another person's
 save), the editor shows what is stored now with the unsaved changes kept on top and says so when something stored
 changed: a save then keeps the rest (the move) and replaces the fields you changed (ZA-372, D202); with no changes it
-reloads quietly. Clear Changes and restoring a version ask "Discard changes?" first (`ContentVersions`'
+reloads quietly. Clear changes and restoring a version ask "Discard unsaved changes?" first (`ContentVersions`'
 `ConfirmRestoreAsync`). The content type page follows its stored type too (ZA-598, Roadmap D472, as Umbraco's workspace
 reloads an entity an action changed): on `AppState.OnContentTypeChanged` for its type, with no unsaved edits it reads the
 type again (on the tab that was open); with them it keeps them and says above its box, in a polite region, who changed
-the type, with "Show the stored type" (which asks "Discard changes?" first); a change of what it does not show (a
+the type, with "Show the stored type" (which asks "Discard unsaved changes?" first); a change of what it does not show (a
 Move: its Save keeps the stored parent, ZA-590) and its own save say nothing. It compares what it edits of the type as
 stored when it loaded or last saved it. The question is `IUnsavedChangesPrompt` (scoped, replaceable: register your own after `AddZauberCms`); guards
 asking for one navigation share its one question. A property editor reports a value through `ValueChanged` when the
@@ -904,7 +904,7 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
 - **A side panel that edits something is a form** (D443, ZP-231; Umbraco's sidebar modals end with Close and
   Submit): `<form @onsubmit="Save" @onsubmit:preventDefault>` round its fields, ending in
   `<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>`: Save is the
-  form's submit button, so Enter in a box saves, and Cancel goes through the panel's "Discard changes?". No other
+  form's submit button, so Enter in a box saves, and Cancel goes through the panel's "Discard unsaved changes?". No other
   button in it is `ButtonType.Submit` (it would save the panel), and a panel that saves through a service saves once
   at a time (a `_saving` flag). Enter in a Radzen list box's filter box filters and sends no form
   (`wwwroot/js/admin-accessibility.js`, for every admin form: an editor page's `EditForm` too). Something a panel
@@ -1288,7 +1288,7 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   the page's own title while it loads or creates one; an image says what it shows (`alt`), and one next to the same
   text (a thumbnail beside its name) has `alt=""`.
 - **Side panel titles** name what they edit (ZP-022, D207): "Edit block: {name}", "Add block", "Settings: {property}",
-  "Validation: {property}", "Add Tab", "Edit tab: {name}", "Culture & Domains: {page}", "Edit sitemap: {name}",
+  "Validation: {property}", "Add tab", "Edit tab: {name}", "Culture and domains: {page}", "Edit sitemap: {name}",
   "Edit redirect: {from}"; give `OpenSidePanel` a title of the same kind. The title is the panel's `<h2>` (D362), so a
   heading inside the panel is an `AdminHeading` at level 3.
 - **Side panels keep the focus (D154).** `OpenSidePanel` (the vendored modal) moves the focus into the panel when it
@@ -1297,7 +1297,7 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   control's first: an open drop-down, date picker or menu closes; a field being typed in (a text box, text area,
   editable text, a code or rich-text editor) keeps it, so typing is never dropped by one key (most panels have no
   unsaved-changes guard to ask first, D201); a panel that hides its close button is not closed by Escape. Closing a
-  panel whose editor has an `UnsavedChangesGuard` with changes asks "Discard changes?" first ("Unsaved changes"
+  panel whose editor has an `UnsavedChangesGuard` with changes asks "Discard unsaved changes?" first ("Unsaved changes"
   above). A panel needs nothing for this; one that wants the focus on its
   first field calls `FocusAsync()` on it in `OnAfterRenderAsync(firstRender)`. When the panel's content changes under
   the focus (a chooser answered and replaced by the editor in the same panel) the focus goes to the panel itself

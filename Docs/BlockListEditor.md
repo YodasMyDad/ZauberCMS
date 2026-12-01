@@ -208,11 +208,11 @@ with the stripping and the cut done for every value.
 - Each block is a group named by its label, with **Move … up** and **Move … down** (the first cannot move up, the
   last cannot move down), **Edit …** and **Delete …**. Dragging still sorts with the mouse.
 - The place above each block is a **button**, "Add a block before …" (it shows its + when the keyboard is on it, as
-  when the mouse is); "Add New Block" below the list adds at the end. Both open the element-type chooser in a side
+  when the mouse is); "Add new block" below the list adds at the end. Both open the element-type chooser in a side
   panel, which gives the focus back to the button when it closes (D154).
 - After a move the focus stays on the button that was pressed, on the block in its new place (on the other move
   button at the top or the bottom); after a delete it goes to the block that took its place, else the one before
-  it, else "Add New Block". A status region (`role="status"`, visually hidden) says "… moved to position 2 of 5",
+  it, else "Add new block". A status region (`role="status"`, visually hidden) says "… moved to position 2 of 5",
   "… added at position 3 of 4", "… removed".
 - An unpublished block says "Unpublished" in words beside its label (not by its colour alone), and its Edit button
   is described by it.
@@ -220,7 +220,7 @@ with the stripping and the cut done for every value.
 ## 11. Read-only (Roadmap D460–D462, ZP-260)
 
 On a page in the recycle bin (or wherever its host passes `ReadOnly`, Docs/Editors.md "Editor contract") the list
-shows its blocks and their previews with no "Add New Block", no places between them, no Move, no Delete and no drag.
+shows its blocks and their previews with no "Add new block", no places between them, no Move, no Delete and no drag.
 Each block's one button is **Open …** (`editors_openItem`), which opens the block in the side panel as `ContentEditor`
 with `ReadOnly`: its fields read-only (the nested lists in it too, through `ReadOnlyFields`; a text value can be
 selected and copied, D491), Close in place of Save
