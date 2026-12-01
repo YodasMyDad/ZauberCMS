@@ -824,8 +824,9 @@ button:not(:disabled):hover > .zauber-swatch {
   display: none;
 }
 
-/* A page outside a section has the drawer for its sections only: beside the page there is no sidebar */
-@media (min-width: 769px) {
+/* A page outside a section has the drawer for its sections only: beside the page there is no sidebar. Wider than the
+   drawer's breakpoint is written as its exact complement, so a fractional width (a zoomed window) is one or the other */
+@media not all and (max-width: 768px) {
   .rz-sidebar.zauber-sidebar.zauber-sidebar-nosection {
     display: none;
   }
@@ -838,7 +839,7 @@ button:not(:disabled):hover > .zauber-swatch {
   display: none;
 }
 
-@media (min-width: 769px) {
+@media not all and (max-width: 768px) {
   :root[data-zauber-sidebar="rail"] .rz-sidebar.zauber-sidebar {
     width: var(--zauber-space-9);
   }
@@ -1137,7 +1138,7 @@ a.zauber-skip:focus-visible {
     box-shadow: var(--zauber-elevation-3);
     transform: translateX(-100%);
     visibility: hidden;
-    transition: transform var(--zauber-motion-base), visibility 0s linear var(--zauber-motion-base);
+    transition: transform var(--zauber-motion-base), visibility 0s var(--zauber-motion-base);
   }
 
   .rz-sidebar.zauber-sidebar.zauber-drawer-open {

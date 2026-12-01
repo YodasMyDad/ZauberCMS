@@ -1,4 +1,4 @@
-﻿using Microsoft.Playwright;
+using Microsoft.Playwright;
 
 namespace ZauberCMS.Admin.E2E.Infrastructure;
 

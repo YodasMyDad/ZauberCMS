@@ -63,7 +63,7 @@ public class MobileShellTests(AdminSite site)
         }
 
         await Assertions.Expect(tiles.Nth(0)).ToHaveAttributeAsync("aria-current", "page");
-        Assert.True(await tiles.Nth(0).EvaluateAsync<bool>("a => a === document.activeElement"), "The focus is not on the current section's tile");
+        await Assertions.Expect(tiles.Nth(0)).ToBeFocusedAsync();
 
         var violations = (await AxeReport.RunAsync(page.Locator(".rz-header")))
             .Concat(await AxeReport.RunAsync(drawer.Locator(".zauber-drawer-sections"))).ToList();
@@ -73,7 +73,7 @@ public class MobileShellTests(AdminSite site)
         // Escape closes it, and the focus goes back to the menu button
         await page.Keyboard.PressAsync("Escape");
         await WaitForDrawerAsync(page, open: false);
-        Assert.True(await menu.EvaluateAsync<bool>("b => b === document.activeElement"), "The focus did not go back to the menu button");
+        await Assertions.Expect(menu).ToBeFocusedAsync();
         await Assertions.Expect(main).Not.ToHaveAttributeAsync("inert", "");
 
         // The scrim closes it

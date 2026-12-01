@@ -79,7 +79,7 @@ public class SidebarTests(AdminSite site)
         // Collapsing from inside the navigation leaves the focus on Show navigation
         await page.Keyboard.PressAsync("Control+BracketLeft");
         await WaitForWidthAsync(page, 48);
-        Assert.True(await show.EvaluateAsync<bool>("b => b === document.activeElement"), "The focus was lost with the navigation");
+        await Assertions.Expect(show).ToBeFocusedAsync();
         await page.Keyboard.PressAsync("Control+BracketLeft");
         await WaitForWidthAsync(page, 480);
 

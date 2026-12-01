@@ -138,17 +138,38 @@
         }
     });
 
-    // Ctrl+[ anywhere (guide §9). A control that uses the keys itself (a code editor's outdent) has them first: a key
-    // it has handled is left to it. Ctrl+Alt is AltGr on many keyboards, which types "[": never taken.
-    document.addEventListener('keydown', event => {
-        if (event.defaultPrevented || !event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+    const menuButton = () => document.querySelector('.rz-header .zauber-menu-btn');
+
+    // Ctrl+[ anywhere (guide §9). On the window, after the document's listeners (Blazor's among them): a control that
+    // uses the keys itself (a code editor's outdent, a component's @onkeydown:preventDefault) has them first, and a
+    // key it has handled is left to it. Ctrl+Alt is AltGr on many keyboards, which types "[": never taken.
+    // Escape closes the open drawer (guide §9), from inside it or on its menu button; a popup's own Escape (a menu
+    // opened from a tree row is rendered outside the drawer) comes first.
+    window.addEventListener('keydown', event => {
+        if (event.defaultPrevented) {
+            return;
+        }
+
+        if (event.key === 'Escape' && narrow.matches) {
+            const drawer = document.querySelector('#zauber-drawer.zauber-drawer-open');
+            const menu = menuButton();
+            const active = document.activeElement;
+            if (drawer && menu && (drawer.contains(active) || menu.contains(active))) {
+                event.preventDefault();
+                menu.click();
+            }
+
+            return;
+        }
+
+        if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
             (event.code !== 'BracketLeft' && event.key !== '[')) {
             return;
         }
 
         if (narrow.matches) {
             // The drawer: its menu button opens and closes it (SectionLayout), the focus as the button leaves it
-            const menu = document.querySelector('.rz-header .zauber-menu-btn');
+            const menu = menuButton();
             if (menu) {
                 event.preventDefault();
                 menu.click();
@@ -173,7 +194,7 @@
         if (event.target.closest('.zauber-sidebar-rail [data-zauber-sidebar-open]')) {
             setRail(false);
         } else if (event.target.closest('.zauber-scrim')) {
-            document.querySelector('.rz-header .zauber-menu-btn')?.click();
+            menuButton()?.click();
         }
     });
 

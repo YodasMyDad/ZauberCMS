@@ -12,7 +12,7 @@ using ZauberCMS.Core.Shared;
 namespace ZauberCMS.Components.Tests.Admin;
 
 /// <summary>
-/// The header's section links (UI redesign R2.1, R2.13; guide Â§6.9, Â§7.1): real links with <c>aria-current</c>, the
+/// The header's section links (UI redesign R2.1, R2.13; guide §6.9, §7.1): real links with <c>aria-current</c>, the
 /// drawer's icon-and-label tiles, and when the sections cannot be read, the error in their place with a Try again that
 /// reads them again (A10).
 /// </summary>
@@ -32,7 +32,7 @@ public class SectionLinksTests
 
         var links = context.Render<SectionLinks>(p => p.Add(l => l.CurrentSection, "media"));
 
-        // The error in the links' place, said at once, with Try again (a secondary button, small: guide Â§6.1)
+        // The error in the links' place, said at once, with Try again (a secondary button, small: guide §6.1)
         var alert = links.Find("nav[aria-label=Sections] [role=alert]");
         Assert.Contains("The sections could not be shown", alert.TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("Database is down", links.Markup, StringComparison.Ordinal);

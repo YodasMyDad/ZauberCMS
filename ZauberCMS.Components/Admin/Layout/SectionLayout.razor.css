@@ -1,4 +1,4 @@
-﻿/* Blazor's unhandled-error bar: the theme's warning over its background and its text, so the dark theme reads. Over
+/* Blazor's unhandled-error bar: the theme's warning over its background and its text, so the dark theme reads. Over
    everything, Radzen's dialogs and popups too (z-error, guide §4.11) */
 #blazor-error-ui {
     background: color-mix(in srgb, var(--rz-warning) 20%, var(--rz-base-background-color));

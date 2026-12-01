@@ -3,7 +3,6 @@
 @using ZauberCMS.Core
 @using ZauberCMS.Core.Settings
 @using ZauberCMS.Core.Shared
-@using ZauberCMS.Core.Plugins
 @using ZauberCMS.Core.Sections.Interfaces
 @using Microsoft.Extensions.Options
 @inherits LayoutComponentBase
@@ -75,14 +74,13 @@
                the edge, collapses it to a 48px rail whose Show navigation opens it again. The trees scroll inside it,
                so the divider stays in place.
                At 768px and below it is the navigation drawer (§10, R2.4, A05): over the page under the header, a scrim
-               behind it, the sections as tiles at its top. The menu button, the scrim, Escape and Ctrl+[ close it, and
-               so does going to another page. Radzen's own responsive sidebar is off: zauber-components.css draws the
+               behind it, the sections as tiles at its top. The menu button, the scrim, Escape and Ctrl+[ close it (the
+               last three in admin-sidebar.js, through the button), and so does going to another page. Radzen's own responsive sidebar is off: zauber-components.css draws the
                drawer from zauber-drawer-open. A page outside a section has the drawer for its sections only, and no
                sidebar beside the page. *@
             <RadzenSidebar Responsive="false" id="zauber-drawer" class="@SidebarClass"
                            role="@(HasSection ? "navigation" : null)"
-                           aria-label="@(HasSection ? L["layout_sidebarLabel", _sectionName].Value : null)"
-                           @onkeydown="@OnDrawerKeyDown">
+                           aria-label="@(HasSection ? L["layout_sidebarLabel", _sectionName].Value : null)">
                 <SectionLinks CurrentSection="@(SectionAlias)" Tiles="true"/>
                 @if (HasSection)
                 {
@@ -135,7 +133,7 @@
     [Inject] public IOptions<ZauberSettings> ZauberSettings { get; set; } = null!;
     [Inject] public IOptions<ZauberSettings> Settings { get; set; } = null!;
     [Inject] public TreeState TreeState { get; set; } = null!;
-    [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
+    [Inject] public IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
     
     // The admin IP allow-list is enforced for every /admin request by AdminAccessMiddleware, not here.
     // The admin's language comes from CultureMiddleware (requests) and AdminCultureCircuitHandler (every circuit
@@ -184,14 +182,14 @@
 
     private string? SectionAlias { get; set; }
 
-    // The section's name, for the sidebar's landmark: its ISection's own (no database read: the header and sidebar
-    // must not fail on one, ZA-215)
+    // The section's name, for the sidebar's landmark and the header at 768px and below: its ISection's own, from the
+    // same (replaceable, cached) list as the header's links; no database read, so neither can fail on one (ZA-215)
     private string _sectionName = "";
 
     public void SetSection(string value)
     {
         SectionAlias = value;
-        _sectionName = ExtensionManager.GetInstances<ISection>(true).Values
+        _sectionName = BackOfficeAccess.GetAllSections()
             .FirstOrDefault(s => string.Equals(s.Alias, value, StringComparison.OrdinalIgnoreCase))?.Name ?? value;
         TreeState.CurrentSection = value;
         StateHasChanged();
@@ -220,31 +218,12 @@
         }
     }
 
-    // The menu button: opened, the focus goes to the drawer's current section; closed, it stays on the button
+    // The menu button (and through it Escape, the scrim and Ctrl+[): opened, the focus goes to the drawer's current
+    // section; closed, it goes back to the button
     private void ToggleDrawer()
     {
         _drawerOpen = !_drawerOpen;
         _afterRender = _drawerOpen ? FocusDrawerAsync : FocusMenuButtonAsync;
-    }
-
-    // Escape: the focus goes back to the menu button
-    private void CloseDrawer()
-    {
-        if (!_drawerOpen)
-        {
-            return;
-        }
-
-        _drawerOpen = false;
-        _afterRender = FocusMenuButtonAsync;
-    }
-
-    private void OnDrawerKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            CloseDrawer();
-        }
     }
 
     // Going to another page (a tree item, a section) closes the drawer, and the focus goes to the new page's main

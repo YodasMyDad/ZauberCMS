@@ -1,4 +1,4 @@
-﻿# Admin UI
+# Admin UI
 
 `/admin` is `InteractiveServer` + Radzen + Blazored.Modal. Code lives in `ZauberCMS.Components/` (paths below are
 relative to it unless prefixed). Everything is discovered by interface (see AGENTS.md → Extension points); public
@@ -56,7 +56,8 @@ registered by `Startup/AdminUiStartup.cs`. A plugin with admin UI references `Za
   targets), and the sidebar is a drawer over the page (`#zauber-drawer`, `min(336px, 88%)` wide, a scrim behind it)
   with the sections as icon-and-label tiles at its top (`SectionLinks Tiles="true"`; each tile shows its section's
   `ISection.Icon`). The menu button, the scrim, Escape and Ctrl+[ close it, and so does going to another page. The
-  page under it is `inert` while it is open. A page outside a section has the drawer for its sections only.
+  page under it is `inert` while it is open. Until a page has set its section (`SetSection`), the drawer holds the
+  sections only and there is no sidebar beside the page.
 - Access: per section and role, see "Access" below. The admin IP allow-list (`GlobalSettings.AllowedAdminIpAddress`)
   is enforced by `AdminAccessMiddleware` for every `/admin` request: 403.
   The layout is cascaded with `IsFixed="true"`: use it to call `SetSection`, don't read changing state from it.
@@ -164,7 +165,7 @@ Umbraco's user groups, first step: which roles may open each section. Start node
 
 | Need | Implement | Copy |
 | --- | --- | --- |
-| Top-level section (header link + index page) | routable page `@implements ISection` (Name, Alias, IndexUrl, SortOrder, and `Icon`, a Material Symbols name for its tile in the drawer at 768px and below; `apps` when not set); roles are given it on the role page, pages under `IndexUrl` follow it ("Access") | `Admin/ContentSection/ContentIndex.razor` |
+| Top-level section (header link + index page) | routable page `@implements ISection` (Name, Alias, IndexUrl, SortOrder, and `Icon`, a Material Symbols name for its tile in the drawer at 768px and below; `apps` when not set, and declared on the class that implements `ISection`); roles are given it on the role page, pages under `IndexUrl` follow it ("Access") | `Admin/ContentSection/ContentIndex.razor` |
 | Sidebar group | `ISectionNavGroup` (Heading, Alias, SortOrder, SectionAlias) | `ContentNavGroup.cs` (its `Actions` is obsolete and never read: group actions are `ISectionNavGroupAction`s) |
 | Sidebar item/tree | component `@implements ISectionNav` (SortOrder, SectionNavGroupAlias, **Dispose**) | `Admin/SettingsSection/Navigation/SettingsTree.razor` |
 | Group "…" menu action | `ISectionNavGroupAction` (`ContextMenuAction(...)`; call `contextMenuService.Close()` first) | `ContextMenus/SectionNavGroups/CreateContentNavMenu.cs` |
