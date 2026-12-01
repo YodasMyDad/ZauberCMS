@@ -23,7 +23,7 @@ python Docs/ui-ux/mockups/src/render.py --out C:/temp/before ... # render somewh
 - `<batch>/html/<name>.html` renders to `<batch>/png/<name>@1x.png`.
 - `html-deferred` and `html-superseded` render to `png-deferred` and `png-superseded`, only when you name them.
   Superseded pages are frozen history: never edit or re-render them.
-- The viewport is 1440×900, or 390×844 when the page name contains `390`. The screenshot is full page, so tall
+- The viewport is 1440×900; 390×844 when the page name contains `390`; 1280×800 when it contains `1280`. The screenshot is full page, so tall
   reference sheets keep their height.
 - `html/00-direction.html` shows other renders as pictures, so render it last. Then copy its PNG to
   `Docs/ui-ux/DIRECTION.png`.

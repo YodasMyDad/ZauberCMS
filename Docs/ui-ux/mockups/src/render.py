@@ -10,7 +10,7 @@ Needs Python Playwright with Chromium (pip install playwright; python -m playwri
 Conventions (keep them, so every render matches the others):
   - <batch>/html/<name>.html renders to <batch>/png/<name>@1x.png; html-superseded and html-deferred to
     png-superseded and png-deferred. Those frozen folders are rendered only when named explicitly.
-  - Viewport 1440x900, or 390x844 when the page name contains "390". Full-page screenshot, so tall pages
+  - Viewport 1440x900; 390x844 when the page name contains "390"; 1280x800 when it contains "1280". Full-page screenshot, so tall pages
     (reference sheets) keep their height.
   - The HTML is the source. Light and dark are separate pages (data-zauber-theme on <html>, and the matching
     Radzen standard / standard-dark stylesheet). Edit both.
@@ -64,8 +64,8 @@ def main():
         for scale in scales:
             contexts = {}
             for html in todo:
-                mobile = "390" in os.path.basename(html)
-                size = (390, 844) if mobile else (1440, 900)
+                base = os.path.basename(html)
+                size = (390, 844) if "390" in base else (1280, 800) if "1280" in base else (1440, 900)
                 if size not in contexts:
                     contexts[size] = browser.new_context(viewport={"width": size[0], "height": size[1]},
                                                          device_scale_factor=scale)
