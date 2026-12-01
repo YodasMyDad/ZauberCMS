@@ -87,7 +87,14 @@
 }
 
 /* The alias, a button that changes it: underlined until hovered */
+/* A target at least 24px each way and only as wide as the alias (WCAG 2.5.8: it was 18px high under the name, and
+   axe's target-size failed) */
 .zauber-alias-button {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--zauber-space-6);
+    min-height: var(--zauber-space-6);
     text-decoration: underline;
     text-align: start;
 }

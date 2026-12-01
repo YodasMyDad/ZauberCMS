@@ -73,6 +73,20 @@ public class ResnapRegressionTests
         Assert.InRange(sticky, 4, skip - 1);
     }
 
+    /// <summary>
+    /// ZA-TBD: the type editor's alias under a property's name is a button 18px high (the meta role's line) and as wide
+    /// as the name field: axe's target-size failed on F02 and F09 (WCAG 2.5.8). It is 24px high and as wide as the alias.
+    /// </summary>
+    [Fact]
+    public void ZATBD_a_property_s_alias_button_is_a_24px_target()
+    {
+        var css = File.ReadAllText(Path.Combine(Components, "Admin", "Shared", "PropertyEditor.razor.css"));
+        var alias = Regex.Match(css, @"\.zauber-alias-button\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.Contains("min-height: var(--zauber-space-6);", alias, StringComparison.Ordinal);
+        Assert.Contains("min-width: var(--zauber-space-6);", alias, StringComparison.Ordinal);
+        Assert.Contains("align-self: flex-start;", alias, StringComparison.Ordinal);
+    }
+
     private static string Css(string file) =>
         File.ReadAllText(Path.Combine(Components, "wwwroot", "css", file));
 
