@@ -223,6 +223,30 @@ public class CompositionRemovalTests : IAsyncLifetime
         Assert.Equal(["title"], (await _build.StoredValuesAsync(page.Id)).Select(v => v.Alias));
     }
 
+    // Found in review: the walk of what the items' other values still reach used the old definition, so a block that
+    // only a removed value held, below a block that stays, was kept as an orphan (and not counted)
+    [Fact]
+    public async Task ZA_TBD_a_block_only_a_removed_value_holds_below_a_kept_block_is_deleted()
+    {
+        var section = await _build.TypeAsync("section", isElementType: true,
+            properties: [BlockList("items"), BlockList("keep")]);
+        var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+        var deepest = await _build.NewAsync(section, "B4", ("items", "[]"), ("keep", "[]"));
+        var kept = await _build.NewAsync(section, "B3", ("items", Ids(deepest)), ("keep", "[]"));
+        var removed = await _build.NewAsync(section, "B2", ("items", "[]"), ("keep", "[]"));
+        var top = await _build.NewAsync(section, "B1", ("items", Ids(removed)), ("keep", Ids(kept)));
+        await _build.SaveTreeOkAsync(await _build.NewAsync(pageType, "Home", ("blocks", Ids(top))),
+            top, removed, kept, deepest);
+
+        var save = new SaveContentTypeParameters { ContentType = await WithoutAsync(section.Id, "items") };
+        Assert.True((await _build.SaveTypeAsync(save)).Success);
+
+        Assert.Equal(2, save.RemovalImpact!.DeletedBlocks);
+        Assert.False(await _build.ExistsAsync(removed.Id));
+        Assert.False(await _build.ExistsAsync(deepest.Id));
+        Assert.True(await _build.ExistsAsync(kept.Id));
+    }
+
     private async Task<ContentType> WithoutAsync(Guid typeId, string alias)
     {
         var type = await _build.StoredTypeAsync(typeId);

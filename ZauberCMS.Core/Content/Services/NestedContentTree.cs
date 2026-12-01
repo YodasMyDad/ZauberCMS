@@ -13,8 +13,11 @@ namespace ZauberCMS.Core.Content.Services;
 /// <summary>
 /// Reads the blocks a content item owns (through the <see cref="INestedContentReferenceProvider"/> of each property's
 /// editor) and walks a whole tree of them. One instance per operation: it caches content types for its lifetime.
+/// <paramref name="excludedProperties"/> (by content type id) are walked as if their types no longer had them: a
+/// type save that takes them off walks what the rest still reaches (RB.5).
 /// </summary>
-internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionManager extensionManager, ILogger logger)
+internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionManager extensionManager, ILogger logger,
+    IReadOnlyDictionary<Guid, HashSet<Guid>>? excludedProperties = null)
 {
     /// <summary>Deepest block nesting that is walked. Guards against cycles in stored data and crafted values.</summary>
     public const int MaxDepth = 20;
@@ -79,11 +82,12 @@ internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionMan
         if (_propertiesByContentType.TryGetValue(contentTypeId, out var cached)) return cached;
 
         var properties = new Dictionary<Guid, NestedProperty>();
+        var excluded = excludedProperties?.GetValueOrDefault(contentTypeId);
         // The type's own and its compositions' (ContentTypeCompositions, COMP-8), as stored
         foreach (var property in await ContentTypeCompositions.LoadPropertiesAsync(dbContext, contentTypeId,
                      cancellationToken))
         {
-            if (property.ComponentAlias != null &&
+            if (excluded?.Contains(property.Id) != true && property.ComponentAlias != null &&
                 Providers.TryGetValue(property.ComponentAlias, out var provider))
             {
                 properties.TryAdd(property.Id, new NestedProperty(property, provider));
