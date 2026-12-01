@@ -6397,6 +6397,12 @@ compositions". No migration.
   `ImportContentTypeParameters.AllowRemovals` is set (new public type and a new `IContentService` overload with a
   default implementation, so implementers still compile). Properties are matched by alias, so a property renamed on
   the site since the export counts as removed; the outdated-copy check does not apply to an import.
+- Also from the second review (ZA-TBD): an element-type delete finds a block's page at any depth; the usage query and
+  the element-type delete read in batches; a composition's properties are its own by membership whatever flag was
+  stored with them; a value set by code by its alias only gets its property's id when the page is saved; RB.5 deletes
+  blocks below a kept block that only a removed value held; a type save that only moves the type keeps its
+  `DateUpdated` (a type page open through a Move can still remove properties); `ImpactOnly` no longer changes the type
+  it is given.
 
 ## Open questions for the owner
 

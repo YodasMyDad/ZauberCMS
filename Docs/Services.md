@@ -280,8 +280,7 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   (pages and blocks, values, blocks; a dry run of the save), unless `ImportContentTypeParameters.AllowRemovals` is set
   (ZA-TBD). Properties are matched by alias, so one renamed on the site since the export counts as taken off; the
   save's outdated-copy check never stops an import, which reads the type fresh. The package's pages are built before
-  anything is written, as a save builds
-  them: a root page is at the site's root (`IsRootContent`) after the site's own root pages (so it never becomes the
+  anything is written, as a save builds them: a root page is at the site's root (`IsRootContent`) after the site's own root pages (so it never becomes the
   page "/" shows, ZA-433), each one's `Path` is its ancestors' and its own id, and its URL is normalised
   (`ContentUrl.Normalize`) and made unique against the site and the package (`-1`, `-2`…; ZA-431, D286). An export
   with content holds the type's live pages and, below them, the live pages of the same type, with their language
@@ -369,13 +368,15 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
 - **The type save's composition rules** (RB.3, as Umbraco's `ContentTypeEditingServiceBase` allows compositions): a
   composition id the save adds must be another type that is a composition (refused: missing, a page or element type,
   the type itself), and a composition lists none; refused under `CompositionIds`. Ids the type already had that no
-  longer are compositions gave it no properties and are dropped. Two properties with one alias are refused on the type
-  itself, between the type and a composition, between two of its compositions (COMP-5, under `CompositionIds`) and,
-  for a composition, on every type that uses it. The server sets `PropertyType.IsFromComposition`: every property of a
-  composition has it, a type's own never do, and a copy of any composition's property sent in a type's own list is left
-  out (COMP-10; ownership is by membership, whatever flag was stored with it: ZA-TBD). The type page marks the flag
-  the same way when it loads, so a composition saved before PB without it behaves. A composition that types use cannot stop being one, and a type with compositions, pages or blocks
-  cannot become one (ZA-TBD): either save would delete values.
+  longer are compositions (gone from the site; a composition can't stop being one while it is used) gave it no
+  properties and are dropped. Kind changes that would drop data are refused (ZA-TBD): a composition that types use
+  cannot stop being one, and a type with compositions, pages or blocks cannot become one (it would drop its
+  compositions and RB.5 would delete their values). Two properties with one alias are refused on the type itself,
+  between the type and a composition, between two of its compositions (COMP-5, under `CompositionIds`) and, for a
+  composition, on every type that uses it. The server sets `PropertyType.IsFromComposition`: every property of a
+  composition has it, a type's own never do, and a copy of any composition's property sent in a type's own list is
+  left out (COMP-10; ownership is by membership, whatever flag was stored with it, ZA-TBD). The type page marks the
+  flag the same way when it loads, so a composition saved before PB without it behaves.
 - **Versions, export and import see compositions** (RB.4): a version restore writes back a block's compositions' values
   too (they were dropped as schema drift, COMP-6); an export with content writes each page's compositions' values
   under their aliases, and an import maps them back to the compositions' properties by alias (COMP-7). An import
@@ -383,8 +384,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   warns (`content_importCompositionNotFound`).
 - **A renamed property keeps its values** (RB.2, COMP-4, GitHub #50). A value points at its property by id
   (`ContentPropertyValue.ContentTypePropertyId`) and carries its alias, which pages read it by. A type save that
-  changes a property's alias gives every value of that property the new one (for a composition's property, on every
-  type using it; recycled pages too) and rewrites the stored drafts of those types, in the type save's transaction
+  changes a property's alias gives the values of that property the new one, on the pages and blocks of the type (for a
+  composition's property, of every type using it; recycled pages too; another type's stored copy of a property with
+  that id keeps its own alias) and rewrites the stored drafts of those types, in the type save's transaction
   (the save hooks see the values and drafts). A page saved from a copy opened before the rename, and a version
   restore, store each value under its property's alias now; a restore leaves out a snapshot's value of a property the
   type no longer has, as it does for a block's.
@@ -400,7 +402,11 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   delete, which names the pages with their state: live, draft (only a pending "Save only" holds it) or recycle bin
   (`content_elementTypeInUseOn`, the first five, then how many more). Blocks no page reaches (a value of a property or
   composition taken off the page's type held them, or a block inside such a block) are deleted with the type, with
-  everything below them, their drafts and tag links, in its transaction.
+  everything below them, their drafts and tag links, in its transaction. The climb from a block to its page goes as
+  deep as the stored chain does, and a page whose stored tree is over the walk's limits (data saved before they were
+  enforced) counts every block below it that the walk did not reach as reached, at any depth (ZA-TBD). Pages are
+  walked a hundred at a time, a level of all of them in one load, and the values naming unreached blocks are found
+  fifty blocks per query.
 - **What uses a type** (RB.7, Umbraco's `GetComposedOf` and content counts), through `QueryContentTypesAsync`, not a
   new `IContentService` member: `QueryContentTypesParameters.UsingCompositionId` lists the types that use a
   composition (page and element types alike, by name), and `IncludeUsage` fills each type's `ContentType.Usage`
@@ -413,12 +419,12 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   type's properties before and after (`ContentTypeCompositions`), and for a composition those of every type using it,
   and in the same transaction deletes, on every page and block of those types (the recycle bin included): the values
   of the properties they no longer have, the same values in their pending drafts, the blocks those values held (walked
-  with the old definition) with everything below them, except blocks the item's other values still reach, and the
-  tag links the removed values gave. The save hooks see every row. `SaveContentTypeParameters.ImpactOnly` is a dry
-  run: the save checks the type and sets `SaveContentTypeParameters.RemovalImpact` (`ContentTypeRemovalImpact`:
-  pages, changed blocks, values, deleted blocks) without storing anything or changing the type it is given (it works on a copy), for a warning that
-  asks first; a real save
-  sets it too. Before this, the values stayed (the site still served them) until each page's next save dropped them
+  with the old definition) with everything below them, except blocks the item's other values still reach (walked
+  with the new one, ZA-TBD), and the tag links the removed values gave. The save hooks see every row.
+  `SaveContentTypeParameters.ImpactOnly` is a dry run: the save checks the type and sets
+  `SaveContentTypeParameters.RemovalImpact` (`ContentTypeRemovalImpact`: pages, changed blocks, values, deleted
+  blocks) without storing anything or changing the type it is given (it works on a copy), for a warning that asks
+  first; a real save sets it too. Before this, the values stayed (the site still served them) until each page's next save dropped them
   without a word, and their blocks were never deleted. A version restore leaves out a removed property's value (RB.2),
   and so does a page saved from a copy opened before the removal. A value with no property id (set by code by its
   alias) gets the id of the property with that alias when the page is saved, so a rename or removal reaches it
