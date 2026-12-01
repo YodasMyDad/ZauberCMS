@@ -4,7 +4,9 @@
 @using ZauberCMS.Core.Membership.Middleware
 @using ZauberCMS.Components.Admin.Layout
 <!DOCTYPE html>
-<html lang="@CurrentLanguage">
+@* data-zauber-theme: the light or dark design tokens (zauber-theme.css), from the theme cookie in this same render, so
+   a dark page never paints light first (D506) *@
+<html lang="@CurrentLanguage" data-zauber-theme="@TokenMode">
 <head>
     @* The site's path base (UsePathBase), so a circuit's base address is the request's and the admin is found below
        it (ZA-199) *@
@@ -20,11 +22,17 @@
         @* In the head, not deferred: it applies the saved navigation width before the admin first paints *@
         <script src="@Assets["_content/ZauberCMS.Components/js/admin-sidebar.js"]"></script>
 
-        <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]">
+        @* The stylesheets in the UI-UX guide's order (§5.2, D506): Radzen's theme (above), then ZauberCMS's theme
+           (the tokens and the selector layer) so its --rz-* values win without !important, its components, the
+           scoped bundle, validation.css, and the property editors' (plugins') stylesheets last, so they can use the
+           tokens. admin.css (the Tailwind build) and admin-type.css come first until the redesign removes them, so
+           ZauberCMS's own files win a tie. *@
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin.css"]">
-        <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/validation.css"]">
-        @* The type scale, page header, box and footer (Docs/AdminUI.md "Typography and page layout", D360) *@
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin-type.css"]">
+        <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-theme.css"]">
+        <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-components.css"]">
+        <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]">
+        <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/validation.css"]">
         @foreach (var style in PageStyles)
         {
             <link rel="stylesheet" href="@Assets[style]">
@@ -49,6 +57,8 @@
     <script src="@Assets["_content/ZauberCMS.Components/js/block-preview.js"]"></script>
     @* The focus after a list item is removed, and names Radzen leaves out (ZA-318) *@
     <script src="@Assets["_content/ZauberCMS.Components/js/admin-accessibility.js"]"></script>
+    @* The appearance toggle sets the tokens' light or dark mode without a reload (D506) *@
+    <script src="@Assets["_content/ZauberCMS.Components/js/admin-theme.js"]"></script>
     @foreach (var script in PageScripts)
     {
         <script src="@Assets[script]"></script>
@@ -70,6 +80,11 @@
     // The admin's theme for this request: AdminTheme.Light or AdminTheme.Dark
     private string ThemeName { get; set; } = AdminTheme.Light;
 
+    // data-zauber-theme on <html>: "light" or "dark" in the admin. Elsewhere only "dark", for a browser whose admin was
+    // left dark: the account pages and ZauberCMS's fallback views (the account layout) load zauber-theme.css, which
+    // switches on it, and a site page that does not load it is unchanged. The light tokens need no attribute.
+    private string? TokenMode => IsAdmin || AdminTheme.IsDark(ThemeName) ? AdminTheme.TokenMode(ThemeName) : null;
+
     private List<string> PageScripts { get; set; } = [];
     private List<string> PageStyles { get; set; } = [];
     
@@ -79,15 +94,16 @@
 
     protected override void OnInitialized()
     {
+        // The theme the admin's appearance toggle last chose, before RadzenTheme writes its stylesheet: a full page
+        // load keeps a dark admin dark, without a light first paint (ZA-319). No WCAG file (Roadmap D505). Read on
+        // every page: the account pages are in the admin's look, dark too (TokenMode).
+        var cookie = HttpContext?.Request.Cookies[AdminTheme.CookieName];
+        ThemeName = AdminTheme.FromCookie(cookie);
         if (!IsAdmin)
         {
             return;
         }
 
-        // The theme the admin's appearance toggle last chose, before RadzenTheme writes its stylesheet: a full page
-        // load keeps a dark admin dark, without a light first paint (ZA-319). No WCAG file (Roadmap D505).
-        var cookie = HttpContext?.Request.Cookies[AdminTheme.CookieName];
-        ThemeName = AdminTheme.FromCookie(cookie);
         ThemeService.SetTheme(new ThemeOptions { Theme = ThemeName, TriggerChange = false });
 
         // A cookie from before the move to Standard (material, material-dark) is written again with the theme it now

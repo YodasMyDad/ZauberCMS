@@ -5,8 +5,11 @@
 @using ZauberCMS.Core.Shared
 @using Microsoft.Extensions.Options
 @inherits LayoutComponentBase
+@implements IDisposable
 @* Started here, in the circuit: it writes the appearance toggle's choice to its cookie (AdminTheme, ZA-319) *@
 @inject CookieThemeService CookieThemeService
+@inject ThemeService ThemeService
+@inject IJSRuntime JsRuntime
 
 
 
@@ -101,6 +104,29 @@
     private AdminErrorBoundary? _bodyBoundary;
     private AdminErrorBoundary? _treesBoundary;
     private AdminErrorBoundary? _dialogsBoundary;
+
+    protected override void OnInitialized()
+    {
+        // The appearance toggle: the design tokens follow Radzen's stylesheet without a reload (data-zauber-theme on
+        // <html>, wwwroot/js/admin-theme.js; D506). The page was drawn with the cookie's mode already.
+        ThemeService.ThemeChanged += OnThemeChanged;
+    }
+
+    private void OnThemeChanged() => _ = SetTokenModeAsync(AdminTheme.TokenMode(ThemeService.Theme));
+
+    private async Task SetTokenModeAsync(string mode)
+    {
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("zauberAdminTheme.set", mode);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The circuit is going or the script is not there: the next page load draws the mode from the cookie
+        }
+    }
+
+    public void Dispose() => ThemeService.ThemeChanged -= OnThemeChanged;
 
     protected override void OnParametersSet()
     {

@@ -769,20 +769,64 @@ have loaded. A page with no node here (the section's start, a
 
 ## Styling
 
-Radzen's free **Standard** theme (`standard`, dark `standard-dark`; no WCAG file, D505) + Tailwind compiled into `wwwroot/css/admin.css`, beside two plain stylesheets on Radzen's
-tokens that need no build: `validation.css` (messages under fields) and `admin-type.css` (the type scale and page
-layout, below). The header's light/dark toggle is kept in
-the cookie `ZauberAdminTheme` (Radzen's `CookieThemeService`, a year), and `App.razor` reads it before the page is
-drawn, so a full page load keeps the dark theme without a light first paint (ZA-319, D204; per browser).
+The admin is Radzen's free **Standard** theme (`standard`, dark `standard-dark`; no WCAG file, D505) under
+ZauberCMS's design tokens (D506; the design system is `Docs/ui-ux/UI-UX-GUIDE.md`, the token values
+`Docs/ui-ux/tokens/tokens.json`). Its stylesheets, in this order (`App.razor`; guide §5.2):
+
+1. Radzen's theme (`RadzenTheme`), light or dark as the theme cookie says.
+2. `wwwroot/css/zauber-theme.css`: the tokens (`--zauber-*`, light under `:root`, dark under
+   `:root[data-zauber-theme="dark"]`), the `--rz-*` variables set from them, and a small selector layer for what
+   Radzen's variables cannot reach. After Radzen's theme, so its `--rz-*` values win without `!important`. The token
+   block is generated (`Docs/ui-ux/tokens/src/build_tokens.py` writes `Docs/ui-ux/tokens/overrides.css`) and copied
+   in unchanged; `ThemeGuardTests` checks it against `tokens.json`.
+3. `wwwroot/css/zauber-components.css`: ZauberCMS's own classes (the shared layout classes below; later the composed
+   header, tree rows, workspace band, footer and cards).
+4. The scoped bundle (`*.razor.css`), then `validation.css` (messages under fields).
+5. The property editors' and plugins' stylesheets last, so they can use the tokens.
+
+`admin.css` (the Tailwind build) and `admin-type.css` load before ZauberCMS's files until the redesign removes them
+(R1.3, R1.6). No `!important` and no raw colour or size outside the token block: a value with no token is added to
+`tokens.json` first (guide §5.5). A `.razor.css` uses `var(--zauber-*)` and `var(--rz-*)` values only.
+
+**Light and dark.** The header's toggle is kept in the cookie `ZauberAdminTheme` (Radzen's `CookieThemeService`, a
+year), and `App.razor` reads it before the page is drawn, so a full page load keeps the dark theme without a light
+first paint (ZA-319, D204; per browser). It gives `RadzenTheme` the theme and writes `data-zauber-theme="light"` or
+`"dark"` on `<html>` in the same render; the toggle sets the attribute again with one script call
+(`wwwroot/js/admin-theme.js`, from `SectionLayout`), so the tokens change without a reload. Outside the admin the
+attribute is written only as `dark`, for a browser whose admin was left dark: the account pages and ZauberCMS's
+fallback views load `zauber-theme.css` and follow it; a site page that does not load it is unchanged.
 `AdminTheme` (public) names the pair (`AdminTheme.Light`, `AdminTheme.Dark`); `AdminTheme.FromCookie` maps a cookie
 written on the old material theme (`material` → `standard`, `material-dark` → `standard-dark`, anything else →
 `standard`), and `App.razor` writes such a cookie again with its new value, because `CookieThemeService` reads the
-browser's cookie when the circuit starts and would set the old theme back. The contrast comes from ZauberCMS's
-tokens, measured on Standard without Radzen's WCAG file (`Docs/ui-ux/contrast.md`); turn `Wcag` on only after
-measuring again. Tailwind purges by scanning `**/*.razor`:
-after adding classes run `npm run site-css` in `ZauberCMS.Components`. Plugin assemblies can only use classes already
-in the compiled CSS (or ship their own stylesheet). Use Tailwind for layout only (flex, grid, spacing, width): type
-and colour come from the roles below and the theme.
+browser's cookie when the circuit starts and would set the old theme back. The contrast comes from the tokens,
+measured on Standard without Radzen's WCAG file (`Docs/ui-ux/contrast.md`); turn `Wcag` on only after measuring
+again.
+
+**Shared layout classes** (`zauber-components.css`), in place of an inline `Style=` or a Tailwind utility where they
+fit; a one-off layout goes in the component's `.razor.css`, and a `RadzenStack` takes `Gap="var(--zauber-space-N)"`:
+
+| Class | For |
+| --- | --- |
+| `zauber-full-width` | a control, stack or button as wide as its container |
+| `zauber-row` (+ `zauber-row-between`, `zauber-row-wrap`) | a flex row, items centred, `space-2` gap (ends apart; wrapping) |
+| `zauber-stack` | a flex column, `space-2` gap |
+| `zauber-center` | content centred both ways (a spinner, an icon box) |
+| `zauber-grow` / `zauber-no-shrink` | a flex child that takes the room left (and may shrink) / keeps its size |
+| `zauber-truncate` | one line, cut with an ellipsis (the full text in `title` or the accessible name) |
+| `zauber-visually-hidden` | read by screen readers, not shown |
+| `zauber-intro` | a side panel's or dialog's lead paragraph |
+| `zauber-listbox` | a `RadzenListBox` of choices: full width, a fixed height that scrolls |
+| `zauber-gravatar` | a person's small round picture beside their name |
+
+**For a plugin:** a page in the admin's layout gets all of this. A plugin's stylesheet (an editor's `Styles`, or a
+link of its own) loads after ZauberCMS's, so it can use `var(--zauber-*)` and its rules win a tie. A plugin page
+with a layout of its own links `_content/ZauberCMS.Components/css/zauber-theme.css` and `zauber-components.css`
+after `RadzenTheme`.
+
+Tailwind purges by scanning `**/*.razor`: after adding classes run `npm run site-css` in `ZauberCMS.Components`
+(until R1.6 removes it from the admin). Plugin assemblies can only use classes already in the compiled CSS (or ship
+their own stylesheet). Use Tailwind for layout only (flex, grid, spacing, width): type and colour come from the roles
+below and the theme.
 
 ## Typography and page layout (Roadmap D360–D366)
 
@@ -869,8 +913,8 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
   notifications.
 - **Colours** are the theme's: `--rz-*` tokens, Radzen's `rz-color-*` and `rz-background-color-*` classes, never
   Tailwind's palette (`text-gray-500`, `bg-red-50`) or a hex, `rgb()` or named colour, so the dark theme works. A
-  `var(--rz-…, #fallback)` is allowed. Links are the primary colour (`--rz-link-color` in `admin-type.css`, D401):
-  one accent. The admin and the account pages load Radzen's Standard theme, without its WCAG file (D505).
+  `var(--rz-…, #fallback)` is allowed. Links are the accent's text colour (`--rz-link-color` from
+  `--zauber-color-accent-text` in `zauber-theme.css`, D506): one accent. The admin and the account pages load Radzen's Standard theme, without its WCAG file (D505).
 - **Only class names that exist:** Radzen's utilities (`standard-base.css`: `rz-p-2`, `rz-color-success`,
   `rz-text-align-center`), the compiled Tailwind layout utilities, or `zauber-*`. Bootstrap names (`text-muted`,
   `d-flex`) and invented `rz-*` ones do nothing here.

@@ -51,6 +51,7 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Colour | `color-scrim` | `rgba(13,15,24,0.48)` | `rgba(0,0,0,0.6)` | — (used by the component layer / composed components) | Backdrop behind side panels and dialogs. |
 | Type | `font-sans` | `"Inter", "Segoe UI", system-ui, -apple-system, sans-serif` | same | `--rz-text-font-family` | Inter Variable, self-hosted from Radzen.Blazor's own fonts folder. |
 | Type | `font-features` | `"cv11", "ss01"` | same | — (used by the component layer / composed components) | Inter single-storey a off; open digits. Applied on body. |
+| Type | `font-mono` | `ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace` | same | — (used by the component layer / composed components) | The system monospace: GUIDs, aliases, code, a pattern or a path. |
 | Type | `type-display` | `600 24px/32px` | same | — (used by the component layer / composed components) | Workspace name (borderless input). letter-spacing -0.015em. |
 | Type | `type-title` | `600 18px/26px` | same | `--rz-dialog-title-font-size` | Page title on non-workspace pages, side-panel and dialog titles. |
 | Type | `type-heading` | `600 15px/22px` | same | `--rz-text-subtitle1-font-size` | Card (group) headline. |
@@ -68,6 +69,8 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Space | `space-8` | `40px` | same | — (used by the component layer / composed components) | 4px base scale. Replaces Tailwind p-*/gap-*, rz-p-* and RadzenStack Gap mixes. |
 | Space | `space-9` | `48px` | same | — (used by the component layer / composed components) | 4px base scale. Replaces Tailwind p-*/gap-*, rz-p-* and RadzenStack Gap mixes. |
 | Space | `space-10` | `64px` | same | — (used by the component layer / composed components) | 4px base scale. Replaces Tailwind p-*/gap-*, rz-p-* and RadzenStack Gap mixes. |
+| Space | `space-icon-gap` | `6px` | same | — (used by the component layer / composed components) | The gap between an icon and its text: buttons, the view bar, badges, field messages (guide §6.1). |
+| Space | `space-button-inline` | `14px` | same | — (used by the component layer / composed components) | The inline padding of a default (md) button; a small button uses `space-3`. |
 | Radius | `radius-sm` | `4px` | same | `--rz-badge-border-radius` | Badges, checkboxes, skeleton bars. |
 | Radius | `radius-md` | `6px` | same | `--rz-border-radius`, `--rz-button-border-radius`, `--rz-input-border-radius`, `--rz-tree-node-selected-border-radius`, `--rz-splitbutton-border-radius`, `--rz-chip-border-radius`, `--rz-tabs-border-radius` | Buttons, inputs, tree rows, menu items. |
 | Radius | `radius-lg` | `8px` | same | `--rz-card-border-radius`, `--rz-panel-border-radius`, `--rz-notification-border-radius` | Cards, menus, toasts. |
@@ -79,12 +82,15 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Size | `size-control-md` | `36px` | same | `--rz-button-size-md`, `--rz-input-size-md` | Default control height. |
 | Size | `size-control-sm` | `32px` | same | `--rz-button-size-sm`, `--rz-input-size-sm` | Small control and icon-button height (target ≥24px, SC 2.5.8). |
 | Size | `size-icon` | `20px` | same | `--rz-icon-size` | UI icon size. Tree and menu icons 18px. |
+| Size | `size-icon-sm` | `18px` | same | — (used by the component layer / composed components) | Icons in buttons, tree rows and menus (guide §6.1, §6.3). |
 | Size | `size-workspace-header` | `64px` | same | — (used by the component layer / composed components) | Workspace header band. |
 | Size | `size-workspace-footer` | `64px` | same | — (used by the component layer / composed components) | Workspace footer / action bar. Also scroll-padding-bottom (SC 2.4.11). |
 | Size | `size-label-column` | `240px` | same | — (used by the component layer / composed components) | Property label column at ≥1024px; stacks below 768px. |
 | Size | `size-content-max` | `1120px` | same | — (used by the component layer / composed components) | Max width of the property area inside the workspace. |
 | Size | `size-content-wide` | `1280px` | same | — (used by the component layer / composed components) | Max width of the wide column (lists, grids, dashboards): .zauber-ws-inner.wide. |
 | Size | `size-panel` | `1200px` | same | — (used by the component layer / composed components) | Side-panel width: every slide-out panel, capped at the window minus `space-10` (L-6). |
+| Size | `size-indicator` | `3px` | same | — (used by the component layer / composed components) | The bar that marks the selected section link and the selected tree row. |
+| Size | `size-underline` | `2px` | same | — (used by the component layer / composed components) | The underline of the selected tab or workspace view. |
 | Focus | `focus-width` | `2px` | same | `--rz-outline-width` | Ring thickness (meets 2.4.13 ≥2px perimeter). |
 | Focus | `focus-offset` | `2px` | same | `--rz-outline-offset` | Gap between control and ring. |
 | Motion | `motion-fast` | `120ms cubic-bezier(0.2, 0, 0, 1)` | same | `--rz-transition` | Hover, focus, toggles. |
@@ -94,6 +100,11 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Elevation | `elevation-1` | `0 1px 2px rgba(18,20,28,0.06)` | `0 1px 2px rgba(0,0,0,0.4)` | `--rz-shadow-1` | Sticky workspace header/footer once content scrolls under them. |
 | Elevation | `elevation-2` | `0 0 0 1px rgba(18,20,28,0.08), 0 4px 8px -2px rgba(18,20,28,0.08), 0 12px 24px -4px rgba(18,20,28,0.12)` | `0 0 0 1px rgba(255,255,255,0.1), 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.3)` | `--rz-shadow-2`, `--rz-shadow-3`, `--rz-splitbutton-menu-shadow`, `--rz-dropdown-panel-shadow`, `--rz-notification-shadow` | Menus, popovers, split-button menu, toasts. |
 | Elevation | `elevation-3` | `0 24px 64px -12px rgba(18,20,28,0.28), 0 0 0 1px rgba(18,20,28,0.06)` | `0 24px 64px -12px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1)` | `--rz-dialog-shadow`, `--rz-shadow-4`, `--rz-shadow-5` | Side panels and dialogs. |
+| Layer | `z-raised` | `1` | same | — (used by the component layer / composed components) | A raised item inside a control (the selected select-bar segment; an avatar over its line); a sticky footer over the content. |
+| Layer | `z-skip` | `10` | same | — (used by the component layer / composed components) | The skip link when focused. |
+| Layer | `z-menu` | `20` | same | — (used by the component layer / composed components) | Composed entity menus. Radzen's popups, dialogs and notifications keep Radzen's own layers. |
+| Layer | `z-scrim` | `35` | same | — (used by the component layer / composed components) | The mobile scrim under the drawer. |
+| Layer | `z-drawer` | `40` | same | — (used by the component layer / composed components) | The mobile drawer (the sidebar at ≤768px). |
 
 ## Dark mode layering (Lee, 1 Dec 2026: "more like shadcn dark")
 

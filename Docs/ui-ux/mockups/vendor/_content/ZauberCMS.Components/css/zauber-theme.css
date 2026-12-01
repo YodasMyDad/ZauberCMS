@@ -49,6 +49,7 @@
   --zauber-color-scrim: rgba(13,15,24,0.48);
   --zauber-font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --zauber-font-features: "cv11", "ss01";
+  --zauber-font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
   --zauber-type-display: 600 24px/32px;
   --zauber-type-title: 600 18px/26px;
   --zauber-type-heading: 600 15px/22px;
@@ -66,6 +67,8 @@
   --zauber-space-8: 40px;
   --zauber-space-9: 48px;
   --zauber-space-10: 64px;
+  --zauber-space-icon-gap: 6px;
+  --zauber-space-button-inline: 14px;
   --zauber-radius-sm: 4px;
   --zauber-radius-md: 6px;
   --zauber-radius-lg: 8px;
@@ -77,12 +80,15 @@
   --zauber-size-control-md: 36px;
   --zauber-size-control-sm: 32px;
   --zauber-size-icon: 20px;
+  --zauber-size-icon-sm: 18px;
   --zauber-size-workspace-header: 64px;
   --zauber-size-workspace-footer: 64px;
   --zauber-size-label-column: 240px;
   --zauber-size-content-max: 1120px;
   --zauber-size-content-wide: 1280px;
   --zauber-size-panel: 1200px;
+  --zauber-size-indicator: 3px;
+  --zauber-size-underline: 2px;
   --zauber-focus-width: 2px;
   --zauber-focus-offset: 2px;
   --zauber-motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
@@ -92,6 +98,11 @@
   --zauber-elevation-1: 0 1px 2px rgba(18,20,28,0.06);
   --zauber-elevation-2: 0 0 0 1px rgba(18,20,28,0.08), 0 4px 8px -2px rgba(18,20,28,0.08), 0 12px 24px -4px rgba(18,20,28,0.12);
   --zauber-elevation-3: 0 24px 64px -12px rgba(18,20,28,0.28), 0 0 0 1px rgba(18,20,28,0.06);
+  --zauber-z-raised: 1;
+  --zauber-z-skip: 10;
+  --zauber-z-menu: 20;
+  --zauber-z-scrim: 35;
+  --zauber-z-drawer: 40;
   /* Radzen neutral ramp, re-pointed at the Zauber neutrals */
   --rz-base-50: #FFFFFF;
   --rz-base-100: #F4F5F7;

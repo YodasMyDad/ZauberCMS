@@ -12,6 +12,10 @@
        account pages' layout. It loaded Bootstrap from a CDN, in another font. *@
     <RadzenTheme Theme="@ThemeName"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin-type.css"]"/>
+    @* The tokens and the selector layer, then ZauberCMS's classes (D506): dark when App.razor sets
+       data-zauber-theme="dark" on <html> from the same cookie *@
+    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-theme.css"]"/>
+    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-components.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/account.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]"/>
 </HeadContent>
