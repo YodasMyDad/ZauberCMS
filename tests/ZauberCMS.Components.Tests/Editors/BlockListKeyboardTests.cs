@@ -142,4 +142,40 @@ public class BlockListKeyboardTests
         Assert.DoesNotContain("<b>Bold", html);
         Assert.Contains("role=\"group\" aria-label=\"Q: Bold &amp; plain\"", html);
     }
+
+    // ZA-656: at 390 wide a block's label wrapped one letter a line: the buttons beside it took the row and the label
+    // column was squeezed to almost nothing. The label keeps one line, cut with an ellipsis (its full text the tooltip),
+    // and below 768 the buttons wrap under the label and preview. The layout is CSS, so its rules are read; a browser
+    // check comes with the snapshots.
+    [Fact]
+    public async Task ZA656_a_narrow_block_row_keeps_its_label_on_one_line_and_wraps_its_buttons_under_it()
+    {
+        var html = await RenderListAsync(Block(FaqTypeId, "Block one", "Opening hours?"));
+
+        var name = Regex.Match(html, "<span class=\"block-list-item-name[^\"]*\"[^>]*>").Value;
+        Assert.Contains("zauber-truncate", name);
+        Assert.Contains("title=\"Q: Opening hours?\"", name);
+
+        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Editors",
+            "Components", "BlockListItem.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        // The label column may shrink below its content, and the label is never broken a letter a line
+        Assert.Matches(@"\.block-list-item-preview\s*\{[^}]*min-width:\s*0", css);
+        Assert.DoesNotMatch(@"\.block-list-item-name\s*\{[^}]*overflow-wrap:\s*anywhere", css);
+        // Below 768 the row wraps: the label and preview fill the line beside the handle, the buttons go under them
+        var narrow = Regex.Match(css, @"@media \(max-width: 768px\)\s*\{(?<rules>(?:[^{}]*\{[^}]*\})*)\s*\}").Groups["rules"].Value;
+        Assert.Matches(@"\.block-list-item-frame\s*\{[^}]*flex-wrap:\s*wrap", narrow);
+        Assert.Matches(@"\.block-list-item-preview\s*\{[^}]*flex-basis:\s*calc\(100%", narrow);
+        Assert.Matches(@"\.block-list-item-preview \+ \*\s*\{[^}]*margin-inline-start:\s*auto", narrow);
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "ZauberCMS.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("ZauberCMS.sln not found above the test output.");
+    }
 }

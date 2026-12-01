@@ -95,9 +95,10 @@
     font: var(--zauber-type-label) var(--zauber-font-sans);
 }
 
+/* The label keeps one line and is cut with an ellipsis (zauber-truncate in the markup, its title the full label),
+   never broken a letter a line in a narrow row (ZA-656) */
 .block-list-item-name {
-    min-width: 0;
-    overflow-wrap: anywhere;
+    max-width: 100%;
 }
 
 /* The theme's warning, darkened for white text at 4.5:1 (its darker shade alone is 4.2:1) */
@@ -166,4 +167,27 @@ button.block-list-item-icon:hover,
 /* A move the list does not handle is not offered (display: flex above would show it) */
 .block-list-item-move[hidden] {
     display: none;
+}
+
+/* A narrow row (390 to 768 wide; ZA-656): the label and preview take the first line beside the handle, and the
+   buttons wrap under them at the end, moving up and down side by side, so the label column is never squeezed to a
+   letter's width by the buttons beside it */
+@media (max-width: 768px) {
+    .block-list-item-frame {
+        flex-wrap: wrap;
+    }
+
+    .block-list-item-preview {
+        box-sizing: border-box;
+        flex-basis: calc(100% - var(--zauber-space-3) * 2 - var(--zauber-space-7));
+        border-inline-end: 0;
+    }
+
+    .block-list-item-preview + * {
+        margin-inline-start: auto;
+    }
+
+    .block-list-item-moves {
+        flex-direction: row;
+    }
 }

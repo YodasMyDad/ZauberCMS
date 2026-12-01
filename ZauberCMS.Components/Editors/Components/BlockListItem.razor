@@ -30,7 +30,8 @@
         <!-- Preview Content -->
         <div class="block-list-item-preview">
             <div class="block-list-item-label">
-                <span class="block-list-item-name">@Name</span>
+                @* One line, cut with an ellipsis: the full label is its tooltip and the group's name (ZA-656) *@
+                <span class="block-list-item-name zauber-truncate" title="@Name">@Name</span>
                 @if (!Content.Published)
                 {
                     <span class="block-list-item-unpublished" id="@UnpublishedId">@L["editors_blockUnpublished"]</span>
