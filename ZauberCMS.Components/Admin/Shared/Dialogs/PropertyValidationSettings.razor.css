@@ -1,0 +1,6 @@
+/* The pattern's box and its message, one under the other with no gap (token values only, guide §5.1) */
+.zauber-pattern-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}

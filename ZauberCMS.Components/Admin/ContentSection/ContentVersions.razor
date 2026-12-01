@@ -9,7 +9,7 @@
 
 @if (Loading)
 {
-    <div class="pt-4 flex items-center justify-center">
+    <div class="zauber-center zauber-loading">
         <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate"
                                    Size="ProgressBarCircularSize.Medium">
             <Template>@L["content_loadingVersions"]</Template>
@@ -20,15 +20,14 @@ else
 {
     @* The tab's title (Docs/AdminUI.md "Typography and page layout", Roadmap D371): a box's under the page's h1, a
        group's in a side panel, whose title is the h2 *@
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center"
-                 Wrap="FlexWrap.Wrap" Gap="0.5rem" class="rz-mb-4">
+    <div class="zauber-row zauber-row-between zauber-row-wrap zauber-versions-head">
         <div>
             <AdminHeading Role="@HeadingRole" Level="@HeadingLevel">@L["content_versionHistory"]</AdminHeading>
             <p class="zauber-help">@L["content_versionHistoryIntro"]</p>
         </div>
         <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base"
                       Icon="refresh" Text="@L["general_refresh"]" Click="RefreshVersions"/>
-    </RadzenStack>
+    </div>
 
     @if (Versions.Any())
     {
@@ -38,7 +37,7 @@ else
                         Data="Versions"
                         TItem="ContentVersion">
             <Columns>
-                <RadzenDataGridColumn Property="VersionNumber" Title="@L["content_version"]" Width="90px" Sortable="true">
+                <RadzenDataGridColumn Property="VersionNumber" Title="@L["content_version"]" Width="calc(var(--zauber-space-10) + var(--zauber-space-6))" Sortable="true">
                     <Template Context="version">
                         @* The published version in the success colour, the others in the base *@
                         <RadzenBadge BadgeStyle="@(version.IsCurrentPublished ? BadgeStyle.Success : BadgeStyle.Base)"
@@ -46,7 +45,7 @@ else
                     </Template>
                 </RadzenDataGridColumn>
 
-                <RadzenDataGridColumn Property="DateCreated" Title="@L["general_date"]" Sortable="true" Width="150px">
+                <RadzenDataGridColumn Property="DateCreated" Title="@L["general_date"]" Sortable="true" Width="calc(var(--zauber-space-10) * 2 + var(--zauber-space-5))">
                     <Template Context="version">
                         @version.DateCreated.Humanize()
                     </Template>
@@ -56,9 +55,9 @@ else
                     <Template Context="version">
                         @if (version.CreatedBy != null)
                         {
-                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
                                 @* The name is next to it *@
-                                <RadzenGravatar Email="@version.CreatedBy.Email" AlternateText="" Style="width: 24px; height: 24px;"/>
+                                <RadzenGravatar Email="@version.CreatedBy.Email" AlternateText="" class="zauber-gravatar"/>
                                 <span>@version.CreatedBy.Name</span>
                             </RadzenStack>
                         }
@@ -69,13 +68,13 @@ else
                     </Template>
                 </RadzenDataGridColumn>
 
-                <RadzenDataGridColumn Title="@L["general_actions"]" Width="280px">
+                <RadzenDataGridColumn Title="@L["general_actions"]" Width="calc(var(--zauber-space-10) * 4 + var(--zauber-space-6))">
                     <Template Context="version">
                         @* A row's actions as the list view's are: text buttons (Roadmap D372) *@
-                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.25rem">
+                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="var(--zauber-space-1)">
                             @if (!version.IsCurrentPublished)
                             {
-                                <RadzenButton Variant="Variant.Text"
+                                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
                                               Size="ButtonSize.Small"
                                               Icon="compare"
                                               Text="@L["content_compare"]"
@@ -86,7 +85,7 @@ else
 
                             @if (CanRollback(version) && !ReadOnly)
                             {
-                                <RadzenButton Variant="Variant.Text"
+                                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
                                               Size="ButtonSize.Small"
                                               Icon="restore"
                                               Text="@L["general_restore"]"
@@ -110,7 +109,7 @@ else
     }
     else
     {
-        <div class="text-center py-5">
+        <div class="zauber-versions-empty">
             <RadzenIcon Icon="history" Size="IconSize.XLarge" class="zauber-icon-muted"/>
             <AdminHeading Role="AdminHeadingRole.Group" Level="@(HeadingLevel + 1)">@L["content_noVersionHistory"]</AdminHeading>
             <p class="zauber-help">

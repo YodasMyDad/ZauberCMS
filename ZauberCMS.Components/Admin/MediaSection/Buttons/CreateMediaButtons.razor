@@ -3,7 +3,7 @@
 @if (Media is { MediaType: MediaType.Folder })
 {
     @* Radzen names the main part "Button" and the arrow "Open" unless told (D151) *@
-    <RadzenSplitButton Click=@(args => OnClick(args, "CreateMedia"))
+    <RadzenSplitButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Click=@(args => OnClick(args, "CreateMedia"))
                        Text="@L["media_createFolder"]"
                        ButtonAriaLabel="@L["media_createFolder"]"
                        OpenAriaLabel="@L["media_createOptions"]">
@@ -15,7 +15,7 @@
 else
 {
     @* Outside a folder (the root) there is nothing else to create: no menu that would open empty (ZA-319) *@
-    <RadzenButton Click=@(() => OnClick(null, "CreateMedia")) Text="@L["media_createFolder"]"/>
+    <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Click=@(() => OnClick(null, "CreateMedia")) Text="@L["media_createFolder"]"/>
 }
 @code {
     [Parameter] public Guid? ParentId { get; set; }

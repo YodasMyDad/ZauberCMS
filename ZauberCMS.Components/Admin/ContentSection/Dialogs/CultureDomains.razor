@@ -20,7 +20,7 @@
             ValueProperty="@nameof(Language.Id)"
             Data="@Languages"
             AllowClear="true"
-            Style="width: 100%;"
+            class="zauber-full-width"
             Name="LanguageList"
             aria-label="@L["general_language"]"
             @bind-Value="@Content.LanguageId"
@@ -34,7 +34,7 @@
 {
     <EditorRow>
         <CentreColumn>
-            <p class="zauber-help rz-mb-2" id="cultureDomainsHelp">@L["content_domainNamesHelp"]</p>
+            <p class="zauber-help zauber-lead" id="cultureDomainsHelp">@L["content_domainNamesHelp"]</p>
             @* A row's fields are named by aria-label (one per row), and the domain box is described by the help *@
             <RadzenDataGrid @ref="Grid" AllowFiltering="false"
                             AllowPaging="false"
@@ -44,9 +44,9 @@
                     <RadzenDataGridColumn Property="Url" Title="@L["content_domain"]">
                         <Template Context="data">
                             @* The cell's text does not wrap: the message under the box does, or it was cut off *@
-                            <div style="white-space: normal;">
+                            <div class="zauber-cell-wrap">
                                 <RadzenTextBox Value="@data.Url" ValueChanged="@((string url) => { data.Url = url; _validation.ClearField(RowField(data, nameof(Domain.Url))); })"
-                                               Name="@UrlInputId(data)" Style="width: 100%;" aria-label="@L["content_domainOfRow", RowNumber(data)]"
+                                               Name="@UrlInputId(data)" class="zauber-full-width" aria-label="@L["content_domainOfRow", RowNumber(data)]"
                                                @attributes="@_validation.InputAttributes(UrlInputId(data), RowField(data, nameof(Domain.Url)), "cultureDomainsHelp")"/>
                                 <FieldMessage Validation="@_validation" For="@UrlInputId(data)" Field="@RowField(data, nameof(Domain.Url))"/>
                             </div>
@@ -54,13 +54,13 @@
                     </RadzenDataGridColumn>
                     <RadzenDataGridColumn Property="LanguageId" Title="@L["general_language"]">
                         <Template Context="data">
-                            <div style="white-space: normal;">
+                            <div class="zauber-cell-wrap">
                                 <RadzenDropDown
                                     AllowFiltering="false"
                                     TextProperty="@nameof(Language.LanguageCultureName)"
                                     ValueProperty="@nameof(Language.Id)"
                                     Data="@Languages"
-                                    Style="width: 100%;"
+                                    class="zauber-full-width"
                                     Name="@LanguageInputId(data)"
                                     aria-label="@L["content_domainLanguageOfRow", RowNumber(data)]"
                                     Value="@data.LanguageId"
@@ -70,14 +70,14 @@
                             </div>
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn Property="DateCreated" Title="@L["content_dateCreated"]" Width="110px" TextAlign="TextAlign.Center">
+                    <RadzenDataGridColumn Property="DateCreated" Title="@L["content_dateCreated"]" Width="calc(var(--zauber-space-10) + var(--zauber-space-9))" TextAlign="TextAlign.Center">
                         <Template Context="data">
                             @data.DateCreated.Humanize()
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="90px" TextAlign="TextAlign.Center">
+                    <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="calc(var(--zauber-space-10) + var(--zauber-space-6))" TextAlign="TextAlign.Center">
                         <Template Context="data">
-                            <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
                                           aria-label="@L["content_deleteDomain", DeleteTarget(data)]" Click="@(() => Delete(data))"
                                           data-zauber-remove="domain"/>
                         </Template>
@@ -86,7 +86,7 @@
             </RadzenDataGrid>
 
             @* A part's other action in the Actions button's look (Roadmap D372) *@
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" class="rz-mt-3">
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" class="zauber-list-add">
                 <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add"
                               Text="@L["content_addDomain"]" Click="AddDomain" data-zauber-list-add="domain"/>
             </RadzenStack>

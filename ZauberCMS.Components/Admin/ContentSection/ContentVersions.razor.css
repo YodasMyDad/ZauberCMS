@@ -1,0 +1,17 @@
+/* The version history's own layout, token values only (guide §5.1) */
+
+/* The spinner while the versions load: centred, a space-4 step below what is above it */
+.zauber-loading {
+    padding-top: var(--zauber-space-4);
+}
+
+/* The title, its intro and Refresh: a space-4 step above the list */
+.zauber-versions-head {
+    margin-bottom: var(--zauber-space-4);
+}
+
+/* No versions yet: centred, a space-5 step above and below */
+.zauber-versions-empty {
+    text-align: center;
+    padding-block: var(--zauber-space-5);
+}

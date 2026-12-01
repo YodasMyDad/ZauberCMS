@@ -4,35 +4,35 @@
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionDashboard
 
 
-<div class="grid grid-cols-2 gap-4">
+<div class="zauber-dashboard-grid">
     
     @* The dashboard's parts in the roles of zauber-components.css and the theme's colours (Docs/AdminUI.md "Typography and
        page layout"): each part's heading an AdminHeading in the box role, h2 under the section page's h1, its help
        under it *@
     @if (UnpublishedContent.Count > 0)
     {
-        <div class="p-2 rz-border-base-300 rz-border-radius-1 col-span-2">
+        <div class="zauber-dashboard-part zauber-dashboard-unpublished">
             @* A button (D153): it opens the list of unpublished pages; its text is the count and the heading, an h2 as the
                dashboard's other parts are *@
             <AdminHeading Role="AdminHeadingRole.Box">
                 <button type="button" class="zauber-plain-button" aria-describedby="unpublishedContentHelp"
                         @onclick="ShowUnpublishedContent">
-                    <span class="flex items-center">
-                        <span class="flex rounded-full rz-background-color-info-darker rz-color-on-info-darker w-8 h-8 justify-center items-center mr-2">@UnpublishedContent.Count</span>
+                    <span class="zauber-row">
+                        <span class="zauber-dashboard-count">@UnpublishedContent.Count</span>
                         <span>@L["dashboards_unpublishedContent"]</span>
                     </span>
                 </button>
             </AdminHeading>
-            <p class="zauber-help rz-mt-1" id="unpublishedContentHelp">@L["dashboards_unpublishedContentHelp"]</p>
+            <p class="zauber-help zauber-dashboard-help" id="unpublishedContentHelp">@L["dashboards_unpublishedContentHelp"]</p>
         </div>
     }
 
     <div>
-        <div class="p-2">
+        <div class="zauber-dashboard-part">
             <AdminHeading Role="AdminHeadingRole.Box">@L["dashboards_recentActivity"]</AdminHeading>
             <p class="zauber-help">@L["dashboards_recentActivityHelp"]</p>
         </div>
-        <div class="p-2">
+        <div class="zauber-dashboard-part">
             @* Named with its part's heading; a row's name is a link to the page (Roadmap D432, ZP-232) *@
             <RadzenDataGrid data-zauber-grid-label="@L["dashboards_recentActivity"]" AllowFiltering="true"
                             FilterPopupRenderMode="PopupRenderMode.Initial"
@@ -63,7 +63,7 @@
                         <Template Context="data">
                             @* The picture is all the column shows: its alt is the user's name *@
                             <RadzenGravatar Email="@data.LastUpdatedBy?.Email" AlternateText="@(data.LastUpdatedBy?.Name ?? string.Empty)"
-                                            Style="width: 25px; height: 25px;"/>
+                                            class="zauber-gravatar"/>
                         </Template>
                     </RadzenDataGridColumn>
                 </Columns>
@@ -72,11 +72,11 @@
     </div>
 
     <div>
-        <div class="p-2">
+        <div class="zauber-dashboard-part">
             <AdminHeading Role="AdminHeadingRole.Box">@L["dashboards_yourActivity"]</AdminHeading>
             <p class="zauber-help">@L["dashboards_yourActivityHelp"]</p>
         </div>
-        <div class="p-2">
+        <div class="zauber-dashboard-part">
             @* Named with its part's heading; a row's name is a link to the page (Roadmap D432, ZP-232) *@
             <RadzenDataGrid data-zauber-grid-label="@L["dashboards_yourActivity"]" AllowFiltering="true"
                             FilterPopupRenderMode="PopupRenderMode.Initial"

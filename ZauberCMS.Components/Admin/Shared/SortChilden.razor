@@ -10,8 +10,8 @@
 <form @onsubmit="Save" @onsubmit:preventDefault>
     @* "Discard changes?" before a new order is dropped (ZP-040) *@
     <UnsavedChangesGuard HasChanges="@(() => _order.HasChanges)"/>
-    <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" Gap="0.5rem"
-                 class="rz-mb-4" role="group" aria-labelledby="@_sortById">
+    <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)"
+                 class="zauber-sort-by" role="group" aria-labelledby="@_sortById">
         <span class="zauber-label" id="@_sortById">@L["shared_sortBy"]</span>
         <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
                       Text="@L["shared_sortByNameAscending"]" Click="@(() => SortByName(false))"/>

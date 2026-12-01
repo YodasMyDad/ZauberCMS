@@ -9,11 +9,11 @@
 <UnsavedChangesGuard HasChanges="@(() => !(SelectedRoles ?? []).Select(x => x.Id).ToHashSet().SetEquals(_loadedRoleIds))"/>
 @* The instruction in the help role, the lists' names as labels, Save in the footer (Docs/AdminUI.md "Typography and
    page layout", Roadmap D370) *@
-<p class="zauber-help rz-mb-2">@L["content_pickRolesWithAccess"]</p>
+<p class="zauber-help zauber-lead">@L["content_pickRolesWithAccess"]</p>
 
 <RadzenPickList
     Multiple="false"
-    @bind-Source="@AllRoles" @bind-Target="@SelectedRoles" Style="height:500px; width:100%;"
+    @bind-Source="@AllRoles" @bind-Target="@SelectedRoles" class="zauber-full-width zauber-roles-picker"
     TextProperty="@nameof(Role.Name)">
     <SourceHeader>
         <span class="zauber-label">@L["content_rolesLabel"]</span>

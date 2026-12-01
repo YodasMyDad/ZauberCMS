@@ -58,7 +58,7 @@
                 <Template Context="data">
                     @* The picture is all the column shows: its alt is the user's name *@
                     <RadzenGravatar Email="@data.LastUpdatedBy?.Email" AlternateText="@(data.LastUpdatedBy?.Name ?? string.Empty)"
-                                    Style="width: 25px; height: 25px;"/>
+                                    class="zauber-gravatar"/>
                 </Template>
             </RadzenDataGridColumn>
             <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_actions"]">
@@ -68,7 +68,7 @@
                     @* The click and its keys stop here: the row's own click (and the grid's Enter) opens the page, which would
                        leave the question unanswered *@
                     <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["content_moveToRecycleBin"]"
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["content_moveToRecycleBin"]"
                                       aria-label="@L["content_moveNamedToRecycleBin", data.Name ?? string.Empty]"
                                       Click="@(() => MoveToRecycleBin(data))"/>
                     </span>

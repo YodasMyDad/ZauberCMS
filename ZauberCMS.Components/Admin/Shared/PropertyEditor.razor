@@ -10,7 +10,7 @@
     <div class="zauber-design-property-head">
         <div class="zauber-design-property-fields">
             @* A message about the property's name or alias (none, or one another property has) shows under it (D232) *@
-            <RadzenTextBox class="w-full" Value="@Property.Name" ReadOnly="@IsInherited"
+            <RadzenTextBox class="zauber-full-width" Value="@Property.Name" ReadOnly="@IsInherited"
                            ValueChanged="@((string name) => { Property.Name = name; Property.Alias = SlugHelper.GenerateSlug(name); Validation?.ClearField(NameField); })"
                            Placeholder="@L["general_name"]" aria-label="@L["shared_propertyName"]"
                            @attributes="@(Validation?.InputAttributes(NameInputId, NameField))"/>
@@ -18,7 +18,7 @@
             @if (!Property.Alias.IsNullOrWhiteSpace())
             {
                 @* The alias in the meta role, the theme's colours: black and gray-700 were unreadable in the dark theme (ZA-315) *@
-                <button type="button" class="zauber-plain-button zauber-meta underline hover:no-underline text-left"
+                <button type="button" class="zauber-plain-button zauber-meta zauber-alias-button"
                         aria-label="@L["shared_changeAliasOf", Property.Alias]" disabled="@IsInherited" @onclick=@(args => ChangeAlias())>@Property.Alias</button>
             }
         </div>
@@ -62,13 +62,13 @@
         @* Every row's controls are named with the property's name (one without a name yet: the plain words), so a
            screen reader's list of controls tells the rows apart (ZA-318); each name starts with its visible label *@
         <div class="zauber-design-property-flags">
-            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
                 @* Names unique on the page: a content type shows one of these per property *@
                 <RadzenSwitch @bind-Value="@Property.IsRequired" Name="@($"propertyIsRequired{Property.Id:N}")" Disabled="@IsInherited"
                               InputAttributes="@SwitchName(RowName is { } requiredOf ? L["shared_valueRequiredFor", requiredOf] : null)"/>
                 <RadzenLabel Text="@L["shared_valueRequired"]" class="zauber-help" Component="@($"propertyIsRequired{Property.Id:N}")"/>
             </RadzenStack>
-            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
                 <RadzenSwitch @bind-Value="@Property.FullWidth" Name="@($"propertyFullWidth{Property.Id:N}")" Disabled="@IsInherited"
                               InputAttributes="@SwitchName(RowName is { } fullWidthOf ? L["shared_fullWidthFor", fullWidthOf] : null)"/>
                 <RadzenLabel Text="@L["shared_fullWidth"]" class="zauber-help" Component="@($"propertyFullWidth{Property.Id:N}")"/>

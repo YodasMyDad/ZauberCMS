@@ -23,6 +23,28 @@
     gap: var(--zauber-space-2);
 }
 
+/* Where a file is chosen: a dotted box in a tint of the text colour (admin.css's .file-drop-zone before) */
+.zauber-file-drop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: calc(var(--zauber-space-10) + var(--zauber-space-8));
+    margin: var(--zauber-space-2) 0;
+    border: calc(var(--rz-border-width) * 3) dotted color-mix(in srgb, var(--rz-text-color) 35%, transparent);
+    border-radius: var(--zauber-radius-lg);
+}
+
+.zauber-file-drop-input {
+    text-align: center;
+}
+
+/* An image's preview: at most 288px wide (18rem before), its corners rounded */
+.zauber-media-preview {
+    max-width: calc(var(--zauber-space-10) * 4 + var(--zauber-space-7));
+    border-radius: var(--zauber-radius-lg);
+}
+
 @media (max-width: 768px) {
     .zauber-media-form {
         flex-direction: column;

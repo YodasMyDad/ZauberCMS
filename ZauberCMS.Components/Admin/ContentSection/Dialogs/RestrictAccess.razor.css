@@ -1,0 +1,11 @@
+/* The Public access panel's own layout, token values only (guide §5.1). ::deep reaches Radzen's pick list. */
+
+/* The instruction, a space-2 step above the lists */
+.zauber-lead {
+    margin-bottom: var(--zauber-space-2);
+}
+
+/* The two lists: 512px high (500px before), so a long list of roles scrolls inside them */
+::deep .zauber-roles-picker {
+    height: calc(var(--zauber-space-10) * 8);
+}

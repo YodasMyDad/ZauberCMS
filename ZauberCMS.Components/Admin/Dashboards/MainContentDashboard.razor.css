@@ -1,0 +1,36 @@
+/* The content dashboard's own layout, token values only (guide §5.1) */
+
+/* Its parts two to a row */
+.zauber-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--zauber-space-4);
+}
+
+.zauber-dashboard-part {
+    padding: var(--zauber-space-2);
+}
+
+/* The unpublished pages across the row, in a hairline frame */
+.zauber-dashboard-unpublished {
+    grid-column: span 2;
+    border: var(--rz-border-base-300);
+    border-radius: var(--zauber-radius-sm);
+}
+
+/* Their count in a round badge in the info colour */
+.zauber-dashboard-count {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-space-7);
+    height: var(--zauber-space-7);
+    border-radius: var(--zauber-radius-full);
+    background-color: var(--rz-info-darker);
+    color: var(--rz-on-info-darker);
+}
+
+.zauber-dashboard-help {
+    margin-top: var(--zauber-space-1);
+}

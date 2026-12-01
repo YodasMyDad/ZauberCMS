@@ -83,9 +83,9 @@ public class ContentMediaLayoutTests
         // A badge's size was a parameter Radzen does not have: it was written into the page as an attribute
         Assert.DoesNotContain("BadgeSize", html, StringComparison.Ordinal);
 
-        // Close is in the footer, in Cancel's look: it changes nothing
+        // Close is in the footer, a secondary button (guide §6.1, R1.4): it changes nothing
         Assert.Contains("zauber-footer-actions", html, StringComparison.Ordinal);
-        Assert.Matches("rz-base[^\"]*rz-variant-text|rz-variant-text[^\"]*rz-base", html);
+        Assert.Matches("rz-base[^\"]*rz-variant-outlined|rz-variant-outlined[^\"]*rz-base", html);
     }
 
     [Fact]

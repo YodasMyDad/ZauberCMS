@@ -1,0 +1,11 @@
+/* The folder's list, token values only (guide §5.1) */
+
+/* An image's thumbnail in its row */
+.zauber-media-thumb {
+    border-radius: var(--zauber-radius-sm);
+}
+
+/* "Show N more", a space-2 step under the list */
+.zauber-show-more {
+    margin-top: var(--zauber-space-2);
+}

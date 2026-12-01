@@ -1,0 +1,11 @@
+/* A property row's Validation button, the pattern it has, then its message (token values only, guide §5.1) */
+.zauber-validation-setting {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* A long pattern wraps anywhere */
+.zauber-validation-pattern {
+    overflow-wrap: anywhere;
+}

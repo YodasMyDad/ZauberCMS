@@ -18,7 +18,7 @@
 
 @if (Loading)
 {
-    <div class="pt-4 flex items-center justify-center">
+    <div class="zauber-center zauber-loading">
         <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate"
                                    Size="ProgressBarCircularSize.Medium">
             <Template>@L["general_loading"]</Template>
@@ -91,7 +91,7 @@ else
                             </Template>
                             <ChildContent>
                                 <ReadOnlyFields ReadOnly="@IsReadOnly" DisableNativeControls="false">
-                                <RadzenStack Gap="1rem">
+                                <RadzenStack Gap="var(--zauber-space-4)">
                                     @* The type's own and its compositions' together, as the content type page shows them (D300) *@
                                     @foreach (var property in TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty))
                                     {
@@ -142,7 +142,7 @@ else
             {
                 <div hidden="@(!_showInfo)">
                     <ReadOnlyFields ReadOnly="@IsReadOnly" DisableNativeControls="false">
-                        <RadzenStack Gap="1rem">
+                        <RadzenStack Gap="var(--zauber-space-4)">
                             <div>
                                 <AdminHeading Role="AdminHeadingRole.Group" Level="3">@L["content_groupPage"]</AdminHeading>
                                 <EditorRow>
@@ -160,7 +160,7 @@ else
                                                         ValueProperty="FullName"
                                                         Name="contentEditorView"
                                                         aria-label="@L["content_contentView"]"
-                                                        Style="width: 100%; max-width: 400px;"/>
+                                                        class="zauber-full-width zauber-field-narrow"/>
                                     </CentreColumn>
                                 </EditorRow>
 
@@ -170,7 +170,7 @@ else
                                                       Description="@L["content_urlDescription"]" For="Url"/>
                                     </LeftColumn>
                                     <CentreColumn>
-                                        <RadzenTextBox Style="width: 100%;" Name="Url" @bind-Value="@WorkingCopyUrl" ReadOnly="@IsReadOnly"
+                                        <RadzenTextBox class="zauber-full-width" Name="Url" @bind-Value="@WorkingCopyUrl" ReadOnly="@IsReadOnly"
                                                        @bind-Value:after="@(() => _validation.ClearField(nameof(Content.Url)))"
                                                        @attributes="@_validation.InputAttributes(_urlMessageFor, nameof(Content.Url))"/>
                                         <FieldMessage For="@_urlMessageFor" Field="@nameof(Content.Url)"/>
@@ -246,7 +246,7 @@ else
                                             <PropertyInfo Name="@L["general_updatedBy"]"/>
                                         </LeftColumn>
                                         <CentreColumn>
-                                            <div class="flex justify-start items-center space-x-2">
+                                            <div class="zauber-row">
                                                 @* The name is next to it *@
                                                 <RadzenGravatar Email="@LastUpdatedBy?.Email" AlternateText=""/>
                                                 <span>@(LastUpdatedBy?.Name)</span>
@@ -264,9 +264,9 @@ else
             }
             @if (IsReadOnly && IsBlockList == true)
             {
-                @* A block opened to read (D460): Close, in Cancel's look *@
+                @* A block opened to read (D460): Close, a secondary button (guide §6.1) *@
                 <AdminFooterActions>
-                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_close"]" Click="@Cancel"/>
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@Cancel"/>
                 </AdminFooterActions>
             }
             else if (!IsReadOnly)
@@ -276,7 +276,7 @@ else
                 {
                     <AdminFooterActions Save="@(() => Save(null, false))" Cancel="@Cancel">
                         <Breadcrumb>
-                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
                                 <span class="zauber-label">@L["content_published"]</span>
                                 @* Named by aria-label: block editors stack, so a Name would repeat on the page *@
                                 @* The switch's input takes the name (InputAttributes): its outer element is not focused *@
@@ -314,7 +314,7 @@ else
                                 @* Radzen names the main part "Button" and the arrow "Open" unless told (D151).
                                    The main part publishes; the only item unpublishes. No menu when it is not published *@
                                 <RadzenSplitButton Click="@(item => Save(item, string.Equals(item?.Value, UnpublishValue, StringComparison.Ordinal)))" Icon="save"
-                                                   ButtonStyle="ButtonStyle.Success" Text="@L["content_saveAndPublish"]"
+                                                   ButtonStyle="ButtonStyle.Success" Variant="Variant.Filled" Text="@L["content_saveAndPublish"]"
                                                    ButtonAriaLabel="@L["content_saveAndPublish"]"
                                                    OpenAriaLabel="@L["content_saveOptions"]">
                                     <ChildContent>
@@ -325,7 +325,7 @@ else
                             else
                             {
                                 <RadzenButton Click="@(() => Save(null, false))" Icon="save"
-                                              ButtonStyle="ButtonStyle.Success" Text="@L["content_saveAndPublish"]"/>
+                                              ButtonStyle="ButtonStyle.Success" Variant="Variant.Filled" Text="@L["content_saveAndPublish"]"/>
                             }
                         </ChildContent>
                     </AdminFooterActions>

@@ -6,7 +6,7 @@
 @* The section's header, its Create at the end (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
 <AdminPageHeader Title="@Name" Icon="article">
     <Actions>
-        <RadzenButton Variant="Variant.Filled" Text="@L["content_createContent"]" Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminCreateContent)))"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["content_createContent"]" Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminCreateContent)))"/>
     </Actions>
 </AdminPageHeader>
 

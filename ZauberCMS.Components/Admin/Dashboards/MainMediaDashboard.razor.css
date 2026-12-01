@@ -1,0 +1,4 @@
+/* An image's thumbnail in its row (token values only, guide §5.1) */
+.zauber-media-thumb {
+    border-radius: var(--zauber-radius-sm);
+}

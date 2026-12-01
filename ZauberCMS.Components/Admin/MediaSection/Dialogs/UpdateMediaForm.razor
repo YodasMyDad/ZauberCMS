@@ -55,8 +55,8 @@
                                                 Close="@(Media.Deleted ? default : EventCallback.Factory.Create(this, ClearNewFile))" />
                                 }
 
-                                <div class="file-drop-zone">
-                                    <div class="text-center">
+                                <div class="zauber-file-drop">
+                                    <div class="zauber-file-drop-input">
                                         <label>
                                             <InputFile OnChange="@OnChange" disabled="@Media.Deleted" aria-label="@L["media_chooseFile"]"
                                                        @attributes="@_validation.InputAttributes(FileField, nameof(SaveMediaParameters.FileToSave))"/>
@@ -71,7 +71,7 @@
                             if (Media.MediaType == MediaType.Image && !ShowsFocalPoint)
                             {
                                 <img src="@Media.GetResizeUrl(300, urlGenerator: ImageUrls)" alt="@(Media.AltTag.IsNullOrWhiteSpace() ? Media.Name : Media.AltTag)"
-                                     class="rounded-lg border max-w-72"/>
+                                     class="zauber-media-preview"/>
                             }
                             else
                             {
@@ -93,7 +93,7 @@
                                           For="@NameField"/>
                         </LeftColumn>
                         <CentreColumn>
-                            <RadzenTextBox @ref="_nameBox" Style="width: 100%;" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name" ReadOnly="@Media.Deleted"
+                            <RadzenTextBox @ref="_nameBox" class="zauber-full-width" Name="@NameField" Placeholder="@L["general_name"]" @bind-Value="Media.Name" ReadOnly="@Media.Deleted"
                                            @bind-Value:after="@(() => _validation.ClearField(nameof(Media.Name)))"
                                            @attributes="@_validation.InputAttributes(NameField, nameof(Media.Name))"/>
                             <FieldMessage Validation="@_validation" For="@NameField" Field="@nameof(Media.Name)"/>
@@ -107,7 +107,7 @@
                                               For="@AltTagField"/>
                             </LeftColumn>
                             <CentreColumn>
-                                <RadzenTextBox Style="width: 100%;" Name="@AltTagField" Placeholder="@L["media_altTag"]"
+                                <RadzenTextBox class="zauber-full-width" Name="@AltTagField" Placeholder="@L["media_altTag"]"
                                                ReadOnly="@Media.Deleted" @bind-Value="Media.AltTag"/>
                             </CentreColumn>
                         </EditorRow>

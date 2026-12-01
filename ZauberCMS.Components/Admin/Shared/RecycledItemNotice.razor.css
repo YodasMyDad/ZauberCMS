@@ -3,10 +3,10 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 1rem;
-    margin-bottom: 1rem;
+    gap: var(--zauber-space-2) var(--zauber-space-4);
+    margin-bottom: var(--zauber-space-4);
 }
 
 .zauber-recycled-notice ::deep .zauber-alert {
-    flex: 1 1 20rem;
+    flex: 1 1 calc(var(--zauber-space-10) * 5);
 }

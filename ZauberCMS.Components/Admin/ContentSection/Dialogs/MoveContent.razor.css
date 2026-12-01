@@ -1,0 +1,4 @@
+/* "Move to the top level", a space-2 step above the tree (token values only, guide §5.1) */
+.zauber-tree-top {
+    padding-bottom: var(--zauber-space-2);
+}

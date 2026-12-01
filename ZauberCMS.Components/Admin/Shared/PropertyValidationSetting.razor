@@ -5,17 +5,17 @@
 @* A property row's validation (Roadmap D271, Umbraco's "Validation" in a property's settings): a button that opens
    its panel, the pattern it has, and the type's message about it (a pattern .NET cannot read), under the button. The
    focus goes to the button when the save marks it (data-zauber-invalid). *@
-<RadzenStack Gap="0">
-    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" Wrap="FlexWrap.Wrap">
-        <RadzenButton Variant="Variant.Text" Size="ButtonSize.ExtraSmall" Icon="rule" Text="@L["shared_validation"]"
+<div class="zauber-validation-setting">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)" Wrap="FlexWrap.Wrap">
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Icon="rule" Text="@L["shared_validation"]"
                       Click="@OpenAsync" @attributes="@ButtonAttributes"/>
         @if (PatternText is { } patternText)
         {
-            <span class="zauber-meta" id="@SummaryId" style="overflow-wrap: anywhere;">@patternText</span>
+            <span class="zauber-meta zauber-validation-pattern" id="@SummaryId">@patternText</span>
         }
     </RadzenStack>
     <FieldMessage Validation="@Validation" For="@ButtonId" Field="@Field"/>
-</RadzenStack>
+</div>
 
 @code {
     /// <summary>The property whose validation the button edits.</summary>

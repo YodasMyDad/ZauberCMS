@@ -26,7 +26,7 @@
         </LeftColumn>
         <CentreColumn>
             <RadzenTextBox Name="propertyValidationRequiredMessage" @bind-Value="@_requiredMessage" MaxLength="500"
-                           Style="width: 100%;" aria-describedby="propertyValidationRequiredMessageDescription"/>
+                           class="zauber-full-width" aria-describedby="propertyValidationRequiredMessageDescription"/>
         </CentreColumn>
     </EditorRow>
 
@@ -36,17 +36,17 @@
                           For="propertyValidationPattern" DescriptionId="propertyValidationPatternDescription"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenStack Gap="0.5rem">
+            <RadzenStack Gap="var(--zauber-space-2)">
                 @* A preset fills the box; typing in it chooses "Custom" (or the preset it matches) *@
                 <RadzenDropDown TValue="string" Data="@Presets" TextProperty="@nameof(PatternPreset.Name)"
                                 ValueProperty="@nameof(PatternPreset.Key)" Value="@_preset" Change="@PresetChanged"
-                                Style="width: 100%;" aria-label="@L["shared_validationPatternPreset"]"/>
-                <RadzenStack Gap="0">
+                                class="zauber-full-width" aria-label="@L["shared_validationPatternPreset"]"/>
+                <div class="zauber-pattern-field">
                     <RadzenTextBox Name="propertyValidationPattern" Value="@_pattern" ValueChanged="@((string value) => PatternChanged(value))"
-                                   MaxLength="1000" Style="width: 100%;" class="zauber-code" spellcheck="false" autocomplete="off"
+                                   MaxLength="1000" class="zauber-full-width zauber-code" spellcheck="false" autocomplete="off"
                                    @attributes="@_validation.InputAttributes("propertyValidationPattern", PatternField, "propertyValidationPatternDescription")"/>
                     <FieldMessage Validation="@_validation" For="propertyValidationPattern" Field="@PatternField"/>
-                </RadzenStack>
+                </div>
             </RadzenStack>
         </CentreColumn>
     </EditorRow>
@@ -58,7 +58,7 @@
         </LeftColumn>
         <CentreColumn>
             <RadzenTextBox Name="propertyValidationPatternMessage" @bind-Value="@_patternMessage" MaxLength="500"
-                           Style="width: 100%;" aria-describedby="propertyValidationPatternMessageDescription"/>
+                           class="zauber-full-width" aria-describedby="propertyValidationPatternMessageDescription"/>
         </CentreColumn>
     </EditorRow>
 

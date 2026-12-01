@@ -3,7 +3,7 @@
 <form @onsubmit="Save" @onsubmit:preventDefault>
 @* "Discard changes?" before the alias typed is dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => !string.Equals(_alias ?? string.Empty, PropertyType.Alias ?? string.Empty, StringComparison.Ordinal))"/>
-<div class="pb-2">
+<div class="zauber-alias-warning">
     <TailwindAlert Title="@L["shared_changeAliasWarning"]" Type="AlertType.Warning" />
 </div>
 
@@ -13,7 +13,7 @@
         <PropertyInfo Name="@L["shared_changeAlias"]" For="propertyChangeAlias"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox Style="width: 100%;" Name="propertyChangeAlias" @bind-Value="@_alias"/>
+        <RadzenTextBox class="zauber-full-width" Name="propertyChangeAlias" @bind-Value="@_alias"/>
     </CentreColumn>
 </EditorRow>
 

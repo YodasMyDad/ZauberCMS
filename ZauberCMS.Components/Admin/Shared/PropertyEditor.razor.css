@@ -4,10 +4,10 @@
 .zauber-design-property {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    column-gap: 0.75rem;
-    row-gap: 0.5rem;
+    column-gap: var(--zauber-space-3);
+    row-gap: var(--zauber-space-2);
     align-items: center;
-    padding: 0.75rem 0;
+    padding: var(--zauber-space-3) 0;
     border-bottom: var(--rz-border-base-300);
 }
 
@@ -21,7 +21,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--zauber-space-1);
 }
 
 .zauber-design-property-editor {
@@ -39,7 +39,7 @@
     grid-row: 2;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--zauber-space-2);
     min-width: 0;
 }
 
@@ -52,7 +52,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem 1.25rem;
+    gap: var(--zauber-space-3) var(--zauber-space-5);
 }
 
 
@@ -63,7 +63,7 @@
     color: var(--zauber-color-text);
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--zauber-space-2);
     width: auto;
     margin: 0;
 }
@@ -86,12 +86,23 @@
     margin: 0;
 }
 
+/* The alias, a button that changes it: underlined until hovered */
+.zauber-alias-button {
+    text-decoration: underline;
+    text-align: start;
+}
+
+.zauber-alias-button:hover {
+    text-decoration: none;
+}
+
 .zauber-sort-pair {
     display: inline-flex;
     align-items: center;
 }
 
-@media (max-width: 40rem) {
+/* The guide's one breakpoint (§4.12): the row stacks */
+@media (max-width: 768px) {
     .zauber-design-property,
     .zauber-design-property-fields,
     .zauber-design-property-editor,
