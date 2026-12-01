@@ -12,14 +12,8 @@ export function sync(key, root, component) {
     if (!view) {
         view = { sortables: new Map(), lastFocus: null };
         root.addEventListener('focusin', event => { view.lastFocus = event.target; });
-        // Enter in a sort order box sets the number and moves the row; it does not send the page's form, which would
-        // save the whole type
-        root.addEventListener('keydown', event => {
-            if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
-                event.preventDefault();
-                event.target.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-        });
+        // Enter in a sort order box (it sets the number and does not send the page's form) is admin-accessibility.js's,
+        // from the first render (ZA-747)
         // A press on something that takes no focus (a drag handle, the page round the view) is not a control used:
         // the focus is not given back to the one used before it
         view.onPointerDown = event => {

@@ -429,6 +429,15 @@
         button.setAttribute('data-zauber-pressed', '');
     }, true);
 
+    // 8d. Enter in a sort order box of a content type's Reorder view (ContentTypeReorder, D330) sets the number and
+    //     moves the row; it does not send the page's form, which would save the whole type.
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.closest('.zauber-reorder')) {
+            e.preventDefault();
+            e.target.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    });
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {
