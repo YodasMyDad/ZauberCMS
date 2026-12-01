@@ -1,12 +1,15 @@
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
+using ZauberCMS.Admin.E2E.Trees;
 
 namespace ZauberCMS.Admin.E2E.Workspace;
 
 /// <summary>
 /// The content page's Actions menu (Roadmap D220-D224): the tree's items for the page, run on the stored page, the
-/// editor following what they changed.
+/// editor following what they changed. It adds a page of its own (under Legal), so it runs with the tree tests that do
+/// (TreeDataChangesCollection), never beside a test that counts the sample site's pages.
 /// </summary>
+[Collection(TreeDataChangesCollection.Name)]
 public class ContentActionsMenuTests(AdminSite site)
 {
     private const string Status = ".zauber-editor-status .zauber-status";
