@@ -15,7 +15,7 @@
         @onclick="HandleClick">
     <span class="drop-zone-content">
         @* Where the pointer is along the line: the one value set on the element, a custom property its class reads *@
-        <span class="drop-zone-icon" style="--zauber-drop-x: @(IconLeftPosition)px">
+        <span class="drop-zone-icon" style="@IconPosition(IconLeftPosition)">
             <RadzenIcon Icon="add" class="zauber-icon-sm"/>
         </span>
     </span>
@@ -33,6 +33,11 @@
     private bool IsHovered { get; set; }
     private bool IsMouseInside { get; set; }
     private double IconLeftPosition { get; set; } = 50; // Start at a reasonable position
+
+    /// <summary>Where the add button sits along the line, as the custom property its class reads. Written the invariant
+    /// way whatever the admin's language: the pointer's offset may have a fraction, and a comma would end the value.</summary>
+    internal static string IconPosition(double left) =>
+        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"--zauber-drop-x: {left}px");
     private bool IsInsertMode => !IsDragging;
 
     private string Name => Label ?? L["editors_addNewBlock"];
