@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -288,7 +290,65 @@ public class ContentPreviewTests : IAsyncLifetime
         Assert.Null(tab);
     }
 
+    // ---- An interactive component in the frame: its circuit ----
+
+    [Fact]
+    public async Task An_interactive_component_in_the_frame_runs_in_the_page_s_language_not_the_admin_s()
+    {
+        var french = await AddLanguageAsync("fr-FR");
+        var page = await SavePageAsync(NewPage("Page", "x"));
+        await UpdateRowAsync(page.Id, row => row.LanguageId = french);
+        using var scope = _site.CreateScope();
+        var frame = new SiteNavigation(ContentPreview.PageUrl(page.Id));
+        var tab = new SiteNavigation(ContentPreview.Url(page.Id));
+
+        Assert.Equal("fr-FR", await CultureOfActivityAsync(ContentCircuit(scope, frame)));
+        Assert.Null(await CultureOfActivityAsync(ContentCircuit(scope, tab)));
+        // The admin's own handler leaves the frame to it, and keeps the tab, an admin page
+        Assert.Null(await CultureOfActivityAsync(AdminCircuit(scope, frame)));
+        Assert.NotNull(await CultureOfActivityAsync(AdminCircuit(scope, tab)));
+    }
+
     // ---- helpers ----
+
+    private static ZauberCMS.Core.Languages.ContentCultureCircuitHandler ContentCircuit(IServiceScope scope,
+        NavigationManager navigation) =>
+        new(navigation, scope.ServiceProvider.GetRequiredService<IContentService>(),
+            scope.ServiceProvider.GetRequiredService<IOptions<ZauberSettings>>(),
+            NullLogger<ZauberCMS.Core.Languages.ContentCultureCircuitHandler>.Instance);
+
+    private static ZauberCMS.Core.Languages.AdminCultureCircuitHandler AdminCircuit(IServiceScope scope,
+        NavigationManager navigation) =>
+        new(navigation, scope.ServiceProvider.GetRequiredService<ZauberCMS.Core.Languages.Interfaces.IAdminLanguageService>(),
+            scope.ServiceProvider.GetRequiredService<ZauberCMS.Core.Membership.Interfaces.ICurrentUserAccessor>(),
+            NullLogger<ZauberCMS.Core.Languages.AdminCultureCircuitHandler>.Instance);
+
+    // The culture an activity of the circuit runs in, or null when the handler sets none
+    private static async Task<string?> CultureOfActivityAsync(CircuitHandler circuit)
+    {
+        var before = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        var marker = CultureInfo.GetCultureInfo("ja-JP");
+        (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (marker, marker);
+        try
+        {
+            string? seen = null;
+            await circuit.CreateInboundActivityHandler(_ =>
+            {
+                seen = CultureInfo.CurrentUICulture.Name;
+                return Task.CompletedTask;
+            })(null!);
+            return seen == marker.Name ? null : seen;
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = before;
+        }
+    }
+
+    private sealed class SiteNavigation : NavigationManager
+    {
+        public SiteNavigation(string path) => Initialize("https://site.test/", "https://site.test" + path);
+    }
 
     private static ClaimsPrincipal Administrator() => new(new ClaimsIdentity(
         [new Claim(ClaimTypes.Name, "ada"), new Claim(ClaimTypes.Role, Constants.Roles.AdminRoleName)], "Test"));

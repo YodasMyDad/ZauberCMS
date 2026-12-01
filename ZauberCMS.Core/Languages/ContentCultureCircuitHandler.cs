@@ -1,8 +1,10 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ZauberCMS.Core.Content;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Extensions;
@@ -56,7 +58,11 @@ internal sealed class ContentCultureCircuitHandler(
             return null; // the circuit has not been given its address yet
         }
 
-        if (AdminAccess.IsAdminPath(navigation)) // below the path base (ZA-199)
+        // The preview's frame shows a page as the site does (R3.12): an interactive component on it runs in the page's
+        // language. The frame's page was only rendered for a user who may open Content; only its language is read here
+        var isPreview = ContentPreview.TryGetPageContentId(new PathString(AdminAccess.GetBaseRelativePath(navigation)),
+            out var previewId);
+        if (!isPreview && AdminAccess.IsAdminPath(navigation)) // below the path base (ZA-199)
         {
             return null; // AdminCultureCircuitHandler
         }
@@ -73,13 +79,15 @@ internal sealed class ContentCultureCircuitHandler(
             var relative = navigation.ToBaseRelativePath(uri);
             var end = relative.IndexOfAny(['?', '#']);
             var slug = Uri.UnescapeDataString(end < 0 ? relative : relative[..end]).Trim('/');
-            var entry = await contentService.GetContentFromRequestAsync(new GetContentFromRequestParameters
-            {
-                Slug = slug.Length == 0 ? null : slug,
-                IsRootContent = slug.Length == 0,
-                // Without the path base, as the page request's middlewares match domains (ZA-190)
-                Url = navigation.GetContentRequestUrl(uri)
-            });
+            var entry = isPreview
+                ? await contentService.GetContentPreviewAsync(new GetContentPreviewParameters { ContentId = previewId })
+                : await contentService.GetContentFromRequestAsync(new GetContentFromRequestParameters
+                {
+                    Slug = slug.Length == 0 ? null : slug,
+                    IsRootContent = slug.Length == 0,
+                    // Without the path base, as the page request's middlewares match domains (ZA-190)
+                    Url = navigation.GetContentRequestUrl(uri)
+                });
             if (entry.Content != null)
             {
                 // Same rule as CultureMiddleware for the page request

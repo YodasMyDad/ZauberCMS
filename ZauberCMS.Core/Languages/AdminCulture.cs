@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using ZauberCMS.Core.Content;
 using ZauberCMS.Core.Languages.Interfaces;
 using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Membership.Middleware;
@@ -169,8 +171,10 @@ internal sealed class AdminCultureCircuitHandler(
     {
         try
         {
-            // Below the path base: the address starts with it (ZA-199)
-            return AdminAccess.IsAdminPath(navigation);
+            // Below the path base: the address starts with it (ZA-199). Not the preview's frame, a site page in its
+            // own language (R3.12, ContentCultureCircuitHandler)
+            return AdminAccess.IsAdminPath(navigation) &&
+                   !ContentPreview.TryGetPageContentId(new PathString(AdminAccess.GetBaseRelativePath(navigation)), out _);
         }
         catch (InvalidOperationException)
         {
