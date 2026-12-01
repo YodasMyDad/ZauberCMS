@@ -218,15 +218,8 @@ public partial class ContentService
             return;
         }
 
-        var propertyIds = renamed.Keys.ToList();
-        foreach (var value in await dbContext.ContentPropertyValues.AsTracking()
-                     .Where(v => propertyIds.Contains(v.ContentTypePropertyId))
-                     .ToListAsync(cancellationToken))
-        {
-            value.Alias = renamed[value.ContentTypePropertyId];
-        }
-
-        // Drafts hold their values as JSON: those of the pages and blocks of the type, or of every type using it
+        // The pages and blocks of the type, or of every type using it: another type's stored copy of a property with
+        // the same id (an older save's) keeps its own alias, and so do its values (ZA-TBD)
         var typeIds = new List<Guid> { stored.Id };
         if (stored.IsComposition || incoming.IsComposition)
         {
@@ -235,6 +228,16 @@ public partial class ContentService
                 .Select(t => t.Id));
         }
 
+        var propertyIds = renamed.Keys.ToList();
+        foreach (var value in await dbContext.ContentPropertyValues.AsTracking()
+                     .Where(v => propertyIds.Contains(v.ContentTypePropertyId) &&
+                                 typeIds.Contains(v.Content!.ContentTypeId))
+                     .ToListAsync(cancellationToken))
+        {
+            value.Alias = renamed[value.ContentTypePropertyId];
+        }
+
+        // Drafts hold their values as JSON
         var draftIds = await dbContext.Contents.AsNoTracking()
             .Where(c => typeIds.Contains(c.ContentTypeId) && c.UnpublishedContentId != null)
             .Select(c => c.UnpublishedContentId!.Value)

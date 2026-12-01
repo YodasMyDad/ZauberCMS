@@ -114,6 +114,34 @@ public class PropertyAliasRenameTests : IAsyncLifetime
         Assert.Equal("first", (await _build.LoadAsync(page.Id)).GetValue<string>("heading"));
     }
 
+    // Found in the PB review: the rename reached the values of every type with a property of that id, also a type that
+    // no longer uses the composition and keeps its own copy of the property (left by an older save)
+    [Fact]
+    public async Task ZA_TBD_a_rename_leaves_types_that_no_longer_use_the_composition_alone()
+    {
+        var seo = await _build.TypeAsync("seo", isComposition: true, properties: [TextBox("metaTitle")]);
+        var article = await _build.TypeAsync("article", compositions: [seo]);
+        var page = await _build.NewAsync(article, "News", ("metaTitle", "Meta"));
+        await _build.SaveTreeOkAsync(page);
+        // Stored before RB.3: the composition taken off, a copy of its property kept as the type's own
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var stored = await db.ContentTypes.SingleAsync(x => x.Id == article.Id, Ct);
+            var copy = seo.ContentProperties.Single();
+            stored.CompositionIds = [];
+            stored.ContentProperties = [new Core.Shared.Models.PropertyType
+            {
+                Id = copy.Id, Alias = copy.Alias, Name = copy.Name, ComponentAlias = copy.ComponentAlias,
+                Component = copy.Component
+            }];
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        await RenameAsync(seo.Id, "metaTitle", "seoTitle");
+
+        Assert.Equal("Meta", (await _build.LoadAsync(page.Id)).GetValue<string>("metaTitle"));
+    }
+
     private async Task RenameAsync(Guid typeId, string from, string to)
     {
         var type = await _build.StoredTypeAsync(typeId);
