@@ -247,7 +247,7 @@ public class TabPropertyOrderTests
     // Found in review: the type page decided which properties are a composition's by the flag stored with them, so a
     // composition saved before PB without it had its properties taken for the type's own
     [Fact]
-    public void ZA_TBD_properties_are_a_compositions_by_where_they_are_not_by_the_stored_flag()
+    public void ZA675_properties_are_a_compositions_by_where_they_are_not_by_the_stored_flag()
     {
         var unflagged = new PropertyType { Name = "Hero title", Alias = "heroTitle", IsFromComposition = false };
         var hero = new ContentType { Name = "Hero", IsComposition = true, ContentProperties = [unflagged] };

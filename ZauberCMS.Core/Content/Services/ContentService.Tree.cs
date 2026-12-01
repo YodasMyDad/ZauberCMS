@@ -274,7 +274,7 @@ public partial class ContentService
     /// value of a property the type no longer has (RB.5): a copy opened before the property, or its composition, was
     /// taken off would store it again, and the site would serve it (COMP-3). A value with no property id (set by code
     /// by its alias only) gets the id of the property with that alias, so a rename or a removal of the property reaches
-    /// it later (ZA-TBD); one whose alias the type does not have is kept as it is.
+    /// it later (ZA-676); one whose alias the type does not have is kept as it is.
     /// </summary>
     private static async Task MatchValuesToTypeAsync(IZauberDbContext dbContext, IEnumerable<Models.Content> items,
         CancellationToken cancellationToken)

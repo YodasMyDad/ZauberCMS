@@ -30,7 +30,7 @@ public class PropertyValueIdCheckTests : IAsyncLifetime
     // Found in review: values stored before PB with no property id were given one only on their page's next save, so a
     // rename or removal of the property (which go by id) missed them until then
     [Fact]
-    public async Task ZA_TBD_stored_values_with_no_property_id_get_their_propertys_once_per_site()
+    public async Task ZA683_stored_values_with_no_property_id_get_their_propertys_once_per_site()
     {
         var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
         var titleId = (await _build.StoredTypeAsync(article.Id)).ContentProperties.Single().Id;

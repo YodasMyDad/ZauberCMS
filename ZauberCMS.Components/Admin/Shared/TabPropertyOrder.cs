@@ -98,7 +98,7 @@ internal static class TabPropertyOrder
     /// once, by <see cref="ContentTypeCompositions.PropertiesOf"/>. A copy of a composition's property that an older
     /// save left in the type's own list gives way to the composition's (COMP-10). Each is marked
     /// <see cref="PropertyType.IsFromComposition"/> by where it is, not by the flag stored with it: a composition
-    /// saved before the server set the flag would have its properties taken for the type's own (ZA-TBD).
+    /// saved before the server set the flag would have its properties taken for the type's own (ZA-675).
     /// </summary>
     public static void TakeEffectiveProperties(ContentType contentType, IReadOnlyList<ContentType> compositions)
     {
@@ -305,7 +305,7 @@ internal static class TabPropertyOrder
         properties.RemoveAll(p => !isOwn(p));
         foreach (var composition in compositions)
         {
-            // The composition's, whatever flag was stored with them (ZA-TBD)
+            // The composition's, whatever flag was stored with them (ZA-675)
             foreach (var property in composition.ContentProperties)
             {
                 property.IsFromComposition = true;

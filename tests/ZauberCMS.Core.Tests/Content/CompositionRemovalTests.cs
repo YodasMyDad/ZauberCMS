@@ -166,7 +166,7 @@ public class CompositionRemovalTests : IAsyncLifetime
     // Found in the PB review: a type page opened before someone else added a property, saved after editors filled it
     // in, took the property off and, with RB.5, deleted every value of it
     [Fact]
-    public async Task ZA_TBD_an_outdated_copy_of_a_type_does_not_delete_content()
+    public async Task ZA662_an_outdated_copy_of_a_type_does_not_delete_content()
     {
         var pageType = await _build.TypeAsync("page", properties: [TextBox("title")]);
         var openedBefore = await _build.StoredTypeAsync(pageType.Id);
@@ -195,7 +195,7 @@ public class CompositionRemovalTests : IAsyncLifetime
     // for the type's own, so unticking it sent them as own properties: the save kept them as copies with their values,
     // and the dry run counted nothing
     [Fact]
-    public async Task ZA_TBD_unticking_a_composition_saved_without_the_flag_deletes_its_values()
+    public async Task ZA675_unticking_a_composition_saved_without_the_flag_deletes_its_values()
     {
         var hero = await _build.TypeAsync("hero", isComposition: true, properties: [TextBox("heroTitle")]);
         var pageType = await _build.TypeAsync("page", compositions: [hero], properties: [TextBox("title")]);
@@ -229,7 +229,7 @@ public class CompositionRemovalTests : IAsyncLifetime
     // Found in review: the walk of what the items' other values still reach used the old definition, so a block that
     // only a removed value held, below a block that stays, was kept as an orphan (and not counted)
     [Fact]
-    public async Task ZA_TBD_a_block_only_a_removed_value_holds_below_a_kept_block_is_deleted()
+    public async Task ZA677_a_block_only_a_removed_value_holds_below_a_kept_block_is_deleted()
     {
         var section = await _build.TypeAsync("section", isElementType: true,
             properties: [BlockList("items"), BlockList("keep")]);
@@ -253,7 +253,7 @@ public class CompositionRemovalTests : IAsyncLifetime
     // Found in review: a Move from the tree saves the whole type and moved its stamp, so a type page left open through
     // it (which keeps the moved place, ZA-590) was refused as an outdated copy on its next removal
     [Fact]
-    public async Task ZA_TBD_a_move_does_not_make_an_open_copy_outdated()
+    public async Task ZA678_a_move_does_not_make_an_open_copy_outdated()
     {
         var folder = (await _build.SaveTypeAsync(new ContentType { Name = "Folder", Alias = "folder", IsFolder = true })).Entity!;
         var pageType = await _build.TypeAsync("page", properties: [TextBox("title"), TextBox("subtitle")]);
@@ -275,7 +275,7 @@ public class CompositionRemovalTests : IAsyncLifetime
     // Found in review: the dry run tidied the caller's type as a save does (compositions, flags), so the page that
     // asked first and saved after was no longer sending what the user edited
     [Fact]
-    public async Task ZA_TBD_a_dry_run_leaves_the_callers_type_as_it_was()
+    public async Task ZA679_a_dry_run_leaves_the_callers_type_as_it_was()
     {
         var hero = await _build.TypeAsync("hero", isComposition: true, properties: [TextBox("heroTitle")]);
         var pageType = await _build.TypeAsync("page", compositions: [hero], properties: [TextBox("title")]);

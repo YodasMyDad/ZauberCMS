@@ -30,7 +30,7 @@ public partial class ContentService
     /// page reaches is <c>Unreached</c>: a removed property's or composition's value, or a block inside one, holds it
     /// (COMP-1). Recycled pages count; a block reached by a live value of one page counts as live. The pages are
     /// walked a hundred at a time, a level of all of them in one load, and the values naming the rest are found a
-    /// chunk of blocks at a time (ZA-TBD: one scan per block and one load per level per page before).
+    /// chunk of blocks at a time (ZA-674: one scan per block and one load per level per page before).
     /// </summary>
     private static async Task<(Dictionary<Guid, BlockOwner> Reached, List<Guid> Unreached, Dictionary<Guid, Guid> TypeOf)>
         FindBlockOwnersAsync(IZauberDbContext dbContext, NestedContentTree tree,
@@ -52,7 +52,7 @@ public partial class ContentService
         var walkedPages = new HashSet<Guid>();
 
         // A page whose tree is over the limits (stored before they were enforced) was not walked to the end: what it
-        // holds past them can't be told apart from what nothing holds (ZA-TBD)
+        // holds past them can't be told apart from what nothing holds (ZA-664)
         var truncatedPages = new Dictionary<Guid, BlockOwner>();
 
         async Task WalkPagesAsync(IEnumerable<Guid> pageIds)
@@ -135,7 +135,7 @@ public partial class ContentService
     /// The items whose stored values name each of <paramref name="blockIds"/>: one query per chunk of blocks (a value
     /// holding any of them), matched to each block in memory. Ignoring case on every provider (the value lowered in
     /// SQL, the id written lower case; SQL Server's LIKE ignores case anyway, PostgreSQL's and SQLite's don't), and with
-    /// the ids as parameters, so a chunk of one size has one plan (ZA-TBD).
+    /// the ids as parameters, so a chunk of one size has one plan (ZA-681).
     /// </summary>
     private static async Task<Dictionary<Guid, List<Guid>>> FindHoldersAsync(IZauberDbContext dbContext,
         List<Guid> blockIds, CancellationToken cancellationToken)
@@ -180,7 +180,7 @@ public partial class ContentService
 
     /// <summary>
     /// For each start, the page found by following <c>RelatedContentId</c> from the given item (the item itself when
-    /// it is a page), however deep: stored data can nest deeper than a save allows (ZA-TBD). A start whose chain ends
+    /// it is a page), however deep: stored data can nest deeper than a save allows (ZA-672). A start whose chain ends
     /// (no parent, a missing row) or comes back to an item it passed has none.
     /// </summary>
     private static async Task<Dictionary<Guid, Guid>> ClimbToPagesAsync(IZauberDbContext dbContext,
@@ -188,7 +188,7 @@ public partial class ContentService
     {
         var pages = new Dictionary<Guid, Guid>();
         var at = starts.Where(s => s.Value != null).ToDictionary(s => s.Key, s => s.Value!.Value);
-        // Steps per start, not the items each passed (one set per block on a large site, ZA-TBD): a chain longer than
+        // Steps per start, not the items each passed (one set per block on a large site, ZA-682): a chain longer than
         // the rows read so far has come back to an item it passed
         var steps = at.ToDictionary(s => s.Key, _ => 0);
         var rows = new Dictionary<Guid, (bool IsNestedContent, Guid? RelatedContentId)>();
@@ -282,7 +282,7 @@ public partial class ContentService
             .ToListAsync(cancellationToken);
         var byType = counts.ToDictionary(c => c.TypeId);
 
-        // Every element type's blocks in one walk, not one per type (ZA-TBD)
+        // Every element type's blocks in one walk, not one per type (ZA-674)
         var elementTypeIds = types.Where(t => t.IsElementType).Select(t => t.Id).ToList();
         var (reached, unreached, typeOf) = elementTypeIds.Count == 0
             ? ([], [], [])

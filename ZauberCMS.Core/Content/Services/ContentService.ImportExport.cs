@@ -338,9 +338,9 @@ public partial class ContentService
         }
 
         // Over a type the site has, the save deletes the content of the properties the package does not have (RB.5),
-        // matched by alias: the import goes ahead only when the caller allows it (ZA-TBD). The save itself refuses it,
+        // matched by alias: the import goes ahead only when the caller allows it (ZA-673). The save itself refuses it,
         // from what it staged, before anything is stored: a dry run in a scope of its own missed a value filled in
-        // before the save (ZA-TBD). The type is read fresh above, so the save's outdated-copy check never stops an import
+        // before the save (ZA-680). The type is read fresh above, so the save's outdated-copy check never stops an import
         var saveParams = new SaveContentTypeParameters { ContentType = contentType, RefuseRemovals = !parameters.AllowRemovals };
         var typeResult = await SaveContentTypeAsync(saveParams, cancellationToken);
         // What the file names but the site lacks (a composition, a child or parent type) goes back with the save's

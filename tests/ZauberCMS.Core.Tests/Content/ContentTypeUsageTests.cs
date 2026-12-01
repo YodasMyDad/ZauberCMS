@@ -77,7 +77,7 @@ public class ContentTypeUsageTests : IAsyncLifetime
     // Found in review: the usage (and the element-type delete) ran one full scan of the stored values per unreached
     // block, and one load per nesting level per page
     [Fact]
-    public async Task ZA_TBD_element_type_usage_reads_in_batches()
+    public async Task ZA674_element_type_usage_reads_in_batches()
     {
         const int pageCount = 40;
         var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
@@ -119,7 +119,7 @@ public class ContentTypeUsageTests : IAsyncLifetime
     // Found in review: walking a hundred pages at once kept every block's node with its values, live and draft, though
     // only the ids are used
     [Fact]
-    public async Task ZA_TBD_walking_many_pages_keeps_only_the_ids()
+    public async Task ZA682_walking_many_pages_keeps_only_the_ids()
     {
         var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
         var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);

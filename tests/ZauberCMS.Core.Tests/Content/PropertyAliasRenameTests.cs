@@ -117,7 +117,7 @@ public class PropertyAliasRenameTests : IAsyncLifetime
     // Found in the PB review: the rename reached the values of every type with a property of that id, also a type that
     // no longer uses the composition and keeps its own copy of the property (left by an older save)
     [Fact]
-    public async Task ZA_TBD_a_rename_leaves_types_that_no_longer_use_the_composition_alone()
+    public async Task ZA663_a_rename_leaves_types_that_no_longer_use_the_composition_alone()
     {
         var seo = await _build.TypeAsync("seo", isComposition: true, properties: [TextBox("metaTitle")]);
         var article = await _build.TypeAsync("article", compositions: [seo]);
@@ -144,7 +144,7 @@ public class PropertyAliasRenameTests : IAsyncLifetime
 
     // Found in review: a value code sets by its alias only (no property id) was never renamed with its property
     [Fact]
-    public async Task ZA_TBD_a_value_set_by_alias_only_follows_a_rename()
+    public async Task ZA676_a_value_set_by_alias_only_follows_a_rename()
     {
         var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
         var page = await _build.NewAsync(article, "News");

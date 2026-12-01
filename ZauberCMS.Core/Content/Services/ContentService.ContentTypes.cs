@@ -172,7 +172,7 @@ public partial class ContentService
             parameters.RemovalImpact = await StageRemovalsAsync(dbContext, contentType, parameters.ContentType, others,
                 cancellationToken);
             // A copy opened before someone else's save would take off what that save added (a property, its values
-            // filled in since): it may not delete content (ZA-TBD). Types have no concurrency token; their stamp is
+            // filled in since): it may not delete content (ZA-662). Types have no concurrency token; their stamp is
             // compared here, and a save gives the caller's copy the new one
             if (parameters.RemovalImpact.DeletesContent && parameters.ContentType.DateUpdated < contentType.DateUpdated)
             {
@@ -181,7 +181,7 @@ public partial class ContentService
                 return handlerResult;
             }
 
-            // An import not allowed to delete content is refused here, from what this save staged (ZA-TBD)
+            // An import not allowed to delete content is refused here, from what this save staged (ZA-680)
             if (parameters.RefuseRemovals && parameters.RemovalImpact is { DeletesContent: true } refused)
             {
                 handlerResult.AddMessage(text["content_importWouldDeleteContent", contentType.Name ?? string.Empty,
@@ -198,7 +198,7 @@ public partial class ContentService
             parameters.ContentType.MapTo(contentType);
             contentType.LastUpdatedById = user?.Id;
             // A move (only the parent changes, as the tree's Move saves it) keeps the stamp: it is no new definition,
-            // and a type page open through it (which keeps the moved place, ZA-590) is not an outdated copy (ZA-TBD)
+            // and a type page open through it (which keeps the moved place, ZA-590) is not an outdated copy (ZA-678)
             contentType.DateUpdated = IsMoveOnly(dbContext, contentType) ? storedDateUpdated : DateTime.UtcNow;
         }
 
@@ -294,7 +294,7 @@ public partial class ContentService
         }
 
         // The pages and blocks of the type, or of every type using it: another type's stored copy of a property with
-        // the same id (an older save's) keeps its own alias, and so do its values (ZA-TBD)
+        // the same id (an older save's) keeps its own alias, and so do its values (ZA-663)
         var typeIds = new List<Guid> { stored.Id };
         if (stored.IsComposition || incoming.IsComposition)
         {
@@ -383,7 +383,7 @@ public partial class ContentService
         }
 
         // A type becomes a composition only while nothing hangs on it: a composition takes no compositions and has no
-        // pages, so the save would drop its compositions and delete their values on its pages (ZA-TBD)
+        // pages, so the save would drop its compositions and delete their values on its pages (ZA-671)
         if (stored is { IsComposition: false } && contentType.IsComposition &&
             (storedIds.Any(id => others.GetValueOrDefault(id) is { IsComposition: true }) ||
              await dbContext.Contents.AsNoTracking().AnyAsync(c => c.ContentTypeId == contentType.Id,
@@ -434,7 +434,7 @@ public partial class ContentService
         // The compositions it had or has, not only those it keeps: a page that unticked a composition stored before PB
         // without the flag sent its properties as the type's own, and they stayed as copies with their values. Not any
         // composition on the site: a type's own property sharing an id with one it never had (a copy made before
-        // ZA-454) is its own, and taking it would delete its values (ZA-TBD)
+        // ZA-454) is its own, and taking it would delete its values (ZA-675)
         var hadOrHas = storedIds.Concat(contentType.CompositionIds).ToHashSet();
         var compositionPropertyIds = others.Values.Where(t => t.IsComposition && hadOrHas.Contains(t.Id))
             .SelectMany(c => c.ContentProperties).Select(p => p.Id).ToHashSet();

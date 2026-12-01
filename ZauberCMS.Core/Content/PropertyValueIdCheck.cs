@@ -12,7 +12,7 @@ using ZauberCMS.Core.Shared.Services;
 namespace ZauberCMS.Core.Content;
 
 /// <summary>
-/// A one-off data step after the update to PB (ZA-TBD): a property value stored with no property id (code that set it
+/// A one-off data step after the update to PB (ZA-683): a property value stored with no property id (code that set it
 /// by its alias only) gets the id of the property with that alias on its item's type, so a later rename or removal of
 /// the property (RB.2, RB.5, which go by id) reaches it. A page saved since already did this for its own values.
 /// <list type="bullet">

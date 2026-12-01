@@ -164,7 +164,7 @@ public partial class ContentService
                     useStoredDrafts: true, cancellationToken)).Ids);
             }
 
-            // With the new definition: a block below a kept one that only a removed value held goes too (ZA-TBD)
+            // With the new definition: a block below a kept one that only a removed value held goes too (ZA-677)
             var keepTree = new NestedContentTree(dbContext, extensionManager, logger,
                 removedByType.ToDictionary(r => r.Key, r => r.Value.Removed));
             foreach (var (values, useStoredDrafts) in remaining)

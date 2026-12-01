@@ -15,7 +15,7 @@ public class SaveContentTypeParameters
 
     /// <summary>
     /// Refuse the save, before anything is stored, when it would delete content: an import the caller did not allow
-    /// to (`ImportContentTypeParameters.AllowRemovals`), checked on what this save staged (ZA-TBD).
+    /// to (`ImportContentTypeParameters.AllowRemovals`), checked on what this save staged (ZA-680).
     /// </summary>
     internal bool RefuseRemovals { get; set; }
 

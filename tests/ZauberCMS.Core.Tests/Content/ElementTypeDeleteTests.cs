@@ -134,7 +134,7 @@ public class ElementTypeDeleteTests : IAsyncLifetime
     // Found in the PB review: a page whose stored tree is deeper than the walk goes (data saved before the limits) had
     // its blocks past the limit taken for unreached, and the delete deleted them
     [Fact]
-    public async Task ZA_TBD_a_block_past_the_nesting_limit_counts_as_reached()
+    public async Task ZA664_a_block_past_the_nesting_limit_counts_as_reached()
     {
         var section = await _build.TypeAsync("section", isElementType: true, properties: [BlockList("items")]);
         var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
@@ -169,7 +169,7 @@ public class ElementTypeDeleteTests : IAsyncLifetime
     // Found in review: the climb from a block to its page stopped two levels past the limit, so a block deeper than
     // that found no page, counted as unreached and was deleted
     [Fact]
-    public async Task ZA_TBD_a_block_far_past_the_nesting_limit_counts_as_reached()
+    public async Task ZA672_a_block_far_past_the_nesting_limit_counts_as_reached()
     {
         var section = await _build.TypeAsync("section", isElementType: true, properties: [BlockList("items")]);
         var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
@@ -226,7 +226,7 @@ public class ElementTypeDeleteTests : IAsyncLifetime
     // Found in review: the values naming a block were matched case-sensitively in memory (and in SQL on PostgreSQL and
     // SQLite), so a value holding the block's id in upper case was not taken for its holder, and the block was purged
     [Fact]
-    public async Task ZA_TBD_a_value_holding_a_blocks_id_in_upper_case_still_holds_it()
+    public async Task ZA681_a_value_holding_a_blocks_id_in_upper_case_still_holds_it()
     {
         var (page, block) = await PageWithCardAsync("Home");
         // Stored by older code: the id in upper case, and no parent on the block to climb from
@@ -244,10 +244,10 @@ public class ElementTypeDeleteTests : IAsyncLifetime
         Assert.True(await _build.ExistsAsync(block.Id));
     }
 
-    // The climb counts its steps instead of keeping the items each block passed (ZA-TBD): a chain that comes back on
+    // The climb counts its steps instead of keeping the items each block passed (ZA-682): a chain that comes back on
     // itself still ends, and its blocks, which no page reaches, go with the type
     [Fact]
-    public async Task ZA_TBD_blocks_whose_parents_form_a_loop_are_purged()
+    public async Task ZA682_blocks_whose_parents_form_a_loop_are_purged()
     {
         var first = await _build.NewAsync(_card, "First", ("title", "A"));
         var second = await _build.NewAsync(_card, "Second", ("title", "B"));

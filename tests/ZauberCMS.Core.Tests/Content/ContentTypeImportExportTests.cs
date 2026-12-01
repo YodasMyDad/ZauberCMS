@@ -79,7 +79,7 @@ public class ContentTypeImportExportTests : IAsyncLifetime
     // Found in review: with RB.5, importing an older package over the site's type deleted the content of every property
     // added (or renamed) on the site since, with no warning
     [Fact]
-    public async Task ZA_TBD_an_import_that_would_delete_content_is_refused_unless_allowed()
+    public async Task ZA673_an_import_that_would_delete_content_is_refused_unless_allowed()
     {
         var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
         var json = await _build.WithContentService(s => s.ExportContentTypeAsync("article", includeContent: false, Ct));
@@ -106,7 +106,7 @@ public class ContentTypeImportExportTests : IAsyncLifetime
     // Found in review: the import checked with a dry run in a scope of its own and then saved, so a value filled in
     // between the two was deleted although removals were not allowed. The save now refuses from what it staged itself
     [Fact]
-    public async Task ZA_TBD_the_save_refuses_an_imports_removals_from_what_it_staged()
+    public async Task ZA680_the_save_refuses_an_imports_removals_from_what_it_staged()
     {
         var article = await _build.TypeAsync("article", properties: [TextBox("title"), TextBox("subtitle")]);
         var page = await _build.NewAsync(article, "News", ("title", "Title"), ("subtitle", "Filled in"));

@@ -279,7 +279,7 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   values go (RB.5, "Content types and compositions" below): such an import is refused, saying what it would delete
   (pages and blocks, values, blocks; the save refuses it from what it staged, before storing anything), unless
   `ImportContentTypeParameters.AllowRemovals` is set
-  (ZA-TBD). Properties are matched by alias, so one renamed on the site since the export counts as taken off; the
+  (ZA-673). Properties are matched by alias, so one renamed on the site since the export counts as taken off; the
   save's outdated-copy check never stops an import, which reads the type fresh. The package's pages are built before
   anything is written, as a save builds them: a root page is at the site's root (`IsRootContent`) after the site's own root pages (so it never becomes the
   page "/" shows, ZA-433), each one's `Path` is its ancestors' and its own id, and its URL is normalised
@@ -370,13 +370,13 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   composition id the save adds must be another type that is a composition (refused: missing, a page or element type,
   the type itself), and a composition lists none; refused under `CompositionIds`. Ids the type already had that no
   longer are compositions (gone from the site; a composition can't stop being one while it is used) gave it no
-  properties and are dropped. Kind changes that would drop data are refused (ZA-TBD): a composition that types use
+  properties and are dropped. Kind changes that would drop data are refused (ZA-661, ZA-671): a composition that types use
   cannot stop being one, and a type with compositions, pages or blocks cannot become one (it would drop its
   compositions and RB.5 would delete their values). Two properties with one alias are refused on the type itself,
   between the type and a composition, between two of its compositions (COMP-5, under `CompositionIds`) and, for a
   composition, on every type that uses it. The server sets `PropertyType.IsFromComposition`: every property of a
   composition has it, a type's own never do, and a copy of the property of a composition it had or has, sent in a type's own list, is
-  left out (COMP-10; ownership is by membership, whatever flag was stored with it, ZA-TBD); a property sharing an
+  left out (COMP-10; ownership is by membership, whatever flag was stored with it, ZA-675); a property sharing an
   id with a composition the type never had is its own. The type page marks the
   flag the same way when it loads, so a composition saved before PB without it behaves.
 - **Versions, export and import see compositions** (RB.4): a version restore writes back a block's compositions' values
@@ -406,7 +406,7 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   composition taken off the page's type held them, or a block inside such a block) are deleted with the type, with
   everything below them, their drafts and tag links, in its transaction. The climb from a block to its page goes as
   deep as the stored chain does, and a page whose stored tree is over the walk's limits (data saved before they were
-  enforced) counts every block below it that the walk did not reach as reached, at any depth (ZA-TBD). Pages are
+  enforced) counts every block below it that the walk did not reach as reached, at any depth (ZA-664, ZA-672). Pages are
   walked a hundred at a time, a level of all of them in one load, and the values naming unreached blocks are found
   fifty blocks per query.
 - **What uses a type** (RB.7, Umbraco's `GetComposedOf` and content counts), through `QueryContentTypesAsync`, not a
@@ -422,7 +422,7 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   and in the same transaction deletes, on every page and block of those types (the recycle bin included): the values
   of the properties they no longer have, the same values in their pending drafts, the blocks those values held (walked
   with the old definition) with everything below them, except blocks the item's other values still reach (walked
-  with the new one, ZA-TBD), and the tag links the removed values gave. The save hooks see every row.
+  with the new one, ZA-677), and the tag links the removed values gave. The save hooks see every row.
   `SaveContentTypeParameters.ImpactOnly` is a dry run: the save checks the type and sets
   `SaveContentTypeParameters.RemovalImpact` (`ContentTypeRemovalImpact`: pages, changed blocks, values, deleted
   blocks) without storing anything or changing the type it is given (it works on a copy), for a warning that asks
@@ -430,9 +430,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   without a word, and their blocks were never deleted. A version restore leaves out a removed property's value (RB.2),
   and so does a page saved from a copy opened before the removal. A value with no property id (set by code by its
   alias) gets the id of the property with that alias when the page is saved, so a rename or removal reaches it
-  (ZA-TBD); values stored before with none get theirs from the daily clean-up, once per site (`PropertyValueIdCheck`,
-  ZA-TBD). A save from a copy of the type older than the stored one (its `DateUpdated`) is refused when it
-  would delete anything (ZA-TBD); a save gives the caller's copy the stored stamp, and a save that changes only the
+  (ZA-676); values stored before with none get theirs from the daily clean-up, once per site (`PropertyValueIdCheck`,
+  ZA-683). A save from a copy of the type older than the stored one (its `DateUpdated`) is refused when it
+  would delete anything (ZA-662); a save gives the caller's copy the stored stamp, and a save that changes only the
   type's parent (the tree's Move) keeps it, so a type page open through a Move is not an outdated copy.
 
 ## Audit
@@ -478,7 +478,7 @@ start (the migrations and `ISeedData` run there, before the site serves): the da
 background, on the server that runs the clean-up. Each records its progress in a `GlobalData` row and is done once
 per site; a run stopped by a shutdown carries on at the next one. Today there are two:
 
-- **Property ids of stored values (`PropertyValueIdCheck`, ZA-TBD).** A value code stored by its alias only (no
+- **Property ids of stored values (`PropertyValueIdCheck`, ZA-683).** A value code stored by its alias only (no
   `ContentTypePropertyId`) gets the id of the property with that alias on its item's type, so a rename or removal of
   the property reaches it (Roadmap PB). Once per site, recorded by the `GlobalData` row `ZauberPropertyValueIdsFilled`
   (what it filled and what it left), saved with the values in one `SaveChangesAndLog`; a failed save leaves no row and

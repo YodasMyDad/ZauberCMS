@@ -6387,23 +6387,29 @@ compositions". No migration.
   `RemovalImpact`, with the new public type `ContentTypeRemovalImpact`; a screen should show the impact and ask
   before such a save (R5.17). A page save leaves out a value whose property id its type no longer has (code that
   sets values by alias only, with no property id, is not affected).
-- Found in review and fixed (ZA-TBD): a composition that types use can no longer be turned into a plain type (the
+- Found in review and fixed (ZA-661 to ZA-664): a composition that types use can no longer be turned into a plain type (the
   save is refused); a type save from a copy older than the stored type is refused when it would delete content; an
   alias rename leaves a type that no longer uses the composition alone; an element-type delete counts blocks past
   the nesting limit of an older stored tree as reached.
-- Found in the second review and fixed (ZA-TBD): a type with compositions, pages or blocks can no longer be turned
+- Found in the second review and fixed (ZA-671, ZA-673): a type with compositions, pages or blocks can no longer be turned
   into a composition (its compositions were dropped and their values deleted). An import over an existing type
   that would delete content is now refused, with the counts in its result, unless the new
   `ImportContentTypeParameters.AllowRemovals` is set (new public type and a new `IContentService` overload with a
   default implementation, so implementers still compile). Properties are matched by alias, so a property renamed on
   the site since the export counts as removed; the outdated-copy check does not apply to an import.
-- Also from the second review (ZA-TBD): an element-type delete finds a block's page at any depth; the usage query and
+- Also from the second review (ZA-672, ZA-674 to ZA-679): an element-type delete finds a block's page at any depth; the usage query and
   the element-type delete read in batches; a composition's properties are its own by membership whatever flag was
   stored with them (only compositions the type had or has: a property sharing an id with another is the type's own);
   a value set by code by its alias only gets its property's id when the page is saved; RB.5 deletes
   blocks below a kept block that only a removed value held; a type save that only moves the type keeps its
   `DateUpdated` (a type page open through a Move can still remove properties); `ImpactOnly` no longer changes the type
   it is given.
+- From the third review: a type save leaves out only copies of the properties of compositions the type had or has
+  (ZA-675; a property sharing an id with another composition is the type's own, and its values stay); an import's
+  removal check is made by the save itself, so a value filled in meanwhile is not deleted (ZA-680); the lookup of
+  values naming a block ignores case on every provider (ZA-681); the climb and many-page walks hold less (ZA-682);
+  values stored with no property id get theirs from the daily clean-up, once per site (ZA-683, new `GlobalData` row
+  `ZauberPropertyValueIdsFilled`).
 
 ## Open questions for the owner
 

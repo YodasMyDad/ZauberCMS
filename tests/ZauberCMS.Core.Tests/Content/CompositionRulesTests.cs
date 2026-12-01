@@ -129,7 +129,7 @@ public class CompositionRulesTests : IAsyncLifetime
     // Found in the PB review: with RB.5, a used composition turned into a plain type would delete every using type's
     // values of its properties
     [Fact]
-    public async Task ZA_TBD_a_used_composition_cannot_stop_being_one()
+    public async Task ZA661_a_used_composition_cannot_stop_being_one()
     {
         var seo = (await SaveAsync(Composition("seo", TextBox("metaTitle")))).Entity!;
         await SaveAsync(new ContentType { Name = "article", Alias = "article", CompositionIds = [seo.Id] });
@@ -146,7 +146,7 @@ public class CompositionRulesTests : IAsyncLifetime
     // Found in review: turning a type with compositions into a composition dropped them, and RB.5 then deleted the
     // values its pages had of their properties
     [Fact]
-    public async Task ZA_TBD_a_type_with_compositions_or_content_cannot_become_a_composition()
+    public async Task ZA671_a_type_with_compositions_or_content_cannot_become_a_composition()
     {
         var build = new ContentBuilder(_site);
         var hero = await build.TypeAsync("hero", isComposition: true, properties: [TextBox("heroTitle")]);
@@ -167,10 +167,10 @@ public class CompositionRulesTests : IAsyncLifetime
         Assert.Contains(await build.StoredValuesAsync(page.Id), v => v.Alias == "heroTitle");
     }
 
-    // Found in review (a regression of ZA-TBD): the save left out a type's own property whenever any composition on the
+    // Found in review (a regression of ZA-675): the save left out a type's own property whenever any composition on the
     // site had a property with its id, and RB.5 then deleted its values; a copy made before ZA-454 is the type's own
     [Fact]
-    public async Task ZA_TBD_an_own_property_sharing_an_id_with_an_unrelated_composition_survives_a_save()
+    public async Task ZA675_an_own_property_sharing_an_id_with_an_unrelated_composition_survives_a_save()
     {
         var build = new ContentBuilder(_site);
         var article = await build.TypeAsync("article", properties: [TextBox("title")]);
