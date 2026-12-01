@@ -38,6 +38,8 @@ registered by `Startup/AdminUiStartup.cs`. A plugin with admin UI references `Za
   and the product's name (a link to `/admin`, the user's first section), the sections as links (`SectionLinks`: real
   `<a href>`s through `ToSiteUrl`, `aria-current="page"` and a 3px bar on the current one, so Ctrl+click opens a
   section in a new tab), then the appearance toggle and the account menu, whose button shows the user's initials.
+  The toggle is named by the theme it switches to ("Switch to dark theme", "Switch to light theme"; RV-22). At 768px
+  and below the header hides it and it is the account menu's first item instead (R2.10).
   When the sections cannot be read, "The sections could not be shown" shows in their place with **Try again**, which
   reads them again (R2.13).
 - **Landmarks and the skip link** (R2.2): the header is the `banner`, the sidebar a `navigation` named "*Section*
@@ -110,8 +112,13 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   hidden): a plugin keeps an administrators-only tool in a section other roles open with
   `[Authorize(Roles = Constants.Roles.AdminRoleName)]` on its type.
 - **Your account (D72, Umbraco's current-user panel).** The header's account menu (a menu button with the user's
-  initials, `Admin/Layout/UserProfile.razor`, keyed as the Actions menu is, D283) has "Your account", which opens
-  `Admin/Layout/CurrentUserPanel.razor` for every back-office user: their name (changed at once, no session ends),
+  initials, `Admin/Layout/UserProfile.razor`, keyed as the Actions menu is, D283; Radzen's context menu drawn as the
+  action menus are, `zauber-action-menu`, under the header with its end under the button's) has "Your account", then
+  "Sign out" (R2.10). "Your account" opens `Admin/Layout/CurrentUserPanel.razor` for every back-office user, in the
+  one side-panel shell with their name as its
+  sub line (it follows a saved name, `BlazoredModalInstance.SetSubtitle`): one card per form, each field a row with its
+  label and help in the label column (stacked when the card is under 700px), the form's button at its end, what it did
+  in a note under its fields, and Close in the footer. Its parts are: their name (changed at once, no session ends),
   their email address (a link goes to the new address and the account moves when it is opened; needs the current
   password) and their password (the current one, then the new one twice; the other sessions end and this page
   reloads through the sign-in refresh). Nothing else: roles, sections and profile properties stay on the user's page
@@ -124,7 +131,8 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   `IMembershipService.ChangeUserNameAsync`, `ChangePasswordAsync` and `RequestEmailChangeAsync`; a plugin's own
   account page can call them the same way, for the signed-in user only.
 - **Admin language (D180–D185, Umbraco's "UI Culture").** "Your account" also has the user's admin language
-  (`Admin/UsersSection/YourAdminLanguage.razor`: saving it, `ChangeAdminLanguageAsync`, reloads the admin in it), and
+  (`Admin/UsersSection/YourAdminLanguage.razor`: saving it, `ChangeAdminLanguageAsync`, reloads the admin in it; Save
+  language is off, and its tooltip says why, until another language is picked), and
   so does the user's page in Users, inside its form (`AdminLanguagePicker`: saved with the user, so the D68 check
   before each save covers it; saving your own reloads the admin). The list is "Default (…)", which stores nothing
   and follows `Zauber:AdminDefaultLanguage`, then the languages the admin has text in ("Localisation" below). Saving
@@ -627,7 +635,7 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
 - **The content is drawn once.** The shell draws again as the stack changes; a panel's content is not handed its
   parameters again then (`ShieldedContent`), so a panel that sets itself up in `OnParametersSet` keeps what was typed
   in it when a picker opens over it. `BlazoredModalInstance.SetTitle` changes the title the panel and the panels over
-  it show.
+  it show, and `SetSubtitle` its sub line (Your account's, once a new name is saved).
 
 - Dialog: `[CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = default!;` close with
   `BlazoredModal.CloseAsync(ModalResult.Ok(value))` / `BlazoredModal.CloseAsync(ModalResult.Cancel())`. Put dialogs in a `Dialogs/` folder.
