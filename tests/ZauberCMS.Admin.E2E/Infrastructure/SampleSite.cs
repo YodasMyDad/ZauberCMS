@@ -60,8 +60,12 @@ public sealed class SampleSite
     public Guid MemberRoleId { get; private set; }
     public Guid EditorUserId { get; private set; }
 
-    /// <summary>Pages in the site (not blocks, not in the recycle bin).</summary>
-    public int PageCount { get; private set; }
+    /// <summary>
+    /// The pages <see cref="CreatePagesAsync"/> makes that stay in the site (not blocks, not the two in the recycle bin):
+    /// Home; About us with 2; Services with 6; News with 18 articles; Features; Contact; Upcoming event; Pricing;
+    /// Members area with 2; Legal with 3.
+    /// </summary>
+    public const int Pages = 41;
 
     private readonly IServiceProvider _services;
     private ClaimsPrincipal _admin = new();
@@ -374,8 +378,6 @@ public sealed class SampleSite
             await AsAdminAsync(async sp => Ok(await sp.GetRequiredService<IContentService>().DeleteContentAsync(
                 new DeleteContentParameters { ContentId = binned.Id, MoveToRecycleBin = true }, ct), $"Bin {binned.Name}"));
         }
-
-        PageCount = 1 + 3 + 7 + 1 + articles.Length + 1 + 1 + 1 + 1 + 3 + 4;
     }
 
     private Task<ContentItem> ContentPageAsync(Types t, string name, Guid parentId, CancellationToken ct) =>

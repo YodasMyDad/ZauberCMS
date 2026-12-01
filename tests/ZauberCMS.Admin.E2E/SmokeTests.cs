@@ -1,5 +1,10 @@
-﻿using Microsoft.Playwright;
+﻿using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
+using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Content.Parameters;
+using ContentItem = ZauberCMS.Core.Content.Models.Content;
 
 namespace ZauberCMS.Admin.E2E;
 
@@ -52,12 +57,59 @@ public class SmokeTests(AdminSite site)
     [Fact]
     public async Task The_sample_site_is_seeded()
     {
-        await using var context = await site.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{site.Data.HomeId}");
+        using var scope = site.Services.CreateScope();
+        var content = scope.ServiceProvider.GetRequiredService<IContentService>();
+        var ct = TestContext.Current.CancellationToken;
 
-        // Home holds its blocks three levels deep: section > section > text
-        await Assertions.Expect(page.Locator(".block-list-item[aria-label=\"Welcome\"]")).ToBeVisibleAsync();
-        Assert.True(site.Data.PageCount is >= 38 and <= 45, $"{site.Data.PageCount} pages");
+        // The pages, as the service has them: not blocks (its default), not in the recycle bin, drafts included
+        var pages = await content.QueryContentAsync(new QueryContentParameters
+        {
+            IncludeUnpublished = true, AmountPerPage = 500, NestedFilter = BaseQueryContentParameters.NestedContentFilter.Exclude
+        }, ct);
+        Assert.Equal(SampleSite.Pages, pages.Items.Count());
+        Assert.DoesNotContain(pages.Items, p => p.Deleted || p.IsNestedContent);
+
+        // Home's blocks three levels deep: Welcome (section) > Our approach (section) > Level three text (text)
+        var home = await GetAsync(content, site.Data.HomeId, ct);
+        var welcome = await BlockAsync(content, home, "blocks", "Welcome", ct);
+        var approach = await BlockAsync(content, welcome, "blocks", "Our approach", ct);
+        var level3 = await BlockAsync(content, approach, "blocks", "Level three text", ct);
+        Assert.True(level3.IsNestedContent);
+        Assert.Equal("textBlock", level3.ContentTypeAlias);
+
+        // A Features block's heading is a property the Block heading composition gives its type, not the type's own
+        var features = await GetAsync(content, site.Data.FeaturesId, ct);
+        var feature = await BlockAsync(content, features, "blocks", "Easy editing", ct);
+        var featureType = await content.GetContentTypeAsync(new GetContentTypeParameters { Id = feature.ContentTypeId }, ct);
+        Assert.NotNull(featureType);
+        Assert.DoesNotContain(featureType.ContentProperties, p => p.Alias == "heading");
+        var composition = Assert.Single(featureType.CompositionIds);
+        var compositionType = await content.GetContentTypeAsync(new GetContentTypeParameters { Id = composition }, ct);
+        Assert.NotNull(compositionType);
+        Assert.True(compositionType.IsComposition);
+        var heading = feature.PropertyData.Single(p => p.Alias == "heading");
+        Assert.Equal(compositionType.ContentProperties.Single(p => p.Alias == "heading").Id, heading.ContentTypePropertyId);
+        Assert.Equal("Easy editing", heading.Value);
+    }
+
+    private static async Task<ContentItem> GetAsync(IContentService content, Guid id, CancellationToken ct) =>
+        await content.GetContentAsync(new GetContentParameters { Id = id, IncludeUnpublished = true, Cached = false }, ct)
+        ?? throw new InvalidOperationException($"Content {id} not found.");
+
+    /// <summary>The block named <paramref name="name"/> in <paramref name="owner"/>'s block list <paramref name="alias"/>.</summary>
+    private static async Task<ContentItem> BlockAsync(IContentService content, ContentItem owner, string alias, string name,
+        CancellationToken ct)
+    {
+        var ids = JsonSerializer.Deserialize<List<Guid>>(owner.PropertyData.Single(p => p.Alias == alias).Value) ?? [];
+        foreach (var id in ids)
+        {
+            var block = await GetAsync(content, id, ct);
+            if (block.Name == name)
+            {
+                return block;
+            }
+        }
+
+        throw new InvalidOperationException($"No block \"{name}\" in {owner.Name}'s {alias}.");
     }
 }
