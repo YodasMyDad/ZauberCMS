@@ -41,6 +41,9 @@
     </ItemGroup>
 
     <ItemGroup Label="Tests only">
+        <!-- bUnit renders a component in a test and lets it be clicked (tests/ZauberCMS.Components.Tests): test
+             framework agnostic since v2, so it runs under xunit.v3 -->
+        <PackageVersion Include="bunit" Version="2.15.2" />
         <!-- The admin end-to-end tests (tests/ZauberCMS.Admin.E2E). Playwright's version fixes the Chromium build it
              drives: after changing it, run the playwright.ps1 the build writes to that project's bin folder
              (`install chromium`). -->

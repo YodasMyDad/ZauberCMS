@@ -9,6 +9,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- Component tests that render and click (Shared/AdminTestContext) -->
+        <PackageReference Include="bunit" />
+    </ItemGroup>
+
+    <ItemGroup>
         <None Update="Discovery\Snapshots\*.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
