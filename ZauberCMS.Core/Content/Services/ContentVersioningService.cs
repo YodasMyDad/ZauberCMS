@@ -1030,6 +1030,8 @@ public class ContentVersioningService(
                     SortOrder = blockListSnapshot.ContentSnapshot.SortOrder,
                     DateCreated = DateTime.UtcNow,
                     LastUpdatedById = version.CreatedById,
+                    // Made again by the restore, recorded as the user it records as the block's last editor (R3.11)
+                    CreatedById = version.CreatedById,
                     Deleted = false
                 };
 

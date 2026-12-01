@@ -43,7 +43,15 @@ public class Content : IContent<ContentPropertyValue>, IHasPropertyValues
     /// Last updated by User object
     /// </summary>
     public User? LastUpdatedBy { get; set; }
-    
+
+    /// <summary>
+    /// The id of the user who created the content (Umbraco's creator): set by the save that creates it, and by a copy
+    /// to whoever copies it, from the signed-in user, and kept by every save after that. Null for content created
+    /// with nobody signed in and for content stored before ZauberCMS kept it. Read the user with
+    /// <c>membershipService.GetUser(content.CreatedById)</c>, as <see cref="LastUpdatedById"/> is read.
+    /// </summary>
+    public Guid? CreatedById { get; set; }
+
     /// <summary>
     /// Id of any unpublished content
     /// </summary>

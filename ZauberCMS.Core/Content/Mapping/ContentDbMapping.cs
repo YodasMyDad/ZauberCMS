@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Membership.Models;
 
 namespace ZauberCMS.Core.Content.Mapping;
 
@@ -38,7 +39,13 @@ internal class ContentDbMapping : IEntityTypeConfiguration<Models.Content>
             .WithMany()
             .HasForeignKey(d => d.LastUpdatedById)
             .OnDelete(DeleteBehavior.NoAction);
-        
+
+        // Who created it (R3.11): a user is never removed, only erased (D35), so the key always holds
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(d => d.CreatedById)
+            .OnDelete(DeleteBehavior.NoAction);
+
         builder.HasOne(d => d.Language)
             .WithMany()
             .HasForeignKey(d => d.LanguageId)

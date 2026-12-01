@@ -314,6 +314,8 @@ public partial class ContentService
             }
 
             content.LastUpdatedById = user?.Id;
+            // Who creates it, whatever the caller's copy says (R3.11); nobody signed in records no one (D27)
+            content.CreatedById = user?.Id;
             dbContext.Contents.Add(content);
         }
         else
@@ -325,8 +327,11 @@ public partial class ContentService
             // would just snapshot the latest DB value as the "original", silently accepting stale saves.
             var submittedDateUpdated = parameters.Content.DateUpdated;
             var storedUnpublishedContentId = content.UnpublishedContentId;
+            var storedCreatedById = content.CreatedById;
 
             parameters.Content.MapTo(content);
+            // Who created it never changes: not by a copy without it, nor for a row stored before it was kept (R3.11)
+            content.CreatedById = storedCreatedById;
             if (parameters.ExcludePropertyData)
             {
                 // A save without property data keeps the draft, so it keeps the link to it too: the caller's copy

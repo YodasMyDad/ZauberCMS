@@ -21,6 +21,7 @@ public static class ContentMappingExtensions
         target.ContentTypeId = source.ContentTypeId;
         target.ContentTypeAlias = source.ContentTypeAlias;
         target.LastUpdatedById = source.LastUpdatedById;
+        target.CreatedById = source.CreatedById;
         target.UnpublishedContentId = source.UnpublishedContentId;
         target.Path = source.Path;
         target.SortOrder = source.SortOrder;

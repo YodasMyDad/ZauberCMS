@@ -441,6 +441,7 @@ public partial class ContentService
             IsRootContent = parent == null,
             // Nobody signed in records no user (D27); Guid.Empty would point at no account
             LastUpdatedById = user?.Id,
+            CreatedById = user?.Id,
             DateCreated = DateTime.UtcNow,
             DateUpdated = DateTime.UtcNow
         };

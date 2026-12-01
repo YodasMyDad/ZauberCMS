@@ -70,6 +70,7 @@ public partial class ContentService
                     clone.DateCreated = DateTime.UtcNow;
                     clone.DateUpdated = DateTime.UtcNow;
                     clone.LastUpdatedById = currentUser?.Id;
+                    clone.CreatedById = currentUser?.Id;
                     clone.Deleted = false;
                     clone.RelatedContentId = owner.Id;
                     // Not the original block's draft (ZA-049), and blocks have no URL (ZA-067)
@@ -230,6 +231,8 @@ public partial class ContentService
             // The original's pending draft belongs to the original; sharing the row breaks both on publish (ZA-049)
             copy.UnpublishedContentId = null;
             copy.LastUpdatedById = currentUser?.Id;
+            // A copy is created by whoever copies it, as Umbraco's ContentService.Copy sets CreatorId (R3.11)
+            copy.CreatedById = currentUser?.Id;
             copy.ParentId = parentId;
             copy.DateCreated = DateTime.UtcNow;
             copy.DateUpdated = DateTime.UtcNow;
