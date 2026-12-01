@@ -76,7 +76,7 @@
 }
 
 /* An unpublished block's mark on its type's icon: the theme's warning towards its text colour, 3:1 on the draft's tint
-   in either theme (validation.css mixes its error colour the same way) */
+   in either theme */
 .block-list-item-handle ::deep .block-list-item-draft-mark {
     position: absolute;
     top: 0;

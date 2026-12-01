@@ -109,7 +109,8 @@ body {
     gap: var(--zauber-space-2);
 }
 
-/* Blazor's validation messages (ValidationSummary, ValidationMessage), in validation.css's colour */
+/* Blazor's validation messages (ValidationSummary, ValidationMessage), in the danger text colour as the admin's
+   FieldMessage (zauber-components.css). An input in error has the admin's danger edge (zauber-theme.css). */
 .zauber-account .validation-errors {
     margin: 0;
     padding-inline-start: var(--zauber-space-5);
@@ -117,17 +118,7 @@ body {
 
 .zauber-account .validation-message {
     font: var(--zauber-type-small) var(--zauber-font-sans);
-    color: color-mix(in srgb, var(--rz-danger) 50%, var(--rz-text-color));
-}
-
-/* Through Radzen's own variables, so the border stays while the box is hovered or typed in */
-.zauber-account .rz-textbox[aria-invalid="true"] {
-    --rz-input-border: var(--rz-border-danger);
-    --rz-input-border-block-end: var(--rz-border-danger);
-    --rz-input-hover-border: var(--rz-border-danger);
-    --rz-input-hover-border-block-end: var(--rz-border-danger);
-    --rz-input-focus-border: var(--rz-border-danger);
-    --rz-input-focus-border-block-end: var(--rz-border-danger);
+    color: var(--zauber-color-danger-text);
 }
 
 /* The external sign-in providers, one button each */

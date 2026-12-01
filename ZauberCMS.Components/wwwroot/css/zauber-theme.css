@@ -1,7 +1,7 @@
 /* zauber-theme.css: ZauberCMS's admin theme over Radzen's free Standard theme (Docs/ui-ux/UI-UX-GUIDE.md §4-§5,
    Roadmap D505, D506). Loaded by App.razor for the admin and by the default account layout (Pages/BlankLayout).
    Load order: <RadzenTheme Theme="standard" | "standard-dark"/>, then this file (so its --rz-* values win without
-   !important), then zauber-components.css, the scoped bundle, validation.css, and plugins' stylesheets last.
+   !important), then zauber-components.css, the scoped bundle, and plugins' stylesheets last.
    Dark mode: data-zauber-theme="dark" on <html>, set from the theme cookie in the same render (App.razor) and by the
    appearance toggle (SectionLayout, wwwroot/js/admin-theme.js).
 
@@ -547,8 +547,34 @@ body {
 
 /* ---- Inputs (RadzenTextBox, TextArea, DropDown, DatePicker, Numeric) ---- */
 .rz-textbox, .rz-textarea, .rz-dropdown, .rz-datepicker > .rz-inputtext, .rz-numeric { border-radius: var(--zauber-radius-md); }
-.rz-textbox.invalid, .rz-textarea.invalid, .zauber-invalid .rz-textbox, .zauber-invalid .rz-textarea { border-color: var(--zauber-color-danger);
-  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger); }
+/* An input in error (FormValidation.InputAttributes sets aria-invalid, Docs/AdminUI.md "Validation next to the field";
+   .invalid and .zauber-invalid are the mock-ups'): a 2px danger edge, the border and a ring of the same colour, kept
+   on hover and on focus (the --rz-input-* variables carry it into Radzen's own :hover and :focus rules). Focused, the
+   focus ring shows outside the danger edge (guide §6.2). Folded in from validation.css (R1.5). */
+:is(.rz-textbox, .rz-textarea, .rz-dropdown, .rz-numeric, .rz-password)[aria-invalid="true"],
+.rz-datepicker[aria-invalid="true"] > .rz-inputtext,
+input[aria-invalid="true"]:not([type="checkbox"], [type="radio"]),
+textarea[aria-invalid="true"],
+:is(.rz-textbox, .rz-textarea).invalid,
+.zauber-invalid :is(.rz-textbox, .rz-textarea) {
+  --rz-input-border: var(--rz-border-width) solid var(--zauber-color-danger);
+  --rz-input-border-block-end: var(--rz-border-width) solid var(--zauber-color-danger);
+  --rz-input-hover-border: var(--rz-border-width) solid var(--zauber-color-danger);
+  --rz-input-hover-border-block-end: var(--rz-border-width) solid var(--zauber-color-danger);
+  --rz-input-focus-border: var(--rz-border-width) solid var(--zauber-color-danger);
+  --rz-input-focus-border-block-end: var(--rz-border-width) solid var(--zauber-color-danger);
+  --rz-input-focus-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+  border-color: var(--zauber-color-danger);
+  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+}
+:is(.rz-textbox, .rz-textarea, .rz-dropdown, .rz-numeric, .rz-password)[aria-invalid="true"]:is(:focus, :focus-within),
+.rz-datepicker[aria-invalid="true"] > .rz-inputtext:focus,
+input[aria-invalid="true"]:not([type="checkbox"], [type="radio"]):focus,
+textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+
+/* ---- RadzenNotification's text (.rz-notification-content): a line break in it starts a new line, as the "Not saved"
+   notification's reasons are written (Roadmap D273); folded in from validation.css (R1.5) ---- */
+.rz-notification-content { white-space: pre-line; }
 
 /* ---- RadzenBadge: a small pill, sentence case ---- */
 .rz-badge { border-radius: var(--zauber-radius-full); }

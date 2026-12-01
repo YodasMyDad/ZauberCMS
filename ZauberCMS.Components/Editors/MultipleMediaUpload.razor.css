@@ -79,6 +79,6 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    color: color-mix(in srgb, var(--rz-danger) 50%, var(--rz-text-color));
+    color: var(--zauber-color-danger-text);
     text-align: center;
 }

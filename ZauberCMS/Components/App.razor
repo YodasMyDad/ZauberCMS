@@ -24,13 +24,12 @@
 
         @* The stylesheets in the UI-UX guide's order (§5.2, D506): Radzen's theme (above), then ZauberCMS's theme
            (the tokens and the selector layer) so its --rz-* values win without !important, its components, the
-           scoped bundle, validation.css, and the property editors' (plugins') stylesheets last, so they can use the
-           tokens. No Tailwind: the admin's last utility classes moved onto the tokens and zauber-* classes (R1.6).
+           scoped bundle, and the property editors' (plugins') stylesheets last, so they can use the tokens; the
+           validation styles are in the theme and components files (R1.5). No Tailwind: the admin's last utility classes moved onto the tokens and zauber-* classes (R1.6).
            The type roles are in zauber-components.css (D507). *@
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-theme.css"]">
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-components.css"]">
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]">
-        <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/validation.css"]">
         @foreach (var style in PageStyles)
         {
             <link rel="stylesheet" href="@Assets[style]">

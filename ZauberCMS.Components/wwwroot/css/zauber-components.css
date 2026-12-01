@@ -579,6 +579,85 @@ button:not(:disabled):hover > .zauber-swatch {
   list-style: disc;
 }
 
+/* ---- Validation next to the field (Docs/AdminUI.md, Roadmap D230-D233), folded in from validation.css (R1.5) on
+   the danger tokens. An input's danger edge is zauber-theme.css's (aria-invalid). ---- */
+/* FieldMessage: the message under a field, its icon before it, in the danger text colour (guide §6.2). It wraps in a
+   cell that does not (a Radzen grid's td is nowrap, ZA-460). */
+.zauber-field-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-1);
+  margin-top: var(--zauber-space-1);
+  color: var(--zauber-color-danger-text);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.zauber-field-message-icon {
+  flex: none;
+  font-size: var(--zauber-size-icon-sm);
+  line-height: var(--zauber-size-icon-sm);
+}
+
+/* A property editor with a message: a danger line beside the editor, which may have no input of its own to mark */
+[data-zauber-invalid="true"] {
+  border-inline-start: var(--zauber-size-indicator) solid var(--zauber-color-danger);
+  padding-inline-start: var(--zauber-space-2);
+}
+
+/* FormErrorSummary: how many fields need correcting and the messages that belong to no field, in the danger notice's
+   look (zauber-alert-error; guide §6.13: the validation summary is the inline notice) */
+.zauber-form-errors {
+  margin-bottom: var(--zauber-space-4);
+  padding: var(--zauber-space-3) var(--zauber-space-4);
+  border: var(--rz-border-width) solid color-mix(in srgb, var(--zauber-color-danger) 30%, transparent);
+  border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-danger-tint);
+  color: var(--zauber-color-on-danger-tint);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+.zauber-form-errors:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+.zauber-form-errors p,
+.zauber-form-errors ul {
+  margin: 0;
+}
+
+.zauber-form-errors ul {
+  padding-inline-start: var(--zauber-space-5);
+  list-style: disc;
+}
+
+.zauber-form-errors-fields {
+  font-weight: 600;
+}
+
+/* Empty: a live region that takes no room until it has something to say */
+.zauber-form-errors-empty:focus {
+  outline: none;
+}
+
+/* FieldErrorCount: a tab's count of fields to correct, a danger pill (guide §6.4, §6.11) */
+.zauber-field-error-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--zauber-size-icon);
+  height: var(--zauber-size-icon);
+  margin-inline-start: var(--zauber-space-icon-gap);
+  padding: 0 var(--zauber-space-1);
+  border-radius: var(--zauber-radius-full);
+  background: var(--zauber-color-danger);
+  color: var(--rz-on-danger);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+}
+
 /* PickerItem: a chosen item's box, with the hairline and the row hover */
 .zauber-picker-item-box {
   border: var(--rz-border-width) solid var(--zauber-color-divider);

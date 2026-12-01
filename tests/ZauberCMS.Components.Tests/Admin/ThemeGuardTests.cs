@@ -121,7 +121,10 @@ public class ThemeGuardTests
     {
         var app = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS", "Components", "App.razor"));
         AssertInOrder(app, "<RadzenTheme ", "css/zauber-theme.css", "css/zauber-components.css",
-            "ZauberCMS.Components.bundle.scp.css", "css/validation.css", "@foreach (var style in PageStyles)");
+            "ZauberCMS.Components.bundle.scp.css", "@foreach (var style in PageStyles)");
+        // validation.css is folded into the two files (R1.5) and the Tailwind build is gone (R1.6)
+        Assert.DoesNotContain("css/validation.css", app, StringComparison.Ordinal);
+        Assert.DoesNotContain("css/admin.css", app, StringComparison.Ordinal);
 
         var layout = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Pages", "BlankLayout.razor"));
         AssertInOrder(layout, "<RadzenTheme ", "css/zauber-theme.css", "css/zauber-components.css", "css/account.css");

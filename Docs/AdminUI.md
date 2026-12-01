@@ -623,8 +623,10 @@ the summary, so nothing is lost.
 - `InputAttributes(inputId, field, describedBy)` gives the input `aria-invalid` and `aria-describedby` while the field
   has a message; pass the input's own description id as `describedBy` instead of an `aria-describedby` of its own
   (the later of the two attributes wins). Several keys shown at one input: `InputAttributes(inputId, [a, b])` and
-  `<FieldMessage Fields="…">`. `validation.css` (linked by the admin's `App.razor`) draws Radzen's boxes red from
-  `aria-invalid`; the text is the theme's danger colour mixed with its text colour, readable in both themes.
+  `<FieldMessage Fields="…">`. `zauber-theme.css` draws a 2px danger edge on Radzen's boxes from `aria-invalid`,
+  kept on hover and focus (the focus ring shows outside it); the message, the summary and a tab's count are in
+  `zauber-components.css`, on the danger tokens (`color-danger-text`, the danger notice's tint), readable in both
+  themes. A plugin's form in the admin's layout gets them; one with a layout of its own links the two files.
 - `FieldMessage` (`For` = the input's `Name`, unique on the page) shows the field's messages with the id the input
   points at (`FormValidation.MessageId(For)`), and takes its field out of the summary while it is shown.
 - `FormErrorSummary` is a live region (`role="alert"`) from the start; after `FocusFirstError()` (which
@@ -781,7 +783,8 @@ ZauberCMS's design tokens (D506; the design system is `Docs/ui-ux/UI-UX-GUIDE.md
    in unchanged; `ThemeGuardTests` checks it against `tokens.json`.
 3. `wwwroot/css/zauber-components.css`: ZauberCMS's own classes (the shared layout classes below; later the composed
    header, tree rows, workspace band, footer and cards).
-4. The scoped bundle (`*.razor.css`), then `validation.css` (messages under fields).
+4. The scoped bundle (`*.razor.css`). The validation styles are in the two files above (R1.5: `validation.css` is
+   gone).
 5. The property editors' and plugins' stylesheets last, so they can use the tokens.
 
 There is no Tailwind build: it left the admin in R1.6. No `!important` and no raw colour or size outside the token block: a value with no token is added to
