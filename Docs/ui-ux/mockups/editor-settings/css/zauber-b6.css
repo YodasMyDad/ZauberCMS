@@ -69,7 +69,6 @@
   .z6-lbi, .z6-chk { min-height: 44px; }
   .z6-le .rz-button, .z6-kv .rz-button, .z6-date .rz-button, .z6-he-tb .rz-button, .z6-crop .rz-button { min-width: 44px; min-height: 44px; }
   .z6-le .rz-textbox, .z6-kv .rz-textbox { min-height: 44px; }
-  .zt-dd.rz-dropdown { height: 44px; }
   .z6-selbar button { min-height: 44px; }
   .z6-cp { height: 44px; }
   .z6-crop { grid-template-columns: 1fr 1fr; }

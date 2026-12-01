@@ -9,10 +9,7 @@
 
 /* RadzenNumeric */
 
-/* RadzenDropDown (closed) */
-.z5-dd.rz-dropdown { display: flex; flex-direction: row; align-items: center; height: 36px; max-width: 100%; padding-inline: 10px 4px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
-.z5-dd .rz-dropdown-label { flex: 1; border: 0; padding: 0; background: none; box-shadow: none; color: var(--zauber-color-text); }
-.z5-dd .rz-dropdown-trigger { display: inline-flex; align-items: center; color: var(--zauber-color-text-secondary); background: none; border: 0; position: static; width: auto; }
+/* RadzenDropDown (closed): the look is .zauber-dd in zauber-components.css (M0.6); this batch fills the row at <=768 */
 
 .z5-swrow { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; color: var(--zauber-color-text); }
 
@@ -42,9 +39,6 @@
 .z5-alert .tx { flex: 1; font-size: 14px; line-height: 20px; }
 .z5-alert .tx strong { margin-bottom: 2px; }
 .z5-alert > .rz-button { flex: 0 0 auto; align-self: center; }
-.zauber-alert.warn { background: var(--zauber-color-warning-tint); color: var(--zauber-color-on-warning-tint); border-color: color-mix(in srgb, var(--zauber-color-warning) 45%, transparent); }
-.zauber-alert.warn strong { color: var(--zauber-color-on-warning-tint); }
-.zauber-alert.warn > .rzi { color: var(--zauber-color-on-warning-tint); }
 .zauber-ws-inner > .zauber-alert.info { margin-bottom: var(--zauber-space-5); }
 
 /* Read-only page in the recycle bin: fields read, no Save */
@@ -96,7 +90,7 @@
   .z5-chk { min-height: 44px; }
   .z5-le-add .rz-button, .z5-le-row .rz-button { min-width: 44px; min-height: 44px; }
   .z5-le-add .rz-textbox, .z5-le-row .rz-textbox { min-height: 44px; }
-  .z5-dd.rz-dropdown { height: 44px; width: 100% !important; }
+  .z5-dd.rz-dropdown { width: 100% !important; }
   .z5-alert { flex-wrap: wrap; }
   .z5-alert > .rz-button { margin-inline-start: 32px; min-height: 44px; }
   .z5-pw .rz-button { min-width: 44px; min-height: 44px; }
@@ -107,6 +101,5 @@
 
 .zs-grid th.z5-used, .zs-grid td.z5-used { min-width: 280px; }
 .z5-chklist.v { flex-direction: column; align-items: flex-start; }
-.z5-dd .rz-dropdown-label.rz-inputtext { min-height: 0; height: auto; line-height: 20px; padding: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .z5-binlist li > .rz-button { position: relative; z-index: 1; }
 @media (max-width: 768px) { .z5-binlist li > .rz-button { min-width: 44px; min-height: 44px; } }

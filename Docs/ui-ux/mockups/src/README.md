@@ -38,7 +38,8 @@ python Docs/ui-ux/mockups/src/render.py --out C:/temp/before ... # render somewh
 - **Stylesheets, in load order:**
   1. Radzen's free Standard theme, unchanged (`vendor/`).
   2. `zauber-theme.css`, which is generated: see `tokens/src/README.md`.
-  3. `css/zauber-components.css`: the shell, tree, menus, numeric stepper and other composed components.
+  3. `css/zauber-components.css`: the shell, tree, menus, numeric stepper, closed dropdown (`.zauber-dd`), alert tones, the drawn focus state
+     (`.is-focus`) and other composed components.
   4. `css/zauber-surface.css`: the one editor surface (guide §6.14).
   5. The batch's own CSS, which may style only content inside a card or a row.
 - **Never restyle surface classes in batch CSS** (`.zauber-ws-*`, `.zauber-box*`, `.zauber-prop*`,

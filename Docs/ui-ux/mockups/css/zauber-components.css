@@ -128,10 +128,29 @@ nav.zauber-nav { height: 100%; }
 
 /* Validation summary */
 .zauber-alert { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--zauber-radius-lg); background: var(--zauber-color-danger-tint); color: var(--zauber-color-on-danger-tint); border: 1px solid color-mix(in srgb, var(--zauber-color-danger) 30%, transparent); }
-.zauber-alert .rzi { font-size: 20px; color: var(--zauber-color-danger-text); }
+.zauber-alert > .rzi { font-size: 20px; color: var(--zauber-color-danger-text); }
 .zauber-alert strong { display: block; font-weight: 600; color: var(--zauber-color-on-danger-tint); }
 .zauber-alert ul { margin: 4px 0 0; padding-left: 18px; }
 .zauber-alert a { color: var(--zauber-color-on-danger-tint); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+/* Alert tones (M0.6): danger above is the default (the validation summary); info and warn change only the colours */
+.zauber-alert.info { background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); border-color: color-mix(in srgb, var(--zauber-color-accent) 30%, transparent); }
+.zauber-alert.info > .rzi { color: var(--zauber-color-accent-text); }
+.zauber-alert.info strong, .zauber-alert.info a { color: var(--zauber-color-on-accent-tint); }
+.zauber-alert.warn { background: var(--zauber-color-warning-tint); color: var(--zauber-color-on-warning-tint); border-color: color-mix(in srgb, var(--zauber-color-warning) 45%, transparent); }
+.zauber-alert.warn > .rzi, .zauber-alert.warn strong, .zauber-alert.warn a { color: var(--zauber-color-on-warning-tint); }
+
+/* Closed dropdown, RadzenDropDown (M0.6; guide 6.2): 36px, 12px inline padding, the label truncates; 44px at <=768.
+   Its width comes from where it sits (the page or the batch sets it), never from this rule. */
+.zauber-dd.rz-dropdown { display: flex; flex-direction: row; align-items: center; height: var(--zauber-size-control-md); max-width: 100%; padding-inline: var(--zauber-space-3) var(--zauber-space-1); border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.zauber-dd .rz-dropdown-label { flex: 1; min-width: 0; border: 0; padding: 0; background: none; box-shadow: none; color: var(--zauber-color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zauber-dd .rz-dropdown-label.rz-inputtext { display: block; height: auto; min-height: 0; font: var(--zauber-type-body) var(--zauber-font-sans); }
+.zauber-dd .rz-dropdown-trigger { display: inline-flex; align-items: center; position: static; width: auto; border: 0; background: none; color: var(--zauber-color-text-secondary); }
+@media (max-width: 768px) { .zauber-dd.rz-dropdown { height: 44px; } }
+
+/* A text box drawn focused (M0.6; guide 4.8 and 6.2): the 2px ring shows, and the border turns accent unless the
+   field is in error, where the danger edge stays */
+.rz-textbox.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+.rz-textbox.is-focus:not([aria-invalid="true"]) { border-color: var(--zauber-color-focus); }
 
 /* Info view */
 .zauber-info-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--zauber-space-5); align-items: start; max-width: var(--zauber-size-content-max); margin: 0 auto; }

@@ -5,9 +5,8 @@
 
 /* --- small Radzen controls --- */
 .zt-mono.rz-textbox, .rz-textbox.zt-mono { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
-.zt-dd.rz-dropdown { display: flex; flex-direction: row; align-items: center; height: 36px; max-width: 320px; padding-inline: 10px 4px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
-.zt-dd .rz-dropdown-label { flex: 1; border: 0; padding: 0; background: none; box-shadow: none; color: var(--zauber-color-text); }
-.zt-dd .rz-dropdown-trigger, .zt-chips .rz-dropdown-trigger { display: inline-flex; align-items: center; color: var(--zauber-color-text-secondary); background: none; border: 0; position: static; width: auto; }
+.zt-dd.rz-dropdown { max-width: 320px; } /* the look is .zauber-dd (M0.6); this batch caps the width */
+.zt-chips .rz-dropdown-trigger { display: inline-flex; align-items: center; color: var(--zauber-color-text-secondary); background: none; border: 0; position: static; width: auto; }
 .zt-swrow { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; color: var(--zauber-color-text); }
 .zt-static { display: block; padding-top: 8px; font-size: 14px; line-height: 20px; color: var(--zauber-color-text); }
 

@@ -247,8 +247,6 @@
 .zs-grid th.act, .zs-grid td.act { width: 56px; text-align: end; }
 .zs-grid td .zs-empty, .zs-grid td .zs-empty * { white-space: normal; }
 .zs-cell .zs-grid th:first-child { width: auto; }
-.zauber-alert.info { background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); border-color: color-mix(in srgb, var(--zauber-color-accent) 30%, transparent); font-size: 13.5px; line-height: 20px; }
-.zauber-alert.info .rzi { color: var(--zauber-color-accent-text); }
 .zs-sech { margin: 20px 0 8px; font-size: 14px; font-weight: 600; color: var(--zauber-color-text-title); }
 .zs-sech small { font-weight: 400; color: var(--zauber-color-text-secondary); margin-left: 6px; font-size: 12.5px; }
 .zs-dropzone { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border: 2px dashed var(--zauber-color-border-control); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); color: var(--zauber-color-text-secondary); }

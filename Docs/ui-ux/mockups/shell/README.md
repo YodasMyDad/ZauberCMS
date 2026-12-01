@@ -20,8 +20,8 @@ Every page is light and dark. Render with `../src/render.py` (`../src/README.md`
 | `b07-a-settings-tree-states` | B07 | M2.4 | Settings trees in code order, as an administrator and as a non-administrator |
 
 Stylesheets: `css/zauber-shell.css` (A08, A10) and `css/zauber-trees.css` (B03–B07). They style only content inside
-menus, panels and sheet cells. Rules every batch copies (closed dropdown, alert tones, text-box focus ring, group-caption
-actions) are listed for the shared files in ROADMAP M0.6.
+menus, panels and sheet cells. The closed dropdown, alert tones and text-box focus ring are shared since M0.6
+(`../css/zauber-components.css`); the group-caption actions stay here until M2.6 draws them on a second batch.
 
 ## Decisions (Umbraco basis; ROADMAP decision register)
 - **RV-20, account:** the avatar keeps its menu (approved DIRECTION); the panel follows Umbraco's current-user modal
