@@ -68,7 +68,7 @@
     <value>The element types this block list can use. None: all element types.</value>
   </data>
   <data name="editors_blockList" xml:space="preserve">
-    <value>Block list editor</value>
+    <value>Block list</value>
   </data>
   <data name="editors_blockListInfo" xml:space="preserve">
     <value>Creates a list of content blocks with drag-and-drop ordering</value>
