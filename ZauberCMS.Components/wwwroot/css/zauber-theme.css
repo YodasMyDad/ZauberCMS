@@ -89,6 +89,7 @@
   --zauber-size-control-sm: 32px;
   --zauber-size-icon: 20px;
   --zauber-size-icon-sm: 18px;
+  --zauber-size-icon-lg: 28px;
   --zauber-size-workspace-header: 64px;
   --zauber-size-workspace-footer: 64px;
   --zauber-size-label-column: 240px;
@@ -100,11 +101,13 @@
   --zauber-size-touch-target: 44px;
   --zauber-size-toast: 380px;
   --zauber-size-listbox: 256px;
+  --zauber-size-dialog: 460px;
   --zauber-focus-width: 2px;
   --zauber-focus-offset: 2px;
   --zauber-motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
   --zauber-motion-base: 200ms cubic-bezier(0.2, 0, 0, 1);
   --zauber-motion-panel: 280ms cubic-bezier(0.2, 0, 0, 1);
+  --zauber-motion-spin: 800ms linear;
   --zauber-elevation-0: none;
   --zauber-elevation-1: 0 1px 2px rgba(18,20,28,0.06);
   --zauber-elevation-2: 0 0 0 1px rgba(18,20,28,0.08), 0 4px 8px -2px rgba(18,20,28,0.08), 0 12px 24px -4px rgba(18,20,28,0.12);
@@ -647,7 +650,7 @@ textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid v
 
 /* ---- Reduced motion: every transition 0ms (guide §9) ---- */
 @media (prefers-reduced-motion: reduce) {
-  :root { --zauber-motion-fast: 0ms linear; --zauber-motion-base: 0ms linear; --zauber-motion-panel: 0ms linear; --rz-transition: 0ms linear; }
+  :root { --zauber-motion-fast: 0ms linear; --zauber-motion-base: 0ms linear; --zauber-motion-panel: 0ms linear; --zauber-motion-spin: 0ms linear; --rz-transition: 0ms linear; }
 }
 
 /* ---- Dark only (shadcn-style layering, L-7; RADZEN-FLAGS.md flag 28). The --rz-* map above serves both modes. ---- */

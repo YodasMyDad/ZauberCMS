@@ -229,6 +229,7 @@ Everything drops to 0ms under `prefers-reduced-motion: reduce` (the rule is alre
 | `motion-fast` | `120ms cubic-bezier(0.2, 0, 0, 1)` | same | `--rz-transition` | Hover, focus, toggles. |
 | `motion-base` | `200ms cubic-bezier(0.2, 0, 0, 1)` | same | — (used by the component layer / composed components) | Menus, tree expand, tabs. |
 | `motion-panel` | `280ms cubic-bezier(0.2, 0, 0, 1)` | same | — (used by the component layer / composed components) | Side-panel slide-in. 0ms under prefers-reduced-motion. |
+| `motion-spin` | `800ms linear` | same | — (used by the component layer / composed components) | One turn of the busy spinner (`.zauber-spin`; Umbraco's `uui-loader-circle` turns in 800ms). 0ms under prefers-reduced-motion: the spinner stands still and the busy text says it. |
 
 ### 4.8 Focus ring
 One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the dark header, `color-focus-on-dark`). It's inset on tree rows and tabs so it isn't clipped. It meets SC 2.4.11 and the 2.4.13 thickness and contrast.
@@ -248,6 +249,7 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 | `size-control-sm` | `32px` | same | `--rz-button-size-sm`, `--rz-input-size-sm` | Small control and icon-button height (target ≥24px, SC 2.5.8). |
 | `size-icon` | `20px` | same | `--rz-icon-size` | UI icon size. Tree and menu icons 18px. |
 | `size-icon-sm` | `18px` | same | — (used by the component layer / composed components) | Icons in buttons, tree rows and menus (§6.1, §6.3). |
+| `size-icon-lg` | `28px` | same | — (used by the component layer / composed components) | The empty state's icon in its 56px tile (`AdminEmptyState`, `s10-a`, `s09-c`). |
 | `size-workspace-header` | `64px` | same | — (used by the component layer / composed components) | Workspace header band. |
 | `size-workspace-footer` | `64px` | same | — (used by the component layer / composed components) | Workspace footer / action bar. Also scroll-padding-bottom (SC 2.4.11). |
 | `size-label-column` | `240px` | same | — (used by the component layer / composed components) | Property label column at ≥1024px; stacks below 768px. |
@@ -259,6 +261,7 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 | `size-touch-target` | `44px` | same | — (used by the component layer / composed components) | The smallest target at 768px and below (§9, §10): a touch row, the block list's insert point. |
 | `size-toast` | `380px` | same | — (used by the component layer / composed components) | A toast's width (`s12` toasts); a narrow window keeps `space-4` free each side. |
 | `size-listbox` | `256px` | same | — (used by the component layer / composed components) | The fixed height of a `RadzenListBox` of choices that scrolls inside (`zauber-listbox`: allowed views, compositions, the editor settings forms; it was 250px). |
+| `size-dialog` | `460px` | same | — (used by the component layer / composed components) | A confirm's width (`AdminConfirm`, `s12-a`): centred, capped at the window less `space-4` each side; at ≤768 a sheet at the bottom, `space-3` each side (`s12-d`). |
 
 ### 4.10 Other `--rz-*` settings (not 1:1 with a token)
 

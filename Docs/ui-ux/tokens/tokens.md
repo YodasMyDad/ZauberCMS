@@ -83,6 +83,7 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Size | `size-control-sm` | `32px` | same | `--rz-button-size-sm`, `--rz-input-size-sm` | Small control and icon-button height (target ≥24px, SC 2.5.8). |
 | Size | `size-icon` | `20px` | same | `--rz-icon-size` | UI icon size. Tree and menu icons 18px. |
 | Size | `size-icon-sm` | `18px` | same | — (used by the component layer / composed components) | Icons in buttons, tree rows and menus (guide §6.1, §6.3). |
+| Size | `size-icon-lg` | `28px` | same | — (used by the component layer / composed components) | The empty state's icon in its 56px tile (`AdminEmptyState`, `s10-a`, `s09-c`). |
 | Size | `size-workspace-header` | `64px` | same | — (used by the component layer / composed components) | Workspace header band. |
 | Size | `size-workspace-footer` | `64px` | same | — (used by the component layer / composed components) | Workspace footer / action bar. Also scroll-padding-bottom (SC 2.4.11). |
 | Size | `size-label-column` | `240px` | same | — (used by the component layer / composed components) | Property label column at ≥1024px; stacks below 768px. |
@@ -94,11 +95,13 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Size | `size-touch-target` | `44px` | same | — (used by the component layer / composed components) | The smallest target at 768px and below (guide §9, §10): a touch row, the block list's insert point. |
 | Size | `size-toast` | `380px` | same | — (used by the component layer / composed components) | A toast's width (`s12` toasts); a narrow window keeps `space-4` free each side. |
 | Size | `size-listbox` | `256px` | same | — (used by the component layer / composed components) | The fixed height of a `RadzenListBox` of choices that scrolls inside (`zauber-listbox`: allowed views, compositions, the editor settings forms; it was 250px). |
+| Size | `size-dialog` | `460px` | same | — (used by the component layer / composed components) | A confirm's width (`AdminConfirm`, `s12-a`): centred, capped at the window less `space-4` each side; at ≤768 a sheet at the bottom, `space-3` each side (`s12-d`). |
 | Focus | `focus-width` | `2px` | same | `--rz-outline-width` | Ring thickness (meets 2.4.13 ≥2px perimeter). |
 | Focus | `focus-offset` | `2px` | same | `--rz-outline-offset` | Gap between control and ring. |
 | Motion | `motion-fast` | `120ms cubic-bezier(0.2, 0, 0, 1)` | same | `--rz-transition` | Hover, focus, toggles. |
 | Motion | `motion-base` | `200ms cubic-bezier(0.2, 0, 0, 1)` | same | — (used by the component layer / composed components) | Menus, tree expand, tabs. |
 | Motion | `motion-panel` | `280ms cubic-bezier(0.2, 0, 0, 1)` | same | — (used by the component layer / composed components) | Side-panel slide-in. 0ms under prefers-reduced-motion. |
+| Motion | `motion-spin` | `800ms linear` | same | — (used by the component layer / composed components) | One turn of the busy spinner (`.zauber-spin`; Umbraco's `uui-loader-circle` turns in 800ms). 0ms under prefers-reduced-motion: the spinner stands still and the busy text says it. |
 | Elevation | `elevation-0` | `none` | `none` | `--rz-card-shadow`, `--rz-header-shadow`, `--rz-button-shadow`, `--rz-button-hover-shadow`, `--rz-button-focus-shadow`, `--rz-button-active-shadow`, `--rz-panel-shadow`, `--rz-shadow-0` | Everything in the page: cards sit on the canvas with a 1px divider, no shadow. |
 | Elevation | `elevation-1` | `0 1px 2px rgba(18,20,28,0.06)` | `0 1px 2px rgba(0,0,0,0.4)` | `--rz-shadow-1` | Sticky workspace header/footer once content scrolls under them. |
 | Elevation | `elevation-2` | `0 0 0 1px rgba(18,20,28,0.08), 0 4px 8px -2px rgba(18,20,28,0.08), 0 12px 24px -4px rgba(18,20,28,0.12)` | `0 0 0 1px rgba(255,255,255,0.1), 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.3)` | `--rz-shadow-2`, `--rz-shadow-3`, `--rz-splitbutton-menu-shadow`, `--rz-dropdown-panel-shadow`, `--rz-notification-shadow` | Menus, popovers, split-button menu, toasts. |

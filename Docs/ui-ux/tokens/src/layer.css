@@ -108,7 +108,7 @@ body { font-family: var(--zauber-font-sans); font-feature-settings: var(--zauber
 
 /* ---- Reduced motion (audit I4) ---- */
 @media (prefers-reduced-motion: reduce) {
-  :root { --zauber-motion-fast: 0ms linear; --zauber-motion-base: 0ms linear; --zauber-motion-panel: 0ms linear; --rz-transition: 0ms linear; }
+  :root { --zauber-motion-fast: 0ms linear; --zauber-motion-base: 0ms linear; --zauber-motion-panel: 0ms linear; --zauber-motion-spin: 0ms linear; --rz-transition: 0ms linear; }
 }
 
 /* Breadcrumb separator: a quiet slash instead of Radzen's » */
