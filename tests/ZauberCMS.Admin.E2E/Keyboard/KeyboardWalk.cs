@@ -6,8 +6,9 @@ namespace ZauberCMS.Admin.E2E.Keyboard;
 /// <summary>
 /// A keyboard baseline: Tab from the top of a freshly loaded page and record each stop in order: where it is (header,
 /// sidebar, workspace, dialog), what it is, whether <c>:focus-visible</c> applies, and whether focus shows. Focus
-/// shows when the element's outline or box shadow differs between focused and not (a resting shadow, such as a
-/// Radzen button's, is not an indicator): each stop's look is compared after the focus has left it.
+/// shows when the element's outline or box shadow, or its parent's (a ring drawn through :focus-within, ZA-741), differs
+/// between focused and not (a resting shadow, such as a Radzen button's, is not an indicator): each stop's look is
+/// compared after the focus has left it.
 /// The walk stops a few stops into the workspace, or when the focus comes back round. When Tab cannot leave a stop (a
 /// keyboard trap), the trap is recorded and the focus is moved to the next element by script, so the rest of the
 /// order is still recorded.
@@ -31,7 +32,11 @@ public static class KeyboardWalk
             const outline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0
               ? `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}` : '';
             const boxShadow = s.boxShadow && s.boxShadow !== 'none' ? s.boxShadow : '';
-            return { outline, boxShadow };
+            // A ring its parent draws through :focus-within counts too: Radzen's DataGrid rings the grid's box, not the
+            // focused div.rz-data-grid-data (ZA-741; DataGridKeyboardTests checks that ring)
+            const p = el.parentElement ? getComputedStyle(el.parentElement) : null;
+            const around = p ? `${p.outlineStyle} ${p.outlineWidth} ${p.outlineColor}|${p.boxShadow}` : '';
+            return { outline, boxShadow, around };
           },
           // Whether the previous stop's look changed now that the focus has left it (null: it is gone, or still focused)
           async previousChanged(current) {
@@ -39,7 +44,8 @@ public static class KeyboardWalk
             if (!previous || previous.el === current || !previous.el.isConnected) return null;
             await this.settle(previous.el);
             const rest = this.look(previous.el);
-            return rest.outline !== previous.focused.outline || rest.boxShadow !== previous.focused.boxShadow;
+            return rest.outline !== previous.focused.outline || rest.boxShadow !== previous.focused.boxShadow ||
+              rest.around !== previous.focused.around;
           }
         };
         """;

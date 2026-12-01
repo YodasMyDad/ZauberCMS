@@ -252,7 +252,7 @@ public sealed class BaselineRun : IDisposable
     {
         var text = new StringBuilder();
         text.AppendLine("Keyboard baseline: Tab from the top of each freshly loaded screen at 1440px.");
-        text.AppendLine("Stops: total (header / sidebar / workspace / dialog). No indicator: focusing the stop changes neither its outline nor its box shadow (a resting shadow does not count). Not compared: the element was gone when the focus left it.");
+        text.AppendLine("Stops: total (header / sidebar / workspace / dialog). No indicator: focusing the stop changes neither its outline nor its box shadow, nor its parent's (a resting shadow does not count). Not compared: the element was gone when the focus left it.");
         text.AppendLine("A keyboard trap (Tab cannot leave a stop) is recorded, and the walk goes on from the next element by script.");
         text.AppendLine();
         foreach (var (name, (stops, ended)) in _keyboard.OrderBy(k => k.Key, StringComparer.Ordinal))
