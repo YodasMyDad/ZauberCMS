@@ -16,7 +16,7 @@
     // With no pages, types or media yet: the compact empty state with the header's or caption's Create (R2.5)
     private RenderFragment EmptyState => @<TreeEmptyState Title="@L["trees_noMedia"]" Help="@L["trees_noMediaHelp"]"
                                                            ActionText="@L["trees_createMedia"]"
-                                                           Action="typeof(ZauberCMS.Components.ContextMenus.SectionNavGroups.CreateMediaNavMenu)"/>;
+                                                           GroupAlias="@ZauberCMS.Core.Constants.Sections.SectionNavGroups.MediaNavGroup"/>;
 
     private object? Selection { get; set; }
 

@@ -574,8 +574,10 @@ each render from `ContentChangeTracker`). Every name is cut with an ellipsis and
 (`title`). A level that loads for longer than 300ms shows three skeleton rows under its node, kept 300ms once shown,
 with the tree `aria-busy`. "Show N more" is text only, lined up with the names, and wraps. A section tree that loads
 its own top level and finds nothing shows the compact empty state in its place (`TreeEmptyState`, given as
-`EmptyContent` to `ContentTree`, `MediaTree` and `ContentTypeTree`): a title, one line of help, and the header's or
-caption's own Create action as its button (none when the user may not use it). A `TreeButton` link (Global settings)
+`EmptyContent` to `ContentTree`, `MediaTree` and `ContentTypeTree`): a title, one line of help, and a button for the
+Create actions of the tree's nav group (its `GroupAlias`), found as the header's or caption's "+" finds them, a site's
+own included, and doing what that "+" does: the one runs at once, several are a menu of them (ZA-724); none when the
+user may use none. A `TreeButton` link (Global settings)
 to the page shown is marked as the current page (`aria-current="page"`) with the selected row's look.
 
 **Users** (R2.14). The Users section's one tree is its roles, captioned Roles: a role's node (a `TreeBranch` with

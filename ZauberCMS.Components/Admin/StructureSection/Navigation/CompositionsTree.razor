@@ -20,7 +20,7 @@
     // With no pages, types or media yet: the compact empty state with the header's or caption's Create (R2.5)
     private RenderFragment EmptyState => @<TreeEmptyState Title="@L["trees_noCompositions"]" Help="@L["trees_noCompositionsHelp"]"
                                                            ActionText="@L["trees_createComposition"]"
-                                                           Action="typeof(ZauberCMS.Components.ContextMenus.SectionNavGroups.CreateCompositionNavMenu)"/>;
+                                                           GroupAlias="@ZauberCMS.Core.Constants.Sections.SectionNavGroups.StructureCompositionsNavGroup"/>;
 
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
 

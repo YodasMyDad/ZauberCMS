@@ -1,20 +1,24 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.ContextMenus
 @using ZauberCMS.Core.Plugins
 @using ZauberCMS.Core.Sections.Interfaces
+@implements IAsyncDisposable
 
 @* A section tree with nothing in it yet (guide §7.2 state 7, §7.9; R2.5): the compact empty state, a title, one line of
-   help and one real action, the section's or group's own Create action (ISectionNavGroupAction), so it does what the
-   header's or caption's "+" does. Without that action (the user may not use it, a site took it away) it has no button:
-   no action is better than a fake one *@
+   help and one real action, the Create actions of the tree's nav group (ISectionNavGroupAction with Group Create),
+   found as the header's or caption's "+" finds them, a site's own too (ZA-724), and doing what that "+" does: the one
+   runs at once, several are a menu of them. Without one (the user may not use it, a site took it away) it has no
+   button: no action is better than a fake one *@
 <div class="zauber-tree-empty">
     <span class="zauber-tree-empty-title">@Title</span>
     <span>@Help</span>
-    @if (_action != null)
+    @if (_creates.Count > 0)
     {
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="add"
-                      Text="@ActionText" class="zauber-tree-empty-action" Click="@RunAsync"/>
+        <RadzenButton @ref="_button" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Size="ButtonSize.Small"
+                      Icon="add" Text="@ActionText" class="zauber-tree-empty-action"
+                      aria-haspopup="@(_creates.Count > 1 ? "menu" : null)" Click="@RunAsync"/>
     }
 </div>
 
@@ -28,9 +32,14 @@
     /// <summary>The button's text, "Create page".</summary>
     [Parameter, EditorRequired] public string ActionText { get; set; } = string.Empty;
 
-    /// <summary>The nav group action the button runs (a type implementing <see cref="ISectionNavGroupAction"/>), found
-    /// among the discovered ones.</summary>
-    [Parameter, EditorRequired] public Type? Action { get; set; }
+    /// <summary>
+    /// The nav group the tree is in (<see cref="ISectionNavGroupAction.SectionNavGroupAlias"/>): the button runs its
+    /// Create actions, the discovered ones the user may use.
+    /// </summary>
+    [Parameter, EditorRequired] public string GroupAlias { get; set; } = string.Empty;
+
+    /// <summary>The nav group's caption (<see cref="SectionTrees"/> gives it): the title of the menu of several.</summary>
+    [CascadingParameter(Name = BaseTreeNames.NavGroupHeading)] public string? GroupHeading { get; set; }
 
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
 
@@ -41,36 +50,60 @@
     [Inject] public IAuthorizationService AuthorizationService { get; set; } = null!;
     [Inject] public IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
 
-    private ISectionNavGroupAction? _action;
+    private List<ISectionNavGroupAction> _creates = [];
+    private RadzenButton? _button;
+    private NavGroupActions? _actions;
 
     protected override async Task OnParametersSetAsync()
     {
-        var action = Action == null
-            ? null
-            : ExtensionManager.GetInstances<ISectionNavGroupAction>(true).Values.FirstOrDefault(a => a.GetType() == Action);
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        _action = action != null &&
-                  await AdminExtensionAccess.MayUseAsync(action.GetType(), user, AuthorizationService, AuthorizationPolicyProvider)
-            ? action
-            : null;
+        _creates = (await NavGroupActions.UsableAsync(ExtensionManager, GroupAlias, user, AuthorizationService,
+                AuthorizationPolicyProvider))
+            .Where(a => a.Group == ContextMenuGroup.Create).ToList();
     }
 
-    private async Task RunAsync()
+    private async Task RunAsync(MouseEventArgs click)
     {
-        if (_action == null)
+        if (_creates.Count == 1)
+        {
+            await NavGroupActions.RunAsync(_creates[0], new MenuItemEventArgs(), NavigationManager, ContextMenuService,
+                ModalService, NotificationService, Logger, L);
+            return;
+        }
+
+        if (_creates.Count == 0)
         {
             return;
         }
 
-        try
+        // Several: their menu, below the button
+        var creates = _creates;
+        _actions ??= new NavGroupActions(JsRuntime, Logger);
+        var args = new MouseEventArgs { ClientX = click.ClientX, ClientY = click.ClientY };
+        if (await _actions.BelowAsync(_button?.Element) is { } at)
         {
-            await _action.ContextMenuAction(new MenuItemEventArgs(), NavigationManager, ContextMenuService, ModalService);
+            (args.ClientX, args.ClientY) = (at.X, at.Y);
         }
-        catch (Exception ex)
+
+        var name = GroupHeading ?? ActionText;
+        var items = ActionMenu.Ordered(creates.Select((a, i) => new ActionMenuItem(a.Text, a.Icon, a.IconColor, a.Group, i)));
+        ContextMenuService.Open(args, ActionMenu.Content(name, L["general_actionsFor", name], items, e =>
         {
-            Logger.LogError(ex, "Context menu action {ContextMenu} failed", _action.GetType().FullName);
-            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+            if (e.Value is int index && index >= 0 && index < creates.Count)
+            {
+                _ = NavGroupActions.RunAsync(creates[index], e, NavigationManager, ContextMenuService, ModalService,
+                    NotificationService, Logger, L);
+            }
+        }));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_actions != null)
+        {
+            await _actions.DisposeAsync();
         }
     }
 }
