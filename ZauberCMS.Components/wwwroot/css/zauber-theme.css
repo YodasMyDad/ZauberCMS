@@ -505,7 +505,9 @@ body {
 .rz-tabview-nav li:not(.rz-tabview-selected) { color: var(--zauber-color-text-secondary); }
 .rz-tabview-nav li button:focus-visible { outline: var(--rz-outline-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset);
   border-radius: var(--zauber-radius-sm); }
-.rz-tabview-panels { background: transparent; border: none; padding: 0; }
+/* The panels: a space-4 step under the tab bar until P3 puts the tabs in the workspace header (guide §6.14); at 0
+   the first field sat on the selected tab's underline */
+.rz-tabview-panels { background: transparent; border: none; padding: var(--zauber-space-4) 0 0; }
 
 /* ---- RadzenTree (.rz-tree): full-width 32px rows, the selected bar (guide §6.3, §7.2) ---- */
 .rz-tree { background: transparent; font: var(--zauber-type-body) var(--zauber-font-sans); }

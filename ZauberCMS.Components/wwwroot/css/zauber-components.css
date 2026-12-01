@@ -788,6 +788,13 @@ button:not(:disabled):hover > .zauber-swatch {
   height: var(--zauber-space-8);
 }
 
+/* The page's inset (SectionLayout's RadzenBody) until P3's workspace gives the page its own (guide §6.14,
+   .zauber-ws-scroll): the token map sets Radzen's --rz-layout-body-padding to 0 for that, which left every page flush
+   against the header, the sidebar and the window's edge (P1 re-snap). Radzen's own 1rem, on the space scale. */
+.rz-body.zauber-body {
+  padding: var(--zauber-space-4);
+}
+
 /* The section's sidebar (SectionLayout): its trees scroll inside it (zauber-sidebar-scroll), so the resize divider
    on its edge (zauber-sidebar-resizer, SectionLayout.razor.css) stays put. P2 builds the drawer on it. */
 .rz-sidebar.zauber-sidebar {
