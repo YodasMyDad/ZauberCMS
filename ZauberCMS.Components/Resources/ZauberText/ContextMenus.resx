@@ -51,9 +51,6 @@
   <data name="contextMenus_cultureUpdated" xml:space="preserve">
     <value>Culture updated</value>
   </data>
-  <data name="contextMenus_deleteAll" xml:space="preserve">
-    <value>Empty recycle bin</value>
-  </data>
   <data name="contextMenus_deleteAllContentConfirm_one" xml:space="preserve">
     <value>Permanently delete the item in the recycle bin, and everything below it? This action cannot be undone.</value>
     <comment>Plural form (one item at the top of the content recycle bin). {0} = the number of items. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
@@ -66,10 +63,6 @@
     <value>{0} Permanently delete this folder, everything in it and their files? This can't be undone.</value>
     <comment>{0} = the sentence saying which pages and members still use the media (a space follows it), or nothing</comment>
   </data>
-  <data name="contextMenus_deleteItem" xml:space="preserve">
-    <value>Delete '{0}'</value>
-    <comment>{0} = the media name</comment>
-  </data>
   <data name="contextMenus_deleteMedia" xml:space="preserve">
     <value>Delete media</value>
   </data>
@@ -77,11 +70,15 @@
     <value>{0} Permanently delete this media and its file? This can't be undone.</value>
     <comment>{0} = the sentence saying which pages and members still use the media (a space follows it), or nothing</comment>
   </data>
-  <data name="contextMenus_deletePermanently" xml:space="preserve">
-    <value>Delete</value>
-  </data>
   <data name="contextMenus_deletePermanentlyConfirm" xml:space="preserve">
-    <value>Permanently delete this?</value>
+    <value>Permanently delete this page? This can't be undone.</value>
+  </data>
+  <data name="contextMenus_deletePermanentlyConfirmWithChildren" xml:space="preserve">
+    <value>Permanently delete this page and the pages below it? This can't be undone.</value>
+  </data>
+  <data name="contextMenus_deletePermanentlyTitle" xml:space="preserve">
+    <value>Delete '{0}'?</value>
+    <comment>{0} = the name of the page or media item in the recycle bin</comment>
   </data>
   <data name="contextMenus_emptyMediaRecycleBinConfirm_one" xml:space="preserve">
     <value>{1} Permanently delete the item in the media recycle bin and its files? This can't be undone.</value>
@@ -93,6 +90,9 @@
   </data>
   <data name="contextMenus_emptyRecycleBin" xml:space="preserve">
     <value>Empty recycle bin</value>
+  </data>
+  <data name="contextMenus_emptyRecycleBinTitle" xml:space="preserve">
+    <value>Empty recycle bin?</value>
   </data>
   <data name="contextMenus_folderHasNoChildrenToSort" xml:space="preserve">
     <value>Sorry, nothing to sort as this folder has no children</value>

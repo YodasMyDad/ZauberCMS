@@ -2,6 +2,7 @@ using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
@@ -12,8 +13,9 @@ using ZauberCMS.Core.Media.Parameters;
 namespace ZauberCMS.Components.ContextMenus.MediaRecycleBinMenus;
 
 /// <summary>
-/// Deletes a recycled media item for good, with its file and anything that went to the bin inside it. The
-/// confirmation says which pages and members still use it.
+/// Delete on a recycled media item: for good, with its file and anything that went to the bin inside it. Our confirm
+/// (UI redesign R3.22; mock-up <c>admin/p08-e</c>): "Delete 'old-site-plan.pdf'?", which pages and members still use
+/// it, Cancel and a red Delete, as the content bin's Delete (RV-28).
 /// </summary>
 public class DeleteMediaPermanentlyContextMenu(
     IMediaService mediaService,
@@ -25,7 +27,7 @@ public class DeleteMediaPermanentlyContextMenu(
 
     public List<string> Sections { get; } = [];
     public List<string> TreeAlias { get; } = [Constants.Sections.Trees.MediaRecycleBinTree];
-    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_deletePermanently"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["general_delete"];
     public string Icon(TreeItemContextMenuEventArgs args) => "dangerous";
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
@@ -50,9 +52,16 @@ public class DeleteMediaPermanentlyContextMenu(
             ? text["contextMenus_deleteFolderPermanentlyConfirm", usedBy].Value
             : text["contextMenus_deleteMediaPermanentlyConfirm", usedBy].Value;
 
-        var confirmed = await dialogService.Confirm(message, text["contextMenus_deleteItem", media.Name ?? string.Empty],
-            new ConfirmOptions { OkButtonText = text["contextMenus_deletePermanently"], CancelButtonText = text["general_cancel"] });
-        if (confirmed != true)
+        var confirmed = await dialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = text["contextMenus_deletePermanentlyTitle", media.Name ?? string.Empty],
+            // With no use to name the sentence starts with the usage's empty place
+            Text = message.Trim(),
+            ConfirmText = text["general_delete"],
+            Danger = true,
+            Icon = "delete_forever"
+        });
+        if (!confirmed)
         {
             return;
         }

@@ -2,24 +2,25 @@ using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Admin.Shared;
 using ZauberCMS.Core;
-using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Media.Interfaces;
-using ZauberCMS.Core.Media.Parameters;
 using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Components.ContextMenus.MediaRecycleBinMenus;
 
-/// <summary>Permanently deletes everything in the media recycle bin, with the files.</summary>
+/// <summary>
+/// Permanently deletes everything in the media recycle bin, with the files, on the bin's top-level node: what the bin
+/// page's header button does (UI redesign R3.22, RV-28), so it is not in the page's Actions menu as well
+/// (<see cref="ShowInActionsMenu"/>).
+/// </summary>
 public class EmptyMediaRecycleBinContextMenu(
     IMediaService mediaService,
     DialogService dialogService,
     NotificationService notificationService,
     IStringLocalizer<ZauberText> text) : ITreeContextMenu
 {
-    private const int MaxUsages = 50;
-
     public List<string> Sections { get; } = [];
     public List<string> TreeAlias { get; } = [Constants.Sections.Trees.MediaRecycleBinTree];
     public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_emptyRecycleBin"];
@@ -33,51 +34,13 @@ public class EmptyMediaRecycleBinContextMenu(
         ContextMenuService contextMenuService, IModalService modalService)
     {
         contextMenuService.Close();
-
-        // Only the count is needed here; the usage check looks at every binned item on the server
-        var binned = await mediaService.QueryMediaAsync(new QueryMediaParameters
-        {
-            WhereClause = x => x.Deleted,
-            IncludeDeleted = true,
-            AmountPerPage = 1
-        });
-        var count = binned.TotalItems;
-        if (count == 0)
-        {
-            notificationService.ToastInfo(text["contextMenus_recycleBinIsEmpty"]);
-            return;
-        }
-
-        var usages = await mediaService.GetMediaUsageAsync(new GetMediaUsageParameters
-        {
-            AllInRecycleBin = true,
-            IncludeDescendants = false,
-            Max = MaxUsages
-        });
-        // The count chooses the sentence's form: "all 1 items" read wrong (ZA-305, D170)
-        var usage = MediaUsageText.Describe(usages, MaxUsages, text);
-        var message = text.Plural("contextMenus_emptyMediaRecycleBinConfirm", count, usage).Value;
-        var confirmed = await dialogService.Confirm(message, text["contextMenus_emptyRecycleBin"],
-            new ConfirmOptions { OkButtonText = text["contextMenus_emptyRecycleBin"], CancelButtonText = text["general_cancel"] });
-        if (confirmed != true)
-        {
-            return;
-        }
-
-        var result = await mediaService.EmptyMediaRecycleBinAsync(new EmptyMediaRecycleBinParameters());
-        if (result.Success)
-        {
-            notificationService.ToastSuccess(
-                text.Plural("contextMenus_mediaRecycleBinEmptied", result.Entity ?? 0));
-        }
-
-        if (!result.Success || result.Messages.Count != 0)
-        {
-            notificationService.ToastMessages(result.Messages, text);
-        }
+        await RecycleBinEmpty.EmptyMediaAsync(mediaService, dialogService, notificationService, text);
     }
 
     public int SortOrder => -80;
+
+    /// <summary>The bin page has it as a button in its header, not in its Actions menu (RV-28).</summary>
+    public bool ShowInActionsMenu => false;
 
     /// <summary>The menu part it is in (Roadmap R2.6).</summary>
     public ContextMenuGroup Group => ContextMenuGroup.Destructive;
