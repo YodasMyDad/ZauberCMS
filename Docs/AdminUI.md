@@ -925,7 +925,9 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   (`ButtonStyle.Base`, `Variant.Outlined`) with `general_cancel` (UI guide §6.1, R1.4: `ButtonStyle.Success` is only
   the content editor's Save and publish); other
   buttons go in its content, before them, and a `Breadcrumb` at the start (Umbraco's workspace footer: the content
-  editor's pages above, the media item's folders above, ZP-211). A form whose
+  editor's pages above, the media item's folders above, ZP-211). At 768px and below a `RadzenBreadCrumb` there is
+  not shown, so the footer is its buttons (UI guide §7.3); anything else in that slot (a block's Published switch)
+  stays. The footer is sticky at `z-sticky`, over the page's own sticky parts (a grid's header). A form whose
   Save is its submit button (`OnValidSubmit`) puts that button in the content instead: the footer's Save is a plain
   button.
 - **A side panel that edits something is a form** (D443, ZP-231; Umbraco's sidebar modals end with Close and
