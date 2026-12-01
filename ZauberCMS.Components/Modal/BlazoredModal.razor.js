@@ -98,14 +98,23 @@ export function forgetPanels() {
 const menus = '.rz-popup, .rz-context-menu, [role="menu"]';
 let lastFocusOutsideMenus = null;
 document.addEventListener('focusin', e => {
+    fellFromMenu = false;
     if (e.target instanceof Element && !e.target.closest(menus)) {
         lastFocusOutsideMenus = e.target;
     }
 }, true);
 
+// The menu closed as its item ran, before the panel opened: the focus fell from it to the page (ZA-722). The panel is
+// still what opened the menu's
+let fellFromMenu = false;
+document.addEventListener('focusout', e => {
+    fellFromMenu = e.target instanceof Element && !!e.target.closest(menus) && !e.relatedTarget;
+}, true);
+
 export function rememberOpener(id) {
     let active = document.activeElement;
-    if (active instanceof Element && active.closest(menus)) {
+    const lost = !active || active === document.body || active === document.documentElement;
+    if ((active instanceof Element && active.closest(menus)) || (lost && fellFromMenu)) {
         active = lastFocusOutsideMenus;
     }
 
@@ -210,6 +219,14 @@ export function panelClosed(id) {
     const target = opener && !opener.isConnected && opener.id ? document.getElementById(opener.id) : opener;
     if (target && target.isConnected && isVisible(target)) {
         target.focus({ preventScroll: true });
+        return;
+    }
+
+    // An opener there but not shown, a tree row's "…" or "+" once the pointer has left the row (ZA-722): its tree
+    // takes the focus, on its own active node (aria-activedescendant), as a keyboard user left it
+    const tree = target && target.isConnected ? target.closest('[role="tree"]') : null;
+    if (tree && isVisible(tree)) {
+        tree.focus({ preventScroll: true });
         return;
     }
 

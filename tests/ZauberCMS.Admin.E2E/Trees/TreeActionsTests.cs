@@ -169,6 +169,60 @@ public class TreeActionsTests(AdminSite site)
     }
 
     [Fact]
+    public async Task ZA722_a_panel_opened_from_a_row_s_menu_with_the_mouse_gives_the_focus_back_to_the_tree()
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/media");
+        await AdminPage.WaitForLoadedAsync(page);
+        var images = SidebarTree.Row(page, site.Data.ImagesFolderId);
+
+        // The row's "…" with the mouse, then an item whose panel the action does not wait for (Create folder). Once
+        // first, so the panels' script, which the page loads as it starts, is there before the "…" takes the focus
+        for (var round = 0; round < 2; round++)
+        {
+            await (await SidebarTree.ActionAsync(images, "more")).ClickAsync();
+            await SidebarTree.ChooseAsync(page, "Create folder…");
+            await SidebarTree.PanelAsync(page);
+            await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
+            if (round == 0)
+            {
+                await SidebarTree.ClosePanelAsync(page);
+            }
+        }
+
+        // The pointer leaves the row: its "…" is hidden; the panel closes
+        await page.Mouse.MoveAsync(1400, 880);
+        await SidebarTree.ClosePanelAsync(page);
+
+        // The "…" that opened it shows no more: the focus is in its tree, not lost to the page
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('.rz-sidebar [role=tree]')",
+            null, new() { Timeout = 5000 });
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    [Fact]
+    public async Task ZA726_at_390_a_picker_tree_in_its_full_screen_panel_has_44px_rows()
+    {
+        await using var context = await site.NewContextAsync(width: 390, height: 844);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await AdminPage.OpenSidebarAsync(page);
+
+        // Copy… opens its chooser of where to: a content tree in the panel's full-screen sheet
+        await page.Locator($"[data-zauber-tree-item=\"{site.Data.HomeId}\"]").First
+            .ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
+        await SidebarTree.ChooseAsync(page, "Copy…");
+        var panel = await SidebarTree.PanelAsync(page);
+        var row = panel.Locator(".rz-tree .rz-treenode-content").First;
+        await row.WaitForAsync();
+
+        var box = (await row.BoundingBoxAsync())!;
+        Assert.True(box.Height >= 44, $"A picker's tree row is {box.Height}px high at 390");
+        await SidebarTree.ClosePanelAsync(page);
+    }
+
+    [Fact]
     public async Task A_media_file_has_move_and_bin_and_no_create()
     {
         await using var context = await site.NewContextAsync(width: 1440, height: 900);

@@ -1517,15 +1517,19 @@ a.zauber-skip:focus-visible {
   }
 }
 
-/* At 768px and below: 44px rows and targets (guide §10, 02c), and "+" moves into the "…" menu, which lists Create too */
+/* At 768px and below: 44px rows and targets (guide §10, 02c), and "+" moves into the "…" menu, which lists Create too.
+   The rows of a side panel's tree too, a picker in the panel's full-screen sheet there (ZA-726) */
 @media (max-width: 768px) {
   .rz-sidebar .rz-tree .rz-treenode-content,
-  .rz-sidebar .rz-tree .rz-treenode-content .rz-treenode-label {
+  .rz-sidebar .rz-tree .rz-treenode-content .rz-treenode-label,
+  .zauber-panel-body .rz-tree .rz-treenode-content,
+  .zauber-panel-body .rz-tree .rz-treenode-content .rz-treenode-label {
     min-height: var(--zauber-size-touch-target);
   }
 
   /* The selected row's bar stays centred on the taller row */
-  .rz-sidebar .rz-tree .rz-treenode-content-selected::before {
+  .rz-sidebar .rz-tree .rz-treenode-content-selected::before,
+  .zauber-panel-body .rz-tree .rz-treenode-content-selected::before {
     inset-block: calc((var(--zauber-size-touch-target) - var(--zauber-size-icon)) / 2);
   }
 
