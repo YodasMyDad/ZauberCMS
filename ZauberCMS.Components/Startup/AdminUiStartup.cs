@@ -35,7 +35,7 @@ internal sealed class AdminUiStartup : IStartupPlugin
         services.AddRadzenCookieThemeService(options =>
         {
             options.Name = AdminTheme.CookieName;
-            options.Duration = TimeSpan.FromDays(365);
+            options.Duration = AdminTheme.CookieDuration;
             options.SameSite = CookieSameSiteMode.Lax;
         });
     }

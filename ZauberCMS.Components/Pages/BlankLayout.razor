@@ -7,11 +7,10 @@
 <HeadContent>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    @* The admin's look (Roadmap D364, D400), served by the site, nothing from a CDN: Radzen's material theme and
-       its WCAG colour file (its tokens, its Roboto Flex font, its buttons and text boxes; the dark one when the
-       admin was last left dark), the admin's type roles and the account pages' layout. It loaded Bootstrap from a
-       CDN, in another font. *@
-    <RadzenTheme Theme="@ThemeName" Wcag="true"/>
+    @* The admin's look (Roadmap D364, D505), served by the site, nothing from a CDN: Radzen's Standard theme (its
+       buttons and text boxes; the dark one when the admin was last left dark), the admin's type roles and the
+       account pages' layout. It loaded Bootstrap from a CDN, in another font. *@
+    <RadzenTheme Theme="@ThemeName"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin-type.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/account.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]"/>
@@ -39,14 +38,10 @@
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
     // The admin's theme, light or dark as its toggle last left it in this browser (the cookie App.razor reads, ZA-319).
-    // RadzenTheme loads that theme's base file and, with Wcag, its WCAG colour file (Roadmap D400).
     private string ThemeName => ThemeNameFor(HttpContext?.Request.Cookies[AdminTheme.CookieName]);
 
-    private const string DarkTheme = "material-dark";
-
-    /// <summary>Radzen's material theme, dark only when the cookie names it: no other value reaches the component.</summary>
-    internal static string ThemeNameFor(string? themeCookie) =>
-        AdminTheme.FromCookie(themeCookie) == DarkTheme ? DarkTheme : "material";
+    /// <summary>Radzen's Standard theme, dark only when the cookie means it: no other value reaches the component.</summary>
+    internal static string ThemeNameFor(string? themeCookie) => AdminTheme.FromCookie(themeCookie);
 
     // The account pages and the fallback site pages are site-facing: they are in the request's culture (the site's
     // languages, UseRequestLocalization; a content page's language for a page under content), not the admin's

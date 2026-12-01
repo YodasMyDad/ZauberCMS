@@ -91,14 +91,13 @@ public class TypographyGuardTests
         var root = RepositoryRoot();
         var app = File.ReadAllText(Path.Combine(root, "ZauberCMS", "Components", "App.razor"));
         Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/admin-type.css\"]", app, StringComparison.Ordinal);
-        Assert.Contains("Wcag=\"true\"", app, StringComparison.Ordinal);
 
         var layout = File.ReadAllText(Path.Combine(root, ComponentsFolder, "Pages", "BlankLayout.razor"));
         Assert.DoesNotMatch(new Regex(@"(href|src)\s*=\s*""(https?:)?//", RegexOptions.IgnoreCase), layout);
         Assert.DoesNotContain("bootstrap.min.css", layout, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/admin-type.css\"]", layout, StringComparison.Ordinal);
         Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/account.css\"]", layout, StringComparison.Ordinal);
-        Assert.Contains("<RadzenTheme Theme=\"@ThemeName\" Wcag=\"true\"", layout, StringComparison.Ordinal);
+        Assert.Contains("<RadzenTheme Theme=\"@ThemeName\"/>", layout, StringComparison.Ordinal);
         // The page scrolls when it is taller than the window (ZA-517): the layout held it at 100vh with overflow hidden
         Assert.DoesNotContain("overflow: hidden", layout, StringComparison.Ordinal);
         var account = File.ReadAllText(Path.Combine(root, ComponentsFolder, "wwwroot", "css", "account.css"));
@@ -196,7 +195,7 @@ public class TypographyGuardTests
     public void The_class_rule_reads_the_classes_css_defines_and_radzen_s_theme()
     {
         var defined = DefinedClasses();
-        Assert.Contains("rz-p-1", defined);            // Radzen's material theme
+        Assert.Contains("rz-p-1", defined);            // Radzen's Standard theme
         Assert.Contains("rz-sr-only", defined);
         Assert.Contains("zauber-page-title", defined); // admin-type.css
         Assert.Contains("zauber-account-card", defined); // account.css
@@ -460,7 +459,7 @@ public class TypographyGuardTests
 
     /// <summary>
     /// Every class a stylesheet the admin (or the account layout) loads defines: ZauberCMS's own (wwwroot/css, but
-    /// admin.css and validation.css for the account pages; every .razor.css) and Radzen's material theme; and the names
+    /// admin.css and validation.css for the account pages; every .razor.css) and Radzen's Standard theme; and the names
     /// a script uses, which are hooks for it.
     /// </summary>
     internal static HashSet<string> DefinedClasses(bool forAccount = false)
@@ -496,7 +495,7 @@ public class TypographyGuardTests
         return defined;
     }
 
-    // The theme the admin uses (App.razor's RadzenTheme "material"), from the Radzen package NuGet restored
+    // The theme the admin uses (App.razor's RadzenTheme, Standard: Roadmap D505), from the Radzen package NuGet restored
     private static string RadzenThemeStylesheet(string root)
     {
         var props = File.ReadAllText(Path.Combine(root, "Directory.Packages.props"));
@@ -504,7 +503,7 @@ public class TypographyGuardTests
         var packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } folder
             ? folder
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
-        var sheet = Path.Combine(packages, "radzen.blazor", version, "staticwebassets", "css", "material-base.css");
+        var sheet = Path.Combine(packages, "radzen.blazor", version, "staticwebassets", "css", "standard-base.css");
         return File.Exists(sheet)
             ? sheet
             : throw new InvalidOperationException($"Radzen's theme is not at {sheet}: restore the solution first.");

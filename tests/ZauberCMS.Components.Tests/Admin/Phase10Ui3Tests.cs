@@ -8,16 +8,17 @@ namespace ZauberCMS.Components.Tests.Admin;
 public class Phase10Ui3Tests
 {
     [Fact]
-    public void ZA519_the_admin_and_the_account_layout_use_radzen_s_wcag_theme()
+    public void ZA519_the_admin_and_the_account_layout_use_radzen_s_standard_theme()
     {
         var root = RepositoryRoot();
         var app = File.ReadAllText(Path.Combine(root, "ZauberCMS", "Components", "App.razor"));
         var layout = File.ReadAllText(Path.Combine(root, "ZauberCMS.Components", "Pages", "BlankLayout.razor"));
         var type = File.ReadAllText(Path.Combine(root, "ZauberCMS.Components", "wwwroot", "css", "admin-type.css"));
 
-        Assert.Contains("Wcag=\"true\"", app, StringComparison.Ordinal);
-        Assert.Contains("Wcag = true", app, StringComparison.Ordinal);
-        Assert.Contains("Wcag=\"true\"", layout, StringComparison.Ordinal);
+        // Standard, without Radzen's WCAG file: ZauberCMS's tokens give the contrast (Roadmap D505, replaces D400)
+        Assert.Contains("<RadzenTheme Theme=\"@ThemeName\"", app, StringComparison.Ordinal);
+        Assert.DoesNotContain("Wcag", app, StringComparison.Ordinal);
+        Assert.Contains("<RadzenTheme Theme=\"@ThemeName\"/>", layout, StringComparison.Ordinal);
         // One link colour (ZP-210, D401), and the two notification severities the WCAG theme still fails (D400)
         Assert.Contains("--rz-link-color: var(--rz-primary);", type, StringComparison.Ordinal);
         Assert.Contains("color-mix(in srgb, var(--rz-warning) 30%, var(--rz-text-color))", type, StringComparison.Ordinal);

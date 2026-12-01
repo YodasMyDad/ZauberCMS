@@ -113,11 +113,12 @@ public class StatusMessageTests
     }
 
     [Theory]
-    [InlineData("material-dark", "material-dark")]
-    [InlineData("material", "material")]
-    [InlineData(null, "material")]
-    [InlineData("software-dark", "material")]
-    [InlineData("../../evil", "material")]
+    [InlineData("standard-dark", "standard-dark")]
+    [InlineData("material-dark", "standard-dark")]
+    [InlineData("material", "standard")]
+    [InlineData(null, "standard")]
+    [InlineData("software-dark", "standard")]
+    [InlineData("../../evil", "standard")]
     public void The_account_layout_is_in_the_admin_s_theme_dark_only_when_the_admin_was_left_dark(string? cookie, string expected) =>
         Assert.Equal(expected, ZauberCMS.Components.Pages.BlankLayout.ThemeNameFor(cookie));
 

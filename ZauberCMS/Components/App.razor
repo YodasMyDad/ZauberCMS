@@ -13,9 +13,10 @@
     <ImportMap />
     @if (IsAdmin)
     {
-        @* Radzen's material theme plus its WCAG colour file (Roadmap D400, D150). The appearance toggle
-           swaps the light and dark files and keeps the WCAG one, because ThemeService.Wcag is set below. *@
-        <RadzenTheme Theme="material" Wcag="true" @rendermode="InteractiveServer" />
+        @* Radzen's free Standard theme (Roadmap D505), light or dark as the theme cookie says (set below). No WCAG
+           file: ZauberCMS's tokens give the contrast (Docs/ui-ux/contrast.md). The appearance toggle swaps
+           standard and standard-dark. *@
+        <RadzenTheme Theme="@ThemeName" @rendermode="InteractiveServer" />
         @* In the head, not deferred: it applies the saved navigation width before the admin first paints *@
         <script src="@Assets["_content/ZauberCMS.Components/js/admin-sidebar.js"]"></script>
 
@@ -66,6 +67,9 @@
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] private Radzen.ThemeService ThemeService { get; set; } = null!;
 
+    // The admin's theme for this request: AdminTheme.Light or AdminTheme.Dark
+    private string ThemeName { get; set; } = AdminTheme.Light;
+
     private List<string> PageScripts { get; set; } = [];
     private List<string> PageStyles { get; set; } = [];
     
@@ -81,15 +85,23 @@
         }
 
         // The theme the admin's appearance toggle last chose, before RadzenTheme writes its stylesheet: a full page
-        // load keeps a dark admin dark, without a light first paint (ZA-319). Wcag stays true: Radzen's
-        // SetTheme(name) keeps ThemeService.Wcag, and the component's Wcag parameter alone does not, so a toggle
-        // would drop the WCAG file (Roadmap D400).
-        ThemeService.SetTheme(new ThemeOptions
+        // load keeps a dark admin dark, without a light first paint (ZA-319). No WCAG file (Roadmap D505).
+        var cookie = HttpContext?.Request.Cookies[AdminTheme.CookieName];
+        ThemeName = AdminTheme.FromCookie(cookie);
+        ThemeService.SetTheme(new ThemeOptions { Theme = ThemeName, TriggerChange = false });
+
+        // A cookie from before the move to Standard (material, material-dark) is written again with the theme it now
+        // means. Radzen's CookieThemeService reads the browser's cookie when the circuit starts and would set the old
+        // theme back (D505).
+        if (!string.IsNullOrEmpty(cookie) && cookie != ThemeName && HttpContext is { Response.HasStarted: false })
         {
-            Theme = AdminTheme.FromCookie(HttpContext?.Request.Cookies[AdminTheme.CookieName]) ?? "material",
-            Wcag = true,
-            TriggerChange = false
-        });
+            HttpContext.Response.Cookies.Append(AdminTheme.CookieName, ThemeName, new CookieOptions
+            {
+                Path = "/",
+                Expires = DateTimeOffset.UtcNow.Add(AdminTheme.CookieDuration),
+                SameSite = SameSiteMode.Lax
+            });
+        }
 
         _editorAssets ??= ReadEditorAssets();
         PageScripts = _editorAssets.Value.Scripts;

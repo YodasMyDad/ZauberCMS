@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
-using ZauberCMS.Components.Admin.Layout;
 using ZauberCMS.Components.Admin.MediaSection.Buttons;
 using ZauberCMS.Components.Tests.Shared;
 
@@ -19,15 +18,5 @@ public class AdminDefectsTests
         Assert.DoesNotContain("rz-splitbutton", html);
     }
 
-    [Theory]
-    [InlineData("material-dark", "material-dark")]
-    [InlineData("material", "material")]
-    [InlineData("not-a-theme", null)]
-    [InlineData("material-dark\"><script>", null)]
-    [InlineData("", null)]
-    [InlineData(null, null)]
-    public void ZA319_the_admin_theme_cookie_is_used_only_when_it_names_one_of_Radzen_s_themes(string? cookie, string? theme)
-    {
-        Assert.Equal(theme, AdminTheme.FromCookie(cookie));
-    }
+    // The theme cookie's values (ZA-319) moved to Radzen's Standard theme: AdminThemeTests.Old_cookie_maps_to_standard
 }

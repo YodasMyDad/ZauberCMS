@@ -769,11 +769,17 @@ have loaded. A page with no node here (the section's start, a
 
 ## Styling
 
-Radzen (material theme, its WCAG colours, D400) + Tailwind compiled into `wwwroot/css/admin.css`, beside two plain stylesheets on Radzen's
+Radzen's free **Standard** theme (`standard`, dark `standard-dark`; no WCAG file, D505) + Tailwind compiled into `wwwroot/css/admin.css`, beside two plain stylesheets on Radzen's
 tokens that need no build: `validation.css` (messages under fields) and `admin-type.css` (the type scale and page
 layout, below). The header's light/dark toggle is kept in
 the cookie `ZauberAdminTheme` (Radzen's `CookieThemeService`, a year), and `App.razor` reads it before the page is
-drawn, so a full page load keeps the dark theme without a light first paint (ZA-319, D204; per browser). Tailwind purges by scanning `**/*.razor`:
+drawn, so a full page load keeps the dark theme without a light first paint (ZA-319, D204; per browser).
+`AdminTheme` (public) names the pair (`AdminTheme.Light`, `AdminTheme.Dark`); `AdminTheme.FromCookie` maps a cookie
+written on the old material theme (`material` → `standard`, `material-dark` → `standard-dark`, anything else →
+`standard`), and `App.razor` writes such a cookie again with its new value, because `CookieThemeService` reads the
+browser's cookie when the circuit starts and would set the old theme back. The contrast comes from ZauberCMS's
+tokens, measured on Standard without Radzen's WCAG file (`Docs/ui-ux/contrast.md`); turn `Wcag` on only after
+measuring again. Tailwind purges by scanning `**/*.razor`:
 after adding classes run `npm run site-css` in `ZauberCMS.Components`. Plugin assemblies can only use classes already
 in the compiled CSS (or ship their own stylesheet). Use Tailwind for layout only (flex, grid, spacing, width): type
 and colour come from the roles below and the theme.
@@ -864,8 +870,8 @@ Radzen's `--rz-*` tokens or these `--zauber-*` ones.
 - **Colours** are the theme's: `--rz-*` tokens, Radzen's `rz-color-*` and `rz-background-color-*` classes, never
   Tailwind's palette (`text-gray-500`, `bg-red-50`) or a hex, `rgb()` or named colour, so the dark theme works. A
   `var(--rz-…, #fallback)` is allowed. Links are the primary colour (`--rz-link-color` in `admin-type.css`, D401):
-  one accent. The admin and the account pages load Radzen's WCAG theme (D400).
-- **Only class names that exist:** Radzen's utilities (`material-base.css`: `rz-p-2`, `rz-color-success`,
+  one accent. The admin and the account pages load Radzen's Standard theme, without its WCAG file (D505).
+- **Only class names that exist:** Radzen's utilities (`standard-base.css`: `rz-p-2`, `rz-color-success`,
   `rz-text-align-center`), the compiled Tailwind layout utilities, or `zauber-*`. Bootstrap names (`text-muted`,
   `d-flex`) and invented `rz-*` ones do nothing here.
 - **Buttons** (D372): Save and Cancel as above. On a content page, Save (a draft, outlined, Base) sits beside
@@ -898,7 +904,7 @@ the admin's layout, and needs no Tailwind build. A plugin with a layout of its o
 `_content/ZauberCMS.Components/css/admin-type.css` itself.
 
 **The account pages and the installer** follow the same look (D364, D365): the default account layout
-(`Pages/BlankLayout`) loads Radzen's WCAG theme (`RadzenTheme Wcag="true"`, D400; light, or dark when the admin was last left dark in that browser),
+(`Pages/BlankLayout`) loads Radzen's Standard theme (`RadzenTheme`, D505; light, or dark when the admin was last left dark in that browser),
 `admin-type.css` and `account.css` (a card in the middle of the page, a label above each box, Radzen's text boxes
 and buttons), nothing from a CDN. ZauberCMS's own fallback views (`NotFound404`, `MissingView`, `NewSite`) use the
 same layout. The installer writes the same family, sizes and colours into its inline stylesheet and serves the font
@@ -912,7 +918,7 @@ colour), and most of `account.css` applies inside `.zauber-account`:
 
 ```razor
 <HeadContent>
-    <RadzenTheme Theme="material" Wcag="true"/>
+    <RadzenTheme Theme="standard"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin-type.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/account.css"]"/>
 </HeadContent>
