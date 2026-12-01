@@ -1,6 +1,7 @@
 using System.Linq.Dynamic.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
@@ -500,86 +501,36 @@ public partial class ContentService
             return handlerResult;
         }
 
-        // Check for nested content using this ContentType (Element Types).
-        // A nested content row may still exist after its referencing property has been removed
-        // from a ContentType (or its composition removed) — the property's JSON value lingers,
-        // along with the nested Content row. Treat those as orphans and clean them up so the
-        // Element Type can actually be deleted instead of being blocked forever.
-        // Every nested row, not one page of published ones (ZA-070)
-        var nestedContentUsingContentType = await dbContext.Contents.AsNoTracking()
-            .Where(x => x.ContentTypeId == parameters.ContentTypeId && x.IsNestedContent)
-            .ToListAsync(cancellationToken);
-        if (nestedContentUsingContentType.Count != 0)
+        // An element type's blocks (RB.1, COMP-1, COMP-2, COMP-11; GitHub #86), by reachability, as a permanent delete
+        // decides them: a page that reaches one, live, through its draft or from the recycle bin, refuses the delete
+        // and is named with its state. Blocks no page reaches are orphans (a value of a property or composition taken
+        // off the page's type held them): they go with the type, with everything below them and their tag links. The
+        // database cascade would take the rows without their values.
+        var tree = new NestedContentTree(dbContext, extensionManager, logger);
+        var (reachedBlocks, unreachedBlocks) =
+            await FindBlockOwnersAsync(dbContext, tree, parameters.ContentTypeId, cancellationToken);
+        if (reachedBlocks.Count > 0)
         {
-            // Build the set of property type IDs that are still attached to some ContentType.
-            // ContentProperties is stored as JSON inside ZauberContentTypes, so we materialise
-            // the lists in memory and flatten.
-            var validPropertyTypeIds = (await dbContext.ContentTypes.AsNoTracking()
-                    .Select(ct => ct.ContentProperties)
-                    .ToListAsync(cancellationToken))
-                .SelectMany(props => props)
-                .Select(p => p.Id)
-                .ToHashSet();
+            var elementType = await dbContext.ContentTypes.AsNoTracking()
+                .FirstAsync(x => x.Id == parameters.ContentTypeId, cancellationToken);
+            handlerResult.Success = false;
+            handlerResult.AddMessage(ElementTypeInUseMessage(elementType, reachedBlocks), ResultMessageType.Warning);
+            return handlerResult;
+        }
 
-            var liveItems = new List<Models.Content>();
-            var orphanedItems = new List<Models.Content>();
+        var orphans = new HashSet<Guid>(unreachedBlocks);
+        foreach (var block in (await tree.LoadAsync(unreachedBlocks, cancellationToken)).Values)
+        {
+            orphans.UnionWith((await tree.WalkAsync(block, null, useStoredDrafts: false, cancellationToken)).Ids);
+            orphans.UnionWith((await tree.WalkAsync(NestedContentTree.WithStoredDraft(block), null,
+                useStoredDrafts: true, cancellationToken)).Ids);
+        }
 
-            foreach (var nestedItem in nestedContentUsingContentType)
-            {
-                var idString = nestedItem.Id.ToString();
-                var hasLiveReference = await dbContext.ContentPropertyValues
-                    .AnyAsync(pv =>
-                            validPropertyTypeIds.Contains(pv.ContentTypePropertyId) &&
-                            pv.Value != null && pv.Value.Contains(idString),
-                        cancellationToken);
-
-                if (hasLiveReference)
-                {
-                    // One is enough to refuse; don't scan the property values once per remaining block
-                    liveItems.Add(nestedItem);
-                    break;
-                }
-                else
-                {
-                    orphanedItems.Add(nestedItem);
-                }
-            }
-
-            if (liveItems.Count != 0)
-            {
-                handlerResult.Success = false;
-                handlerResult.AddMessage(text["content_elementTypeInUse"], ResultMessageType.Warning);
-                return handlerResult;
-            }
-
-            // Only orphans remain — purge the dangling rows so the cascade-delete can proceed
-            // (Content → ContentType is Cascade, but PropertyData → Content is NoAction, so we
-            // have to remove property data and unpublished snapshots ourselves). Re-fetch from
-            // the local dbContext because QueryContentAsync above runs in its own scope, so the
-            // returned entities are detached relative to this dbContext.
-            foreach (var orphanItem in orphanedItems)
-            {
-                var orphan = await dbContext.Contents.FirstOrDefaultAsync(x => x.Id == orphanItem.Id, cancellationToken);
-                if (orphan == null) continue;
-
-                var orphanPropertyValues = await dbContext.ContentPropertyValues
-                    .Where(pv => pv.ContentId == orphan.Id)
-                    .ToListAsync(cancellationToken);
-                dbContext.ContentPropertyValues.RemoveRange(orphanPropertyValues);
-
-                if (orphan.UnpublishedContentId != null)
-                {
-                    var uContent = await dbContext.UnpublishedContent
-                        .FirstOrDefaultAsync(x => x.Id == orphan.UnpublishedContentId, cancellationToken);
-                    if (uContent != null) dbContext.UnpublishedContent.Remove(uContent);
-                }
-
-                dbContext.Contents.Remove(orphan);
-            }
-
-            // Their tag links go with them (TagItem has no foreign key to cascade)
-            await ContentTagLinks.StageRemoveAsync(dbContext, orphanedItems.Select(x => x.Id).ToList(),
-                cancellationToken);
+        var purged = await tree.StageDeleteAsync(orphans, cancellationToken);
+        if (purged.Count > 0)
+        {
+            logger.LogInformation("Deleting element type {ContentTypeId} deletes {Count} block(s) no page reaches",
+                parameters.ContentTypeId, purged.Count);
         }
 
         // Any type in it: an element type, a composition or a folder too. The query's defaults left those out, so a

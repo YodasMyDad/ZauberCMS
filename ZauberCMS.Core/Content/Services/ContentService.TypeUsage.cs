@@ -1,0 +1,183 @@
+using Microsoft.EntityFrameworkCore;
+using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Data;
+using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Localization;
+
+namespace ZauberCMS.Core.Content.Services;
+
+// What uses a content type, and where an element type's blocks are (Roadmap RB.1, RB.7)
+public partial class ContentService
+{
+    /// <summary>How a page reaches a block: its saved values, only its pending draft, or it is in the recycle bin.</summary>
+    private enum BlockReach
+    {
+        Live,
+        Draft,
+        RecycleBin
+    }
+
+    /// <summary>The page that reaches a block, and how.</summary>
+    private sealed record BlockOwner(Guid PageId, string? PageName, BlockReach Reach);
+
+    /// <summary>
+    /// Where the blocks of the element type <paramref name="elementTypeId"/> are, decided by reachability, as a
+    /// permanent delete decides which blocks go with a page: each block's page is found up its
+    /// <c>RelatedContentId</c> chain, and that page's values are walked through <see cref="NestedContentTree"/>, live
+    /// and through drafts (its own and its blocks'). A block the walk does not reach is looked for once more in the
+    /// stored values that name it, up to their pages (data an older editor saved with another parent). A block no
+    /// page reaches is <c>Unreached</c>: a removed property's or composition's value, or a block inside one, holds it
+    /// (COMP-1). Recycled pages count; a block reached by a live value of one page counts as live.
+    /// </summary>
+    private static async Task<(Dictionary<Guid, BlockOwner> Reached, List<Guid> Unreached)> FindBlockOwnersAsync(
+        IZauberDbContext dbContext, NestedContentTree tree, Guid elementTypeId, CancellationToken cancellationToken)
+    {
+        var blocks = await dbContext.Contents.AsNoTracking()
+            .Where(x => x.ContentTypeId == elementTypeId && x.IsNestedContent)
+            .Select(x => new { x.Id, x.RelatedContentId })
+            .ToListAsync(cancellationToken);
+        var reached = new Dictionary<Guid, BlockOwner>();
+        if (blocks.Count == 0)
+        {
+            return (reached, []);
+        }
+
+        var blockIds = blocks.Select(b => b.Id).ToHashSet();
+        var walkedPages = new HashSet<Guid>();
+
+        async Task WalkPagesAsync(IEnumerable<Guid> pageIds)
+        {
+            foreach (var chunk in pageIds.Where(id => !walkedPages.Contains(id)).Distinct().Chunk(100))
+            {
+                foreach (var page in (await tree.LoadAsync([.. chunk], cancellationToken)).Values
+                             .Where(p => !p.IsNestedContent && walkedPages.Add(p.Id)))
+                {
+                    var live = (await tree.WalkAsync(page, null, useStoredDrafts: false, cancellationToken)).Ids;
+                    var draft = (await tree.WalkAsync(NestedContentTree.WithStoredDraft(page), null,
+                        useStoredDrafts: true, cancellationToken)).Ids;
+                    foreach (var id in live.Where(blockIds.Contains))
+                    {
+                        reached[id] = new BlockOwner(page.Id, page.Name,
+                            page.Deleted ? BlockReach.RecycleBin : BlockReach.Live);
+                    }
+
+                    foreach (var id in draft.Where(id => blockIds.Contains(id) && !live.Contains(id)))
+                    {
+                        reached.TryAdd(id, new BlockOwner(page.Id, page.Name,
+                            page.Deleted ? BlockReach.RecycleBin : BlockReach.Draft));
+                    }
+                }
+            }
+        }
+
+        // Up each block's chain of parents to its page
+        var chainPages = await ClimbToPagesAsync(dbContext,
+            blocks.ToDictionary(b => b.Id, b => b.RelatedContentId), cancellationToken);
+        await WalkPagesAsync(chainPages.Values);
+
+        // The rest: the items whose stored values name the block, and their pages
+        var rest = blockIds.Where(id => !reached.ContainsKey(id)).ToList();
+        if (rest.Count > 0)
+        {
+            var holders = new HashSet<Guid>();
+            foreach (var id in rest)
+            {
+                var idText = id.ToString();
+                holders.UnionWith(await dbContext.ContentPropertyValues.AsNoTracking()
+                    .Where(v => v.Value.Contains(idText))
+                    .Select(v => v.ContentId)
+                    .Distinct()
+                    .ToListAsync(cancellationToken));
+            }
+
+            holders.ExceptWith(blockIds.Where(reached.ContainsKey));
+            if (holders.Count > 0)
+            {
+                var holderPages = await ClimbToPagesAsync(dbContext,
+                    holders.ToDictionary(h => h, h => (Guid?)h), cancellationToken);
+                await WalkPagesAsync(holderPages.Values);
+            }
+        }
+
+        return (reached, blockIds.Where(id => !reached.ContainsKey(id)).ToList());
+    }
+
+    /// <summary>
+    /// For each start, the page found by following <c>RelatedContentId</c> from the given item (the item itself when
+    /// it is a page). A start whose chain ends (no parent, a missing row, deeper than blocks nest) has none.
+    /// </summary>
+    private static async Task<Dictionary<Guid, Guid>> ClimbToPagesAsync(IZauberDbContext dbContext,
+        Dictionary<Guid, Guid?> starts, CancellationToken cancellationToken)
+    {
+        var pages = new Dictionary<Guid, Guid>();
+        var at = starts.Where(s => s.Value != null).ToDictionary(s => s.Key, s => s.Value!.Value);
+        var rows = new Dictionary<Guid, (bool IsNestedContent, Guid? RelatedContentId)>();
+        for (var depth = 0; at.Count > 0 && depth <= NestedContentTree.MaxDepth + 1; depth++)
+        {
+            var unknown = at.Values.Where(id => !rows.ContainsKey(id)).Distinct().ToList();
+            foreach (var chunk in unknown.Chunk(500))
+            {
+                foreach (var row in await dbContext.Contents.AsNoTracking()
+                             .Where(c => chunk.Contains(c.Id))
+                             .Select(c => new { c.Id, c.IsNestedContent, c.RelatedContentId })
+                             .ToListAsync(cancellationToken))
+                {
+                    rows[row.Id] = (row.IsNestedContent, row.RelatedContentId);
+                }
+            }
+
+            var next = new Dictionary<Guid, Guid>();
+            foreach (var (start, id) in at)
+            {
+                if (!rows.TryGetValue(id, out var row))
+                {
+                    continue;
+                }
+
+                if (!row.IsNestedContent)
+                {
+                    pages[start] = id;
+                }
+                else if (row.RelatedContentId is { } parent)
+                {
+                    next[start] = parent;
+                }
+            }
+
+            at = next;
+        }
+
+        return pages;
+    }
+
+    /// <summary>
+    /// The refusal of an element type delete while pages reach its blocks: the pages by name, each with its state
+    /// (live, draft, recycle bin; the first five, then how many more), as the language delete names its pages.
+    /// </summary>
+    private string ElementTypeInUseMessage(ContentType elementType, Dictionary<Guid, BlockOwner> reached)
+    {
+        var pages = reached.Values
+            .GroupBy(o => o.PageId)
+            .Select(g => g.OrderBy(o => o.Reach).First())
+            .OrderBy(o => o.Reach == BlockReach.RecycleBin)
+            .ThenBy(o => o.PageName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        var named = pages.Take(5).Select(o =>
+        {
+            var name = o.PageName.IsNullOrWhiteSpace() ? text["content_usageNoName"].Value : o.PageName!;
+            return (o.Reach switch
+            {
+                BlockReach.Live => text["content_usageLive", name],
+                BlockReach.Draft => text["content_usageDraft", name],
+                _ => text["content_usageRecycleBin", name]
+            }).Value;
+        }).ToList();
+        var names = string.Join(", ", named);
+        if (pages.Count > named.Count)
+        {
+            names = text.Plural("content_usageNamesAndMore", pages.Count - named.Count, names).Value;
+        }
+
+        return text.Plural("content_elementTypeInUseOn", pages.Count, elementType.Name ?? string.Empty, names).Value;
+    }
+}

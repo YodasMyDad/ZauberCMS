@@ -78,8 +78,33 @@
   <data name="content_domainIsNull" xml:space="preserve">
     <value>Domain is null</value>
   </data>
-  <data name="content_elementTypeInUse" xml:space="preserve">
-    <value>Unable to delete, because this Element Type is used by nested content</value>
+  <data name="content_elementTypeInUseOn_one" xml:space="preserve">
+    <value>{1} can't be deleted: its blocks are on the page {2}. Remove them from that page first.</value>
+    <comment>Plural form. Deleting an element type whose blocks a page holds (Roadmap RB.1): nothing is deleted. {0} = how many pages (not shown in English); {1} = the element type's name; {2} = the page with its state (content_usageLive, content_usageDraft or content_usageRecycleBin). English's one is only 1, so it leaves the number out; where your language's one has other numbers too, write {0}</comment>
+  </data>
+  <data name="content_elementTypeInUseOn_other" xml:space="preserve">
+    <value>{1} can't be deleted: its blocks are on {0} pages ({2}). Remove them from those pages first.</value>
+    <comment>Plural form. Deleting an element type whose blocks pages hold (Roadmap RB.1): nothing is deleted. {0} = how many pages; {1} = the element type's name; {2} = the pages with their state, separated by commas (content_usageNamesAndMore when there are more)</comment>
+  </data>
+  <data name="content_usageLive" xml:space="preserve">
+    <value>{0} (live)</value>
+    <comment>A page in content_elementTypeInUseOn whose saved values hold the block. {0} = the page's name</comment>
+  </data>
+  <data name="content_usageDraft" xml:space="preserve">
+    <value>{0} (draft)</value>
+    <comment>A page in content_elementTypeInUseOn whose pending draft (Save only) holds the block, its saved values do not. {0} = the page's name</comment>
+  </data>
+  <data name="content_usageRecycleBin" xml:space="preserve">
+    <value>{0} (recycle bin)</value>
+    <comment>A page in content_elementTypeInUseOn that is in the recycle bin. {0} = the page's name</comment>
+  </data>
+  <data name="content_usageNoName" xml:space="preserve">
+    <value>(no name)</value>
+    <comment>A page without a name, in content_elementTypeInUseOn</comment>
+  </data>
+  <data name="content_usageNamesAndMore_other" xml:space="preserve">
+    <value>{1} and {0} more</value>
+    <comment>Plural form (English has one for every count). {0} = how many more there are; {1} = the first names, separated by commas</comment>
   </data>
   <data name="content_importChildTypeNotFound" xml:space="preserve">
     <value>Child type {0} not found</value>

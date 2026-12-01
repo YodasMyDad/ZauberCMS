@@ -1,0 +1,156 @@
+using Microsoft.EntityFrameworkCore;
+using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Tests.Infrastructure;
+using static ZauberCMS.Core.Tests.Infrastructure.ContentBuilder;
+using ContentItem = ZauberCMS.Core.Content.Models.Content;
+
+namespace ZauberCMS.Core.Tests.Content;
+
+/// <summary>
+/// Roadmap RB.1 (COMP-1, COMP-2, COMP-11; GitHub #86): an element type delete decides by reachability. Blocks a page
+/// reaches (live, through its draft, or from the recycle bin) refuse it and are named with their page's state; blocks
+/// nothing reaches go with the type. Runs on SQLite here and on PostgreSQL and SQL Server in the classes at the end.
+/// </summary>
+public class ElementTypeDeleteTests : IAsyncLifetime
+{
+    protected virtual string DatabaseProvider => TestSite.SqliteProvider;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private TestSite _site = null!;
+    private ContentBuilder _build = null!;
+    private ContentType _card = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        _site = await TestSite.CreateAsync(databaseProvider: DatabaseProvider);
+        _build = new ContentBuilder(_site);
+        _card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+    }
+
+    public async ValueTask DisposeAsync() => await _site.DisposeAsync();
+
+    [Fact]
+    public async Task Blocks_only_a_removed_composition_reached_do_not_block_the_delete()
+    {
+        var hero = await _build.TypeAsync("hero", isComposition: true, properties: [BlockList("heroBlocks")]);
+        var pageType = await _build.TypeAsync("page", compositions: [hero]);
+        var block = await _build.NewAsync(_card, "Card", ("title", "In the hero"));
+        var page = await _build.NewAsync(pageType, "Home", ("heroBlocks", Ids(block)));
+        await _build.SaveTreeOkAsync(page, block);
+        // The composition taken off the type by a save from before RB.5: the page's value stays, nothing reaches it
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var stored = await db.ContentTypes.SingleAsync(x => x.Id == pageType.Id, Ct);
+            stored.CompositionIds = [];
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.True(deleted.Success, TestSite.Describe(deleted.Messages));
+        Assert.False(await _build.ExistsAsync(block.Id));
+        Assert.Empty(await _build.StoredValuesAsync(block.Id));
+        Assert.True(await _build.ExistsAsync(page.Id));
+    }
+
+    [Fact]
+    public async Task A_block_only_a_page_draft_reaches_blocks_the_delete()
+    {
+        var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+        var page = await _build.NewAsync(pageType, "Home", ("blocks", "[]"));
+        await _build.SaveTreeOkAsync(page);
+        var block = await _build.NewAsync(_card, "Card", ("title", "Draft only"));
+        var draft = await _build.LoadAsync(page.Id);
+        SetValue(draft, "blocks", Ids(block));
+        var saved = await _build.SaveTreeAsync(draft, [block], draftOnly: true);
+        Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.False(deleted.Success);
+        Assert.Contains("Home (draft)", Assert.Single(deleted.Messages).Message, StringComparison.Ordinal);
+        Assert.True(await _build.ExistsAsync(block.Id));
+        Assert.NotNull(await _build.StoredTypeAsync(_card.Id));
+    }
+
+    [Fact]
+    public async Task A_block_inside_an_unreachable_block_is_purged()
+    {
+        var section = await _build.TypeAsync("section", isElementType: true, properties: [BlockList("items")]);
+        var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+        var inner = await _build.NewAsync(_card, "Card", ("title", "Inside"));
+        var outer = await _build.NewAsync(section, "Section", ("items", Ids(inner)));
+        var page = await _build.NewAsync(pageType, "Home", ("blocks", Ids(outer)));
+        await _build.SaveTreeOkAsync(page, outer, inner);
+        // The section left unreached (its list's value emptied outside the editor): its value still names the card
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var value = await db.ContentPropertyValues.SingleAsync(v => v.ContentId == page.Id, Ct);
+            value.Value = "[]";
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.True(deleted.Success, TestSite.Describe(deleted.Messages));
+        Assert.False(await _build.ExistsAsync(inner.Id));
+        Assert.Empty(await _build.StoredValuesAsync(inner.Id));
+    }
+
+    [Fact]
+    public async Task A_recycled_pages_block_blocks_the_delete_and_says_recycle_bin()
+    {
+        var (page, block) = await PageWithCardAsync("Old page");
+        var recycled = await _build.WithContentService(s => s.DeleteContentAsync(
+            new DeleteContentParameters { ContentId = page.Id, MoveToRecycleBin = true }, Ct));
+        Assert.True(recycled.Success, TestSite.Describe(recycled.Messages));
+
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.False(deleted.Success);
+        Assert.Contains("Old page (recycle bin)", Assert.Single(deleted.Messages).Message, StringComparison.Ordinal);
+        Assert.True(await _build.ExistsAsync(block.Id));
+    }
+
+    [Fact]
+    public async Task Live_blocks_on_many_pages_name_the_first_five_and_count_the_rest()
+    {
+        for (var i = 1; i <= 7; i++)
+        {
+            await PageWithCardAsync($"Page {i}");
+        }
+
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.False(deleted.Success);
+        var message = Assert.Single(deleted.Messages).Message;
+        Assert.Contains("7 pages", message, StringComparison.Ordinal);
+        Assert.Contains("Page 1 (live)", message, StringComparison.Ordinal);
+        Assert.Contains("and 2 more", message, StringComparison.Ordinal);
+    }
+
+    private async Task<(ContentItem Page, ContentItem Block)> PageWithCardAsync(string name)
+    {
+        var pageType = await _site.QueryDatabaseAsync(db => db.ContentTypes.AsNoTracking()
+                           .FirstOrDefaultAsync(x => x.Alias == "page", Ct))
+                       ?? await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+        var block = await _build.NewAsync(_card, "Card", ("title", name));
+        var page = await _build.NewAsync(pageType, name, ("blocks", Ids(block)));
+        await _build.SaveTreeOkAsync(page, block);
+        return (page, block);
+    }
+}
+
+/// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>
+public class ElementTypeDeleteTestsOnPostgreSql : ElementTypeDeleteTests
+{
+    protected override string DatabaseProvider => TestSite.PostgreSqlProvider;
+}
+
+/// <summary>The same tests on SQL Server; skipped without <c>ZAUBER_TEST_SQLSERVER</c>.</summary>
+public class ElementTypeDeleteTestsOnSqlServer : ElementTypeDeleteTests
+{
+    protected override string DatabaseProvider => TestSite.SqlServerProvider;
+}

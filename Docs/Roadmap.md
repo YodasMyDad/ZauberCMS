@@ -6370,6 +6370,12 @@ compositions". No migration.
   type save. Restoring a version no longer brings back a value of a property the type no longer has.
 - RB.6: deleting a content type takes its id out of other types' allowed children, Block List allowed element types
   and content picker allowed types, in the same change (those types' save hooks run, and their `DateUpdated` moves).
+- RB.1: deleting an element type decides by reachability (GitHub #86). Blocks a page holds, live, only in a pending
+  draft (those were deleted with the type before, losing the draft's blocks) or on a page in the recycle bin, refuse
+  the delete, and the message names the pages with their state; blocks no page reaches (left by a removed property or
+  composition) are deleted with the type instead of refusing it for ever. The text key `content_elementTypeInUse` is
+  replaced by `content_elementTypeInUseOn` (plural forms) and `content_usage*`: a language pack that translated it
+  needs the new keys.
 
 ## Open questions for the owner
 

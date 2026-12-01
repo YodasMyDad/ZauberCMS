@@ -386,6 +386,14 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   (the Block List editor) or `AllowedContentTypes` (the content picker; a site's own editor with a setting of one of
   those names too). A list the type was the only one of is left empty, as Umbraco's delete removes its allowed-child
   rows. A composition is refused while a type uses it, so no type is left listing a deleted one.
+- **An element type delete decides by reachability** (RB.1, COMP-1, COMP-2, COMP-11; GitHub #86), as a permanent
+  delete decides which blocks go with a page: each block's page is found up its `RelatedContentId` chain (and, for a
+  block that chain does not show reached, through the stored values that name it, for data an older editor saved),
+  and that page is walked with `NestedContentTree`, live and through drafts. A block a page reaches refuses the
+  delete, which names the pages with their state: live, draft (only a pending "Save only" holds it) or recycle bin
+  (`content_elementTypeInUseOn`, the first five, then how many more). Blocks no page reaches (a value of a property or
+  composition taken off the page's type held them, or a block inside such a block) are deleted with the type, with
+  everything below them, their drafts and tag links, in its transaction.
 
 ## Audit
 
