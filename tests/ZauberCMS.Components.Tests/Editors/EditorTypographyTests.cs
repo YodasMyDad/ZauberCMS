@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Blazored.Modal.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;

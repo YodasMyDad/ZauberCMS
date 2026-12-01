@@ -125,7 +125,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   `EditorRow` with a `PropertyInfo`, and the component is a form (ZP-231, D465): `<form @onsubmit="Save"
   @onsubmit:preventDefault>` round its rows, ending in `<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() =>
   BlazoredModal.RequestCloseAsync())"/>` (`[CascadingParameter] BlazoredModalInstance BlazoredModal`): the admin's one
-  Save (Success, the save icon, "Save") is the form's submit, so Enter in a box saves, and `Save` runs
+  Save (the primary button, the save icon, "Save") is the form's submit, so Enter in a box saves, and `Save` runs
   `SavePropertySettings`; Cancel beside it asks "Discard unsaved changes?" after an edit. A plugin's settings component does
   the same, so its panel looks and works like ZauberCMS's own (one with `<AdminFooterActions Save="Save"/>` still
   works, without Enter or Cancel).

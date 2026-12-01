@@ -41,7 +41,6 @@ body {
 
 /* The Zauber logo at the top of the new-site page (NewSite), in the accent */
 .zauber-account-logo {
-    display: block;
     height: var(--zauber-space-10);
     fill: var(--zauber-color-accent);
 }

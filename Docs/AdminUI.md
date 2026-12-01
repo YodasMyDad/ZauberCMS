@@ -895,8 +895,10 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   role, a fact in the meta role, its own dialogs with the panel title and `AdminFooterActions`; its settings panel
   is a form ending with `<AdminFooterActions SaveSubmitsForm="true" Cancel="…"/>` ([Editors.md](Editors.md)
   "Settings round-trip", D380, D465).
-- **Save and Cancel** go at the bottom in `<AdminFooterActions Save="…" Cancel="…">`: Save is `ButtonStyle.Success`
-  with the `save` icon and `general_save`, Cancel `ButtonStyle.Base` with `Variant.Text` and `general_cancel`; other
+- **Save and Cancel** go at the bottom in `<AdminFooterActions Save="…" Cancel="…">`: Save is the primary button
+  (`ButtonStyle.Primary`, `Variant.Filled`) with the `save` icon and `general_save`, Cancel the secondary one
+  (`ButtonStyle.Base`, `Variant.Outlined`) with `general_cancel` (UI guide §6.1, R1.4: `ButtonStyle.Success` is only
+  the content editor's Save and publish); other
   buttons go in its content, before them, and a `Breadcrumb` at the start (Umbraco's workspace footer: the content
   editor's pages above, the media item's folders above, ZP-211). A form whose
   Save is its submit button (`OnValidSubmit`) puts that button in the content instead: the footer's Save is a plain
@@ -1249,8 +1251,8 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
 
 - **Icon-only buttons have a name (D151).** Use `<IconButton Icon="delete" Label="@L["general_delete"]" Click="…"/>`
   (`Shared/IconButton.razor`): the label is the button's `aria-label` and its tooltip. It takes RadzenButton's
-  `ButtonStyle`, `Variant`, `Size`, `Shade`, `ButtonType`, `Disabled`, `IsBusy`; other attributes (`class`, `style`)
-  go to the button. A `RadzenButton` with `Text` needs nothing more; one with only an `Icon`, or a `<button>` with
+  `ButtonStyle`, `Variant`, `Size`, `Shade`, `ButtonType`, `Disabled`, `IsBusy`, and is the tertiary button by default
+  (`ButtonStyle.Base`, `Variant.Text`; UI guide §6.1, R1.4); other attributes (`class`, `id`) go to the button. A `RadzenButton` with `Text` needs nothing more; one with only an `Icon`, or a `<button>` with
   only an icon, carries `aria-label` and `title` itself. Say what the button does to what ("Remove Home", "Actions for
   Content"), not the icon's name. Radzen hides its icons from screen readers, so an icon button without a label has
   no name at all. A guard test (`AccessibilityGuardTests`) fails on an icon-only button without a name.
