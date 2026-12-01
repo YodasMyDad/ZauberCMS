@@ -54,7 +54,17 @@ public class Phase10Ui3Tests
         Assert.DoesNotContain("dimgray", trees, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("#", trees, StringComparison.Ordinal);
         Assert.Contains("zauber-icon-muted", trees, StringComparison.Ordinal);
-        Assert.Contains("color: var(--rz-danger)", trees, StringComparison.Ordinal);
+
+        // A restricted page's icon takes the danger colour through a class (a027c140), whichever admin stylesheet
+        // holds the rule, so the test survives admin-type.css being folded into the theme (UI R1.3).
+        Assert.Contains("zauber-tree-restricted", trees, StringComparison.Ordinal);
+        var restrictedRule = Directory
+            .EnumerateFiles(Path.Combine(root, "ZauberCMS.Components", "wwwroot", "css"), "*.css")
+            .Select(File.ReadAllText)
+            .Select(css => System.Text.RegularExpressions.Regex.Match(css, @"\.zauber-tree-restricted\s*\{([^}]*)\}"))
+            .FirstOrDefault(match => match.Success);
+        Assert.NotNull(restrictedRule);
+        Assert.Contains("danger", restrictedRule.Groups[1].Value, StringComparison.Ordinal);
 
         foreach (var menu in new[]
                  {
