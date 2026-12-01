@@ -109,6 +109,7 @@
   --zauber-z-menu: 20;
   --zauber-z-scrim: 35;
   --zauber-z-drawer: 40;
+  --zauber-z-panel: 100;
   --zauber-z-error: 2100;
   /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */
   --rz-base-50: #FFFFFF;
