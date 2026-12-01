@@ -136,15 +136,17 @@ public partial class ContentService
 
     /// <summary>
     /// For each start, the page found by following <c>RelatedContentId</c> from the given item (the item itself when
-    /// it is a page). A start whose chain ends (no parent, a missing row, deeper than blocks nest) has none.
+    /// it is a page), however deep: stored data can nest deeper than a save allows (ZA-TBD). A start whose chain ends
+    /// (no parent, a missing row) or comes back to an item it passed has none.
     /// </summary>
     private static async Task<Dictionary<Guid, Guid>> ClimbToPagesAsync(IZauberDbContext dbContext,
         Dictionary<Guid, Guid?> starts, CancellationToken cancellationToken)
     {
         var pages = new Dictionary<Guid, Guid>();
         var at = starts.Where(s => s.Value != null).ToDictionary(s => s.Key, s => s.Value!.Value);
+        var passed = at.ToDictionary(s => s.Key, s => new HashSet<Guid> { s.Value });
         var rows = new Dictionary<Guid, (bool IsNestedContent, Guid? RelatedContentId)>();
-        for (var depth = 0; at.Count > 0 && depth <= NestedContentTree.MaxDepth + 1; depth++)
+        while (at.Count > 0)
         {
             var unknown = at.Values.Where(id => !rows.ContainsKey(id)).Distinct().ToList();
             foreach (var chunk in unknown.Chunk(500))
@@ -170,7 +172,7 @@ public partial class ContentService
                 {
                     pages[start] = id;
                 }
-                else if (row.RelatedContentId is { } parent)
+                else if (row.RelatedContentId is { } parent && passed[start].Add(parent))
                 {
                     next[start] = parent;
                 }

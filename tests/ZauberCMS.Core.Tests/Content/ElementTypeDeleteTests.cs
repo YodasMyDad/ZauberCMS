@@ -166,6 +166,63 @@ public class ElementTypeDeleteTests : IAsyncLifetime
         Assert.True(await _build.ExistsAsync(card.Id));
     }
 
+    // Found in review: the climb from a block to its page stopped two levels past the limit, so a block deeper than
+    // that found no page, counted as unreached and was deleted
+    [Fact]
+    public async Task ZA_TBD_a_block_far_past_the_nesting_limit_counts_as_reached()
+    {
+        var section = await _build.TypeAsync("section", isElementType: true, properties: [BlockList("items")]);
+        var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+        var sections = new List<ContentItem>();
+        ContentItem? below = null;
+        for (var level = NestedContentTreeMaxDepth - 1; level >= 0; level--)
+        {
+            below = await _build.NewAsync(section, $"Level {level}", ("items", below == null ? "[]" : Ids(below)));
+            sections.Insert(0, below);
+        }
+
+        await _build.SaveTreeOkAsync(await _build.NewAsync(pageType, "Deep", ("blocks", Ids(sections[0]))),
+            [.. sections]);
+        // Two more sections and a card below them, written straight to the database
+        var extra = new[]
+        {
+            await _build.NewAsync(section, "Level 20", ("items", "[]")),
+            await _build.NewAsync(section, "Level 21", ("items", "[]"))
+        };
+        var card = await _build.NewAsync(_card, "Far past the limit", ("title", "Deep"));
+        var chain = new List<ContentItem>([sections[^1], .. extra, card]);
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            for (var i = 1; i < chain.Count; i++)
+            {
+                chain[i].RelatedContentId = chain[i - 1].Id;
+                db.Contents.Add(chain[i]);
+            }
+
+            for (var i = 0; i < chain.Count - 1; i++)
+            {
+                var parentId = chain[i].Id;
+                var items = chain[i].PropertyData.Single(v => v.Alias == "items");
+                var stored = await db.ContentPropertyValues.SingleOrDefaultAsync(v => v.Id == items.Id, Ct);
+                if (stored != null)
+                {
+                    stored.Value = Ids(chain[i + 1]);
+                }
+                else
+                {
+                    items.Value = Ids(chain[i + 1]);
+                }
+            }
+
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.False(deleted.Success);
+        Assert.True(await _build.ExistsAsync(card.Id));
+    }
+
     private const int NestedContentTreeMaxDepth = 20;
 
     private async Task<(ContentItem Page, ContentItem Block)> PageWithCardAsync(string name)
