@@ -114,6 +114,8 @@ public partial class ContentService
         else
         {
             isUpdate = true;
+            // What the change does to the values already stored is staged with it, from the type as stored
+            await StageAliasRenamesAsync(dbContext, contentType, parameters.ContentType, others, cancellationToken);
             parameters.ContentType.MapTo(contentType);
             contentType.LastUpdatedById = user?.Id;
             contentType.DateUpdated = DateTime.UtcNow;
@@ -122,15 +124,98 @@ public partial class ContentService
         var actionText = isUpdate ? "Updated" : "Created";
         AddAuditIfUser(dbContext, user, contentType.Name, actionText);
 
-        var savedType = await dbContext.SaveChangesAndLog(contentType, handlerResult, cacheService, extensionManager,
-            cancellationToken);
-        if (savedType.Success)
+        // The type and the values it changes commit together, with a second save an after-save hook asks for
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            // Cached front-end pages hold their content type (IncludeChildren, the view)
-            cacheService.ClearCachedItemsWithPrefix(nameof(Models.Content));
+            var savedType = await dbContext.SaveChangesAndLog(contentType, handlerResult, cacheService,
+                extensionManager, cancellationToken);
+            if (savedType.Success)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                // Cached front-end pages hold their content type (IncludeChildren, the view) and their values; again
+                // after the commit, as SaveChangesAndLog cleared before it
+                cacheService.ClearCachedItemsWithPrefix(nameof(Models.Content));
+            }
+            else
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+
+            return savedType;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// A renamed property keeps its values (RB.2, COMP-4; GitHub #50). Values point at their property by id and carry
+    /// its alias, which pages read them by: every value of a property whose alias the save changes takes the new one,
+    /// on every page and block (for a composition's property that is every type using it, in the recycle bin too),
+    /// and so does every stored draft of those types. Staged on <paramref name="dbContext"/>, saved with the type.
+    /// Umbraco keeps values by property id, so a rename there changes no value (<c>ContentTypeRepositoryBase</c>).
+    /// </summary>
+    private static async Task StageAliasRenamesAsync(IZauberDbContext dbContext, ContentType stored,
+        ContentType incoming, Dictionary<Guid, ContentType> others, CancellationToken cancellationToken)
+    {
+        var storedAliases = stored.ContentProperties
+            .GroupBy(p => p.Id)
+            .ToDictionary(g => g.Key, g => g.First().Alias);
+        var renamed = new Dictionary<Guid, string>();
+        foreach (var property in incoming.ContentProperties)
+        {
+            if (!property.Alias.IsNullOrWhiteSpace() &&
+                storedAliases.TryGetValue(property.Id, out var oldAlias) &&
+                !string.Equals(oldAlias, property.Alias, StringComparison.Ordinal))
+            {
+                renamed[property.Id] = property.Alias!;
+            }
         }
 
-        return savedType;
+        if (renamed.Count == 0)
+        {
+            return;
+        }
+
+        var propertyIds = renamed.Keys.ToList();
+        foreach (var value in await dbContext.ContentPropertyValues.AsTracking()
+                     .Where(v => propertyIds.Contains(v.ContentTypePropertyId))
+                     .ToListAsync(cancellationToken))
+        {
+            value.Alias = renamed[value.ContentTypePropertyId];
+        }
+
+        // Drafts hold their values as JSON: those of the pages and blocks of the type, or of every type using it
+        var typeIds = new List<Guid> { stored.Id };
+        if (stored.IsComposition || incoming.IsComposition)
+        {
+            typeIds.AddRange(others.Values
+                .Where(t => ContentTypeCompositions.CompositionIdsOf(t).Contains(stored.Id))
+                .Select(t => t.Id));
+        }
+
+        var draftIds = await dbContext.Contents.AsNoTracking()
+            .Where(c => typeIds.Contains(c.ContentTypeId) && c.UnpublishedContentId != null)
+            .Select(c => c.UnpublishedContentId!.Value)
+            .ToListAsync(cancellationToken);
+        foreach (var chunk in draftIds.Chunk(500))
+        {
+            foreach (var draft in await dbContext.UnpublishedContent.AsTracking()
+                         .Where(d => chunk.Contains(d.Id))
+                         .ToListAsync(cancellationToken))
+            {
+                foreach (var value in draft.JsonContent.PropertyData)
+                {
+                    if (renamed.TryGetValue(value.ContentTypePropertyId, out var alias))
+                    {
+                        value.Alias = alias;
+                    }
+                }
+            }
+        }
     }
 
     /// <summary>

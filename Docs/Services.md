@@ -374,6 +374,13 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   under their aliases, and an import maps them back to the compositions' properties by alias (COMP-7). An import
   takes a composition alias of the package only when the site's type of that alias is a composition; otherwise it
   warns (`content_importCompositionNotFound`).
+- **A renamed property keeps its values** (RB.2, COMP-4, GitHub #50). A value points at its property by id
+  (`ContentPropertyValue.ContentTypePropertyId`) and carries its alias, which pages read it by. A type save that
+  changes a property's alias gives every value of that property the new one (for a composition's property, on every
+  type using it; recycled pages too) and rewrites the stored drafts of those types, in the type save's transaction
+  (the save hooks see the values and drafts). A page saved from a copy opened before the rename, and a version
+  restore, store each value under its property's alias now; a restore leaves out a snapshot's value of a property the
+  type no longer has, as it does for a block's.
 
 ## Audit
 

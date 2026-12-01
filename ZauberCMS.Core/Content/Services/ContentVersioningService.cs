@@ -216,7 +216,8 @@ public class ContentVersioningService(
             version.CreatedById = parameters.PublishedByUserId; // Update the publisher
         }
 
-        RestoreVersionToContent(dbContext, version, content);
+        RestoreVersionToContent(dbContext, version, content,
+            await CurrentAliasesAsync(dbContext, content.ContentTypeId, cancellationToken));
         content.DateUpdated = DateTime.UtcNow;
         if (parameters.PublishedByUserId != null)
         {
@@ -561,7 +562,10 @@ public class ContentVersioningService(
     // Mutates entities tracked by the supplied dbContext so the caller's save persists them.
     // Only what an editor edits comes back: name, navigation settings and property values. Tree position
     // (parent, path, sort order), language, content type, URL and publish state stay as they are (ZA-075).
-    private static void RestoreVersionToContent(IZauberDbContext dbContext, ContentVersion version, Models.Content content)
+    // Values are restored under their property's alias now (RB.2), and only for properties the type still has, its
+    // compositions' included, as a block's are: a removed property's value came back (COMP-3)
+    private static void RestoreVersionToContent(IZauberDbContext dbContext, ContentVersion version, Models.Content content,
+        Dictionary<Guid, string?> currentAliases)
     {
         content.Name = version.Snapshot.Name;
         content.HideFromNavigation = version.Snapshot.HideFromNavigation;
@@ -570,9 +574,15 @@ public class ContentVersioningService(
         // Update property values
         foreach (var propertySnapshot in version.PropertySnapshots)
         {
+            if (currentAliases.Count > 0 && !currentAliases.ContainsKey(propertySnapshot.ContentTypePropertyId))
+            {
+                continue;
+            }
+
             var existingProperty = content.PropertyData.FirstOrDefault(p => p.ContentTypePropertyId == propertySnapshot.ContentTypePropertyId);
             if (existingProperty != null)
             {
+                existingProperty.Alias = CurrentAlias(currentAliases, propertySnapshot);
                 existingProperty.Value = propertySnapshot.Value;
                 existingProperty.DateUpdated = DateTime.UtcNow;
             }
@@ -582,7 +592,7 @@ public class ContentVersioningService(
                 {
                     ContentId = content.Id,
                     ContentTypePropertyId = propertySnapshot.ContentTypePropertyId,
-                    Alias = propertySnapshot.Alias,
+                    Alias = CurrentAlias(currentAliases, propertySnapshot),
                     Value = propertySnapshot.Value,
                     DateCreated = DateTime.UtcNow,
                     DateUpdated = DateTime.UtcNow
@@ -598,6 +608,21 @@ public class ContentVersioningService(
             dbContext.ContentPropertyValues.Remove(property);
         }
     }
+
+    /// <summary>
+    /// The properties of the stored type <paramref name="contentTypeId"/> (its compositions' included) with their
+    /// alias now; empty when the type has none or is gone.
+    /// </summary>
+    private static async Task<Dictionary<Guid, string?>> CurrentAliasesAsync(IZauberDbContext dbContext,
+        Guid contentTypeId, CancellationToken cancellationToken) =>
+        (await ContentTypeCompositions.LoadPropertiesAsync(dbContext, contentTypeId, cancellationToken))
+        .ToDictionary(p => p.Id, p => p.Alias);
+
+    /// <summary>The alias a restored value is stored under: its property's now, else the snapshot's.</summary>
+    private static string CurrentAlias(Dictionary<Guid, string?> currentAliases, ContentPropertySnapshot snapshot) =>
+        currentAliases.GetValueOrDefault(snapshot.ContentTypePropertyId) is { Length: > 0 } alias
+            ? alias
+            : snapshot.Alias;
 
     private static ContentSnapshot CreateContentSnapshot(Models.Content content)
     {
@@ -859,16 +884,16 @@ public class ContentVersioningService(
         IZauberDbContext dbContext, ContentVersion version, Models.Content content, CancellationToken cancellationToken)
     {
         // Cache valid ContentTypeProperty IDs per ContentType so schema-drift filtering doesn't N+1.
-        var contentTypePropertyIdCache = new Dictionary<Guid, HashSet<Guid>>();
+        // Each with its alias now: a value is restored under it, not the snapshot's (RB.2, COMP-4)
+        var contentTypePropertyIdCache = new Dictionary<Guid, Dictionary<Guid, string?>>();
 
-        async Task<HashSet<Guid>> GetValidPropertyIdsAsync(Guid contentTypeId)
+        async Task<Dictionary<Guid, string?>> GetValidPropertyIdsAsync(Guid contentTypeId)
         {
             if (contentTypePropertyIdCache.TryGetValue(contentTypeId, out var cached)) return cached;
 
             // The type's own and its compositions' (ContentTypeCompositions): a block's composition values were
             // dropped as schema drift (COMP-6)
-            var ids = (await ContentTypeCompositions.LoadPropertiesAsync(dbContext, contentTypeId, cancellationToken))
-                .Select(p => p.Id).ToHashSet();
+            var ids = await CurrentAliasesAsync(dbContext, contentTypeId, cancellationToken);
             contentTypePropertyIdCache[contentTypeId] = ids;
             return ids;
         }
@@ -965,7 +990,7 @@ public class ContentVersioningService(
             // schema drift would block normal use; warn-and-skip is the safer default.
             var validPropertyIds = await GetValidPropertyIdsAsync(blockListSnapshot.ContentSnapshot.ContentTypeId);
             var validPropertySnapshots = blockListSnapshot.PropertySnapshots
-                .Where(p => validPropertyIds.Count == 0 || validPropertyIds.Contains(p.ContentTypePropertyId))
+                .Where(p => validPropertyIds.Count == 0 || validPropertyIds.ContainsKey(p.ContentTypePropertyId))
                 .ToList();
 
             var droppedCount = blockListSnapshot.PropertySnapshots.Count - validPropertySnapshots.Count;
@@ -1008,7 +1033,7 @@ public class ContentVersioningService(
                     {
                         ContentId = existingContent.Id,
                         ContentTypePropertyId = propSnapshot.ContentTypePropertyId,
-                        Alias = propSnapshot.Alias,
+                        Alias = CurrentAlias(validPropertyIds, propSnapshot),
                         Value = propSnapshot.Value,
                         DateCreated = propSnapshot.DateCreated,
                         DateUpdated = propSnapshot.DateUpdated
@@ -1046,7 +1071,7 @@ public class ContentVersioningService(
                 var snapshotPropertyIds = validPropertySnapshots.Select(p => p.ContentTypePropertyId).ToHashSet();
                 var propertiesToRemove = existingContent.PropertyData
                     .Where(p => !snapshotPropertyIds.Contains(p.ContentTypePropertyId) &&
-                                validPropertyIds.Contains(p.ContentTypePropertyId))
+                                validPropertyIds.ContainsKey(p.ContentTypePropertyId))
                     .ToList();
 
                 foreach (var property in propertiesToRemove)
@@ -1063,7 +1088,7 @@ public class ContentVersioningService(
                     if (existingProperty != null)
                     {
                         // Update existing property
-                        existingProperty.Alias = propSnapshot.Alias;
+                        existingProperty.Alias = CurrentAlias(validPropertyIds, propSnapshot);
                         existingProperty.Value = propSnapshot.Value;
                         existingProperty.DateUpdated = propSnapshot.DateUpdated;
                     }
@@ -1074,7 +1099,7 @@ public class ContentVersioningService(
                         {
                             ContentId = existingContent.Id,
                             ContentTypePropertyId = propSnapshot.ContentTypePropertyId,
-                            Alias = propSnapshot.Alias,
+                            Alias = CurrentAlias(validPropertyIds, propSnapshot),
                             Value = propSnapshot.Value,
                             DateCreated = propSnapshot.DateCreated,
                             DateUpdated = propSnapshot.DateUpdated

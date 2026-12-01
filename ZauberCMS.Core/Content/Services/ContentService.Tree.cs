@@ -48,6 +48,10 @@ public partial class ContentService
             drafts[block.Id] = block;
         }
 
+        // Each value under its property's alias now: a copy opened before the property was renamed sends the old one,
+        // and would take its values back to it (RB.2, COMP-4)
+        await UseCurrentAliasesAsync(dbContext, [root, .. drafts.Values], cancellationToken);
+
         var tree = new NestedContentTree(dbContext, extensionManager, logger);
         var storedRoot = (await tree.LoadAsync([root.Id], cancellationToken)).GetValueOrDefault(root.Id);
         if (draftMode && storedRoot == null)
@@ -262,6 +266,38 @@ public partial class ContentService
         }
 
         return !draftMode || root.DateUpdated == default || root.DateUpdated == stored.DateUpdated;
+    }
+
+    /// <summary>Gives each value of <paramref name="items"/> the alias its property has now (by property id).</summary>
+    private static async Task UseCurrentAliasesAsync(IZauberDbContext dbContext, IEnumerable<Models.Content> items,
+        CancellationToken cancellationToken)
+    {
+        var aliasesByType = new Dictionary<Guid, Dictionary<Guid, string?>>();
+        foreach (var item in items)
+        {
+            if (!aliasesByType.TryGetValue(item.ContentTypeId, out var aliases))
+            {
+                aliases = (await ContentTypeCompositions.LoadPropertiesAsync(dbContext, item.ContentTypeId,
+                    cancellationToken)).ToDictionary(p => p.Id, p => p.Alias);
+                aliasesByType[item.ContentTypeId] = aliases;
+            }
+
+            var changed = false;
+            foreach (var value in item.PropertyData)
+            {
+                if (aliases.GetValueOrDefault(value.ContentTypePropertyId) is { Length: > 0 } alias &&
+                    !string.Equals(value.Alias, alias, StringComparison.Ordinal))
+                {
+                    value.Alias = alias;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                item.InvalidateContentValuesCache();
+            }
+        }
     }
 
     /// <summary>A copy of the caller's block, made a block of the item it sits under.</summary>

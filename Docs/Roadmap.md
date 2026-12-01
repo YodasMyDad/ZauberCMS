@@ -6364,6 +6364,10 @@ compositions". No migration.
   were, or lost for a block the restore made again). An export with content now carries the pages' composition
   values, and an import maps them; a package's composition alias that names a page or element type on the site is
   skipped with a warning instead of being added as a composition.
+- RB.2: renaming a property's alias keeps its values (GitHub #50): the type save renames every stored value and
+  draft of that property, on every type using a composition. A content type save now runs in a transaction with
+  those changes, so `IBeforeEntitySave<ContentPropertyValue>` / `<UnpublishedContent>` hooks see them and can veto the
+  type save. Restoring a version no longer brings back a value of a property the type no longer has.
 
 ## Open questions for the owner
 
