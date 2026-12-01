@@ -847,3 +847,42 @@ button:not(:disabled):hover > .zauber-swatch {
 .zauber-tree-restricted {
   color: var(--zauber-color-danger-text);
 }
+
+/* The tree's names (TreeExtensions): one line, cut with an ellipsis */
+.zauber-tree-name {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An image's thumbnail in the media tree, the size of a tree icon's box, a step before its name */
+.zauber-tree-thumb {
+  width: var(--zauber-space-6);
+  height: var(--zauber-space-6);
+  margin-inline-end: var(--zauber-space-1);
+}
+
+/* "Show N more" at the end of a tree level, in the accent's text colour on one line (the link colour: the accent fill
+   was 3.6:1 on the dark sidebar). As a button (a tree that loads the page without selecting the row) it draws
+   nothing of its own. Its icon wins over the tree's first-icon rule (zauber-theme.css) by coming later. */
+.zauber-tree-load-more {
+  color: var(--zauber-color-accent-text);
+  white-space: nowrap;
+}
+
+button.zauber-tree-load-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.zauber-tree-load-more .rzi,
+.rz-treenode-label > .rzi.zauber-tree-load-more-icon {
+  color: var(--zauber-color-accent-text);
+}

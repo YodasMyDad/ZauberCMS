@@ -142,15 +142,11 @@ public static class TreeExtensions
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", content.ContentType.Icon);
                     // A page restricted to members is the danger colour on the icon (zauber-tree-restricted), not an
-                    // inline colour. The weight is the muted icon. A page that is not published as stored is dimmed.
+                    // inline colour. The weight is the muted icon; a page not published as stored says so by its
+                    // italic name and its dot (guide §7.2), not a dimmed icon (R1.6: it was an inline opacity).
                     builder.AddAttribute(2, "class", content.ContentRoles.Count != 0
                         ? "zauber-icon-muted zauber-tree-restricted"
                         : "zauber-icon-muted");
-                    if (pending)
-                    {
-                        builder.AddAttribute(30, "style", "opacity: 0.6;");
-                    }
-
                     builder.CloseComponent();
                 }
 
@@ -172,16 +168,11 @@ public static class TreeExtensions
                     builder.CloseElement();
                 }
 
-                // The name of a page that is not published as it is is italic at full contrast (zauber-tree-pending),
-                // its icon dimmed. Dimming the name was 3.3:1, under WCAG's 4.5:1 (axe: color-contrast; ZA-432, D284)
+                // The name of a page that is not published as it is is italic at full contrast (zauber-tree-pending).
+                // Dimming the name was 3.3:1, under WCAG's 4.5:1 (axe: color-contrast; ZA-432, D284)
                 builder.OpenElement(3, "span");
-                if (pending)
-                {
-                    builder.AddAttribute(31, "class", "zauber-tree-pending");
-                }
-
-                builder.AddAttribute(4, "style",
-                    "display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;");
+                // One line, cut with an ellipsis (zauber-tree-name, zauber-components.css; R1.6: it was inline)
+                builder.AddAttribute(4, "class", pending ? "zauber-tree-name zauber-tree-pending" : "zauber-tree-name");
                 // The tree scrolls to the page shown by it (ZA-417)
                 builder.AddAttribute(5, TreeItemAttribute, content.Id.ToString("D"));
                 builder.AddContent(6, content.Name); // the text
@@ -235,18 +226,15 @@ public static class TreeExtensions
             builder.AddAttribute(1, "type", "button");
             // Not a Tab stop inside the tree: the arrow keys reach the row and Enter selects it, which loads too
             builder.AddAttribute(2, "tabindex", "-1");
+            // Drawn by zauber-tree-load-more (zauber-components.css; R1.6: it was inline)
             builder.AddAttribute(3, "class", "zauber-tree-load-more");
-            builder.AddAttribute(4, "style",
-                "display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; border: 0; background: none; " +
-                "font: inherit; color: var(--rz-primary); white-space: nowrap; cursor: pointer;");
             builder.AddAttribute(5, "onclick",
                 EventCallback.Factory.Create<MouseEventArgs>(loadMore.Receiver,
                     () => loadMore.LoadMore(more)));
             builder.AddEventStopPropagationAttribute(6, "onclick", true);
             builder.OpenComponent<RadzenIcon>(7);
             builder.AddAttribute(8, "Icon", more.Previous ? "expand_less" : "expand_more");
-            builder.AddAttribute(9, "class", "zauber-icon-muted");
-            builder.AddAttribute(19, "style", "color: var(--rz-primary);");
+            builder.AddAttribute(9, "class", "zauber-icon-muted zauber-tree-load-more-icon");
             builder.CloseComponent();
             builder.AddContent(10, loadMore.Text.ShowMoreText(more));
             builder.CloseElement();
@@ -255,12 +243,10 @@ public static class TreeExtensions
 
         builder.OpenComponent<RadzenIcon>(11);
         builder.AddAttribute(12, "Icon", more.Previous ? "expand_less" : "expand_more");
-        builder.AddAttribute(13, "class", "zauber-icon-muted");
-        builder.AddAttribute(18, "style", "color: var(--rz-primary);");
+        builder.AddAttribute(13, "class", "zauber-icon-muted zauber-tree-load-more-icon");
         builder.CloseComponent();
         builder.OpenElement(14, "span");
         builder.AddAttribute(15, "class", "zauber-tree-load-more");
-        builder.AddAttribute(16, "style", "color: var(--rz-primary); white-space: nowrap;");
         // The admin's text when the tree gave it (the parameterless templates have none to give)
         builder.AddContent(17, text?.ShowMoreText(more) ?? string.Empty);
         builder.CloseElement();
@@ -285,9 +271,7 @@ public static class TreeExtensions
 
 
                 builder.OpenElement(3, "span");
-                builder.AddAttribute(4, "style",
-                    "display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;");
-
+                builder.AddAttribute(4, "class", "zauber-tree-name");
                 builder.AddContent(5, content.Name); // the text
                 builder.CloseElement();
             }
@@ -332,8 +316,7 @@ public static class TreeExtensions
                     // ZA-407); "??width" asked for the original (ZA-400)
                     builder.OpenComponent<ZauberCMS.Components.Shared.MediaThumbnail>(0);
                     builder.AddAttribute(1, nameof(ZauberCMS.Components.Shared.MediaThumbnail.Media), media);
-                    builder.AddAttribute(2, "style", "width: 25px; height: 25px; margin-right:4px;");
-                    builder.AddAttribute(3, "class", "zauber-media-thumb");
+                    builder.AddAttribute(3, "class", "zauber-media-thumb zauber-tree-thumb");
                     builder.CloseComponent();
                 }
                 else

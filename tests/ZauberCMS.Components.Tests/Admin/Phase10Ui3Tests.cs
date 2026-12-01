@@ -70,6 +70,9 @@ public class Phase10Ui3Tests
         Assert.DoesNotContain("dimgray", trees, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("#", trees, StringComparison.Ordinal);
         Assert.Contains("zauber-icon-muted", trees, StringComparison.Ordinal);
+        // No inline style at all (R1.6): the names, the media thumbnail and "Show more" are zauber-tree-* classes
+        Assert.DoesNotContain("\"style\"", trees, StringComparison.Ordinal);
+        Assert.Contains("zauber-tree-name", trees, StringComparison.Ordinal);
 
         // A restricted page's icon takes the danger colour through a class (a027c140), whichever admin stylesheet
         // holds the rule, so the test survives admin-type.css being folded into the theme (UI R1.3).
