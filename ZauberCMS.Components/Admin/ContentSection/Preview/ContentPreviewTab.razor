@@ -1,0 +1,64 @@
+@attribute [Route(ContentPreview.Route)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Http
+@using ZauberCMS.Core.Content
+@using ZauberCMS.Core.Content.Parameters
+
+@* The preview tab (UI redesign R3.12, SB1; mock-up workspace/c17-b): the page's saved draft in a frame over the whole
+   window (ContentPreviewFrame), and ZauberCMS's 40px bar under it with "Preview mode" and Exit preview. Umbraco's
+   preview is built the same way (apps/preview/preview.element.ts: the site in an iframe, its menu below), so the bar
+   never takes the site's stylesheets or scripts, and its own never reach the site's page. Static, as App.razor renders
+   the preview; for the users who may open Content (this folder's [AuthorizeSection]): signed out, the sign-in page
+   comes back here (c17-d); signed in without Content, access denied (c17-c). *@
+<PageTitle>@Title</PageTitle>
+<HeadContent>
+    <meta name="robots" content="noindex, nofollow"/>
+    @* The admin's look for the bar: Radzen's Standard theme (its icon font; the dark one when the admin was last left
+       dark), the tokens, and this page's scoped styles *@
+    <RadzenTheme Theme="@ThemeName"/>
+    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-theme.css"]"/>
+    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]"/>
+    <script src="@Assets["_content/ZauberCMS.Components/js/content-preview.js"]" defer></script>
+</HeadContent>
+
+<div class="zauber-preview">
+    @* Umbraco's frame: its title and sandbox (preview.element.ts) *@
+    <iframe class="zauber-preview-frame" src="@FrameUrl" title="@L["content_previewFrameTitle"]"
+            sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+    <div class="zauber-preview-bar" role="region" aria-labelledby="zauber-preview-mode">
+        <span class="zauber-preview-mode" id="zauber-preview-mode">@L["content_previewMode"]</span>
+        <button type="button" class="zauber-preview-exit" data-zauber-preview-exit data-zauber-preview-leave="@EditUrl">
+            <RadzenIcon Icon="power_settings_new" aria-hidden="true"/>@L["content_exitPreview"]
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    // The page's name as its draft has it, for the tab; "Preview mode" when there is no such page (the frame says so)
+    private string Title { get; set; } = string.Empty;
+
+    private string FrameUrl => NavigationManager.ToSiteUrl(ContentPreview.PageUrl(Id));
+
+    // Where Exit preview goes when the browser keeps the tab open (content-preview.js): the page's editor
+    private string EditUrl => NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{Id:D}");
+
+    // The admin's theme, light or dark as its toggle last left it in this browser (as BlankLayout reads it)
+    private string ThemeName => AdminTheme.FromCookie(HttpContext?.Request.Cookies[AdminTheme.CookieName]);
+
+    protected override async Task OnInitializedAsync()
+    {
+        ContentPreviewResponse.PrepareTab(HttpContext);
+        var content = await ContentService.GetContentAsync(new GetContentParameters
+        {
+            Id = Id, IncludeUnpublished = true, IncludeUnpublishedContent = true
+        }, HttpContext?.RequestAborted ?? CancellationToken.None);
+        var name = content?.IsNestedContent == false
+            ? content.UnpublishedContent?.JsonContent.Name ?? content.Name
+            : null;
+        Title = string.IsNullOrWhiteSpace(name) ? L["content_previewMode"] : name;
+    }
+}

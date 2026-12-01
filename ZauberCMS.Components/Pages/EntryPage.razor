@@ -34,6 +34,12 @@
     
     [Parameter] public string? Slug { get; set; }
 
+    /// <summary>
+    /// The page whose saved draft to show instead of the page at <see cref="Slug"/>: set by the preview's frame
+    /// (<c>ContentPreview.PageRoute</c>, UI redesign R3.12), which renders the page through this same path.
+    /// </summary>
+    [Parameter] public Guid? PreviewContentId { get; set; }
+
     private EntryModel Entry { get; set; } = new();
     private Content? Content { get; set; }
     private Dictionary<string, string> LanguageKeys { get; set; } = [];
@@ -52,7 +58,19 @@
         
         // Try to get EntryModel from middleware first (avoids duplicate query)
         var entryModel = CultureMiddleware.GetEntryModel(HttpContext);
-        if (entryModel == null)
+        if (PreviewContentId is { } previewId)
+        {
+            // The preview: the page's saved draft by its id, never a page by the address. CultureMiddleware keeps the
+            // preview's model on the frame's request; anywhere else this looks it up
+            if (entryModel?.Content is { IsPreview: false })
+            {
+                entryModel = null;
+            }
+
+            entryModel ??= await ContentService.GetContentPreviewAsync(
+                new GetContentPreviewParameters { ContentId = previewId }, HttpContext?.RequestAborted ?? CancellationToken.None);
+        }
+        else if (entryModel == null)
         {
             // Fallback: query if middleware didn't process this route (e.g., admin pages). The address without the
             // path base, as CultureMiddleware gives it, so both match the same domain (ZA-190)

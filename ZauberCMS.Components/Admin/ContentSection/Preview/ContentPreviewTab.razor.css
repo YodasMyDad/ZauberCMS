@@ -1,0 +1,78 @@
+/* The preview tab (UI redesign R3.12, mock-up workspace/c17-b): the page's frame over the whole window, and the bar
+   under it. The bar is Umbraco's preview menu (apps/preview/preview.element.ts): 40px on the header's surface,
+   "Preview mode" at the start, Exit preview at the end behind a divider (preview-apps/preview-exit.element.ts). */
+.zauber-preview {
+    position: fixed;
+    inset: 0;
+    background: var(--zauber-color-canvas);
+}
+
+/* The site's page ends above the bar, as Umbraco's preview pads its frame by the bar's height */
+.zauber-preview-frame {
+    display: block;
+    width: 100%;
+    height: calc(100% - var(--zauber-space-8));
+    border: 0;
+}
+
+.zauber-preview-bar {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--zauber-space-8);
+    padding-inline-start: var(--zauber-space-4);
+    background: var(--zauber-color-header-bg);
+    color: var(--zauber-color-header-text);
+    border-top: var(--rz-border-width) solid color-mix(in srgb, var(--zauber-color-header-text) 20%, transparent);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+.zauber-preview-mode {
+    font: var(--zauber-type-label) var(--zauber-font-sans);
+    color: var(--zauber-color-header-text-active);
+}
+
+.zauber-preview-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--zauber-space-icon-gap);
+    height: 100%;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--zauber-space-4);
+    background: none;
+    border: 0;
+    border-inline-start: var(--rz-border-width) solid color-mix(in srgb, var(--zauber-color-header-text) 30%, transparent);
+    color: var(--zauber-color-header-text-active);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    cursor: pointer;
+}
+
+.zauber-preview-exit ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-preview-exit:hover {
+    background: var(--zauber-color-header-hover);
+}
+
+/* The ring made for the header's ink, inset so the window's edge does not clip it */
+.zauber-preview-exit:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus-on-dark);
+    outline-offset: calc(-1 * var(--zauber-focus-offset));
+}
+
+/* Touch: the bar, and so Exit preview, is a 44px target (guide §10) */
+@media (max-width: 768px) {
+    .zauber-preview-frame {
+        height: calc(100% - var(--zauber-size-touch-target));
+    }
+
+    .zauber-preview-bar {
+        height: var(--zauber-size-touch-target);
+    }
+}

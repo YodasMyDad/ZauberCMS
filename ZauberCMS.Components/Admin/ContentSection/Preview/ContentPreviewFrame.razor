@@ -1,0 +1,20 @@
+@attribute [Route(ContentPreview.PageRoute)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Http
+@using ZauberCMS.Core.Content
+
+@* The page in the preview tab's frame (UI redesign R3.12, SB1; ContentPreviewTab): the page's saved draft rendered by
+   EntryPage, the path a live page takes, so its own view and layout show it as the site would. Static: App.razor
+   leaves the preview out of the admin's interactive mode. For the users who may open Content (this folder's
+   [AuthorizeSection]); CultureMiddleware has looked it up for them, in the page's language. Its noindex is the
+   X-Robots-Tag header only: the head is the site's layout's, and of several HeadContent the last rendered is the one
+   shown, so a robots meta here would be dropped by any layout with a HeadContent of its own (the tab has both). *@
+<EntryPage PreviewContentId="@Id"/>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    protected override void OnInitialized() => ContentPreviewResponse.PrepareFrame(HttpContext);
+}

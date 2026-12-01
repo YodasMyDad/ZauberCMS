@@ -268,6 +268,18 @@
     <value>Pick the roles who have access to this page</value>
     <comment>Restrict access dialog</comment>
   </data>
+  <data name="content_previewMode" xml:space="preserve">
+    <value>Preview mode</value>
+    <comment>Preview tab (/admin/content/preview/{id}, R3.12): the bar's marker at the bottom of the page, and the tab's title when the page is not found</comment>
+  </data>
+  <data name="content_exitPreview" xml:space="preserve">
+    <value>Exit preview</value>
+    <comment>Preview tab: the bar's button, which ends the preview and closes the tab</comment>
+  </data>
+  <data name="content_previewFrameTitle" xml:space="preserve">
+    <value>Page preview</value>
+    <comment>Preview tab: the accessible name of the frame that shows the page's saved draft (Umbraco's "Page preview")</comment>
+  </data>
   <data name="content_propertyChanges" xml:space="preserve">
     <value>Property changes</value>
     <comment>Version comparison heading</comment>

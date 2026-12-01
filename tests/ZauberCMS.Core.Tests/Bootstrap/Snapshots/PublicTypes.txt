@@ -44,6 +44,8 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.EditContent
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Navigation.ContentNavGroup
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Navigation.ContentSectionTree
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Navigation.RecycleBinTree
+ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Preview.ContentPreviewFrame
+ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Preview.ContentPreviewTab
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection._Imports
 ZauberCMS.Components: ZauberCMS.Components.Admin.Dashboards.LatestRolesDashboard
 ZauberCMS.Components: ZauberCMS.Components.Admin.Dashboards.LatestUsersDashboard

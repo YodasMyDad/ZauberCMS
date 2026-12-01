@@ -2,6 +2,7 @@
 @using ZauberCMS.Core
 @using ZauberCMS.Core.Membership.Middleware
 @using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Content
 @using ZauberCMS.Core.Sections.Interfaces
 @using Microsoft.Extensions.Localization
 @using ZauberCMS.Core.Localization
@@ -16,7 +17,7 @@
     OnNavigateAsync="@OnNavigateAsync">
     <Found Context="routeData">
         <CascadingValue Value="routeData">
-            @if (AdminAccess.IsAdminPath(NavigationManager))
+            @if (IsAdminInterface)
             {
                 @* The access checks below read the roles on a cache miss. In the admin's circuit an exception there
                    shows here, with "Try again", instead of ending the circuit (ZA-215, Roadmap D32); the next
@@ -48,6 +49,11 @@
         builder.OpenComponent<AdminNavigationReady>(0);
         builder.CloseComponent();
     };
+
+    // The admin's own pages, below the path base (ZA-199). Not the preview of a page's draft (R3.12): it is the site's
+    // page, static, and an error in it goes to the error page as on the site (D33); its access is checked below
+    private bool IsAdminInterface => AdminAccess.IsAdminPath(NavigationManager) &&
+                                     !ContentPreview.IsPreviewPath(AdminAccess.GetBaseRelativePath(NavigationManager));
 
     // Below the path base: NavigationManager.Uri starts with it (ZA-199)
     private bool IsUnprotectedAdminPage(RouteData routeData) =>

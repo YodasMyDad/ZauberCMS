@@ -1,6 +1,7 @@
 ﻿@using Microsoft.AspNetCore.Http
 @using System.Globalization
 @using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Content
 @using ZauberCMS.Core.Membership.Middleware
 @using ZauberCMS.Components.Admin.Layout
 <!DOCTYPE html>
@@ -133,8 +134,11 @@
     }
 
     // /admin and below, on whole segments: a site page at /administration is not the admin (ZA-095); below the
-    // site's path base, which NavigationManager.Uri starts with (ZA-199)
-    private bool IsAdmin => AdminAccess.IsAdminPath(NavigationManager);
+    // site's path base, which NavigationManager.Uri starts with (ZA-199). Not the preview of a page's draft
+    // (/admin/content/preview, R3.12): it renders static, as the site does, with no admin script or stylesheet
+    // (its own page loads what its bar needs); its access is the Content section's all the same.
+    private bool IsAdmin => AdminAccess.IsAdminPath(NavigationManager) &&
+                            !ContentPreview.IsPreviewPath(AdminAccess.GetBaseRelativePath(NavigationManager));
 
     private IComponentRenderMode? RenderModeForPage
     {
