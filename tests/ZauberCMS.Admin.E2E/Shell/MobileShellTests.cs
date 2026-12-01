@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 
@@ -32,7 +32,8 @@ public class MobileShellTests(AdminSite site)
         Assert.Equal(56, (await page.Locator(".rz-header").BoundingBoxAsync())!.Height);
         await Assertions.Expect(page.Locator(".rz-header nav[aria-label=\"Sections\"]")).ToBeHiddenAsync();
         await Assertions.Expect(page.Locator(".zauber-mobile-section")).ToHaveTextAsync("Content");
-        foreach (var button in await page.Locator(".rz-header .rz-button").AllAsync())
+        // (The appearance toggle is the account menu's first item here, hidden in the header: R2.10)
+        foreach (var button in await page.Locator(".rz-header .rz-button:visible").AllAsync())
         {
             var box = (await button.BoundingBoxAsync())!;
             Assert.True(box.Width >= 44 && box.Height >= 44, $"A header button is {box.Width}x{box.Height}");
