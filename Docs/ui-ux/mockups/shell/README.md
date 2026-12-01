@@ -1,7 +1,7 @@
 # Batch 8: shell and trees (M2.1–M2.4)
 
 The mock-ups that P2 builds from, apart from the approved stage 1 shell (`../html/02-*`, `02b`, `02c`) and the Users
-sidebar (M2.5, drawn on `../admin/` and `../screens-05-12/html/s09-b-*`). Drawn 1 Dec 2026; awaiting Lee.
+sidebar (M2.5, drawn on `../admin/` and `../screens-05-12/html/s09-b-*`). Drawn 1 Dec 2026; approved by Lee on 1 Dec.
 
 Every page is light and dark. Render with `../src/render.py` (`../src/README.md`). The HTML pages are the source.
 
