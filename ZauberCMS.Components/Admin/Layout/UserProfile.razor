@@ -162,21 +162,23 @@
 
     private bool IsDark => AdminTheme.IsDark(ThemeService.Theme);
 
-    // Radzen's context menu from its own menu, so the menu can have its hairlines and its name (a ContextMenuItem
-    // takes neither). Its keys are Radzen's: the arrows, Enter, and Escape, which gives the focus back to the button
-    private RenderFragment AccountMenu => @<RadzenMenu IsContextMenu="true" Responsive="false" Click="@OnItemClick"
-                                                       Close="@CloseFromMenu"
-                                                       AriaLabel="@L["layout_profileMenu"]" class="zauber-account-menu">
-        @if (_narrow)
-        {
-            @* The appearance toggle names the theme it switches to (RV-22), as the header's does *@
-            <RadzenMenuItem Text="@ThemeSwitchText" Value="@SwitchTheme" Icon="@(IsDark ? "light_mode" : "dark_mode")"/>
-            <li class="zauber-account-menu-separator" role="separator"></li>
-        }
-        <RadzenMenuItem Text="@L["layout_yourAccount"]" Value="@YourAccount" Icon="person"/>
-        <li class="zauber-account-menu-separator" role="separator"></li>
-        <RadzenMenuItem Text="@L["account_signOut"]" Value="@LogOut" Icon="logout"/>
-    </RadzenMenu>;
+    // Radzen's context menu from its own menu, as the tree's and the sections' menus are (ActionMenu, R2.6): the same
+    // box and hairlines (zauber-action-menu, zauber-menu-sep), and its name; a ContextMenuItem takes neither. Its keys
+    // are Radzen's: the arrows, Enter, and Escape, which gives the focus back to the button
+    private RenderFragment AccountMenu => @<div class="zauber-action-menu">
+        <RadzenMenu IsContextMenu="true" Responsive="false" Click="@OnItemClick" Close="@CloseFromMenu"
+                    AriaLabel="@L["layout_profileMenu"]" class="zauber-account-menu">
+            @if (_narrow)
+            {
+                @* The appearance toggle names the theme it switches to (RV-22), as the header's does *@
+                <RadzenMenuItem Text="@ThemeSwitchText" Value="@SwitchTheme" Icon="@(IsDark ? "light_mode" : "dark_mode")"/>
+                <li class="zauber-menu-sep" role="separator"></li>
+            }
+            <RadzenMenuItem Text="@L["layout_yourAccount"]" Value="@YourAccount" Icon="person"/>
+            <li class="zauber-menu-sep" role="separator"></li>
+            <RadzenMenuItem Text="@L["account_signOut"]" Value="@LogOut" Icon="logout"/>
+        </RadzenMenu>
+    </div>;
 
     private string ThemeSwitchText => IsDark ? L["layout_switchToLightTheme"] : L["layout_switchToDarkTheme"];
 

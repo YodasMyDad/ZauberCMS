@@ -1020,27 +1020,16 @@ button:not(:disabled):hover > .zauber-swatch {
   color: var(--zauber-color-text-title);
 }
 
-/* ---- The account menu (UserProfile; UI redesign R2.10, guide §7.1, mock-ups shell/a08-a, a08-g): Radzen's context
-   menu from its own RadzenMenu, Your account then Sign out with a hairline between them, at least as wide as the
-   split button's menu. At 768px and below the appearance toggle is its first item and the header's is hidden, and
-   every item is a 44px target (guide §10). ---- */
-.rz-menu.zauber-account-menu {
-  min-width: var(--rz-splitbutton-menu-min-width);
-}
-
-.zauber-account-menu-separator {
-  height: var(--rz-border-width);
-  margin: var(--zauber-space-1) var(--zauber-space-2);
-  background: var(--zauber-color-divider);
-  list-style: none;
-}
-
+/* ---- The account menu (UserProfile; UI redesign R2.10, guide §7.1, mock-ups shell/a08-a, a08-g): the action menu's
+   box and hairlines (zauber-action-menu, zauber-menu-sep), Your account then Sign out with a hairline between them.
+   At 768px and below the appearance toggle is its first item and the header's is hidden, and every item is a 44px
+   target (guide §10). ---- */
 @media (max-width: 768px) {
   .rz-header .zauber-appearance-toggle {
     display: none;
   }
 
-  .zauber-account-menu .rz-navigation-item-link {
+  .zauber-action-menu .zauber-account-menu .rz-navigation-item-link {
     min-height: var(--zauber-size-touch-target);
   }
 }

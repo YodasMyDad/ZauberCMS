@@ -63,7 +63,7 @@ public class AccountMenuTests(AdminSite site)
         await page.WaitForFunctionAsync(ActiveItemIs, "Your account");
 
         // Under the header, its end under the button's end (a08-a)
-        var menu = await Box(page.Locator(".rz-context-menu").Filter(new() { Has = page.Locator(".zauber-account-menu") }));
+        var menu = await Box(page.Locator(".zauber-action-menu").Filter(new() { Has = page.Locator(".zauber-account-menu") }));
         var button = await Box(avatar);
         var header = await Box(page.Locator(".rz-header"));
         Assert.True(menu.Y >= header.Y + header.Height, $"The menu ({menu.Y}) is over the header ({header.Y + header.Height})");
