@@ -112,7 +112,7 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   hidden): a plugin keeps an administrators-only tool in a section other roles open with
   `[Authorize(Roles = Constants.Roles.AdminRoleName)]` on its type.
 - **Your account (D72, Umbraco's current-user panel).** The header's account menu (a menu button with the user's
-  initials, named by them first, "AA, your account menu", so a voice user can say what they see (WCAG 2.5.3),
+  initials, named by them first, "AA, your account menu", so a voice user can say what they see (WCAG 2.5.3, ZA-717),
   `Admin/Layout/UserProfile.razor`, keyed as the Actions menu is, D283; Radzen's context menu drawn as the
   action menus are, `zauber-action-menu`, under the header with its end under the button's) has "Your account", then
   "Sign out" (R2.10). "Your account" opens `Admin/Layout/CurrentUserPanel.razor` for every back-office user, in the

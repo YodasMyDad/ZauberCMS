@@ -170,7 +170,7 @@ public class AccountMenuTests(AdminSite site)
         await Assertions.Expect(panel.Locator(".zauber-panel-subtitle")).ToHaveTextAsync("Nina Newname");
         await Assertions.Expect(page.Locator(Avatar + " .zauber-avatar")).ToHaveTextAsync("NN");
 
-        // ZA-TBD: the button's name holds the initials it shows (WCAG 2.5.3, axe label-content-name-mismatch: "NN"
+        // ZA-717: the button's name holds the initials it shows (WCAG 2.5.3, axe label-content-name-mismatch: "NN"
         // was not in "Your account menu")
         await Assertions.Expect(page.Locator(Avatar)).ToHaveAttributeAsync("aria-label", "NN, your account menu");
         var header = await AxeReport.RunAsync(page.Locator(".rz-header"));

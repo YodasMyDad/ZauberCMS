@@ -162,7 +162,7 @@
 
     private bool IsDark => AdminTheme.IsDark(ThemeService.Theme);
 
-    // The button's name starts with the initials it shows, so a voice user can say what they see (WCAG 2.5.3; ZA-TBD:
+    // The button's name starts with the initials it shows, so a voice user can say what they see (WCAG 2.5.3; ZA-717:
     // "Your account menu" alone did not hold them)
     private string ButtonName => _initials.Length > 0
         ? L["layout_profileMenuOf", _initials]
