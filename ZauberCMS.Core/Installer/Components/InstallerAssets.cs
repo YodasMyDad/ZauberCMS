@@ -54,7 +54,7 @@ internal static class InstallerAssets
           color: var(--text);
           background: var(--paper);
         }
-        [hidden] { display: none !important; }
+        [hidden] { display: none; }
 
         /* The rail: where you are in the sequence */
         .rail {
@@ -175,7 +175,7 @@ internal static class InstallerAssets
           form:has(#db-sqlserver:checked) .pair.for-server,
           form:has(#db-postgresql:checked) .pair.for-server { display: grid; }
           form:has(#db-sqlserver:checked) .check.for-sqlserver { display: grid; }
-          form:has(#db-string:checked) .for-fields { display: none !important; }
+          form:has(#db-string:checked) .for-fields { display: none; }
           form:has(#db-integrated:checked):has(#db-sqlserver:checked) .for-login { display: none; }
           form:has(#db-sqlserver:checked) .pair.for-server { grid-template-columns: 1fr; }
           form:has(#db-sqlserver:checked) .for-port { display: none; }
