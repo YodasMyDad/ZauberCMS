@@ -419,6 +419,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetDomainOrderBy
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetDomainParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.HasChildContentParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.HasChildContentTypeParameters
+ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.ImportContentTypeParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PropertyDifference
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PruneContentVersionsParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PublishContentVersionParameters

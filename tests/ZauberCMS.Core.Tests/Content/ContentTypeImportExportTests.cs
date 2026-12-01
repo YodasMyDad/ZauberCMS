@@ -75,4 +75,31 @@ public class ContentTypeImportExportTests : IAsyncLifetime
         Assert.Equal(seo.ContentProperties.Single().Id, metaTitle.ContentTypePropertyId);
         Assert.Equal("metaTitle", metaTitle.Alias);
     }
+
+    // Found in review: with RB.5, importing an older package over the site's type deleted the content of every property
+    // added (or renamed) on the site since, with no warning
+    [Fact]
+    public async Task ZA_TBD_an_import_that_would_delete_content_is_refused_unless_allowed()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
+        var json = await _build.WithContentService(s => s.ExportContentTypeAsync("article", includeContent: false, Ct));
+        var withSubtitle = await _build.StoredTypeAsync(article.Id);
+        withSubtitle.ContentProperties.Add(TextBox("subtitle"));
+        Assert.True((await _build.SaveTypeAsync(withSubtitle)).Success);
+        var page = await _build.NewAsync(article, "News", ("title", "Title"), ("subtitle", "Subtitle"));
+        await _build.SaveTreeOkAsync(page);
+
+        var refused = await _build.WithContentService(s => s.ImportContentTypeAsync(json!, Ct));
+
+        Assert.False(refused.Success);
+        Assert.Contains("values: 1", Assert.Single(refused.Messages).Message, StringComparison.Ordinal);
+        Assert.Contains(await _build.StoredValuesAsync(page.Id), v => v.Alias == "subtitle");
+
+        var allowed = await _build.WithContentService(s => s.ImportContentTypeAsync(
+            new Core.Content.Parameters.ImportContentTypeParameters { Json = json!, AllowRemovals = true }, Ct));
+
+        Assert.True(allowed.Success, TestSite.Describe(allowed.Messages));
+        Assert.Contains(allowed.Messages, m => m.Message.Contains("values: 1", StringComparison.Ordinal));
+        Assert.Equal(["title"], (await _build.StoredValuesAsync(page.Id)).Select(v => v.Alias));
+    }
 }

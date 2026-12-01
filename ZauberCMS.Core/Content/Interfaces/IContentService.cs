@@ -32,6 +32,16 @@ public interface IContentService
     Task<string?> ExportContentTypeAsync(string alias, bool includeContent = false, CancellationToken cancellationToken = default);
     Task<HandlerResult<ContentType>> ImportContentTypeAsync(string json, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Imports a content type package; with <see cref="ImportContentTypeParameters.AllowRemovals"/> off (the default)
+    /// an import over an existing type that would delete content is refused, its result saying what it would delete.
+    /// The default implementation, for an implementation written before it, imports the package as the
+    /// <c>string</c> overload does.
+    /// </summary>
+    Task<HandlerResult<ContentType>> ImportContentTypeAsync(ImportContentTypeParameters parameters,
+        CancellationToken cancellationToken = default) =>
+        ImportContentTypeAsync(parameters.Json, cancellationToken);
+
     Task<Domain> GetDomainAsync(GetDomainParameters parameters, CancellationToken cancellationToken = default);
     Task<HandlerResult<Domain>> SaveDomainAsync(SaveDomainParameters parameters, CancellationToken cancellationToken = default);
     Task<PaginatedList<Domain>> QueryDomainAsync(QueryDomainParameters parameters, CancellationToken cancellationToken = default);

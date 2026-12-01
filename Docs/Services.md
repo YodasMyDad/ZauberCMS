@@ -276,7 +276,11 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   tag property keeps links set through `ITagService.SaveTagItemAsync`. Property editors don't write to the database.
 - Content type import over an existing alias keeps the ids of the tabs and properties it already has (matched by
   alias), so stored values stay attached; a property the type has and the package does not is taken off, and its
-  values go (RB.5, "Content types and compositions" below). The package's pages are built before anything is written, as a save builds
+  values go (RB.5, "Content types and compositions" below): such an import is refused, saying what it would delete
+  (pages and blocks, values, blocks; a dry run of the save), unless `ImportContentTypeParameters.AllowRemovals` is set
+  (ZA-TBD). Properties are matched by alias, so one renamed on the site since the export counts as taken off; the
+  save's outdated-copy check never stops an import, which reads the type fresh. The package's pages are built before
+  anything is written, as a save builds
   them: a root page is at the site's root (`IsRootContent`) after the site's own root pages (so it never becomes the
   page "/" shows, ZA-433), each one's `Path` is its ancestors' and its own id, and its URL is normalised
   (`ContentUrl.Normalize`) and made unique against the site and the package (`-1`, `-2`…; ZA-431, D286). An export

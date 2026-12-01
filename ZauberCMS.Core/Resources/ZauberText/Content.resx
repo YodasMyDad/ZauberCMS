@@ -46,6 +46,14 @@
     <value>This content type has compositions, pages or blocks, so it can't become a composition. Take its compositions off and delete its content first.</value>
     <comment>Saving a content type with "composition" turned on while it has compositions or content (it would drop them and delete their values): refused, nothing is saved</comment>
   </data>
+  <data name="content_importWouldDeleteContent" xml:space="preserve">
+    <value>The package's {0} lacks properties the site's {0} has (properties are matched by alias, so one renamed since counts), and importing it would delete their content (pages and blocks that lose values: {1}; values: {2}; blocks deleted: {3}). Nothing was imported; allow removals to import it.</value>
+    <comment>Importing a content type package over a type the site has, when the import would delete content and the caller did not allow it: refused, nothing is imported. {0} = the content type's name; {1}, {2}, {3} = counts</comment>
+  </data>
+  <data name="content_importDeletedContent" xml:space="preserve">
+    <value>Importing {0} deleted the content of the properties the package lacks (pages and blocks that lost values: {1}; values: {2}; blocks deleted: {3}).</value>
+    <comment>Importing a content type package with removals allowed, after it deleted content. {0} = the content type's name; {1}, {2}, {3} = counts</comment>
+  </data>
   <data name="content_contentTypeChangedSinceOpened" xml:space="preserve">
     <value>{0} was changed after you opened it, and this save would delete content. Open it again and make your change there.</value>
     <comment>Saving a content type from a copy older than the stored one when the save would delete values or blocks (a property or composition taken off): refused, nothing is saved. {0} = the content type's name</comment>

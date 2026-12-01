@@ -6391,6 +6391,12 @@ compositions". No migration.
   save is refused); a type save from a copy older than the stored type is refused when it would delete content; an
   alias rename leaves a type that no longer uses the composition alone; an element-type delete counts blocks past
   the nesting limit of an older stored tree as reached.
+- Found in the second review and fixed (ZA-TBD): a type with compositions, pages or blocks can no longer be turned
+  into a composition (its compositions were dropped and their values deleted). An import over an existing type
+  that would delete content is now refused, with the counts in its result, unless the new
+  `ImportContentTypeParameters.AllowRemovals` is set (new public type and a new `IContentService` overload with a
+  default implementation, so implementers still compile). Properties are matched by alias, so a property renamed on
+  the site since the export counts as removed; the outdated-copy check does not apply to an import.
 
 ## Open questions for the owner
 
