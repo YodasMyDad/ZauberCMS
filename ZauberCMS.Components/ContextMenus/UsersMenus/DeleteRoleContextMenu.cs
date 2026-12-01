@@ -29,10 +29,10 @@ public class DeleteRoleContextMenu(IMembershipService membershipService, IBackOf
     public List<string> Sections { get; } = [];
     public List<string> TreeAlias { get; } = [Constants.Sections.Trees.UsersTree];
     public string Text(TreeItemContextMenuEventArgs args) => text["general_delete"];
-    public string Icon(TreeItemContextMenuEventArgs args) => "close";
+    public string Icon(TreeItemContextMenuEventArgs args) => "delete";
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
-    // A role's node under Roles (UsersSectionTree.RoleNode), not its users' node under Users; never the Admin role
+    // A role's node in the Users tree (UsersSectionTree.RoleNode, R2.14) and the role page's Actions; never the Admin role
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args) =>
         args.Value is TreeBranch { BranchType: var type, Name: var name } && type == typeof(Role) &&
         !string.Equals(name, Constants.Roles.AdminRoleName, StringComparison.Ordinal);
@@ -77,4 +77,7 @@ public class DeleteRoleContextMenu(IMembershipService membershipService, IBackOf
     }
 
     public int SortOrder => 150;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Destructive;
 }

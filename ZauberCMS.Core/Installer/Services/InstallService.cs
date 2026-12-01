@@ -418,7 +418,7 @@ public class InstallService(
             {
                 if (!await roleManager.RoleExistsAsync(roleName))
                 {
-                    var roleResult = await roleManager.CreateAsync(new Role { Name = roleName });
+                    var roleResult = await roleManager.CreateAsync(new Role { Name = roleName, Icon = SeededRoleIcon(roleName) });
                     if (!roleResult.Succeeded)
                     {
                         result.Errors.AddRange(roleResult.Errors.Select(e => e.Description));
@@ -637,6 +637,19 @@ public class InstallService(
         }
     }
 
+    /// <summary>
+    /// The icon a role the installer makes is given, shown beside it in the Users tree (Roadmap R2.14, RV-21):
+    /// Umbraco's administrators' group icon for the Admin role, a badge for the starting role when it is the standard
+    /// Member one; none for a starting role of another name (the tree shows <c>shield_person</c> for it, as for any
+    /// role without one). The Editor role is seeded with <c>edit_note</c> (<c>SeedEditorRole</c>).
+    /// </summary>
+    internal static string? SeededRoleIcon(string roleName) => roleName switch
+    {
+        Constants.Roles.AdminRoleName => "admin_panel_settings",
+        Constants.Roles.StandardRoleName => "badge",
+        _ => null
+    };
+
     // Written directly, not through SaveChangesAndLog: nothing caches or hooks this row, and it must not depend
     // on a signed-in user or on a plugin's save hook being able to run this early.
     private static async Task WriteFlagAsync(IZauberDbContext dbContext, string source,
@@ -694,7 +707,8 @@ public class InstallService(
 
             if (!await roleManager.RoleExistsAsync(Constants.Roles.AdminRoleName))
             {
-                await roleManager.CreateAsync(new Role { Name = Constants.Roles.AdminRoleName });
+                await roleManager.CreateAsync(new Role
+                    { Name = Constants.Roles.AdminRoleName, Icon = SeededRoleIcon(Constants.Roles.AdminRoleName) });
             }
 
             // The owner of the site named this account: whatever stands between it and signing in goes

@@ -7,26 +7,33 @@
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionNav
 @implements IDisposable
 
-<UsersTree
-    Data="@TreeItems"
-    OnChange="OnChange"
-    @bind-Value="@Selection" />
+@* The Users section's one tree, its roles (Roadmap R2.14, RV-21; Umbraco has no users in its tree): a role opens its
+   users list, and its node is selected on that list and on the role's own page; a user's page selects none. Each role
+   shows its own icon. A role's "…" has its items (Delete, not on the Admin role); a node with none has no "…" *@
+<BaseTree T="TreeBranch"
+          Data="@Roles"
+          TreeAlias="@Constants.Sections.Trees.UsersTree"
+          Change="@OnChange"
+          @bind-Value="@Selection"
+          HasChildren="@(_ => false)"
+          ShouldBeExpanded="@(_ => false)"
+          Template="@(TreeExtensions.CreateStandardTreeTemplate<object>())"/>
 
 @code {
     public int SortOrder => 0;
     public string SectionNavGroupAlias => Constants.Sections.SectionNavGroups.UsersNavGroup;
-    
+
+    /// <summary>The icon of a role that has none of its own (Umbraco's user group default).</summary>
+    internal const string DefaultRoleIcon = "shield_person";
+
     [Inject] public AppState AppState { get; set; } = null!;
-    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
-    [Inject] public NotificationService NotificationService { get; set; } = null!;
-    
     [Inject] public TreeState TreeState { get; set; } = null!;
     [Inject] public ILogger<UsersSectionTree> Logger { get; set; } = null!;
 
-    private IEnumerable<TreeStub> TreeItems { get; set; } = [];
+    private IReadOnlyList<TreeBranch> Roles { get; set; } = [];
     private object? Selection { get; set; }
 
-    // The tree selects the role or list shown, however it was reached, and again after an editor kept a navigation
+    // The tree selects the role shown, however it was reached, and again after an editor kept a navigation
     // ("Discard changes?", Stay): ZA-369, ZP-040
     private TreeAddressFollower? _follower;
 
@@ -56,10 +63,9 @@
         return Task.CompletedTask;
     }
 
-    // The node whose page is the address shown: a role's users or a role; none for a user's page
-    private TreeBranch? ShownBranch(string path) => TreeItems
-        .SelectMany(x => x.Branches)
-        .FirstOrDefault(x => TreeAddressFollower.IsPage(path, x.Url));
+    // The role whose users list or own page is the address shown; none for a user's page
+    private TreeBranch? ShownBranch(string path) => Roles.FirstOrDefault(x =>
+        TreeAddressFollower.IsPage(path, x.Url) || TreeAddressFollower.IsPage(path, $"{Urls.AdminUsersEditRole}/{x.Id}"));
 
     private Task HandleUsersChanged(User? user, string username)
         => InvokeAsync(async () =>
@@ -82,54 +88,18 @@
             AmountPerPage = 100 // Should never be more than 100 roles!
         });
 
-        var tree = new List<TreeStub>();
-        var usersTree = new TreeStub
-        {
-            Id = Constants.Guids.UsersTreeRootId,
-            Name = L["general_users"],
-            Icon = "people",
-            SortOrder = 1
-        };
-
-
-        foreach (var role in allRoles.Items)
-        {
-            usersTree.Branches.Add(new TreeBranch
-            {
-                Icon = "people",
-                Id = role.Id,
-                Name = role.Name,
-                Url = $"{Urls.AdminUsersList}/{role.Id}",
-                BranchType = typeof(User)
-            });
-        }
-
-        var rolesTree = new TreeStub
-        {
-            Id = Constants.Guids.RolesTreeRootId,
-            Name = L["general_roles"],
-            Icon = "person_add",
-            SortOrder = 2
-        };
-
-        foreach (var role in allRoles.Items)
-        {
-            rolesTree.Branches.Add(RoleNode(role));
-        }
-
-        tree.Add(usersTree);
-        tree.Add(rolesTree);
-        TreeItems = tree;
+        Roles = allRoles.Items.Select(RoleNode).ToList();
     }
 
-    /// <summary>A role's node under Roles, as its context menus get it (<c>args.Value</c>); the role page's Actions
-    /// menu gives its menus the same (Roadmap D441).</summary>
+    /// <summary>A role's node, as its context menus get it (<c>args.Value</c>): the <see cref="Role"/> branch type, so
+    /// the role's items (Delete) show; it opens the role's users list. The role page's Actions menu gives its menus the
+    /// same (Roadmap D441).</summary>
     internal static TreeBranch RoleNode(Role role) => new()
     {
-        Icon = "person_add",
+        Icon = string.IsNullOrWhiteSpace(role.Icon) ? DefaultRoleIcon : role.Icon,
         Id = role.Id,
         Name = role.Name,
-        Url = $"{Urls.AdminUsersEditRole}/{role.Id}",
+        Url = $"{Urls.AdminUsersList}/{role.Id}",
         BranchType = typeof(Role)
     };
 
@@ -145,6 +115,4 @@
                 break;
         }
     }
-
-
 }
