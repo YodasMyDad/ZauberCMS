@@ -68,6 +68,8 @@
 
     [Inject] public IServiceProvider Services { get; set; } = null!;
 
+    // Waiting: the first 300 ms, nothing drawn; Showing: the skeleton; Holding: the load ended while the skeleton had
+    // shown for less than its least time
     private enum Phase { Idle, Waiting, Showing, Holding }
 
     private ElementReference _region;
@@ -78,7 +80,6 @@
     private bool _focusRegion;
     private string? _announcement;
 
-    // Holding: the load ended while the skeleton had shown for less than its least time
     private bool IsBusy => _phase != Phase.Idle;
 
     private TimeProvider Time => Services.GetService<TimeProvider>() ?? TimeProvider.System;
@@ -94,8 +95,16 @@
         _wasLoading = Loading;
         if (Loading)
         {
-            // A new load: nothing drawn yet, the skeleton after the delay
             _announcement = null;
+            if (_phase is Phase.Showing or Phase.Holding)
+            {
+                // A new load while the skeleton is still up: it stays (no blink back to the empty frame)
+                Stop();
+                _phase = Phase.Showing;
+                return;
+            }
+
+            // A new load: nothing drawn yet, the skeleton after the delay
             _phase = Phase.Waiting;
             Wait(SkeletonDelay, ShowSkeleton);
             return;

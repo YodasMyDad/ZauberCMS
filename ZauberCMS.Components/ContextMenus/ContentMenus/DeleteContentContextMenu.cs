@@ -32,11 +32,17 @@ public class DeleteContentContextMenu(IContentService contentService, DialogServ
     {
         var content = (Content)args.Value!;
         var dbContent = await contentService.GetContentAsync(new GetContentParameters { Id = content.Id, IncludeUnpublished = true, Cached = false});
+        if (dbContent == null)
+        {
+            // Gone since the tree drew it (deleted in another admin): nothing to ask about
+            return;
+        }
+
         // Our confirm (R3.9, s12-a): the verb, not red, since the bin gives it back; one text with or without pages
         // below it (they go too), as Umbraco's trash confirm (recycle-bin/entity-action/trash/trash.action.ts)
         var delete = await confirmService.ConfirmAsync(new AdminConfirmOptions
         {
-            Title = text["content_moveToRecycleBinConfirm", dbContent!.Name ?? string.Empty],
+            Title = text["content_moveToRecycleBinConfirm", dbContent.Name ?? string.Empty],
             Text = text["content_moveToRecycleBinDetail"],
             ConfirmText = text["contextMenus_moveToRecycleBin"],
             Icon = "delete"

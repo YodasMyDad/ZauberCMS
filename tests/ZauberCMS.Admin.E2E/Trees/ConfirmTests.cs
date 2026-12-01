@@ -52,10 +52,11 @@ public class ConfirmTests(AdminSite site)
             Assert.True(violations.Count == 0, string.Join("\n", violations.Select(v =>
                 $"{v.Rule} ({v.Impact}): {v.Help}\n  " + string.Join("\n  ", v.Nodes.Select(n => $"{n.Target} {n.Html}")))));
 
-            // Escape cancels: the page stays where it is
+            // Escape cancels: the page stays where it is, and the focus goes back to the tree it was opened from (guide §9)
             await page.Keyboard.PressAsync("Escape");
             await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
             Assert.False((await site.Data.GetPageAsync(item.Id))!.Deleted);
+            await AssertFocusInTreeAsync(page);
 
             // The verb moves it to the recycle bin
             confirm = await OpenConfirmAsync(page, item.Id);
@@ -95,6 +96,7 @@ public class ConfirmTests(AdminSite site)
             await page.Keyboard.PressAsync("Escape");
             await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
             Assert.False((await site.Data.GetPageAsync(item.Id))!.Deleted);
+            await AssertFocusInTreeAsync(page);
         }
         finally
         {
@@ -128,6 +130,25 @@ public class ConfirmTests(AdminSite site)
         var confirm = page.Locator(".rz-dialog.zauber-dlg");
         await confirm.WaitForAsync();
         return confirm;
+    }
+
+    // The focus is back in the tree (on the row's "…", which the menu gave it to), not lost to the page's body
+    private static async Task AssertFocusInTreeAsync(IPage page)
+    {
+        var where = string.Empty;
+        for (var tries = 0; tries < 20; tries++)
+        {
+            where = await page.EvaluateAsync<string>(
+                "() => { const a = document.activeElement; return a && a.closest('.rz-tree') ? 'tree' : (a ? a.outerHTML.slice(0, 200) : 'none'); }");
+            if (where == "tree")
+            {
+                return;
+            }
+
+            await page.WaitForTimeoutAsync(100);
+        }
+
+        Assert.Fail("The focus did not go back to the tree: " + where);
     }
 
     // Where the dialog is once Radzen's opening animation (a scale from the centre) has ended

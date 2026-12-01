@@ -7,7 +7,7 @@
 <div class="zauber-alert zauber-alert-error zauber-load-error" role="alert">
     <RadzenIcon Icon="error" class="zauber-alert-icon"/>
     <div class="zauber-alert-body">
-        <div class="zauber-alert-title">@(Title ?? L["shared_loadFailed", Name ?? string.Empty])</div>
+        <div class="zauber-alert-title">@(string.IsNullOrWhiteSpace(Title) ? L["shared_loadFailed", Name ?? string.Empty] : Title)</div>
         <p class="zauber-load-error-text">@L["shared_errorDetailsInLog"]</p>
         @if (OnRetry.HasDelegate)
         {

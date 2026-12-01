@@ -67,6 +67,32 @@ public class StatesKitTests
     }
 
     [Fact]
+    public void A_new_load_while_the_skeleton_shows_keeps_it_up()
+    {
+        using var context = NewContext(out var time);
+        var region = context.Render<AdminLoadRegion>(p => p
+            .Add(r => r.Name, "Journal")
+            .Add(r => r.Loading, true)
+            .AddChildContent("<p class=\"rows\">Rows</p>"));
+        time.Advance(300 * Ms);
+        region.WaitForAssertion(() => Assert.Empty(region.FindAll(".zauber-skeleton.is-waiting")));
+
+        // The load ends and another starts before the skeleton's least time is up (a Retry, a filter): the bars stay,
+        // with no blink back to the empty frame
+        time.Advance(100 * Ms);
+        region.Render(p => p.Add(r => r.Loading, false));
+        region.Render(p => p.Add(r => r.Loading, true));
+        Assert.Single(region.FindAll(".zauber-skeleton"));
+        Assert.Empty(region.FindAll(".zauber-skeleton.is-waiting"));
+        time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Single(region.FindAll(".zauber-skeleton"));
+        Assert.Empty(region.FindAll(".zauber-skeleton.is-waiting"));
+
+        region.Render(p => p.Add(r => r.Loading, false));
+        region.WaitForAssertion(() => Assert.Single(region.FindAll(".rows")));
+    }
+
+    [Fact]
     public void Empty_state_requires_a_real_action()
     {
         using var context = NewContext(out _);

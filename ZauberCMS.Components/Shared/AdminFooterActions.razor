@@ -30,7 +30,7 @@
         }
         else if (SaveAsync is not null || Save.HasDelegate)
         {
-            <AdminStateButton @ref="_save" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["general_save"]"
+            <AdminStateButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["general_save"]"
                               Run="@SaveAsync" Click="@Save" IsBusy="@IsBusy" BusyChanged="@OnSaveBusyChanged"
                               Disabled="@SaveDisabled"/>
         }
@@ -74,16 +74,9 @@
     /// <summary>True to disable Save, such as while nothing has changed.</summary>
     [Parameter] public bool SaveDisabled { get; set; }
 
-    private AdminStateButton? _save;
     private bool _saving;
 
     private bool Busy => IsBusy || _saving;
-
-    /// <summary>
-    /// Runs Save as its button does, with the same busy and success states (Ctrl S, guide §7.3); nothing when there is
-    /// no Save here (a form's submit) or it is already running.
-    /// </summary>
-    public Task SaveFromShortcutAsync() => _save?.RunAsync() ?? Task.CompletedTask;
 
     private void OnSaveBusyChanged(bool busy) => _saving = busy;
 }

@@ -8,7 +8,7 @@
    disabled, which drops the keyboard focus), and clicks are ignored while it runs. Every face sits in one grid cell
    (zauber-btn-state), so the button keeps the width of its longest label. Attributes it does not declare (class, id,
    aria-keyshortcuts …) go to the button. *@
-<RadzenButton @ref="_button" ButtonType="@(IsShowingBusy ? ButtonType.Button : ButtonType)" ButtonStyle="@ButtonStyle" Variant="@Variant" Size="@Size" Shade="@Shade"
+<RadzenButton ButtonType="@(IsShowingBusy ? ButtonType.Button : ButtonType)" ButtonStyle="@ButtonStyle" Variant="@Variant" Size="@Size" Shade="@Shade"
               Disabled="@(Disabled && !IsShowingBusy)" Click="@OnClickAsync" class="@ButtonClass"
               aria-busy="@(IsShowingBusy ? "true" : null)" aria-disabled="@(IsShowingBusy ? "true" : null)"
               @attributes="OtherAttributes">
@@ -90,7 +90,6 @@
 
     private enum Face { Idle, Busy, Success }
 
-    private RadzenButton? _button;
     private bool _running;
     private bool _succeeded;
     private CancellationTokenSource? _successTimer;
@@ -206,24 +205,6 @@
         _successTimer?.Cancel();
         _successTimer?.Dispose();
         _successTimer = null;
-    }
-
-    /// <summary>Gives the button the focus; nothing when it is not on the page or the browser is gone.</summary>
-    public async Task FocusAsync()
-    {
-        if (_button is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await _button.Element.FocusAsync();
-        }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
-        {
-            // Not on the page any more, or the circuit has gone
-        }
     }
 
     public void Dispose() => StopSuccess();
