@@ -42,6 +42,10 @@ existing JSON/property-value storage. Schema changes need sign-off.
    add data-preserving SQL that is valid on that provider.
 7. Model-only changes (e.g. a concurrency token) still need a migration in all three so snapshots stay aligned —
    see `Data/Migrations/*/…_AddDateUpdatedConcurrencyToken.cs`.
+8. EF Core 11's tools write a migration class named after its id (`_20261201221441_AddContentCreatedById`), file-scoped
+   namespaces, and a `LastMigrationId` in each model snapshot. The first one (`AddContentCreatedById`) rewrote the three
+   snapshots in that layout; that is the tool's output, not a hand edit. Two branches that each add a migration now
+   conflict on `LastMigrationId`: remove one branch's migrations and make them again on top of the other's.
 
 `migrations.ps1` parameters: `-MigrationName` (prompts if missing), `-ProjectPath`/`-StartupProject` (default
 `ZauberCMS.Core`). It updates the global `dotnet-ef` tool first. To remove a bad migration, run
@@ -62,6 +66,10 @@ the three contexts.
   in step: a renamed alias is written to the values and drafts of the types that use the property, a removed
   property's values are deleted
   ([Services.md](Services.md) "Content types and compositions", Roadmap PB).
+- `Content.ContentTypeAlias` is its type's alias, stored on every page and block, in its drafts and in its version
+  snapshots; a type save that changes the alias rewrites all of them, and a content save takes the type's (RB.8).
+- `Content.CreatedById` (R3.11) is a nullable key to the users (`NoAction`, as users are erased, never removed), set
+  when the item is created; rows from before it have none.
 
 ## Provider gotchas
 

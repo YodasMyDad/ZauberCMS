@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P3d (2026-12-01, on `ui-p3d`, RV-130–RV-133; not an audit run): RB.8, a type's alias change reaches its pages, blocks, drafts and versions; R3.11's backend, `Content.CreatedById` with the migration `AddContentCreatedById`. Tests: the full Core suite at `98346bb4` on SQLite, PostgreSQL and SQL Server, 2389 passed, 0 failed, 0 skipped; release build 0 warnings; the template smoke test passed. ZA-790 fixed. Next free IDs in this range: ZA-791, RV-134
 UI programme P2 part 2 (2026-12-01, on `ui-int` / `rework-2026`, RV-82–RV-99; not an audit run): the trees (R2.5–R2.8, R2.14, R2.15), the account menu and Your account (R2.10), the integrated P2 review's fixes, the after-P2 pairs' fixes. Tests: the fix pass at `234cdb5a`, release build 0 warnings, Components 898, Core 1906 and E2E 115 passed, 0 failed; the full run after P2, on `ui-int` at `3c7fedd2` (SQLite, PostgreSQL and SQL Server), 3426 tests: 3392 passed, 34 skipped (the 32 gated snapshot screens and the two ZA-472 tests), 0 failed. ZA-651, ZA-702…ZA-705 and ZA-715…ZA-751 fixed; ZA-654, ZA-713 and ZA-472 open; ZP-340 proposed. Next free IDs: ZA-752, ZP-341, D508; RV-100
 UI programme P2 part 1 (2026-12-01, on `ui-int` / `rework-2026`, RV-62–RV-81; not an audit run): R3.1, the one side-panel shell; R2.1–R2.4 and R2.13, the header, landmarks, the sidebar's frame and the drawer; the status colours from the P1 review. Tests: the full suite at `dfdacf97` on SQLite, PostgreSQL and SQL Server, 3259 passed, 29 skipped, 0 failed; release build 0 warnings. ZA-657, ZA-706…ZA-712 and ZA-714 fixed; ZA-713 (Low) recorded for R8.2. Next free IDs: ZA-715, ZP-340, D508 (ZA-702…ZA-705 held by P2b)
 UI programme P0, PB and P1 (2026-12-01, on `ui-int` / `rework-2026`, L-9, L-10, D505–D507; not an audit run): the admin E2E harness and the "before" set; RB.1–RB.7 with three review rounds; the theme, the copy pass, every admin folder on the tokens, Tailwind out and the guard with no allow-list. Tests: the final P1 run on SQLite, PostgreSQL and SQL Server (`51a11385`), 3189 passed, 27 skipped, 0 failed; its review found ZA-699…ZA-701, fixed. ZA-650…ZA-701: 49 fixed; ZA-651, ZA-654, ZA-657 open. Next free IDs: ZA-702, ZP-340, D508
@@ -87,6 +88,20 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme P3d (2026-12-01, RB.8 and R3.11's backend; on `ui-p3d`).** Not an audit run. The account in
+  `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-130–RV-133) in `Docs/ui-ux/ROADMAP.md`, the release notes in
+  `Docs/Roadmap.md` (the PB section's RB.8 line, and "UI redesign P3 — Created by on content"). Tests: release build 0
+  warnings; the full Core suite at `98346bb4` on SQLite, PostgreSQL (Docker) and SQL Server (local), 2389 passed, 0
+  failed, 0 skipped, with `TypeAliasRenameTests` (7 a provider), `ContentCreatedByTests` (6 a provider) and
+  `PropertyAliasRenameTests` (now on all three) in it; the template smoke test passed (the new migration runs at a new
+  site's start).
+  - **ZA-790 (Medium)** found building RB.8: a content type save that changed the alias to one another type already
+    had was accepted (only a new type's alias was checked, `ContentService.ContentTypes.cs`), so two types had one
+    alias and, with RB.8, their pages and blocks would match each other's views. A changed alias another type has is
+    refused with `content_contentTypeAliasExists` under the alias, as Umbraco's
+    `ContentTypeRepositoryBase.PersistUpdatedBaseContentType` refuses it; an alias that stays is not checked again
+    (RV-131). Test: `TypeAliasRenameTests.ZA790_changing_the_alias_to_one_another_type_has_is_refused` (3 DBs),
+    failing before the fix. `941b0aa4`.
 - **UI programme P2 part 2 (2026-12-01, the trees, R2.5–R2.8, R2.14 and R2.15; the account menu and Your account,
   R2.10; the integrated P2 review and its fixes; on `ui-int`, to be fast-forwarded into `rework-2026`; L-10).** Not an
   audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-82–RV-99) in `Docs/ui-ux/ROADMAP.md`,

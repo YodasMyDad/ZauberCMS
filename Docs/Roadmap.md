@@ -6425,6 +6425,26 @@ compositions". No migration.
   of lowering every value in every term (cheaper on large sites, the same on every provider).
 - From the P1 review (ZA-699): the step's drafts batch reads and writes inside one repeatable-read transaction, so a
   draft an editor saves while it runs is no longer overwritten by the step's older copy.
+- RB.8 (1 Dec, P3d): changing a content type's alias writes the new one to its pages and blocks
+  (`Content.ContentTypeAlias`), their pending drafts and their versions, in the type save; the
+  `IBeforeEntitySave<Content>`, `<UnpublishedContent>` and `<ContentVersion>` hooks see those rows and can veto it.
+  Before, they kept the old alias, so a block's view, and site code matching the alias, no longer found them. A site's
+  own `IContentBlockView` / `IContentBlockPreview` keeps the alias it declares: change it with the type. A content save
+  now always stores its type's alias (one the caller sends is replaced), and a version restore gives a block its
+  type's alias now. Pages of a type whose alias changed before this release keep the old one until they are saved
+  again. A type save that changes the alias to one another type has is refused (`content_contentTypeAliasExists`,
+  ZA-790), as a new type's was.
+
+### UI redesign P3 — Created by on content (R3.11's backend, SB9, `Docs/ui-ux/ROADMAP.md`)
+
+- **Schema change:** a new nullable column `ZauberContent.CreatedById`, a key to `ZauberUsers` with its index, by the
+  migration `AddContentCreatedById` on SQL Server, SQLite and PostgreSQL; it runs at start-up. It is EF Core 11's first
+  migration here, so the three model snapshots are rewritten in EF 11's layout (Data.md "Making a schema change").
+- **Release notes (D18):** new `Content.CreatedById`: the signed-in user when a save, an import or a version restore
+  creates the item, and whoever copies it for a copy (its blocks too); no later save changes it, and a value the
+  caller sends is ignored. Content stored before this release, and content created with nobody signed in, has none
+  (code that creates content in a job records a user with `ICurrentUserAccessor.RunAs`). `ContentMappingExtensions.MapTo`
+  copies it. The admin's Info view shows it in R3.11.
 
 ### UI redesign P1 — theme foundation (R1.1–R1.9, `Docs/ui-ux/ROADMAP.md`)
 

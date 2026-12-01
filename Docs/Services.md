@@ -49,8 +49,8 @@ How Core services are built. Paths relative to `ZauberCMS.Core/`. Standards: [St
   form that creates content) needs nothing more. This is how Umbraco and WordPress do it too; a check inside every
   service was considered (D10, ZA-140) and dropped.
 - **Who made a change.** Services read the caller through `ICurrentUserAccessor` (`Membership/Interfaces/`): for the
-  audit trail, `LastUpdatedById`, a version's `CreatedById`, and refreshing the sign-in of a user who edits their own
-  account. It answers, in order: a principal set by `RunAs`, the Blazor authentication state (a circuit or a static
+  audit trail, `LastUpdatedById`, an item's `CreatedById` when it is created (R3.11), a version's `CreatedById`, and
+  refreshing the sign-in of a user who edits their own account. It answers, in order: a principal set by `RunAs`, the Blazor authentication state (a circuit or a static
   page), the request's user (a controller, a minimal API), nobody. Don't inject `AuthenticationStateProvider` into a
   service: it has a state only inside a Blazor render, and a save from anywhere else threw (ZA-093).
 - **Nobody signed in** (a hosted service, a job, an import): the write is saved and records no user (null ids, no
@@ -149,7 +149,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
 
 1. Load the tracked entity (or create one: `Id = Guid.NewGuid().NewSequentialGuid()`).
 2. `parameters.X.MapTo(entity)` — new properties must be added to `MapTo`.
-3. Set `LastUpdatedById`, `DateUpdated = DateTime.UtcNow`.
+3. Set `LastUpdatedById`, `DateUpdated = DateTime.UtcNow`. Content also gets `CreatedById` when it is created (a save,
+   an import, a copy: whoever copies it, as Umbraco's `ContentService.Copy`), and an update keeps the stored one
+   whatever the caller's copy says (R3.11).
 4. `await dbContext.SaveChangesAndLog(entity, handlerResult, cacheService, extensionManager, cancellationToken)`
    saves every pending change on the context once, with the save hooks (Roadmap D28): `IBeforeEntitySave<T>` for
    every row the save writes, of every entity type (from the change tracker), each with its own state (added,
@@ -392,6 +394,15 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   (the save hooks see the values and drafts). A page saved from a copy opened before the rename, and a version
   restore, store each value under its property's alias now; a restore leaves out a snapshot's value of a property the
   type no longer has, as it does for a block's.
+- **A type's alias change reaches its pages and blocks** (RB.8). Every item stores its type's alias
+  (`Content.ContentTypeAlias`), which block views (`IContentBlockView`, `IContentBlockPreview`) are matched on and site
+  code reads. A type save that changes the alias writes the new one to the type's pages and blocks (recycled ones too),
+  their stored drafts and the version snapshots (an item's own, and a block's in its page's versions, found by the
+  type's id in their JSON), in the type save's transaction: the save hooks see those rows, and their `DateUpdated`
+  stays. It reads every version that names the type, so on a large site it is a slow save. A save takes the type's
+  alias now (a copy opened before the change sends the old one), and a version restore gives a block its type's alias
+  now. A changed alias another type has is refused (ZA-790), as a new type's is. A site's own block view keeps the
+  alias it declares: change it with the type.
 - **A type delete cleans the references to it** (RB.6, COMP-9), in its transaction: other types' allowed children
   (`AllowedChildContentTypes`) and the type id lists in their properties' editor settings named `AllowedElementTypeIds`
   (the Block List editor) or `AllowedContentTypes` (the content picker; a site's own editor with a setting of one of
