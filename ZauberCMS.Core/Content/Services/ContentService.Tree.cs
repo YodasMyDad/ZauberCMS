@@ -49,8 +49,9 @@ public partial class ContentService
         }
 
         // Each value under its property's alias now: a copy opened before the property was renamed sends the old one,
-        // and would take its values back to it (RB.2, COMP-4)
-        await UseCurrentAliasesAsync(dbContext, [root, .. drafts.Values], cancellationToken);
+        // and would take its values back to it (RB.2, COMP-4); one opened before it was taken off sends its value
+        // (RB.5, COMP-3)
+        await MatchValuesToTypeAsync(dbContext, [root, .. drafts.Values], cancellationToken);
 
         var tree = new NestedContentTree(dbContext, extensionManager, logger);
         var storedRoot = (await tree.LoadAsync([root.Id], cancellationToken)).GetValueOrDefault(root.Id);
@@ -268,8 +269,13 @@ public partial class ContentService
         return !draftMode || root.DateUpdated == default || root.DateUpdated == stored.DateUpdated;
     }
 
-    /// <summary>Gives each value of <paramref name="items"/> the alias its property has now (by property id).</summary>
-    private static async Task UseCurrentAliasesAsync(IZauberDbContext dbContext, IEnumerable<Models.Content> items,
+    /// <summary>
+    /// Gives each value of <paramref name="items"/> the alias its property has now (by property id), and leaves out a
+    /// value of a property the type no longer has (RB.5): a copy opened before the property, or its composition, was
+    /// taken off would store it again, and the site would serve it (COMP-3). A value with no property id (set by code
+    /// by its alias only) is kept as it is.
+    /// </summary>
+    private static async Task MatchValuesToTypeAsync(IZauberDbContext dbContext, IEnumerable<Models.Content> items,
         CancellationToken cancellationToken)
     {
         var aliasesByType = new Dictionary<Guid, Dictionary<Guid, string?>>();
@@ -282,7 +288,8 @@ public partial class ContentService
                 aliasesByType[item.ContentTypeId] = aliases;
             }
 
-            var changed = false;
+            var changed = aliases.Count > 0 && item.PropertyData.RemoveAll(value =>
+                value.ContentTypePropertyId != Guid.Empty && !aliases.ContainsKey(value.ContentTypePropertyId)) > 0;
             foreach (var value in item.PropertyData)
             {
                 if (aliases.GetValueOrDefault(value.ContentTypePropertyId) is { Length: > 0 } alias &&

@@ -57,6 +57,10 @@ the three contexts.
 - Identity tables renamed to `Zauber*` in `ZauberDbContextBase.OnModelCreating`.
 - Index names: follow the existing table's style; new indexes `IX_<Table>_<Column>`.
 - `Content.DateUpdated` is a concurrency token.
+- A property value points at its property by id (`ContentPropertyValue.ContentTypePropertyId`) and carries its alias, which
+  pages read it by; drafts (`UnpublishedContent.JsonContent`) hold their values as JSON. A content type save keeps both
+  in step: a renamed alias is written to every value and draft, a removed property's values are deleted
+  ([Services.md](Services.md) "Content types and compositions", Roadmap PB).
 
 ## Provider gotchas
 

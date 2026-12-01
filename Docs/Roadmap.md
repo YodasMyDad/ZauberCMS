@@ -6379,6 +6379,14 @@ compositions". No migration.
 - RB.7: new `QueryContentTypesParameters.UsingCompositionId` (the types that use a composition, by name) and
   `IncludeUsage`, which fills the new `ContentType.Usage` (not stored, not serialised) with the new public type
   `ContentTypeUsage`. Deleting a composition checks its use with an existence query instead of loading every type.
+- RB.5: a content type save that takes off a property, a tab with its properties or a composition (or a property
+  of a composition) now deletes those values on every page and block of the type, and of every type using the
+  composition, with the blocks they held and their tag links, in the same save. The site stopped showing them
+  before only when each page was saved again. A content type import over an existing alias deletes the data of the
+  properties the package no longer has. New: `SaveContentTypeParameters.ImpactOnly` (a dry run) and
+  `RemovalImpact`, with the new public type `ContentTypeRemovalImpact`; a screen should show the impact and ask
+  before such a save (R5.17). A page save leaves out a value whose property id its type no longer has (code that
+  sets values by alias only, with no property id, is not affected).
 
 ## Open questions for the owner
 

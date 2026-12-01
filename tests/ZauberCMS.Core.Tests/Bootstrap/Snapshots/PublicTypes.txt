@@ -378,6 +378,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Models.ContentSnapshot
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.ContentType
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.ContentTypeExport
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.ContentTypePackage
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.ContentTypeRemovalImpact
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.ContentTypeUsage
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.ContentVersion
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.ContentVersionStatus

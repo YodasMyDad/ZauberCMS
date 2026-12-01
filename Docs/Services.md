@@ -275,7 +275,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   leaves them; a permanent delete removes them; a tag id that no longer exists is skipped. An item whose type has no
   tag property keeps links set through `ITagService.SaveTagItemAsync`. Property editors don't write to the database.
 - Content type import over an existing alias keeps the ids of the tabs and properties it already has (matched by
-  alias), so stored values stay attached. The package's pages are built before anything is written, as a save builds
+  alias), so stored values stay attached; a property the type has and the package does not is taken off, and its
+  values go (RB.5, "Content types and compositions" below). The package's pages are built before anything is written, as a save builds
   them: a root page is at the site's root (`IsRootContent`) after the site's own root pages (so it never becomes the
   page "/" shows, ZA-433), each one's `Path` is its ancestors' and its own id, and its URL is normalised
   (`ContentUrl.Normalize`) and made unique against the site and the package (`-1`, `-2`…; ZA-431, D286). An export
@@ -401,6 +402,19 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   counted apart) and, for an element type, its blocks as live, draft only, recycled and unreached, by the walk above
   (for a screen that says what uses a type, not a hot path). The composition delete's in-use check is an existence
   query.
+- **Taking off a property, a tab or a composition deletes its data** (RB.5, COMP-3, the Umbraco way:
+  `ContentTypeRepositoryBase.DeletePropertyType` deletes a removed property's data). The type save compares the
+  type's properties before and after (`ContentTypeCompositions`), and for a composition those of every type using it,
+  and in the same transaction deletes, on every page and block of those types (the recycle bin included): the values
+  of the properties they no longer have, the same values in their pending drafts, the blocks those values held (walked
+  with the old definition) with everything below them, except blocks the item's other values still reach, and the
+  tag links the removed values gave. The save hooks see every row. `SaveContentTypeParameters.ImpactOnly` is a dry
+  run: the save checks the type and sets `SaveContentTypeParameters.RemovalImpact` (`ContentTypeRemovalImpact`:
+  pages, changed blocks, values, deleted blocks) without storing anything, for a warning that asks first; a real save
+  sets it too. Before this, the values stayed (the site still served them) until each page's next save dropped them
+  without a word, and their blocks were never deleted. A version restore leaves out a removed property's value (RB.2),
+  and so does a page saved from a copy opened before the removal (a value with no property id, set by code by its
+  alias, is kept).
 
 ## Audit
 

@@ -1,0 +1,182 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Tags.Interfaces;
+using ZauberCMS.Core.Tags.Parameters;
+using ZauberCMS.Core.Tests.Infrastructure;
+using static ZauberCMS.Core.Tests.Infrastructure.ContentBuilder;
+
+namespace ZauberCMS.Core.Tests.Content;
+
+/// <summary>
+/// Roadmap RB.5 (COMP-3, the Umbraco way): a type save that takes off a composition, a property or a tab deletes
+/// their values, the blocks they held and their tag links, in the same save; a dry run counts it first.
+/// </summary>
+public class CompositionRemovalTests : IAsyncLifetime
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private TestSite _site = null!;
+    private ContentBuilder _build = null!;
+    private ContentType _card = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        _site = await TestSite.CreateAsync();
+        _build = new ContentBuilder(_site);
+        _card = await _build.TypeAsync("card", isElementType: true,
+            properties: [TextBox("title"), BlockList("children")]);
+    }
+
+    public async ValueTask DisposeAsync() => await _site.DisposeAsync();
+
+    [Fact]
+    public async Task Removing_a_composition_deletes_its_values_and_blocks()
+    {
+        var tagId = await TagAsync("News");
+        var hero = await _build.TypeAsync("hero", isComposition: true,
+            properties: [TextBox("heroTitle"), BlockList("heroBlocks"), ContentBuilder.Tags("heroTags")]);
+        var pageType = await _build.TypeAsync("page", compositions: [hero], properties: [TextBox("title")]);
+        var block = await _build.NewAsync(_card, "Card", ("title", "In the hero"), ("children", "[]"));
+        var page = await _build.NewAsync(pageType, "Home", ("title", "Home"), ("heroTitle", "Hero"),
+            ("heroBlocks", Ids(block)), ("heroTags", JsonSerializer.Serialize(new[] { tagId })));
+        await _build.SaveTreeOkAsync(page, block);
+        Assert.Single(await TagLinksAsync(page.Id));
+
+        var type = await _build.StoredTypeAsync(pageType.Id);
+        type.CompositionIds = [];
+        var parameters = new SaveContentTypeParameters { ContentType = type };
+        var saved = await _build.SaveTypeAsync(parameters);
+
+        Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+        Assert.Equal(["title"], (await _build.StoredValuesAsync(page.Id)).Select(v => v.Alias));
+        Assert.False(await _build.ExistsAsync(block.Id));
+        Assert.Empty(await _build.StoredValuesAsync(block.Id));
+        Assert.Empty(await TagLinksAsync(page.Id));
+        Assert.Equal((1, 3, 1), (parameters.RemovalImpact!.Pages, parameters.RemovalImpact.Values,
+            parameters.RemovalImpact.DeletedBlocks));
+    }
+
+    [Fact]
+    public async Task Removing_a_composition_property_deletes_it_on_every_type_using_it()
+    {
+        var seo = await _build.TypeAsync("seo", isComposition: true,
+            properties: [TextBox("metaTitle"), TextBox("metaDescription")]);
+        var news = await _build.TypeAsync("news", compositions: [seo]);
+        var article = await _build.TypeAsync("article", compositions: [seo]);
+        var first = await _build.NewAsync(news, "First", ("metaTitle", "T1"), ("metaDescription", "D1"));
+        var second = await _build.NewAsync(article, "Second", ("metaTitle", "T2"), ("metaDescription", "D2"));
+        await _build.SaveTreeOkAsync(first);
+        await _build.SaveTreeOkAsync(second);
+        // A pending draft holds the property too
+        var draft = await _build.LoadAsync(second.Id);
+        SetValue(draft, "metaTitle", "T2 draft");
+        Assert.True((await _build.SaveTreeAsync(draft, [], draftOnly: true)).Success);
+
+        var composition = await _build.StoredTypeAsync(seo.Id);
+        composition.ContentProperties.RemoveAll(p => p.Alias == "metaTitle");
+        var saved = await _build.SaveTypeAsync(composition);
+
+        Assert.True(saved.Success, TestSite.Describe(saved.Messages));
+        Assert.Equal(["metaDescription"], (await _build.StoredValuesAsync(first.Id)).Select(v => v.Alias));
+        Assert.Equal(["metaDescription"], (await _build.StoredValuesAsync(second.Id)).Select(v => v.Alias));
+        var storedDraft = await _site.QueryDatabaseAsync(async db =>
+        {
+            var row = await db.Contents.AsNoTracking().SingleAsync(x => x.Id == second.Id, Ct);
+            return await db.UnpublishedContent.AsNoTracking().SingleAsync(x => x.Id == row.UnpublishedContentId, Ct);
+        });
+        Assert.Equal(["metaDescription"], storedDraft.JsonContent.PropertyData.Select(v => v.Alias));
+    }
+
+    [Fact]
+    public async Task Removal_impact_counts_pages_and_blocks()
+    {
+        var pageType = await _build.TypeAsync("page", properties: [TextBox("title"), BlockList("blocks")]);
+        var child = await _build.NewAsync(_card, "Child", ("title", "Child"), ("children", "[]"));
+        var first = await _build.NewAsync(_card, "First", ("title", "First"), ("children", Ids(child)));
+        var second = await _build.NewAsync(_card, "Second", ("title", "Second"), ("children", "[]"));
+        var third = await _build.NewAsync(_card, "Third", ("title", "Third"), ("children", "[]"));
+        await _build.SaveTreeOkAsync(await _build.NewAsync(pageType, "One", ("title", "1"), ("blocks", Ids(first))),
+            first, child);
+        await _build.SaveTreeOkAsync(await _build.NewAsync(pageType, "Two", ("title", "2"), ("blocks", Ids(second))),
+            second);
+        var binned = await _build.NewAsync(pageType, "Three", ("title", "3"), ("blocks", Ids(third)));
+        await _build.SaveTreeOkAsync(binned, third);
+        Assert.True((await _build.WithContentService(s => s.DeleteContentAsync(
+            new DeleteContentParameters { ContentId = binned.Id, MoveToRecycleBin = true }, Ct))).Success);
+
+        // The dry run counts and stores nothing
+        var withoutBlocks = await _build.StoredTypeAsync(pageType.Id);
+        withoutBlocks.ContentProperties.RemoveAll(p => p.Alias == "blocks");
+        var dryRun = new SaveContentTypeParameters { ContentType = withoutBlocks, ImpactOnly = true };
+        var counted = await _build.SaveTypeAsync(dryRun);
+
+        Assert.True(counted.Success, TestSite.Describe(counted.Messages));
+        var impact = dryRun.RemovalImpact!;
+        Assert.Equal((3, 0, 3, 4), (impact.Pages, impact.ChangedBlocks, impact.Values, impact.DeletedBlocks));
+        Assert.True(await _build.ExistsAsync(child.Id));
+        Assert.Contains((await _build.StoredTypeAsync(pageType.Id)).ContentProperties, p => p.Alias == "blocks");
+
+        // The save deletes what it counted
+        var save = new SaveContentTypeParameters { ContentType = await WithoutAsync(pageType.Id, "blocks") };
+        Assert.True((await _build.SaveTypeAsync(save)).Success);
+        Assert.Equal(4, save.RemovalImpact!.DeletedBlocks);
+        foreach (var block in new[] { first, second, third, child })
+        {
+            Assert.False(await _build.ExistsAsync(block.Id));
+        }
+    }
+
+    [Fact]
+    public async Task Removing_an_element_type_property_changes_its_blocks()
+    {
+        var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+        var block = await _build.NewAsync(_card, "Card", ("title", "Title"), ("children", "[]"));
+        await _build.SaveTreeOkAsync(await _build.NewAsync(pageType, "Home", ("blocks", Ids(block))), block);
+
+        var save = new SaveContentTypeParameters { ContentType = await WithoutAsync(_card.Id, "title") };
+        Assert.True((await _build.SaveTypeAsync(save)).Success);
+
+        Assert.Equal((0, 1, 1, 0), (save.RemovalImpact!.Pages, save.RemovalImpact.ChangedBlocks,
+            save.RemovalImpact.Values, save.RemovalImpact.DeletedBlocks));
+        Assert.Equal(["children"], (await _build.StoredValuesAsync(block.Id)).Select(v => v.Alias));
+    }
+
+    [Fact]
+    public async Task A_page_opened_before_a_removal_does_not_store_the_removed_value_again()
+    {
+        var pageType = await _build.TypeAsync("page", properties: [TextBox("title"), TextBox("subtitle")]);
+        var page = await _build.NewAsync(pageType, "Home", ("title", "Title"), ("subtitle", "Subtitle"));
+        await _build.SaveTreeOkAsync(page);
+        var openBefore = await _build.LoadAsync(page.Id);
+
+        Assert.True((await _build.SaveTypeAsync(await WithoutAsync(pageType.Id, "subtitle"))).Success);
+        SetValue(openBefore, "title", "Edited");
+        await _build.SaveTreeOkAsync(openBefore);
+
+        Assert.Equal([("title", "Edited")],
+            (await _build.StoredValuesAsync(page.Id)).Select(v => (v.Alias, v.Value)));
+    }
+
+    private async Task<ContentType> WithoutAsync(Guid typeId, string alias)
+    {
+        var type = await _build.StoredTypeAsync(typeId);
+        type.ContentProperties.RemoveAll(p => p.Alias == alias);
+        return type;
+    }
+
+    private async Task<Guid> TagAsync(string name)
+    {
+        using var scope = _site.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ITagService>()
+            .SaveTagAsync(new SaveTagParameters { TagName = name }, Ct);
+        Assert.True(result.Success, TestSite.Describe(result.Messages));
+        return result.Entity!.Id;
+    }
+
+    private Task<List<Guid>> TagLinksAsync(Guid itemId) =>
+        _site.QueryDatabaseAsync(db => db.TagItems.AsNoTracking().Where(t => t.ItemId == itemId)
+            .Select(t => t.TagId).ToListAsync(Ct));
+}

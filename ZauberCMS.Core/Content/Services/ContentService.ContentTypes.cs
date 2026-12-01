@@ -109,6 +109,12 @@ public partial class ContentService
                 return handlerResult;
             }
 
+            parameters.RemovalImpact = new ContentTypeRemovalImpact();
+            if (parameters.ImpactOnly)
+            {
+                return ImpactOnlyResult(parameters, handlerResult);
+            }
+
             contentType = parameters.ContentType;
             contentType.LastUpdatedById = user?.Id;
             dbContext.ContentTypes.Add(contentType);
@@ -116,8 +122,17 @@ public partial class ContentService
         else
         {
             isUpdate = true;
-            // What the change does to the values already stored is staged with it, from the type as stored
+            // What the change does to the values already stored is staged with it, from the type as stored: renamed
+            // properties keep their values (RB.2); a property or composition taken off takes its values, the blocks
+            // they held and their tag links with it (RB.5, COMP-3). A dry run stops here, nothing saved
             await StageAliasRenamesAsync(dbContext, contentType, parameters.ContentType, others, cancellationToken);
+            parameters.RemovalImpact = await StageRemovalsAsync(dbContext, contentType, parameters.ContentType, others,
+                cancellationToken);
+            if (parameters.ImpactOnly)
+            {
+                return ImpactOnlyResult(parameters, handlerResult);
+            }
+
             parameters.ContentType.MapTo(contentType);
             contentType.LastUpdatedById = user?.Id;
             contentType.DateUpdated = DateTime.UtcNow;
@@ -151,6 +166,15 @@ public partial class ContentService
             await transaction.RollbackAsync(cancellationToken);
             throw;
         }
+    }
+
+    /// <summary>The result of a dry run (<see cref="SaveContentTypeParameters.ImpactOnly"/>): the type would be saved.</summary>
+    private static HandlerResult<ContentType> ImpactOnlyResult(SaveContentTypeParameters parameters,
+        HandlerResult<ContentType> handlerResult)
+    {
+        handlerResult.Success = true;
+        handlerResult.Entity = parameters.ContentType;
+        return handlerResult;
     }
 
     /// <summary>

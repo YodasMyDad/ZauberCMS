@@ -24,8 +24,9 @@ Blazor nodes moved into a shadow root) is gone; §6 lists what it got wrong and 
 Core never guesses which values hold blocks. Each property's editor alias (`PropertyType.ComponentAlias`) is matched
 to a discovered `INestedContentReferenceProvider` (`EditorAlias`, `GetReferencedIds(value)`, `RemapIds(value, map)`).
 The Block List editor's (`BlockListNestedContentReferenceProvider`, alias `ZauberCMS.BlockListEditor`) is built in; a
-site's own provider for the same alias wins. Properties of compositions count. `NestedContentTree` (internal) walks a
-tree through the providers, level by level, and is used by:
+site's own provider for the same alias wins. Properties of compositions count, by the one rule
+(`ContentTypeCompositions`). `NestedContentTree` (internal) walks a tree through the providers, level by level, and is
+used by:
 
 | Operation | What it does with the tree |
 | --- | --- |
@@ -35,6 +36,8 @@ tree through the providers, level by level, and is used by:
 | `CreateVersionAsync` | snapshots every block (a draft version records the blocks' drafts) |
 | `PublishVersionAsync` (restore) | writes the version's blocks, drops their drafts, deletes blocks the version doesn't have |
 | `CopyContentAsync` | clones every block with a new id and rewrites the values (`RemapIds`) |
+| `DeleteContentTypeAsync` (an element type) | walks the pages its blocks are on (up their `RelatedContentId` chain), live and through drafts: a reached block refuses the delete, an unreached one goes with the type (Services.md "Content types and compositions") |
+| `SaveContentTypeAsync` (a property or composition taken off) | deletes the blocks the removed values held, walked with the old definition, except those the item's other values reach |
 
 Only rows with `IsNestedContent` are ever treated as blocks: a page id in a list is skipped, never saved, deleted,
 snapshotted or cloned.
