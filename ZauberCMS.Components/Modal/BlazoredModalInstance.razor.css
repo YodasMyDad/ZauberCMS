@@ -1,82 +1,57 @@
-﻿.bm-container {
+﻿/* The vendored Blazored.Modal's styles, on ZauberCMS's tokens (UI guide §4, §6.6; UI redesign R3.1). Token values only:
+   the package's sizes are 64px steps (space-10), its margins space-7 and its animations the motion tokens, which drop to
+   0ms under prefers-reduced-motion (zauber-theme.css). */
+
+/* Every modal's overlay: the scrim over the admin, at the panels' layer (z-panel): over the admin's drawer and its
+   scrim, under Radzen's dialogs and popups, so a confirm opened from a panel shows over it (guide §4.11) */
+.bm-container {
     display: block;
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 100;
-    /* ZauberCMS: the panel scrolls inside itself, not the overlay (the Tailwind build forced this) */
+    inset: 0;
+    z-index: var(--zauber-z-panel);
+    /* The panel scrolls inside itself, not the overlay */
     overflow: hidden;
     outline: 0;
-    /* ZauberCMS: the theme's dialog mask (Radzen's), half see-through, in the light and the dark theme */
-    background-color: color-mix(in srgb, var(--rz-dialog-mask-background-color, black) 50%, transparent);
+    background-color: var(--zauber-color-scrim);
 }
 
-/* ZauberCMS (Roadmap D362): the panel in the theme's dialog colours, as Radzen's dialogs are; the package's white
-   background stayed white in the dark theme under the theme's light text (ZA-510) */
+/* ---- A centred modal: the package's own look (ShowAsync without the side-panel position). ZauberCMS opens its
+   overlays as side panels (below) and asks with Radzen's dialogs; a site's own centred modal keeps working. ---- */
+
+/* The dialog surface, raised, as Radzen's dialogs (Roadmap D362; the package's white stayed white in dark, ZA-510) */
 .blazored-modal {
     display: flex;
     flex-direction: column;
-    background-color: var(--rz-dialog-background-color, var(--rz-base-background-color));
+    background-color: var(--zauber-color-surface-raised);
     color: var(--rz-text-color);
-    border-radius: var(--rz-border-radius);
+    border-radius: var(--zauber-radius-xl);
     border: 0;
     padding: var(--zauber-space-6);
-    box-shadow: var(--rz-dialog-shadow);
-    margin: 1.75rem;
+    box-shadow: var(--zauber-elevation-3);
+    margin: var(--zauber-space-7);
 }
 
-/* ZauberCMS's side panel (DialogExtensions.OpenSidePanel: PositionCustomClass "side-panel" on the overlay): docked to
-   the window's right edge at its full height, at least 80% of the window wide (60% from 1400px), a 64px gap at its
-   left, scrolling inside. Moved from the Tailwind build (R1.6), where it had to be forced over the rules here: in
-   this file the scope attribute and one more class make it win. R3.1 replaces it with the one panel width of
-   guide §6.6, min(size-panel, 100% - space-10). */
-.side-panel .blazored-modal {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    height: 100%;
-    min-width: 80%;
-    margin: 0 0 0 var(--zauber-space-10);
-    border-radius: 0;
-    overflow: auto;
-    padding-bottom: var(--zauber-space-2);
-}
-
-.side-panel .bm-content {
-    padding-bottom: var(--zauber-space-8);
-}
-
-@media (min-width: 1400px) {
-    .side-panel .blazored-modal {
-        min-width: 60%;
-    }
-}
-
-/* The package's sizes, positions and animations below keep their own values: the side panel (above) sets ZauberCMS's
-   panels, and R3.1's one side-panel shell replaces the rest (guide §6.6). */
+/* The package's sizes, in 64px steps: 320, 512, 768px, and the content's width (they were 300, 500, 800, 1140px) */
 .size-small {
-    max-width: 300px;
+    max-width: calc(var(--zauber-space-10) * 5);
     margin-left: auto;
     margin-right: auto;
 }
 
 .size-medium {
-    max-width: 500px;
+    max-width: calc(var(--zauber-space-10) * 8);
     margin-left: auto;
     margin-right: auto;
 }
 
 .size-large {
-    max-width: 800px;
+    max-width: calc(var(--zauber-space-10) * 12);
     margin-left: auto;
     margin-right: auto;
 }
 
 .size-extra-large {
-    max-width: 1140px;
+    max-width: var(--zauber-size-content-max);
     margin-left: auto;
     margin-right: auto;
 }
@@ -93,6 +68,11 @@
     align-items: flex-start;
     justify-content: space-between;
     padding: 0 0 var(--zauber-space-6) 0;
+}
+
+/* The content: it may be narrower than its widest line (a long name cuts, a wide table scrolls inside it) */
+.bm-content {
+    min-width: 0;
 }
 
 /* The title's look is the page-title role's (zauber-page-title, zauber-components.css) */
@@ -119,23 +99,23 @@
 }
 
 .position-topleft .blazored-modal {
-    margin-left: 1.75rem;
+    margin-left: var(--zauber-space-7);
 }
 
 .position-topright .blazored-modal {
-    margin-right: 1.75rem;
+    margin-right: var(--zauber-space-7);
 }
 
 .position-bottomleft .blazored-modal {
     position: absolute;
     bottom: 0;
-    left: 1.75rem;
+    left: var(--zauber-space-7);
 }
 
 .position-bottomright .blazored-modal {
     position: absolute;
     bottom: 0;
-    right: 1.75rem;
+    right: var(--zauber-space-7);
 }
 
 .position-middle {
@@ -145,40 +125,40 @@
 }
 
 .fade-in {
-   animation: 300ms ease-out 0s ModalFadeIn;
+    animation: var(--zauber-motion-base) ModalFadeIn;
 }
 
-.fade-out  {
-   animation: 300ms ease-out 0s ModalFadeOut;
-   opacity: 0;
+.fade-out {
+    animation: var(--zauber-motion-base) ModalFadeOut;
+    opacity: 0;
 }
 
 @keyframes ModalFadeIn {
-     0% {
-         opacity: 0;
-     }
+    0% {
+        opacity: 0;
+    }
 
-     100% {
-         opacity: 1;
-     }
- }
+    100% {
+        opacity: 1;
+    }
+}
 
 @keyframes ModalFadeOut {
-     0% {
-         opacity: 1;
-     }
+    0% {
+        opacity: 1;
+    }
 
-     100% {
-         opacity: 0;
-     }
- }
+    100% {
+        opacity: 0;
+    }
+}
 
 .bm-container.pop-in .blazored-modal {
-    animation: 300ms ease-out 0s ModalPopIn;
+    animation: var(--zauber-motion-panel) ModalPopIn;
 }
 
 .bm-container.pop-out .blazored-modal {
-    animation: 300ms ease-in 0s ModalPopOut;
+    animation: var(--zauber-motion-panel) ModalPopOut;
     transform: scale(0%);
 }
 
@@ -224,4 +204,361 @@
     display: flex;
     gap: var(--zauber-space-2);
     margin-top: var(--zauber-space-4);
+}
+
+/* =================================================================================================================
+   The side-panel shell (UI guide §6.6, UI redesign R3.1; mock-ups K04: screens-05-12/s05-a…d). Every panel that
+   DialogExtensions.OpenSidePanel opens: one width, min(size-panel, window − space-10), Umbraco's large sidebar with its
+   64px left gap; a header (breadcrumb when stacked, Back from level 2, icon, title and sub line, close) on
+   color-surface, a body that scrolls on color-canvas, and AdminFooterActions as its sticky footer on color-surface.
+   Stacked (Umbraco's uui-modal-container, sidebar gap 64): each panel under another moves left a level, and its
+   visible 64px edge is its peek, which goes back to it; at most three, and only those that fit the window. One
+   scrim, the first panel's. At 768px and below a panel is a full-screen sheet, with no peeks.
+   ================================================================================================================= */
+
+/* Opening: the scrim fades in and the panel slides in from the right; closing, the other way (motion-panel) */
+.side-panel.fade-in {
+    animation: var(--zauber-motion-panel) zauber-scrim-in;
+}
+
+.side-panel.fade-out {
+    opacity: 1;
+    background-color: transparent;
+    animation: var(--zauber-motion-panel) zauber-scrim-out;
+}
+
+/* A panel over another draws no scrim (the first panel's dims the page once) and lets a click beside it through to
+   that scrim, which closes the top panel; its sheet takes its own clicks */
+.side-panel.zauber-panel-stacked {
+    background-color: transparent;
+    pointer-events: none;
+    animation: none;
+}
+
+@keyframes zauber-scrim-in {
+    from {
+        background-color: transparent;
+    }
+}
+
+@keyframes zauber-scrim-out {
+    from {
+        background-color: var(--zauber-color-scrim);
+    }
+}
+
+/* The panel's place: docked to the right at the one width, and moved left a level (space-10) for each panel over it.
+   A panel whose edge would not fit the window beside the panels over it moves off the window instead: the room
+   beside the top panel is max(window − size-panel, space-10), and the clamp() is 0 while this panel's shift fits in
+   it and the whole window once it does not (the shift's excess, ×10000, clamped), so a peek is drawn whole or not
+   at all. The shift moves with motion-panel when a panel opens or closes over it. */
+.side-panel .zauber-panel-sheet {
+    --zc-panel-shift: calc(var(--zc-panel-depth) * var(--zauber-space-10));
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(var(--zc-panel-shift) + clamp(0px,
+        calc((var(--zc-panel-shift) - max(100% - var(--zauber-size-panel), var(--zauber-space-10))) * 10000), 100%));
+    width: min(var(--zauber-size-panel), calc(100% - var(--zauber-space-10)));
+    box-shadow: var(--zauber-elevation-3);
+    pointer-events: auto;
+    transition: right var(--zauber-motion-panel);
+}
+
+.side-panel.fade-in .zauber-panel-sheet {
+    animation: var(--zauber-motion-panel) zauber-panel-in;
+}
+
+.side-panel.fade-out .zauber-panel-sheet {
+    transform: translateX(100%);
+    animation: var(--zauber-motion-panel) zauber-panel-out;
+}
+
+@keyframes zauber-panel-in {
+    from {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes zauber-panel-out {
+    from {
+        transform: none;
+    }
+}
+
+/* A panel deeper than the three peeks is under them, not drawn (its level is in the breadcrumb) */
+.zauber-panel-hidden .zauber-panel-sheet {
+    visibility: hidden;
+}
+
+/* The panel itself, its own layer under its peek (the footer's z-sticky stays inside it) */
+.zauber-panel-frame {
+    height: 100%;
+    isolation: isolate;
+}
+
+.zauber-panel-frame ::deep .blazored-modal-focus-trap {
+    height: 100%;
+}
+
+.blazored-modal.zauber-panel {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    /* Its own surfaces, not the dialog's raised one (color-surface-raised in dark): the body is the canvas */
+    background-color: var(--zauber-color-canvas);
+}
+
+/* ---- The header: on color-surface, a hairline under it ---- */
+.zauber-panel-head {
+    flex: none;
+    background-color: var(--zauber-color-surface);
+    border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* Stacked: the panels under this one, then this one (the mock-ups' .zp-crumbs) */
+.zauber-panel-crumbs {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-1);
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: var(--zauber-size-control-md);
+    padding: var(--zauber-space-2) var(--zauber-space-5) 0 var(--zauber-space-6);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.zauber-panel-crumb {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 var(--zauber-space-1);
+    margin: 0 calc(var(--zauber-space-1) * -1);
+    border: 0;
+    border-radius: var(--zauber-radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.zauber-panel-crumb:hover {
+    color: var(--zauber-color-accent-text);
+    text-decoration: underline;
+}
+
+.zauber-panel-crumb:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: calc(var(--zauber-focus-width) * -1);
+}
+
+.zauber-panel-crumb-separator {
+    flex: none;
+    padding-inline: var(--zauber-space-1);
+    color: var(--zauber-color-text-tertiary);
+}
+
+.zauber-panel-crumb-current {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--zauber-color-text-title);
+    font-weight: 500;
+}
+
+/* Back (from level 2), the icon tile, the title and its sub line, and close: one row */
+.zauber-panel-title {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-3);
+    box-sizing: border-box;
+    min-height: calc(var(--zauber-size-control-md) + var(--zauber-space-3) * 2);
+    padding: var(--zauber-space-2) var(--zauber-space-3) var(--zauber-space-2) var(--zauber-space-6);
+}
+
+.zauber-panel-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--zauber-size-control-md);
+    height: var(--zauber-size-control-md);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-panel-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.zauber-panel-heading .bm-title,
+.zauber-panel-subtitle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.side-panel .bm-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--zauber-size-control-md);
+    height: var(--zauber-size-control-md);
+    padding: 0;
+    margin: 0;
+    border-radius: var(--zauber-radius-md);
+    color: var(--rz-text-color);
+}
+
+.side-panel .bm-close:hover {
+    background-color: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-title);
+}
+
+/* ---- The body: scrolls on the canvas, laid out as the workspace at the panel's width; its last field stays clear
+   of the footer (scroll-padding, WCAG 2.4.11) ---- */
+.zauber-panel-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    padding: var(--zauber-space-5) var(--zauber-space-6) var(--zauber-space-8);
+    background-color: var(--zauber-color-canvas);
+    scroll-padding-bottom: calc(var(--zauber-size-workspace-footer) + var(--zauber-space-4));
+}
+
+/* A panel that is a form (D443) fills the body, so its footer can sit at the bottom */
+.zauber-panel-body > ::deep form {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---- The footer: the panel's AdminFooterActions (the panel's own, or its form's), a 64px bar on color-surface
+   across the panel at its bottom, sticky while the body scrolls (the mock-ups' .zp-foot). It reaches over the body's
+   padding: its margins at the end of the content, its negative bottom while it sticks (a sticky box keeps clear of
+   its scroller's padding) ---- */
+.zauber-panel-body > ::deep .zauber-footer-actions,
+.zauber-panel-body > ::deep form > .zauber-footer-actions {
+    bottom: calc(var(--zauber-space-8) * -1);
+    margin: auto calc(var(--zauber-space-6) * -1) calc(var(--zauber-space-8) * -1);
+    box-sizing: border-box;
+    min-height: var(--zauber-size-workspace-footer);
+    padding: var(--zauber-space-2) var(--zauber-space-6);
+}
+
+/* ---- The peek: the visible edge of a panel under another, its level and name; a click goes back to it ---- */
+.zauber-panel-peek {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--zauber-z-raised);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--zauber-space-2);
+    width: var(--zauber-space-10);
+    padding-top: var(--zauber-space-4);
+    padding-bottom: var(--zauber-space-4);
+    background-color: var(--zauber-color-surface-alt);
+}
+
+.zauber-panel-peek-back {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--zauber-space-1);
+    width: var(--zauber-size-control-sm);
+    padding: var(--zauber-space-2) 0;
+    border: 0;
+    border-radius: var(--zauber-radius-md);
+    background: none;
+    color: var(--zauber-color-text-secondary);
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    cursor: pointer;
+}
+
+.zauber-panel-peek-back:hover {
+    background-color: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-title);
+}
+
+/* The name, read upwards along the edge, cut with an ellipsis where the window ends */
+.zauber-panel-peek-name {
+    flex: 0 1 auto;
+    min-height: 0;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+/* ---- At 768px and below: a full-screen sheet, no peeks, 44px targets; the breadcrumb keeps the panel under this
+   one and this one (Back goes further down) ---- */
+@media (max-width: 768px) {
+    .side-panel .zauber-panel-sheet {
+        right: 0;
+        width: 100%;
+    }
+
+    .zauber-panel-peek {
+        display: none;
+    }
+
+    .zauber-panel-crumbs {
+        min-height: var(--zauber-size-touch-target);
+        padding: 0 var(--zauber-space-3) 0 var(--zauber-space-1);
+    }
+
+    .zauber-panel-crumb {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--zauber-size-touch-target);
+        padding: 0 var(--zauber-space-2);
+        margin: 0;
+    }
+
+    .zauber-panel-crumb:not(:nth-last-of-type(1)),
+    .zauber-panel-crumb-separator:not(:nth-last-of-type(2)) {
+        display: none;
+    }
+
+    .zauber-panel-title {
+        gap: var(--zauber-space-2);
+        min-height: calc(var(--zauber-size-touch-target) + var(--zauber-space-2));
+        padding: var(--zauber-space-1);
+    }
+
+    .zauber-panel-title ::deep .rz-button.rz-button-icon-only,
+    .side-panel .bm-close {
+        width: var(--zauber-size-touch-target);
+        min-width: var(--zauber-size-touch-target);
+        height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-panel-body {
+        padding: var(--zauber-space-3) var(--zauber-space-3) var(--zauber-space-6);
+    }
+
+    .zauber-panel-body > ::deep .zauber-footer-actions,
+    .zauber-panel-body > ::deep form > .zauber-footer-actions {
+        bottom: calc(var(--zauber-space-6) * -1);
+        margin: auto calc(var(--zauber-space-3) * -1) calc(var(--zauber-space-6) * -1);
+        padding-inline: var(--zauber-space-3);
+    }
 }

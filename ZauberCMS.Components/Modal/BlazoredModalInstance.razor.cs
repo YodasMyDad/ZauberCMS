@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using System.Diagnostics.CodeAnalysis;
 using ZauberCMS.Components.Shared;
+using ZauberCMS.Core.Extensions;
 
 namespace Blazored.Modal;
 
@@ -27,6 +28,72 @@ public partial class BlazoredModalInstance : IDisposable
     private bool ActivateFocusTrap { get; set; }
     public bool UseCustomLayout { get; set; }
     public FocusTrap? FocusTrap { get; set; }
+
+    // ---- ZauberCMS (UI redesign R3.1, guide §6.6): the side-panel shell ----
+
+    /// <summary>How many panels below the top one show their edge (a peek) at most; deeper ones are in the breadcrumb.</summary>
+    internal const int MaxPeeks = 3;
+
+    /// <summary>True when this modal is a side panel (<c>DialogExtensions.OpenSidePanel</c>): the one side-panel shell.</summary>
+    internal bool IsSidePanel { get; private set; }
+
+    /// <summary>The title the panel shows: the one it was opened with, or the one <see cref="SetTitle"/> gave it.</summary>
+    internal string? DisplayTitle => _titleOverride ?? Title;
+
+    private string? _titleOverride;
+    private string? Subtitle { get; set; }
+    private string? Icon { get; set; }
+    private bool _closing;
+
+    // Where this side panel is in the stack, read as it draws: its level (1 for the first panel), how many panels
+    // are open over it (0 for the top one), and the panels under it, the first one first (its breadcrumb)
+    private int _level = 1;
+    private int _depth;
+    private IReadOnlyList<BlazoredModalInstance> _below = [];
+
+    private void ReadPlaceInStack()
+    {
+        if (_closing)
+        {
+            // Sliding away: drawn where it was, the top panel
+            return;
+        }
+
+        var stack = Parent.SidePanels;
+        var index = -1;
+        for (var i = 0; i < stack.Count; i++)
+        {
+            if (ReferenceEquals(stack[i], this))
+            {
+                index = i;
+                break;
+            }
+        }
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        _level = index + 1;
+        _depth = stack.Count - 1 - index;
+        _below = stack.Take(index).ToList();
+    }
+
+    // The panel's container: the first panel draws the scrim; the ones over it draw none (one scrim, guide §6.6) and
+    // let a click beside them through to it. A panel deeper than the peeks is not drawn at all.
+    private string StackClass =>
+        (_level > 1 ? "zauber-panel-stacked" : "") +
+        (_depth > 0 ? " zauber-panel-below" : "") +
+        (_depth > MaxPeeks ? " zauber-panel-hidden" : "");
+
+    // A panel under the top one shows its edge, up to the peeks' limit
+    private bool ShowsPeek => _depth is > 0 and <= MaxPeeks;
+
+    private string SubtitleId => $"bm-subtitle-{Id:N}";
+
+    /// <summary>A click beside the panels reached this panel: it closes as a click beside it does, unless told not to.</summary>
+    internal Task CloseFromBackgroundAsync() => DisableBackgroundCancel ? Task.CompletedTask : RequestCloseAsync();
 
 
     [SuppressMessage("Style", "IDE0044:Add readonly modifier", Justification = "This is assigned in Razor code and isn't currently picked up by the tooling.")]
@@ -115,8 +182,12 @@ public partial class BlazoredModalInstance : IDisposable
     /// <param name="title">Text to display as the title of the modal</param>
     public void SetTitle(string title)
     {
-        Title = title;
+        // Kept apart from the Title parameter, which the modal hands in again whenever the panels change: the title
+        // given here stays (ZA-TBD: the panel's frame never drew again, so the new title was never shown)
+        _titleOverride = title;
         StateHasChanged();
+        // The panels over this one name it in their breadcrumb
+        _ = Parent.RefreshAsync();
     }
 
     /// <summary>
@@ -135,6 +206,13 @@ public partial class BlazoredModalInstance : IDisposable
         if (AnimationType is ModalAnimationType.FadeInOut)
         {
             OverlayAnimationClass += " fade-out";
+            if (IsSidePanel && !_closing)
+            {
+                // The panel slides away; the one below takes its place in the stack at once (guide §6.6)
+                _closing = true;
+                await Parent.SidePanelClosingAsync(Id);
+            }
+
             StateHasChanged();
             
             await Task.Delay(400); // Needs to be a bit more than the animation time because of delays in the animation being applied between server and client (at least when using blazor server side), I think.
@@ -166,6 +244,9 @@ public partial class BlazoredModalInstance : IDisposable
     {
         AnimationType = SetAnimation();
         Position = SetPosition();
+        IsSidePanel = string.Equals(Position, DialogExtensions.SidePanelClass, StringComparison.Ordinal);
+        Subtitle = string.IsNullOrWhiteSpace(Options.Subtitle) ? null : Options.Subtitle;
+        Icon = string.IsNullOrWhiteSpace(Options.Icon) ? null : Options.Icon;
         ModalClass = SetModalClass();
         HideHeader = SetHideHeader();
         HideCloseButton = SetHideCloseButton();
@@ -300,8 +381,8 @@ public partial class BlazoredModalInstance : IDisposable
 
         if (string.IsNullOrWhiteSpace(modalClass))
         {
-            modalClass = "blazored-modal";
-            modalClass += $" {SetSize()}";
+            // A side panel has the one width (guide §6.6): no size class
+            modalClass = IsSidePanel ? "blazored-modal zauber-panel" : $"blazored-modal {SetSize()}";
         }
 
         return modalClass;
@@ -374,6 +455,19 @@ public partial class BlazoredModalInstance : IDisposable
 
     private async Task HandleBackgroundClick()
     {
+        if (IsSidePanel && _depth > 0)
+        {
+            // The scrim is the first side panel's, under the panels over it (guide §6.6): a click on it is a click
+            // beside the top panel, which closes as its own setting says
+            if (_listenToBackgroundClicks)
+            {
+                _listenToBackgroundClicks = false;
+                await Parent.CloseTopSidePanelFromBackgroundAsync();
+            }
+
+            return;
+        }
+
         if (DisableBackgroundCancel)
         {
             _disableNextRender = true;

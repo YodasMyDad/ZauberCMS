@@ -1,4 +1,4 @@
-namespace ZauberCMS.Components.Tests.Admin;
+﻿namespace ZauberCMS.Components.Tests.Admin;
 
 /// <summary>
 /// Phase 10ui-3, the final UI check (Roadmap D400–D406): the WCAG theme, one link colour, theme tokens in the
@@ -50,7 +50,8 @@ public class Phase10Ui3Tests
         Assert.Contains("color-mix(in srgb, var(--rz-text-color) 35%, transparent)", upload, StringComparison.Ordinal);
         Assert.Contains("color-mix(in srgb, var(--rz-text-color) 35%, transparent)", media, StringComparison.Ordinal);
         Assert.Contains("color-mix(in srgb, var(--rz-primary) 2%, transparent)", blocks, StringComparison.Ordinal);
-        Assert.Contains(".side-panel .blazored-modal {", modal, StringComparison.Ordinal);
+        // The side panel is the one side-panel shell (UI redesign R3.1): its sheet has the one width
+        Assert.Contains(".side-panel .zauber-panel-sheet {", modal, StringComparison.Ordinal);
     }
 
     [Fact]

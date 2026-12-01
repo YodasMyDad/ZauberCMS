@@ -131,6 +131,18 @@
     <value>Page navigation</value>
     <comment>Pager: label of the navigation</comment>
   </data>
+  <data name="shared_panelBackTo" xml:space="preserve">
+    <value>Back to {0}</value>
+    <comment>Side panel: the Back button of a panel opened over another (its name and tooltip). {0} = the title of the panel under it</comment>
+  </data>
+  <data name="shared_panelBackToLevel" xml:space="preserve">
+    <value>Back to level {0}, {1}</value>
+    <comment>Side panel: the edge (peek) of a panel under another, which goes back to it (its name and tooltip). {0} = its level, 1 for the first panel; {1} = its title</comment>
+  </data>
+  <data name="shared_panelBreadcrumb" xml:space="preserve">
+    <value>Where you are</value>
+    <comment>Side panel: the name of the breadcrumb of stacked panels (the panels under this one, then this one)</comment>
+  </data>
   <data name="shared_panelFailed" xml:space="preserve">
     <value>This panel could not be shown.</value>
     <comment>Side panel: title when its content failed</comment>

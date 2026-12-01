@@ -14,4 +14,17 @@ public class ModalOptions
     public ModalAnimationType? AnimationType { get; set; }
     public bool? UseCustomLayout { get; set; }
     public bool? ActivateFocusTrap { get; set; }
+
+    /// <summary>
+    /// ZauberCMS (UI redesign R3.1): a side panel's sub line under its title, one line saying what the panel is for
+    /// ("For Featured articles", the item it moves). Shown only by the side-panel shell
+    /// (<c>DialogExtensions.OpenSidePanel</c>); a centred modal shows none.
+    /// </summary>
+    public string? Subtitle { get; set; }
+
+    /// <summary>
+    /// ZauberCMS (UI redesign R3.1): a side panel's icon, a Material Symbols name ("drive_file_move") drawn in a tile
+    /// before its title. Shown only by the side-panel shell; a centred modal shows none.
+    /// </summary>
+    public string? Icon { get; set; }
 }

@@ -31,6 +31,8 @@
     [Parameter] public bool? ActivateFocusTrap { get; set; }
 
     private readonly Collection<ModalReference> _modals = new();
+    // Side panels on their way out (sliding away): no longer part of the stack, so the one below moves back at once
+    private readonly HashSet<Guid> _closing = [];
     private readonly ModalOptions _globalModalOptions = new();
     private IJSObjectReference? _styleFunctions;
     private bool _haveActiveModals;
@@ -116,6 +118,7 @@
         {
             modal.Dismiss(result);
             _modals.Remove(modal);
+            _closing.Remove(modal.Id);
             if (!_modals.Any())
             {
                 await ClearBodyStyles();
@@ -143,6 +146,7 @@
             }
 
             _modals.Clear();
+            _closing.Clear();
             await ClearBodyStyles();
             await InvokePanelScriptAsync("forgetPanels");
             if (!_disposed)
@@ -210,6 +214,54 @@
 
     private ModalReference? GetModalReference(Guid id)
         => _modals.SingleOrDefault(x => x.Id == id);
+
+    // ---- ZauberCMS (UI redesign R3.1, guide §6.6): the side-panel stack ----
+
+    /// <summary>The open side panels, the first one opened first, without those already closing.</summary>
+    internal IReadOnlyList<BlazoredModalInstance> SidePanels =>
+        _modals.Select(m => m.ModalInstanceRef)
+            .OfType<BlazoredModalInstance>()
+            .Where(panel => panel.IsSidePanel && !_closing.Contains(panel.Id))
+            .ToList();
+
+    /// <summary>A side panel has started to close: the panels draw the stack without it while it slides away.</summary>
+    internal async Task SidePanelClosingAsync(Guid id)
+    {
+        if (_closing.Add(id))
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    /// <summary>A panel's title changed: the panels above it show it in their breadcrumb and peek.</summary>
+    internal Task RefreshAsync() => InvokeAsync(StateHasChanged);
+
+    /// <summary>
+    /// Back to the side panel <paramref name="id"/> (its peek, or its link in a breadcrumb): the panels above it close,
+    /// the top one first, each as its close button closes it, so one with unsaved changes asks first. Stops at a
+    /// panel that stays open.
+    /// </summary>
+    internal async Task GoBackToAsync(Guid id)
+    {
+        var stack = SidePanels;
+        var level = stack.ToList().FindIndex(panel => panel.Id == id);
+        if (level < 0)
+        {
+            return;
+        }
+
+        for (var above = stack.Count - 1; above > level; above--)
+        {
+            if (!await stack[above].RequestCloseAsync())
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>A click on the scrim, beside the panels: the top side panel closes as a click beside it would close it.</summary>
+    internal Task CloseTopSidePanelFromBackgroundAsync() =>
+        SidePanels.LastOrDefault()?.CloseFromBackgroundAsync() ?? Task.CompletedTask;
 
     private async Task ClearBodyStyles()
     {

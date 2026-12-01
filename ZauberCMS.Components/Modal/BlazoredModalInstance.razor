@@ -4,6 +4,100 @@
         @GuardedContent
     </CascadingValue>
 }
+else if (IsSidePanel)
+{
+    ReadPlaceInStack();
+    @* The side-panel shell (UI guide §6.6, UI redesign R3.1): one width, stacked 64px a level. The container is the
+       scrim (the first panel's only); the sheet is the panel's place, moved left a level for each panel over it;
+       its peek, the edge that shows, goes back to this level; a panel under another is inert *@
+    <div class="bm-container @Position @StackClass @OverlayCustomClass @OverlayAnimationClass"
+         style="--zc-panel-depth: @_depth"
+         @ref="_modalReference"
+         @onmousedown="ListenToBackgroundClick"
+         @onmouseup="HandleBackgroundClick"
+         @onclick="StopListeningToBackgroundClick">
+        <div class="zauber-panel-sheet" @onmouseup:stopPropagation="true" @onmousedown:stopPropagation="true">
+            @if (ShowsPeek)
+            {
+                @* A pointer's way back to this level; the keyboard's is the breadcrumb and Back in the top panel *@
+                <div class="zauber-panel-peek">
+                    <button type="button" class="zauber-panel-peek-back" tabindex="-1"
+                            aria-label="@L["shared_panelBackToLevel", _level, DisplayTitle ?? string.Empty]"
+                            title="@L["shared_panelBackToLevel", _level, DisplayTitle ?? string.Empty]"
+                            @onclick="() => Parent.GoBackToAsync(Id)">
+                        <RadzenIcon Icon="chevron_left" class="zauber-icon-sm" aria-hidden="true"/>
+                        <span class="zauber-tabular-nums">@_level</span>
+                    </button>
+                    <span class="zauber-panel-peek-name" aria-hidden="true">@DisplayTitle</span>
+                </div>
+            }
+            <div class="zauber-panel-frame" inert="@(_depth > 0)">
+                <FocusTrap @ref="FocusTrap" IsActive="ActivateFocusTrap">
+                    @* A dialog named by its title; it takes the focus when it opens (tabindex -1: not a Tab stop) (D154) *@
+                    <div class="@ModalClass" role="dialog" aria-modal="true" tabindex="-1" data-zauber-panel
+                         aria-labelledby="@(HasTitle && !HideHeader ? TitleId : null)"
+                         aria-describedby="@(Subtitle != null && !HideHeader ? SubtitleId : null)"
+                         aria-label="@(HasTitle && HideHeader ? DisplayTitle : null)" @ref="_dialogReference">
+                        @if (!HideHeader)
+                        {
+                            <div class="zauber-panel-head">
+                                @if (_below.Count > 0)
+                                {
+                                    @* The panels under this one, the first first, each a way back to it *@
+                                    <nav class="zauber-panel-crumbs" aria-label="@L["shared_panelBreadcrumb"]">
+                                        @foreach (var lower in _below)
+                                        {
+                                            <button type="button" class="zauber-panel-crumb"
+                                                    @onclick="() => Parent.GoBackToAsync(lower.Id)">@lower.DisplayTitle</button>
+                                            <span class="zauber-panel-crumb-separator" aria-hidden="true">/</span>
+                                        }
+                                        <span class="zauber-panel-crumb-current" aria-current="page">@DisplayTitle</span>
+                                    </nav>
+                                }
+                                <div class="zauber-panel-title">
+                                    @if (_below.Count > 0)
+                                    {
+                                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="arrow_back"
+                                                      aria-label="@L["shared_panelBackTo", _below[^1].DisplayTitle ?? string.Empty]"
+                                                      title="@L["shared_panelBackTo", _below[^1].DisplayTitle ?? string.Empty]"
+                                                      Click="@(() => RequestCloseAsync())"/>
+                                    }
+                                    @if (Icon != null)
+                                    {
+                                        <span class="zauber-panel-icon" aria-hidden="true"><RadzenIcon Icon="@Icon"/></span>
+                                    }
+                                    <div class="zauber-panel-heading">
+                                        @if (HasTitle)
+                                        {
+                                            @* The panel's heading: an h2 under the page's h1, in the page-title role
+                                               (zauber-components.css, Roadmap D362); a group inside the panel is an
+                                               AdminHeading Role="Group", an h3 *@
+                                            <h2 class="bm-title zauber-page-title" id="@TitleId">@DisplayTitle</h2>
+                                        }
+                                        @if (Subtitle != null)
+                                        {
+                                            <p class="zauber-meta zauber-panel-subtitle" id="@SubtitleId">@Subtitle</p>
+                                        }
+                                    </div>
+                                    @if (!HideCloseButton)
+                                    {
+                                        <button type="button" class="bm-close" aria-label="@L["general_close"]" title="@L["general_close"]"
+                                                @onclick="() => RequestCloseAsync()">
+                                            <RadzenIcon Icon="close" class="zauber-icon-sm" aria-hidden="true"/>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        <div class="bm-content zauber-panel-body">
+                            @ShieldedPanelContent
+                        </div>
+                    </div>
+                </FocusTrap>
+            </div>
+        </div>
+    </div>
+}
 else
 {
     <div class="bm-container @Position @OverlayCustomClass @OverlayAnimationClass"
@@ -16,7 +110,7 @@ else
             @* A dialog named by its title; it takes the focus when it opens (tabindex -1: not a Tab stop) (D154) *@
             <div class="@ModalClass" role="dialog" aria-modal="true" tabindex="-1" data-zauber-panel
                  aria-labelledby="@(HasTitle && !HideHeader ? TitleId : null)"
-                 aria-label="@(HasTitle && HideHeader ? Title : null)" @ref="_dialogReference"
+                 aria-label="@(HasTitle && HideHeader ? DisplayTitle : null)" @ref="_dialogReference"
                  @onmouseup:stopPropagation="true" @onmousedown:stopPropagation="true">
                 @if (!HideHeader)
                 {
@@ -25,7 +119,7 @@ else
                         {
                             @* The panel's heading: an h2 under the page's h1, in the page-title role (zauber-components.css,
                                Roadmap D362); a group inside the panel is an AdminHeading Role="Group", an h3 *@
-                            <h2 class="bm-title zauber-page-title" id="@TitleId">@Title</h2>
+                            <h2 class="bm-title zauber-page-title" id="@TitleId">@DisplayTitle</h2>
                         }
                         @if (!HideCloseButton)
                         {
@@ -36,9 +130,7 @@ else
                     </div>
                 }
                 <div class="bm-content">
-                    <CascadingValue Value="this" IsFixed="true">
-                        @GuardedContent
-                    </CascadingValue>
+                    @ShieldedPanelContent
                 </div>
             </div>
         </FocusTrap>
@@ -53,6 +145,17 @@ else
     [Inject] private Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Components.Server.CircuitOptions> CircuitOptions { get; set; } = default!;
 
     private ErrorBoundary? _contentBoundary;
+
+    // The content as the panel hands it on: this instance cascaded (BlazoredModal), behind ShieldedContent, so the
+    // panel's frame can draw again without handing the content its parameters again (UI redesign R3.1)
+    private RenderFragment ShieldedPanelContent => builder =>
+    {
+        builder.OpenComponent<ShieldedContent>(0);
+        builder.AddComponentParameter(1, nameof(ShieldedContent.ChildContent), CascadedContent);
+        builder.CloseComponent();
+    };
+
+    private RenderFragment CascadedContent => @<CascadingValue Value="this" IsFixed="true">@GuardedContent</CascadingValue>;
 
     private RenderFragment GuardedContent => @<ErrorBoundary @ref="_contentBoundary">
         <ChildContent>@Content</ChildContent>

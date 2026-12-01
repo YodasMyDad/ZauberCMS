@@ -1,4 +1,4 @@
-<div class="blazored-modal-focus-trap" @ref="_container" @onkeydown="HandleKeyPresses" @onkeyup="HandleKeyPresses">
+﻿<div class="blazored-modal-focus-trap" @ref="_container" @onkeydown="HandleKeyPresses" @onkeyup="HandleKeyPresses">
     <div tabindex="@(IsActive ? 0 : -1)" @ref="_startSecond" @onfocus="FocusEndAsync"></div>
     <div tabindex="@(IsActive ? 0 : -1)" @ref="_startFirst" @onfocus="FocusEndAsync"></div>
     @ChildContent
@@ -17,8 +17,25 @@
     [Parameter] public RenderFragment ChildContent { get; set; } = default!;
     [Parameter] public bool IsActive { get; set; }
 
-    protected override bool ShouldRender()
-        => false;
+    // Upstream drew this once: its key handlers (every key pressed in the panel) must not draw the panel again. It
+    // draws when its modal hands it new content, so a side panel's header follows the stack (UI redesign R3.1); the
+    // modal's content is behind its own ShieldedContent and is not drawn again by it.
+    private bool _parametersSet;
+
+    public override async Task SetParametersAsync(ParameterView parameters)
+    {
+        _parametersSet = true;
+        try
+        {
+            await base.SetParametersAsync(parameters);
+        }
+        finally
+        {
+            _parametersSet = false;
+        }
+    }
+
+    protected override bool ShouldRender() => _parametersSet;
 
     // ZauberCMS (Roadmap D154): the panel takes the focus when it opens and its script keeps Tab inside it, so the
     // focus never rests on these empty edges; they stay as a fallback for a browser without the script.
