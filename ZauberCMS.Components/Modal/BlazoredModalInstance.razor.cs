@@ -129,7 +129,8 @@ public partial class BlazoredModalInstance : IDisposable
         }
     }
 
-    private bool HasTitle => !string.IsNullOrWhiteSpace(Title);
+    // The title shown, so one given later (SetTitle) to a panel opened without one names it too
+    private bool HasTitle => !string.IsNullOrWhiteSpace(DisplayTitle);
 
     private string TitleId => $"bm-title-{Id:N}";
 
@@ -157,7 +158,27 @@ public partial class BlazoredModalInstance : IDisposable
     /// first (ZA-317). Closes the panel with a cancelled result and returns true, or returns false when they stay.
     /// <see cref="CancelAsync()"/> and <see cref="CloseAsync()"/> close without asking (a save, or code that is done).
     /// </summary>
-    public async Task<bool> RequestCloseAsync()
+    public Task<bool> RequestCloseAsync()
+    {
+        // Asked again while it asks or closes (Escape, Back, a peek, the scrim, all at once): the same answer, never a
+        // second "Discard changes?" (UI redesign R3.1)
+        if (_closing)
+        {
+            return Task.FromResult(true);
+        }
+
+        if (_requestingClose is { IsCompleted: false })
+        {
+            return _requestingClose;
+        }
+
+        _requestingClose = AskAndCloseAsync();
+        return _requestingClose;
+    }
+
+    private Task<bool>? _requestingClose;
+
+    private async Task<bool> AskAndCloseAsync()
     {
         foreach (var guard in _unsavedChangesGuards.ToList())
         {
@@ -202,17 +223,23 @@ public partial class BlazoredModalInstance : IDisposable
     /// <param name="modalResult"></param>
     public async Task CloseAsync(ModalResult modalResult)
     {
+        if (IsSidePanel)
+        {
+            if (_closing)
+            {
+                // Already on its way out: closed once, with the first result
+                return;
+            }
+
+            // Out of the stack at once, whatever its animation: the panel below takes its place (guide §6.6)
+            _closing = true;
+            await Parent.SidePanelClosingAsync(Id);
+        }
+
         // Fade out the modal, and after that actually remove it
         if (AnimationType is ModalAnimationType.FadeInOut)
         {
             OverlayAnimationClass += " fade-out";
-            if (IsSidePanel && !_closing)
-            {
-                // The panel slides away; the one below takes its place in the stack at once (guide §6.6)
-                _closing = true;
-                await Parent.SidePanelClosingAsync(Id);
-            }
-
             StateHasChanged();
             
             await Task.Delay(400); // Needs to be a bit more than the animation time because of delays in the animation being applied between server and client (at least when using blazor server side), I think.

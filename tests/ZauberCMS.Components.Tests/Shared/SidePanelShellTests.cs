@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Shared;
 
 namespace ZauberCMS.Components.Tests.Shared;
 
@@ -194,6 +196,36 @@ public class SidePanelShellTests
     }
 
     [Fact]
+    public async Task A_close_asked_for_twice_asks_once_and_closes_once()
+    {
+        // Escape, Back, a peek and a click beside it can all ask while "Discard changes?" is open or the panel slides
+        // away: one question, one close, one result
+        var prompt = new CountingPrompt();
+        await using var site = await Site.CreateAsync(prompt);
+        var first = await site.OpenAsync("One");
+        var panel = await site.Renderer.Dispatcher.InvokeAsync(() => site.ModalService.OpenSidePanel<GuardedProbe>("Two"));
+        var instance = site.Instances()[^1];
+
+        Task<bool> asked = null!, again = null!;
+        await site.Renderer.Dispatcher.InvokeAsync(() =>
+        {
+            asked = instance.RequestCloseAsync();
+            again = instance.RequestCloseAsync();
+        });
+        await prompt.Asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        var fromPeek = site.ClickAsync(site.Elements().Single(e => e["aria-label"] == "Back to level 1, One"));
+        prompt.Answer(true);
+
+        Assert.True(await asked);
+        Assert.True(await again);
+        await fromPeek;
+        Assert.Equal(1, prompt.Count);
+        Assert.True((await panel.Result.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).Cancelled);
+        Assert.False(first.Result.IsCompleted);
+        Assert.Single(site.Instances());
+    }
+
+    [Fact]
     public async Task A_centred_modal_keeps_the_package_s_look()
     {
         // Show without the side-panel position: the package's own dialog, with its size, and no shell
@@ -211,6 +243,10 @@ public class SidePanelShellTests
     /// <summary>A panel's content that counts how often it is handed its parameters.</summary>
     internal sealed class Probe : ComponentBase
     {
+        // An object: handed in again, Blazor counts it as changed and sets the parameters again (a panel's usual
+        // parameters: the item it edits, a callback)
+        [Parameter] public object? Item { get; set; }
+
         public int ParametersSet { get; private set; }
 
         protected override void OnParametersSet() => ParametersSet++;
@@ -221,6 +257,36 @@ public class SidePanelShellTests
             builder.AddContent(1, "Panel content");
             builder.CloseElement();
         }
+    }
+
+    /// <summary>A panel's content with unsaved changes.</summary>
+    internal sealed class GuardedProbe : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<UnsavedChangesGuard>(0);
+            builder.AddComponentParameter(1, nameof(UnsavedChangesGuard.HasChanges), (Func<bool>)(() => true));
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>"Discard changes?" counted: each call asks anew, answered when the test says.</summary>
+    private sealed class CountingPrompt : IUnsavedChangesPrompt
+    {
+        private readonly TaskCompletionSource<bool> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int Count { get; private set; }
+
+        public Task<bool> ConfirmDiscardAsync()
+        {
+            Count++;
+            Asked.TrySetResult();
+            return _answer.Task;
+        }
+
+        public void Answer(bool discard) => _answer.TrySetResult(discard);
     }
 
     private sealed class Site : IAsyncDisposable
@@ -237,9 +303,14 @@ public class SidePanelShellTests
         public ModalService ModalService { get; }
         public InteractiveRenderer Renderer { get; }
 
-        public static async Task<Site> CreateAsync()
+        public static async Task<Site> CreateAsync(IUnsavedChangesPrompt? prompt = null)
         {
             var services = new ServiceCollection();
+            if (prompt != null)
+            {
+                services.AddSingleton(prompt);
+            }
+
             services.AddLogging();
             services.AddSingleton<IJSRuntime, NoJs>();
             services.AddSingleton<NavigationManager, LockableNavigationManager>();
@@ -252,7 +323,8 @@ public class SidePanelShellTests
         }
 
         public Task<IModalReference> OpenAsync(string title, string? subtitle = null, string? icon = null) =>
-            Renderer.Dispatcher.InvokeAsync(() => ModalService.OpenSidePanel<Probe>(title, subtitle, icon));
+            Renderer.Dispatcher.InvokeAsync(() => ModalService.OpenSidePanel<Probe>(title, subtitle, icon,
+                new Dictionary<string, object> { [nameof(Probe.Item)] = new object() }));
 
         public IReadOnlyList<RenderedElement> Elements() => Renderer.Elements();
 

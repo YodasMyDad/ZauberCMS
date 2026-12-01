@@ -445,6 +445,12 @@
     flex-direction: column;
 }
 
+/* The content keeps its height: the body scrolls, never squeezes a part that scrolls inside itself (a tree) */
+.zauber-panel-body > ::deep *,
+.zauber-panel-body > ::deep form > * {
+    flex-shrink: 0;
+}
+
 /* ---- The footer: the panel's AdminFooterActions (the panel's own, or its form's), a 64px bar on color-surface
    across the panel at its bottom, sticky while the body scrolls (the mock-ups' .zp-foot). It reaches over the body's
    padding: its margins at the end of the content, its negative bottom while it sticks (a sticky box keeps clear of

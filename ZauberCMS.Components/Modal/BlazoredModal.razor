@@ -243,16 +243,19 @@
     /// </summary>
     internal async Task GoBackToAsync(Guid id)
     {
-        var stack = SidePanels;
-        var level = stack.ToList().FindIndex(panel => panel.Id == id);
-        if (level < 0)
+        // The stack is read again each time: a panel may close some other way while one asks or slides away
+        BlazoredModalInstance? closed = null;
+        while (true)
         {
-            return;
-        }
+            var stack = SidePanels;
+            var level = stack.ToList().FindIndex(panel => panel.Id == id);
+            if (level < 0 || level == stack.Count - 1 || ReferenceEquals(stack[^1], closed))
+            {
+                return;
+            }
 
-        for (var above = stack.Count - 1; above > level; above--)
-        {
-            if (!await stack[above].RequestCloseAsync())
+            closed = stack[^1];
+            if (!await closed.RequestCloseAsync())
             {
                 return;
             }
