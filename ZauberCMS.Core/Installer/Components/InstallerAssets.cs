@@ -182,11 +182,10 @@ internal static class InstallerAssets
         }
 
         .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 2rem; }
-        /* Radzen's medium button, as the admin's */
+        /* The admin's button vocabulary (UI guide §6.1, R1.4): the primary button, filled; .quiet the secondary one,
+           outlined; .plain the tertiary one, text. Labels in sentence case, as the admin's: no capitals, no tracking */
         button, .button {
           font: 500 .875rem/1.25rem var(--font);
-          letter-spacing: 1.25px;
-          text-transform: uppercase;
           border-radius: 4px;
           padding: .5rem 1rem;
           min-height: 2.5rem;

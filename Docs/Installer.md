@@ -93,8 +93,9 @@ They are in the admin's type and look (Roadmap D365, owner 2026-11-28: "consiste
 everything"): the admin's family, Inter (which Radzen.Blazor ships; D507), at the address the admin's theme loads it from
 (`/_content/Radzen.Blazor/fonts/InterVariable.woff2`), which the middleware serves itself from the site's web root
 before the install (the one file it serves; `font-src 'self'` in its CSP; without the file the system's sans-serif
-is used); the heading one step above the admin's page title, labels and help at the admin's 14px, Radzen's
-buttons, and Radzen material's colours written into the inline stylesheet (`InstallerAssets`).
+is used); the heading one step above the admin's page title, labels and help at the admin's 14px, the admin's
+button roles with their labels in sentence case (a filled primary button, an outlined secondary one, a text one; UI
+guide §6.1), and Radzen material's colours written into the inline stylesheet (`InstallerAssets`).
 The components and `InstallerPageModel` are public only because Razor components are; they are not an
 extension point. Their text, and the installer's messages (`InstallService`, `DatabaseSetupParameters`), are
 ZauberCMS's text (area `Installer`, `ZauberCMS.Core/Resources/ZauberText/Installer.resx`; Roadmap D95, D121), in
