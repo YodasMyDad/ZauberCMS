@@ -141,31 +141,29 @@ public class TreeTests(AdminSite site)
         await using var context = await site.NewContextAsync(width: 1440, height: 900);
         var page = await context.NewPageAsync();
 
-        // One nav group: its "…" and "+" on the section's header; no caption repeats the section's name
+        // One nav group: its "…" and "+" on the section's header; no caption repeats the section's name. Each count is
+        // waited for, not read once: the sidebar draws its head and its groups' parts one after another (ZA-783)
         foreach (var (path, section) in new[] { ("/admin/content", "Content"), ("/admin/media", "Media"), ("/admin/users", "Users") })
         {
             await AdminPage.GotoAsync(page, path);
             var head = page.Locator(".rz-sidebar .zauber-sidebar-head");
-            await head.WaitForAsync();
-            Assert.Equal(section, (await head.Locator(".zauber-sidebar-title").InnerTextAsync()).Trim());
-            Assert.Equal(1, await head.Locator($"button[aria-label=\"Actions for {section}\"]").CountAsync());
-            Assert.Equal(1, await head.Locator($"button[aria-label=\"Create in {section}\"]").CountAsync());
-            Assert.Equal(0, await page.Locator(".rz-sidebar .zauber-group-head .zauber-group-actions").CountAsync());
+            await Assertions.Expect(head.Locator(".zauber-sidebar-title")).ToHaveTextAsync(section);
+            await Assertions.Expect(head.Locator($"button[aria-label=\"Actions for {section}\"]")).ToHaveCountAsync(1);
+            await Assertions.Expect(head.Locator($"button[aria-label=\"Create in {section}\"]")).ToHaveCountAsync(1);
+            await Assertions.Expect(page.Locator(".rz-sidebar .zauber-group-head .zauber-group-actions")).ToHaveCountAsync(0);
         }
 
         // Users' one group is captioned Roles
-        Assert.Equal("Roles", (await page.Locator(".rz-sidebar .zauber-group-head").InnerTextAsync()).Trim());
+        await Assertions.Expect(page.Locator(".rz-sidebar .zauber-group-head")).ToHaveTextAsync("Roles");
 
         // Several groups: none on the header, each caption has its own (Settings: only Languages has actions)
         await AdminPage.GotoAsync(page, "/admin/structure");
-        await page.Locator(".rz-sidebar .zauber-group-head").First.WaitForAsync();
-        Assert.Equal(0, await page.Locator(".rz-sidebar .zauber-sidebar-head button").CountAsync());
-        Assert.Equal(3, await page.Locator(".rz-sidebar .zauber-group-head .zauber-group-actions").CountAsync());
+        await Assertions.Expect(page.Locator(".rz-sidebar .zauber-group-head .zauber-group-actions")).ToHaveCountAsync(3);
+        await Assertions.Expect(page.Locator(".rz-sidebar .zauber-sidebar-head button")).ToHaveCountAsync(0);
 
         await AdminPage.GotoAsync(page, "/admin/settings/auditlog");
-        await page.Locator(".rz-sidebar .zauber-group-head").First.WaitForAsync();
-        Assert.Equal(["Languages"], (await page.Locator(".rz-sidebar .zauber-group-head:has(.zauber-group-actions) .zauber-group-label")
-            .AllInnerTextsAsync()).Select(t => t.Trim()).ToList());
+        await Assertions.Expect(page.Locator(".rz-sidebar .zauber-group-head:has(.zauber-group-actions) .zauber-group-label"))
+            .ToHaveTextAsync(["Languages"]);
         await AdminPage.AssertNoErrorAsync(page);
     }
 }
