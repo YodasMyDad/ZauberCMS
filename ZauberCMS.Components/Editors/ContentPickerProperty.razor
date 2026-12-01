@@ -24,15 +24,15 @@ else
     </SortableItemTemplate>
 </SortableList>
 
-<RadzenStack Orientation="Orientation.Vertical" Gap="1rem" class="rz-pt-3" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Start">
+<div class="zauber-picker-actions">
     @* A single picker replaces its item; a full one says why it adds nothing more (ZP-026) *@
-    <RadzenButton Variant="Variant.Text" Click="@(() => AddContent())" Disabled="@IsFull"
+    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Click="@(() => AddContent())" Disabled="@IsFull"
                   aria-describedby="@(IsFull ? _fullId : null)">@(Replaces ? L["editors_replaceContent"] : L["editors_addContent"])</RadzenButton>
     @if (IsFull)
     {
         <p class="zauber-help" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</p>
     }
-</RadzenStack>
+</div>
 }
 
 @code {

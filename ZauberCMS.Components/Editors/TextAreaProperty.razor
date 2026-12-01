@@ -6,7 +6,7 @@
 <RadzenTextArea oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';"
                 Value="@Value" ReadOnly="@ReadOnly"
                 ValueChanged="@((string value) => ReadOnly ? Task.CompletedTask : ValueChanged.InvokeAsync(value))"
-               ValueExpression="@(() => Value)" class="w-full" aria-label="@Host.InputName()" aria-invalid="@Host?.AriaInvalid"
+               ValueExpression="@(() => Value)" class="zauber-full-width" aria-label="@Host.InputName()" aria-invalid="@Host?.AriaInvalid"
                aria-describedby="@Host.DescribedBy(SettingsModel.MaxLength != null ? _hintId : null)" @attributes="GetAdditionalAttributes()"/>
 
 @if (SettingsModel.MaxLength != null)

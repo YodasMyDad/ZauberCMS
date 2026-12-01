@@ -1,0 +1,9 @@
+/* Add (or Replace) under the picked items, a step below them; why a full picker adds nothing more under it */
+.zauber-picker-actions {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--zauber-space-4);
+    padding-top: var(--zauber-space-3);
+}

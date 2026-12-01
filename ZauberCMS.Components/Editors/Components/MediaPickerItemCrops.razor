@@ -1,10 +1,10 @@
-@using ImageResize.Core.Configuration
+﻿@using ImageResize.Core.Configuration
 @using ZauberCMS.Core.Media.Models
 @* A picked image's own focal point and crops (Roadmap D253, Umbraco's Media Picker 3 "local crops"): a button by the
    pick that opens them in a side panel (MediaPickerCropPanel). The picker shows it when its settings give picks crops
    or a focal point of their own. *@
 
-<IconButton Icon="crop" Size="ButtonSize.Small" Variant="Variant.Text" class="rz-border-radius-10"
+<IconButton Icon="crop" Size="ButtonSize.Small" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
             Label="@L["editors_mediaPickerEditCrops", Media.Name ?? string.Empty]" Click="@Open"/>
 
 @code {

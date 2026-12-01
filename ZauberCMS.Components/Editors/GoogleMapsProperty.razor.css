@@ -1,0 +1,4 @@
+/* The map: six 64px steps high, as wide as the row */
+.zauber-map-frame ::deep .zauber-map {
+    height: calc(var(--zauber-space-10) * 6);
+}

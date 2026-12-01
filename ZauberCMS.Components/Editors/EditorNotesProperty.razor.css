@@ -1,0 +1,11 @@
+/* A note: the settings' colour when they give one (the custom property set on it), else the theme's accent tint */
+.zauber-note {
+    padding: var(--zauber-space-2);
+    border-radius: var(--zauber-radius-sm);
+    background-color: var(--zauber-note-colour, var(--rz-primary-lighter));
+}
+
+/* The title sits level with the icon beside it: no heading margin */
+.zauber-note ::deep .zauber-note-title {
+    margin: 0;
+}

@@ -1,0 +1,5 @@
+/* Add item and Sort items under the tree, a step below it, a step apart */
+.zauber-navigation-actions {
+    gap: var(--zauber-space-1);
+    padding-top: var(--zauber-space-3);
+}

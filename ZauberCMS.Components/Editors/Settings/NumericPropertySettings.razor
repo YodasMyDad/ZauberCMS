@@ -8,7 +8,7 @@
         <PropertyInfo Name="@L["editors_numericMin"]" Description="@L["editors_numericMinInfo"]" For="numericSettingsMin"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.Min" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMin"].Value } })" Name="numericSettingsMin"/>
+        <RadzenNumeric @bind-Value="@Settings.Min" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMin"].Value } })" Name="numericSettingsMin"/>
     </CentreColumn>
 </EditorRow>
 
@@ -17,7 +17,7 @@
         <PropertyInfo Name="@L["editors_numericMax"]" Description="@L["editors_numericMaxInfo"]" For="numericSettingsMax"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.Max" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMax"].Value } })" Name="numericSettingsMax"/>
+        <RadzenNumeric @bind-Value="@Settings.Max" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMax"].Value } })" Name="numericSettingsMax"/>
     </CentreColumn>
 </EditorRow>
 
@@ -26,7 +26,7 @@
         <PropertyInfo Name="@L["editors_numericStep"]" Description="@L["editors_numericStepInfo"]" For="numericSettingsStep"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Step" Style="width: 100%;" Name="numericSettingsStep" />
+        <RadzenTextBox @bind-Value="@Settings.Step" class="zauber-full-width" Name="numericSettingsStep" />
     </CentreColumn>
 </EditorRow>
 
@@ -35,7 +35,7 @@
         <PropertyInfo Name="@L["editors_numericPlaceholder"]" Description="@L["editors_numericPlaceholderInfo"]" For="numericSettingsPlaceholder"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Placeholder" Style="width: 100%;" Name="numericSettingsPlaceholder" />
+        <RadzenTextBox @bind-Value="@Settings.Placeholder" class="zauber-full-width" Name="numericSettingsPlaceholder" />
     </CentreColumn>
 </EditorRow>
 
@@ -44,7 +44,7 @@
         <PropertyInfo Name="@L["editors_numericFormat"]" Description="@L["editors_numericFormatInfo"]" For="numericSettingsFormat"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Format" Style="width: 100%;" Name="numericSettingsFormat" />
+        <RadzenTextBox @bind-Value="@Settings.Format" class="zauber-full-width" Name="numericSettingsFormat" />
     </CentreColumn>
 </EditorRow>
 

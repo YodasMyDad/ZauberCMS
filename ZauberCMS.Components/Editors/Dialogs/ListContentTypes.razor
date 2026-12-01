@@ -3,7 +3,7 @@
 @using ZauberCMS.Core.Plugins
 @if (ElementTypesOnly == true && CoverImages.Any())
 {
-    <div class="mx-auto">
+    <div class="zauber-block-catalogue">
         @if (ElementTypeFolders.Any())
         {
             @foreach (var folder in ElementTypeFolders)
@@ -12,32 +12,32 @@
                 if (childItems.Any())
                 {
                     <AdminHeading Role="AdminHeadingRole.Group">@folder.Name</AdminHeading>
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+                    <div class="zauber-block-cards">
                         @foreach (var contentType in childItems)
                         {
-                            <button type="button" class="zauber-plain-button relative sm:col-span-2 w-full" aria-label="@contentType.Name"
+                            <button type="button" class="zauber-plain-button zauber-block-card" aria-label="@contentType.Name"
                                  aria-describedby="@DescriptionIdOf(contentType)"
                                  @onclick="@(() => SelectContentType(contentType.Id))">
-                                <div class="absolute inset-px rounded-lg"></div>
+                                <div class="zauber-block-card-back"></div>
                                 <div
-                                    class="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)]">
+                                    class="zauber-block-card-body">
                                     @if (CoverImages.TryGetValue(contentType.Id, out var coverImage))
                                     {
-                                        <img class="h-48 object-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
+                                        <img class="zauber-block-card-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
                                     }
                                     else if (contentType.Icon != null)
                                     {
-                                        <div class="zauber-block-type-icon h-48 flex items-center justify-center">
+                                        <div class="zauber-block-type-icon">
                                             <RadzenIcon Icon="@(contentType.Icon)" class="zauber-icon-muted"/>
                                         </div>
                                     }
-                                    <div class="p-10 pt-4">
-                                        <p class="zauber-box-title rz-mt-2 text-center">@contentType.Name</p>
-                                        <p class="zauber-help rz-mt-2 max-w-lg text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
+                                    <div class="zauber-block-card-text">
+                                        <p class="zauber-box-title zauber-block-card-name">@contentType.Name</p>
+                                        <p class="zauber-help zauber-block-card-description" id="@DescriptionId(contentType)">@contentType.Description</p>
                                     </div>
                                 </div>
                                 <div
-                                    class="pointer-events-none absolute inset-px rounded-lg rz-border-base-300"></div>
+                                    class="zauber-block-card-frame"></div>
                             </button>
                         }
                     </div>   
@@ -48,31 +48,31 @@
             if (otherContentTypes.Any())
             {
                 <AdminHeading Role="AdminHeadingRole.Group">@L["editorDialogs_otherElementTypes"]</AdminHeading>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+                <div class="zauber-block-cards">
                     @foreach (var contentType in otherContentTypes)
                     {
-                        <button type="button" class="zauber-plain-button relative sm:col-span-2 w-full" aria-label="@contentType.Name"
+                        <button type="button" class="zauber-plain-button zauber-block-card" aria-label="@contentType.Name"
                              aria-describedby="@DescriptionIdOf(contentType)"
                              @onclick="@(() => SelectContentType(contentType.Id))">
-                            <div class="absolute inset-px rounded-lg"></div>
+                            <div class="zauber-block-card-back"></div>
                             <div
-                                class="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)]">
+                                class="zauber-block-card-body">
                                 @if (CoverImages.TryGetValue(contentType.Id, out var coverImage))
                                 {
-                                    <img class="h-48 object-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
+                                    <img class="zauber-block-card-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
                                 }
                                 else if (contentType.Icon != null)
                                 {
-                                    <div class="zauber-block-type-icon h-48 flex items-center justify-center">
+                                    <div class="zauber-block-type-icon">
                                         <RadzenIcon Icon="@(contentType.Icon)" class="zauber-icon-muted"/>
                                     </div>
                                 }
-                                <div class="p-10 pt-4">
-                                    <p class="zauber-box-title rz-mt-2 text-center">@contentType.Name</p>
-                                    <p class="zauber-help rz-mt-2 max-w-lg text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
+                                <div class="zauber-block-card-text">
+                                    <p class="zauber-box-title zauber-block-card-name">@contentType.Name</p>
+                                    <p class="zauber-help zauber-block-card-description" id="@DescriptionId(contentType)">@contentType.Description</p>
                                 </div>
                             </div>
-                            <div class="pointer-events-none absolute inset-px rounded-lg rz-border-base-300"></div>
+                            <div class="zauber-block-card-frame"></div>
                         </button>
                     }
                 </div>
@@ -80,31 +80,31 @@
         }
         else
         {
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+            <div class="zauber-block-cards">
                 @foreach (var contentType in ContentTypes)
                 {
-                    <button type="button" class="zauber-plain-button relative sm:col-span-2 w-full" aria-label="@contentType.Name"
+                    <button type="button" class="zauber-plain-button zauber-block-card" aria-label="@contentType.Name"
                          aria-describedby="@DescriptionIdOf(contentType)"
                          @onclick="@(() => SelectContentType(contentType.Id))">
-                        <div class="absolute inset-px rounded-lg"></div>
+                        <div class="zauber-block-card-back"></div>
                         <div
-                            class="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)]">
+                            class="zauber-block-card-body">
                             @if (CoverImages.TryGetValue(contentType.Id, out var coverImage))
                             {
-                                <img class="h-48 object-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
+                                <img class="zauber-block-card-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
                             }
                             else if (contentType.Icon != null)
                             {
-                                <div class="zauber-block-type-icon h-48 flex items-center justify-center">
+                                <div class="zauber-block-type-icon">
                                     <RadzenIcon Icon="@(contentType.Icon)" class="zauber-icon-muted"/>
                                 </div>
                             }
-                            <div class="p-10 pt-4">
-                                <p class="zauber-box-title rz-mt-2 text-center">@contentType.Name</p>
-                                <p class="zauber-help rz-mt-2 max-w-lg text-center" id="@DescriptionId(contentType)">@contentType.Description</p>
+                            <div class="zauber-block-card-text">
+                                <p class="zauber-box-title zauber-block-card-name">@contentType.Name</p>
+                                <p class="zauber-help zauber-block-card-description" id="@DescriptionId(contentType)">@contentType.Description</p>
                             </div>
                         </div>
-                        <div class="pointer-events-none absolute inset-px rounded-lg rz-border-base-300"></div>
+                        <div class="zauber-block-card-frame"></div>
                     </button>
                 }
             </div>

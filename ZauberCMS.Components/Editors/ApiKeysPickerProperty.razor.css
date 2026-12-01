@@ -1,0 +1,4 @@
+/* The hint under the field, a step below it */
+.zauber-api-key-hint {
+    margin-top: var(--zauber-space-1);
+}

@@ -1,11 +1,11 @@
 ﻿@using ZauberCMS.Components.Editors.Dialogs
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
+<RadzenStack Orientation="Orientation.Horizontal" Gap="var(--zauber-space-4)">
     @* Read-only (D460): the chosen icon only, nothing to choose another *@
     @if (!ReadOnly)
     {
-        <IconButton Click="@(() => PickIcon())" Icon="add" Label="@L["general_chooseIcon"]"/>
+        <IconButton Click="@(() => PickIcon())" Icon="add" Label="@L["general_chooseIcon"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"/>
     }
     @if (!Value.IsNullOrWhiteSpace())
     {

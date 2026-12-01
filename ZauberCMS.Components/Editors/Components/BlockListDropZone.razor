@@ -1,4 +1,4 @@
-@* Between two blocks: a button that adds a block at this place (Umbraco's inline create button), which the keyboard
+﻿@* Between two blocks: a button that adds a block at this place (Umbraco's inline create button), which the keyboard
    reaches with Tab and opens when focused, and the place a dragged block is dropped on (ZA-318, Roadmap D210) *@
 <button type="button"
         class="block-drop-zone @(IsHovered ? "active" : "") @(IsInsertMode ? "insert-mode" : "drop-mode")"
@@ -14,93 +14,12 @@
         @ondrop="HandleDrop"
         @onclick="HandleClick">
     <span class="drop-zone-content">
-        <span class="drop-zone-icon" style="left: @(IconLeftPosition)px">
+        @* Where the pointer is along the line: the one value set on the element, a custom property its class reads *@
+        <span class="drop-zone-icon" style="--zauber-drop-x: @(IconLeftPosition)px">
             <RadzenIcon Icon="add" class="zauber-icon-sm"/>
         </span>
     </span>
 </button>
-
-<style>
-    .block-drop-zone {
-        position: relative;
-        display: block;
-        width: 100%;
-        height: 12px;
-        margin: -4px 0;
-        padding: 0;
-        border: 0;
-        background: none;
-        cursor: pointer;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .block-drop-zone.insert-mode {
-        cursor: pointer;
-    }
-
-    .block-drop-zone.drop-mode {
-        cursor: move;
-    }
-
-    .drop-zone-content {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        opacity: 0;
-        transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        pointer-events: none;
-    }
-
-    /* Only show drop zone content during drag operations */
-    .block-drop-zone.drop-mode.active .drop-zone-content,
-    .block-drop-zone.drop-mode:hover .drop-zone-content {
-        opacity: 1;
-    }
-
-    /* Insert mode shows content on hover, and when the keyboard is on it */
-    .block-drop-zone.insert-mode:hover .drop-zone-content,
-    .block-drop-zone.insert-mode:focus-visible .drop-zone-content {
-        opacity: 1;
-    }
-
-    .drop-zone-icon {
-        position: absolute;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background-color: var(--rz-primary);
-        color: var(--rz-on-primary);
-        box-shadow: var(--rz-shadow-2);
-        z-index: 10;
-        transform: translateX(-50%);
-        transition: left 0.05s ease-out, box-shadow 0.2s ease, background-color 0.2s ease;
-        pointer-events: none;
-    }
-
-    /* Enhanced glow during drag operations */
-    .block-drop-zone.drop-mode.active .drop-zone-icon,
-    .block-drop-zone.drop-mode:hover .drop-zone-icon {
-        /* The theme's primary, darker, with a glow of the same colour */
-        background-color: var(--rz-primary-dark);
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--rz-primary) 30%, transparent), 0 6px 24px color-mix(in srgb, var(--rz-primary) 60%, transparent);
-    }
-
-    /* Expand drop zone when hovering in insert mode, or when the keyboard is on it */
-    .block-drop-zone.insert-mode:hover,
-    .block-drop-zone.insert-mode:focus-visible {
-        height: 32px;
-        margin: -8px 0;
-    }
-
-    .block-drop-zone:focus-visible {
-        outline: 2px solid var(--rz-primary);
-        outline-offset: 2px;
-    }
-</style>
 
 @code {
     [Parameter, EditorRequired] public int Index { get; set; }

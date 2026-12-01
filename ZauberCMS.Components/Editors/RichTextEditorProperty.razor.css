@@ -1,0 +1,4 @@
+/* The editor: five 64px steps high, its toolbar included */
+.zauber-rich-text ::deep .zauber-rich-text-editor {
+    height: calc(var(--zauber-space-10) * 5);
+}

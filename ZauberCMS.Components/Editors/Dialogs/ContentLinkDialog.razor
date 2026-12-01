@@ -1,4 +1,4 @@
-@using ZauberCMS.Core.Content.Parameters
+﻿@using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Extensions
 @using ZauberCMS.RTE.Models
 @using ZauberCMS.Components.Editors.Dialogs.Models
@@ -8,8 +8,8 @@
 
 @* A form: Enter in a box saves the link, Cancel beside Save (ZP-231, Roadmap D465) *@
 <form @onsubmit="Submit" @onsubmit:preventDefault>
-<div style="min-height: 500px;">
-    <RadzenSelectBar @bind-Value="@_selectedTab" Change="@((string args) => OnTabChange(args))" Style="margin-bottom: 1rem;"
+<div class="zauber-link-dialog">
+    <RadzenSelectBar @bind-Value="@_selectedTab" Change="@((string args) => OnTabChange(args))" class="zauber-link-type"
                      AriaLabel="@L["editorDialogs_linkType"]">
         <Items>
             <RadzenSelectBarItem Text="@L["general_content"]" Value="@("content")" />
@@ -26,7 +26,7 @@
             
             @if (_selectedContent != null)
             {
-                <div style="margin-top: 1rem; padding: 0.5rem; background: var(--rz-info-lighter); border-radius: 4px;">
+                <div class="zauber-link-selected">
                     <span class="zauber-label">@L["editorDialogs_selectedContent"]</span> @_selectedContent.Name
                 </div>
             }
@@ -43,7 +43,7 @@
                 </LeftColumn>
                 <CentreColumn>
                     @* Sent as it is typed: Save is enabled by an address, not once the box is left (ZA-537) *@
-                    <RadzenTextBox @bind-Value="@_url" Immediate="true" Style="width: 100%;" Name="contentLinkUrl"
+                    <RadzenTextBox @bind-Value="@_url" Immediate="true" class="zauber-full-width" Name="contentLinkUrl"
                                    Placeholder="https://example.com" aria-label="@L["general_url"]" />
                 </CentreColumn>
             </EditorRow>
@@ -53,7 +53,7 @@
                     <PropertyInfo Name="@L["editorDialogs_linkText"]" Description="@L["editorDialogs_linkTextDescription"]" For="contentLinkText" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenTextBox @bind-Value="@_linkText" Style="width: 100%;" Name="contentLinkText"
+                    <RadzenTextBox @bind-Value="@_linkText" class="zauber-full-width" Name="contentLinkText"
                                    Placeholder="@L["editorDialogs_linkTextPlaceholder"]" aria-label="@L["editorDialogs_linkText"]" />
                 </CentreColumn>
             </EditorRow>
@@ -63,7 +63,7 @@
                     <PropertyInfo Name="@L["editorDialogs_linkTitle"]" Description="@L["editorDialogs_linkTitleDescription"]" For="contentLinkTitle" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenTextBox @bind-Value="@_title" Style="width: 100%;" Name="contentLinkTitle"
+                    <RadzenTextBox @bind-Value="@_title" class="zauber-full-width" Name="contentLinkTitle"
                                    Placeholder="@L["editorDialogs_optional"]" aria-label="@L["editorDialogs_linkTitle"]" />
                 </CentreColumn>
             </EditorRow>
@@ -73,7 +73,7 @@
                     <PropertyInfo Name="@L["editorDialogs_linkTarget"]" Description="@L["editorDialogs_linkTargetDescription"]" For="contentLinkTarget" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenDropDown @bind-Value="@_target" Data="@_targetOptions" Style="width: 100%;" Name="contentLinkTarget"
+                    <RadzenDropDown @bind-Value="@_target" Data="@_targetOptions" class="zauber-full-width" Name="contentLinkTarget"
                                     TextProperty="Text" ValueProperty="Value" aria-label="@L["editorDialogs_linkTarget"]" />
                 </CentreColumn>
             </EditorRow>
@@ -83,7 +83,7 @@
                     <PropertyInfo Name="@L["editorDialogs_linkRel"]" Description="@L["editorDialogs_linkRelDescription"]" For="contentLinkRel" />
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenDropDown @bind-Value="@_rel" Data="@_relOptions" Style="width: 100%;" Name="contentLinkRel"
+                    <RadzenDropDown @bind-Value="@_rel" Data="@_relOptions" class="zauber-full-width" Name="contentLinkRel"
                                     TextProperty="Text" ValueProperty="Value" aria-label="@L["editorDialogs_linkRel"]" />
                 </CentreColumn>
             </EditorRow>

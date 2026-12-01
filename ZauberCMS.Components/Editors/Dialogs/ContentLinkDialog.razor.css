@@ -1,0 +1,16 @@
+/* The link panel: at least eight 64px steps high, so it does not jump between its two kinds; the kind a step above
+   what it shows; the page chosen in the theme's accent tint */
+.zauber-link-dialog {
+    min-height: calc(var(--zauber-space-10) * 8);
+}
+
+.zauber-link-dialog ::deep .zauber-link-type {
+    margin-bottom: var(--zauber-space-4);
+}
+
+.zauber-link-selected {
+    margin-top: var(--zauber-space-4);
+    padding: var(--zauber-space-2);
+    border-radius: var(--zauber-radius-sm);
+    background: var(--rz-info-lighter);
+}

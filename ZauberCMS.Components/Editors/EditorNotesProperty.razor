@@ -8,13 +8,13 @@
 <div>
     @if (SettingsModel.ShowInline)
     {
-    <div class="p-2 rz-background-color-primary-lighter rounded" style="@(SettingsModel.BackgroundColor)">
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem">
+    <div class="zauber-note" style="@NoteColour">
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
             @* The note's title in the group role (Docs/AdminUI.md "Typography and page layout"); it was a bare h6.
                No title, no heading: an empty one would be in the page's outline *@
             @if (!SettingsModel.Title.IsNullOrWhiteSpace())
             {
-                <AdminHeading Role="AdminHeadingRole.Group" class="rz-m-0">@SettingsModel.Title</AdminHeading>
+                <AdminHeading Role="AdminHeadingRole.Group" class="zauber-note-title">@SettingsModel.Title</AdminHeading>
             }
             <RadzenIcon Icon="@SettingsModel.Icon" class="zauber-icon-sm" />
         </RadzenStack>
@@ -26,10 +26,10 @@
     else
     {
     @* A button that opens the note in a side panel, named by the note's title (Docs/AdminUI.md "Accessibility") *@
-    <button type="button" class="zauber-plain-button w-full" aria-haspopup="dialog" @onclick="OpenNotes"
+    <button type="button" class="zauber-plain-button zauber-full-width" aria-haspopup="dialog" @onclick="OpenNotes"
             aria-label="@(SettingsModel.Title.IsNullOrWhiteSpace() ? L["editors_editorNotes"].Value : null)">
-        <div class="p-2 rz-background-color-primary-lighter rounded" style="@(SettingsModel.BackgroundColor)">
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem">
+        <div class="zauber-note" style="@NoteColour">
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
                 <span class="zauber-label">@SettingsModel.Title</span>
                 <RadzenIcon Icon="@SettingsModel.Icon" class="zauber-icon-sm" />
             </RadzenStack>
@@ -76,14 +76,16 @@
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
     private EditorNotesSettingsModel SettingsModel { get; set; } = new();
-    
+
+    // The note's own colour, when the settings give one: the one value set on the element, a custom property its class
+    // reads (EditorNotesProperty.razor.css), so the theme's tint is the fallback and no !important is needed
+    private string? NoteColour => SettingsModel.BackgroundColor.IsNullOrWhiteSpace()
+        ? null
+        : $"--zauber-note-colour: {SettingsModel.BackgroundColor}";
+
     protected override void OnInitialized()
     {
         SettingsModel = Settings.FromJson<EditorNotesSettingsModel>();
-        if (!SettingsModel.BackgroundColor.IsNullOrWhiteSpace())
-        {
-            SettingsModel.BackgroundColor = $"background-color: {SettingsModel.BackgroundColor} !important";
-        }
     }
 
     private async Task OpenNotes()

@@ -1,16 +1,35 @@
-/* An icon to choose: a square in the theme's border with the icon (Radzen's icon size, which it inherits) and its
-   name under it in the meta role (Docs/AdminUI.md "Typography and page layout"); a long name wraps */
+/* The search box, a step above the icons */
+.zauber-icon-search {
+    margin-bottom: var(--zauber-space-3);
+}
+
+/* An icon to choose: a square (three 32px steps) in the theme's border with the icon (Radzen's icon size, which it
+   inherits) and its name under it in the meta role (Docs/AdminUI.md "Typography and page layout"); a long name wraps */
 .zauber-icon-choice {
-    width: 100px;
-    height: 100px;
+    width: calc(var(--zauber-space-7) * 3);
+    height: calc(var(--zauber-space-7) * 3);
     overflow: hidden;
     text-align: center;
     border: var(--rz-border-base-300);
-    border-radius: 2px;
-    --rz-icon-size: 50px;
+    border-radius: var(--zauber-radius-sm);
+    --rz-icon-size: var(--zauber-space-9);
+}
+
+.zauber-icon-choice-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
 }
 
 .zauber-icon-choice-name {
-    padding: 0 0.25rem;
+    padding: 0 var(--zauber-space-1);
     overflow-wrap: anywhere;
+}
+
+/* "Show more", a step under the icons */
+.zauber-icon-more {
+    margin-top: var(--zauber-space-2);
 }

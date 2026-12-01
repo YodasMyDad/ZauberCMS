@@ -18,10 +18,10 @@
                     <RadzenTextBox Change="@(async () => await NotifyValueChanged())"
                                    @bind-Value="@Meta.PageTitle" ReadOnly="@ReadOnly"
                                    Name="@($"{_fieldPrefix}PageTitle")" aria-describedby="@($"{_fieldPrefix}PageTitleDescription")"
-                                   class="w-full"
+                                   class="zauber-full-width"
                                    MaxLength="80"/>
                     @* The live region is always there, so a screen reader hears the warning when it appears *@
-                    <div class="mt-1" role="status">
+                    <div class="zauber-seo-warning" role="status">
                         @if (!string.IsNullOrEmpty(Meta.PageTitle) && Meta.PageTitle.Length > 60)
                         {
                             <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoPageTitleLength", Meta.PageTitle.Length)" />
@@ -42,8 +42,8 @@
                         Change="@(async () => await NotifyValueChanged())"
                         @bind-Value="@Meta.MetaDescription" ReadOnly="@ReadOnly"
                         Name="@($"{_fieldPrefix}MetaDescription")" aria-describedby="@($"{_fieldPrefix}MetaDescriptionDescription")"
-                        class="w-full" MaxLength="160"/>
-                    <div class="mt-1" role="status">
+                        class="zauber-full-width" MaxLength="160"/>
+                    <div class="zauber-seo-warning" role="status">
                         @if (!string.IsNullOrEmpty(Meta.MetaDescription) && Meta.MetaDescription.Length > 160)
                         {
                             <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoMetaDescriptionLength", Meta.MetaDescription.Length)" />
@@ -109,7 +109,7 @@
                         ValueProperty="Value"
                         Name="@($"{_fieldPrefix}ChangeFrequency")" aria-label="@L["editors_seoChangeFrequency"]" ReadOnly="@ReadOnly"
                         Change="@(async () => await NotifyValueChanged())"
-                        Style="width: 100%;" />
+                        class="zauber-full-width" />
                 </CentreColumn>
             </EditorRow>
 
@@ -121,7 +121,7 @@
                 <CentreColumn>
                     @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
                     @* Both report the change, as the other fields do: a page saved after changing only one of them kept the old value (ZA-312) *@
-                    <RadzenNumeric Style="width: 100%;" TValue="double" @bind-Value="@Meta.Priority" Name="@($"{_fieldPrefix}Priority")" ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"
+                    <RadzenNumeric class="zauber-full-width" TValue="double" @bind-Value="@Meta.Priority" Name="@($"{_fieldPrefix}Priority")" ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"
                                    AriaLabel="@L["editors_seoPriority"]" Change="@(async () => await NotifyValueChanged())"/>
                 </CentreColumn>
             </EditorRow>

@@ -13,12 +13,12 @@
                     <PropertyInfo Name="@L["editors_listAmountAllowed"]" Description="@L["editors_maxAllowedItemsInfo"]" For="listSettingsMaxAmount"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenNumeric @bind-Value="@Settings.MaxAmount" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_listAmountAllowed"].Value } })" Name="listSettingsMaxAmount"/>
+                    <RadzenNumeric @bind-Value="@Settings.MaxAmount" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_listAmountAllowed"].Value } })" Name="listSettingsMaxAmount"/>
                 </CentreColumn>
             </EditorRow>
         </RadzenTabsItem>
         <RadzenTabsItem Text="@L["editors_listData"]">
-            <RadzenSelectBar TValue="int" Size="ButtonSize.Small" @bind-Value="@SelectedDataSource" Style="margin-bottom: 10px;"
+            <RadzenSelectBar TValue="int" Size="ButtonSize.Small" @bind-Value="@SelectedDataSource" class="zauber-list-source"
                              AriaLabel="@L["editors_listItemsSource"]">
                 <Items>
                     <RadzenSelectBarItem Value="1" Text="@L["editors_listManualData"]" />
@@ -28,14 +28,14 @@
             
             @if (SelectedDataSource == 1)
             {
-                <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="1">
+                <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
                     @foreach (var item in Settings.Items)
                     {
-                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="1">
-                            <RadzenTextBox @bind-Value="@item.Name" Placeholder="@L["general_name"]" class="w-full" aria-label="@L["general_name"]"/>
-                            <RadzenTextBox @bind-Value="@item.Value" Placeholder="@L["general_value"]" class="w-full" aria-label="@L["general_value"]"/>
-                            <IconButton Click=@(_ => AddItem()) Icon="add" Label="@L["editors_addItem"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall" Style="width: 46px;" class="rz-border-radius-10 rz-shadow-4"/>
-                            <IconButton Click=@(_ => RemoveItem(item)) Icon="remove" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall" Style="width: 46px;" class="rz-border-radius-10 rz-shadow-4"
+                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
+                            <RadzenTextBox @bind-Value="@item.Name" Placeholder="@L["general_name"]" class="zauber-full-width" aria-label="@L["general_name"]"/>
+                            <RadzenTextBox @bind-Value="@item.Value" Placeholder="@L["general_value"]" class="zauber-full-width" aria-label="@L["general_value"]"/>
+                            <IconButton Click=@(_ => AddItem()) Icon="add" Label="@L["editors_addItem"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"/>
+                            <IconButton Click=@(_ => RemoveItem(item)) Icon="remove" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                         Label="@(item.Name.IsNullOrWhiteSpace() ? L["general_remove"] : L["general_removeNamed", item.Name])"/>
                         </RadzenStack>
                     }
@@ -43,12 +43,12 @@
             }
             else
             {
-                <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="1">
+                <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
                     <RadzenLabel class="zauber-label" Text="@L["editors_listChooseDataSource"]" Component="DataSources"/>
                     @* Radzen names a drop-down by its chosen text, not by the label: the name is given *@
-                    <RadzenDropDown @bind-Value="@Settings.DataSource" Data="@DataListSources" TextProperty="Name" ValueProperty="FullName" Style="width: 100%;" Name="DataSources"
+                    <RadzenDropDown @bind-Value="@Settings.DataSource" Data="@DataListSources" TextProperty="Name" ValueProperty="FullName" class="zauber-full-width" Name="DataSources"
                                     aria-label="@L["editors_listChooseDataSource"]"/>
-                    <button type="button" class="zauber-plain-button" style="text-decoration: underline;" @onclick="ClearDatasource">@L["general_clear"]</button>
+                    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click="@ClearDatasource" Text="@L["general_clear"]"/>
                 </RadzenStack>
             }
         </RadzenTabsItem>

@@ -1,12 +1,48 @@
-/* The drop zone's dotted line a tint of the theme's text (admin.css's is a fixed dark grey, unseen in the dark theme),
-   and the browser's file chooser button in the look of Radzen's primary button */
+/* The upload panel: the folder the files go to, the files chosen, the drop zone and what went wrong. The drop zone's
+   dotted line is a tint of the theme's text, and the browser's file chooser button is in the look of a secondary
+   button (guide §6.1: the panel's Save is its one primary). Token values only; these rules win over the old ones
+   for .file-drop-zone in Tailwind/input.css, which UpdateMediaForm still uses */
+.zauber-upload-folder {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-bottom: var(--zauber-space-1);
+}
+
+.zauber-upload-files {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+}
+
+/* Three 32px steps high at least */
 .file-drop-zone {
-    border-color: color-mix(in srgb, var(--rz-text-color) 35%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: calc(var(--zauber-space-7) * 3);
+    margin: var(--zauber-space-2) 0;
+    border: calc(var(--rz-border-width) * 3) dotted color-mix(in srgb, var(--rz-text-color) 35%, transparent);
+    border-radius: var(--zauber-radius-lg);
 }
 
 .file-drop-zone.hover {
     border-color: var(--rz-primary);
     background-color: var(--rz-primary-lighter);
+}
+
+.zauber-upload-drop-body {
+    text-align: center;
+}
+
+/* The label holds the input: a large area round it opens the file chooser too */
+.zauber-upload-label {
+    position: relative;
+    padding: var(--zauber-space-7) var(--zauber-space-8);
+    cursor: pointer;
+    text-decoration: underline;
 }
 
 .file-drop-zone ::deep input[type=file] {
@@ -15,21 +51,35 @@
 }
 
 .file-drop-zone ::deep input[type=file]::file-selector-button {
-    margin-inline-end: 1rem;
-    padding: 0.5rem 1rem;
-    min-height: var(--rz-button-size-md);
+    margin-inline-end: var(--zauber-space-4);
+    padding: 0 var(--zauber-space-button-inline);
+    min-height: var(--zauber-size-control-md);
     border: 0;
-    border-radius: var(--rz-button-border-radius);
-    background-color: var(--rz-primary);
-    color: var(--rz-on-primary);
-    box-shadow: var(--rz-button-shadow);
-    /* A primary button's type: sentence case, weight 500 (guide §6.1) */
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface);
+    color: var(--zauber-color-text-title);
+    box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control);
+    /* A button's type: sentence case, weight 500 (guide §6.1) */
     font: var(--zauber-type-body) var(--zauber-font-sans);
     font-weight: 500;
     cursor: pointer;
 }
 
+.file-drop-zone ::deep input[type=file]:not(:disabled)::file-selector-button:hover {
+    background-color: var(--zauber-color-surface-hover);
+    box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control-hover);
+}
+
 .file-drop-zone ::deep input[type=file]:disabled::file-selector-button {
     opacity: var(--rz-button-disabled-opacity);
     cursor: default;
+}
+
+/* What went wrong, under the footer */
+.zauber-upload-errors {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    color: color-mix(in srgb, var(--rz-danger) 50%, var(--rz-text-color));
+    text-align: center;
 }

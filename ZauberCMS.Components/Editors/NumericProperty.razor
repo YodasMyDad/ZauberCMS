@@ -3,7 +3,7 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenNumeric TValue="double" Value="@SavedValue" Change="@(args => OnChange(args))" class="w-full" ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"
+<RadzenNumeric TValue="double" Value="@SavedValue" Change="@(args => OnChange(args))" class="zauber-full-width" ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"
                InputAttributes="@Host.InputAttributes(L["editors_numericValue"])"
                @attributes="GetAdditionalAttributes()" />
 

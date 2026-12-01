@@ -14,32 +14,34 @@
 <form @onsubmit="Save" @onsubmit:preventDefault>
 @* "Discard changes?" before files chosen and not saved yet are dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => FilesToUpload.Count > 0)"/>
-<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0" class="pb-1">
+<div class="zauber-upload-folder">
     @if (EnableFolderSelection)
     {
-            <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Text">@L["editors_selectFolder"]</RadzenButton> 
+        <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base">@L["editors_selectFolder"]</RadzenButton>
     }
     @if (ParentFolder != null)
     {
-        <RadzenIcon Icon="@ParentFolder.MediaType.GetIcon()"/> 
+        <RadzenIcon Icon="@ParentFolder.MediaType.GetIcon()"/>
         @ParentFolder.Name
     }
-</RadzenStack>
+</div>
 
 @* data-zauber-list: a removed file's neighbour gets the focus, else what follows (ZA-318, Shared/RemovalFocus.cs) *@
-<RadzenStack Visible="@FilesToUpload.Any()" Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Start" Gap="0" class="image-container w-full"
-             data-zauber-list="">
-    @foreach (var media in FilesToUpload)
-    {
-        <PickerItem @key="media" Icon="@media.Name.ToFileType().GetIcon()" Text="@media.Name" Close="@(() => RemoveMedia(media))" />
-    }
-</RadzenStack>
+@if (FilesToUpload.Any())
+{
+    <div class="zauber-upload-files" data-zauber-list="">
+        @foreach (var media in FilesToUpload)
+        {
+            <PickerItem @key="media" Icon="@media.Name.ToFileType().GetIcon()" Text="@media.Name" Close="@(() => RemoveMedia(media))" />
+        }
+    </div>
+}
 
 <div @ref="FileDropContainer" class="file-drop-zone @HoverClass" @ondragenter="OnDragEnter" @ondragleave="OnDragLeave" @ondragover="OnDragEnter">
-    <div class="text-center">
+    <div class="zauber-upload-drop-body">
         @* The label holds the input (its for named no element), so clicking round the input opens the file chooser;
            the input is named for screen readers (Docs/AdminUI.md "Accessibility") *@
-        <label class="zauber-label" style="cursor: pointer; position: relative; text-decoration: underline; padding: 30px 40px;">
+        <label class="zauber-label zauber-upload-label">
             @* Disabled while files are read or saved: a new pick makes the browser's earlier files unreadable (ZA-100) *@
             <InputFile OnChange="@OnChange" @ref="InputFile" disabled="@_busy" multiple="@(MaxAllowedFiles > 1 ? "multiple" : null)"
                        aria-label="@L["editors_chooseFiles"]" />
@@ -54,14 +56,17 @@
     <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="@Clear" Disabled="@(_busy || FilesToUpload.Count == 0)" Text="@L["general_clear"]"/>
 </AdminFooterActions>
 
-<RadzenStack Visible="@ErrorMessages.Any()" Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Start" Gap="0" class="error-message-container">
-    @foreach (var error in ErrorMessages)
-    {
-        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter">
-            @error.Message
-        </RadzenAlert>
-    }
-</RadzenStack>
+@if (ErrorMessages.Any())
+{
+    <div class="zauber-upload-errors">
+        @foreach (var error in ErrorMessages)
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter">
+                @error.Message
+            </RadzenAlert>
+        }
+    </div>
+}
 </form>
 
 @code {

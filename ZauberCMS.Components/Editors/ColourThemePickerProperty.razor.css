@@ -1,11 +1,22 @@
-/* A colour to choose: the swatch in its colour, framed in the theme's border; the chosen one ringed in the theme's
-   success colour, apart from the swatch by the page's background (it was Tailwind's grey and green) */
+/* A colour to choose: the swatch in its colour (the custom property set on it), framed in the theme's border; the
+   chosen one ringed in the theme's success colour, apart from the swatch by the page's background */
+.zauber-colour-choices {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+/* The plain button has no margin of its own */
+.zauber-colour-choice {
+    margin: var(--zauber-space-3);
+}
+
 .zauber-colour-swatch {
     display: block;
-    width: 4rem;
-    height: 4rem;
-    border-radius: 0.25rem;
-    border: 4px solid var(--rz-base-300);
+    width: var(--zauber-space-10);
+    height: var(--zauber-space-10);
+    border-radius: var(--zauber-radius-sm);
+    border: var(--zauber-space-1) solid var(--rz-base-300);
+    background-color: var(--zauber-swatch-colour);
 }
 
 /* Stronger than the frame in either theme (the dark theme's base-500 is darker than its base-300); not on a colour
@@ -16,5 +27,6 @@ button:not(:disabled):hover > .zauber-colour-swatch {
 
 .zauber-colour-swatch.zauber-colour-swatch-selected {
     border: 0;
-    box-shadow: 0 0 0 1px var(--rz-base-background-color), 0 0 0 3px var(--rz-success-dark);
+    box-shadow: 0 0 0 var(--rz-border-width) var(--rz-base-background-color),
+                0 0 0 calc(var(--rz-border-width) * 3) var(--rz-success-dark);
 }

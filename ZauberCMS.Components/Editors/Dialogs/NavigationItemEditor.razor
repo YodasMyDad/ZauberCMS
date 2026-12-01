@@ -16,18 +16,18 @@
             {
                 <div class="zauber-meta">@L["editorDialogs_navigationItemId", NavigationItem.Id]</div>
             }
-            <div class="flex justify-between items-center">
-                <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="w-full" Name="navigationItemName" ReadOnly="@ReadOnly"
+            <div class="zauber-row zauber-row-between">
+                <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="zauber-full-width" Name="navigationItemName" ReadOnly="@ReadOnly"
                                @bind-Value:after="@(() => _validation.ClearField(nameof(NavigationItem.Name)))"
                                @attributes="@_validation.InputAttributes("navigationItemName", nameof(NavigationItem.Name))"/>
                 @if (!ReadOnly && NavigationItem?.ContentId != null)
                 {
-                    <IconButton Icon="remove_circle_outline" Variant="Variant.Text" Click="RemoveContent" class="ml-1"
+                    <IconButton Icon="remove_circle_outline" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="RemoveContent"
                                 Label="@L["editorDialogs_removeLinkedPage"]"/>
                 }
                 else if (!ReadOnly)
                 {
-                    <IconButton Icon="add_circle_outline" Variant="Variant.Text" Click="OpenContentPicker" class="ml-1"
+                    <IconButton Icon="add_circle_outline" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="OpenContentPicker"
                                 Label="@L["editorDialogs_chooseContent"]"/>
                 }
             </div>
@@ -40,7 +40,7 @@
             <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_navigationItemUrlDescription"]" For="navigationItemUrl"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox @bind-Value="@NavigationItem!.Url" class="w-full flex-1" Name="navigationItemUrl" ReadOnly="@(ReadOnly || NavigationItem?.ContentId != null)"
+            <RadzenTextBox @bind-Value="@NavigationItem!.Url" class="zauber-full-width" Name="navigationItemUrl" ReadOnly="@(ReadOnly || NavigationItem?.ContentId != null)"
                            @bind-Value:after="@(() => _validation.ClearField(nameof(NavigationItem.Url)))"
                            @attributes="@_validation.InputAttributes("navigationItemUrl", nameof(NavigationItem.Url))"/>
             <FieldMessage Validation="@_validation" For="navigationItemUrl" Field="@nameof(NavigationItem.Url)"/>
@@ -71,7 +71,7 @@
     @if (ReadOnly)
     {
         <AdminFooterActions>
-            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_close"]" Click="@(() => BlazoredModal.RequestCloseAsync())"/>
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@(() => BlazoredModal.RequestCloseAsync())"/>
         </AdminFooterActions>
     }
     else

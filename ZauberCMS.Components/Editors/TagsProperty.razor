@@ -10,8 +10,8 @@
    under ReadOnly) *@
 @if (SettingsModel.AllowTagEditing && !ReadOnly)
 {
-    <div class="mb-2">
-        <RadzenButton Variant="Variant.Text" Shade="Shade.Light" Click=@(OpenTagEditor) Text="@L["editors_editTags"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Medium" />
+    <div class="zauber-tags-actions">
+        <RadzenButton Variant="Variant.Text" Click=@(OpenTagEditor) Text="@L["editors_editTags"]" ButtonStyle="ButtonStyle.Base" />
     </div>
 }
 
@@ -24,7 +24,7 @@
                 ReadOnly="@ReadOnly"
                 Multiple="true" 
                 AllowClear="false" 
-                Placeholder="@L["editors_selectTags"]" Chips="@(!ReadOnly)" Style="width: 100%;"
+                Placeholder="@L["editors_selectTags"]" Chips="@(!ReadOnly)" class="zauber-full-width"
                 aria-label="@Host.InputName(L["editors_selectTags"])"/>
 
 @code {

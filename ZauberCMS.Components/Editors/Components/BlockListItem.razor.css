@@ -1,8 +1,17 @@
 /* A block's frame in the theme's colours (Docs/AdminUI.md "Typography and page layout"): the theme's border, an
-   unpublished block's warning tint, the drop target's primary. The preview's dividers take the frame's colour */
+   unpublished block's warning tint, the drop target's primary. The preview's dividers take the frame's colour.
+   In a row: the handle (the block's type), the label and preview, move up and down, edit and delete. Token values
+   only */
 .block-list-item-frame {
     --block-list-item-border: var(--rz-base-300);
-    border: 1px solid var(--block-list-item-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+    margin-block: var(--zauber-space-1);
+    overflow: hidden;
+    border: var(--rz-border-width) solid var(--block-list-item-border);
+    transition: all var(--zauber-motion-base);
 }
 
 .block-list-item-frame.block-list-item-frame-draft {
@@ -12,18 +21,58 @@
 
 .block-list-item-frame.block-list-item-frame-target {
     --block-list-item-border: var(--rz-primary);
-    border-width: 2px;
+    border-width: calc(var(--rz-border-width) * 2);
     background-color: var(--rz-primary-lighter);
 }
 
+/* The block being dragged, faded and a little smaller */
+.block-list-item-frame.block-list-item-frame-dragging {
+    opacity: 0.4;
+    transform: scale(0.95);
+}
+
+.block-list-item-handle {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: var(--zauber-space-3);
+}
+
+.block-list-item-handle-draggable {
+    cursor: grab;
+    transition: transform var(--zauber-motion-fast);
+}
+
+.block-list-item-handle-draggable:hover {
+    transform: scale(1.1);
+}
+
+.block-list-item-handle-draggable:active {
+    cursor: grabbing;
+}
+
+.block-list-item-handle ::deep .block-list-item-type-icon {
+    transition: color var(--zauber-motion-fast);
+}
+
+.block-list-item-handle ::deep .block-list-item-type-icon-dragging {
+    color: var(--rz-primary);
+}
+
 .block-list-item-preview {
-    border-inline: 1px solid var(--block-list-item-border);
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    padding: var(--zauber-space-3);
+    border-inline: var(--rz-border-width) solid var(--block-list-item-border);
 }
 
 /* The icons' sizes (Radzen's icon size, which the icons inherit): the block's type, its buttons, move up and down */
 .block-list-item-handle,
 .block-list-item-action {
-    --rz-icon-size: 2rem;
+    --rz-icon-size: var(--zauber-space-7);
 }
 
 /* An unpublished block's mark on its type's icon: the theme's warning towards its text colour, 3:1 on the draft's tint
@@ -32,7 +81,7 @@
     position: absolute;
     top: 0;
     right: 0;
-    --rz-icon-size: 1rem;
+    --rz-icon-size: var(--zauber-space-4);
     color: color-mix(in srgb, var(--rz-warning) 60%, var(--rz-text-color));
 }
 
@@ -41,8 +90,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
+    gap: var(--zauber-space-2);
+    margin-bottom: var(--zauber-space-2);
     font: var(--zauber-type-label) var(--zauber-font-sans);
 }
 
@@ -53,25 +102,43 @@
 
 /* The theme's warning, darkened for white text at 4.5:1 (its darker shade alone is 4.2:1) */
 .block-list-item-unpublished {
-    padding: 0 0.4rem;
-    border-radius: 0.25rem;
+    padding: 0 var(--zauber-space-2);
+    border-radius: var(--zauber-radius-sm);
     font: var(--zauber-type-small) var(--zauber-font-sans);
     background-color: color-mix(in srgb, var(--rz-warning-darker) 75%, var(--rz-black));
     color: var(--rz-white);
 }
 
 /* Move up / move down: small buttons in a column, a focus ring for the keyboard */
+.block-list-item-moves {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+}
+
 .block-list-item-move {
     display: flex;
     flex: 1 1 0;
     align-items: center;
     justify-content: center;
-    padding: 0 0.5rem;
+    padding: 0 var(--zauber-space-2);
     border: 0;
     background: transparent;
     color: inherit;
     cursor: pointer;
-    --rz-icon-size: 1.5rem;
+    --rz-icon-size: var(--zauber-space-6);
+}
+
+/* Edit (or Open) and Delete */
+.block-list-item-action {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: var(--zauber-space-3);
+    border: 0;
+    background: transparent;
+    cursor: pointer;
 }
 
 /* The buttons' icons in the theme's text colour, on a draft block's tint too */
@@ -85,15 +152,15 @@ button.block-list-item-icon:hover,
     background-color: var(--rz-base-200);
 }
 
-
 .block-list-item-move:disabled {
     cursor: default;
     opacity: 0.35;
 }
 
-.block-list-item-move:focus-visible {
-    outline: 2px solid var(--rz-primary);
-    outline-offset: -2px;
+.block-list-item-move:focus-visible,
+.block-list-item-action:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: calc(var(--zauber-focus-width) * -1);
 }
 
 /* A move the list does not handle is not offered (display: flex above would show it) */

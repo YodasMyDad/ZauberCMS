@@ -8,7 +8,7 @@
         <PropertyInfo Name="@L["editors_zauberHeight"]" Description="@L["editors_zauberHeightInfo"]" For="zauberEditorSettingsHeight"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Height" Style="width: 100%;" Placeholder="@L["editors_zauberHeightExample"]" Name="zauberEditorSettingsHeight" />
+        <RadzenTextBox @bind-Value="@Settings.Height" class="zauber-full-width" Placeholder="@L["editors_zauberHeightExample"]" Name="zauberEditorSettingsHeight" />
     </CentreColumn>
 </EditorRow>
 
@@ -19,7 +19,7 @@
     <CentreColumn>
         <RadzenDropDown @bind-Value="@Settings.ToolbarLayout" 
                         Data="@ToolbarLayouts" TextProperty="Text" ValueProperty="Value"
-                        Style="width: 100%;" Name="zauberEditorSettingsToolbarLayout" aria-label="@L["editors_zauberToolbar"]" />
+                        class="zauber-full-width" Name="zauberEditorSettingsToolbarLayout" aria-label="@L["editors_zauberToolbar"]" />
     </CentreColumn>
 </EditorRow>
 

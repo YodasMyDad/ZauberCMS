@@ -1,0 +1,82 @@
+/* The place between two blocks: a thin line that opens to an add button where the pointer is (its position the custom
+   property --zauber-drop-x, set on the icon), and the place a dragged block is dropped on. Token values only */
+.block-drop-zone {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: var(--zauber-space-3);
+    margin: calc(var(--zauber-space-1) * -1) 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    transition: all var(--zauber-motion-base);
+}
+
+.block-drop-zone.insert-mode {
+    cursor: pointer;
+}
+
+.block-drop-zone.drop-mode {
+    cursor: move;
+}
+
+.drop-zone-content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transition: opacity var(--zauber-motion-base);
+    pointer-events: none;
+}
+
+/* Only show drop zone content during drag operations */
+.block-drop-zone.drop-mode.active .drop-zone-content,
+.block-drop-zone.drop-mode:hover .drop-zone-content {
+    opacity: 1;
+}
+
+/* Insert mode shows content on hover, and when the keyboard is on it */
+.block-drop-zone.insert-mode:hover .drop-zone-content,
+.block-drop-zone.insert-mode:focus-visible .drop-zone-content {
+    opacity: 1;
+}
+
+.drop-zone-icon {
+    position: absolute;
+    left: var(--zauber-drop-x);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-space-7);
+    height: var(--zauber-space-7);
+    border-radius: var(--zauber-radius-full);
+    background-color: var(--rz-primary);
+    color: var(--rz-on-primary);
+    box-shadow: var(--rz-shadow-2);
+    z-index: var(--zauber-z-raised);
+    transform: translateX(-50%);
+    transition: left var(--zauber-motion-fast), box-shadow var(--zauber-motion-base), background-color var(--zauber-motion-base);
+    pointer-events: none;
+}
+
+/* Enhanced glow during drag operations: the theme's primary, darker, with a glow of the same colour */
+.block-drop-zone.drop-mode.active .drop-zone-icon,
+.block-drop-zone.drop-mode:hover .drop-zone-icon {
+    background-color: var(--rz-primary-dark);
+    box-shadow: 0 0 0 calc(var(--rz-border-width) * 3) color-mix(in srgb, var(--rz-primary) 30%, transparent),
+                0 var(--zauber-space-2) var(--zauber-space-6) color-mix(in srgb, var(--rz-primary) 60%, transparent);
+}
+
+/* Expand drop zone when hovering in insert mode, or when the keyboard is on it */
+.block-drop-zone.insert-mode:hover,
+.block-drop-zone.insert-mode:focus-visible {
+    height: var(--zauber-space-7);
+    margin: calc(var(--zauber-space-2) * -1) 0;
+}
+
+.block-drop-zone:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
+}

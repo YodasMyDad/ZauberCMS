@@ -1,0 +1,4 @@
+/* Manual items or a data source: the choice a step above what it shows */
+::deep .zauber-list-source {
+    margin-bottom: var(--zauber-space-2);
+}

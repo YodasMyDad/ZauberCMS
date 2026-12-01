@@ -12,16 +12,15 @@
     </CentreColumn>
 </EditorRow>
 
-@* Each colour is a button that removes it (Docs/AdminUI.md "Accessibility"); the swatch inside keeps the look, the
-   margin is inline because the plain button resets it *@
-<div class="flex flex-wrap">
+@* Each colour is a button that removes it (Docs/AdminUI.md "Accessibility"); the swatch inside keeps the look. The
+   swatch's colour is the one value set on the element, a custom property its class reads (.razor.css) *@
+<div class="zauber-colour-choices">
     @foreach (var color in Settings.HexColours)
     {
-        <button type="button" class="zauber-plain-button" style="margin: 0.75rem;" title="@L["general_removeNamed", color]"
+        <button type="button" class="zauber-plain-button zauber-colour-choice" title="@L["general_removeNamed", color]"
                 aria-label="@L["general_removeNamed", color]" @onclick="@(() => RemoveColour(color))">
-            <span class="flex items-center justify-center w-16 h-16 rounded border-solid border-4 rz-border-color-base-300"
-                  style="background-color: @(color);">
-                <RadzenIcon Icon="close" class="rz-color-white"/>
+            <span class="zauber-colour-swatch" style="--zauber-swatch-colour: @(color)">
+                <RadzenIcon Icon="close" class="zauber-colour-remove"/>
             </span>
         </button>
     }

@@ -1,4 +1,4 @@
-@using System.Text.Json
+﻿@using System.Text.Json
 @using Microsoft.Extensions.Logging
 @using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Components.Editors.Settings
@@ -63,17 +63,16 @@
     @if (!ReadOnly)
     {
     <!-- Add New Block Button -->
-    <RadzenStack Orientation="Orientation.Vertical" Gap="0.2rem" class="rz-pt-3"
-                 JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center">
-        <RadzenButton @ref="_addButton" Icon="add" Size="ButtonSize.Medium"
+    <div class="zauber-block-add">
+        <RadzenButton @ref="_addButton" Icon="add" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
                      Click="@(() => HandleInsert(State.Items.Count))"
-                     class="rz-border-radius-10" aria-label="@L["editors_addNewBlock"]" />
+                     aria-label="@L["editors_addNewBlock"]" title="@L["editors_addNewBlock"]" />
         <div class="zauber-help">@L["editors_addNewBlock"]</div>
-    </RadzenStack>
+    </div>
     }
 
     @* What a move, an add or a removal did, for screen readers (the list changes where the focus is not) *@
-    <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
+    <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
 </div>
 
 @code {

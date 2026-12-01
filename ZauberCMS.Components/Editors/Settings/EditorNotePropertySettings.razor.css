@@ -1,0 +1,11 @@
+/* The note's text editor: five 64px steps high */
+::deep .zauber-note-editor {
+    height: calc(var(--zauber-space-10) * 5);
+}
+
+/* The icon chosen, in a square button framed in the theme's border */
+.zauber-note-icon-choice {
+    width: var(--zauber-space-8);
+    height: var(--zauber-space-8);
+    border: var(--rz-border-width) solid var(--rz-base-300);
+}

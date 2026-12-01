@@ -1,10 +1,10 @@
-@using System.Text.Json
+﻿@using System.Text.Json
 @using ZauberCMS.Core.Media.Models
 @* A picked image's own focal point and crop areas (Roadmap D253), in a side panel opened from its pick: the Image
    Cropper's editor on the picked image (D244), with the picker's crops; the media item's own focal point (D252) is
    shown and followed while the pick has none. Each change goes to the picker at once, as the cropper's do. *@
 
-<p class="zauber-help rz-mb-3">@L["editors_mediaPickerCropsHelp"]</p>
+<p class="zauber-help zauber-intro">@L["editors_mediaPickerCropsHelp"]</p>
 <ImageCropperProperty Value="@_value" Settings="@_settings" ValueChanged="@OnChangedAsync" FixedImage="true"
                       InheritedFocalPoint="@(Media.GetFocalPoint() ?? new ImageCropperFocalPoint())" AllowFocalPoint="@Settings.EnableLocalFocalPoint"/>
 @* Done, not Save: each change has gone to the picker already *@

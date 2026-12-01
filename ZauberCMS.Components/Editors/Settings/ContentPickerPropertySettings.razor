@@ -9,7 +9,7 @@
         <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]" For="contentPickerSettingsMaxAllowed"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.MaxAllowed" Style="width: 100%;" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })" Name="contentPickerSettingsMaxAllowed"/>
+        <RadzenNumeric @bind-Value="@Settings.MaxAllowed" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })" Name="contentPickerSettingsMaxAllowed"/>
     </CentreColumn>
 </EditorRow>
 

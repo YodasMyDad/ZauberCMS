@@ -1,0 +1,4 @@
+/* The length warning under a field, a step below it */
+.zauber-seo-warning {
+    margin-top: var(--zauber-space-1);
+}

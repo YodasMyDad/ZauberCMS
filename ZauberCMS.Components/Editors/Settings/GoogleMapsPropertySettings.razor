@@ -8,7 +8,7 @@
         <PropertyInfo Name="@L["editors_mapLatitude"]" Description="@L["editors_mapLatitudeInfo"]" For="mapSettingsDefaultLat"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.DefaultLat" Style="width: 100%;" Name="mapSettingsDefaultLat" AriaLabel="@L["editors_mapLatitude"]" />
+        <RadzenNumeric @bind-Value="@Settings.DefaultLat" class="zauber-full-width" Name="mapSettingsDefaultLat" AriaLabel="@L["editors_mapLatitude"]" />
     </CentreColumn>
 </EditorRow>
 
@@ -17,7 +17,7 @@
         <PropertyInfo Name="@L["editors_mapLongitude"]" Description="@L["editors_mapLongitudeInfo"]" For="mapSettingsDefaultLng"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.DefaultLng" Style="width: 100%;" Name="mapSettingsDefaultLng" AriaLabel="@L["editors_mapLongitude"]" />
+        <RadzenNumeric @bind-Value="@Settings.DefaultLng" class="zauber-full-width" Name="mapSettingsDefaultLng" AriaLabel="@L["editors_mapLongitude"]" />
     </CentreColumn>
 </EditorRow>
 
@@ -26,7 +26,7 @@
         <PropertyInfo Name="@L["editors_mapZoom"]" Description="@L["editors_mapZoomInfo"]" For="mapSettingsZoomLevel"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.ZoomLevel" Style="width: 100%;" Min="0" Max="20" Step="1" Name="mapSettingsZoomLevel" AriaLabel="@L["editors_mapZoom"]"/>
+        <RadzenNumeric @bind-Value="@Settings.ZoomLevel" class="zauber-full-width" Min="0" Max="20" Step="1" Name="mapSettingsZoomLevel" AriaLabel="@L["editors_mapZoom"]"/>
     </CentreColumn>
 </EditorRow>
 

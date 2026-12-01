@@ -1,4 +1,69 @@
+/* The block catalogue's cards (block types with a cover image): as many columns of at least four 64px steps as the
+   panel fits (guide §6.6, side panels' card grids), each card the type's cover image or its icon, its name and its
+   description, framed in the theme's border */
+.zauber-block-catalogue {
+    margin-inline: auto;
+}
+
+.zauber-block-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--zauber-space-10) * 4), 1fr));
+    gap: var(--zauber-space-4);
+}
+
+.zauber-block-card {
+    position: relative;
+    width: 100%;
+}
+
+.zauber-block-card-back {
+    position: absolute;
+    inset: var(--rz-border-width);
+    border-radius: var(--zauber-radius-lg);
+}
+
+.zauber-block-card-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border-radius: calc(var(--zauber-radius-lg) + var(--rz-border-width));
+}
+
+/* Three 64px steps high */
+.zauber-block-card-cover {
+    height: calc(var(--zauber-space-10) * 3);
+    object-fit: cover;
+}
+
 /* A block type's icon on its card when it has no cover image (Radzen's icon size, which the icon inherits) */
 .zauber-block-type-icon {
-    --rz-icon-size: 10rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: calc(var(--zauber-space-10) * 3);
+    --rz-icon-size: calc(var(--zauber-space-10) * 2.5);
+}
+
+.zauber-block-card-text {
+    padding: var(--zauber-space-4) var(--zauber-space-8) var(--zauber-space-8);
+}
+
+.zauber-block-card-name,
+.zauber-block-card-description {
+    margin-top: var(--zauber-space-2);
+    text-align: center;
+}
+
+.zauber-block-card-description {
+    max-width: calc(var(--zauber-space-10) * 8);
+}
+
+.zauber-block-card-frame {
+    position: absolute;
+    inset: var(--rz-border-width);
+    pointer-events: none;
+    border: var(--rz-border-width) solid var(--rz-base-300);
+    border-radius: var(--zauber-radius-lg);
 }

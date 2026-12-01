@@ -3,15 +3,16 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
 @* Each colour is a button named by its value and pressed when it is the chosen one (Docs/AdminUI.md "Accessibility");
-   the swatch inside keeps the look, the margin is inline because the plain button resets it *@
-<div class="flex flex-wrap">
+   the swatch inside keeps the look. The swatch's colour is the one value set on the element, a custom property its
+   class reads (.razor.css) *@
+<div class="zauber-colour-choices">
     @foreach (var colour in SettingsModel.HexColours)
     {
         var selected = Value?.Equals(colour, StringComparison.OrdinalIgnoreCase) == true;
         @* Read-only (D460) the colours are disabled: the chosen one is still marked *@
-        <button type="button" class="zauber-plain-button" style="margin: 0.75rem;" aria-label="@colour"
+        <button type="button" class="zauber-plain-button zauber-colour-choice" aria-label="@colour"
                 aria-pressed="@(selected ? "true" : "false")" disabled="@ReadOnly" @onclick="@(() => Changed(colour))">
-            <span class="zauber-colour-swatch @(selected ? "zauber-colour-swatch-selected" : "")" style="background-color: @(colour);"></span>
+            <span class="zauber-colour-swatch @(selected ? "zauber-colour-swatch-selected" : "")" style="--zauber-swatch-colour: @(colour)"></span>
         </button>
     }
 </div>

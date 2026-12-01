@@ -1,0 +1,17 @@
+/* "No crops yet", a step above Add crop */
+.zauber-crops-empty {
+    margin-bottom: var(--zauber-space-2);
+}
+
+/* A crop's row: its alias three 64px steps wide, its width and height two each, a step between rows */
+::deep .zauber-crop-row {
+    margin-bottom: var(--zauber-space-2);
+}
+
+::deep .zauber-crop-alias {
+    width: calc(var(--zauber-space-10) * 3);
+}
+
+::deep .zauber-crop-size {
+    width: calc(var(--zauber-space-10) * 2);
+}

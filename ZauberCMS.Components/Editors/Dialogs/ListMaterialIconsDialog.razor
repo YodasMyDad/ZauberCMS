@@ -1,13 +1,15 @@
 ﻿@* The search matches as it is typed, in any case ("Home" finds home), a page of icons at a time (ZA-538) *@
-<RadzenTextBox Placeholder="@L["editorDialogs_searchIconsPlaceholder"]" Value="@SearchTerm" Immediate="true"
-               ValueChanged="@((string value) => Search(value))" class="w-full rz-mb-3" aria-label="@L["editorDialogs_searchIcons"]"/>
+<div class="zauber-icon-search">
+    <RadzenTextBox Placeholder="@L["editorDialogs_searchIconsPlaceholder"]" Value="@SearchTerm" Immediate="true"
+                   ValueChanged="@((string value) => Search(value))" class="zauber-full-width" aria-label="@L["editorDialogs_searchIcons"]"/>
+</div>
 @* How many the search found, said to a screen reader as it changes (WCAG 4.1.3) *@
-<div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_status</div>
+<div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_status</div>
 @if (FilteredIcons.Count == 0)
 {
     <p class="zauber-help">@L["editorDialogs_noIconsFound"]</p>
 }
-<RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+<RadzenStack Orientation="Orientation.Horizontal" Gap="var(--zauber-space-4)" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
     @{ var index = 0; }
     @foreach (var icon in FilteredIcons.Take(_shown))
     {
@@ -28,8 +30,10 @@
 @if (FilteredIcons.Count > _shown)
 {
     @* The next page, as a tree's "Show more" says it *@
-    <RadzenButton Text="@ShowMoreText" Icon="expand_more" Variant="Variant.Text" ButtonStyle="ButtonStyle.Primary"
-                  Click="@ShowMore" class="rz-mt-2"/>
+    <div class="zauber-icon-more">
+        <RadzenButton Text="@ShowMoreText" Icon="expand_more" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
+                      Click="@ShowMore"/>
+    </div>
 }
 
 @code {
@@ -95,14 +99,12 @@
     }
 
     private static RenderFragment Choice(string icon) =>
-        @<RadzenStack Style="width: 100%; height: 100%;"
-                      Orientation="Orientation.Vertical" Gap="0" JustifyContent="JustifyContent.Center"
-                      AlignItems="AlignItems.Center">
+        @<span class="zauber-icon-choice-body">
             <RadzenIcon Icon="@icon"/>
-            <div class="zauber-meta zauber-icon-choice-name">
+            <span class="zauber-meta zauber-icon-choice-name">
                 @icon
-            </div>
-        </RadzenStack>;
+            </span>
+        </span>;
 
     /// <summary>
     /// The icons whose name has <paramref name="search"/> in it, in any case (ordinal, as the names are), those that

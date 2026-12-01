@@ -16,7 +16,7 @@
                 Change="@(args => OnChange(true))"
                 TextProperty="Name"
                 ValueProperty="Value"
-                Multiple="true" AllowClear="true" Placeholder="@L["editors_selectItems"]" Chips="@(!ReadOnly)" Style="width: 100%;"
+                Multiple="true" AllowClear="true" Placeholder="@L["editors_selectItems"]" Chips="@(!ReadOnly)" class="zauber-full-width"
                 ReadOnly="@ReadOnly"
                 aria-label="@Host.InputName(L["editors_selectItems"])" aria-invalid="@Host?.AriaInvalid"
                 aria-describedby="@Host.DescribedBy(SettingsModel.MaxAmount > 0 ? _hintId : null)"

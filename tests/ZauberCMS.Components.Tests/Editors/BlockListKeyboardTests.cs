@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
@@ -106,7 +106,7 @@ public class BlockListKeyboardTests
         Assert.Contains("block-drop-zone", ButtonNamed(html, "Add a block before Q: Parking?"));
         Assert.DoesNotContain("<div class=\"block-drop-zone", html);
         // What a move or a removal did is read from the list's status region
-        Assert.Matches("<div class=\"rz-sr-only\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\">", html);
+        Assert.Matches("<div class=\"zauber-visually-hidden\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"[^>]*>", html);
     }
 
     [Fact]

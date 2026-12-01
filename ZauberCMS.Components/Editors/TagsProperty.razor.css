@@ -1,0 +1,4 @@
+/* "Edit tags" above the field, a step apart */
+.zauber-tags-actions {
+    margin-bottom: var(--zauber-space-2);
+}

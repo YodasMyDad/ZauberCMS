@@ -1,4 +1,4 @@
-@using System.Globalization
+﻿@using System.Globalization
 @using ImageResize.Core.Configuration
 @using Microsoft.Extensions.Logging
 @using Microsoft.Extensions.Options
@@ -21,7 +21,7 @@
         <p class="zauber-help zauber-cropper-help">@L["editors_imageCropperNoImage"]</p>
         @if (!FixedImage && !ReadOnly)
         {
-            <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Text="@L["editors_imageCropperChooseImage"]"/>
+            <RadzenButton Click="@ChooseImage" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["editors_imageCropperChooseImage"]"/>
         }
     }
     else
@@ -30,7 +30,7 @@
             <span class="zauber-label zauber-cropper-name">@(_media?.Name ?? _value.Src)</span>
             @if (!FixedImage && !ReadOnly)
             {
-                <RadzenButton Click="@ChooseImage" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["editors_imageCropperChangeImage"]"/>
+                <RadzenButton Click="@ChooseImage" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Text="@L["editors_imageCropperChangeImage"]"/>
                 <RadzenButton Click="@RemoveImage" Variant="Variant.Text" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Text="@L["editors_imageCropperRemoveImage"]"/>
             }
         </div>
@@ -62,7 +62,7 @@
         <p id="@($"{_id}-help")" class="zauber-help zauber-cropper-help" hidden="@ReadOnly">
             @(EditingCrop != null ? L["editors_imageCropperCropHelp"] : AllowFocalPoint ? L["editors_imageCropperFocalPointHelp"] : L["editors_imageCropperChooseCropHelp"])
         </p>
-        <div class="zauber-cropper-live" role="status" aria-live="polite">@_announcement</div>
+        <div class="zauber-visually-hidden" role="status" aria-live="polite">@_announcement</div>
 
         @if (EditingCrop is { } editing)
         {
@@ -72,20 +72,20 @@
                 <div class="zauber-cropper-field">
                     <label class="zauber-label" for="@($"{_id}-cropLeft")">@L["editors_imageCropperCropLeft"]</label>
                     <RadzenNumeric TValue="decimal" Value="@Percent(area.X1)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)v / 100, (double)area.Y1, (double)area.Width, announce: false))"
-                                   Min="0" Max="100" Step="1" Name="@($"{_id}-cropLeft")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperCropLeft"])"/>
+                                   Min="0" Max="100" Step="1" Name="@($"{_id}-cropLeft")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperCropLeft"])"/>
                 </div>
                 <div class="zauber-cropper-field">
                     <label class="zauber-label" for="@($"{_id}-cropTop")">@L["editors_imageCropperCropTop"]</label>
                     <RadzenNumeric TValue="decimal" Value="@Percent(area.Y1)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)area.X1, (double)v / 100, (double)area.Width, announce: false))"
-                                   Min="0" Max="100" Step="1" Name="@($"{_id}-cropTop")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperCropTop"])"/>
+                                   Min="0" Max="100" Step="1" Name="@($"{_id}-cropTop")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperCropTop"])"/>
                 </div>
                 <div class="zauber-cropper-field">
                     <label class="zauber-label" for="@($"{_id}-cropWidth")">@L["editors_imageCropperCropWidth"]</label>
                     <RadzenNumeric TValue="decimal" Value="@Percent(area.Width)" ValueChanged="@((decimal v) => SetCropAreaAsync(editing, (double)area.X1, (double)area.Y1, (double)v / 100, announce: false))"
-                                   Min="1" Max="100" Step="1" Name="@($"{_id}-cropWidth")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperCropWidth"])"/>
+                                   Min="1" Max="100" Step="1" Name="@($"{_id}-cropWidth")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperCropWidth"])"/>
                 </div>
-                <RadzenButton Click="@(() => ResetCropAsync(editing))" Variant="Variant.Text" Disabled="@(editing.Coordinates == null)" Text="@L["editors_imageCropperResetCrop"]"/>
-                <RadzenButton Click="@(() => EditCrop(null))" ButtonStyle="ButtonStyle.Primary" Text="@L["editors_imageCropperDone"]"/>
+                <RadzenButton Click="@(() => ResetCropAsync(editing))" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Disabled="@(editing.Coordinates == null)" Text="@L["editors_imageCropperResetCrop"]"/>
+                <RadzenButton Click="@(() => EditCrop(null))" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["editors_imageCropperDone"]"/>
             </div>
         }
         else if (AllowFocalPoint && !ReadOnly)
@@ -94,14 +94,14 @@
                 <div class="zauber-cropper-field">
                     <label class="zauber-label" for="@($"{_id}-focalLeft")">@L["editors_imageCropperFocalLeft"]</label>
                     <RadzenNumeric TValue="decimal" Value="@Percent(FocalLeft)" ValueChanged="@((decimal v) => SetFocalPointAsync((double)v / 100, FocalTop, announce: false))"
-                                   Min="0" Max="100" Step="1" Name="@($"{_id}-focalLeft")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperFocalLeft"])"/>
+                                   Min="0" Max="100" Step="1" Name="@($"{_id}-focalLeft")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperFocalLeft"])"/>
                 </div>
                 <div class="zauber-cropper-field">
                     <label class="zauber-label" for="@($"{_id}-focalTop")">@L["editors_imageCropperFocalTop"]</label>
                     <RadzenNumeric TValue="decimal" Value="@Percent(FocalTop)" ValueChanged="@((decimal v) => SetFocalPointAsync(FocalLeft, (double)v / 100, announce: false))"
-                                   Min="0" Max="100" Step="1" Name="@($"{_id}-focalTop")" Style="width: 8rem;" InputAttributes="@Named(L["editors_imageCropperFocalTop"])"/>
+                                   Min="0" Max="100" Step="1" Name="@($"{_id}-focalTop")" class="zauber-cropper-number" InputAttributes="@Named(L["editors_imageCropperFocalTop"])"/>
                 </div>
-                <RadzenButton Click="@ResetFocalPointAsync" Variant="Variant.Text" Disabled="@(!HasOwnFocalPoint)" Text="@(InheritedFocalPoint == null ? L["editors_imageCropperResetFocalPoint"] : L["editors_imageCropperInheritFocalPoint"])"/>
+                <RadzenButton Click="@ResetFocalPointAsync" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Disabled="@(!HasOwnFocalPoint)" Text="@(InheritedFocalPoint == null ? L["editors_imageCropperResetFocalPoint"] : L["editors_imageCropperInheritFocalPoint"])"/>
             </div>
         }
 
@@ -570,16 +570,19 @@
         (_value.FocalPoint == null && InheritedFocalPoint != null ? new ImageCropperValue { FocalPoint = InheritedFocalPoint } : _value)
         .GetCropArea(crop, _imageWidth > 0 ? _imageWidth : 1, _imageHeight > 0 ? _imageHeight : 1);
 
-    private string FocalStyle => Css($"left:{FocalLeft * 100:0.##}%;top:{FocalTop * 100:0.##}%");
+    // The positions and sizes below change with the image and the pointer, so they are the only values set on the
+    // elements: custom properties that the classes in ImageCropperProperty.razor.css read (and the script sets while
+    // dragging), not the properties themselves
+    private string FocalStyle => Css($"--zauber-focal-x:{FocalLeft * 100:0.##}%;--zauber-focal-y:{FocalTop * 100:0.##}%");
 
     private string BoxStyle(ImageCropperCrop crop)
     {
         var area = Area(crop);
-        return Css($"left:{area.X1 * 100:0.##}%;top:{area.Y1 * 100:0.##}%;width:{area.Width * 100:0.##}%;height:{area.Height * 100:0.##}%");
+        return Css($"--zauber-crop-x:{area.X1 * 100:0.##}%;--zauber-crop-y:{area.Y1 * 100:0.##}%;--zauber-crop-width:{area.Width * 100:0.##}%;--zauber-crop-height:{area.Height * 100:0.##}%");
     }
 
     private static string PreviewStyle(ImageCropperCrop crop) =>
-        crop is { Width: > 0, Height: > 0 } ? Css($"aspect-ratio:{crop.Width}/{crop.Height}") : "aspect-ratio:1/1";
+        crop is { Width: > 0, Height: > 0 } ? Css($"--zauber-crop-ratio:{crop.Width}/{crop.Height}") : "--zauber-crop-ratio:1/1";
 
     // The whole image scaled so that the crop's area fills the card, as the site will show it
     private string PreviewImageStyle(ImageCropperCrop crop)
@@ -588,7 +591,7 @@
         var width = (double)area.Width;
         var height = (double)area.Height;
         // 0 - x, not -x: a negative zero would be written "-0"
-        return Css($"width:{100 / width:0.###}%;height:{100 / height:0.###}%;left:{0 - (double)area.X1 / width * 100:0.###}%;top:{0 - (double)area.Y1 / height * 100:0.###}%");
+        return Css($"--zauber-preview-width:{100 / width:0.###}%;--zauber-preview-height:{100 / height:0.###}%;--zauber-preview-x:{0 - (double)area.X1 / width * 100:0.###}%;--zauber-preview-y:{0 - (double)area.Y1 / height * 100:0.###}%");
     }
 
     // CSS numbers are written the invariant way, whatever the admin's language (a comma would end the value)

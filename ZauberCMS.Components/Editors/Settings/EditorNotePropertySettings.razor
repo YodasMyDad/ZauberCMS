@@ -10,7 +10,7 @@
         <PropertyInfo Name="@L["editors_noteTitle"]" Description="@L["editors_noteTitleInfo"]" For="noteSettingsTitle"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Title" Style="width: 100%;" Name="noteSettingsTitle" />
+        <RadzenTextBox @bind-Value="@Settings.Title" class="zauber-full-width" Name="noteSettingsTitle" />
     </CentreColumn>
 </EditorRow>
 
@@ -21,7 +21,7 @@
     <CentreColumn>
         @* Radzen's editor takes no name: its toolbar and text are a group named by the row's name. Its table tools
            are named through TableStrings (ZA-350, D282) *@
-        <RadzenHtmlEditor @bind-Value="@Settings.Note" style="height: 300px;" role="group" aria-label="@L["editors_noteText"]"
+        <RadzenHtmlEditor @bind-Value="@Settings.Note" class="zauber-note-editor" role="group" aria-label="@L["editors_noteText"]"
                           TableStrings="@_tableStrings" />
     </CentreColumn>
 </EditorRow>
@@ -35,10 +35,10 @@
         @if (!Settings.BackgroundColor.IsNullOrWhiteSpace())
         {
             <div>
-                <RadzenButton Variant="Variant.Text" 
-                              Size="ButtonSize.ExtraSmall"
+                <RadzenButton Variant="Variant.Text"
+                              Size="ButtonSize.Small"
                               Click=@(ClearColor) Text="@L["general_clear"]"
-                              ButtonStyle="ButtonStyle.Primary" />
+                              ButtonStyle="ButtonStyle.Base" />
             </div>
         }
     </CentreColumn>
@@ -50,11 +50,9 @@
     </LeftColumn>
     <CentreColumn>
         @* A button that opens the icon list, showing the icon chosen (Docs/AdminUI.md "Accessibility") *@
-        <button type="button" class="zauber-plain-button rz-border-base-300" style="width: 40px; height: 40px;"
+        <button type="button" class="zauber-plain-button zauber-center zauber-note-icon-choice"
                 title="@L["general_chooseIcon"]" aria-label="@L["general_chooseIcon"]" aria-haspopup="dialog" @onclick="@(SelectIcon)">
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Center" Style="width: 100%; height: 100%;">
-                <RadzenIcon Icon="@(Settings.Icon)" class="zauber-icon-muted"/>
-            </RadzenStack>
+            <RadzenIcon Icon="@(Settings.Icon)" class="zauber-icon-muted"/>
         </button>
     </CentreColumn>
 </EditorRow>

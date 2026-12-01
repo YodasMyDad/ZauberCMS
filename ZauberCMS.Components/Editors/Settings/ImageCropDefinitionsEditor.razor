@@ -1,4 +1,4 @@
-@using ImageResize.Core.Configuration
+﻿@using ImageResize.Core.Configuration
 @using Microsoft.Extensions.Options
 @using ZauberCMS.Core.Media.Models
 @* The list of crops a property's settings define (Roadmap D240, D253): an alias a view asks for and the size of the
@@ -11,7 +11,7 @@
 <div role="group" aria-labelledby="@LabelId" data-zauber-list>
     @if (Crops.Count == 0)
     {
-        <p class="zauber-help rz-mb-2">@L["editors_imageCropperSettingsNoCrops"]</p>
+        <p class="zauber-help zauber-crops-empty">@L["editors_imageCropperSettingsNoCrops"]</p>
     }
     @for (var i = 0; i < Crops.Count; i++)
     {
@@ -25,35 +25,35 @@
         var aliasField = CropField(i, nameof(ImageCropDefinition.Alias));
         var widthField = CropField(i, nameof(ImageCropDefinition.Width));
         var heightField = CropField(i, nameof(ImageCropDefinition.Height));
-        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Start" Gap="0.75rem" class="rz-mb-2" Wrap="FlexWrap.Wrap">
-            <RadzenStack Gap="0.25rem" Style="width: 12rem;">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Start" Gap="var(--zauber-space-3)" class="zauber-crop-row" Wrap="FlexWrap.Wrap">
+            <RadzenStack Gap="var(--zauber-space-1)" class="zauber-crop-alias">
                 <label class="zauber-label" for="@aliasId">@L["general_alias"]</label>
-                <RadzenTextBox @bind-Value="@crop.Alias" Name="@aliasId" Style="width: 100%;"
+                <RadzenTextBox @bind-Value="@crop.Alias" Name="@aliasId" class="zauber-full-width"
                                @attributes="@Validation.InputAttributes(aliasId, aliasField)"/>
                 <FieldMessage Validation="@Validation" For="@aliasId" Field="@aliasField"/>
             </RadzenStack>
-            <RadzenStack Gap="0.25rem" Style="width: 8rem;">
+            <RadzenStack Gap="var(--zauber-space-1)" class="zauber-crop-size">
                 <label class="zauber-label" for="@widthId">@L["editors_imageCropperSettingsWidth"]</label>
                 @* RadzenNumeric gives InputAttributes to its input, its other attributes to a wrapper *@
                 <RadzenNumeric TValue="int" @bind-Value="@crop.Width" Min="@Bounds.MinWidth" Max="@Bounds.MaxWidth" Name="@widthId"
-                               Style="width: 100%;" InputAttributes="@Named(L["editors_imageCropperSettingsWidthOf", named], widthId, widthField)"/>
+                               class="zauber-full-width" InputAttributes="@Named(L["editors_imageCropperSettingsWidthOf", named], widthId, widthField)"/>
                 <FieldMessage Validation="@Validation" For="@widthId" Field="@widthField"/>
             </RadzenStack>
-            <RadzenStack Gap="0.25rem" Style="width: 8rem;">
+            <RadzenStack Gap="var(--zauber-space-1)" class="zauber-crop-size">
                 <label class="zauber-label" for="@heightId">@L["editors_imageCropperSettingsHeight"]</label>
                 <RadzenNumeric TValue="int" @bind-Value="@crop.Height" Min="@Bounds.MinHeight" Max="@Bounds.MaxHeight" Name="@heightId"
-                               Style="width: 100%;" InputAttributes="@Named(L["editors_imageCropperSettingsHeightOf", named], heightId, heightField)"/>
+                               class="zauber-full-width" InputAttributes="@Named(L["editors_imageCropperSettingsHeightOf", named], heightId, heightField)"/>
                 <FieldMessage Validation="@Validation" For="@heightId" Field="@heightField"/>
             </RadzenStack>
             @* Level with the boxes, under a label's height: a message under a box must not move the row *@
-            <RadzenStack Gap="0.25rem">
+            <RadzenStack Gap="var(--zauber-space-1)">
                 <span aria-hidden="true">&nbsp;</span>
                 <IconButton Icon="delete" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
                             Label="@L["general_removeNamed", named]" Click="@(() => RemoveCrop(crop))" data-zauber-remove="crop"/>
             </RadzenStack>
         </RadzenStack>
     }
-    <RadzenButton Variant="Variant.Text" Icon="add" Text="@L["editors_imageCropperSettingsAddCrop"]" Click="@AddCrop"
+    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add" Text="@L["editors_imageCropperSettingsAddCrop"]" Click="@AddCrop"
                   data-zauber-list-add="crop"/>
 </div>
 
