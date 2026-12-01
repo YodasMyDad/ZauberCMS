@@ -159,6 +159,16 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
 
+### ZA-801 [Medium/High] A language's and a dictionary item's audit row is written before the change, in a save of its own
+- Where: `ZauberCMS.Core/Languages/Services/LanguageService.cs:128-132` (`SaveLanguageAsync`), `:570-573` (the dictionary save), `:635-637` (the dictionary delete), each through `AuditExtensions.AddAudit` → `IAuditService.SaveAuditAsync` (its own scope and save) · Category: C (AGENTS.md rule 5) · Since: before the rework · Roadmap: UI programme P7 (languages and dictionary), or the next audit
+- Issue / Trigger: the audit row is saved before the change's `SaveChangesAndLog`, so a change a save hook vetoes
+  (`IBeforeEntitySave<Language>`, `<LanguageDictionary>`), or one that fails, still reads as done in the audit, as
+  ZA-012 was for content and ZA-800 for redirects (found beside ZA-800, P3j, 1 Dec). `MediaService` and
+  `MembershipService` write theirs after a successful save, in a save of their own: not wrong, but not one change.
+- Fix: stage the row on the change's context (`dbContext.Audits.Add`, as `ContentService.AddAuditIfUser` and, since
+  ZA-800, `SeoService` do) so the one save writes it. Test: a vetoed language save and dictionary save and delete
+  write no audit row (`SaveHookRecorder`), seen failing first.
+
 ## Improvement proposals
 
 ### ZP-340 [Medium/Small] The snapshot suite shoots every state P2 built

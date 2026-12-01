@@ -6446,6 +6446,30 @@ compositions". No migration.
   (code that creates content in a job records a user with `ICurrentUserAccessor.RunAs`). `ContentMappingExtensions.MapTo`
   copies it. The admin's Info view shows it in R3.11.
 
+### UI redesign P3 — publishing (the backend of R3.6, R3.10 and R3.13, `Docs/ui-ux/ROADMAP.md`)
+
+- **Behaviour change (R3.6, RV-140):** a save that publishes a page (`SaveContentAsync` with `Published = true` and
+  its values, or one that makes a page published) is refused while its parent, or a page above it, is not published
+  or is in the recycle bin, as Umbraco refuses it. The result fails with `content_publishRefusedParentNotPublished`
+  (or `content_publishRefusedAncestorNotPublished`) and nothing is saved. Code that creates or publishes pages under
+  an unpublished one (a seeder, an import of its own, a starter kit) publishes the parent first, or saves the pages
+  unpublished. A root page is never refused; "Save only", sort, move, restore and culture saves of a page already
+  published are not checked; the content type import writes its pages as exported.
+- **Behaviour change (R3.10, RV-26, RV-141):** `IContentVersioningService.PublishVersionAsync` (the admin's Restore)
+  no longer publishes a published page: it saves the version as the page's draft (its blocks' drafts too), so the
+  live page stays as it is until the draft is published, and the page is "Published, with changes"
+  (`UnpublishedContentId`). The audit row is written with the draft and the draft version is commented "Restored from
+  version N". An unpublished page's restore is unchanged.
+- **New API (R3.13, RV-143–RV-145):** `IContentPublishingService` (registered scoped, replaceable) with
+  `PublishContentWithDescendantsAsync(PublishContentWithDescendantsParameters)` → `HandlerResult<PublishWithDescendantsResult>`,
+  and the types `PublishWithDescendantsResult`, `PublishWithDescendantsPage` and `PublishWithDescendantsProgress`: the
+  saved versions of a page and the pages under it, published top-down through `SaveContentAsync`; unpublished pages
+  only with `IncludeUnpublished`; nothing when the top page can't be published; each page that fails with its reason.
+  Services do no authorisation: the caller checks the Content section first.
+- **New API (R3.10, RV-142):** `QueryRedirectsParameters.ContentId`, the redirects whose To URL is a page's address.
+- **Fix (ZA-800):** a redirect's save and delete write their audit row in their own save, so a vetoed or failed one
+  leaves none.
+
 ### UI redesign P1 — theme foundation (R1.1–R1.9, `Docs/ui-ux/ROADMAP.md`)
 
 The admin redesign has its own plan, `Docs/ui-ux/ROADMAP.md` (tasks, status, owner decisions), and guide,

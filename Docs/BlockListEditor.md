@@ -34,7 +34,7 @@ used by:
 | `DeleteContentAsync` (permanent) | deletes the blocks of every deleted item, those its draft reaches too |
 | `ClearUnpublishedContentAsync` | drops the blocks' drafts and deletes blocks only the draft reached |
 | `CreateVersionAsync` | snapshots every block (a draft version records the blocks' drafts) |
-| `PublishVersionAsync` (restore) | writes the version's blocks, drops their drafts, deletes blocks the version doesn't have |
+| `PublishVersionAsync` (restore) | a published page: saves the version's blocks as drafts, through `SaveContentAsync` with `SaveUnpublishedOnly` (a block gone since comes back as a row only the draft reaches), and the live blocks stay until it is published (RV-141); an unpublished page: writes the version's blocks, drops their drafts, deletes blocks the version doesn't have |
 | `CopyContentAsync` | clones every block with a new id and rewrites the values (`RemapIds`) |
 | `DeleteContentTypeAsync` (an element type) | walks the pages its blocks are on (up their `RelatedContentId` chain), live and through drafts: a reached block refuses the delete, an unreached one goes with the type (Services.md "Content types and compositions") |
 | `SaveContentTypeAsync` (a property or composition taken off) | deletes the blocks the removed values held, walked with the old definition, except those the item's other values reach |

@@ -263,6 +263,24 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   generated, copied or restored one gets a suffix. Stored form and request slugs go through `ContentUrl.Normalize`
   (lower case, no slashes around); links on the site use `ContentUrl.SiteRelative` (`/blog`), and in a component
   `NavigationManager.ToSiteUrl(content)`, which keeps a path base (D140).
+- Publishing (R3.6, RV-140): a save that publishes (`Published = true` with property data, or one that makes a page
+  published) is refused while a page above it is not published or is in the recycle bin, as Umbraco's
+  `StrategyCanPublish` refuses a document whose parent's path is not published: the message names the parent
+  (`content_publishRefusedParentNotPublished`), or the highest page above that is not published
+  (`content_publishRefusedAncestorNotPublished`), and nothing is saved. Every publish takes this path (the editor's
+  Save and publish, the tree's Publish, publish with descendants); a root page is never refused; "Save only", sort,
+  move, restore and culture saves of a page that is already published publish nothing and are not checked. Import
+  writes its rows as exported. `IContentPublishingService.PublishContentWithDescendantsAsync` (R3.13, RV-143–RV-145)
+  publishes the saved versions of a page and the pages under it, top-down in tree order, each through
+  `SaveContentAsync` (one audit row and one version per page published): the top page always, a published page with
+  a saved draft, a published page without one counts as already published (not saved again), an unpublished page
+  only with `IncludeUnpublished` (else it and every page under it are skipped, as they are); a page in the recycle
+  bin is not part of the run. When the top page can't be published (a page above it, the recycle bin, validation, a
+  save hook) nothing is and the result fails with the reason; a page under it that fails (the discovered
+  `IValidate<Content>`, a save hook) is not published and neither is any page under it, each with its reason. It
+  reports progress before each page (`Progress`, page N of M) and returns `PublishWithDescendantsResult` (`Total`,
+  `Published`, `AlreadyPublished`, `NotPublished` with `Reason`, `Skipped`). The caller checks the Content section
+  first (D27).
 - Drafts (`UnpublishedContent`): `SaveUnpublishedOnly` stores one; a save with property data publishes over it and
   removes it; a save with `ExcludePropertyData` (sort, move, restrict, culture, restore) keeps it and the stored
   `UnpublishedContentId`, whatever the caller's copy says. The editor shows a
@@ -272,7 +290,7 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   drafts it writes; the `Content` hooks see only the live rows it changes (the link to the draft, a new block's row)
   (D29). A restore that gives a page a new URL gives its draft that URL too.
 - Tags: an item's tag links (`TagItem`, read by `QueryContentParameters.TagSlugs`) are written by the save that
-  publishes its values (save, version restore, copy, import), in the same transaction, from the values of the
+  publishes its values (save, an unpublished page's version restore, copy, import), in the same transaction, from the values of the
   properties whose editor has an `ITagReferenceProvider` (discovered; the built-in one reads `ZauberCMS.Tags`). A draft
   leaves them; a permanent delete removes them; a tag id that no longer exists is skipped. An item whose type has no
   tag property keeps links set through `ITagService.SaveTagItemAsync`. Property editors don't write to the database.
@@ -294,8 +312,13 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   imported without it, and the result is a failure.
 - Versions: a draft version records the stored draft, and its blocks' drafts. Restoring a version
   (`PublishVersionAsync`) brings back name, navigation settings, property values and blocks only — not tree position,
-  language or publish state — discards the pending drafts of the page and its blocks, deletes blocks the version does
-  not have, and writes an audit row through `SaveChangesAndLog`. Retention (D25): the daily job keeps the newest
+  language or publish state — and **saves, never publishes** (R3.10, RV-26, RV-141), as Umbraco's `Rollback` saves:
+  a published page gets the version as its draft through `SaveContentAsync` with `SaveUnpublishedOnly` (its blocks'
+  drafts too, a block gone since made again as a row only the draft reaches), replacing a pending draft, with the
+  audit row in the same save and a draft version commented "Restored from version N"; the live page, its blocks, tag
+  links and published version stay until the draft is published ("Published, with changes",
+  `UnpublishedContentId`). An unpublished page gets the version on its row, discards the pending drafts of the page
+  and its blocks, deletes blocks the version does not have, and writes an audit row through `SaveChangesAndLog`. Retention (D25): the daily job keeps the newest
   `Zauber:ContentVersionsToKeep` versions of each page (default 50; 0 keeps all) plus its published version and
   latest draft (`PruneVersionsAsync`). `GetContentVersionsAsync` is not tracked and gives `CreatedBy` only id, name and
   email; `IncludeSnapshots = false` leaves the snapshots out (the admin list does).
@@ -325,6 +348,13 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   Deleting a domain deletes its redirects in the same change, as tracked deletes with an audit row each, so the
   save hooks see them, one veto keeps the domain and all of them, and the `SeoRedirect` cache is cleared (ZA-193;
   the database cascade is only a backstop).
+- Redirects to a page (R3.10, RV-142): `QueryRedirectsParameters.ContentId` gives the redirects whose To URL is that
+  page's address, for the Info view's Links: a path on this site, or a full address on one of the site's domains or
+  its `Zauber:SiteUrl` (whose path, the path base, is taken off); letter case, slashes around the path, the query
+  string and a fragment are ignored, as the front end looks a page up; `/` is the page the site's root shows (the
+  redirect's or the address's domain's page, else the first root page). A regular expression's To URL with `$` in it
+  is never matched. It reads every redirect fresh (not cached) and matches them in memory, in `OrderBy` (the Info
+  view passes `DateCreatedDescending`, Umbraco's newest first); `Amount` applies to the matches.
 - A language (Roadmap D430, ZA-548): `DeleteLanguageAsync` refuses the site's default language (Global Settings'
   `DefaultLanguage`, else `Zauber:AdminDefaultLanguage`) and a language a page or block has as its own
   (`Content.LanguageId`, the recycle bin's too) or a domain has, with one message that names them (the first five,
