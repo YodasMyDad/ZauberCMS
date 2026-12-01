@@ -31,7 +31,8 @@ public class ValidateService<T>(ExtensionManager extensionManager, NotificationS
             return true;
         }
 
-        notificationService.ShowErrorNotification(text["shared_saveRefused"], string.Join(Environment.NewLine, result.AllMessages), 6000);
+        // Nothing else says why: the "Not saved" toast with every reason, one a line (UI guide §6.7, s12-f)
+        notificationService.ToastError(text["shared_saveRefused"], string.Join(Environment.NewLine, result.AllMessages));
         return false;
     }
 
@@ -39,9 +40,19 @@ public class ValidateService<T>(ExtensionManager extensionManager, NotificationS
     /// Runs the validators and shows what they found on the form (Roadmap D230–D232): each field's messages under it,
     /// the others in the form's summary, and the focus on the first field with a message, with the one notification
     /// of a refused save (D273, <see cref="NotificationServiceExtensions.ShowSaveRefused"/>). The form's earlier
-    /// messages are cleared first. True when nothing was found.
+    /// messages are cleared first. True when nothing was found. The content page's until UI redesign R3.8: a form
+    /// shows no toast for what it shows itself (UI guide §6.7), <see cref="CanSave(T, FormValidation, bool)"/> with
+    /// <c>notify: false</c>.
     /// </summary>
-    public async Task<bool> CanSave(T item, FormValidation validation)
+    public Task<bool> CanSave(T item, FormValidation validation) => CanSave(item, validation, notify: true);
+
+    /// <summary>
+    /// Runs the validators and shows what they found on the form (Roadmap D230–D232): each field's messages under it,
+    /// the others in the form's summary, and the focus on the first field with a message. The form's earlier messages
+    /// are cleared first. True when nothing was found. With <paramref name="notify"/> false the form alone says it, as
+    /// UI guide §6.7 has it (no toast for a validation refusal, R3.2); true adds D273's "Not saved" notification.
+    /// </summary>
+    public async Task<bool> CanSave(T item, FormValidation validation, bool notify)
     {
         ArgumentNullException.ThrowIfNull(validation);
         validation.Clear();
@@ -53,7 +64,11 @@ public class ValidateService<T>(ExtensionManager extensionManager, NotificationS
 
         validation.Add(result);
         validation.FocusFirstError();
-        notificationService.ShowSaveRefused(validation, text);
+        if (notify)
+        {
+            notificationService.ShowSaveRefused(validation, text);
+        }
+
         return false;
     }
 

@@ -23,12 +23,17 @@
    (wwwroot/js/admin-accessibility.js takes the click, so the router does not treat the #fragment as a navigation) *@
 <a class="zauber-skip" href="#zauber-main">@L["layout_skipToContent"]</a>
 
-@* The one host for Radzen dialogs, notifications, context menus and tooltips. A second one doubles them (ZA-138).
-   A dialog or side panel opened with DialogService that throws shows its error here instead of ending the circuit
-   (ZA-097, D32); its dialogs close, the page stays. *@
+@* The one host for Radzen dialogs, context menus and tooltips, and the toasts. A second one doubles them (ZA-138).
+   RadzenComponents' parts but its notifications (ToastHelperTests pins the list): NotificationService's messages show
+   as the admin's toasts, AdminToastHost (UI guide §6.7, R3.2). A dialog or side panel opened with DialogService that
+   throws shows its error here instead of ending the circuit (ZA-097, D32); its dialogs close, the page stays. *@
 <AdminErrorBoundary @ref="_dialogsBoundary" Name="@L["layout_dialogBoundary"]">
     <ChildContent>
-        <RadzenComponents />
+        <RadzenDialog />
+        <RadzenContextMenu />
+        <RadzenTooltip />
+        <RadzenChartTooltip />
+        <AdminToastHost />
     </ChildContent>
     <ErrorContent>
         <div class="zauber-dialog-error" role="alert">

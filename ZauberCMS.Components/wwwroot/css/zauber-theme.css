@@ -121,6 +121,7 @@
   --zauber-z-scrim: 35;
   --zauber-z-drawer: 40;
   --zauber-z-panel: 100;
+  --zauber-z-toast: 1002;
   --zauber-z-error: 2100;
   /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */
   --rz-base-50: #FFFFFF;
@@ -608,10 +609,6 @@ textarea[aria-invalid="true"],
 input[aria-invalid="true"]:not([type="checkbox"], [type="radio"]):focus,
 textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
 
-/* ---- RadzenNotification's text (.rz-notification-content): a line break in it starts a new line, as the "Not saved"
-   notification's reasons are written (Roadmap D273); folded in from validation.css (R1.5) ---- */
-.rz-notification-content { white-space: pre-line; }
-
 /* ---- RadzenBadge: a small pill, sentence case ---- */
 .rz-badge { border-radius: var(--zauber-radius-full); }
 
@@ -634,15 +631,6 @@ textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid v
 .rz-selectbar .rz-button:first-child { border-start-start-radius: var(--zauber-radius-md); border-end-start-radius: var(--zauber-radius-md); }
 .rz-selectbar .rz-button:last-child { border-start-end-radius: var(--zauber-radius-md); border-end-end-radius: var(--zauber-radius-md); }
 .rz-selectbar .rz-button:not(.rz-state-active):hover { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }
-
-/* ---- RadzenNotification (.rz-notification, .rz-notification-item-wrapper): a toast size-toast wide (Radzen's is
-   250px, at least 20rem; the Tailwind build set 30rem); at 768px and below never wider than the window less space-4
-   each side, still at the end, so it covers no more of the page than it must. R3.2's AdminToast restyles the rest. */
-.rz-notification .rz-notification-item-wrapper { width: var(--zauber-size-toast); min-width: 0; }
-@media (max-width: 768px) {
-  .rz-notification { inset-inline-start: var(--zauber-space-4); }
-  .rz-notification .rz-notification-item-wrapper { width: min(var(--zauber-size-toast), 100%); margin-inline-start: auto; }
-}
 
 /* ---- RadzenCheckBoxList / RadzenRadioButtonList, horizontal (.rz-*-list-horizontal): a space-2 step between the rows
    a narrow window wraps them into; Standard sets the list's --rz-gap to 0, so the boxes of two rows touched ---- */

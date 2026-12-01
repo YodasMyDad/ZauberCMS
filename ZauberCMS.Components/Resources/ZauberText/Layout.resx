@@ -116,6 +116,10 @@
     <value>Your roles do not give you any section of the admin. Ask an administrator for access.</value>
     <comment>Admin start page: when the user's roles give no section</comment>
   </data>
+  <data name="layout_notifications" xml:space="preserve">
+    <value>Notifications</value>
+    <comment>The name of the region that holds the toasts, bottom right (AdminToastHost)</comment>
+  </data>
   <data name="layout_openInUsers" xml:space="preserve">
     <value>Open your page in Users</value>
     <comment>Your account panel: button, for users who may open the Users section</comment>

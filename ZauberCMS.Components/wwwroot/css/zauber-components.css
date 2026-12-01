@@ -757,6 +757,85 @@ button:not(:disabled):hover > .zauber-swatch {
   font: var(--zauber-type-caption) var(--zauber-font-sans);
 }
 
+/* ---- Toasts (AdminToastHost, the AdminToast helper; UI redesign R3.2, guide §6.7, mock-ups screens-05-12 s12-a,
+   s12-e, s12-f): bottom right, size-toast wide, stacking upward with the newest nearest the corner; above a footer
+   (AdminFooterActions, a page's or a side panel's) while there is one, as the mock-ups' .over-foot; bottom centre at
+   768px and below. On Radzen's notification layer (z-toast), which they replace. Tones .ok, .info, .warn, .err: the
+   edge and the icon; the text in the body colours on surface-raised (ZA-706). ---- */
+.zauber-toasts {
+  position: fixed;
+  inset-block-end: var(--zauber-space-4);
+  inset-inline-end: var(--zauber-space-4);
+  z-index: var(--zauber-z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-2);
+  width: var(--zauber-size-toast);
+}
+
+:root:has(.zauber-footer-actions) .zauber-toasts {
+  inset-block-end: calc(var(--zauber-size-workspace-footer) + var(--zauber-space-3));
+}
+
+.zauber-toast.rz-notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-3);
+  padding: var(--zauber-space-3) var(--zauber-space-2) var(--zauber-space-3) var(--zauber-space-button-inline);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-inline-start: var(--zauber-space-1) solid var(--zc-toast-tone);
+  border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-surface-raised);
+  box-shadow: var(--zauber-elevation-2);
+  color: var(--zauber-color-text);
+}
+
+.zauber-toast.ok { --zc-toast-tone: var(--zauber-color-positive); --zc-toast-icon: var(--zauber-color-positive-text); }
+.zauber-toast.info { --zc-toast-tone: var(--zauber-color-accent); --zc-toast-icon: var(--zauber-color-accent-text); }
+.zauber-toast.warn { --zc-toast-tone: var(--zauber-color-warning); --zc-toast-icon: var(--zauber-color-on-warning-tint); }
+.zauber-toast.err { --zc-toast-tone: var(--zauber-color-danger); --zc-toast-icon: var(--zauber-color-danger-text); }
+
+.zauber-toast-icon.rzi {
+  flex: 0 0 auto;
+  font-size: var(--zauber-size-icon);
+  color: var(--zc-toast-icon);
+}
+
+/* The title, then the one sentence; a line break in it starts a new line ("Not saved" lists its reasons, D273) */
+.zauber-toast-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.zauber-toast-title {
+  display: block;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  font-weight: 600;
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-toast-close.rz-button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 768px) {
+  .zauber-toasts {
+    inset-inline: var(--zauber-space-3);
+    inset-block-end: var(--zauber-space-3);
+    width: auto;
+  }
+
+  /* A 44px target in the small button's place (guide §10) */
+  .zauber-toast-close.rz-button {
+    min-width: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
+    margin-block: calc((var(--zauber-size-control-sm) - var(--zauber-size-touch-target)) / 2);
+  }
+}
+
 /* PickerItem: a chosen item's box, with the hairline and the row hover */
 .zauber-picker-item-box {
   border: var(--rz-border-width) solid var(--zauber-color-divider);

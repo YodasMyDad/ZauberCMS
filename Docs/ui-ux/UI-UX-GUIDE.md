@@ -382,6 +382,7 @@ The layers are tokens (`--zauber-z-*`), with the values the mock-ups use (`mocku
 | `z-scrim` | `35` | same | — (used by the component layer / composed components) | The mobile scrim under the drawer. |
 | `z-drawer` | `40` | same | — (used by the component layer / composed components) | The mobile drawer (the sidebar at ≤768px). |
 | `z-panel` | `100` | same | — (used by the component layer / composed components) | Side panels and the vendored modal's overlay: over the drawer and its scrim, under Radzen's dialogs (1000–1002) and popups (2000), so a confirm opened from a panel shows over it. |
+| `z-toast` | `1002` | same | — (used by the component layer / composed components) | The toasts (`AdminToastHost`, R3.2): Radzen's own notification layer, which they replace, so a toast shows over side panels and dialogs (1000–1002) and under Radzen's popups (2000) and the error bar. |
 | `z-error` | `2100` | same | — (used by the component layer / composed components) | Blazor's error bar and the dialog error: over everything, Radzen's dialogs (1000–1002) and popups (2000) included. Only an error goes above Radzen's layers. |
 
 ### 4.12 Breakpoints

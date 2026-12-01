@@ -1,0 +1,268 @@
+@using System.Collections.Specialized
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Logging
+@implements IDisposable
+@* The admin's one toast host (UI guide §6.7, R3.2; mock-ups s12-a, s12-e, s12-f), in SectionLayout in place of Radzen's
+   own notifications: every NotificationService message, AdminToast's and a plugin's alike, shown the one way. Bottom
+   right, above a footer (zauber-footer-actions) when the page or a side panel has one, bottom centre at 768px and below;
+   the newest nearest the corner. A title and at most one sentence, Close only. Success and info close after six
+   seconds; while the toasts are hovered or focused none closes, and leaving them starts the six seconds again
+   (Umbraco's uui-toast-notification-container). A warning and an error stay until closed. Each is announced in a
+   live region: an error assertively, the others politely. *@
+
+<div class="zauber-visually-hidden" role="status" aria-live="polite">
+    @foreach (var toast in _toasts)
+    {
+        @if (!toast.Assertive)
+        {
+            <p @key="toast">@toast.Announcement</p>
+        }
+    }
+</div>
+<div class="zauber-visually-hidden" role="alert" aria-live="assertive">
+    @foreach (var toast in _toasts)
+    {
+        @if (toast.Assertive)
+        {
+            <p @key="toast">@toast.Announcement</p>
+        }
+    }
+</div>
+@if (_toasts.Count > 0)
+{
+    <section class="zauber-toasts" aria-label="@L["layout_notifications"]"
+             @onmouseenter="@(() => SetHeld(pointer: true))" @onmouseleave="@(() => SetHeld(pointer: false))"
+             @onfocusin="@(() => SetHeld(focus: true))" @onfocusout="@(() => SetHeld(focus: false))">
+        @foreach (var toast in _toasts)
+        {
+            <div @key="toast" class="zauber-toast rz-notification-item @toast.Tone">
+                <RadzenIcon Icon="@toast.Icon" class="zauber-toast-icon"/>
+                <div class="zauber-toast-text">
+                    <span class="zauber-toast-title">
+                        @if (toast.Message.SummaryContent != null)
+                        {
+                            @toast.Message.SummaryContent(NotificationService)
+                        }
+                        else
+                        {
+                            @toast.Title
+                        }
+                    </span>
+                    @if (toast.Message.DetailContent != null)
+                    {
+                        @toast.Message.DetailContent(NotificationService)
+                    }
+                    else if (toast.Text != null)
+                    {
+                        @toast.Text
+                    }
+                </div>
+                <IconButton Icon="close" Label="@L["general_close"]" Size="ButtonSize.Small" class="zauber-toast-close"
+                            Click="@(() => Close(toast, Closed.ByUser))"/>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Inject] private NotificationService NotificationService { get; set; } = null!;
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+    [Inject] private ILogger<AdminToastHost> Logger { get; set; } = null!;
+
+    // Shown in arrival order, so the newest is last: nearest the corner, as the stack grows upward
+    private readonly List<Toast> _toasts = [];
+    private TimeProvider _time = TimeProvider.System;
+    private bool _pointerOver;
+    private bool _focusWithin;
+    private bool _disposed;
+
+    private bool Held => _pointerOver || _focusWithin;
+
+    protected override void OnInitialized()
+    {
+        // A site's TimeProvider (a test's fake one) when it registers one
+        _time = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+        NotificationService.Messages.CollectionChanged += OnMessagesChanged;
+        foreach (var message in NotificationService.Messages.ToList())
+        {
+            Add(message);
+        }
+    }
+
+    // Raised on the thread that notified: the list changes on the renderer's
+    private async void OnMessagesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        try
+        {
+            var added = e.NewItems?.OfType<NotificationMessage>().ToList() ?? [];
+            var removed = e.OldItems?.OfType<NotificationMessage>().ToList() ?? [];
+            var reset = e.Action == NotifyCollectionChangedAction.Reset;
+            await InvokeAsync(() =>
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                // Taken off Radzen's list by other code (Clear, Remove): it goes, without its Close callback
+                foreach (var toast in _toasts.Where(t => reset || removed.Exists(m => ReferenceEquals(m, t.Message))).ToList())
+                {
+                    Close(toast, Closed.Elsewhere);
+                }
+
+                foreach (var message in added)
+                {
+                    Add(message);
+                }
+
+                StateHasChanged();
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "A notification could not be shown as a toast");
+        }
+    }
+
+    private void Add(NotificationMessage message)
+    {
+        if (_toasts.Exists(t => ReferenceEquals(t.Message, message)))
+        {
+            return;
+        }
+
+        var toast = new Toast(message);
+        if (AdminToast.ClosesByItself(message.Severity))
+        {
+            toast.Timer = _time.CreateTimer(_ => Expire(toast), null,
+                Held ? Timeout.InfiniteTimeSpan : AdminToast.AutoCloseAfter, Timeout.InfiniteTimeSpan);
+        }
+
+        _toasts.Add(toast);
+    }
+
+    // A timer's callback, on a thread of the pool
+    private async void Expire(Toast toast)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                // Held since the timer fired: it waits for the next six seconds
+                if (_disposed || Held || !_toasts.Contains(toast))
+                {
+                    return;
+                }
+
+                Close(toast, Closed.ByTimer);
+                StateHasChanged();
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "A toast could not be closed");
+        }
+    }
+
+    private void Close(Toast toast, Closed how)
+    {
+        if (!_toasts.Remove(toast))
+        {
+            return;
+        }
+
+        toast.Timer?.Dispose();
+        toast.Timer = null;
+        if (how == Closed.ByUser)
+        {
+            // Its Close button had the focus, and is gone with it: the browser need not say the focus left
+            SetHeld(focus: false);
+        }
+
+        if (_toasts.Count == 0)
+        {
+            // Nothing left to hover or focus: a toast that comes next starts its six seconds
+            _pointerOver = false;
+            _focusWithin = false;
+        }
+
+        if (how != Closed.Elsewhere)
+        {
+            // Radzen's list holds what is shown: the message leaves it, and its Close callback runs as Radzen's would
+            NotificationService.Messages.Remove(toast.Message);
+            toast.Message.Close?.Invoke(toast.Message);
+        }
+    }
+
+    private void SetHeld(bool? pointer = null, bool? focus = null)
+    {
+        var wasHeld = Held;
+        _pointerOver = pointer ?? _pointerOver;
+        _focusWithin = focus ?? _focusWithin;
+        if (wasHeld == Held)
+        {
+            return;
+        }
+
+        // Held: no toast closes. Let go: each gets its six seconds again (uui's Timer.restart)
+        var dueTime = Held ? Timeout.InfiniteTimeSpan : AdminToast.AutoCloseAfter;
+        foreach (var toast in _toasts)
+        {
+            toast.Timer?.Change(dueTime, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        NotificationService.Messages.CollectionChanged -= OnMessagesChanged;
+        foreach (var toast in _toasts)
+        {
+            toast.Timer?.Dispose();
+        }
+
+        _toasts.Clear();
+    }
+
+    private enum Closed
+    {
+        ByUser,
+        ByTimer,
+        Elsewhere
+    }
+
+    private sealed class Toast(NotificationMessage message)
+    {
+        public NotificationMessage Message { get; } = message;
+        public ITimer? Timer { get; set; }
+
+        // A message with a detail and no summary (a plugin's) shows its detail as the title
+        public string Title { get; } = string.IsNullOrWhiteSpace(message.Summary) ? message.Detail ?? string.Empty : message.Summary;
+        public string? Text { get; } = string.IsNullOrWhiteSpace(message.Summary) || string.IsNullOrWhiteSpace(message.Detail) ? null : message.Detail;
+
+        public bool Assertive => Message.Severity == NotificationSeverity.Error;
+        public string Announcement => Text == null ? Title : $"{Title}. {Text}";
+
+        // The mock-ups' tones (s12-a) and icons
+        public string Tone => Message.Severity switch
+        {
+            NotificationSeverity.Success => "ok",
+            NotificationSeverity.Info => "info",
+            NotificationSeverity.Warning => "warn",
+            _ => "err"
+        };
+
+        public string Icon => Message.Severity switch
+        {
+            NotificationSeverity.Success => "check_circle",
+            NotificationSeverity.Info => "info",
+            NotificationSeverity.Warning => "warning",
+            _ => "error"
+        };
+    }
+}
