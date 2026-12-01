@@ -52,8 +52,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--zauber-space-7);
-    height: var(--zauber-space-7);
+    width: var(--zauber-space-6);
+    height: var(--zauber-space-6);
     border-radius: var(--zauber-radius-full);
     background-color: var(--rz-primary);
     color: var(--rz-on-primary);
@@ -72,13 +72,8 @@
                 0 var(--zauber-space-2) var(--zauber-space-6) color-mix(in srgb, var(--rz-primary) 60%, transparent);
 }
 
-/* Expand drop zone when hovering in insert mode, or when the keyboard is on it: room for the 32px add button, the
-   blocks no further apart (the extra 4px each side is the rows' margin) */
-.block-drop-zone.insert-mode:hover,
-.block-drop-zone.insert-mode:focus-visible {
-    height: var(--zauber-space-7);
-    margin: calc(var(--zauber-space-2) * -1) 0;
-}
+/* Hovered or focused, the zone keeps its 24px and the add button fits in it (24px): it grew to 32px for a 32px
+   button, 4px into each row beside it (the rows' margin is 4px), over the top of the next row's Move up (ZA-752) */
 
 /* A touch target at 768px and below, hovered or not (guide §9, §10) */
 @media (max-width: 768px) {

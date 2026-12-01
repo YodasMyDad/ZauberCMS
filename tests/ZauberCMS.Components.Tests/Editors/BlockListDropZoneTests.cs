@@ -54,6 +54,37 @@ public class BlockListDropZoneTests
         Assert.Contains("height: var(--zauber-size-touch-target);", narrow, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// ZA-752: hovered or focused, the insert point grew to 32px with 8px negative margins for its 32px add button: the
+    /// rows' margin is 4px, so it reached 4px into the row on each side, over the top of the next row's Move up (axe
+    /// target-size: "partially obscured", 40px by 21px, with a side panel open). It keeps its 24px, and the add button
+    /// fits in it.
+    /// </summary>
+    [Fact]
+    public void ZA752_the_hovered_insert_point_stays_between_the_rows()
+    {
+        var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Editors", "Components",
+            "BlockListDropZone.razor.css")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var wide = css[..css.IndexOf("@media (max-width: 768px)", StringComparison.Ordinal)];
+
+        // No rule outside the narrow block gives the zone another height or margin when hovered or focused
+        foreach (System.Text.RegularExpressions.Match rule in System.Text.RegularExpressions.Regex.Matches(wide,
+                     @"(?<selector>[^{}]*)\{(?<body>[^}]*)\}"))
+        {
+            if (rule.Groups["selector"].Value.Contains(".block-drop-zone.insert-mode:", StringComparison.Ordinal) &&
+                !rule.Groups["selector"].Value.Contains(".drop-zone-", StringComparison.Ordinal))
+            {
+                Assert.DoesNotContain("height", rule.Groups["body"].Value, StringComparison.Ordinal);
+                Assert.DoesNotContain("margin", rule.Groups["body"].Value, StringComparison.Ordinal);
+            }
+        }
+
+        // The add button is the zone's height, so it covers no row either
+        var icon = System.Text.RegularExpressions.Regex.Match(css, @"(?m)^\.drop-zone-icon\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.Contains("width: var(--zauber-space-6);", icon, StringComparison.Ordinal);
+        Assert.Contains("height: var(--zauber-space-6);", icon, StringComparison.Ordinal);
+    }
+
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
