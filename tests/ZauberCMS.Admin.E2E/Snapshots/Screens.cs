@@ -245,7 +245,7 @@ public static class Screens
     {
         var n = Interlocked.Increment(ref _ownUsers);
         var email = $"sam{n}@example.test";
-        await site.CreateUserAsync("Sam Sample", email, ZauberCMS.Core.Constants.Roles.EditorRoleName,
+        await site.CreateUserAsync($"Sam Sample{n}", email, ZauberCMS.Core.Constants.Roles.EditorRoleName,
             TestContext.Current.CancellationToken);
         var theme = (await page.Context.CookiesAsync()).Where(c => c.Name == AdminThemes.CookieName).ToList();
         await page.Context.ClearCookiesAsync();
