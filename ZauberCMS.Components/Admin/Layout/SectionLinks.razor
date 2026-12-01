@@ -2,15 +2,16 @@
 @using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Sections.Interfaces
 @using ZauberCMS.Core.Shared
+@implements IDisposable
 @* The sections the signed-in user may open (Roadmap D38, D67), as links (UI-UX guide §6.9, §7.1): the header's row, or
    with Tiles the navigation drawer's icon-and-label tiles at 768px and below (§10). Their pages refuse everyone else
    as well. A link is a real link, so Ctrl+click and middle-click open a section in a new tab. *@
 <nav class="@(Tiles ? "zauber-drawer-sections" : "zauber-nav")" aria-label="@L["layout_sections"]">
-    @if (_failed)
+    @if (List.Failed)
     {
         @* The check reads the roles on a cache miss. When that fails the error shows in the links' place and the rest
            of the page carries on (ZA-215, D32), instead of the circuit ending; the exception is in the log. Try again
-           runs the check again (A10, R2.13). *@
+           runs the check again (A10, R2.13), for the header's links and the drawer's tiles alike (ZA-729). *@
         <div class="zauber-sections-failed" role="alert">
             <span class="zauber-sections-failed-box">
                 <RadzenIcon Icon="error" aria-hidden="true"/>
@@ -23,7 +24,7 @@
     else
     {
         <ul class="@(Tiles ? "zauber-section-tiles" : "zauber-sections")">
-            @foreach (var section in Sections)
+            @foreach (var section in List.Sections)
             {
                 var alias = section.Alias;
                 <li>
@@ -52,10 +53,14 @@
     [Inject] public TreeState TreeState { get; set; } = null!;
     [Inject] public ILogger<SectionLinks> Logger { get; set; } = null!;
 
-    private IReadOnlyList<ISection> Sections { get; set; } = [];
+    // The layout's, so "Try again" in the header or the drawer shows the sections in both (ZA-729); links on their own
+    // read their own
+    [CascadingParameter] private SectionList? SharedList { get; set; }
+    private SectionList? _ownList;
+    private SectionList List => SharedList ?? (_ownList ??= new SectionList());
+    private SectionList? _listened;
+
     private readonly Dictionary<string, ElementReference> _links = new(StringComparer.Ordinal);
-    private bool _failed;
-    private bool _loading;
     private bool _focusAfterRetry;
 
     /// <summary>The alias of the section shown: its link is the current page (<c>aria-current="page"</c>).</summary>
@@ -67,39 +72,27 @@
     /// </summary>
     [Parameter] public bool Tiles { get; set; }
 
-    protected override Task OnInitializedAsync() => LoadAsync();
-
-    private async Task LoadAsync()
+    protected override Task OnInitializedAsync()
     {
-        _loading = true;
-        try
-        {
-            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-            Sections = await BackOfficeAccess.GetSectionsAsync(user);
-            _failed = false;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.LogError(ex, "The sections of the admin header could not be loaded");
-            Sections = [];
-            _failed = true;
-        }
-        finally
-        {
-            _loading = false;
-        }
+        _listened = List;
+        _listened.Changed += OnListChanged;
+        return List.ReadOnceAsync(ReadSectionsAsync, Logger);
     }
+
+    private async Task<IReadOnlyList<ISection>> ReadSectionsAsync()
+    {
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        return await BackOfficeAccess.GetSectionsAsync(user);
+    }
+
+    // Read again from the other links (the header's or the drawer's)
+    private void OnListChanged() => _ = InvokeAsync(StateHasChanged);
 
     private async Task RetryAsync()
     {
-        if (_loading)
-        {
-            return;
-        }
-
-        await LoadAsync();
+        await List.ReadAsync(ReadSectionsAsync, Logger);
         // Try again is gone with the error: the focus goes to the links that took its place
-        _focusAfterRetry = !_failed;
+        _focusAfterRetry = !List.Failed;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -110,7 +103,7 @@
         }
 
         _focusAfterRetry = false;
-        var target = Sections.FirstOrDefault(s => s.Alias == CurrentSection) ?? Sections.FirstOrDefault();
+        var target = List.Sections.FirstOrDefault(s => s.Alias == CurrentSection) ?? List.Sections.FirstOrDefault();
         if (target != null && _links.TryGetValue(target.Alias, out var link))
         {
             try
@@ -131,6 +124,14 @@
         if (e.Button == 0 && !e.CtrlKey && !e.MetaKey && !e.ShiftKey && !e.AltKey)
         {
             TreeState.TreeValue = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_listened != null)
+        {
+            _listened.Changed -= OnListChanged;
         }
     }
 }

@@ -144,7 +144,36 @@ public class P2ReviewFixesTests
         });
     }
 
-    private static AdminTestContext LayoutContext()
+    [Fact]
+    public void ZA729_try_again_in_the_header_shows_the_drawer_s_sections_too()
+    {
+        using var scan = new ScanTestAssembly();
+        var down = true;
+        using var context = LayoutContext(() => down
+            ? Task.FromException<IReadOnlyList<ISection>>(new InvalidOperationException("Database is down"))
+            : null);
+
+        var layout = RenderLayout(context, TwoGroupShop.SectionAlias);
+        var failed = "The sections could not be shown";
+        layout.WaitForAssertion(() =>
+        {
+            Assert.Contains(failed, layout.Find(".rz-header nav").TextContent, StringComparison.Ordinal);
+            Assert.Contains(failed, layout.Find("#zauber-drawer nav").TextContent, StringComparison.Ordinal);
+        });
+
+        // The roles can be read again: the header's Try again shows the sections in the header and in the drawer
+        down = false;
+        layout.Find(".rz-header nav [role=alert] button").Click();
+
+        layout.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Shop", "Orders"], layout.FindAll(".rz-header nav a").Select(a => a.TextContent.Trim()));
+            Assert.Equal(2, layout.FindAll("#zauber-drawer nav a").Count);
+            Assert.Empty(layout.FindAll("nav [role=alert]"));
+        });
+    }
+
+    private static AdminTestContext LayoutContext(Func<Task<IReadOnlyList<ISection>>?>? readSections = null)
     {
         var context = new AdminTestContext();
         AdminRenderer.AddActionsMenuServices(context.Services);
@@ -160,7 +189,7 @@ public class P2ReviewFixesTests
         context.Services.AddSingleton(Fake<IBackOfficeAccessService>.Create((method, _) => method.Name switch
         {
             nameof(IBackOfficeAccessService.GetAllSections) => sections,
-            nameof(IBackOfficeAccessService.GetSectionsAsync) => Task.FromResult(sections),
+            nameof(IBackOfficeAccessService.GetSectionsAsync) => readSections?.Invoke() ?? Task.FromResult(sections),
             _ => throw new InvalidOperationException($"{method.Name} was not expected")
         }));
         return context;

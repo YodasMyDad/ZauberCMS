@@ -596,7 +596,8 @@ of the page, its unsaved changes included, carries on. Boundaries sit round each
 (`DynamicContentProperty`), each dashboard tab, the sidebar navigation (its head, the section's name with a lone
 group's "…" and "+", included: ZA-721) and the page body (`SectionLayout`; cleared on navigation), and the vendored modal puts one round each side panel's content (with **Close**). The access
 checks that read the roles on a cache miss are covered too (ZA-215): the header's `SectionLinks` shows "The
-sections could not be shown" with **Try again** in its place, and `Routes.razor` puts a boundary ("This page") round the
+sections could not be shown" with **Try again** in its place (the drawer's tiles show the same read, `SectionList`,
+so Try again in either shows both, ZA-729), and `Routes.razor` puts a boundary ("This page") round the
 admin's route and its `AuthorizeView`/`AuthorizeRouteView`, cleared by the next navigation, for a check that fails
 before the layout is there. Radzen's own
 dialogs and side panels (`DialogService`) are inside one round `<RadzenComponents />`: an error there closes the

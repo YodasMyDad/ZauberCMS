@@ -59,7 +59,11 @@
                     <ZauberCMS.Components.Shared.ZauberLogo CssClasses="zauber-brand-logo"/>
                     <span class="zauber-brand-name">@L["layout_brandName"]</span>
                 </a>
-                <SectionLinks CurrentSection="@(SectionAlias)"/>
+                @* The header's links and the drawer's tiles show one read of the sections: Try again in either is
+                   for both (ZA-729) *@
+                <CascadingValue Value="@_sections" IsFixed="true">
+                    <SectionLinks CurrentSection="@(SectionAlias)"/>
+                </CascadingValue>
                 @* At 768px and below, in the sections' place: the current section's name (its link is in the drawer) *@
                 <span class="zauber-mobile-section" aria-hidden="true">@_sectionName</span>
                 @* The tools keep their width: a narrow header gives the room to the sections, never the account menu
@@ -85,7 +89,9 @@
             <RadzenSidebar Responsive="false" id="zauber-drawer" class="@SidebarClass"
                            role="@(HasSection ? "navigation" : null)"
                            aria-label="@(HasSection ? L["layout_sidebarLabel", _sectionName].Value : null)">
-                <SectionLinks CurrentSection="@(SectionAlias)" Tiles="true"/>
+                <CascadingValue Value="@_sections" IsFixed="true">
+                    <SectionLinks CurrentSection="@(SectionAlias)" Tiles="true"/>
+                </CascadingValue>
                 @if (HasSection)
                 {
                     <div class="zauber-sidebar-rail">
@@ -157,6 +163,9 @@
 
     // The nav items the user may use, read once and shared by the sidebar's head and captions (ZA-723)
     private readonly SectionNavigation _navigation = new();
+
+    // The sections the user may open, read once and shared by the header's links and the drawer's tiles (ZA-729)
+    private readonly SectionList _sections = new();
 
     protected override void OnInitialized()
     {
