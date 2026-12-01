@@ -423,9 +423,12 @@ public partial class ContentService
             return null;
         }
 
-        // Any composition's, not only those it keeps: a page that unticked a composition stored before PB without the
-        // flag sent its properties as the type's own, and they stayed as copies with their values (ZA-TBD)
-        var compositionPropertyIds = others.Values.Where(t => t.IsComposition)
+        // The compositions it had or has, not only those it keeps: a page that unticked a composition stored before PB
+        // without the flag sent its properties as the type's own, and they stayed as copies with their values. Not any
+        // composition on the site: a type's own property sharing an id with one it never had (a copy made before
+        // ZA-454) is its own, and taking it would delete its values (ZA-TBD)
+        var hadOrHas = storedIds.Concat(contentType.CompositionIds).ToHashSet();
+        var compositionPropertyIds = others.Values.Where(t => t.IsComposition && hadOrHas.Contains(t.Id))
             .SelectMany(c => c.ContentProperties).Select(p => p.Id).ToHashSet();
         contentType.ContentProperties.RemoveAll(p => compositionPropertyIds.Contains(p.Id));
         foreach (var property in contentType.ContentProperties)

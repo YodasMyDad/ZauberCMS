@@ -167,6 +167,29 @@ public class CompositionRulesTests : IAsyncLifetime
         Assert.Contains(await build.StoredValuesAsync(page.Id), v => v.Alias == "heroTitle");
     }
 
+    // Found in review (a regression of ZA-TBD): the save left out a type's own property whenever any composition on the
+    // site had a property with its id, and RB.5 then deleted its values; a copy made before ZA-454 is the type's own
+    [Fact]
+    public async Task ZA_TBD_an_own_property_sharing_an_id_with_an_unrelated_composition_survives_a_save()
+    {
+        var build = new ContentBuilder(_site);
+        var article = await build.TypeAsync("article", properties: [TextBox("title")]);
+        var titleId = (await build.StoredTypeAsync(article.Id)).ContentProperties.Single().Id;
+        var legacyTitle = TextBox("title");
+        legacyTitle.Id = titleId;
+        await build.TypeAsync("legacy", isComposition: true, properties: [legacyTitle]);
+        var page = await build.NewAsync(article, "Home", ("title", "Hello"));
+        await build.SaveTreeOkAsync(page);
+
+        var again = await build.StoredTypeAsync(article.Id);
+        again.Name = "Article renamed";
+        var result = await build.SaveTypeAsync(again);
+
+        Assert.True(result.Success, TestSite.Describe(result.Messages));
+        Assert.Contains(await build.StoredValuesAsync(page.Id), v => v.Alias == "title");
+        Assert.Single((await build.StoredTypeAsync(article.Id)).ContentProperties);
+    }
+
     // ---- helpers ----
 
     private static ContentType Composition(string alias, params PropertyType[] properties) => new()
