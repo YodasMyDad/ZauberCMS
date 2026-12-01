@@ -121,7 +121,7 @@ public class SidePanelTests(AdminSite site)
                 await AdminPage.OpenSidebarAsync(page);
                 await page.Locator($"[data-zauber-tree-item=\"{site.Data.AboutId}\"]").First
                     .ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
-                await page.Locator(".rz-context-menu").GetByText("Copy", new() { Exact = true }).ClickAsync();
+                await page.Locator(".rz-context-menu").GetByText("Copy…", new() { Exact = true }).ClickAsync();
                 break;
             default:
                 await AdminPage.GotoAsync(page, $"/admin/users/edit/{site.Data.EditorUserId}");

@@ -44,8 +44,10 @@ public class TreeKeyboardTests(AdminSite site)
         await SidebarTree.Row(page, site.Data.HomeId).WaitForAsync();
         await page.EvaluateAsync(Helpers);
         await page.EvaluateAsync("() => __e2eTree.tree().focus()");
+        // The node the arrow key moves to, once the server has drawn it (the tree may name a node before the key)
+        var before = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
         await page.Keyboard.PressAsync("ArrowDown");
-        await page.WaitForFunctionAsync("() => __e2eTree.focused() !== ''");
+        await page.WaitForFunctionAsync("b => __e2eTree.focused() !== '' && __e2eTree.focused() !== b", before);
         var focused = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
 
         await page.Keyboard.PressAsync(key);

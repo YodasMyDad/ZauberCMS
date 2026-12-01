@@ -58,8 +58,21 @@ public static class SidebarTree
     /// <summary>Closes the open menu (Escape) and waits until it is gone.</summary>
     public static async Task CloseMenuAsync(IPage page)
     {
+        // Radzen moves the focus into the menu once it shows it; Escape is the menu's key
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('.rz-context-menu')");
         await page.Keyboard.PressAsync("Escape");
         await Menu(page).WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+    }
+
+    /// <summary>Answers the confirm an action asked with its cancel button (No, Cancel) and waits until it is gone.</summary>
+    public static async Task CancelConfirmAsync(IPage page)
+    {
+        var confirm = page.Locator(".rz-dialog");
+        await confirm.WaitForAsync();
+        await confirm.GetByRole(AriaRole.Button)
+            .Filter(new LocatorFilterOptions { HasTextRegex = new System.Text.RegularExpressions.Regex("^\\s*(No|Cancel)\\s*$") })
+            .ClickAsync();
+        await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
     }
 
     /// <summary>The side panel on top, once it shows.</summary>

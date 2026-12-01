@@ -13,6 +13,7 @@ namespace ZauberCMS.Admin.E2E.Trees;
 /// take the editor's save path and audit. The pages a test changes are its own, under Legal (a node the snapshot screens
 /// leave closed), and are deleted when it is done.
 /// </summary>
+[Collection(TreeDataChangesCollection.Name)]
 public class TreeActionsTests(AdminSite site)
 {
     // A page with every content action: published, with a view (Public access and the SEO checker need one) and two
@@ -99,10 +100,7 @@ public class TreeActionsTests(AdminSite site)
                     break;
                 case "Move to recycle bin":
                     // Asked first; No leaves the page where it is
-                    var confirm = page.Locator(".rz-dialog");
-                    await confirm.WaitForAsync();
-                    await confirm.Locator("button").Filter(new LocatorFilterOptions { HasText = "No" }).ClickAsync();
-                    await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+                    await SidebarTree.CancelConfirmAsync(page);
                     Assert.False((await site.Data.GetPageAsync(id))!.Deleted);
                     break;
                 default:
@@ -156,10 +154,7 @@ public class TreeActionsTests(AdminSite site)
                 await SidebarTree.Row(page, site.Data.ImagesFolderId).WaitForAsync();
                 break;
             case "Move to recycle bin":
-                var confirm = page.Locator(".rz-dialog");
-                await confirm.WaitForAsync();
-                await page.Keyboard.PressAsync("Escape");
-                await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+                await SidebarTree.CancelConfirmAsync(page);
                 break;
             default:
                 await SidebarTree.PanelAsync(page);
@@ -206,10 +201,7 @@ public class TreeActionsTests(AdminSite site)
                 await page.WaitForURLAsync(url => url.Contains("/admin/structure/copycontentype/", StringComparison.OrdinalIgnoreCase));
                 break;
             case "Delete":
-                var confirm = page.Locator(".rz-dialog");
-                await confirm.WaitForAsync();
-                await page.Keyboard.PressAsync("Escape");
-                await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+                await SidebarTree.CancelConfirmAsync(page);
                 break;
             default:
                 await SidebarTree.PanelAsync(page);

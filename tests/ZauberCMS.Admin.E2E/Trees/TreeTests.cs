@@ -10,6 +10,7 @@ namespace ZauberCMS.Admin.E2E.Trees;
 /// a long name has its tooltip; Global settings, a link, is marked as the current page; the rows run the sidebar's
 /// width. Pages a test changes are its own, under Legal, deleted when it is done.
 /// </summary>
+[Collection(TreeDataChangesCollection.Name)]
 public class TreeTests(AdminSite site)
 {
     private static async Task OpenLegalAsync(IPage page, AdminSite site)
