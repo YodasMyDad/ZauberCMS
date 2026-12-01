@@ -45,6 +45,10 @@ public partial class ContentService
         var blockIds = blocks.Select(b => b.Id).ToHashSet();
         var walkedPages = new HashSet<Guid>();
 
+        // A page whose tree is over the limits (stored before they were enforced) was not walked to the end: what it
+        // holds past them can't be told apart from what nothing holds (ZA-TBD)
+        var truncatedPages = new Dictionary<Guid, BlockOwner>();
+
         async Task WalkPagesAsync(IEnumerable<Guid> pageIds)
         {
             foreach (var chunk in pageIds.Where(id => !walkedPages.Contains(id)).Distinct().Chunk(100))
@@ -52,21 +56,37 @@ public partial class ContentService
                 foreach (var page in (await tree.LoadAsync([.. chunk], cancellationToken)).Values
                              .Where(p => !p.IsNestedContent && walkedPages.Add(p.Id)))
                 {
-                    var live = (await tree.WalkAsync(page, null, useStoredDrafts: false, cancellationToken)).Ids;
-                    var draft = (await tree.WalkAsync(NestedContentTree.WithStoredDraft(page), null,
-                        useStoredDrafts: true, cancellationToken)).Ids;
+                    var liveWalk = await tree.WalkAsync(page, null, useStoredDrafts: false, cancellationToken);
+                    var draftWalk = await tree.WalkAsync(NestedContentTree.WithStoredDraft(page), null,
+                        useStoredDrafts: true, cancellationToken);
+                    var live = liveWalk.Ids;
                     foreach (var id in live.Where(blockIds.Contains))
                     {
                         reached[id] = new BlockOwner(page.Id, page.Name,
                             page.Deleted ? BlockReach.RecycleBin : BlockReach.Live);
                     }
 
-                    foreach (var id in draft.Where(id => blockIds.Contains(id) && !live.Contains(id)))
+                    foreach (var id in draftWalk.Ids.Where(id => blockIds.Contains(id) && !live.Contains(id)))
                     {
                         reached.TryAdd(id, new BlockOwner(page.Id, page.Name,
                             page.Deleted ? BlockReach.RecycleBin : BlockReach.Draft));
                     }
+
+                    if (liveWalk.Truncated || draftWalk.Truncated)
+                    {
+                        truncatedPages[page.Id] = new BlockOwner(page.Id, page.Name,
+                            page.Deleted ? BlockReach.RecycleBin : BlockReach.Live);
+                    }
                 }
+            }
+        }
+
+        // A block not reached whose page was not walked to the end counts as that page's
+        void CountTruncated(Guid blockId, Guid? pageId)
+        {
+            if (!reached.ContainsKey(blockId) && pageId is { } id && truncatedPages.TryGetValue(id, out var owner))
+            {
+                reached[blockId] = owner;
             }
         }
 
@@ -74,28 +94,40 @@ public partial class ContentService
         var chainPages = await ClimbToPagesAsync(dbContext,
             blocks.ToDictionary(b => b.Id, b => b.RelatedContentId), cancellationToken);
         await WalkPagesAsync(chainPages.Values);
+        foreach (var id in blockIds)
+        {
+            CountTruncated(id, chainPages.TryGetValue(id, out var page) ? page : null);
+        }
 
         // The rest: the items whose stored values name the block, and their pages
         var rest = blockIds.Where(id => !reached.ContainsKey(id)).ToList();
         if (rest.Count > 0)
         {
-            var holders = new HashSet<Guid>();
+            var holdersOf = new Dictionary<Guid, List<Guid>>();
             foreach (var id in rest)
             {
                 var idText = id.ToString();
-                holders.UnionWith(await dbContext.ContentPropertyValues.AsNoTracking()
+                holdersOf[id] = await dbContext.ContentPropertyValues.AsNoTracking()
                     .Where(v => v.Value.Contains(idText))
                     .Select(v => v.ContentId)
                     .Distinct()
-                    .ToListAsync(cancellationToken));
+                    .ToListAsync(cancellationToken);
             }
 
+            var holders = holdersOf.Values.SelectMany(h => h).ToHashSet();
             holders.ExceptWith(blockIds.Where(reached.ContainsKey));
             if (holders.Count > 0)
             {
                 var holderPages = await ClimbToPagesAsync(dbContext,
                     holders.ToDictionary(h => h, h => (Guid?)h), cancellationToken);
                 await WalkPagesAsync(holderPages.Values);
+                foreach (var (id, blockHolders) in holdersOf)
+                {
+                    foreach (var holder in blockHolders)
+                    {
+                        CountTruncated(id, holderPages.TryGetValue(holder, out var page) ? page : null);
+                    }
+                }
             }
         }
 

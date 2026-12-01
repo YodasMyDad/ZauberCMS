@@ -131,6 +131,43 @@ public class ElementTypeDeleteTests : IAsyncLifetime
         Assert.Contains("and 2 more", message, StringComparison.Ordinal);
     }
 
+    // Found in the PB review: a page whose stored tree is deeper than the walk goes (data saved before the limits) had
+    // its blocks past the limit taken for unreached, and the delete deleted them
+    [Fact]
+    public async Task ZA_TBD_a_block_past_the_nesting_limit_counts_as_reached()
+    {
+        var section = await _build.TypeAsync("section", isElementType: true, properties: [BlockList("items")]);
+        var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+        // As deep as a save allows, then one level more written straight to the database
+        var sections = new List<ContentItem>();
+        ContentItem? below = null;
+        for (var level = NestedContentTreeMaxDepth - 1; level >= 0; level--)
+        {
+            below = await _build.NewAsync(section, $"Level {level}", ("items", below == null ? "[]" : Ids(below)));
+            sections.Insert(0, below);
+        }
+
+        var page = await _build.NewAsync(pageType, "Deep", ("blocks", Ids(sections[0])));
+        await _build.SaveTreeOkAsync(page, [.. sections]);
+        var deepest = sections[^1];
+        var card = await _build.NewAsync(_card, "Past the limit", ("title", "Deep"));
+        card.RelatedContentId = deepest.Id;
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            db.Contents.Add(card);
+            (await db.ContentPropertyValues.SingleAsync(v => v.ContentId == deepest.Id, Ct)).Value = Ids(card);
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.False(deleted.Success);
+        Assert.Contains("Deep (live)", Assert.Single(deleted.Messages).Message, StringComparison.Ordinal);
+        Assert.True(await _build.ExistsAsync(card.Id));
+    }
+
+    private const int NestedContentTreeMaxDepth = 20;
+
     private async Task<(ContentItem Page, ContentItem Block)> PageWithCardAsync(string name)
     {
         var pageType = await _site.QueryDatabaseAsync(db => db.ContentTypes.AsNoTracking()
