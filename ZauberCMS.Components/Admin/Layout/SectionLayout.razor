@@ -48,7 +48,9 @@
                         <SectionLinks CurrentSection="@(SectionAlias)"/>
                     </nav>
                 </div>
-                <div class="zauber-row zauber-header-group">
+                @* The appearance toggle and the account menu keep their width: a narrow header wraps the sections instead
+                   (at 390 the account menu was squeezed off the window's edge) *@
+                <div class="zauber-row zauber-header-group zauber-no-shrink">
                     <RadzenAppearanceToggle LightTheme="@AdminTheme.Light" DarkTheme="@AdminTheme.Dark" />
                     <UserProfile/>
                 </div>

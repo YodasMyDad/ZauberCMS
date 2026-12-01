@@ -26,6 +26,20 @@ public class ResnapRegressionTests
         Assert.Matches(@"\.rz-tabview-panels \{[^}]*padding: var\(--zauber-space-4\) 0 0;", theme);
     }
 
+    /// <summary>
+    /// ZA-TBD: at 390 the header's two groups both shrank (zauber-row's min-width: 0), so the appearance toggle and the
+    /// account menu were squeezed off the window's edge: half the avatar showed and its menu arrow was gone. The right
+    /// group keeps its width; the sections wrap in what is left.
+    /// </summary>
+    [Fact]
+    public void ZATBD_the_header_s_account_menu_keeps_its_width_on_a_phone()
+    {
+        var layout = File.ReadAllText(Path.Combine(Components, "Admin", "Layout", "SectionLayout.razor"));
+        var right = layout.IndexOf("<RadzenAppearanceToggle", StringComparison.Ordinal);
+        var group = layout.LastIndexOf("<div class=", right, StringComparison.Ordinal);
+        Assert.StartsWith("<div class=\"zauber-row zauber-header-group zauber-no-shrink\">", layout[group..]);
+    }
+
     private static string Css(string file) =>
         File.ReadAllText(Path.Combine(Components, "wwwroot", "css", file));
 
