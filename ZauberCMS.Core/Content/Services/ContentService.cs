@@ -172,6 +172,15 @@ public partial class ContentService(
             query = query.Where(x => x.ParentId == parameters.ParentId);
         }
 
+        if (!string.IsNullOrWhiteSpace(parameters.SearchTerm))
+        {
+            // As QueryContentAsync's: LOWER() in SQL, the term lowered without the server's culture (ZA-017)
+            var searchTerm = parameters.SearchTerm.Trim().ToLowerInvariant();
+#pragma warning disable CA1304, CA1311, CA1862 // EF translates ToLower() on the column to SQL LOWER(); the culture overloads are not translatable
+            query = query.Where(x => x.Name != null && x.Name.ToLower().Contains(searchTerm));
+#pragma warning restore CA1304, CA1311, CA1862
+        }
+
         // The strings are parsed into expressions; GridQueryGuard refuses anything but ordinary column use.
         query = GridQueryGuard.Filter(query, parameters.Filter);
 
