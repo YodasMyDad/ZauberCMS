@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P2 part 2 (2026-12-01, on `ui-int` / `rework-2026`, RV-82–RV-99; not an audit run): the trees (R2.5–R2.8, R2.14, R2.15), the account menu and Your account (R2.10), the integrated P2 review's fixes, the after-P2 pairs' fixes. Tests: the fix pass at `234cdb5a`, release build 0 warnings, Components 898, Core 1906 and E2E 115 passed, 0 failed; the full run after P2, on `ui-int` at `3c7fedd2` (SQLite, PostgreSQL and SQL Server), 3426 tests: 3392 passed, 34 skipped (the 32 gated snapshot screens and the two ZA-472 tests), 0 failed. ZA-651, ZA-702…ZA-705 and ZA-715…ZA-751 fixed; ZA-654, ZA-713 and ZA-472 open; ZP-340 proposed. Next free IDs: ZA-752, ZP-341, D508; RV-100
 UI programme P2 part 1 (2026-12-01, on `ui-int` / `rework-2026`, RV-62–RV-81; not an audit run): R3.1, the one side-panel shell; R2.1–R2.4 and R2.13, the header, landmarks, the sidebar's frame and the drawer; the status colours from the P1 review. Tests: the full suite at `dfdacf97` on SQLite, PostgreSQL and SQL Server, 3259 passed, 29 skipped, 0 failed; release build 0 warnings. ZA-657, ZA-706…ZA-712 and ZA-714 fixed; ZA-713 (Low) recorded for R8.2. Next free IDs: ZA-715, ZP-340, D508 (ZA-702…ZA-705 held by P2b)
 UI programme P0, PB and P1 (2026-12-01, on `ui-int` / `rework-2026`, L-9, L-10, D505–D507; not an audit run): the admin E2E harness and the "before" set; RB.1–RB.7 with three review rounds; the theme, the copy pass, every admin folder on the tokens, Tailwind out and the guard with no allow-list. Tests: the final P1 run on SQLite, PostgreSQL and SQL Server (`51a11385`), 3189 passed, 27 skipped, 0 failed; its review found ZA-699…ZA-701, fixed. ZA-650…ZA-701: 49 fixed; ZA-651, ZA-654, ZA-657 open. Next free IDs: ZA-702, ZP-340, D508
 Phase 12, .NET 11 (2026-11-29, on `rework-2026`, D501–D504; not an audit run): retarget to net11.0, SDK 11.0.100, Microsoft/EF/Npgsql 11.0.0, Serilog.AspNetCore 11.0.0, Radzen.Blazor 13.4.0. Runtime Async stays off. Release build 0 warnings. Tests 2856 passed, 2 skipped (ZA-472), SQLite, SQL Server LocalDB, PostgreSQL and Redis. Template smoke test passed. No pending EF model change. ZA-472 stays open (13.4.0 does not fix the tree focus). Next free IDs: ZA-650, ZP-340, D505
@@ -86,6 +87,177 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme P2 part 2 (2026-12-01, the trees, R2.5–R2.8, R2.14 and R2.15; the account menu and Your account,
+  R2.10; the integrated P2 review and its fixes; on `ui-int`, to be fast-forwarded into `rework-2026`; L-10).** Not an
+  audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-82–RV-99) in `Docs/ui-ux/ROADMAP.md`,
+  the release notes in `Docs/Roadmap.md` ("UI redesign P2 … part 2"). Each finding below has a regression test that
+  failed before its fix, except ZA-733 (a race, fixed by reasoning). Tests: the review fix pass at `234cdb5a`: release
+  build 0 warnings; Components 898 passed, Core 1906 passed and E2E 115 passed, 0 failed (the gated snapshot tests and
+  the providers that machine lacks skipped); the full run after P2, on `ui-int` at `3c7fedd2` (SQLite, PostgreSQL and
+  SQL Server), 3426 tests: 3392 passed, 34 skipped (the 32 gated snapshot screens and the two ZA-472 tests), 0
+  failed; release build 0 warnings; the template smoke test passed at `30607479`, and nothing it covers changed
+  after. The after-P2 snapshots (taken again at `3c7fedd2`) are in
+  `C:/Projects/ZauberCMS-artifacts/after-p2` (32 screens; axe finds only ZA-654), their pairs with the mock-ups in
+  `pairs-p2`. ZA-472 stays open: its two tests are still skipped. Open: ZA-654 (R3.18), ZA-713 (R8.2).
+  - **ZA-651 (Medium)** Tab could not leave a section tree: Radzen's tree stops the Tab after an arrow key (WCAG
+    2.1.2). `admin-accessibility.js` moves the focus on, as it does for the grids (ZA-652). Test: E2E
+    `TreeTabTests.ZA651_…` (both ways). `49aebcbc`.
+  - **ZA-702 (Low)** found in the P1 markup review: the tree's status dots were grey (a descendant selector on the
+    same span). They are gone with R2.5's treatment: no dots (RV-87). Tests: `SharedAccessibilityTests`, E2E
+    `TreeTests.Draft_and_protected_pages_say_so_and_long_names_have_a_tooltip`. `48032e49`.
+  - **ZA-703 (Low)** found in the P1 markup review: a restricted page's icon lost its red
+    (`.rz-treenode-label>.rzi:first-child` beat `.zauber-tree-restricted`). A protected page has a lock, said in words,
+    and its type icon keeps its colour (R2.5). Tests: `SharedAccessibilityTests.ZA703_…`, E2E
+    `TreeTests.Draft_and_protected_…`. `48032e49`.
+  - **ZA-704 (Low)** a tree's rows did not fill the sidebar: `.rz-tree` is a full-width block. Test:
+    `TreeStyleFixesTests.ZA704_…`. `49aebcbc`.
+  - **ZA-705 (Low)** a focused tree label drew a second focus ring; the rule now matches Radzen's selector. Test:
+    `TreeStyleFixesTests.ZA705_…`. `49aebcbc`.
+  - **ZA-715 (Low)** found building R2.15: Create language from the Settings tree opened its panel in place, so a
+    Languages list already open did not show the new language. It opens the Languages page with its own Create panel
+    (RV-84). Test: E2E `SectionNavActionsTests.Settings_plus_opens_create_language`. `48032e49`, numbered in `7b13c9af`.
+  - **ZA-716 (Low)** found building R2.6 (older, `BaseTree`): Shift+F10 or a right-click on a node with no menu items
+    opened an empty menu. Nothing opens. Test: E2E `TreeKeyboardTests.The_menu_key_on_a_node_without_items_opens_nothing`.
+    `48032e49`.
+  - **ZA-717 (Low)** found building R2.10: the avatar button's name lacked the initials it shows (WCAG 2.5.3; axe
+    flagged "SS", not "AA"). It is "{initials}, your account menu" (`layout_profileMenuOf`, RV-95). Test: E2E
+    `AccountMenuTests.The_panel_changes_the_name_the_email_address_and_the_password` (the name after a rename, and axe
+    on the header). `c8d384d2`, numbered in `68920af0`.
+  - **ZA-718 (Medium)** found in the integrated P2 review: Ctrl+[ toggled the navigation under an open side panel or
+    dialog. `admin-sidebar.js` leaves it alone while a modal, a Radzen dialog or a shown popup is open, or the focus is
+    in a dialog. Test: E2E `MobileShellTests.ZA718_…` (390 and 1440, with Your account open). `67981495`.
+  - **ZA-719 (Medium)** the navigation item editor's content picker had the tree's row actions. It passes
+    `DisableContextMenu`, as every other picker already did. Test: `P2ReviewFixesTests.ZA719_…` (bUnit). `809e8074`.
+  - **ZA-720 (Medium)** Publish from the tree or a page's Actions menu did not refuse a required property that has no
+    stored value (one added to the type after the page was saved), as the editor does. `ValidateContent` takes a
+    property with no value row as empty. Test: `PropertyPatternTests.ZA720_…`. `d247d68d`.
+  - **ZA-721 (Low)** a plugin's head action that threw took the whole layout. The navigation's `AdminErrorBoundary`
+    holds the section's head and its trees. Test: `P2ReviewFixesTests.ZA721_…`. `fd4b85ae`.
+  - **ZA-722 (Low)** a panel opened from a row's "…" with the mouse left the focus on the page when it closed. It goes
+    back to the row's tree, and the menu's opener is remembered when the menu closed first. Test: E2E
+    `TreeActionsTests.ZA722_…`. `e81d452e`.
+  - **ZA-723 (Low)** the sidebar's head and its captions counted the nav groups apart: a plugin group whose only nav
+    item the user may not use counted for one and not the other. One read (`SectionNavigation`) gives both the groups
+    that show. Test: `P2ReviewFixesTests.ZA723_…`. `fd4b85ae`.
+  - **ZA-724 (Low)** an empty state's button ran one built-in action found by its type, so a site's own Create action
+    never ran and a group with several ran one of them. It runs the group's Create actions as the "+" finds them: one
+    at once, several as a menu (RV-98). Tests: `TreeEmptyStateTests.ZA724_…` (two). `24abb61e`.
+  - **ZA-725 (Low)** Publish from a page's Actions menu with an unsaved edit made the editor say the page had been
+    changed elsewhere. A page with an item running on it (`ContentActionsInProgress`) is the user's own change. Test:
+    E2E `ContentActionsMenuTests.ZA725_…`. `55a93313`; `234cdb5a` runs the test with the tests that add pages.
+  - **ZA-726 (Low)** a tree in a side panel (a picker) kept 32px rows at 768 and below. It has the sidebar's 44px rows.
+    Tests: `TreeStyleFixesTests.ZA726_…`, E2E `TreeActionsTests.ZA726_…`. `e81d452e`.
+  - **ZA-727 (Low)** with the drawer open at 768 and below, Tab left it for the page behind. Tab and Shift+Tab go round
+    it. Test: E2E `MobileShellTests.ZA727_…`. `67981495`.
+  - **ZA-728 (Low)** a nav group's menu script that loaded after its buttons were gone was never disposed.
+    `NavGroupActions.BelowAsync` disposes it and opens no menu. The review's other point, an "empty" rule in the
+    panel's CSS, is not empty (it holds the panel's `height: 100%`) and stays. Test: `P2ReviewFixesTests.ZA728_…`.
+    `75f5dafa`.
+  - **ZA-729 (Low)** the header's links and the drawer's tiles read the sections apart, so Try again in one left the
+    other as it was. One read (`SectionList`) serves both. Test: `P2ReviewFixesTests.ZA729_…`. `18da0eab`.
+  - **ZA-730 (Low)** Radzen's `RadzenAppearanceToggle` set `aria-pressed="true"` in dark while its name said "Switch to
+    light theme". The header's appearance control is our `IconButton` calling `ThemeService.SetTheme`, with no
+    `aria-pressed` (RV-92). Test: E2E `ThemeTests.ZA730_…`. `ee1c67c8`.
+  - **ZA-731 (Low)** on Windows a sitemap file open for a download could not be replaced, and the run gave that sitemap
+    up until the next run, six hours later; the cause of the flaky `SitemapFilesTests.ZA586` takeover test. The move
+    into place and the removal of an unnamed file are tried again for up to five seconds. Test:
+    `SitemapFilesTests.ZA731_…` (× the three databases). `5d705281`.
+  - **ZA-732 (Medium)** a link clicked in the admin before its router was ready (one round trip after the first
+    render) was an enhanced navigation, which the admin refuses (ZA-096), so it became a full page load once its fetch
+    came back, after any navigation made meanwhile: the user was sent back to the page they had left (the flaky smoke
+    test's section walk). Admin pages have `data-enhance-nav="false"`, and `admin-navigation.js` holds such a click and
+    makes it through the router once `AdminNavigationReady` says it is ready (the latest click wins; after 10 seconds
+    the browser takes it). Test: E2E `EarlyClickTests.A_click_before_the_router_is_ready_does_not_undo_a_later_navigation`.
+    `0c6aec0b`.
+  - **ZA-733 (Low, a test)** `AccountMenuTests`' sign-out step went to `/admin` before the sign-out had landed. It
+    waits for `/`. Fixed by reasoning: the race cannot be shown failing on demand. `1fa613aa`.
+  - **ZA-734 (Low)** the account menu could open away from the avatar when Radzen placed its popup late. It follows the
+    open popup with observers until it closes, with no timer. Test: E2E `AccountMenuTests.ZA734_…`. `ee1c67c8`.
+  - **ZA-735 (Low)** the account menu chose its ≤768 appearance item by its own script, not by the layout's breakpoint.
+    `UserProfile.Narrow` comes from `SectionLayout`'s media query. Test: `P2ReviewFixesTests.ZA735_…`. `ee1c67c8`.
+  - **ZA-736 (Low)** Your account's sub line was the name being typed, not the saved one. The panel sets it from the
+    stored user. Test: E2E `AccountMenuTests.ZA736_…`. `1fa613aa`.
+  - **ZA-737 (Low)** Your account's success notes came with their own status role, added with the note, which a screen
+    reader may not announce. Each form has an empty status region from the first render, and the note goes into it;
+    refusals stay alerts. Test: E2E `AccountMenuTests.ZA737_…`. `1fa613aa`.
+  - **ZA-738 (Low)** found in the fix pass: the side panels' script is imported as the layout first renders, so a row's
+    "…" focused before it came was never seen, and the first panel opened from that menu left the focus on the page
+    when it closed. The script starts from the element that has the focus and falls back to the menu button still
+    open. Test: E2E `TreeActionsTests.ZA738_…`. `30607479`.
+  - **ZA-739 (Low, the test harness)** Playwright .NET's `WaitForURLAsync` reads the address and then listens for the
+    next navigation, so a navigation that landed in between was missed and the test waited out 20 s on a page already
+    there (the intermittent `SmokeTests` and `SectionNavActionsTests` timeouts). The new `AdminPage.WaitForUrlAsync`
+    listens first and polls; all 19 uses moved to it, and `Docs/Standards.md` says to use it. ZA-732's code was
+    checked over about 1,500 pages: `ready()` never skipped, no fall-back load. Test:
+    `SmokeTests.Waiting_for_an_address_sees_a_navigation_that_lands_as_it_starts` (failed 4 times in 4 with
+    Playwright's wait). `eee7c2bc`.
+  - **ZA-740 (Medium)** a side panel's focus and Escape handling came only by calls from the server after its render,
+    and calls made while the panels' script was still loading were dropped: an Escape right after a panel appeared
+    was lost, a panel opened from a Radzen menu had its focus pulled back to the menu's button, and a panel opened
+    while the admin was loading had no opener (the focus went to the page on close) or no Escape at all. The script
+    takes the panel as soon as it is drawn, and the calls wait for the script instead of being dropped. Tests: E2E
+    `SidePanelTests.ZA740_Escape_as_soon_as_the_panel_is_drawn_closes_it`,
+    `SidePanelTests.ZA740_a_panel_opened_before_its_script_came_still_takes_the_focus_and_Escape`,
+    `TreeActionsTests.ZA740_Escape_as_soon_as_a_menu_s_panel_is_drawn_closes_it`,
+    `AccountMenuTests.ZA740_Escape_as_soon_as_Your_account_is_drawn_closes_it` (all failed before). `c79d74e5`.
+  - **ZA-741 (Low, a test tool)** since P0 the snapshot suite's keyboard walk listed every data grid's
+    `div.rz-data-grid-data` as a stop with no focus indicator, but Radzen rings the grid's box through
+    `:focus-within` (`DataGridKeyboardTests.ZA652_…` checks it). The walk compares the parent's outline and shadow
+    too; 64 walks give "no indicator 0". `6343ccf3`.
+  - **ZA-742 (Low)** at 768px and below a footer's buttons (`AdminFooterActions`, a side panel's and a page's) kept
+    the desktop's 36px, under the 44px target the mock-ups draw (guide §10). Every footer button is 44px tall there,
+    an icon-only one and the split button's arrow 44px wide too. Tests: E2E
+    `SidePanelTests.ZA742_a_panel_s_footer_buttons_are_44px_targets_at_768_and_below`,
+    `AccountMenuTests.ZA742_the_panel_s_footer_Close_is_a_44px_target_at_390` (failed before: 36px). `94a62678`.
+  - **ZA-743 (Low)** an action menu's rows (a tree's "…", the sidebar's head and captions, the account menu) were
+    36px at every width: Radzen's five-class context-menu rule padded them by `--rz-menu-item-padding-block` over
+    ours. `.zauber-action-menu` sets the variable: rows are 32px, and 44px at 768px and below (guide §6.13). Tests:
+    E2E `TreeActionsTests.ZA743_a_menu_s_rows_are_32px_and_44px_at_768_and_below`,
+    `AccountMenuTests.ZA743_the_menu_s_rows_are_32px_on_a_desktop` (failed before). `3adbffc1`.
+  - **ZA-744 (Low)** Your account's cards had their first field 24px down and their button 20px from the foot, where
+    `a08` draws 28px. The card body's padding gives 28px with or without the error summary. Tests: E2E
+    `AccountMenuTests.ZA744_a_card_s_first_field_and_its_button_sit_28px_in_from_its_edges`,
+    `AccountMenuTests.ZA744_a_refused_form_s_summary_sits_28px_below_the_card_s_head` (failed before). `17fdd495`.
+  - **ZA-745 (Low)** a side panel's close "×" was a 20px icon in color-text, the title colour under the pointer, with
+    the centred dialog's inset focus ring. It is drawn as Back is: an 18px icon in color-text-secondary, the hover
+    fill, the one ring outside it. Tests: E2E `SidePanelTests.ZA745_the_close_is_drawn_as_Back_is`, Components
+    `MockupPairColourTests.ZA745_…` (failed before). `488bc7ca`.
+  - **ZA-746 (Medium)** an outlined (secondary) button's edge was Radzen's divider colour in light (1.25:1 on the
+    surface) and a 1.7:1 grey in dark, under WCAG 1.4.11's 3:1: Radzen's four-class
+    `.rz-variant-outlined.rz-base.rz-shade-default` beat the theme's three-class rule. A four-class rule draws it in
+    color-border-control (3.45:1 light, 3.67:1 dark), as the inputs beside it; the mock-ups' lighter edge came from
+    the same cascade (RV-99). Tests: E2E `ThemeTests.ZA746_an_outlined_button_s_edge_is_the_control_border_in_both_themes`,
+    Components `MockupPairColourTests.ZA746_…` (failed before). `29b56568`.
+  - **ZA-747 (Medium)** keys a control's own script handled, attached an import and a round trip after the control was
+    drawn, were lost when pressed before it came: a tree's Menu key and Shift+F10 opened nothing and a row's "…"
+    opened its menu in the window's corner; the avatar's and the Actions button's arrow keys did nothing; Enter in a
+    content type's Reorder sort order box sent the form and saved the whole type. `admin-accessibility.js`, in the
+    page before the admin is drawn, takes those keys from the first render; a menu opened that early waits for its
+    script to place it. Tests: E2E `TreeKeyboardTests.ZA747_the_menu_key_works_before_the_tree_s_script_came`,
+    `TreeActionsTests.ZA747_a_row_s_menu_pressed_before_the_tree_s_script_came_opens_below_its_button`,
+    `AccountMenuTests.ZA747_the_avatar_s_keys_work_before_its_script_came`,
+    `ContentActionsMenuTests.ZA747_the_Actions_button_s_keys_work_before_its_script_came`,
+    `ContentTypeReorderTests.ZA747_Enter_in_a_sort_order_box_before_the_view_s_script_came_does_not_save_the_type`
+    (all failed before; each holds the script with `HeldScript`). `255bf4c4`, `87f0bad5`, `2ee03e99`.
+  - **ZA-748 (Low)** Radzen's confirm (until R3.9's own) drew Cancel as Base + Filled in Radzen's `--rz-base` and
+    `--rz-on-base`, which are not tokens, and both its buttons were 36px at 768px and below. Cancel is drawn as a
+    secondary button (guide §6.6) and both are 44px targets there. Tests: E2E `ThemeTests.ZA748_…` (C05 at 390, 768
+    and 1440, both themes), Components `MockupPairColourTests.ZA748_…` (failed before). `8d4709e4`.
+  - **ZA-749 (Low)** the theme's Secondary rule set its text to color-text-title, which never applied: Radzen's
+    four-class rule set `--rz-text-color`. The text is set on the four-class rule as color-text, as the mock-ups draw
+    it. Test: Components `MockupPairColourTests.ZA749_the_outlined_text_is_set_where_it_outranks_radzen_s_rule`
+    (failed before). `8d4709e4`.
+  - **ZA-750 (Low)** an action menu's rows were 12px in from their sides (the theme's `--rz-menu-item-padding-inline`)
+    where the mock-ups' are 10px. Test: E2E `TreeActionsTests.ZA750_a_menu_s_rows_are_10px_in_from_their_sides`
+    (failed before: 12px). `3024feee`.
+  - **ZA-751 (Medium)** the Image Cropper's key defaults were its script's, an import and a round trip after the
+    cropper was drawn: before it came, an arrow or +/- key on the focal point or a crop's area also scrolled the page
+    or the side panel, and Escape on a crop's area closed the side panel it was in (a Media Picker pick's crops, a
+    block) instead of only ending its editing. `admin-accessibility.js` takes those defaults from the first render, in
+    the capture phase (before the panel's own listener on its dialog); the module keeps the pointer handling. Test:
+    E2E `ImageCropperTests.ZA751_the_cropper_s_keys_never_scroll_or_close_its_panel_before_its_script_came` (makes
+    its own type, page and image and removes them, in `TreeDataChangesCollection`; failed before: the page scrolled
+    40px, and Escape closed the panel). `3c7fedd2`.
 - **UI programme P2 part 1 (2026-12-01, R3.1, the one side-panel shell; R2.1–R2.4 and R2.13, the header, landmarks
   and a skip link, the sidebar's frame and the drawer; the status colours from the P1 review; on `ui-int`, to be
   fast-forwarded into `rework-2026`; L-10).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the
@@ -119,8 +291,8 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `ReadOnlyEditorsAndSortTests.ZA711_…`. `dfdacf97`.
   - **ZA-712 (Low)** found building R3.1 (older): `BlazoredModalInstance.SetTitle` never showed the new title (the focus
     trap drew the panel once, the next stack change put the old title back, and a panel opened without a title stayed
-    unnamed). Test: `SidePanelShellTests.ZA_TBD_SetTitle_shows_the_new_title_and_the_panels_over_it_follow` (not yet
-    renamed `ZA712_…`). `9777a182`, `87662e75`.
+    unnamed). Test: `SidePanelShellTests.ZA712_SetTitle_shows_the_new_title_and_the_panels_over_it_follow` (named in
+    `5eccfad3`). `9777a182`, `87662e75`.
   - **ZA-714 (Low)** found after the P2 integration run: `TestSite.CreateAsync` made the PostgreSQL or SQL Server
     database first, then built, migrated and seeded. When any of those threw (the eight SQL Server migrations that
     timed out in the P1 review, ZA-700), the test never got a site to dispose and the database stayed on the server:

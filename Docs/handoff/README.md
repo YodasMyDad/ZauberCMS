@@ -17,7 +17,7 @@ todo list. There are no worktrees left to merge.
 - **1 open finding:** ZA-472 (Low). Phase 12 moved Radzen to 13.4.0. That build does not fix the tree keyboard focus
   (D341). The two tests stay skipped. Do not open a public Radzen issue without asking the owner. The report text
   and patch outline are in the Roadmap's Phase 10y-2 section.
-- **Next free IDs: ZA-715, ZP-340, D508.** D501–D504 are Phase 12; D505–D507 are the UI programme's P1; ZA-702…ZA-705 are held by P2b, the UI programme's trees part. Do not reuse a skipped ID.
+- **Next free IDs: ZA-752, ZP-341, D508; RV-100** in the UI programme's register (`Docs/ui-ux/ROADMAP.md`). D501–D504 are Phase 12; D505–D507 are the UI programme's P1. Do not reuse a skipped ID.
 - Dependabot reports 25 vulnerabilities on the default branch `main-static` (17 high, 7 moderate, 1 low). That
   branch is not this one. Do not push it.
 

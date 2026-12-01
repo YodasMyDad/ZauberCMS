@@ -6,7 +6,7 @@
 ## Status (2026-11-29)
 
 > **Phase 10 complete** (10a–10z, 10y-2/3, 10z-2, 10ui-1…3). **Phase 11 complete.** **Phase 12 done** (.NET 11, D501–D504).
-> Next is release planning with the owner. Pickup note: [handoff/README.md](handoff/README.md). Next free IDs: ZA-715, ZP-340, D508 (ZA-702…ZA-705 are held by P2b, the UI programme's trees part).
+> Next is release planning with the owner. Pickup note: [handoff/README.md](handoff/README.md). Next free IDs: ZA-752, ZP-341, D508; the UI programme's next decision is RV-100.
 
 - Branch **`rework-2026`** (pushed). All rework happens here. **Do not merge or push to `main-static`** until the
   owner says so — every push there publishes to nuget.org.
@@ -221,7 +221,7 @@
   **Installer, existing site** (D500, 2026-11-29): a database that already has pages asks only for the
   administrator. The stored site name, language and registration stay; when no name is stored the root page's
   name is saved. Starter content is not offered, and a posted kit does not run.
-  **Next free IDs: ZA-715, ZP-340, D508** (D500 is the existing-site installer; D501–D504 are Phase 12, 2026-11-29; D505–D507 are the UI programme's P1; ZA-702…ZA-705 are held by P2b, the UI programme's trees part).
+  **Next free IDs: ZA-752, ZP-341, D508** (D500 is the existing-site installer; D501–D504 are Phase 12, 2026-11-29; D505–D507 are the UI programme's P1); the UI programme's decision register (`Docs/ui-ux/ROADMAP.md`) goes on at RV-100.
   **1 open finding** (ZA-472, Low, Radzen's tree keyboard focus after a redraw). Phase 12 moved Radzen to 13.4.0.
   D341 already compared that build: it does not fix the focus, so the two tests stay skipped and the caveat in
   AdminUI.md "Tree data" stays. ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581 and ZA-593
@@ -418,7 +418,7 @@
 | D280 | **A dictionary key is found in any case: the front end's `LanguageKeys` (and `GetCachedAllLanguageDictionariesAsync`) match a key ignoring case and the spaces round it, and a language by its ISO code ignoring case; the key is stored as typed.** One rule for a key with D203 (the save refuses a key another item has in any case): `LanguageKeys?.Get("header")` finds `Header`. Of two items stored before D203 whose keys differ only in case, the first in ordinal order (capitals first) is found, always the same one (there is no creation date to choose the older by). `DictionaryExtensions.Get`'s summary said a missing key gives an empty string; it gives the key itself, as it always has (so a missing item shows on the page): the summary is corrected, the behaviour kept. Umbraco finds a dictionary item by its key in any case (its key lookup is case-insensitive), and refuses a duplicate key. (owner delegated to Umbraco parity, 2026-11-28, Phase 10u) | ZP-041, D203 |
 | D281 | **A value longer than its column is refused before it is written, on every provider, with a message that names the field: `SaveChangesAndLog` checks the change tracker's added rows and changed columns against the model's lengths (`Data/ColumnLengths.cs`, internal), after the before-save hooks; a content type import checks the type and all its pages before anything is written.** SQL Server and PostgreSQL failed the save with a database error, SQLite stored the value. The message (`shared_valueTooLong`: "ContentType.Description is 1,501 characters long; it can be at most 1,500.") names the field as the model and an export file do and is keyed to the property when the row is one the save names (D230), so the admin's forms show it at the field or in their summary; for another row the save writes (a page's block) it names the row's item (`shared_valueTooLongOf`); the import's (`content_importValueTooLong`) names the item too; a dictionary item's texts are checked before the item is saved (they are saved one by one after it), keyed to their language's box. A length is counted in UTF-16 code units, as SQL Server's `nvarchar` counts it; a JSON column (`ToJsonConversion`) is measured as its JSON. A column with an index of its own holds less than its length where the index cannot take the whole value: 850 on SQL Server (a 1,700-byte key; seen: a 900-character type name failed) and 2,688 bytes of UTF-8 on PostgreSQL (a 2,704-byte B-tree entry; seen: 1,000 Chinese characters failed), so those are refused with the number that holds there; a length over 4,000 is no limit on SQL Server, where EF makes the column `nvarchar(max)` (`ContentVersion.Snapshot`). A version refused this way is logged by the content save, which goes on without it, as it does for a version that fails. Identity's own stores (users, roles, logins) save without the check: their values fit by construction (D288 widens the one a picker overfilled). Only the changed columns of a modified row are measured, so an older over-long value on SQLite does not block another change. An after-save hook's second save is not checked (a hook that lengthens a value fails as before). Rejected: a check per service and field (every save path and a plugin's would need one), and the lengths repeated as constants (they would drift from the mappings). Umbraco keeps one set of column lengths on every database and checks a document type's name and alias length before its save, and a package that does not fit is refused, not half imported. (owner delegated to Umbraco parity, Phase 10u) | ZA-361 |
 | D282 | **Radzen's HTML editor tools are named from ZauberCMS's side, and Radzen stays at 13.3.0.** Its table tools (`RadzenHtmlEditorTableTools`) title their toolbar buttons from the editor's `TableStrings` only, which are empty by default (its right-click menu falls back to Radzen's own text, the toolbar does not): the Editor Notes settings pass `TableStrings` from `HtmlEditorTableTitles` (public, so a plugin's editor can too; a site's translation of Radzen's own key, `radzen_HtmlEditorTable_*`, D93, else ZauberCMS's text in Radzen's words). The colour tools put their title on a wrapper round the colour picker, whose `role="button"` has no name: the admin's script (`admin-accessibility.js`, which already names Radzen's select-all boxes, D216) gives the picker its wrapper's title, in any editor. Radzen 13.4.0 (2026-11-27, the latest, also .NET 10) changes only its charts; its profile menu and HTML editor tools are the same in 13.3.0, 13.4.0 and its main branch (source compared), so no package change (D205's reasoning); the upstream report is ready in "Phase 10u". Umbraco's back office names every toolbar button of its rich text editor. (owner delegated to Umbraco parity, Phase 10u) | ZA-350, D205, D216 |
-| D283 | **The header's account menu is a menu button of ZauberCMS's, as the page's Actions menu is (D224): `UserProfile.razor` is a `RadzenButton` (the user's picture, `alt=""`, and an arrow; named "Your account menu", `aria-haspopup="menu"`, `aria-expanded`) that opens Radzen's context menu below it with a click, Enter, Space or the arrow keys (the Actions menu's key script), Escape giving the focus back; a click while its menu is open closes it, and a navigation that closes the menu (Radzen raises `OnNavigate`, not `OnClose`) sets `aria-expanded` back, for the Actions menu too; its arrow, hover and focus ring are drawn in the header's text colour (3:1 and more); "Your account" and "Log out" as before.** `RadzenProfileMenu` made its outer list focusable (`tabindex="-1"`) with `role="presentation"` (axe: presentation-role-conflict), which no parameter reaches; taking the attribute off with a script (D205's way) would break the focus Radzen gives that list. Umbraco's back office header has a current-user button that opens the user's panel. (owner delegated to Umbraco parity, Phase 10u) | ZA-350, D224, D72 |
+| D283 | **The header's account menu is a menu button of ZauberCMS's, as the page's Actions menu is (D224): `UserProfile.razor` is a `RadzenButton` (the user's picture, `alt=""`, and an arrow; named "Your account menu", `aria-haspopup="menu"`, `aria-expanded`) that opens Radzen's context menu below it with a click, Enter, Space or the arrow keys (the Actions menu's key script), Escape giving the focus back; a click while its menu is open closes it, and a navigation that closes the menu (Radzen raises `OnNavigate`, not `OnClose`) sets `aria-expanded` back, for the Actions menu too; its arrow, hover and focus ring are drawn in the header's text colour (3:1 and more); "Your account" and "Log out" as before.** **Superseded in part: the menu reads "Your account" and "Sign out", and the button shows the user's initials, named by them first ("AA, your account menu"; UI programme R2.10, RV-77, RV-95, ZA-717).** `RadzenProfileMenu` made its outer list focusable (`tabindex="-1"`) with `role="presentation"` (axe: presentation-role-conflict), which no parameter reaches; taking the attribute off with a script (D205's way) would break the focus Radzen gives that list. Umbraco's back office header has a current-user button that opens the user's panel. (owner delegated to Umbraco parity, Phase 10u) | ZA-350, D224, D72 |
 | D284 | **In the content tree a page that is not published as it is (no published version, a draft, in the recycle bin) has its name in italics at full contrast and its icon dimmed, and says its state in visually hidden words (", unpublished", ", has unpublished changes").** The name was dimmed with the icon (opacity 0.6): 3.3:1 on white, under WCAG 1.4.3's 4.5:1 (axe: color-contrast, seen on the sample site's unpublished pages). Umbraco marks such a document in its tree too; WCAG's 4.5:1 for the name is the D150 bar. (owner delegated to Umbraco parity, Phase 10u) | ZA-432, D150 |
 | D285 | **No query runs synchronously in an async method, and a test holds the packages to it: `Data/AsyncQueryGuardTests` compiles Core (and the other packages' C#) with Roslyn and fails on a LINQ operator that runs an `IQueryable` (`ToList`, `FirstOrDefault`, `Any`, `Count`, `AsEnumerable`…), a `foreach` over one, a query given where a list is taken (`RemoveRange(query)`), or an EF Core method with an `…Async` twin (`SaveChanges`, `Find`, `BeginTransaction`), in an async method, async lambda or local function or a plain lambda inside them; an operator inside an expression lambda is the query's SQL and passes.** A second test runs it on a fixture with each kind, so it can fail. `Microsoft.CodeAnalysis.CSharp` is a test-only package. CA1849 (sync calls in async methods) does not see EF Core's operators (they are other classes' extension methods). The guard found eleven in async methods: the content, media, language, audit and global-data saves (six), a content type's orphan clean-up (two, one a `RemoveRange(query)`) and the content delete's `RemoveRange(query)` (three); listing sync methods too found an external sign-up's user-name loop (a sync helper called from an async method, ZA-430). (Phase 10u) | ZA-387, ZA-430 |
 | D286 | **A content type package's pages are imported as a save makes pages: a root page is at the site's root (`IsRootContent`) after the site's own root pages, each page's `Path` is its ancestors' and its own id, and its URL is normalised and made unique against the site and the package; an export with content holds the type's live pages and the live pages of the same type below them, with their language.** A root page kept its package sort order, so one at 0 became the page "/" shows (ZA-433, High, found by the audit); an export took every child whatever its type (imported as the package's type), the type's blocks and pages in the recycle bin, and never its pages' language (not loaded) (ZA-434); a package of an element type with content (made before) imports the type and skips its blocks with a warning; a type imported without an alias gives its pages the alias the save gives it. The import left `IsRootContent` false (its root pages were not in the content tree), `Path` empty (no page was below its parent for a move, a delete or a descendants query) and the package's URL as written (a URL another page had, or with capitals and slashes the front end never looks up). Umbraco's package import creates documents through its content service, so their paths and URL segments are a save's. (Phase 10u) | ZA-431 |
@@ -6550,6 +6550,85 @@ for this part are RV-62–RV-81 in `Docs/ui-ux/ROADMAP.md`.
   - Warning and info toasts are drawn as success and error already were: the raised surface, on-tint text and a
     semantic icon (they were white on the amber and on the accent fill). The version list's and the comparison's
     status badges are the tint with its on-tint text.
+
+### UI redesign P2 — trees and the account menu, part 2 (R2.5–R2.8, R2.10, R2.14, R2.15, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-82–RV-99 in `Docs/ui-ux/ROADMAP.md`; its findings (ZA-651, ZA-702–ZA-705,
+ZA-715–ZA-751) are in `.audit/history.md`.
+
+- **R2.5**: the mock-ups' tree states: a draft in italics, a lock for a protected page, a skeleton while a level
+  loads, "Show N more" as text, an empty state that runs its group's Create, 44px rows at 768px and below.
+- **R2.6**: each node's "…" and "+", menus in parts (`ContextMenuGroup`) with separators, Shift+F10 and the Menu key.
+- **R2.7**: Publish and Unpublish from the content tree.
+- **R2.8**: an amber dot on a page that has unsaved changes.
+- **R2.14**: the Users tree is one Roles group, each role with its own icon.
+- **R2.15**: the nav-group actions for Users (Create role) and Settings (Create language, Create dictionary item).
+- **R2.10**: the account menu (Your account, Sign out) and Your account in the side-panel shell.
+- **The integrated review** (ZA-717–ZA-730, ZA-733–ZA-737) and the lead's fixes (ZA-731, ZA-732, ZA-738).
+- **Release notes (D18):**
+  - Tree nodes have "…" and "+" buttons; menus come in parts with separators; Shift+F10 or the Menu key opens a
+    node's menu.
+  - New `ContextMenuGroup Group` member, with a default, on `ITreeContextMenu` and `ISectionNavGroupAction`: a site's
+    existing items show as General, before the destructive ones.
+  - Publish and Unpublish from the content tree. From the tree or a page's Actions menu they refuse a page with a
+    required property that has no value (one added to the type after the page was saved), as the editor does
+    (ZA-720).
+  - Users tree: one Roles group with each role's own icon. A role on an existing site has no icon, and shows
+    `shield_person` until one is chosen.
+  - Create language and Create dictionary item open their page's Create panel.
+  - Content tree: no status dots, drafts in italics, a lock for protected pages, an amber dot for unsaved changes.
+  - New public types (in the `PublicApiTests` snapshot): `ContextMenuGroup`, `PublishContentContextMenu`,
+    `UnpublishContentContextMenu`, `CreateDictionaryItemContextMenu`, `CreateRoleNavMenu`, `CreateLanguageNavMenu`,
+    `CreateDictionaryItemNavMenu`, `SectionNavGroupActions`, `SectionSidebarHead`, `TreeEmptyState`,
+    `TreeNodeActions`. New optional parameter `EmptyContent` on `ContentTree`, `MediaTree` and `ContentTypeTree`.
+    `UsersTree` is no longer used (it is kept).
+  - `TreeEmptyState`'s button runs its group's Create actions (`GroupAlias`) as the caption's or header's "+" does, a
+    site's own included; with several (Media, Structure) it opens a menu of them (ZA-724).
+  - **Breaking (v5):** menu labels changed ("Copy…", "Move…", "Sort children…", "Culture and hostnames…", "Move to
+    recycle bin" on media). Text keys removed: `contextMenus_cultureAndDomains`, `contextMenus_culture`,
+    `contextMenus_createLanguage`, `layout_logout`; `sections_usersGroup` reads "Roles" and `trees_pageUnpublished`
+    ", draft". The CSS classes `zauber-tree-restricted` and `zauber-tree-load-more-icon` are gone. `SectionTrees`'
+    public injected properties (`ModalService`, `ContextMenuService`, `NotificationService`, `Logger`) are gone.
+  - The account menu reads "Your account" and "Sign out" ("Sign out" replaces "Logout"). At 768px and below it starts
+    with the appearance item, and the header hides its own toggle.
+  - The appearance button is named by the theme it switches to ("Switch to dark theme", "Switch to light theme"), and
+    the avatar button by the user's initials ("AA, your account menu").
+  - The header's appearance control is our `IconButton` (class `zauber-appearance-toggle`), no longer Radzen's
+    `RadzenAppearanceToggle`, and it has no `aria-pressed`: a site that styled Radzen's toggle button
+    (`.rz-toggle-button`) in the header loses that (ZA-730).
+  - Your account opens in the side-panel shell: the name as its sub line, the forms on cards, Close in the footer. Save
+    language is outlined, and off with its reason until another language is picked. The panel sets its own sub line,
+    so a plugin that opens `CurrentUserPanel` need not pass one (ZA-736). New: `BlazoredModalInstance.SetSubtitle`.
+  - `UserProfile` has a `Narrow` parameter, which `SectionLayout` gives it (ZA-735).
+  - A plugin section's nav group whose every nav item the user may not use is no longer counted by the sidebar's
+    header (ZA-723); a plugin's head action that throws shows in the navigation's error box, not the page's (ZA-721).
+  - Admin pages no longer use Blazor's enhanced navigation; a link clicked while the admin is still starting waits for
+    it (ZA-732).
+  - A sitemap file that is open for a download no longer stops its update until the next run (Windows; ZA-731).
+  - Side panels take the focus, Tab and Escape as soon as they are drawn: an Escape pressed right after a panel
+    opens (on a slow connection, or from a menu) closes it, and a panel opened while the admin is still loading
+    no longer loses its focus handling or gives the focus back to the page instead of to what opened it
+    (ZA-740).
+  - At 768px and below every button in a page's or side panel's footer (`AdminFooterActions`) is a 44px touch
+    target; a plugin page that uses `AdminFooterActions` gets it too (ZA-742).
+  - Action-menu rows are 32px on a desktop and 44px at 768px and below, 10px in from their sides: a tree's "…" menu,
+    the sidebar's head and caption menus and the account menu, with a plugin's `ITreeContextMenu` and
+    `ISectionNavGroupAction` items (ZA-743, ZA-750).
+  - Your account's cards have the designed spacing around their fields and buttons (ZA-744).
+  - A side panel's close button is drawn as Back is: the secondary text colour, an 18px icon, the standard focus ring
+    (ZA-745).
+  - An outlined (secondary) button's edge is the control-border colour, 3:1 or more in both themes (it was 1.25:1 in
+    light and 1.7:1 in dark), and its text is the body text colour; a plugin's Base + Outlined buttons change with
+    it. A site's own rule on `.rz-button.rz-variant-outlined.rz-base` now needs `.rz-shade-default` too to win
+    (ZA-746, ZA-749).
+  - Radzen's confirms (`DialogService.Confirm`, a plugin's too) draw Cancel as a secondary button, and both buttons
+    are 44px targets at 768px and below (ZA-748).
+  - The admin's own keys work as soon as a page is drawn: the Menu key and Shift+F10 on a tree, the arrow keys on the
+    account and Actions buttons, and Enter in a Reorder sort order box no longer do nothing (or save the content
+    type) when pressed before the page has fully loaded, and a menu opened that early opens below its button, not in
+    the window's corner (ZA-747).
+  - The Image Cropper's arrow and +/- keys no longer scroll the page, and Escape on a crop's area no longer closes
+    the side panel it is in, when pressed before the editor has fully loaded (ZA-751).
 
 ## Open questions for the owner
 
