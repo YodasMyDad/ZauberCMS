@@ -95,6 +95,13 @@ internal sealed class PropertyValueIdCheck(IServiceScopeFactory scopeFactory, IL
         var services = scope.ServiceProvider;
         var dbContext = services.GetRequiredService<IZauberDbContext>();
         var next = progress with { };
+        // ZA-699: a draft is written whole (its values are one JSON column), so a drafts batch reads and writes its
+        // drafts in one repeatable-read transaction: an editor's save of one of them in between waits for the batch
+        // (SQL Server, SQLite) or fails it (PostgreSQL; the next run carries on), and is never lost under the batch's
+        // older copy. The values batch writes only the property id column, so it needs none.
+        await using var transaction = progress.ValuesDone
+            ? await dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, cancellationToken)
+            : null;
         if (progress.ValuesDone)
         {
             await FillDraftsAsync(dbContext, next, cancellationToken);
@@ -107,6 +114,13 @@ internal sealed class PropertyValueIdCheck(IServiceScopeFactory scopeFactory, IL
         if (!await SaveAsync(dbContext, services, next, cancellationToken))
         {
             return (false, false);
+        }
+
+        if (transaction != null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            // Again after the commit, as SaveAsync cleared before it
+            services.GetRequiredService<ICacheService>().ClearCachedItemsWithPrefix(nameof(Models.Content));
         }
 
         progress.ValuesUpTo = next.ValuesUpTo;

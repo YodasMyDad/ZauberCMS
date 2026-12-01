@@ -116,6 +116,38 @@ public class PropertyValueIdCheckTests : IAsyncLifetime
         Assert.Equal(("Draft", titleId), (value.Value, value.ContentTypePropertyId));
     }
 
+    // ZA-699: the step loaded a batch of drafts, filled their ids and wrote each draft's whole JSON back with no
+    // transaction, so a draft an editor saved in between was overwritten by the step's older copy without an error.
+    // The drafts batch now reads and writes inside one repeatable-read (or stricter) transaction.
+    [Fact]
+    public async Task ZA699_a_drafts_batch_reads_and_writes_its_drafts_in_one_repeatable_read_transaction()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
+        var page = await _build.NewAsync(article, "News", ("title", "Live"));
+        await _build.SaveTreeOkAsync(page);
+        var draft = await _build.LoadAsync(page.Id);
+        SetValue(draft, "title", "Draft");
+        Assert.True((await _build.SaveTreeAsync(draft, [], draftOnly: true)).Success);
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var row = await db.Contents.AsNoTracking().SingleAsync(x => x.Id == page.Id, Ct);
+            var stored = await db.UnpublishedContent.SingleAsync(x => x.Id == row.UnpublishedContentId, Ct);
+            stored.JsonContent.PropertyData.Single().ContentTypePropertyId = Guid.Empty;
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        static bool Drafts(System.Data.Common.DbCommand command) =>
+            command.CommandText.Contains("UnpublishedContent", StringComparison.OrdinalIgnoreCase);
+        using var all = new CommandCounter(_site, Drafts);
+        using var unguarded = new CommandCounter(_site, command => Drafts(command) &&
+            command.Transaction?.IsolationLevel is not (System.Data.IsolationLevel.RepeatableRead
+                or System.Data.IsolationLevel.Serializable or System.Data.IsolationLevel.Snapshot));
+        await RunAsync();
+
+        Assert.Contains(all.Texts, t => t.Contains("UPDATE", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(unguarded.Texts);
+    }
+
     private async Task RunAsync() =>
         await ActivatorUtilities.CreateInstance<PropertyValueIdCheck>(_site.Services).RunAsync(Ct);
 
