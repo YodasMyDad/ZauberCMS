@@ -269,7 +269,10 @@
     //    and nothing moved the focus, it goes to the next Tab stop (Shift: the previous), as the browser would have
     //    taken it. The key still reaches Radzen and Blazor (nothing is stopped), and a filter popup's own focus trap,
     //    which moves the focus itself, is left alone.
-    const gridSelector = '.rz-data-grid-data';
+    //    A Radzen tree (role="tree", its one Tab stop) has the same flag (RadzenTree's preventKeyPress, set by an arrow,
+    //    Home, End, Enter or Space and cleared by the next other key on the server): after the arrow keys, Tab stayed
+    //    on the tree (ZA-651, WCAG 2.1.2). It leaves it the same way.
+    const gridSelector = '.rz-data-grid-data, .rz-tree[role="tree"]';
     let tabFrom = null;
     document.addEventListener('keydown', e => {
         tabFrom = e.key === 'Tab' ? document.activeElement : null;

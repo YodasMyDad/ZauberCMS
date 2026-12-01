@@ -519,7 +519,9 @@ body {
 .rz-tabview-panels { background: transparent; border: none; padding: var(--zauber-space-4) 0 0; }
 
 /* ---- RadzenTree (.rz-tree): full-width 32px rows, the selected bar (guide §6.3, §7.2) ---- */
-.rz-tree { background: transparent; font: var(--zauber-type-body) var(--zauber-font-sans); }
+/* A block as wide as the sidebar (Radzen's is inline-block, as wide as its widest name), so every row's fills and
+   actions reach the end (ZA-704) */
+.rz-tree { display: block; width: 100%; background: transparent; font: var(--zauber-type-body) var(--zauber-font-sans); }
 .rz-treenode { padding-inline-start: 0; }
 .rz-treenode-content { position: relative; min-height: var(--zauber-size-tree-row); border-radius: var(--zauber-radius-md); padding-inline: var(--zauber-space-1); }
 /* Indented by aria-level (RadzenTreeItem renders it on .rz-treenode-content), so the hover and selected fills run the
@@ -546,7 +548,10 @@ body {
 .rz-treenode-content-selected::before { content: ""; position: absolute; inset-block: calc((var(--zauber-size-tree-row) - var(--zauber-size-icon)) / 2);
   inset-inline-start: 0; width: var(--zauber-size-indicator); border-radius: 0 var(--zauber-radius-sm) var(--zauber-radius-sm) 0; background: var(--zauber-color-accent); }
 /* Keyboard focus: the ring on the row, inset so the sidebar does not clip it */
-.rz-treenode-content.rz-state-focused .rz-treenode-label, .rz-tree:focus .rz-treenode-label { outline: none; }
+/* ...and only there: Radzen rings the focused row's label too (.rz-tree:focus-visible … .rz-treenode-label, 0,5,0), a
+   second ring inside the row's (ZA-705) */
+.rz-treenode-content.rz-state-focused .rz-treenode-label, .rz-tree:focus .rz-treenode-label,
+.rz-tree:focus-visible .rz-treenode-content.rz-state-focused .rz-treenode-label { outline: none; }
 .rz-tree:focus-visible .rz-treenode-content.rz-state-focused { outline: var(--rz-outline-width) solid var(--zauber-color-focus);
   outline-offset: calc(var(--zauber-focus-width) * -1); }
 /* The expander: a chevron that turns (rzi-caret-right / rzi-caret-down) */
