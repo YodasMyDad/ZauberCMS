@@ -134,7 +134,6 @@
 .zp-foot .hint { font-size: 12.5px; color: var(--zauber-color-text-secondary); display: inline-flex; align-items: center; gap: 6px; }
 .zp-foot .hint .rzi { font-size: 16px; }
 .zp-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--zauber-color-text); }
-.zp .zauber-prop { grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--zauber-space-6); }
 
 /* Catalogue */
 .zcat-tools { display: flex; align-items: center; gap: var(--zauber-space-3); padding: 0 0 var(--zauber-space-4); }
@@ -194,7 +193,6 @@
   .zp-title .rz-button.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
   .zp-title h2 { font-size: 17px; line-height: 24px; }
   .zp-body { padding: var(--zauber-space-3) var(--zauber-space-3) var(--zauber-space-6); }
-  .zp .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
   .zp-foot { padding-inline: 12px; gap: 8px; }
   .zp-foot .rz-button { min-height: 44px; }
   .zp-foot .hint { display: none; }

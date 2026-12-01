@@ -266,8 +266,6 @@
 .zs-list .who { display: inline-flex; align-items: center; gap: 8px; color: var(--zauber-color-text); white-space: nowrap; }
 .zauber-box-head .zs-search { width: 220px; flex: 0 0 220px; }
 .zs-dash .zauber-box { min-width: 0; }
-.zauber-box-head { display: flex; align-items: center; gap: 12px; }
-.zauber-box-head .grow { flex: 1; min-width: 0; }
 .zauber-box-head .zs-search { width: 200px; flex: 0 0 200px; }
 .zauber-box-head .zs-search .rz-textbox { width: 100%; }
 .zs-treeempty { padding: 12px 16px; font-size: 13.5px; color: var(--zauber-color-text-secondary); }

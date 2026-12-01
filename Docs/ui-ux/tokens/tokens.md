@@ -1,7 +1,7 @@
 # ZauberCMS backoffice tokens → Radzen `--rz-*` map
 
 Base theme: **Radzen.Blazor 13.4.0 Standard (free, MIT)**, `standard.css` / `standard-dark.css`. No premium theme is used or needed.
-Source of truth in the repo: `tokens.json` (this folder). `overrides.css` and this map are generated from the same token values by Design Manager's build scripts (`tokens.py`, `build_tokens.py`), which live outside the repo until ROADMAP task M0.3 brings them in; that build fails if a `--rz-*` name is not a real Standard variable in 13.4.0.
+Source of truth: `tokens.json` (this folder). `src/build_tokens.py` generates `overrides.css` from it and `src/layer.css` (see `src/README.md`); `--check` fails if a `--rz-*` name is not a real Standard variable, or if this table's Light or Dark values differ from `tokens.json`. This table is kept by hand.
 Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-step neutral ramp per mode.
 
 | Group | Token (`--zauber-*`) | Light | Dark | Radzen variables it drives | Use |

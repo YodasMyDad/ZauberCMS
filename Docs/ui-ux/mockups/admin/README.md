@@ -10,10 +10,10 @@ Every control and string is read from the real code (a read-only clone at `fee5f
 | Path | What |
 |---|---|
 | `css/zauber-b5.css` | Styles for content inside the shared surface only |
-| `html/`, `png/` | 72 HTML, 144 PNG |
+| `html/`, `png/` | 72 HTML, 72 PNG (@1x; @2x on demand) |
 | `FLAGS.md` | New flags (U1–U6, C1–C7, D1–D2), what isn't drawn, follow-ups |
 
-The shared editor surface is not duplicated here: the pages link the existing `../css/zauber-surface.css`, `../css/zauber-components.css`, `../vendor/`, `../blocklist/css/zauber-blocks.css` and `../screens-05-12/css/zauber-screens.css`, and the photos come from `../screens-05-12/assets/`. Design's SCREENS.md changes are applied in `../../SCREENS.md`. The build, render and QA scripts stay in Design Manager's working folder and aren't in the repo.
+The shared editor surface is not duplicated here: the pages link the existing `../css/zauber-surface.css`, `../css/zauber-components.css`, `../vendor/`, `../blocklist/css/zauber-blocks.css` and `../screens-05-12/css/zauber-screens.css`, and the photos come from `../screens-05-12/assets/`. Design's SCREENS.md changes are applied in `../../SCREENS.md`. Render them with `../src/render.py`.
 
 ## Pages (SCREENS.md order; each in light and dark)
 | Item | Page | Rows |
@@ -62,4 +62,4 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 - **Shared surface:** every file the pages link is byte-identical (sha256) to the copy in `Docs/ui-ux/mockups/`; Design's token sync check passed.
 
 ## Rebuild
-The build, render and QA scripts stay in Design Manager's working folder and aren't in the repo.
+Render with `../src/render.py` (`../src/README.md`). The original build, QA scripts are not in the repo.

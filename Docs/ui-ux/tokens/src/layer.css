@@ -1,0 +1,118 @@
+/* ---------------------------------------------------------------------------------------------
+   Component layer: the few Radzen 13.4.0 rules that --rz-* variables cannot reach.
+   Every selector here is listed in RADZEN-FLAGS.md and must be covered by a visual snapshot,
+   so a Radzen upgrade shows the drift (audit §8 L4).
+   --------------------------------------------------------------------------------------------- */
+
+/* Inter ships inside Radzen.Blazor (staticwebassets/fonts/InterVariable.woff2). Path is relative to
+   _content/ZauberCMS.Components/css/, so it survives UsePathBase. */
+@font-face {
+  font-family: "Inter";
+  src: url("../../Radzen.Blazor/fonts/InterVariable.woff2") format("woff2-variations"),
+       url("../../Radzen.Blazor/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+
+html { scroll-padding-top: var(--zauber-space-4); scroll-padding-bottom: calc(var(--zauber-size-workspace-footer) + var(--zauber-space-4)); }
+body { font-family: var(--zauber-font-sans); font-feature-settings: var(--zauber-font-features); color: var(--zauber-color-text); }
+
+/* Icons: one family (Material Symbols Outlined, shipped by Radzen), weight 400, optical size 20. */
+.rzi, .rz-menuitem .rz-menuitem-icon { font-variation-settings: "FILL" 0, "GRAD" 0, "opsz" 20, "wght" 400; }
+
+/* ---- Buttons: sentence case, 500 weight, no Material uppercase / letter-spacing (audit F1) ---- */
+.rz-button { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 0.875rem; white-space: nowrap; }
+.rz-button-md { padding: 0 0.875rem; min-height: var(--zauber-size-control-md); }
+.rz-button-sm { padding: 0 0.75rem;  min-height: var(--zauber-size-control-sm); font-size: 0.8125rem; }
+.rz-button.rz-button-icon-only { padding: 0; width: var(--zauber-size-control-md); }
+.rz-button.rz-button-sm.rz-button-icon-only { width: var(--zauber-size-control-sm); }
+.rz-button .rz-button-box { gap: 0.375rem; }
+.rz-button .rzi { font-size: 1.125rem; }
+.rz-button:focus-visible { outline: var(--rz-outline-width) solid var(--zauber-color-focus); outline-offset: var(--rz-outline-offset); }
+/* Secondary = Base + Outlined */
+.rz-button.rz-variant-outlined.rz-base { background-color: var(--zauber-color-surface); color: var(--zauber-color-text-title);
+  box-shadow: inset 0 0 0 1px var(--zauber-color-border-control); }
+.rz-button.rz-variant-outlined.rz-base:not(.rz-state-disabled):hover { background-color: var(--zauber-color-surface-hover); box-shadow: inset 0 0 0 1px var(--zauber-color-border-control-hover); }
+/* Tertiary = Base + Text */
+.rz-button.rz-variant-text.rz-base { color: var(--zauber-color-text); }
+.rz-button.rz-variant-text.rz-base:not(.rz-state-disabled):hover { background-color: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }
+.rz-button.rz-variant-text.rz-base .rzi { color: var(--zauber-color-text-secondary); }
+/* Danger tint (Danger + Flat + Lighter) for "Delete" in toolbars */
+.rz-button.rz-variant-flat.rz-danger.rz-shade-lighter { background-color: var(--zauber-color-danger-tint); color: var(--zauber-color-on-danger-tint); }
+/* Hover/pressed fills come from --rz-*-dark/-darker; Radzen's white hover gradient is switched off. */
+.rz-button:not(.rz-state-disabled):hover, .rz-button:not(.rz-state-disabled):active { background-image: none; }
+.rz-button.rz-primary:not(.rz-state-disabled):hover { background-color: var(--zauber-color-accent-hover); }
+.rz-button.rz-success:not(.rz-state-disabled):hover { background-color: var(--zauber-color-positive-hover); }
+.rz-button.rz-danger.rz-variant-filled:not(.rz-state-disabled):hover { background-color: var(--zauber-color-danger-hover); }
+
+/* Split button: a hairline between the action and the menu toggle */
+.rz-splitbutton .rz-splitbutton-menubutton { box-shadow: inset 1px 0 0 rgba(255,255,255,0.28); width: var(--zauber-size-control-md); }
+.rz-splitbutton-menu { padding: var(--zauber-space-1); border-radius: var(--zauber-radius-lg); }
+.rz-splitbutton-menu .rz-menuitem { border-radius: var(--zauber-radius-md); padding: 0; }
+.rz-splitbutton-menu .rz-menuitem-link { display: flex; gap: var(--zauber-space-2); padding: var(--rz-menu-item-padding-block) var(--rz-menu-item-padding-inline); color: var(--zauber-color-text); width: 100%; }
+.rz-splitbutton-menu .rz-menuitem:hover { background: var(--zauber-color-surface-hover); }
+.rz-splitbutton-menu .rz-menuitem-icon { font-size: 18px; color: var(--zauber-color-text-secondary); }
+
+/* ---- Tabs: underline tabs (Radzen Standard draws boxed tabs) ---- */
+.rz-tabview-top > .rz-tabview-nav { justify-content: flex-start; }
+.rz-tabview-nav { gap: var(--zauber-space-6); border-bottom: 1px solid var(--zauber-color-divider); background: transparent; padding-inline: 0; }
+.rz-tabview-nav li { border: none; background: transparent; position: relative; }
+.rz-tabview-nav li.rz-tabview-selected::after { content: ""; position: absolute; inset-inline: 0; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--zauber-color-accent); }
+.rz-tabview-nav li:not(.rz-tabview-selected) { color: var(--zauber-color-text-secondary); }
+.rz-tabview-nav li button:focus-visible { outline: var(--rz-outline-width) solid var(--zauber-color-focus); outline-offset: 2px; border-radius: var(--zauber-radius-sm); }
+.rz-tabview-panels { background: transparent; border: none; padding: 0; }
+
+/* ---- Tree: full-width 32px rows, selected bar, hover actions (audit T1, T2) ---- */
+.rz-tree { background: transparent; font-size: 0.875rem; }
+.rz-treenode { padding-inline-start: 0; }
+.rz-treenode-content { position: relative; min-height: var(--zauber-size-tree-row); border-radius: var(--zauber-radius-md); padding-inline: 4px 4px; }
+/* Indent by aria-level (rendered by RadzenTree), so hover/selected fills run the full row width. */
+.rz-treenode-content[aria-level="2"] { padding-inline-start: 20px; }
+.rz-treenode-content[aria-level="3"] { padding-inline-start: 36px; }
+.rz-treenode-content[aria-level="4"] { padding-inline-start: 52px; }
+.rz-treenode-content[aria-level="5"] { padding-inline-start: 68px; }
+.rz-treenode-content:not(:has(.rz-tree-toggler)) .rz-treenode-label { padding-inline-start: 28px; } /* 20px toggler + the label's 8px, so leaf icons line up with siblings */
+.rz-treenode-content .rz-treenode-label { flex: 1; min-width: 0; gap: var(--zauber-space-2); background: transparent; color: var(--zauber-color-text); padding-block: 0; min-height: var(--zauber-size-tree-row); }
+.rz-treenode-content:not(.rz-treenode-content-selected):hover,
+.rz-treenode-content.zauber-is-hover { background: var(--zauber-color-surface-hover); }
+.rz-treenode-content:not(.rz-treenode-content-selected):hover .rz-treenode-label { background: transparent; }
+.rz-treenode-content-selected { background: var(--zauber-color-accent-tint); }
+.rz-treenode-content-selected .rz-treenode-label { background: transparent; color: var(--zauber-color-on-accent-tint); font-weight: 500; }
+.rz-treenode-content-selected::before { content: ""; position: absolute; inset-block: 6px; inset-inline-start: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--zauber-color-accent); }
+.rz-treenode-content.rz-state-focused .rz-treenode-label, .rz-tree:focus .rz-treenode-label { outline: none; }
+.rz-tree:focus-visible .rz-treenode-content.rz-state-focused, .rz-treenode-content.zauber-is-focus { outline: var(--rz-outline-width) solid var(--zauber-color-focus); outline-offset: -2px; }
+.rz-tree-toggler { margin-inline-start: 0; width: 20px; flex: 0 0 20px; color: var(--zauber-color-text-tertiary); transition: transform var(--zauber-motion-base); }
+.rz-tree-toggler.rzi-caret-down:before { content: "chevron_right"; display: inline-block; transform: rotate(90deg); }
+.rz-tree-toggler.rzi-caret-right:before { content: "chevron_right"; margin: 0; }
+.rz-treenode-label > .rzi:first-child { margin-inline-end: 0; font-size: 18px; color: var(--zauber-color-text-secondary); }
+.rz-treenode-content-selected .rz-treenode-label > .rzi:first-child { color: var(--zauber-color-on-accent-tint); }
+
+/* ---- Inputs ---- */
+.rz-textbox, .rz-textarea, .rz-dropdown, .rz-datepicker > .rz-inputtext, .rz-numeric { border-radius: var(--zauber-radius-md); }
+.rz-textbox.invalid, .rz-textarea.invalid, .zauber-invalid .rz-textbox, .zauber-invalid .rz-textarea { border-color: var(--zauber-color-danger); box-shadow: 0 0 0 1px var(--zauber-color-danger); }
+
+/* ---- Badges: sentence case, small pills ---- */
+.rz-badge { border-radius: var(--zauber-radius-full); }
+
+/* ---- Breadcrumb ---- */
+.rz-breadcrumb .rz-breadcrumb-item { font-size: 0.8125rem; color: var(--zauber-color-text-secondary); }
+.rz-breadcrumb .rz-link { color: var(--zauber-color-text-secondary); }
+.rz-breadcrumb .rz-link:hover { color: var(--zauber-color-text-title); }
+.rz-breadcrumb .rz-label[aria-current] { color: var(--zauber-color-text-title); font-weight: 500; }
+
+/* ---- Reduced motion (audit I4) ---- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --zauber-motion-fast: 0ms linear; --zauber-motion-base: 0ms linear; --zauber-motion-panel: 0ms linear; --rz-transition: 0ms linear; }
+}
+
+/* Breadcrumb separator: a quiet slash instead of Radzen's » */
+.rz-breadcrumb-item + .rz-breadcrumb-item::before { content: "/" / ""; padding-inline: 0.5rem; font-size: 0.8125rem; color: var(--zauber-color-text-tertiary); }
+/* Menu rows: 36px, 4px inset */
+.rz-menuitem .rz-menuitem-link { min-height: 36px; }
+
+/* SelectBar (workspace views Content | Info): icon + label, 36px, selected = accent tint + accent edge */
+.rz-selectbar .rz-button { display: inline-flex; align-items: center; gap: 6px; height: var(--zauber-size-control-md); padding: 0 12px; font-weight: 500; }
+.rz-selectbar .rz-button .rzi { font-size: 18px; }
+.rz-selectbar .rz-button.rz-state-active { position: relative; z-index: 1; }
+.rz-selectbar .rz-button:first-child { border-start-start-radius: var(--zauber-radius-md); border-end-start-radius: var(--zauber-radius-md); }
+.rz-selectbar .rz-button:last-child { border-start-end-radius: var(--zauber-radius-md); border-end-end-radius: var(--zauber-radius-md); }
+.rz-selectbar .rz-button:not(.rz-state-active):hover { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }

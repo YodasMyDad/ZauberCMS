@@ -10,7 +10,7 @@ It replaces stock Material 2: no purple/pink, no UPPERCASE letter-spaced buttons
 
 ## Type
 - **Inter Variable**, self-hosted from Radzen.Blazor's own `fonts/InterVariable.woff2`, so there's no new font dependency or CDN.
-- Six roles only. **Display 24/32 600** is used once, for the workspace name. **Title 18/26 600** for page and panel titles. **Heading 15/22 600** for card headlines and the sidebar title. **Body 14/20 400** for values, tree rows and buttons (500). **Label 14/20 500** for property labels, which are quieter than today's 600 and so no longer shout. **Small 13/18** for help, meta and breadcrumb. **Caption 12/16 600** for group titles and badges.
+- Seven roles only. **Display 24/32 600** is used once, for the workspace name. **Title 18/26 600** for page and panel titles. **Heading 15/22 600** for card headlines and the sidebar title. **Body 14/20 400** for values, tree rows and buttons (500). **Label 14/20 500** for property labels, which are quieter than today's 600 and so no longer shout. **Small 13/18** for help, meta and breadcrumb. **Caption 12/16 600** for group titles and badges.
 - Tabular numerals for dates, counts and IDs. GUIDs use the system monospace.
 
 ## Colour
@@ -37,7 +37,7 @@ It replaces stock Material 2: no purple/pink, no UPPERCASE letter-spaced buttons
 - No second icon set (audit L8).
 
 ## Shell
-- **Header (56px).** The logo, then the sections as real links (`<a href>` with `aria-current`) with a 3px indicator bar. Then search (Ctrl K), help, the appearance toggle and the account menu.
+- **Header (56px).** The logo, then the sections as real links (`<a href>` with `aria-current`) with a 3px indicator bar. Then the appearance toggle and the account menu. No search and no help: neither is in this programme (ROADMAP SB5, SB10).
 - **Landmarks.** There's a skip link, and `banner`, `navigation` and `main` roles are passed through `@attributes`.
 - **Sidebar (296px, resizable 240–480px, Dev Mgr 30 Nov).** Truncated node names show the full name in a tooltip (`title`). It sits on surface-alt, with the section title and its "…"/"+" actions at the top and the Recycle bin pinned at the bottom with a count.
 
@@ -67,7 +67,7 @@ It replaces stock Material 2: no purple/pink, no UPPERCASE letter-spaced buttons
 - **Info view.** Two columns. On the left are Links (URL, culture, redirects) and a History timeline (avatar, who, action badge, note, time, version menu, Roll back). On the right are General (status, dates with "by", content-type and template links, ID with copy) and Referenced by. It's read-only: Created is no longer an editable date picker.
 
 ## Mobile (≤768px, Radzen's own `.rz-sidebar-responsive` breakpoint)
-- **Header.** Menu button, the logo mark and the current section name, then search and the account avatar. Help and the appearance toggle move into the account menu. Every touch target on the mobile screens is 44px or larger (checked in the browser at 390 and 375).
+- **Header.** Menu button, the logo mark and the current section name, then the account avatar. The appearance toggle moves into the account menu. Every touch target on the mobile screens is 44px or larger (checked in the browser at 390 and 375).
 - **Navigation drawer.** The sidebar becomes an overlay drawer (`min(336px, 88vw)`) under the header with a 48% scrim. Its top row is the five sections as icon-and-label tiles, then the section's tree with 44px rows. There's no hover on touch, so every row shows its "…" as a 44px target, and Create moves into that menu. Recycle bin stays pinned at the bottom. Drawn in `02c-shell-mobile-390-drawer-*`.
 - **Workspace.** The header stacks: back plus name, then status, then the Content | Info segmented control and Actions. Tabs stay in one row with 44px targets. Property rows stack label over editor. The footer keeps Save and a full-width Save and publish split; the breadcrumb and shortcut hint drop. Drawn in `02d-shell-mobile-390-workspace-light`.
 

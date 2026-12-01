@@ -46,7 +46,7 @@ Lee on s06-a: *"it's got like a white tab and then a grey background, and then t
 
 **Before copies:** `png-before/s06-a-type-editor-design-round1-before-*` and `png-before/s06-b-type-editor-reorder-round1-before-*`.
 
-**Shared files:** every batch now builds its workspace with one shared surface builder (kept in Design Manager's working folder, not in the repo) and imports `../css/zauber-surface.css`.
+**Shared files:** every batch imports `../css/zauber-surface.css` for its workspace.
 - `sc.page_head`, `sc.page`, `sc.tabs` and `sc.save_foot` are thin wrappers over it.
 - The old parallel classes (`zs-head`, `zs-tabs`, `zs-page`, `zs-scroll`, `zs-inner`, `zs-typehead`, `zs-dprop`, `zs-tabbar`) are deleted.
 - **Side effects:**
@@ -162,4 +162,4 @@ These are flags 20–27 in `../../RADZEN-FLAGS.md`:
 4 gptimg calls: kitchen extension, sash window, insulation and street front at dusk. Cost: $0.1367. Two images are reused from the block list batch and one from Stage 1. These are stand-in photos for the sample site, not ZauberCMS assets.
 
 ## Rebuild
-The build, render and QA scripts stay in Design Manager's working folder and aren't in the repo.
+Render with `../src/render.py` (`../src/README.md`). The original build and QA scripts are not in the repo.

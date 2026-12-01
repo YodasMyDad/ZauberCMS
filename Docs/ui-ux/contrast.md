@@ -1,6 +1,6 @@
 # WCAG 2.2 AA contrast table: ZauberCMS backoffice tokens
 
-Computed with the WCAG 2.x relative-luminance formula from the token values in `tokens/tokens.json`, the source of truth in the repo (the script, `build_tokens.py`, lives outside the repo until ROADMAP task M0.3 brings it in).
+Computed with the WCAG 2.x relative-luminance formula from the token values in `tokens/tokens.json`, the source of truth in the repo (`tokens/src/build_tokens.py` builds the CSS from it).
 Thresholds: text 4.5:1 (all admin text is ≤18.66px bold or <24px, so the large-text 3:1 allowance is never relied on); UI component boundaries, state indicators and focus rings 3:1.
 
 **Result: 104 pairs measured (52 per mode), 0 failures.**

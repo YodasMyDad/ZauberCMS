@@ -26,10 +26,6 @@ nav.zauber-nav { height: 100%; }
 .zauber-sections a[aria-current="page"] { color: var(--zauber-color-header-text-active); }
 .zauber-sections a[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--zauber-color-header-indicator); }
 .zauber-header-spacer { flex: 1; }
-.zauber-search { display: flex; align-items: center; gap: 8px; width: 280px; height: 36px; padding-inline: 10px 6px; border-radius: var(--zauber-radius-md);
-  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); color: var(--zauber-color-header-text); font: inherit; font-size: 14px; cursor: pointer; }
-.zauber-search .rzi { font-size: 18px; }
-.zauber-search span.lbl { flex: 1; text-align: left; }
 .zauber-kbd { display: inline-flex; align-items: center; height: 20px; padding-inline: 6px; border-radius: 4px; font-size: 12px; font-weight: 500; line-height: 1;
   border: 1px solid currentColor; opacity: .9; }
 .zauber-header-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--zauber-radius-md); color: var(--zauber-color-header-text); background: none; border: 0; }
@@ -174,6 +170,20 @@ nav.zauber-nav { height: 100%; }
 .zauber-typelink .rzi { font-size: 16px; }
 .zauber-more { display: flex; justify-content: center; padding: 8px 0 4px; }
 
+/* ===== Numeric input (RadzenNumeric): a compact stepper with the arrows stacked at the right (S3) =====
+   At ≤768 the two arrows sit side by side as 44×44 buttons (same two actions), so every numeric passes on touch. */
+.zauber-num.rz-numeric { display: inline-flex; flex-direction: row; align-items: stretch; height: 36px; padding: 0; overflow: hidden; vertical-align: middle; }
+.zauber-num .rz-numeric-input { flex: 1; min-width: 0; border: 0; height: 100%; padding-inline: 10px; font-variant-numeric: tabular-nums; background: transparent; box-shadow: none; color: var(--zauber-color-text); }
+.zauber-num .rz-numeric-button-group { position: static; inset: auto; height: auto; display: flex; flex-direction: column; border-inline-start: 1px solid var(--zauber-color-divider); }
+.zauber-num .rz-numeric-button { position: static; height: auto; min-height: 0; flex: 1; width: 24px; border: 0; background: none; color: var(--zauber-color-text-secondary); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.zauber-num .rz-numeric-button .rzi { font-size: 16px; }
+@media (max-width: 768px) {
+  .zauber-num.rz-numeric { height: 46px; min-width: 200px; }
+  .zauber-num .rz-numeric-button-group { flex-direction: row; }
+  .zauber-num .rz-numeric-button { flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; }
+  .zauber-num .rz-numeric-button + .rz-numeric-button { border-inline-start: 1px solid var(--zauber-color-divider); }
+}
+
 /* Annotations used only on spec boards (not product UI) */
 .spec-note { position: absolute; z-index: 40; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: #FF3D7F; color: #fff; font: 600 11px/16px Inter, sans-serif; letter-spacing: .01em; box-shadow: 0 2px 6px rgba(0,0,0,.2); white-space: nowrap; }
 .spec-note b { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 999px; background: #fff; color: #FF3D7F; font-size: 10px; }
@@ -188,10 +198,7 @@ nav.zauber-nav { height: 100%; }
   .zauber-brand { margin-inline-end: 0; padding-inline: 2px 8px; }
   .zauber-brand span { display: none; }
   .zauber-mobile-section { display: block; font-size: 15px; font-weight: 600; color: #fff; }
-  .zauber-nav, .zauber-header-icon[aria-label="Help"], .zauber-header-icon[aria-label^="Switch to"] { display: none; }
-  .zauber-search { width: 44px; height: 44px; padding: 0; justify-content: center; background: none; border: 0; }
-  .zauber-search .lbl, .zauber-search .zauber-kbd { display: none; }
-  .zauber-search .rzi { font-size: 22px; }
+  .zauber-nav, .zauber-header-icon[aria-label^="Switch to"] { display: none; }
   .zauber-header-icon { width: 44px; height: 44px; }
 
   /* Sidebar becomes an overlay drawer under the header */

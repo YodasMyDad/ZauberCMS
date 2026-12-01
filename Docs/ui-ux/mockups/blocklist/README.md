@@ -33,7 +33,7 @@ Built on the Stage 1 tokens (`../../tokens/overrides.css`) and the free Radzen.B
 4. `FLAGS.md`: recommendation, backend scope, Radzen flags, weak spots, Dev decisions. The Radzen part is also in `../../RADZEN-FLAGS.md` (flags 13–19).
 5. `reference/board.png`: Umbraco 17 block list and block grid, 12 LIVE captures (`reference/SOURCES.md`).
 
-All 33 HTML files (`html/<name>.html` and `png/<name>@{1x,2x}.png`, so 66 PNGs). The 8 HTML files and 16 PNGs of the four deferred variants are in `html-deferred/` and `png-deferred/`:
+All 33 HTML files (`html/<name>.html` and `png/<name>@1x.png`, so 33 PNGs; @2x on demand). The 8 HTML files and 8 PNGs of the four deferred variants are in `html-deferred/` and `png-deferred/`:
 
 | Page | Themes | Shows |
 |---|---|---|
@@ -78,6 +78,6 @@ The workspace and the panels already matched 03 visually. To stop drift, the pan
 | `assets/*.jpg` | Studio and model photos for the gallery preview, generated with gptimg (2 calls, $0.0685 total); the terrace photo is from Stage 1 |
 | `reference/` | Umbraco 17 sub-board, sources and the 12 raw captures |
 
-The build, render and QA scripts and the capture scripts stay in Design Manager's working folder and aren't in the repo.
+Render with `../src/render.py` (`../src/README.md`). The original build, QA and capture scripts are not in the repo.
 
 Sample content: Fenwick & Hale's page "Visiting the studio" (Hero, Text, Tabs, FAQ section › FAQ item › Link card, Image gallery, Call to action).

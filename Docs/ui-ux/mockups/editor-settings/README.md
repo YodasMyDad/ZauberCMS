@@ -8,10 +8,10 @@ Each of the 17 settings forms in `ZauberCMS.Components/Editors/Settings/` (read 
 | Path | What |
 |---|---|
 | `css/zauber-b6.css` | Settings controls: ListBox, CheckBoxList, list and tag editors, SelectBar, date, colour and icon pickers, crops, HtmlEditor |
-| `html/`, `png/` | 38 HTML, 76 PNG. The 18 forms other than `f10-n` were re-rendered on 30 Nov after the sentence "There are no shared data types." was removed (B9 dropped by Lee, 19:14); Design's before copies stay in Design Manager's working folder |
+| `html/`, `png/` | 38 HTML, 38 PNG (@1x; @2x on demand). The 18 forms other than `f10-n` were re-rendered on 30 Nov after the sentence "There are no shared data types." was removed (B9 dropped by Lee, 19:14); Design's before copies stay in Design Manager's working folder |
 | `FLAGS.md`, `FEATURE-NOT-PRESENT.md` | Flags, and the item 11 list |
 
-The shared editor surface is not duplicated here: the pages link the existing `../css/zauber-surface.css`, `../css/zauber-components.css`, `../vendor/`, `../blocklist/css/zauber-blocks.css`, `../screens-05-12/css/zauber-screens.css` and batch 4's `../types/css/zauber-types.css` (Design's batch 6 copy of it is unchanged). No photos are used. Design's SCREENS.md changes are applied in `../../SCREENS.md`. The build, render and QA scripts stay in Design Manager's working folder and aren't in the repo.
+The shared editor surface is not duplicated here: the pages link the existing `../css/zauber-surface.css`, `../css/zauber-components.css`, `../vendor/`, `../blocklist/css/zauber-blocks.css`, `../screens-05-12/css/zauber-screens.css` and batch 4's `../types/css/zauber-types.css` (Design's batch 6 copy of it is unchanged). No photos are used. Design's SCREENS.md changes are applied in `../../SCREENS.md`. Render them with `../src/render.py`.
 
 ## Pages (each in light and dark)
 | Page | Settings class | Fields |
@@ -56,4 +56,4 @@ The shared editor surface is not duplicated here: the pages link the existing `.
 - **Shared surface:** every file the pages link is byte-identical (sha256) to the copy in `Docs/ui-ux/mockups/`; Design's token sync check passed.
 
 ## Rebuild
-The build, render and QA scripts stay in Design Manager's working folder and aren't in the repo.
+Render with `../src/render.py` (`../src/README.md`). The original build, QA scripts are not in the repo.

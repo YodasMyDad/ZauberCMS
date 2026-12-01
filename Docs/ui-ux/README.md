@@ -14,7 +14,7 @@ Then open the batch you're working on (below): each batch folder has its own REA
 
 ## Glossary
 
-- **Design Manager**: the design agent that drew the mock-ups and owns the mock-up build scripts. **Dev Manager** (Development Manager): the development lead agent.
+- **Design Manager**: the design agent that drew the mock-ups. **Dev Manager** (Development Manager): the development lead agent.
 - **Lee** is the owner. An agent's say-so is not Lee's approval.
 
 ## Batches
@@ -31,7 +31,7 @@ Then open the batch you're working on (below): each batch folder has its own REA
 
 ## One editor surface (30 Nov, 17:13)
 
-Every batch builds its workspace with one shared surface builder and styles it only with `mockups/css/zauber-surface.css`. That covers the header, the tab bar, the canvas, the group cards, the property rows and the footer. The rule is `UI-UX-GUIDE.md` hard rule 9 and §6.14.
+Every batch page styles its workspace only with `mockups/css/zauber-surface.css`. That covers the header, the tab bar, the canvas, the group cards, the property rows and the footer. The rule is `UI-UX-GUIDE.md` hard rule 9 and §6.14.
 
 ## Stage 1: read in this order
 
@@ -76,6 +76,7 @@ Every batch builds its workspace with one shared surface builder and styles it o
 |---|---|
 | `tokens/tokens.json` | Token source of truth in the repo |
 | `tokens/tokens.md` | Token map: name, light, dark, Radzen variables, use |
+| `tokens/src/` | `build_tokens.py` (tokens.json + `layer.css` → `overrides.css`; `--check`), `layer.css` (the component layer) and its README |
 | `tokens/overrides.css` | **The deliverable CSS**: `--zauber-*` tokens (light + `:root[data-zauber-theme="dark"]`), 228 `--rz-*` mappings and the component layer; the basis of `zauber-theme.css`. Load after `standard.css` / `standard-dark.css` |
 
 ### Stage 1 and shared mock-up files (`mockups/`)
@@ -88,22 +89,23 @@ Every batch builds its workspace with one shared surface builder and styles it o
 | `mockups/css/zauber-surface.css` | The one editor surface every batch uses (header, tabs, canvas, group cards, property rows, footer) |
 | `mockups/css/zauber-components.css` | Composed ZauberCMS components (shell, sidebar, workspace, cards, footer, Info view, mobile); basis of the build's `zauber-components.css` |
 | `mockups/vendor/_content/Radzen.Blazor/` | Unchanged Standard theme CSS and fonts from the 13.4.0 nupkg (`SOURCE.txt`) |
-| `mockups/vendor/_content/ZauberCMS.Components/css/zauber-theme.css` | Copy of `tokens/overrides.css` at the path the app would serve it |
+| `mockups/vendor/_content/ZauberCMS.Components/css/zauber-theme.css` | Copy of `tokens/overrides.css` at the path the app would serve it (written by `tokens/src/build_tokens.py`) |
+| `mockups/src/` | `render.py` (HTML → PNG, @1x, @2x on demand) and the README on how to edit and render the mock-ups. The HTML pages are the source |
 | `mockups/assets/hackney-terrace-retrofit-480.jpg` | Stand-in hero photo for the sample article (AI-generated; not a ZauberCMS asset) |
 
 ### Batch folders
 
 | Path | What it is |
 |---|---|
-| `mockups/blocklist/` | Batch 2, block list editor: README, FLAGS, `css/zauber-blocks.css`, `assets/`, `reference/` (Umbraco 17 sub-board, `SOURCES.md`, 12 raw captures); `html/` 25 files, `png/` 50 |
-| `mockups/blocklist/html-deferred/`, `png-deferred/` | The four B1 clipboard variants (`bl-01x`, `bl-02x`, `bl-06`, `bl-09x`): 8 HTML, 16 PNG. Deferred |
-| `mockups/screens-05-12/` | Batch 3, Stage 1 screens 5–12: README (index, QA, scope, decisions), `css/zauber-screens.css`, `assets/`; `html/` 60 files, `png/` 120 |
-| `mockups/screens-05-12/html-deferred/`, `png-deferred/` | `s07-e-media-bulk-B7`, the B7 bulk bar: 2 HTML, 4 PNG. Parked |
+| `mockups/blocklist/` | Batch 2, block list editor: README, FLAGS, `css/zauber-blocks.css`, `assets/`, `reference/` (Umbraco 17 sub-board, `SOURCES.md`, 12 raw captures); `html/` 25 files, `png/` 25 |
+| `mockups/blocklist/html-deferred/`, `png-deferred/` | The four B1 clipboard variants (`bl-01x`, `bl-02x`, `bl-06`, `bl-09x`): 8 HTML, 8 PNG. Deferred |
+| `mockups/screens-05-12/` | Batch 3, Stage 1 screens 5–12: README (index, QA, scope, decisions), `css/zauber-screens.css`, `assets/`; `html/` 60 files, `png/` 60 |
+| `mockups/screens-05-12/html-deferred/`, `png-deferred/` | `s07-e-media-bulk-B7`, the B7 bulk bar: 2 HTML, 2 PNG. Parked |
 | `mockups/screens-05-12/png-before/` | 29 before renders: s06 first round (`*-round1-before-*`) and second round (`*-round2-before-*`), one comparison image, s11-a Default language and API keys, s12-f |
-| `mockups/types/` | Batches 4 and 7, content types, element types and compositions: README, FLAGS, `css/zauber-types.css`, `css/zauber-b7.css`; `html/` 38 files, `png/` 76 |
+| `mockups/types/` | Batches 4 and 7, content types, element types and compositions: README, FLAGS, `css/zauber-types.css`, `css/zauber-b7.css`; `html/` 38 files, `png/` 38 |
 | `mockups/types/html-superseded/`, `png-superseded/` | The five batch 4 pages replaced by batches 6 and 7 (`t02-a-editor-picker`, `t02-b-editor-picker-search`, `t03-a-property-editor-settings`, `t08-a-composition-design`, `t10-b-mobile-390-editor-picker`): 10 HTML, 20 PNG |
-| `mockups/admin/` | Batch 5, users, roles, members, languages, dictionary, Global settings, audit log, recycle bins, Media dashboard: README, FLAGS, `css/zauber-b5.css`; `html/` 72 files, `png/` 144 |
-| `mockups/editor-settings/` | Batch 6, F10 editor settings forms: README, FLAGS, `FEATURE-NOT-PRESENT.md`, `css/zauber-b6.css`; `html/` 38 files, `png/` 76. Also uses batch 4's `mockups/types/css/zauber-types.css` |
+| `mockups/admin/` | Batch 5, users, roles, members, languages, dictionary, Global settings, audit log, recycle bins, Media dashboard: README, FLAGS, `css/zauber-b5.css`; `html/` 72 files, `png/` 72 |
+| `mockups/editor-settings/` | Batch 6, F10 editor settings forms: README, FLAGS, `FEATURE-NOT-PRESENT.md`, `css/zauber-b6.css`; `html/` 38 files, `png/` 38. Also uses batch 4's `mockups/types/css/zauber-types.css` |
 
 Every batch uses the shared surface files in `mockups/` (`css/`, `vendor/`) rather than copies.
 
@@ -117,7 +119,9 @@ Every batch uses the shared surface files in `mockups/` (`css/`, `vendor/`) rath
 
 ## Build scripts
 
-The token build (`tokens.py`, `build_tokens.py`), the mock-up build, render and QA scripts and `reference/build_board.py` stay in Design Manager's working folder, outside the repo, until ROADMAP task M0.3 brings them in. The files here are their outputs.
+- **Mock-ups:** the HTML pages are the source. Edit them and render them with `mockups/src/render.py`. [`mockups/src/README.md`](mockups/src/README.md) says how, including @2x on demand.
+- **Tokens:** `tokens/tokens.json` is the source. `tokens/src/build_tokens.py` generates the theme CSS and checks `tokens.md` ([`tokens/src/README.md`](tokens/src/README.md)).
+- **Not in the repo:** the Design Manager's own page builders, its QA script and `reference/build_board.py`. The pages and boards here are now edited directly (ROADMAP M0.3), so those builders would undo later changes.
 
 ## Sample content
 

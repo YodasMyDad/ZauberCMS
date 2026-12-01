@@ -6,14 +6,8 @@
 .z5-help { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); }
 .z5-unit { margin-inline-start: 10px; font-size: 13px; color: var(--zauber-color-text-secondary); white-space: nowrap; }
 .z5-mi { font-size: 15px !important; vertical-align: -3px; margin-inline-end: 4px; color: var(--zauber-color-text-secondary); }
-.zauber-ws-meta > span { font-size: 13px; color: var(--zauber-color-text-secondary); }
 
 /* RadzenNumeric */
-.z5-num.rz-numeric { display: inline-flex; flex-direction: row; align-items: stretch; height: 36px; padding: 0; overflow: hidden; vertical-align: middle; }
-.z5-num .rz-numeric-input { flex: 1; min-width: 0; border: 0; height: 100%; padding-inline: 10px; font-variant-numeric: tabular-nums; background: transparent; box-shadow: none; color: var(--zauber-color-text); }
-.z5-num .rz-numeric-button-group { position: static; inset: auto; height: auto; display: flex; flex-direction: column; border-inline-start: 1px solid var(--zauber-color-divider); }
-.z5-num .rz-numeric-button { position: static; height: auto; min-height: 0; flex: 1; width: 24px; border: 0; background: none; color: var(--zauber-color-text-secondary); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-.z5-num .rz-numeric-button .rzi { font-size: 16px; }
 
 /* RadzenDropDown (closed) */
 .z5-dd.rz-dropdown { display: flex; flex-direction: row; align-items: center; height: 36px; max-width: 100%; padding-inline: 10px 4px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
@@ -102,20 +96,15 @@
   .z5-chk { min-height: 44px; }
   .z5-le-add .rz-button, .z5-le-row .rz-button { min-width: 44px; min-height: 44px; }
   .z5-le-add .rz-textbox, .z5-le-row .rz-textbox { min-height: 44px; }
-  .z5-num.rz-numeric { height: 44px; }
   .z5-dd.rz-dropdown { height: 44px; width: 100% !important; }
   .z5-alert { flex-wrap: wrap; }
   .z5-alert > .rz-button { margin-inline-start: 32px; min-height: 44px; }
-  .zauber-ws-actions { flex-wrap: wrap; }
   .z5-pw .rz-button { min-width: 44px; min-height: 44px; }
   .zs-list li .rz-button-icon-only { min-width: 44px; min-height: 44px; }
   .z5-top { min-height: 44px; }
   .zauber-picked .rz-button { min-width: 44px; min-height: 44px; }
 }
 
-/* Small side panels: label above the editor (the 1440 label column leaves the editor too narrow at 480px) */
-.zp.s .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
-.zp.s .zauber-prop-label { padding-top: 0; }
 .zs-grid th.z5-used, .zs-grid td.z5-used { min-width: 280px; }
 .z5-chklist.v { flex-direction: column; align-items: flex-start; }
 .z5-dd .rz-dropdown-label.rz-inputtext { min-height: 0; height: auto; line-height: 20px; padding: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

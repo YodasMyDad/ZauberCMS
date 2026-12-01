@@ -104,4 +104,4 @@ Layout and page tools (4): Block List Editor, Custom Component Picker, SEO, Edit
 - **Shared surface:** every file the pages link is byte-identical (sha256) to the copy in `Docs/ui-ux/mockups/`; batch 7's copy of `zauber-types.css` is identical to this folder's, so the pages link it; Design's token sync check passed.
 
 ## Rebuild
-The build, render and QA scripts stay in Design Manager's working folder and aren't in the repo.
+Render with `../src/render.py` (`../src/README.md`). The original build, QA scripts are not in the repo.

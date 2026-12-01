@@ -65,19 +65,10 @@
 .z6-he-area { min-height: 160px; padding: 10px 12px; font-size: 14px; line-height: 21px; color: var(--zauber-color-text); }
 .z6-he-area p { margin: 0 0 8px; }
 
-/* Settings forms sit in M/L panels: label above the control (the 1440 label column leaves controls too narrow) */
-.zp .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
-.zp .zauber-prop-label { padding-top: 0; }
-
 @media (max-width: 768px) {
   .z6-lbi, .z6-chk { min-height: 44px; }
   .z6-le .rz-button, .z6-kv .rz-button, .z6-date .rz-button, .z6-he-tb .rz-button, .z6-crop .rz-button { min-width: 44px; min-height: 44px; }
   .z6-le .rz-textbox, .z6-kv .rz-textbox { min-height: 44px; }
-  .zt-num.rz-numeric { height: 46px; width: auto !important; min-width: 200px; }
-  /* Touch: RadzenNumeric's stacked 22px arrows become two 44px buttons side by side (same two actions) */
-  .zt-num .rz-numeric-button-group { flex-direction: row; }
-  .zt-num .rz-numeric-button { flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; }
-  .zt-num .rz-numeric-button + .rz-numeric-button { border-inline-start: 1px solid var(--zauber-color-divider); }
   .zt-dd.rz-dropdown { height: 44px; }
   .z6-selbar button { min-height: 44px; }
   .z6-cp { height: 44px; }

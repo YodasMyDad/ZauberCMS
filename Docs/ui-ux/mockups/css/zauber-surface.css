@@ -1,7 +1,8 @@
 /* ============================================================================================
    ZauberCMS EDITOR SURFACE — the ONE shared pattern for every workspace (UI-UX-GUIDE.md §"One editor surface").
    Content workspace, Info view, block panels, type editor, settings pages, list views, dashboards all use it.
-   Markup comes from mockups/src/surface.py (every batch imports it). Do not restyle these classes elsewhere.
+   Every batch page loads this file. Batch CSS may style content inside a card or row, never these classes.
+   Pages are hand-kept HTML rendered by mockups/src/render.py (see mockups/src/README.md).
      .zauber-ws-head  white header: .zauber-ws-row (icon, name or title, view bar, actions) + .zauber-ws-tabs
      .zauber-ws-tabs  the tab bar, INSIDE the white header, Radzen RadzenTabs markup, optional .zauber-ws-tools
      .zauber-ws-scroll / .zauber-ws-inner   the canvas (--zauber-color-canvas) and the centred column
@@ -42,7 +43,7 @@
 .zauber-box-head { display: flex; align-items: center; gap: var(--zauber-space-3); padding: 14px var(--zauber-space-6); border-bottom: 1px solid var(--zauber-color-divider); min-height: 52px; }
 .zauber-box-head h3 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--zauber-color-text-title); letter-spacing: -0.005em; }
 .zauber-box-head p { margin: 0; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); }
-.zauber-box-head .grow { flex: 1; }
+.zauber-box-head .grow { flex: 1; min-width: 0; }
 .zauber-box-body { padding: var(--zauber-space-2) var(--zauber-space-6); }
 .zauber-box-body.pad { padding: var(--zauber-space-5) var(--zauber-space-6); }
 
@@ -111,6 +112,10 @@ button.zauber-ws-icon:hover, button.zauber-ws-icon.is-hover { box-shadow: inset 
 .zauber-prop-actions { display: flex; align-items: flex-start; justify-content: flex-end; gap: 0; padding-top: 4px; }
 .zauber-prop.is-inherited .zauber-prop-label label, .zauber-prop.is-inherited .zauber-prop-label .help { color: var(--zauber-color-text-secondary); }
 .zauber-prop.is-hover { background: var(--zauber-color-surface-alt); margin-inline: calc(-1 * var(--zauber-space-6)); padding-inline: var(--zauber-space-6); }
+/* Property rows in side panels (S2): S (480) and M (720) stack the label above the control; L (960) and XL (1200)
+   keep the workspace label column. Size decides, not the screen: a settings form and a block use the same rule. */
+.zp.s .zauber-prop, .zp.m .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
+.zp.s .zauber-prop-label, .zp.m .zauber-prop-label { padding-top: 0; }
 
 @media (max-width: 768px) {
   .zauber-ws-tabs .rz-tabview-nav button { padding-inline: 8px; }
@@ -130,6 +135,11 @@ button.zauber-ws-icon:hover, button.zauber-ws-icon.is-hover { box-shadow: inset 
   .zauber-mobile-status { display: flex; gap: var(--zauber-space-3); align-items: center; }
   .zauber-viewbar { margin-inline-start: 0; flex: 1 1 auto; }
   .zauber-viewbar .rz-button { flex: 1; min-height: 44px; }
+  /* Three or more views (type editors): the view bar takes its own row with labels only, so every view fits (TY-9).
+     Radzen's SelectBar renders rz-buttonset-N with the number of views. */
+  .zauber-viewbar:not(.rz-buttonset-1):not(.rz-buttonset-2) { flex: 1 1 100%; display: flex; }
+  .zauber-viewbar:not(.rz-buttonset-1):not(.rz-buttonset-2) .rz-button { min-width: 0; padding-inline: var(--zauber-space-1); justify-content: center; }
+  .zauber-viewbar:not(.rz-buttonset-1):not(.rz-buttonset-2) .rz-button .rzi { display: none; }
   .zauber-ws-actions { padding: 0; }
   .zauber-ws-actions .rz-button { min-height: 44px; }
   .zauber-ws-tabs .rz-tabview-nav button { min-height: 44px; }
@@ -157,6 +167,13 @@ button.zauber-ws-icon:hover, button.zauber-ws-icon.is-hover { box-shadow: inset 
   .zauber-ws-scroll.no-foot { padding-bottom: var(--zauber-space-6); }
   .zauber-ws-row.has-sub { padding-block: var(--zauber-space-2) var(--zauber-space-3); }
   .zauber-ws-meta { flex-wrap: wrap; }
+  /* Header meta: the description box takes its own line and the dot separator hides (TY-9) */
+  .zauber-ws-meta > .rz-textbox { flex: 1 1 100%; min-width: 0; min-height: 44px; }
+  .zauber-ws-meta > span[aria-hidden] { display: none; }
+  .zauber-ws-actions { flex-wrap: wrap; }
+  .zauber-ws-tools { flex-wrap: wrap; gap: var(--zauber-space-2); width: 100%; }
+  .zauber-ws-tools .rz-button { flex: 1 1 auto; }
+  .zauber-prop-actions { justify-content: flex-start; margin-inline-start: calc(-1 * var(--zauber-space-2)); flex-wrap: wrap; }
   .zauber-alias .rz-button { width: 44px; min-width: 44px; height: 44px; }
   .zauber-prop-add .rz-button { min-height: 44px; }
   .zp-head .zauber-ws-tabs { padding-inline: var(--zauber-space-3); }
