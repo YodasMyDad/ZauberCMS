@@ -112,7 +112,7 @@ removed line is a breaking change for the release notes.
 - Lists: `@key` on repeated components; `Virtualize` for large sets. Don't call `StateHasChanged` in loops.
 - Don't put logic in markup; keep components thin and push work into services. No EF in components.
 - Admin UI: Radzen components + the shared building blocks (`EditorRow`, `PropertyInfo`, `TreeButton`, `IconButton`,
-  `ItemChooser`, `UnsavedChangesGuard`, `OpenSidePanel`, notification extensions; `AdminPageHeader`, `AdminBox`,
+  `ItemChooser`, `UnsavedChangesGuard`, `OpenSidePanel`, the toast helper `AdminToast`; `AdminPageHeader`, `AdminBox`,
   `AdminHeading`, `AdminFooterActions` and the type roles of `zauber-components.css` (D507), never an inline style, a raw heading, a
   Tailwind utility, `!important` or a hard-coded colour, and buttons from the vocabulary: `TypographyGuardTests`). See [AdminUI.md](AdminUI.md). The admin, the installer and the account
   pages meet WCAG 2.1 AA (Roadmap D150): every control is named and reached with the keyboard, as

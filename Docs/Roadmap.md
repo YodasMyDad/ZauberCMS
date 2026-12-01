@@ -6749,6 +6749,44 @@ The plan's decisions for this part are RV-110–RV-116 in `Docs/ui-ux/ROADMAP.md
   - New tokens `--zauber-motion-spin`, `--zauber-size-dialog`, `--zauber-size-icon-lg`; new text keys
     `general_saving`, `general_saved`, `general_retry`, `shared_loadFailed`, `shared_loaded`,
     `content_moveToRecycleBinDetail`.
+### UI redesign P3 — one toast helper (R3.2, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-120–RV-124 in `Docs/ui-ux/ROADMAP.md`; its findings ZA-780 and ZA-782 are
+in `.audit/history.md`, ZA-781 (toast wording) and ZA-783 in `.audit/report.md`.
+
+- **R3.2**: one toast helper, `AdminToast`, and its host, `AdminToastHost`, as `screens-05-12/s12-a`, `s12-e`, `s12-f`.
+- **Release notes (D18):**
+  - Toasts sit bottom right (bottom centre at 768px and below), above a page's or side panel's footer, the newest
+    nearest the corner: an icon, a title, at most one sentence and Close. Success and info toasts close after six
+    seconds and wait while the pointer is over the toasts or the focus is in them; warnings and errors stay until
+    closed (every toast closed after four seconds before). The same toast again takes the open one's place and is
+    announced again (Radzen kept only the first of two equal messages).
+  - A plugin's `NotificationService.Notify` (and `NotificationServiceExtensions`) is shown the same way, by the same
+    rule: its `Duration` no longer applies. `SummaryContent` and `DetailContent` still show; `Click`, `CloseOnClick`
+    and `ShowProgress` do nothing (Close is the only action).
+  - `SectionLayout` no longer renders `<RadzenComponents />`: it renders `RadzenDialog`, `AdminContextMenu`,
+    `RadzenTooltip`, `RadzenChartTooltip` and `AdminToastHost`. An admin circuit that ends with a context menu open no
+    longer logs "Unhandled exception in circuit … JSDisconnectedException" (Radzen's `RadzenContextMenu` closes its
+    menus through JavaScript when disposed; `AdminContextMenu` lets a closed browser go, ZA-782). Radzen's `RadzenNotification` is not on admin pages;
+    a plugin page that renders its own would show each message twice.
+  - New public types (in the `PublicApiTests` snapshot): `AdminToast` (`ZauberCMS.Core.Extensions`: `ToastSuccess`,
+    `ToastInfo`, `ToastWarning`, `ToastError`, `Toast`, `ToastMessages`, `ToastNotSaved`, `ToastResult`) and the
+    components `AdminToastHost` and `AdminContextMenu`. New overload `ValidateService<T>.CanSave(item, validation, bool notify)`.
+  - A save refused for problems the form shows (under its fields and in its summary) no longer shows the "Not saved"
+    notification: it is kept for reasons the form does not show, or a save that failed with nothing said at all. The
+    content page keeps it until its rebuild (R3.8); a plugin form that calls `CanSave(item, validation)` keeps it too,
+    and passes `notify: false` for the new behaviour.
+  - Culture and hostnames says "The page's language was saved; the domains with a message were not." in its summary,
+    no longer in a toast.
+  - The tree's Move to recycle bin says "Moved to the recycle bin" and a permanent delete "'…' deleted" (both said
+    "Success"). Emptying an empty content recycle bin says "The recycle bin is empty" (it said "Recycle bin emptied",
+    ZA-780).
+  - A delete in Languages or Dictionary that fails shows a toast per reason, and one that fails without a reason
+    says "Action failed".
+  - New token `--zauber-z-toast` (Radzen's notification layer, 1002). The theme's `.rz-notification` and
+    `.rz-notification-content` rules are gone.
+  - **Breaking (v5):** text keys removed: `contextMenus_recycleBinEmpty`, `contextMenus_noItemsToDelete`. New key
+    `layout_notifications`.
 
 ## Open questions for the owner
 

@@ -13,6 +13,7 @@ UI programme P3j (2026-12-01, on `ui-p3j`, RV-140–RV-145; not an audit run): t
 UI programme P3k (2026-12-01, on `ui-p3k`, RV-150–RV-156; not an audit run): SB1, the preview of a page's saved draft at `/admin/content/preview/{id}` (R3.12's route and tab; the footer's button is R3.6's lane). Tests at `71802734`: release build 0 warnings; Core 2421 (1973 passed, 448 skipped: the providers this machine was not given), Components 904 (902 passed, 2 skipped: ZA-472) and the E2E suite 191 (159 passed, 32 skipped: the gated snapshot screens), 0 failed; the template smoke test passed (at `114d5ab3`). ZA-810 found and fixed. Used: ZA-810. Next free in the P3k range: ZA-811
 UI programme P3d (2026-12-01, on `ui-p3d`, RV-130–RV-133; not an audit run): RB.8, a type's alias change reaches its pages, blocks, drafts and versions; R3.11's backend, `Content.CreatedById` with the migration `AddContentCreatedById`. Tests: the full Core suite at `98346bb4` on SQLite, PostgreSQL and SQL Server, 2389 passed, 0 failed, 0 skipped; release build 0 warnings; the template smoke test passed. ZA-790 fixed. Next free IDs in this range: ZA-791, RV-134
 UI programme P3a (2026-12-01, on `ui-p3a`, beside the other P3 parts, RV-100–RV-106; not an audit run): R3.4 in part (the content workspace's header band) and R3.5 (a card per tab, `EditorRow` as the property row). Tests: release build 0 warnings; Components 908 passed, 2 skipped; E2E 156 passed, 33 skipped (the 32 gated snapshot screens and `Unknown_page_shows_not_found_in_place`, waiting for R3.4's wave 2), 0 failed, on SQLite. ZA-752 found and fixed. This part's range: ZA-752…ZA-769, RV-100…RV-109; used ZA-752, RV-100…RV-106.
+UI programme P3, part c (2026-12-01, on `ui-p3c`, RV-120–RV-124; not an audit run): R3.2, one toast helper. ZA-780 and ZA-782 found and fixed; ZA-781 and ZA-783 open. Used: ZA-780…ZA-783.
 UI programme P2 part 2 (2026-12-01, on `ui-int` / `rework-2026`, RV-82–RV-99; not an audit run): the trees (R2.5–R2.8, R2.14, R2.15), the account menu and Your account (R2.10), the integrated P2 review's fixes, the after-P2 pairs' fixes. Tests: the fix pass at `234cdb5a`, release build 0 warnings, Components 898, Core 1906 and E2E 115 passed, 0 failed; the full run after P2, on `ui-int` at `3c7fedd2` (SQLite, PostgreSQL and SQL Server), 3426 tests: 3392 passed, 34 skipped (the 32 gated snapshot screens and the two ZA-472 tests), 0 failed. ZA-651, ZA-702…ZA-705 and ZA-715…ZA-751 fixed; ZA-654, ZA-713 and ZA-472 open; ZP-340 proposed. Next free IDs: ZA-752, ZP-341, D508; RV-100
 UI programme P2 part 1 (2026-12-01, on `ui-int` / `rework-2026`, RV-62–RV-81; not an audit run): R3.1, the one side-panel shell; R2.1–R2.4 and R2.13, the header, landmarks, the sidebar's frame and the drawer; the status colours from the P1 review. Tests: the full suite at `dfdacf97` on SQLite, PostgreSQL and SQL Server, 3259 passed, 29 skipped, 0 failed; release build 0 warnings. ZA-657, ZA-706…ZA-712 and ZA-714 fixed; ZA-713 (Low) recorded for R8.2. Next free IDs: ZA-715, ZP-340, D508 (ZA-702…ZA-705 held by P2b)
 UI programme P0, PB and P1 (2026-12-01, on `ui-int` / `rework-2026`, L-9, L-10, D505–D507; not an audit run): the admin E2E harness and the "before" set; RB.1–RB.7 with three review rounds; the theme, the copy pass, every admin folder on the tokens, Tailwind out and the guard with no allow-list. Tests: the final P1 run on SQLite, PostgreSQL and SQL Server (`51a11385`), 3189 passed, 27 skipped, 0 failed; its review found ZA-699…ZA-701, fixed. ZA-650…ZA-701: 49 fixed; ZA-651, ZA-654, ZA-657 open. Next free IDs: ZA-702, ZP-340, D508
@@ -151,6 +152,25 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `ConfirmTests.ZA770_at_390_a_confirm_from_the_tree_menu_is_a_sheet_and_keeps_the_focus_on_cancel` (failed
     before: the focus was on the row's "…"; with the focus given back to the tree after Escape, `03ae1b1d`).
     `44a37153`, `03ae1b1d`.
+- **UI programme P3, part c (2026-12-01, R3.2, one toast helper; on `ui-p3c`, to be merged by the lead; L-10).** Not
+  an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-120–RV-124) in
+  `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3 — one toast helper").
+  - **ZA-780 (Low)** the content bin's Empty recycle bin, with nothing in the bin, said "Recycle bin emptied" and
+    "There are no items to delete.", as if it had deleted something. It says "The recycle bin is empty", as the media
+    bin's does; `contextMenus_recycleBinEmpty` and `contextMenus_noItemsToDelete` are no longer used and are removed.
+    Test: Core `EmptyRecycleBinMenuTests.ZA780_emptying_an_empty_content_bin_says_it_is_empty` (failed before:
+    "Recycle bin emptied"). `1fe9ccb9`.
+  - **ZA-782 (Low)** every admin circuit that ended with a context menu open (a tree row's "…") logged "Unhandled
+    exception in circuit … JSDisconnectedException" at Error: Radzen's `RadzenContextMenu.DisposeAsync` closes its
+    menus through JavaScript, and by then the browser is gone. In the E2E suite it failed
+    `SidePanelTests.Stacked_panels_trap_and_return_focus` about one full run in three, as that test checks the shared
+    site log while other tests close their browsers (seen with `<RadzenComponents />` too, so not R3.2's). The layout
+    renders `AdminContextMenu`, Radzen's menu whose disposal lets a closed browser go. Tests: Components
+    `AdminContextMenuTests.ZA782_the_layout_s_context_menu_ends_with_a_closed_browser_without_an_error` and
+    `Radzen_s_context_menu_throws_when_disposed_with_a_closed_browser` (the Radzen behaviour it works round); five
+    full E2E runs after it, all clean. `ebb7e146`. The R3.2 E2E test deletes its page while the page is open, so its editor leaves on a live
+    circuit.
+
 - **UI programme P2 part 2 (2026-12-01, the trees, R2.5–R2.8, R2.14 and R2.15; the account menu and Your account,
   R2.10; the integrated P2 review and its fixes; on `ui-int`, to be fast-forwarded into `rework-2026`; L-10).** Not an
   audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-82–RV-99) in `Docs/ui-ux/ROADMAP.md`,

@@ -557,9 +557,10 @@ per site; a run stopped by a shutdown carries on at the next one. Today there ar
 
 `ValidateService<T>` runs the discovered `IValidate<T>`s; it is **UI-side** (Radzen notifications and the admin's
 forms, so it is in ZauberCMS.Components with its Core namespace, Roadmap D51) and called by editors before saving.
-`CanSave(item, validation)` shows what they found on the form, each message under its field (Docs/AdminUI.md
-"Validation next to the field"), with the one "Not saved" notification of a refused save (D273); `CanSave(item)`
-shows them in that one notification; `ValidateAsync(item)` gives the combined `ValidateResult` and shows nothing. FluentValidation's `IValidator<T>` runs where a form asks for it (an
+`CanSave(item, validation, notify: false)` shows what they found on the form, each message under its field and the
+others in its summary (Docs/AdminUI.md "Validation next to the field"), and no toast (UI guide §6.7, RV-122);
+`CanSave(item, validation)` adds D273's one "Not saved" notification (the content page's until UI redesign R3.8);
+`CanSave(item)`, with no form, shows them in the "Not saved" toast; `ValidateAsync(item)` gives the combined `ValidateResult` and shows nothing. FluentValidation's `IValidator<T>` runs where a form asks for it (an
 `EditForm` with `<FluentValidationValidator/>`, or `FormValidation.Add(validator.Validate(model))`), not in
 `ValidateService` (D233). Services do not call it — put invariants that must hold for every caller in the service
 itself. For example `SaveLanguageDictionaryAsync` refuses a key another dictionary item has, in any case

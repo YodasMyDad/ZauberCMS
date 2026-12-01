@@ -38,7 +38,9 @@ registered by `Startup/AdminUiStartup.cs`. A plugin with admin UI references `Za
   (shipped in the Components package under `wwwroot/lib/sortablejs`, MIT; no CDN), and each editor's `Scripts` and
   `Styles` (a path that is not a static web asset, such as a CDN address, is used as it is).
 - `Admin/Layout/SectionLayout.razor`: the header, the sidebar trees (`SectionTrees`), the cascading modal, and the
-  single `<RadzenComponents />` host (a second one doubles every dialog and notification). The shell's look is in
+  single host of Radzen's dialogs, context menus and tooltips (`RadzenComponents`' parts, written out; the context
+  menu as `AdminContextMenu`, which ends with its circuit without an error, ZA-782) and of the toasts (`AdminToastHost`, in place of `RadzenNotification`; "Dialogs, confirms, notifications" below). A second one
+  doubles every dialog and toast. The shell's look is in
   `zauber-components.css` ("The shell"), as the UI guide §6.9, §7.1 and §10 draw it.
 - **The header** (UI redesign R2.1): 56px of the header's ink (in dark the page background with a hairline), the logo
   and the product's name (a link to `/admin`, the user's first section), the sections as links (`SectionLinks`: real
@@ -619,7 +621,7 @@ sections could not be shown" with **Try again** in its place (the drawer's tiles
 so Try again in either shows both, ZA-729), and `Routes.razor` puts a boundary ("This page") round the
 admin's route and its `AuthorizeView`/`AuthorizeRouteView`, cleared by the next navigation, for a check that fails
 before the layout is there. Radzen's own
-dialogs and side panels (`DialogService`) are inside one round `<RadzenComponents />`: an error there closes the
+dialogs and side panels (`DialogService`) are inside one round the layout's Radzen host (its dialogs, context menus and tooltips, and the toasts): an error there closes the
 open Radzen dialogs and shows a box over the page with **Close**. The exception is
 logged; its message is shown only when Blazor's detailed errors are on (`CircuitOptions.DetailedErrors`, which
 `Zauber:ShowDetailedErrors` outside Production, or the `DetailedErrors` setting, turns on), otherwise "The details are in the site's log".
@@ -727,14 +729,23 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   a root page or a file name another sitemap has, a name that makes no file name), so its input is not lost. The Languages list shows, Umbraco's way, which language is the default (a tick, "The default
   language" for a screen reader) and what uses each (Used by: pages, the recycle bin's among them, domains, dictionary
   texts; D450).
-- Notifications: `NotificationService.ShowSuccessNotification/ShowErrorNotification/ShowWarningNotification/
-  ShowNotifications(handlerResult.Messages, L)` (`ZauberCMS.Components/Core/Extensions/NotificationServiceExtensions.cs`;
-  with `L` the summary is the message type in the admin's language, "Localisation" below); a refused save:
-  `ShowSaveRefused(validation, L, others)`, its one notification (D273, below).
+- Toasts (UI redesign R3.2, UI guide §6.7): the one helper, `AdminToast`
+  (`ZauberCMS.Components/Core/Extensions/AdminToast.cs`), extension methods on Radzen's `NotificationService`:
+  `ToastSuccess(title, text)`, `ToastInfo`, `ToastWarning`, `ToastError` and `Toast(kind, title, text)`; a service's
+  messages `ToastMessages(handlerResult.Messages, L)` (each titled with its type in the admin's language, "Localisation"
+  below); a result `ToastResult(handlerResult, successTitle, L)`; a save that failed for a reason the form does not show
+  `ToastNotSaved(validation, others, L)` (below). The title says what happened and to what ("'Home' saved"), the text is
+  at most one sentence, and Close is the only action. `AdminToastHost` (in `SectionLayout`) shows them bottom right,
+  above a footer, bottom centre at 768px and below, the newest nearest the corner. **The kind decides how long a toast
+  stays:** success and info close after six seconds and wait while the pointer is over the toasts or the focus is in
+  them (leaving starts the six seconds again); a warning and an error stay until closed. Errors are announced
+  assertively, the rest politely. A plugin's own `NotificationService.Notify` is shown the same way, by the same rule
+  (its `Duration` does not apply), and so are the older `NotificationServiceExtensions` (`ShowSuccessNotification`,
+  `ShowNotifications`, `ShowSaveRefused`, ...), which the content page still uses until its rebuild.
 - Form layout: `<EditorRow>` with `<LeftColumn><PropertyInfo Name Alias Description/></LeftColumn><CentreColumn>…`
   (`Shared/EditorRow.razor`, `Shared/PropertyInfo.razor`); Save and Cancel in `<AdminFooterActions>` ("Typography and
   page layout" above).
-- A form's validation messages go under their fields, not in notifications: "Validation next to the field" below.
+- A form's validation messages go under their fields, not in toasts: "Validation next to the field" below.
 
 ## Validation next to the field (Roadmap D230–D233)
 
@@ -742,14 +753,15 @@ As in Umbraco, a form shows a validation message under the field it is about, ma
 (`aria-invalid="true"`, `aria-describedby` the message), says at its top how many fields need correcting and lists
 the messages that belong to no field it shows, and after a failed save puts the focus on the first field with a
 message, showing its tab first (a tab's title counts its fields with a message). A message without a field (a
-validator written before fields) is in the summary. A refused save also shows **one** notification, "Not saved", with
-how many fields need correcting and the reasons no field shows (a service's reason about the whole change), whether
-a validator, the service or the form's own check refused it (D273, Umbraco keeps one notification for a failed
-save; it was one per message, or none). Every save form of the admin does this: content and blocks, media, content
+validator written before fields) is in the summary. **A refusal the form shows has no toast** (UI guide §6.7, UI
+redesign R3.2, RV-122; Umbraco's workspace shows none for an invalid submit): the "Not saved" error toast is only for
+the reasons no field or summary shows (a service's reason about the whole change, a server error), or, alone, for a
+save that failed with nothing said at all (`ToastNotSaved`). Every save form of the admin does this: media, content
 types and their tabs, properties and property validation, roles, users and their password and roles panels,
-languages, dictionary items, Global Settings, Culture and domains, SEO redirects and sitemaps, and the Image
-Cropper's settings (its crops). "Your account" says what happened in its own status lines (its saves never notify),
-so it has the field messages and those lines, not the notification.
+languages, dictionary items, Global Settings, Culture and hostnames, SEO redirects and sitemaps, and the Image
+Cropper's and Media Picker's settings (their crops). The content page and its blocks still add D273's one "Not saved"
+notification (how many fields need correcting and the reasons) until its rebuild (UI redesign R3.8). "Your account"
+says what happened in its own status lines (its saves never notify), so it has the field messages and those lines.
 
 **Where messages come from (D230).** An `IValidate<T>`: `result.AddFieldError(nameof(Item.Name), text["…"])`; a
 service: `handlerResult.AddMessage(text["…"], ResultMessageType.Error, nameof(Item.Url))`; FluentValidation: a
@@ -786,14 +798,17 @@ the summary, so nothing is lost.
 
     private async Task Save()
     {
-        if (!await ValidateService.CanSave(_item, _validation)) return;   // IValidate<MyItem>, focus, notification
+        if (!await ValidateService.CanSave(_item, _validation, notify: false)) return;   // IValidate<MyItem>, focus
         var result = await MyService.SaveAsync(_item);
         if (!result.Success)
         {
             var others = _validation.Add(result.Messages);   // the ones with a field this form shows
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L, others);   // the one "Not saved", with the rest
+            NotificationService.ToastNotSaved(_validation, others, L);   // "Not saved", only with the rest
+            return;
         }
+
+        NotificationService.ToastSuccess(L["myPlugin_itemSaved", _item.Title]);   // "'Spring sale' saved"
     }
 }
 ```
@@ -1415,8 +1430,9 @@ overloads without a type stay, with ASP.NET's Identity template's rule: an error
    one), for code that reads only its alias or type (`new TextProperty().Alias`): it passes `EditorText.English`
    (ZauberCMS's English) to the localising one, which is marked `[ActivatorUtilitiesConstructor]` so discovery and
    Blazor choose it; an editor's `Name` and `Description` keep their setters, and a value set wins (D120).
-7. **Notifications**: `NotificationService.ShowNotifications(result.Messages, L)` (the summary in the admin's
-   language); a summary of your own: `L["general_success"]` / `L["general_error"]`; Radzen confirms:
+7. **Toasts**: `NotificationService.ToastMessages(result.Messages, L)` (the title is the message's type in the
+   admin's language); a toast of your own: `ToastSuccess(L["..."])` and the other kinds ("Dialogs, confirms,
+   notifications" above); Radzen confirms:
    `new ConfirmOptions { OkButtonText = L["general_yes"], CancelButtonText = L["general_no"] }`.
 8. **Core messages (D92)**: a Core service, validator or check that builds text shown to a person injects
    `IStringLocalizer<ZauberText>` (the last constructor parameter: a constructor change for the v5 release notes)
@@ -1646,8 +1662,8 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
 - **Forms**: fields that are sent together (a password change) are in a `<form>` (`EditForm`, or a `<form>` whose
   submit button is `ButtonType.Submit`), so Enter sends them, and password boxes carry `autocomplete`
   (`current-password`, `new-password`); a side panel that edits something is a form with Cancel beside its submit
-  Save (D443). A message after an action is `role="status"` (it worked) or `role="alert"` (it did not); Radzen's
-  notifications already are. Work that ends without a notification says so in a polite status region: the SEO
+  Save (D443). A message after an action is `role="status"` (it worked) or `role="alert"` (it did not); the toasts
+  are read from such regions (`AdminToastHost`: errors assertively). Work that ends without a toast says so in a polite status region: the SEO
   checker says when its checks start and how many are done (D445, WCAG 4.1.3). A validation message is under its field and the focus goes to the
   first one ("Validation next to the field", WCAG 3.3.1 and 3.3.3).
 - **Grids (D432, ZP-232).** A grid whose row opens an item names itself with the page's title (a dashboard's with its
@@ -1685,4 +1701,5 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   (`ZauberCMS.Core.Extensions`); a `returnUrl`/`redirectUrl` it passes is `NavigationManager.GetReturnUrl()`.
   `NavigateTo("/admin/…")` and `href="/admin/…"` leave the path base.
 - Never call EF directly from components — use services.
-- Every service save result goes to the user via the notification extensions; never show raw exception text.
+- Every service save result goes to the user through the toast helper (`AdminToast`) or the form's messages; never
+  show raw exception text.

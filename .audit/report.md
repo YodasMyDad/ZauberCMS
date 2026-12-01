@@ -168,6 +168,42 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: stage the row on the change's context (`dbContext.Audits.Add`, as `ContentService.AddAuditIfUser` and, since
   ZA-800, `SeoService` do) so the one save writes it. Test: a vetoed language save and dictionary save and delete
   write no audit row (`SaveHookRecorder`), seen failing first.
+### ZA-781 [Low/Medium] Toasts whose words break the toast rule: a title that does not say what happened, or more than one sentence
+- Where: the toasts routed through `AdminToast` in R3.2 (file:line at `1fe9ccb9`, under `ZauberCMS.Components/`) · Category: E (UI guide §6.7) · Since: 2026-12-01 (UI programme P3c, R3.2) · Roadmap: UI programme, a copy task after R3.2 (new keys, then the English `.resx`)
+- Issue / Trigger: guide §6.7 wants a title that says what happened and to what ("'Home' saved") and at most one
+  sentence. R3.2 kept every toast's words (no new keys); these break the rule:
+  - a title that says nothing of what: `general_success` (`ContextMenus/RecycleBinMenus/DeleteAllContentContextMenu.cs:102`,
+    the bin's count in the text), `general_error` with a service's messages as the text (`ContextMenus/ContentMenus/SortContentContextMenu.cs:66`,
+    `ContextMenus/SectionNavGroups/SortRootContentContextMenu.cs:67`, `Shared/TagEditor.razor:56, 94, 137`,
+    `Editors/Models/ListPropertyBaseComponent.cs:95`), `settings_saved` "Saved" (`Admin/SettingsSection/GlobalSettings.razor:269`),
+    `media_saved` "Saved" (`Admin/MediaSection/Dialogs/UpdateMediaForm.razor:575`), `settings_deleted` "Deleted"
+    (`Admin/SettingsSection/Languages.razor:193`, `LanguageDictionaries.razor:171`), `contextMenus_sorry` "Sorry"
+    (`SortRootContentContextMenu.cs:47`), `contextMenus_nothingToSort` "Hmmmm" (`SortContentContextMenu.cs:45`,
+    `ContextMenus/MediaMenus/SortMediaContextMenu.cs:46`; R3.16 replaces it with the Sort panel's empty state);
+  - a service's or Identity's messages as the title (`ContextMenus/MediaMenus/DeleteMediaContextMenu.cs:52`,
+    `Admin/UsersSection/RoleEditor.razor:613`, `Admin/UsersSection/UserEditor.razor:361, 412`);
+  - two sentences or more: the titles `media_itemNotFound` (`UpdateMediaForm.razor:384`, `Admin/MediaSection/Folder.razor:115`)
+    and `shared_actionsItemNotFound` (`Admin/Shared/EntityActionsMenu.razor:194`), a question as a title
+    (`seo_domainIsLocalhost`, `Seo/Dialogs/NewSitemap.razor:179`), and the texts `editors_linksUpdatedDetail`,
+    `editors_deletedItemsRemovedDetail` (`Editors/ZauberCMSEditorProperty.razor:228, 234`),
+    `editors_blockChangesNotKeptDetail` (`Editors/BlockListEditorProperty.razor:542`), `shared_mediaUpdatedDetail`
+    (`Core/Media/Services/MediaValidationService.cs:108`), `structure_missingEditorDetail`
+    (`Admin/StructureSection/ContentTypeEditor.razor:658`);
+  - "{0} Saved" with a capital and no quotes (`structure_contentTypeSaved`, `users_saved`), where the content page says
+    "'{0}' saved".
+  `trees_actionFailedDetail` ("The action could not be completed. The error has been logged.") is two sentences but
+  is the approved `s12-a` text, so it stays.
+- Fix: one copy pass: each title names what happened to what (the item's name where the call has it), each text one
+  sentence; new keys where the words change, the old ones removed. Test: a guard over the `Toast*` calls' keys, or a
+  test per changed toast.
+
+### ZA-783 [Low/Low] TreeTests' section actions test failed once in a full E2E run
+- Where: `tests/ZauberCMS.Admin.E2E/Trees/TreeTests.cs:139-170` (`Each_section_has_its_actions_where_the_mock_ups_put_them`) · Category: test reliability · Since: 2026-12-01 (UI programme P3c's runs on `ui-p3c`) · Roadmap: UI programme P3 (whoever owns the E2E harness)
+- Issue / Trigger: one failure (in 296 ms) in about thirty full E2E runs on `ui-p3c`; it passes alone and in every
+  other run. It counts the head's and captions' buttons right after one element of the sidebar appears, so a sidebar
+  still drawing its parts can give a wrong count.
+- Fix: wait for the counts (`Assertions.Expect(...).ToHaveCountAsync`) instead of reading them once. Test: the test
+  itself, in ten full runs in a row.
 
 ## Improvement proposals
 
