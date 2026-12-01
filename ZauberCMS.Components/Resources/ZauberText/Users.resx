@@ -196,6 +196,10 @@
     <value>Save language</value>
     <comment>Your account: button that saves the admin language and reloads the admin</comment>
   </data>
+  <data name="users_saveAdminLanguageUnchanged" xml:space="preserve">
+    <value>Choose another language to save it</value>
+    <comment>Your account: the tooltip of Save language while it is off, because the language chosen is the one saved</comment>
+  </data>
   <data name="users_adminLanguagesUnavailable" xml:space="preserve">
     <value>The admin languages could not be listed. The details are in the site's log.</value>
     <comment>User page and Your account: in place of the admin language list when it could not be built</comment>

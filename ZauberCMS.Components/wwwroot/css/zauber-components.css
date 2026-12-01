@@ -1020,6 +1020,187 @@ button:not(:disabled):hover > .zauber-swatch {
   color: var(--zauber-color-text-title);
 }
 
+/* ---- The account menu (UserProfile; UI redesign R2.10, guide §7.1, mock-ups shell/a08-a, a08-g): Radzen's context
+   menu from its own RadzenMenu, Your account then Sign out with a hairline between them, at least as wide as the
+   split button's menu. At 768px and below the appearance toggle is its first item and the header's is hidden, and
+   every item is a 44px target (guide §10). ---- */
+.rz-menu.zauber-account-menu {
+  min-width: var(--rz-splitbutton-menu-min-width);
+}
+
+.zauber-account-menu-separator {
+  height: var(--rz-border-width);
+  margin: var(--zauber-space-1) var(--zauber-space-2);
+  background: var(--zauber-color-divider);
+  list-style: none;
+}
+
+@media (max-width: 768px) {
+  .rz-header .zauber-appearance-toggle {
+    display: none;
+  }
+
+  .zauber-account-menu .rz-navigation-item-link {
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
+/* ---- Your account (CurrentUserPanel, YourAdminLanguage; UI redesign R2.10, guide §7.1, mock-ups shell/a08-b…f): cards on
+   the panel's canvas, each a form whose own button ends it; each field a row, its label and help in the label column
+   (size-label-column) and the field beside them, stacking when the card is narrower than 700px (RV-19: a container
+   query on the card's body, so the panel's width decides, not the window's). The look of guide §6.14's card and
+   property row, kept to this panel until P3 builds them as AdminBox and EditorRow. ---- */
+.zauber-current-user-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-5);
+}
+
+.zauber-current-user-card {
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-surface);
+}
+
+/* A card's heading (an h3 under the panel's h2) and its line, over a hairline */
+.zauber-current-user-card-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--zauber-space-1) / 2);
+  box-sizing: border-box;
+  min-height: calc(var(--zauber-space-9) + var(--zauber-space-1));
+  padding: var(--zauber-space-3) var(--zauber-space-6);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-current-user-card-head .zauber-group-title {
+  margin: 0;
+}
+
+/* "You sign in with …": the address stands out, and a long one wraps instead of overflowing the card */
+.zauber-current-user-signin strong,
+.zauber-current-user-note strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.zauber-current-user-signin strong {
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-current-user-card-body {
+  container-type: inline-size;
+  padding: var(--zauber-space-2) var(--zauber-space-6) 0;
+}
+
+.zauber-current-user-card-body.is-padded {
+  padding: var(--zauber-space-5) var(--zauber-space-6);
+}
+
+/* The first card's line, over the way to the user's page in Users */
+.zauber-current-user-lead {
+  margin: 0 0 var(--zauber-space-4);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+.zauber-current-user-lead:last-child {
+  margin-bottom: 0;
+}
+
+/* A field: its label (and help) in the label column, the field beside it */
+.zauber-current-user-row {
+  display: grid;
+  grid-template-columns: var(--zauber-size-label-column) minmax(0, 1fr);
+  column-gap: var(--zauber-space-7);
+  padding-block: var(--zauber-space-4);
+}
+
+.zauber-current-user-row-label {
+  padding-top: var(--zauber-space-2);
+}
+
+.zauber-current-user-row-label .zauber-label {
+  display: block;
+}
+
+.zauber-current-user-row-label .zauber-help {
+  margin-top: var(--zauber-space-1);
+}
+
+.zauber-current-user-row-editor {
+  min-width: 0;
+}
+
+/* A form's error summary at the top of its fields (a08-d) */
+.zauber-current-user-card-body > .zauber-form-errors {
+  margin: var(--zauber-space-4) 0 0;
+}
+
+/* What the form did, under its fields (a08-c) */
+.zauber-current-user-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-2);
+  margin: 0 0 var(--zauber-space-3);
+  padding: var(--zauber-space-2) var(--zauber-space-3);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-positive-tint);
+  color: var(--zauber-color-on-positive-tint);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+}
+
+.zauber-current-user-note .rzi {
+  flex: none;
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-on-positive-tint);
+}
+
+.zauber-current-user-message {
+  margin-bottom: var(--zauber-space-3);
+}
+
+/* The form's button, at the card's end */
+.zauber-current-user-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--zauber-space-2);
+  padding-block: var(--zauber-space-1) var(--zauber-space-5);
+}
+
+@container (max-width: 699px) {
+  .zauber-current-user-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--zauber-space-2);
+  }
+
+  .zauber-current-user-row-label {
+    padding-top: 0;
+  }
+}
+
+/* At 768px and below every target is 44px (guide §10): a form's button and the way to Users take the card's width */
+@media (max-width: 768px) {
+  .zauber-current-user-card-head,
+  .zauber-current-user-card-body,
+  .zauber-current-user-card-body.is-padded {
+    padding-inline: var(--zauber-space-4);
+  }
+
+  .zauber-current-user-actions .rz-button,
+  .rz-button.zauber-current-user-open {
+    flex: 1;
+    width: 100%;
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-current-user-row-editor .rz-textbox,
+  .zauber-current-user-row-editor .rz-dropdown {
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
 /* The skip link (A09, guide §9): out of sight until it has the focus, then at the top start over the header, in the
    primary button's look */
 a.zauber-skip,

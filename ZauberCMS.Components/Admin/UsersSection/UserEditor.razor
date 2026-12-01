@@ -1,4 +1,4 @@
-@using Microsoft.Extensions.DependencyInjection
+﻿@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Identity
 @using ZauberCMS.Components.Admin.UsersSection.Dialogs
@@ -327,7 +327,8 @@ else
         if (IsSelf)
         {
             // Your own password needs your current one (D72): the panel asks for it
-            ModalService.OpenSidePanel<ZauberCMS.Components.Admin.Layout.CurrentUserPanel>(L["users_yourAccount"]);
+            ModalService.OpenSidePanel<ZauberCMS.Components.Admin.Layout.CurrentUserPanel>(L["users_yourAccount"],
+                User?.UserName, "person");
             return;
         }
 

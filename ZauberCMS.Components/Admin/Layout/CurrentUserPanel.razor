@@ -1,4 +1,4 @@
-@using ZauberCMS.Core.Membership.Interfaces
+﻿@using ZauberCMS.Core.Membership.Interfaces
 @using ZauberCMS.Core.Membership.Models
 @using ZauberCMS.Core.Membership.Parameters
 @using ZauberCMS.Core.Sections.Interfaces
@@ -10,6 +10,9 @@
    from their sign-in for each change and never taken from a parameter: that is the access check (D27). Roles,
    sections and profile properties are changed on the user's page in Users, by someone who may (D68). *@
 
+@* The panel (UI redesign R2.10, mock-ups shell/a08-b…f): cards on the panel's canvas, each a form with its own button
+   at its end; each field a row, its label in the label column with its help under it, stacking when the card is
+   narrower than 700px (RV-19); Close in the panel's footer (RV-20) *@
 @if (_user == null)
 {
     @if (_loaded)
@@ -19,112 +22,159 @@
 }
 else
 {
-    <RadzenStack Gap="var(--zauber-space-6)">
-        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-        @* Each part's heading is a group's: an h3 under the panel's h2, smaller than the panel's title (Roadmap D362) *@
-        <p class="zauber-help">
-            @L["layout_rolesSetByAdmin"]
-        </p>
+    <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+    <div class="zauber-current-user-cards">
+        @* Who sets the roles and sections; the user's own page in Users first, for those who may open Users (RV-20) *@
+        <div class="zauber-current-user-card">
+            <div class="zauber-current-user-card-body is-padded">
+                <p class="zauber-current-user-lead">@L["layout_rolesSetByAdmin"]</p>
+                @if (_mayOpenUsers)
+                {
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Icon="manage_accounts"
+                                  Text="@L["layout_openInUsers"]" Click="@OpenInUsersAsync" class="zauber-current-user-open"/>
+                }
+            </div>
+        </div>
 
-        <section aria-labelledby="current-user-name">
-            <AdminHeading Role="AdminHeadingRole.Group" id="current-user-name">@L["general_name"]</AdminHeading>
-            @* Each part is a form: Enter in its boxes sends it, and browsers see the password boxes as a form *@
-            <form @onsubmit="@SaveNameAsync" @onsubmit:preventDefault>
-            <RadzenStack Gap="var(--zauber-space-2)">
+        @* Each part is a form: Enter in its boxes sends it, and browsers see the password boxes as a form *@
+        <section class="zauber-current-user-card" aria-labelledby="current-user-name">
+            <form class="zauber-current-user-card-body" @onsubmit="@SaveNameAsync" @onsubmit:preventDefault>
                 <FormErrorSummary Validation="@_nameValidation"/>
-                <RadzenTextBox @bind-Value="@_name" Name="CurrentUserName" aria-label="@L["general_name"]" MaxLength="150" autocomplete="name" class="zauber-full-width"
-                               @attributes="@_nameValidation.InputAttributes("CurrentUserName", UserNameField)"/>
-                <FieldMessage Validation="@_nameValidation" For="CurrentUserName" Field="@UserNameField"/>
+                <div class="zauber-current-user-row">
+                    <div class="zauber-current-user-row-label">
+                        <label class="zauber-label" id="current-user-name" for="CurrentUserName">@L["general_name"]</label>
+                    </div>
+                    <div class="zauber-current-user-row-editor">
+                        <RadzenTextBox @bind-Value="@_name" Name="CurrentUserName" MaxLength="150" autocomplete="name" class="zauber-full-width"
+                                       @attributes="@_nameValidation.InputAttributes("CurrentUserName", UserNameField)"/>
+                        <FieldMessage Validation="@_nameValidation" For="CurrentUserName" Field="@UserNameField"/>
+                    </div>
+                </div>
                 @ShowMessage(_nameMessage)
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
-                    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Icon="save" Text="@L["layout_saveName"]" Disabled="@_busy"/>
-                </RadzenStack>
-            </RadzenStack>
+                <div class="zauber-current-user-actions">
+                    <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                                  Text="@L["layout_saveName"]" Disabled="@_busy"/>
+                </div>
             </form>
         </section>
 
-        <section aria-labelledby="current-user-email">
-            <AdminHeading Role="AdminHeadingRole.Group" id="current-user-email">@L["layout_emailAddress"]</AdminHeading>
-            <RadzenStack Gap="var(--zauber-space-2)">
-                <p class="zauber-help">@SignInWith(_user.Email)</p>
-                @if (_hasPassword)
-                {
-                    <form @onsubmit="@RequestEmailChangeAsync" @onsubmit:preventDefault>
-                    <RadzenStack Gap="var(--zauber-space-2)">
+        @* Each card's heading is a group's: an h3 under the panel's h2, smaller than the panel's title (Roadmap D362) *@
+        <section class="zauber-current-user-card" aria-labelledby="current-user-email">
+            <div class="zauber-current-user-card-head">
+                <AdminHeading Role="AdminHeadingRole.Group" id="current-user-email">@L["layout_emailAddress"]</AdminHeading>
+                <p class="zauber-help zauber-current-user-signin">@Bold(L["layout_signInWith"].Value, _user.Email)</p>
+            </div>
+            @if (_hasPassword)
+            {
+                <form class="zauber-current-user-card-body" @onsubmit="@RequestEmailChangeAsync" @onsubmit:preventDefault>
                     <FormErrorSummary Validation="@_emailValidation"/>
-                    <RadzenTextBox @bind-Value="@_newEmail" Name="NewEmail" Placeholder="@L["layout_newEmailAddress"]" aria-label="@L["layout_newEmailAddress"]" autocomplete="email" class="zauber-full-width"
-                                   @attributes="@_emailValidation.InputAttributes("NewEmail", NewEmailField, "current-user-email-caption")"/>
-                    <FieldMessage Validation="@_emailValidation" For="NewEmail" Field="@NewEmailField"/>
-                    <RadzenPassword @bind-Value="@_emailPassword" Name="EmailCurrentPassword" Placeholder="@L["layout_yourCurrentPassword"]" aria-label="@L["layout_currentPasswordForEmail"]" AutoCompleteType="AutoCompleteType.CurrentPassword" class="zauber-full-width"
-                                    @attributes="@_emailValidation.InputAttributes("EmailCurrentPassword", CurrentPasswordField)"/>
-                    <FieldMessage Validation="@_emailValidation" For="EmailCurrentPassword" Field="@CurrentPasswordField"/>
-                    <p class="zauber-help" id="current-user-email-caption">
-                        @L["layout_emailChangeCaption"]
-                    </p>
+                    <div class="zauber-current-user-row">
+                        <div class="zauber-current-user-row-label">
+                            <label class="zauber-label" for="NewEmail">@L["layout_newEmailAddress"]</label>
+                            <p class="zauber-help" id="current-user-email-caption">@L["layout_emailChangeCaption"]</p>
+                        </div>
+                        <div class="zauber-current-user-row-editor">
+                            <RadzenTextBox @bind-Value="@_newEmail" Name="NewEmail" autocomplete="email" class="zauber-full-width"
+                                           @attributes="@_emailValidation.InputAttributes("NewEmail", NewEmailField, "current-user-email-caption")"/>
+                            <FieldMessage Validation="@_emailValidation" For="NewEmail" Field="@NewEmailField"/>
+                        </div>
+                    </div>
+                    <div class="zauber-current-user-row">
+                        <div class="zauber-current-user-row-label">
+                            <label class="zauber-label" for="EmailCurrentPassword">@L["layout_yourCurrentPassword"]</label>
+                        </div>
+                        <div class="zauber-current-user-row-editor">
+                            @* Named apart from the Password card's Current password, its visible label first *@
+                            <RadzenPassword @bind-Value="@_emailPassword" Name="EmailCurrentPassword" aria-label="@L["layout_currentPasswordForEmail"]"
+                                            AutoCompleteType="AutoCompleteType.CurrentPassword" class="zauber-full-width"
+                                            @attributes="@_emailValidation.InputAttributes("EmailCurrentPassword", CurrentPasswordField)"/>
+                            <FieldMessage Validation="@_emailValidation" For="EmailCurrentPassword" Field="@CurrentPasswordField"/>
+                        </div>
+                    </div>
+                    @if (_emailSentTo != null)
+                    {
+                        @Note(Bold(L["layout_emailLinkSent"].Value, _emailSentTo))
+                    }
                     @ShowMessage(_emailMessage)
-                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
-                        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Icon="send" Text="@L["layout_sendLink"]" Disabled="@_busy"/>
-                    </RadzenStack>
-                    </RadzenStack>
-                    </form>
-                }
-                else
-                {
-                    <p class="zauber-help">
-                        @L["layout_emailChangeByAdmin"]
-                    </p>
-                }
-            </RadzenStack>
+                    <div class="zauber-current-user-actions">
+                        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                                      Text="@L["layout_sendLink"]" Disabled="@_busy"/>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="zauber-current-user-card-body is-padded">
+                    <p class="zauber-help">@L["layout_emailChangeByAdmin"]</p>
+                </div>
+            }
         </section>
 
-        <section aria-labelledby="current-user-password">
-            <AdminHeading Role="AdminHeadingRole.Group" id="current-user-password">@L["general_password"]</AdminHeading>
-            <RadzenStack Gap="var(--zauber-space-2)">
-                @if (_hasPassword)
-                {
-                    <form @onsubmit="@ChangePasswordAsync" @onsubmit:preventDefault>
-                    <RadzenStack Gap="var(--zauber-space-2)">
-                    @* The account the password managers file the new password under *@
+        <section class="zauber-current-user-card" aria-labelledby="current-user-password">
+            <div class="zauber-current-user-card-head">
+                <AdminHeading Role="AdminHeadingRole.Group" id="current-user-password">@L["general_password"]</AdminHeading>
+            </div>
+            @if (_hasPassword)
+            {
+                <form class="zauber-current-user-card-body" @onsubmit="@ChangePasswordAsync" @onsubmit:preventDefault>
                     <FormErrorSummary Validation="@_passwordValidation"/>
+                    @* The account the password managers file the new password under *@
                     <input type="email" autocomplete="username" value="@_user.Email" readonly hidden aria-hidden="true" tabindex="-1"/>
-                    <RadzenPassword @bind-Value="@_currentPassword" Name="CurrentPassword" Placeholder="@L["layout_currentPassword"]" aria-label="@L["layout_currentPassword"]" AutoCompleteType="AutoCompleteType.CurrentPassword" class="zauber-full-width"
-                                    @attributes="@_passwordValidation.InputAttributes("CurrentPassword", CurrentPasswordField)"/>
-                    <FieldMessage Validation="@_passwordValidation" For="CurrentPassword" Field="@CurrentPasswordField"/>
-                    <RadzenPassword @bind-Value="@_newPassword" Name="NewPassword" Placeholder="@L["layout_newPassword"]" aria-label="@L["layout_newPassword"]" AutoCompleteType="AutoCompleteType.NewPassword" class="zauber-full-width"
-                                    @attributes="@_passwordValidation.InputAttributes("NewPassword", NewPasswordField, "current-user-password-caption")"/>
-                    <FieldMessage Validation="@_passwordValidation" For="NewPassword" Field="@NewPasswordField"/>
-                    <RadzenPassword @bind-Value="@_confirmPassword" Name="ConfirmPassword" Placeholder="@L["layout_newPasswordAgain"]" aria-label="@L["layout_newPasswordAgain"]" AutoCompleteType="AutoCompleteType.NewPassword" class="zauber-full-width"
-                                    @attributes="@_passwordValidation.InputAttributes("ConfirmPassword", ConfirmPasswordField)"/>
-                    <FieldMessage Validation="@_passwordValidation" For="ConfirmPassword" Field="@ConfirmPasswordField"/>
-                    <p class="zauber-help" id="current-user-password-caption">
-                        @L["layout_passwordChangeCaption"]
-                    </p>
+                    <div class="zauber-current-user-row">
+                        <div class="zauber-current-user-row-label">
+                            <label class="zauber-label" for="CurrentPassword">@L["layout_currentPassword"]</label>
+                        </div>
+                        <div class="zauber-current-user-row-editor">
+                            <RadzenPassword @bind-Value="@_currentPassword" Name="CurrentPassword" AutoCompleteType="AutoCompleteType.CurrentPassword" class="zauber-full-width"
+                                            @attributes="@_passwordValidation.InputAttributes("CurrentPassword", CurrentPasswordField)"/>
+                            <FieldMessage Validation="@_passwordValidation" For="CurrentPassword" Field="@CurrentPasswordField"/>
+                        </div>
+                    </div>
+                    <div class="zauber-current-user-row">
+                        <div class="zauber-current-user-row-label">
+                            <label class="zauber-label" for="NewPassword">@L["layout_newPassword"]</label>
+                            <p class="zauber-help" id="current-user-password-caption">@L["layout_passwordChangeCaption"]</p>
+                        </div>
+                        <div class="zauber-current-user-row-editor">
+                            <RadzenPassword @bind-Value="@_newPassword" Name="NewPassword" AutoCompleteType="AutoCompleteType.NewPassword" class="zauber-full-width"
+                                            @attributes="@_passwordValidation.InputAttributes("NewPassword", NewPasswordField, "current-user-password-caption")"/>
+                            <FieldMessage Validation="@_passwordValidation" For="NewPassword" Field="@NewPasswordField"/>
+                        </div>
+                    </div>
+                    <div class="zauber-current-user-row">
+                        <div class="zauber-current-user-row-label">
+                            <label class="zauber-label" for="ConfirmPassword">@L["layout_newPasswordAgain"]</label>
+                        </div>
+                        <div class="zauber-current-user-row-editor">
+                            <RadzenPassword @bind-Value="@_confirmPassword" Name="ConfirmPassword" AutoCompleteType="AutoCompleteType.NewPassword" class="zauber-full-width"
+                                            @attributes="@_passwordValidation.InputAttributes("ConfirmPassword", ConfirmPasswordField)"/>
+                            <FieldMessage Validation="@_passwordValidation" For="ConfirmPassword" Field="@ConfirmPasswordField"/>
+                        </div>
+                    </div>
                     @ShowMessage(_passwordMessage)
-                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
-                        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Icon="key" Text="@L["layout_changePassword"]" Disabled="@_busy"/>
-                    </RadzenStack>
-                    </RadzenStack>
-                    </form>
-                }
-                else
-                {
-                    <p class="zauber-help">
-                        @L["layout_noPasswordCaption"]
-                    </p>
-                }
-            </RadzenStack>
+                    <div class="zauber-current-user-actions">
+                        <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                                      Text="@L["layout_changePassword"]" Disabled="@_busy"/>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="zauber-current-user-card-body is-padded">
+                    <p class="zauber-help">@L["layout_noPasswordCaption"]</p>
+                </div>
+            }
         </section>
 
         <ZauberCMS.Components.Admin.UsersSection.YourAdminLanguage/>
-
-        @if (_mayOpenUsers)
-        {
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left">
-                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Icon="manage_accounts" Text="@L["layout_openInUsers"]" Click="@OpenInUsersAsync"/>
-            </RadzenStack>
-        }
-    </RadzenStack>
+    </div>
 }
+
+@* The panel's footer (R3.1's shell draws it at the bottom): Close, which asks first when something is typed and not
+   saved (RV-20; Umbraco's current-user modal ends with Close) *@
+<AdminFooterActions>
+    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@CloseFromFooterAsync"/>
+</AdminFooterActions>
 
 @code {
     [Inject] public ICurrentUserAccessor CurrentUser { get; set; } = null!;
@@ -155,6 +205,8 @@ else
 
     private (AlertType Type, string Text)? _nameMessage;
     private (AlertType Type, string Text)? _emailMessage;
+    // The address the last link went to: "A link was sent to …" (a08-c)
+    private string? _emailSentTo;
     private (AlertType Type, string Text)? _passwordMessage;
 
     // Each part's messages under its boxes (Docs/AdminUI.md "Validation next to the field", Roadmap D232): the keys are the ones Core's
@@ -234,6 +286,8 @@ else
                 _user!.UserName = result.Entity?.UserName;
                 _name = _user.UserName;
                 _nameMessage = (AlertType.Success, L["layout_nameChanged"].Value);
+                // The panel's sub line is the name (a08-b)
+                ModalInstance?.SetSubtitle(_user.UserName);
                 await AppState.NotifyUserSaved(result.Entity, _user.UserName ?? string.Empty);
             }
             else
@@ -255,6 +309,7 @@ else
         }
 
         _emailMessage = null;
+        _emailSentTo = null;
         _emailValidation.Clear();
         _busy = true;
         try
@@ -276,8 +331,8 @@ else
             _emailPassword = null;
             if (result.Success)
             {
-                _emailMessage = (AlertType.Success,
-                    L["layout_emailLinkSent", newEmail ?? string.Empty].Value);
+                // Both boxes cleared, and the line says where the link went (a08-c)
+                _emailSentTo = newEmail ?? string.Empty;
                 _newEmail = null;
             }
             else
@@ -367,13 +422,22 @@ else
         NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUsersEdit}/{me.Id}"));
     }
 
-    // "You sign in with {0}." with the address in bold: one text for the whole sentence, and neither the address nor
-    // the translation is rendered as markup
-    private RenderFragment SignInWith(string? email)
+    // A sentence with its value in bold ("You sign in with {0}.", "A link was sent to {0}. …"): one text for the whole
+    // sentence, and neither the value nor the translation is rendered as markup
+    private static RenderFragment Bold(string text, string? value)
     {
-        var parts = L["layout_signInWith"].Value.Split("{0}", 2);
-        return @<text>@(parts[0])<strong>@email</strong>@(parts.Length > 1 ? parts[1] : string.Empty)</text>;
+        var parts = text.Split("{0}", 2);
+        return @<text>@(parts[0])<strong>@value</strong>@(parts.Length > 1 ? parts[1] : string.Empty)</text>;
     }
+
+    private static RenderFragment Plain(string text) => builder => builder.AddContent(0, text);
+
+    // What a form did, under its fields, read out when it appears (a08-c; the panel says it in its own lines, D273)
+    private static RenderFragment Note(RenderFragment text) =>
+        @<p class="zauber-current-user-note" role="status">
+            <RadzenIcon Icon="check_circle" aria-hidden="true"/>
+            <span>@text</span>
+        </p>;
 
     // A refusal's reasons about a box under it, the focus on the first; the others in the part's message, as before
     private static (AlertType Type, string Text)? ShowOthers(FormValidation validation, List<ResultMessage> messages)
@@ -383,14 +447,27 @@ else
         return others.Count == 0 ? null : (AlertType.Error, others.MessagesAsString());
     }
 
-    // Read out when it appears (role status), an error as an alert
+    // A success as the form's note, a refusal the field messages do not hold as an alert (read out when it appears)
     private static RenderFragment ShowMessage((AlertType Type, string Text)? message) =>
-        @<text>@if (message is { } shown)
+        @<text>@if (message is { Type: AlertType.Success } done)
         {
-            <div role="@(shown.Type == AlertType.Error ? "alert" : "status")">
+            @Note(Plain(done.Text))
+        }
+        else if (message is { } shown)
+        {
+            <div role="alert" class="zauber-current-user-message">
                 <TailwindAlert Type="@shown.Type" Title="@shown.Text"/>
             </div>
         }</text>;
+
+    // The footer's Close: as the panel's close button, asking first when something typed here is not saved
+    private async Task CloseFromFooterAsync()
+    {
+        if (ModalInstance != null)
+        {
+            await ModalInstance.RequestCloseAsync();
+        }
+    }
 
     private async Task CloseAsync()
     {

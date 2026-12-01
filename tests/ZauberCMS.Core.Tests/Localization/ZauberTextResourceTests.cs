@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,6 +30,7 @@ public partial class ZauberTextResourceTests
     private static readonly HashSet<string> FormattedByCaller =
     [
         "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: layout_signInWith", // split at {0} round a link
+        "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: layout_emailLinkSent", // split at {0} round the address
     ];
 
     // The folders whose text is converted: their files may not keep hard-coded text. Not recursive: each folder is
@@ -236,6 +237,7 @@ public partial class ZauberTextResourceTests
 
         // 10h-4
         "ZauberCMS.Components/Admin/Layout/CurrentUserPanel.razor: @shown.Text", // a localised message, shown
+        "ZauberCMS.Components/Admin/Layout/UserProfile.razor: @ThemeSwitchText", // a localised text, shown (R2.10)
         "ZauberCMS.Components/Admin/StructureSection/ContentTypeEditor.razor: 1 && SelectedTabIndex", // a condition
         // Exceptions and logs whose literal goes on below the throw or log line
         "ZauberCMS.Components/Pages/EntryPage.razor: There is no published page at the error page address ({HttpContext.Request.Path}); ",

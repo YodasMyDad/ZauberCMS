@@ -12,6 +12,9 @@
    here reads the database, so the header cannot fail on it (ZA-215). *@
 @* In the header it is the user's initials in a round avatar (UI-UX guide §7.1, A02), drawn here: no picture is
    fetched from a third party (it was a Gravatar). The button's label names it; the initials are decoration. *@
+@* The menu (UI redesign R2.10, mock-ups shell/a08-a, a08-g): Your account, then Sign out, a hairline between items,
+   under the header with its end under the button's. At 768px and below its first item is the appearance toggle, which
+   the header hides there (zauber-components.css). *@
 <RadzenButton @ref="_button" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="@OpenAsync"
               class="zauber-account-button"
               aria-haspopup="menu" aria-expanded="@(_expanded ? "true" : "false")" aria-label="@L["layout_profileMenu"]" title="@L["layout_profileMenu"]"
@@ -35,14 +38,17 @@
     [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
     [Inject] public ILogger<UserProfile> Logger { get; set; } = null!;
     [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public ThemeService ThemeService { get; set; } = null!;
     [CascadingParameter] public IModalService? ModalService { get; set; }
     private AuthenticationState? AuthState { get; set; }
 
     private const string YourAccount = "your-account";
     private const string LogOut = "log-out";
+    private const string SwitchTheme = "switch-theme";
 
-    // The Actions menu's keys and position (the arrow keys open the menu, which opens below the button)
-    private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/Shared/EntityActionsMenu.razor.js";
+    // The Actions menu's keys (the arrow keys open the menu), where the menu opens (under the header, its end under the
+    // button's) and whether the window is narrow (the appearance toggle is then in the menu)
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/Layout/UserProfile.razor.js";
 
     private RadzenButton? _button;
     private IJSObjectReference? _keys;
@@ -52,6 +58,8 @@
     private long _closedAt;
     private bool _disposed;
     private string _initials = "";
+    private string _userName = "";
+    private bool _narrow;
 
     // A click on the button while its menu is open closes the menu (Radzen closes it at the press, before the click)
     private const int ClickThatClosedMs = 300;
@@ -64,7 +72,8 @@
         // Radzen closes the menu on a navigation without raising OnClose
         ContextMenuService.OnNavigate += HandleMenuClosed;
         AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        _initials = Initials(AuthState.User.GetUserName());
+        _userName = AuthState.User.GetUserName() ?? "";
+        _initials = Initials(_userName);
         // A new name ("Your account", or the user's page in Users) shows at once: the sign-in cookie keeps the old one
         AppState.OnUserSaved += HandleUserSaved;
     }
@@ -80,7 +89,8 @@
         // Raised on the thread of the circuit that saved: this circuit renders on its own
         return InvokeAsync(() =>
         {
-            _initials = Initials(user.UserName);
+            _userName = user.UserName ?? "";
+            _initials = Initials(_userName);
             StateHasChanged();
         });
     }
@@ -143,22 +153,55 @@
         }
 
         var at = await AnchorAsync();
+        _narrow = at?.Narrow == true;
         var args = new MouseEventArgs { ClientX = at?.X ?? click.ClientX, ClientY = at?.Y ?? click.ClientY };
         _openedWith = args;
-        ContextMenuService.Open(args,
-        [
-            new ContextMenuItem { Text = L["layout_yourAccount"], Value = YourAccount, Icon = "person" },
-            new ContextMenuItem { Text = L["layout_logout"], Value = LogOut, Icon = "logout" }
-        ], OnItemClick);
+        ContextMenuService.Open(args, _ => AccountMenu);
+        await AlignMenuAsync();
+    }
+
+    private bool IsDark => AdminTheme.IsDark(ThemeService.Theme);
+
+    // Radzen's context menu from its own menu, so the menu can have its hairlines and its name (a ContextMenuItem
+    // takes neither). Its keys are Radzen's: the arrows, Enter, and Escape, which gives the focus back to the button
+    private RenderFragment AccountMenu => @<RadzenMenu IsContextMenu="true" Responsive="false" Click="@OnItemClick"
+                                                       Close="@CloseFromMenu"
+                                                       AriaLabel="@L["layout_profileMenu"]" class="zauber-account-menu">
+        @if (_narrow)
+        {
+            @* The appearance toggle names the theme it switches to (RV-22), as the header's does *@
+            <RadzenMenuItem Text="@ThemeSwitchText" Value="@SwitchTheme" Icon="@(IsDark ? "light_mode" : "dark_mode")"/>
+            <li class="zauber-account-menu-separator" role="separator"></li>
+        }
+        <RadzenMenuItem Text="@L["layout_yourAccount"]" Value="@YourAccount" Icon="person"/>
+        <li class="zauber-account-menu-separator" role="separator"></li>
+        <RadzenMenuItem Text="@L["account_signOut"]" Value="@LogOut" Icon="logout"/>
+    </RadzenMenu>;
+
+    private string ThemeSwitchText => IsDark ? L["layout_switchToLightTheme"] : L["layout_switchToDarkTheme"];
+
+    // Escape at the menu's root: closed, the focus back on the button (Radzen), and the next click on it opens it
+    private void CloseFromMenu()
+    {
+        ContextMenuService.Close();
+        _closedAt = 0;
     }
 
     private void OnItemClick(MenuItemEventArgs item)
     {
         ContextMenuService.Close();
+        // Closed by its own item, not by a press on the button: the next click on the button opens it again
+        _closedAt = 0;
         switch (item.Value as string)
         {
+            case SwitchTheme:
+                // As the header's toggle does: Radzen's theme (CookieThemeService keeps it), and the layout follows
+                // with the tokens (SectionLayout)
+                ThemeService.SetTheme(IsDark ? AdminTheme.Light : AdminTheme.Dark);
+                break;
             case YourAccount:
-                ModalService?.OpenSidePanel<CurrentUserPanel>(L["layout_yourAccount"]);
+                // The one side-panel shell (R3.1), its sub line the signed-in user's name (a08-b)
+                ModalService?.OpenSidePanel<CurrentUserPanel>(L["layout_yourAccount"], _userName, "person");
                 break;
             case LogOut:
                 NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.ApiLogout), true);
@@ -166,7 +209,25 @@
         }
     }
 
-    private async Task<(int X, int Y)?> AnchorAsync()
+    // Its end under the button's end, once it is drawn
+    private async Task AlignMenuAsync()
+    {
+        if (_keys == null || _button == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _keys.InvokeVoidAsync("alignEnd", _button.Element);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "The account menu was not lined up with its button");
+        }
+    }
+
+    private async Task<(int X, int Y, bool Narrow)?> AnchorAsync()
     {
         if (_keys == null || _button == null)
         {
@@ -176,7 +237,7 @@
         try
         {
             var at = await _keys.InvokeAsync<Anchor?>("anchor", _button.Element);
-            return at == null ? null : (at.X, at.Y);
+            return at == null ? null : (at.X, at.Y, at.Narrow);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
         {
@@ -237,5 +298,5 @@
         }
     }
 
-    private sealed record Anchor(int X, int Y);
+    private sealed record Anchor(int X, int Y, bool Narrow);
 }

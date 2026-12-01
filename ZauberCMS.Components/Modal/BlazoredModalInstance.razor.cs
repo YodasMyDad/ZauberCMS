@@ -212,6 +212,17 @@ public partial class BlazoredModalInstance : IDisposable
     }
 
     /// <summary>
+    /// ZauberCMS (UI redesign R2.10): sets a side panel's sub line under its title, or removes it (null or empty). The
+    /// panel's own content calls it when what the line says changes (Your account's name, once it is saved).
+    /// </summary>
+    /// <param name="subtitle">The line to show under the title.</param>
+    public void SetSubtitle(string? subtitle)
+    {
+        Subtitle = string.IsNullOrWhiteSpace(subtitle) ? null : subtitle;
+        StateHasChanged();
+    }
+
+    /// <summary>
     /// Closes the modal with a default Ok result />.
     /// </summary>
     public async Task CloseAsync() 

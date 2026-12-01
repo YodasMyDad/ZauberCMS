@@ -65,7 +65,11 @@
                 @* The tools keep their width: a narrow header gives the room to the sections, never the account menu
                    (ZA-694) *@
                 <div class="zauber-header-tools">
-                    <RadzenAppearanceToggle LightTheme="@AdminTheme.Light" DarkTheme="@AdminTheme.Dark" />
+                    @* Named by the theme it switches to (RV-22, R2.10); at 768px and below it is the account menu's
+                       first item instead, and hidden here (zauber-components.css) *@
+                    <RadzenAppearanceToggle LightTheme="@AdminTheme.Light" DarkTheme="@AdminTheme.Dark"
+                                            AriaLabel="@ThemeSwitchText" title="@ThemeSwitchText"
+                                            class="zauber-appearance-toggle"/>
                     <UserProfile/>
                 </div>
             </RadzenHeader>
@@ -155,7 +159,17 @@
         NavigationManager.LocationChanged += OnLocationChanged;
     }
 
-    private void OnThemeChanged() => _ = SetTokenModeAsync(AdminTheme.TokenMode(ThemeService.Theme));
+    private void OnThemeChanged()
+    {
+        _ = SetTokenModeAsync(AdminTheme.TokenMode(ThemeService.Theme));
+        // The toggle's name follows the theme (R2.10)
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    // The appearance toggle's name and tooltip: the theme it switches to (RV-22)
+    private string ThemeSwitchText => AdminTheme.IsDark(ThemeService.Theme)
+        ? L["layout_switchToLightTheme"]
+        : L["layout_switchToDarkTheme"];
 
     private async Task SetTokenModeAsync(string mode)
     {

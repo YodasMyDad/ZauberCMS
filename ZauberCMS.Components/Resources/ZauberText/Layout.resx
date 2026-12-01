@@ -76,10 +76,6 @@
     <value>A link was sent to {0}. Your address changes when you open it.</value>
     <comment>Your account panel: after asking for a new email address. {0} = the new email address</comment>
   </data>
-  <data name="layout_logout" xml:space="preserve">
-    <value>Logout</value>
-    <comment>Admin header: profile menu item</comment>
-  </data>
   <data name="layout_nameChanged" xml:space="preserve">
     <value>Your name was changed.</value>
     <comment>Your account panel: after saving the name</comment>
@@ -191,6 +187,14 @@
   <data name="layout_skipToContent" xml:space="preserve">
     <value>Skip to content</value>
     <comment>Admin: the first link on every admin page, shown when focused; it moves the focus to the page's main region</comment>
+  </data>
+  <data name="layout_switchToDarkTheme" xml:space="preserve">
+    <value>Switch to dark theme</value>
+    <comment>Admin header: the appearance toggle's name and tooltip in the light theme (it shows the theme it switches to), and its item in the account menu at 768px and below</comment>
+  </data>
+  <data name="layout_switchToLightTheme" xml:space="preserve">
+    <value>Switch to light theme</value>
+    <comment>Admin header: the appearance toggle's name and tooltip in the dark theme, and its item in the account menu at 768px and below</comment>
   </data>
   <data name="layout_thisPage" xml:space="preserve">
     <value>This page</value>
