@@ -191,6 +191,7 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Core/Content/Services/ContentVersioningService.cs: {userName ?? ",
         "ZauberCMS.Core/Content/Services/ContentVersioningService.cs: Restored from version {version.VersionNumber}",
         "ZauberCMS.Core/Seo/Services/SeoService.cs: Redirect ({redirect.FromUrl} -> {redirect.ToUrl})",
+        "ZauberCMS.Core/Seo/Services/SeoService.cs: {user.Name} {action} {name ?? string.Empty}",
         "ZauberCMS.Core/Content/Services/ContentService.Save.cs: Draft saved - unpublished changes",
         "ZauberCMS.Core/Content/Services/ContentService.Save.cs: Content updated and published",
         "ZauberCMS.Core/Content/Services/ContentService.Save.cs: Content created and published",

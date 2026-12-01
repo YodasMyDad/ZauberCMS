@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using ZauberCMS.Core.Audit.Interfaces;
 using ZauberCMS.Core.Content;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Data;
@@ -86,8 +85,8 @@ public class SeoService(
                 redirect.DateUpdated = DateTime.UtcNow;                
             }
             
-            var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-            await user.AddAudit(redirect, redirect.FromUrl, isUpdate ? AuditExtensions.AuditAction.Update : AuditExtensions.AuditAction.Create, auditService, cancellationToken);
+            // The audit row goes in the change's own save, so a vetoed or failed save leaves none (ZA-800, rule 5)
+            AddAuditIfUser(dbContext, user, redirect.FromUrl, isUpdate ? "Updated" : "Created");
             // Clears the SeoRedirect cache prefix on every server, the redirect middleware's compiled list with it
             return await dbContext.SaveChangesAndLog(redirect, handlerResult, cacheService, extensionManager, cancellationToken);
         }
@@ -142,15 +141,21 @@ public class SeoService(
                     cancellationToken: cancellationToken);
             if (redirect != null)
             {
-                var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-                await user.AddAudit(redirect, $"Redirect ({redirect.FromUrl} -> {redirect.ToUrl})",
-                    AuditExtensions.AuditAction.Delete, auditService,
-                    cancellationToken);
+                // In the delete's own save (ZA-800)
+                AddAuditIfUser(dbContext, user, $"Redirect ({redirect.FromUrl} -> {redirect.ToUrl})", "Deleted");
                 dbContext.Redirects.Remove(redirect);
             }
         }
 
         return (await dbContext.SaveChangesAndLog(redirect, handlerResult, cacheService, extensionManager, cancellationToken))!;
+    }
+
+    /// <summary>Stages the audit row of a change by <paramref name="user"/> on the change's context; none for nobody.</summary>
+    private static void AddAuditIfUser(IZauberDbContext dbContext, Membership.Models.User? user, string? name,
+        string action)
+    {
+        if (user == null) return;
+        dbContext.Audits.Add(new Audit.Models.Audit { Description = $"{user.Name} {action} {name ?? string.Empty}" });
     }
 
     /// <summary>Why the From URL cannot be saved, or null: an exact one is a path, a regular expression must parse.</summary>
