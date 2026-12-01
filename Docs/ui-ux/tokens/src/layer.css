@@ -65,11 +65,18 @@ body { font-family: var(--zauber-font-sans); font-feature-settings: var(--zauber
 .rz-tree { background: transparent; font-size: 0.875rem; }
 .rz-treenode { padding-inline-start: 0; }
 .rz-treenode-content { position: relative; min-height: var(--zauber-size-tree-row); border-radius: var(--zauber-radius-md); padding-inline: 4px 4px; }
-/* Indent by aria-level (rendered by RadzenTree), so hover/selected fills run the full row width. */
-.rz-treenode-content[aria-level="2"] { padding-inline-start: 20px; }
-.rz-treenode-content[aria-level="3"] { padding-inline-start: 36px; }
-.rz-treenode-content[aria-level="4"] { padding-inline-start: 52px; }
-.rz-treenode-content[aria-level="5"] { padding-inline-start: 68px; }
+/* Indent by aria-level (rendered by RadzenTree), so hover/selected fills run the full row width: 16px a level, every
+   level (as the app's zauber-theme.css). A node deeper than level 10 keeps level 10's indent. */
+.rz-treenode-content[aria-level="2"] { padding-inline-start: calc(var(--zauber-space-1) + var(--zauber-space-4)); }
+.rz-treenode-content[aria-level="3"] { padding-inline-start: calc(var(--zauber-space-1) + var(--zauber-space-4) * 2); }
+.rz-treenode-content[aria-level="4"] { padding-inline-start: calc(var(--zauber-space-1) + var(--zauber-space-4) * 3); }
+.rz-treenode-content[aria-level="5"] { padding-inline-start: calc(var(--zauber-space-1) + var(--zauber-space-4) * 4); }
+.rz-treenode-content[aria-level="6"] { padding-inline-start: calc(var(--zauber-space-1) + var(--zauber-space-4) * 5); }
+.rz-treenode-content[aria-level="7"] { padding-inline-start: calc(var(--zauber-space-1) + var(--zauber-space-4) * 6); }
+.rz-treenode-content[aria-level="8"] { padding-inline-start: calc(var(--zauber-space-1) + var(--zauber-space-4) * 7); }
+.rz-treenode-content[aria-level="9"] { padding-inline-start: calc(var(--zauber-space-1) + var(--zauber-space-4) * 8); }
+.rz-treenode-content[aria-level]:not([aria-level="1"], [aria-level="2"], [aria-level="3"], [aria-level="4"], [aria-level="5"], [aria-level="6"],
+  [aria-level="7"], [aria-level="8"], [aria-level="9"]) { padding-inline-start: calc(var(--zauber-space-1) + var(--zauber-space-4) * 9); }
 .rz-treenode-content:not(:has(.rz-tree-toggler)) .rz-treenode-label { padding-inline-start: 28px; } /* 20px toggler + the label's 8px, so leaf icons line up with siblings */
 .rz-treenode-content .rz-treenode-label { flex: 1; min-width: 0; gap: var(--zauber-space-2); background: transparent; color: var(--zauber-color-text); padding-block: 0; min-height: var(--zauber-size-tree-row); }
 .rz-treenode-content:not(.rz-treenode-content-selected):hover,
