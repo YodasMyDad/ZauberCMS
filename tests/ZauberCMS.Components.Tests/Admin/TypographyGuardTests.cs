@@ -21,7 +21,7 @@ namespace ZauberCMS.Components.Tests.Admin;
 /// UI redesign R1.3 (Roadmap D507): the sizes are the seven type tokens of <c>zauber-theme.css</c>; no stylesheet of
 /// ZauberCMS's sets a font size, a font or a line height outside them (<see cref="No_font_size_outside_type_tokens"/>).
 /// </summary>
-public class TypographyGuardTests
+public partial class TypographyGuardTests
 {
     private const string ComponentsFolder = "ZauberCMS.Components";
     private const string KnownOffendersPath = "tests/ZauberCMS.Components.Tests/Admin/TypographyKnownOffenders.txt";

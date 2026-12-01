@@ -113,8 +113,8 @@ removed line is a breaking change for the release notes.
 - Don't put logic in markup; keep components thin and push work into services. No EF in components.
 - Admin UI: Radzen components + the shared building blocks (`EditorRow`, `PropertyInfo`, `TreeButton`, `IconButton`,
   `ItemChooser`, `UnsavedChangesGuard`, `OpenSidePanel`, notification extensions; `AdminPageHeader`, `AdminBox`,
-  `AdminHeading`, `AdminFooterActions` and the type roles of `zauber-components.css` (D507), never an inline font, a raw heading, a
-  Tailwind type or colour utility or a hard-coded colour: `TypographyGuardTests`). See [AdminUI.md](AdminUI.md). The admin, the installer and the account
+  `AdminHeading`, `AdminFooterActions` and the type roles of `zauber-components.css` (D507), never an inline style, a raw heading, a
+  Tailwind utility, `!important` or a hard-coded colour, and buttons from the vocabulary: `TypographyGuardTests`). See [AdminUI.md](AdminUI.md). The admin, the installer and the account
   pages meet WCAG 2.1 AA (Roadmap D150): every control is named and reached with the keyboard, as
   [AdminUI.md](AdminUI.md) "Accessibility" says; `AccessibilityGuardTests` checks icon buttons and click handlers.
 - Text a person reads (admin, installer, account pages, Core messages shown to them) is never a literal: it is
@@ -221,11 +221,19 @@ Run: `dotnet test --solution ZauberCMS.sln -c Release` (repo root). CI runs it o
 - `tests/ZauberCMS.Components.Tests` — plain unit tests of component-side models (`BlockListState`) and the
   snapshot of shipped property-editor type names (`Discovery/Snapshots/PropertyEditors.txt`: adding an editor means
   adding a line; a line may never be removed or renamed — the names are stored in site databases). Source guards:
-  `TypographyGuardTests` (no known offenders, D406) and, for the UI redesign, `DesignSystemGuardTests`: inline
-  styles, Tailwind utilities, `!important`, raw hex colours and buttons outside the vocabulary
-  (Docs/ui-ux/UI-UX-GUIDE.md §2, §6.1), counted per admin file in `Admin/DesignSystemBaseline.txt`, which may only
-  shrink (a count over it fails, and so does one the tree has gone under; `ZAUBER_DESIGN_SYSTEM_ACTUAL=<file>`
-  writes the current counts).
+  `TypographyGuardTests`, one guard with no list of known offenders (D406, UI redesign R1.7): the type rules, and
+  in `TypographyGuardTests.DesignSystem.cs` the design system's (Docs/ui-ux/UI-UX-GUIDE.md §2, §5.4, §6.1), each its
+  own test that fails naming the file and line: no `!important`, no inline style (an inline style may only set
+  component custom properties, `style="--zc-<component>-<name>: @value"`), no Tailwind utility (in any class
+  attribute, a C# class string, a script's or an `@apply`), no `rz-p-*`/`rz-m-*`, a `RadzenStack`/`RadzenRow`
+  `Gap` only a space token, no raw hex or `rgb()` colour, buttons in the vocabulary (`Buttons_use_the_vocabulary`),
+  every `--zauber-*` a token of `Docs/ui-ux/tokens/tokens.json` and every `var(--zc-*)` set by its own component.
+  It reads the admin's `.razor`, `.cs`, `.razor.css`, `.razor.js`, `wwwroot/css` and `wwwroot/js`, the account
+  pages and the installer's pages. Its few exceptions are the `Exemptions` list, each with its reason, and each
+  must still allow something. Every pattern has a sample the rule must flag and one it must pass
+  (`The_rules_flag`, `The_rules_pass`): a new pattern gets both. Run only the guard: `dotnet test --project
+  tests/ZauberCMS.Components.Tests -c Release -- --filter-class "*TypographyGuardTests"`. Component tests that
+  render and click use bUnit (`Shared/AdminTestContext`: the package's text and Core services, and Radzen's).
 - `tests/ZauberCMS.Admin.E2E` — the admin end to end, in a browser (Playwright for .NET, headless Chromium).
   `Infrastructure/AdminSite` is an assembly fixture: one site per run, built as a site's `Program.cs` builds it and
   served by Kestrel on a free local port, Development environment, configuration only from the fixture (a new

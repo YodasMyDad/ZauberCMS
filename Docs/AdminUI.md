@@ -1020,7 +1020,25 @@ rules that fit them) and `Tailwind/input.css` (D402) for an inline font style, a
 `No_font_size_outside_type_tokens` (D507) reads every stylesheet of ZauberCMS's (`wwwroot/css` but the compiled
 `admin.css`, `Tailwind/input.css`, every `.razor.css`, a `.razor`'s `<style>`): a `font` only from a
 `var(--zauber-type-*)`, a `font-size` only from a `var(--zauber-*)` token or `inherit`, no `line-height` in a length.
-`ThemeGuardTests` (D506) keeps `zauber-theme.css` and `zauber-components.css` free of `!important` and raw values. `TypographyKnownOffenders.txt`
+`ThemeGuardTests` (D506) keeps `zauber-theme.css` and `zauber-components.css` free of `!important` and raw values.
+The design system's rules are part of the same guard (`TypographyGuardTests.DesignSystem.cs`, UI redesign R1.7, the
+UI-UX guide §2 rule 6, §5.4, §6.1), over the admin's `.razor`, `.cs`, `.razor.css`, `.razor.js`, `wwwroot/css` and
+`wwwroot/js`, the account pages, the site fallback pages and the installer's pages: no `!important`; no inline style
+(`style`, `Style`, a builder's or an attribute dictionary's `"style"`, a dialog's or notification's `Style`, a
+`<style>` element) but one that only sets component custom properties, written out in the attribute
+(`style="--zc-code-editor-height: @(Height)px"`); no Tailwind utility and no `rz-p-*`/`rz-m-*` in a class (markup,
+a C# class string, a script's `classList`/`className`, a stylesheet's `@apply`); a `RadzenStack`'s or `RadzenRow`'s
+`Gap` a space token; no raw hex or `rgb()`/`hsl()` colour, a `var()` fallback included, outside `zauber-theme.css`'s
+token block; every button a role of the vocabulary (Primary+Filled; Success+Filled for Save and publish only;
+Base+Outlined; Base+Text; Danger+Filled or Danger+Flat+Lighter), Medium or Small, written with enum values the
+guard can read, and an icon-only one named (`aria-label`, or `IconButton`'s `Label`); every `--zauber-*` a token of
+`Docs/ui-ux/tokens/tokens.json`; every `var(--zc-*)` set (`--zc-…:`) in the same component's `.razor`, `.razor.cs`,
+`.razor.css` or `.razor.js`, or, used in a shared stylesheet, there or inline in an admin component. A front-end
+part a site renders (`Shared/BootstrapPagination.razor`) is not read. The few exceptions are the test's `Exemptions`,
+each with its reason (the anti-spam field's and the status message's own hidden styles, which must work without a
+stylesheet; the installer's stylesheet, written into its page before any static file exists; `IconButton`, which
+passes on the role it is given; the dark header's section links until R2.1; `ZauberLogo`'s public `Styles`), and
+each must still allow something. `TypographyKnownOffenders.txt`
 beside it stays empty (comments only): any offence fails, and so does an offence line in that file. A class that
 styles nothing on purpose (a hook a script, a test or a site's stylesheet uses) goes in the test's short
 `HookClasses` list with its reason. Set `ZAUBER_TYPOGRAPHY_ACTUAL` to a file's path to have the test write what it

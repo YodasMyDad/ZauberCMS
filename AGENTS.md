@@ -32,7 +32,8 @@ from this source ([ReadMe.md](ReadMe.md)).
 `ZauberCMS/Components/App.razor` picks the render mode: `/admin` (or no `HttpContext`) → InteractiveServer without
 prerendering, else SSR. One type scale everywhere (admin, side panels, account pages, installer): Inter and the seven type
 tokens, with the role classes and parts in [Docs/AdminUI.md](Docs/AdminUI.md) "Typography and page layout" (D360–D366,
-D507), kept by `TypographyGuardTests`. Admin parts that run code they do not own sit in an `AdminErrorBoundary` (Roadmap D32).
+D507), kept by `TypographyGuardTests`, which also holds the design system's rules (no `!important`, inline style,
+Tailwind or raw colour; buttons in the vocabulary; every `--zauber-*` a token) with no list of known offenders. Admin parts that run code they do not own sit in an `AdminErrorBoundary` (Roadmap D32).
 Adding interactive code to an SSR view silently does nothing.
 
 ## Core principle: pluggable and updatable (owner, 2026-11-25)
