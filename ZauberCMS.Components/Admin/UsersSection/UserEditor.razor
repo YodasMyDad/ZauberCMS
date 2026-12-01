@@ -79,7 +79,7 @@ else if (Access != null && User != null)
                 <AdminLanguagePicker @ref="_adminLanguage" User="@User"/>
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                              AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-                    <RadzenIcon Icon="schedule" class="zauber-icon-sm" IconStyle="IconStyle.Light"/>
+                    <RadzenIcon Icon="schedule" class="zauber-icon-sm zauber-icon-muted" aria-hidden="true"/>
                     <span class="zauber-meta">@(L["users_lastUpdatedAgo", User.DateUpdated.Humanize()])</span>
                 </RadzenStack>
             </RadzenStack>

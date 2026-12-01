@@ -196,6 +196,41 @@ public class AdminTypographyComponentsTests
         Assert.DoesNotContain("font-weight", html, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// ZA-670: the alias's lock and the "last updated" clocks were Radzen's IconStyle.Light, the light theme's lightest
+    /// grey on white (about 1.1:1), so they could not be seen. They are the muted icon (the secondary text colour, well
+    /// over WCAG 1.4.11's 3:1 in both themes) and hidden from screen readers beside their text.
+    /// </summary>
+    [Fact]
+    public async Task ZA670_the_alias_lock_and_last_updated_icons_are_the_muted_icon_not_radzen_s_light_style()
+    {
+        var html = await RenderAsync<PropertyInfo>(new()
+        {
+            [nameof(PropertyInfo.Name)] = "Site Name",
+            [nameof(PropertyInfo.Alias)] = "siteName",
+            [nameof(PropertyInfo.For)] = "globalSettingsSiteName"
+        });
+        var icon = System.Text.RegularExpressions.Regex.Match(html, "<i [^>]*>lock_outline</i>").Value;
+        Assert.Contains("zauber-icon-muted", icon, StringComparison.Ordinal);
+        Assert.Contains("aria-hidden=\"true\"", icon, StringComparison.Ordinal);
+        Assert.DoesNotContain("light", icon.Replace("lock_outline", ""), StringComparison.OrdinalIgnoreCase);
+
+        // No admin markup uses Radzen's light icon style: on the light theme it is all but invisible
+        var components = Path.Combine(RepositoryRoot(), "ZauberCMS.Components");
+        var offenders = Directory.EnumerateFiles(components, "*.razor", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(f => File.ReadAllText(f).Contains("IconStyle.Light", StringComparison.Ordinal))
+            .Select(f => Path.GetRelativePath(components, f))
+            .ToList();
+        Assert.True(offenders.Count == 0, "IconStyle.Light in: " + string.Join(", ", offenders));
+        foreach (var page in new[] { "Admin/ContentSection/ContentEditor.razor", "Admin/StructureSection/ContentTypeEditor.razor",
+                     "Admin/UsersSection/UserEditor.razor" })
+        {
+            Assert.Matches("<RadzenIcon Icon=\"(schedule|lock_outline)\" class=\"zauber-icon-sm zauber-icon-muted\" aria-hidden=\"true\"/>",
+                File.ReadAllText(Path.Combine(components, page)));
+        }
+    }
+
     [Theory]
     [InlineData(AlertType.Error, "zauber-alert-error", "Error:")]
     [InlineData(AlertType.Success, "zauber-alert-success", "Success:")]
@@ -241,5 +276,16 @@ public class AdminTypographyComponentsTests
 
         Assert.Contains("zauber-editor-row", html, StringComparison.Ordinal);
         Assert.DoesNotContain("#e3e3e3", html, StringComparison.Ordinal);
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "ZauberCMS.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("ZauberCMS.sln not found above the test output.");
     }
 }
