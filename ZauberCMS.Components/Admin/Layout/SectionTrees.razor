@@ -12,15 +12,15 @@
     {
         @* Each group is named by its heading; a tree in it without a name of its own takes the heading (D155) *@
         var headingId = BaseTreeNames.NavGroupHeadingId(nav.Value.Alias);
-        <div class="rz-pb-2" role="group" aria-labelledby="@headingId">
-            <div class="px-4 pt-3 pb-1 flex h-14 justify-between items-center">
+        <div class="zauber-nav-group" role="group" aria-labelledby="@headingId">
+            <div class="zauber-nav-group-head">
                 @* In the box-title role (zauber-components.css), not a heading: the page's own headings are its outline *@
                 <div class="zauber-box-title" id="@headingId">@nav.Value.Heading</div>
                 @if (ContextMenuSections.ContainsKey(nav.Value.Alias))
                 {
                     <div>
                         <IconButton Icon="more_horiz" Label="@L["general_actionsFor", nav.Value.Heading]"
-                                    ButtonStyle="ButtonStyle.Dark" Variant="Variant.Text" Size="ButtonSize.Medium"
+                                    ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                     aria-haspopup="menu"
                                     Click="@(args => ShowContextMenuWithItems(args, nav.Value.Alias))"/>
                     </div>

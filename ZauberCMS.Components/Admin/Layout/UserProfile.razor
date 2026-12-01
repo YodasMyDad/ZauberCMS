@@ -10,8 +10,7 @@
    here reads the database, so the header cannot fail on it (ZA-215). *@
 <span class="zauber-profile">
     <RadzenButton @ref="_button" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="@OpenAsync"
-                  class="rz-background-color-primary-darker"
-                  aria-haspopup="menu" aria-expanded="@(_expanded ? "true" : "false")" aria-label="@L["layout_profileMenu"]"
+                  aria-haspopup="menu" aria-expanded="@(_expanded ? "true" : "false")" aria-label="@L["layout_profileMenu"]" title="@L["layout_profileMenu"]"
                   data-zauber-profile="">
         <RadzenGravatar Email="@AuthState?.User.GetUserEmail()" AlternateText=""/>
         <RadzenIcon Icon="@(_expanded ? "keyboard_arrow_up" : "keyboard_arrow_down")" aria-hidden="true"/>

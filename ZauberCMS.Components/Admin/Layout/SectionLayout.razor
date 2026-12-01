@@ -28,7 +28,7 @@
         <div class="zauber-dialog-error" role="alert">
             <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Error" Title="@L["layout_dialogFailed"]"
                            DefaultMessage="@_dialogsBoundary?.Describe(context)"/>
-            <RadzenButton Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="close" Text="@L["general_close"]" class="mt-2"
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="close" Text="@L["general_close"]" class="zauber-dialog-error-close"
                           Click="@(() => _dialogsBoundary?.Recover())"/>
         </div>
     </ErrorContent>
@@ -38,37 +38,38 @@
         @* IsFixed: consumers only call SetSection. Without it every layout re-render (sidebar toggle,
            SetSection) sets the parameters of every consumer again, which made editors reload (ZA-058). *@
         <CascadingValue Value="@this" IsFixed="true">
-            <RadzenHeader class="rz-background-color-primary-darker flex justify-between items-center">
-                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="5"
-                             Style="height: 100%;">
+            <RadzenHeader class="rz-background-color-primary-darker zauber-row zauber-row-between">
+                <div class="zauber-row zauber-header-group">
                     <RadzenSidebarToggle Click="@(() => ToggleSideBar())" ToggleAriaLabel="@L["layout_toggleNavigation"]"/>
                     @*<RadzenIcon Icon="automation"/>*@
                     @* The header's own text colour (the theme's on-primary-darker), as the section links and the menu *@
-                    <ZauberCMS.Components.Shared.ZauberLogo Styles="height: 24px; fill: var(--rz-on-primary-darker, #fff);" />
+                    <ZauberCMS.Components.Shared.ZauberLogo CssClasses="zauber-header-logo" />
                     <nav aria-label="@L["layout_sections"]">
                         <SectionLinks CurrentSection="@(SectionAlias)"/>
                     </nav>
-                </RadzenStack>
-                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="5"
-                             Style="height: 100%;">
+                </div>
+                <div class="zauber-row zauber-header-group">
                     <RadzenAppearanceToggle LightTheme="@AdminTheme.Light" DarkTheme="@AdminTheme.Dark" />
                     <UserProfile/>
-                </RadzenStack>
+                </div>
             </RadzenHeader>
             @if (!SectionAlias.IsNullOrWhiteSpace())
             {
                 @* The navigation's width can be dragged (wwwroot/js/admin-sidebar.js, loaded by App.razor): the trees
                    scroll inside the sidebar, so the divider on its edge stays in place. *@
-                <RadzenSidebar @bind-Expanded="@Expanded" Style="position: relative; overflow: hidden; display: flex;">
-                    <div class="zauber-sidebar-scroll">
-                        @* The trees, nav groups and nav items, plugins' included: one that throws leaves the page open *@
-                        <AdminErrorBoundary @ref="_treesBoundary" Name="@L["layout_navigationBoundary"]">
-                            <SectionTrees SectionAlias="@(SectionAlias)"/>
-                        </AdminErrorBoundary>
+                <RadzenSidebar @bind-Expanded="@Expanded">
+                    @* The box the trees scroll in and the divider is placed in (SectionLayout.razor.css) *@
+                    <div class="zauber-sidebar-inner">
+                        <div class="zauber-sidebar-scroll">
+                            @* The trees, nav groups and nav items, plugins' included: one that throws leaves the page open *@
+                            <AdminErrorBoundary @ref="_treesBoundary" Name="@L["layout_navigationBoundary"]">
+                                <SectionTrees SectionAlias="@(SectionAlias)"/>
+                            </AdminErrorBoundary>
+                        </div>
+                        <div class="zauber-sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"
+                             aria-label="@L["layout_navigationWidth"]"
+                             title="@L["layout_navigationWidthHint"]"></div>
                     </div>
-                    <div class="zauber-sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"
-                         aria-label="@L["layout_navigationWidth"]"
-                         title="@L["layout_navigationWidthHint"]"></div>
                 </RadzenSidebar>
             }
             <RadzenBody>

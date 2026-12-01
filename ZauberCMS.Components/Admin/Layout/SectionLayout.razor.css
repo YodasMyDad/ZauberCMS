@@ -6,7 +6,7 @@
     box-shadow: var(--rz-shadow-2);
     display: none;
     left: 0;
-    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    padding: var(--zauber-space-2) var(--zauber-space-5) var(--zauber-space-3);
     position: fixed;
     width: 100%;
     z-index: 1000;
@@ -21,12 +21,20 @@
 #blazor-error-ui .dismiss {
     cursor: pointer;
     position: absolute;
-    right: 0.75rem;
-    top: 0.5rem;
+    right: var(--zauber-space-3);
+    top: var(--zauber-space-2);
 }
 
 
-/* The navigation scrolls inside the sidebar, so the resize divider on its edge stays put */
+/* Radzen's sidebar holds one box the height of the sidebar: the navigation scrolls inside it, so the resize divider on
+   its edge stays put (in place of an inline style on RadzenSidebar) */
+.zauber-sidebar-inner {
+    position: relative;
+    display: flex;
+    height: 100%;
+    overflow: hidden;
+}
+
 .zauber-sidebar-scroll {
     flex: 1 1 auto;
     min-width: 0;
@@ -39,10 +47,10 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: 6px;
+    width: var(--zauber-space-2);
     cursor: col-resize;
     touch-action: none;
-    z-index: 2;
+    z-index: var(--zauber-z-raised);
 }
 
 .zauber-sidebar-resizer:hover,
@@ -52,8 +60,8 @@
 }
 
 .zauber-sidebar-resizer:focus-visible {
-    outline: 2px solid var(--rz-primary);
-    outline-offset: -2px;
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: calc(var(--zauber-focus-width) * -1);
 }
 
 /* Below Radzen's responsive width the sidebar is shown over the page or hidden: no divider */
@@ -71,12 +79,29 @@
 /* The error shown when a Radzen dialog throws: over the page, so the layout keeps its grid */
 .zauber-dialog-error {
     position: fixed;
-    right: 1rem;
-    bottom: 1rem;
+    right: var(--zauber-space-4);
+    bottom: var(--zauber-space-4);
     z-index: 1100;
-    max-width: 28rem;
+    max-width: calc(var(--zauber-space-10) * 7);
     background: var(--rz-base-background-color);
-    border-radius: 0.375rem;
+    border-radius: var(--zauber-radius-md);
     box-shadow: var(--rz-shadow-4);
-    padding: 0.5rem;
+    padding: var(--zauber-space-2);
+}
+
+.zauber-dialog-error ::deep .zauber-dialog-error-close {
+    margin-top: var(--zauber-space-2);
+}
+
+/* The header's two groups (the toggle, logo and sections; the appearance and the profile): its full height, a
+   space-1 step apart */
+.zauber-header-group {
+    height: 100%;
+    gap: var(--zauber-space-1);
+}
+
+/* The logo in the header's own text colour (ZauberLogo's svg) */
+.zauber-header-group ::deep .zauber-header-logo {
+    height: var(--zauber-space-6);
+    fill: var(--rz-on-primary-darker);
 }
