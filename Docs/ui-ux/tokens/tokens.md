@@ -111,6 +111,7 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Layer | `z-menu` | `20` | same | — (used by the component layer / composed components) | Composed entity menus. Radzen's popups, dialogs and notifications keep Radzen's own layers. |
 | Layer | `z-scrim` | `35` | same | — (used by the component layer / composed components) | The mobile scrim under the drawer. |
 | Layer | `z-drawer` | `40` | same | — (used by the component layer / composed components) | The mobile drawer (the sidebar at ≤768px). |
+| Layer | `z-panel` | `100` | same | — (used by the component layer / composed components) | Side panels and the vendored modal's overlay: over the drawer and its scrim, under Radzen's dialogs (1000–1002) and popups (2000), so a confirm opened from a panel shows over it. |
 | Layer | `z-error` | `2100` | same | — (used by the component layer / composed components) | Blazor's error bar and the dialog error: over everything, Radzen's dialogs (1000–1002) and popups (2000) included. Only an error goes above Radzen's layers. |
 
 ## Dark mode layering (Lee, 1 Dec 2026: "more like shadcn dark")

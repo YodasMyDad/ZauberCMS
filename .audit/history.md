@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P2 part 1 (2026-12-01, on `ui-int` / `rework-2026`, RV-62–RV-81; not an audit run): R3.1, the one side-panel shell; R2.1–R2.4 and R2.13, the header, landmarks, the sidebar's frame and the drawer; the status colours from the P1 review. Tests: the full suite at `dfdacf97` on SQLite, PostgreSQL and SQL Server, 3259 passed, 29 skipped, 0 failed; release build 0 warnings. ZA-657, ZA-706…ZA-712 and ZA-714 fixed; ZA-713 (Low) recorded for R8.2. Next free IDs: ZA-715, ZP-340, D508 (ZA-702…ZA-705 held by P2b)
 UI programme P0, PB and P1 (2026-12-01, on `ui-int` / `rework-2026`, L-9, L-10, D505–D507; not an audit run): the admin E2E harness and the "before" set; RB.1–RB.7 with three review rounds; the theme, the copy pass, every admin folder on the tokens, Tailwind out and the guard with no allow-list. Tests: the final P1 run on SQLite, PostgreSQL and SQL Server (`51a11385`), 3189 passed, 27 skipped, 0 failed; its review found ZA-699…ZA-701, fixed. ZA-650…ZA-701: 49 fixed; ZA-651, ZA-654, ZA-657 open. Next free IDs: ZA-702, ZP-340, D508
 Phase 12, .NET 11 (2026-11-29, on `rework-2026`, D501–D504; not an audit run): retarget to net11.0, SDK 11.0.100, Microsoft/EF/Npgsql 11.0.0, Serilog.AspNetCore 11.0.0, Radzen.Blazor 13.4.0. Runtime Async stays off. Release build 0 warnings. Tests 2856 passed, 2 skipped (ZA-472), SQLite, SQL Server LocalDB, PostgreSQL and Redis. Template smoke test passed. No pending EF model change. ZA-472 stays open (13.4.0 does not fix the tree focus). Next free IDs: ZA-650, ZP-340, D505
 Installer, existing site (2026-11-29, `ada1c299` on `rework-2026`, D500; not an audit run): a database that already has pages asks only for the administrator. The installer suite passed, 132 tests, 0 skipped, on SQLite, SQL Server LocalDB and PostgreSQL. Release build 0 warnings. No new finding. Next free IDs: ZA-650, ZP-340, D501
@@ -85,6 +86,47 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme P2 part 1 (2026-12-01, R3.1, the one side-panel shell; R2.1–R2.4 and R2.13, the header, landmarks
+  and a skip link, the sidebar's frame and the drawer; the status colours from the P1 review; on `ui-int`, to be
+  fast-forwarded into `rework-2026`; L-10).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the
+  decisions (RV-62–RV-81) in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P2"). Each
+  finding below has a regression test. Tests: the full suite on `ui-int` at `dfdacf97` (SQLite, PostgreSQL and SQL
+  Server), 3288 tests: 3259 passed, 29 skipped (the 27 gated snapshot screens and the two ZA-472 tests), 0 failed;
+  release build 0 warnings; ZA-714's tests came after it and pass on PostgreSQL and SQL Server. Recorded: ZA-713
+  (Low, R8.2). ZA-702…ZA-705 are held by P2b, the trees part.
+  - **ZA-657 (Low)** the header's section links stacked in rows at 390. At 768 and below the header is the menu button,
+    the logo's star, the section's name and the tools, and the sections move to the drawer (R2.4). Test: E2E
+    `MobileShellTests`. `d11814e7`.
+  - **ZA-706 (Medium)** found in the P1 markup review: the warning and info toasts kept Radzen's white on the fill
+    (warning 4.24:1 light, 1.82:1 dark), and so did the version comparison's "Modified" badge. Every toast kind is
+    `color-surface-raised` with its on-tint text and the semantic icon; status badges are the tint (`Shade.Lighter`,
+    guide §6.11). Tests: `StatusColourContrastTests.ZA706_…` (two). `dfdacf97`.
+  - **ZA-707 (Low)** a block's "Unpublished" badge was the warning darkened under white text, 3.2:1 in dark. It is
+    `color-warning-tint` with `color-on-warning-tint`. Test: `StatusColourContrastTests.ZA707_…`. `dfdacf97`.
+  - **ZA-708 (Low)** the redirect panel's regex101 link was the accent fill (`rz-color-primary`), 3.43:1 in dark. It is
+    `rz-link`, the link colour. Tests: `StatusColourContrastTests.ZA708_…`, `AdminScreensLayoutTests.ZA542_…`.
+    `dfdacf97`.
+  - **ZA-709 (Low)** the note settings' icon chooser had its own frame in Radzen's base-300 grey, 1.43:1 (a control's
+    boundary needs 3:1). It is the one icon chooser (`zauber-type-icon zauber-icon-chooser`). Test:
+    `StatusColourContrastTests.ZA709_…`. `dfdacf97`.
+  - **ZA-710 (Medium)** found in the P1 markup review (older): the header's focus rings were the page's focus colour on
+    the header's ink, about 1.5:1 in light and 2.0:1 in dark (WCAG 2.4.11, 1.4.11). Every Tab stop in the header and
+    the skip link have a solid 2px `color-focus-on-dark` ring: 8.3:1 light, 6.0:1 dark. Test: E2E `HeaderTests.ZA710_…`
+    (1440 and 390, both themes). `9288952c`.
+  - **ZA-711 (Low)** found in the P1 markup review (older): `DynamicContentProperty` put an editor that takes no
+    `ReadOnly` in a bare fieldset with `ReadOnlyFields`' class, but that class's rules are `ReadOnlyFields`' scoped CSS,
+    so Radzen's switches, drop-downs and check boxes in it still took the pointer. It is a `ReadOnlyFields` now. Test:
+    `ReadOnlyEditorsAndSortTests.ZA711_…`. `dfdacf97`.
+  - **ZA-712 (Low)** found building R3.1 (older): `BlazoredModalInstance.SetTitle` never showed the new title (the focus
+    trap drew the panel once, the next stack change put the old title back, and a panel opened without a title stayed
+    unnamed). Test: `SidePanelShellTests.ZA_TBD_SetTitle_shows_the_new_title_and_the_panels_over_it_follow` (not yet
+    renamed `ZA712_…`). `9777a182`, `87662e75`.
+  - **ZA-714 (Low)** found after the P2 integration run: `TestSite.CreateAsync` made the PostgreSQL or SQL Server
+    database first, then built, migrated and seeded. When any of those threw (the eight SQL Server migrations that
+    timed out in the P1 review, ZA-700), the test never got a site to dispose and the database stayed on the server:
+    eight were left on the local SQL Server. The start disposes what it made (the app, the database and the content
+    root) and rethrows its own exception. Test: `TestContainersTests.ZA714_…` on PostgreSQL and SQL Server; both
+    failed with the clean-up taken out. `f92c5a0c`.
 - **UI programme P0 and P1 (2026-12-01, the admin E2E harness and the "before" set; the theme, the copy pass, the
   admin's folders on the tokens, Tailwind out and the guard with no allow-list, D505–D507; on `ui-int`, to be
   fast-forwarded into `rework-2026`; L-9, L-10).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17,

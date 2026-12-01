@@ -6,7 +6,7 @@
 ## Status (2026-11-29)
 
 > **Phase 10 complete** (10a–10z, 10y-2/3, 10z-2, 10ui-1…3). **Phase 11 complete.** **Phase 12 done** (.NET 11, D501–D504).
-> Next is release planning with the owner. Pickup note: [handoff/README.md](handoff/README.md). Next free IDs: ZA-702, ZP-340, D508.
+> Next is release planning with the owner. Pickup note: [handoff/README.md](handoff/README.md). Next free IDs: ZA-715, ZP-340, D508 (ZA-702…ZA-705 are held by P2b, the UI programme's trees part).
 
 - Branch **`rework-2026`** (pushed). All rework happens here. **Do not merge or push to `main-static`** until the
   owner says so — every push there publishes to nuget.org.
@@ -221,7 +221,7 @@
   **Installer, existing site** (D500, 2026-11-29): a database that already has pages asks only for the
   administrator. The stored site name, language and registration stay; when no name is stored the root page's
   name is saved. Starter content is not offered, and a posted kit does not run.
-  **Next free IDs: ZA-702, ZP-340, D508** (D500 is the existing-site installer; D501–D504 are Phase 12, 2026-11-29; D505–D507 are the UI programme's P1).
+  **Next free IDs: ZA-715, ZP-340, D508** (D500 is the existing-site installer; D501–D504 are Phase 12, 2026-11-29; D505–D507 are the UI programme's P1; ZA-702…ZA-705 are held by P2b, the UI programme's trees part).
   **1 open finding** (ZA-472, Low, Radzen's tree keyboard focus after a redraw). Phase 12 moved Radzen to 13.4.0.
   D341 already compared that build: it does not fix the focus, so the two tests stay skipped and the caveat in
   AdminUI.md "Tree data" stays. ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581 and ZA-593
@@ -6506,6 +6506,50 @@ The admin redesign has its own plan, `Docs/ui-ux/ROADMAP.md` (tasks, status, own
   - Every admin data grid is named with `RadzenDataGrid`'s own `AriaLabel` (ZA-685): the audit log's, a page's
     version history's and Culture and domains' had no accessible name. A grid that set the rework's
     `data-zauber-grid-label` (no released package had it) sets `AriaLabel` instead; the script that copied it is gone.
+
+### UI redesign P2 — shell and side panels, part 1 (R3.1, R2.1–R2.4, R2.13, `Docs/ui-ux/ROADMAP.md`)
+
+The rest of P2 (the trees, R2.5–R2.8, R2.14, R2.15, and Your account, R2.10) follows in part 2. The plan's decisions
+for this part are RV-62–RV-81 in `Docs/ui-ux/ROADMAP.md`.
+
+- **R3.1** (moved into P2, RV-48): one side-panel shell, the vendored modal's side-panel mode (AdminUI.md): the one
+  width, stacked panels 64px a level with a peek where they fit, a breadcrumb and Back from the second level, the
+  panels below `inert`, one scrim, the panel's own surfaces and its `AdminFooterActions` as the sticky footer.
+- **R2.1, R2.13**: the header on its ink, the sections as links with `aria-current`, the user's initials as the
+  avatar; a section load failure shows in place of the links with "Try again".
+- **R2.2**: landmarks (`header`, `nav`, `main`) and a skip link to the main region.
+- **R2.3**: the sidebar's frame: 296px, resized from 240 to 480px with the pointer or the keys, collapsed to a 48px
+  rail with Ctrl+[ or by dragging the divider to the window's edge.
+- **R2.4**: at 768px and below the sections are tiles in a navigation drawer (ZA-657).
+- **Status colours** (the P1 review): ZA-706–ZA-709 and ZA-711 (`.audit/history.md`).
+- **Release notes (D18):**
+  - One side-panel shell (R3.1). Every side panel has one width, `min(1200px, window − 64px)` (it was 80% of the
+    window, 60% from 1400px), and fills the screen at 768px and below. It has a header with a breadcrumb and Back
+    when panels are stacked, and a sticky footer. Panels under the top one move 64px left with a peek, and can't be
+    used until the panels over them close.
+  - `DialogExtensions.OpenSidePanel` no longer passes `ModalSize.Large`; a size given to a side panel is ignored.
+  - New: `OpenSidePanel<T>(title, subtitle, icon, parameters)`, and `ModalOptions.Subtitle` and `ModalOptions.Icon`.
+  - `BlazoredModalInstance.SetTitle` now changes the panel's title (ZA-712), and a `RequestCloseAsync` asked for
+    twice asks once.
+  - A panel's content is no longer handed its parameters again while panels open and close over it.
+  - The modal's centred mode is on the tokens: sizes 320, 512, 768 and 1120px (they were 300, 500, 800 and 1140),
+    32px margins (were 28), a 12px radius and 200ms fades (were 300ms). Its overlay uses the scrim token.
+  - New token `--zauber-z-panel`.
+  - `ISection` gains `Icon`, with a default of `apps`: a plugin section can return its own Material Symbols name,
+    declared on the class that implements `ISection`.
+  - Settings sorts after Structure. The header's order changes, and so does the `/admin` landing for a role that has
+    both Structure and Settings but neither Content nor Media.
+  - The header's avatar shows the user's initials and no longer requests a Gravatar.
+  - The sidebar's width range is 240–480px (it was 200–720); a saved width outside it is clamped. New: the Ctrl+[
+    rail and the drawer at 768px and below.
+  - `SectionLinks` gains a `Tiles` parameter and renders its own `<nav>`.
+  - Text (`ZauberText`): `layout_sectionsFailed` reads "The sections could not be shown"; `layout_navigationWidthHint`
+    is reworded; `layout_toggleNavigation` is removed. New keys: `layout_brandName`, `layout_brandLink`,
+    `layout_skipToContent`, `layout_sidebarLabel`, `layout_showNavigation`, `layout_openNavigation`,
+    `layout_closeNavigation`.
+  - Warning and info toasts are drawn as success and error already were: the raised surface, on-tint text and a
+    semantic icon (they were white on the amber and on the accent fill). The version list's and the comparison's
+    status badges are the tint with its on-tint text.
 
 ## Open questions for the owner
 
