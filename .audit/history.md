@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P0, PB and P1 (2026-12-01, on `ui-int` / `rework-2026`, L-9, L-10, D505–D507; not an audit run): the admin E2E harness and the "before" set; RB.1–RB.7 with three review rounds; the theme, the copy pass, every admin folder on the tokens, Tailwind out and the guard with no allow-list. Tests: the last full run on SQLite, PostgreSQL and SQL Server, before C1 (the P1 re-snap fixes), 2994 passed, 27 skipped, 5 failed (the guard being replaced; three SQL Server create and drop timeouts, ZA-665); the final run is pending. ZA-650…ZA-698: 46 fixed; ZA-651, ZA-654, ZA-657 open. Next free IDs: ZA-699, ZP-340, D508
 Phase 12, .NET 11 (2026-11-29, on `rework-2026`, D501–D504; not an audit run): retarget to net11.0, SDK 11.0.100, Microsoft/EF/Npgsql 11.0.0, Serilog.AspNetCore 11.0.0, Radzen.Blazor 13.4.0. Runtime Async stays off. Release build 0 warnings. Tests 2856 passed, 2 skipped (ZA-472), SQLite, SQL Server LocalDB, PostgreSQL and Redis. Template smoke test passed. No pending EF model change. ZA-472 stays open (13.4.0 does not fix the tree focus). Next free IDs: ZA-650, ZP-340, D505
 Installer, existing site (2026-11-29, `ada1c299` on `rework-2026`, D500; not an audit run): a database that already has pages asks only for the administrator. The installer suite passed, 132 tests, 0 skipped, on SQLite, SQL Server LocalDB and PostgreSQL. Release build 0 warnings. No new finding. Next free IDs: ZA-650, ZP-340, D501
 After Roadmap Phase 10ui-3 (2026-11-29, on its own branch `phase-10ui-3` from 7df8775c, `doublecheck` and `/audit changed` over 7df8775c+wt): Build PASS · Warnings: 0 · Tests: 2836 (2834 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · the browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core) on a scratch copy of the sample database and the empty-database installer, port 5640 · D400–D406 · ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581, ZA-593 fixed; ZP-210 adopted and built. No new finding. ZA-472 stays open for Phase 12 (Radzen). Used: D400…D406 (ZA-550…ZA-559, ZP-240…ZP-249, D407…D409 unused, skipped, not to be filled). Next free IDs: ZA-650, ZP-340, D500
@@ -84,6 +85,156 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme P0 and P1 (2026-12-01, the admin E2E harness and the "before" set; the theme, the copy pass, the
+  admin's folders on the tokens, Tailwind out and the guard with no allow-list, D505–D507; on `ui-int`, to be
+  fast-forwarded into `rework-2026`; L-9, L-10).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17,
+  the plan in `Docs/ui-ux/ROADMAP.md`. P0's baseline recorded the trees' and grids' Tab traps (ZA-651, ZA-652) and the
+  axe failures (ZA-653, ZA-654, ZA-666); the P1 re-snap (`C:/Projects/ZauberCMS-artifacts/after-p1`, pairs in
+  `pairs-p1`) and its review found ZA-686 and ZA-692…ZA-698. Each finding below has a regression test. Tests: the
+  last full run on SQLite, PostgreSQL and SQL Server, before C1 (the re-snap fixes), 2994 passed, 27 skipped, 5 failed
+  (the guard being replaced, and three SQL Server create and drop timeouts, ZA-665); the final run is pending. Axe
+  after P1, 25 screens, both themes, 390 and 1440: only `label-content-name-mismatch` (ZA-654). Open: ZA-651 and ZA-657
+  (P2), ZA-654 (R3.18).
+  - **ZA-650 (Medium)** the content and media pickers allowed any type only when the setting was null, so a list with
+    every box unticked (stored empty) refused every pick. No types ticked means any type (`PickerTypeFilter`, RV-49).
+    Test: `PickerTypeFilterTests.ZA650_…`. `d762d3c5`.
+  - **ZA-652 (Medium)** Tab and Shift+Tab did nothing on an admin data grid or on a link or button in its cells: Radzen's
+    grid prevents the key's default, and no parameter turns that off (WCAG 2.1.2). `admin-accessibility.js` moves the
+    focus to the next stop (the previous with Shift) when a Tab in a grid was stopped. Test: E2E
+    `DataGridKeyboardTests.ZA652_…` (seven grids, both ways; it failed on all seven). `4ab4b595`, `6f536565`.
+  - **ZA-653 (Low)** the type editor's editor chip sat on `--rz-base-200` under its text, so axe colour contrast failed
+    on it in dark (F02). It sits on `color-surface-alt`, its name in `color-text` and its alias in
+    `color-text-secondary` (`PropertyEditor.razor`). Test: `PropertyChipContrastTests.ZA653_…`. `285a7d90`.
+  - **ZA-655 (Medium)** at 390 the media item's Update tab was blank: the file and the fields were one row that never
+    wrapped. They stack at 768 and below (`UpdateMediaForm.razor.css`). Test: `MediaItemNarrowLayoutTests.ZA655_…`.
+    `e313cabc`.
+  - **ZA-656 (Low)** at 390 a block row wrapped its label one letter a line. The label is one line with an ellipsis, and
+    below 768 the buttons wrap under it (`BlockListItem`). Test: `BlockListKeyboardTests.ZA656_…`. `12f3da51`.
+  - **ZA-658 (Low)** the content dashboard was two columns at every width. One column on a phone, two from 768 (guide
+    §7.7). Test: `ContentDashboardLayoutTests.ZA658_…`. `36410904`.
+  - **ZA-659 (Low)** the code editor set its height with a page-wide `<style>` rule, so two code editors on one page both
+    took the last one's height. The height is a custom property on the editor's own box. Test:
+    `CodeEditorHeightTests.ZA659_…`. `5745251e`.
+  - **ZA-660 (Low)** the block list's add button was placed with a position written in the admin's language ("120,5px"
+    in French or German), so it did not follow the pointer. Written the invariant way, as D244. Test:
+    `BlockListDropZoneTests.ZA660_…`. `25816182`.
+  - **ZA-665 (Low)** creating a SQL Server test database timed out at ADO.NET's default 30 seconds on a busy machine,
+    failing a test before it started. Create and drop wait three minutes (`TestContainers`). Tests:
+    `TestContainersTests.ZA665_…` (two). `35eba0d2`.
+  - **ZA-666 (Medium)** `build_tokens.py` wrote the ramp's step 200 in both mode blocks as well as the map's
+    `color-divider`; the dark block's selector won, so dark `--rz-base-200` was a light grey: Radzen's hairlines, the
+    alert fill, and white text at 1.5:1 on the type editor's cards. A ramp step the map sets is left to the map (guide
+    §4.2). Test: `ThemeGuardTests.ZA666_…`. `4db093bf`.
+  - **ZA-667 (Medium)** on the Standard theme, text under 4.5:1 in dark on 20 screens: the header's current section, text
+    and outlined buttons coloured with the fill, the sign-in card's link. They take the text tokens. Test: E2E
+    `ThemeTests.ZA667_…` (axe colour contrast on six screens, both themes). `b3c45a1d`.
+  - **ZA-668 (Low)** Radzen Standard's body picture, a decorative blob, showed behind the admin and the sign-in card. The
+    layer's body rule uses the `background` shorthand. Test: E2E `ThemeTests.ZA668_…`. `78a8b419`.
+  - **ZA-669 (Low)** the block list's insert point was 12px high (axe `target-size`, WCAG 2.5.8, D01 at 390). It is
+    `space-6` high, `size-touch-target` at 768 and below. Test: `BlockListDropZoneTests.ZA669_…`. `98a6b307`.
+  - **ZA-670 (Low)** four icons used Radzen's `IconStyle.Light`, about 1.1:1 on white (the "last updated" clocks and the
+    alias locks). They are the muted icon, hidden from screen readers, and the guard refuses `IconStyle.Light`. Test:
+    `AdminTypographyComponentsTests.ZA670_…`. `964f0413`, `6af8ad01`.
+  - **ZA-684 (Low)** a tree's "Show more" row was the accent fill's colour, 3.43:1 on the dark sidebar. It is
+    `color-accent-text`. Test: `TreeShowMoreContrastTests.ZA684_…` (measured from `tokens.json`; 3.43:1 before).
+    `208edafe` (the rule), `b764505a` (the test).
+  - **ZA-685 (Low)** the audit log's, a page's versions' and Culture and domains' grids had no accessible name. Every
+    admin grid sets Radzen's own `AriaLabel`, written on its `role="grid"` part; `data-zauber-grid-label` and the
+    script that copied it are gone. Tests: `ListDeleteAndOpenTests.ZA685_…` (every grid named) and the Languages
+    render; E2E `DataGridKeyboardTests` checks each grid's name (it failed on the audit log). `a67e0e58`.
+  - **ZA-686 (Low)** a draft page's italic name in the tree lost the top of its last letter to the ellipsis box. An
+    italic name keeps a `space-1` step at its end. Test: `ResnapRegressionTests.ZA686_…`. `3afbcbaf`.
+  - **ZA-692 (Medium)** an off switch's track was `--rz-base-200` in light (1.26:1 on the card) and `--rz-base-600` in
+    dark (1.9:1), under WCAG 1.4.11's 3:1. `--rz-switch-background-color` is `color-border-control`: 3.45:1 light,
+    3.67:1 dark. A departure from the mock-ups, in its own commit (RV-58). Test: `ThemeGuardTests.ZA692_…`. `7003736d`.
+  - **ZA-693 (Low)** with `--rz-layout-body-padding` at 0 for P3's workspace, every page sat flush against the header,
+    the sidebar and the window, and a tab's first field on the tab bar. The body is padded `space-4` until P3 (RV-59).
+    Test: `ResnapRegressionTests.ZA693_…`. `93af9bc1`.
+  - **ZA-694 (Low)** at 390 the header's two groups both shrank, pushing the appearance toggle and the account menu off
+    the window. The right group keeps its width. Test: `ResnapRegressionTests.ZA694_…`. `3d578aa8`.
+  - **ZA-695 (Low)** at 390 the content footer's breadcrumb was squeezed to a letter (axe `target-size` on C02–C06). It
+    is left out at 768 and below; a block panel's Published switch in the same place stays (RV-60). Test:
+    `ResnapRegressionTests.ZA695_…`. `1d592200`, `109bab4b`.
+  - **ZA-696 (Low)** at 768 a grid's sticky header (z-index 2) drew over the sticky footer's Save buttons. New token
+    `z-sticky` (5) for the footer. Test: `ResnapRegressionTests.ZA696_…`. `e389844a`.
+  - **ZA-697 (Low)** the type editor's alias button under a property's name was 18px high (axe `target-size` on F02 and
+    F09). It is at least 24px each way. Test: `ResnapRegressionTests.ZA697_…`. `53a7c5f3`.
+  - **ZA-698 (Low)** at 390 a wrapped horizontal check box list (the role editor's sections) had touching rows: Standard
+    sets its gap to 0. A `space-2` step between rows. Test: `ResnapRegressionTests.ZA698_…`. `1dd21d39`.
+- **UI programme PB (2026-12-01, the composition and element-type fixes RB.1–RB.7 and three review rounds; on `ui-int`,
+  to be fast-forwarded into `rework-2026`; L-10).** Not an audit run. Release notes in `Docs/Roadmap.md`, the rules in
+  `Docs/Services.md`, the account in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Each finding below has a regression test that
+  failed (or did not compile) before its fix; "× the three databases" is SQLite, PostgreSQL and SQL Server.
+  - **ZA-661 (High)** a save turning `IsComposition` off on a composition other types use (through the API or a package
+    import) deleted, with RB.5, every using type's values of its properties. The type save refuses it
+    (`content_compositionInUseStaysOne`). Test: `CompositionRulesTests.ZA661_…`. `2dd31cc3`.
+  - **ZA-662 (High)** types have no concurrency check, so a type page opened before someone added a property, saved after
+    editors had filled it in, took the property off and deleted its values. A save whose removals would delete content
+    is refused when its copy is older than the stored `DateUpdated`; a save gives the caller's copy the stored stamp.
+    Test: `CompositionRemovalTests.ZA662_…`. `7daa01f9`.
+  - **ZA-663 (Medium)** a composition's alias rename renamed live values on every type, so a type that no longer used the
+    composition but kept its own copy of the property had its values renamed away from its alias. The live rename
+    covers only the types the drafts' rename covers. Test: `PropertyAliasRenameTests.ZA663_…`. `5a06a40f`.
+  - **ZA-664 (Medium)** an element-type delete took blocks past the walk's nesting limit (data saved before the limits)
+    for unreached, and deleted them. A block whose page was not walked to the end counts as that page's: the delete is
+    refused and the usage counts it. Test: `ElementTypeDeleteTests.ZA664_…` (× the three databases). `98cc87d9`.
+  - **ZA-671 (High)** turning `IsComposition` on for a page type dropped its stored composition ids, and RB.5 then
+    deleted its pages' values of their properties. Refused while the type has compositions, pages or blocks
+    (`content_typeInUseCannotBecomeComposition`). Test: `CompositionRulesTests.ZA671_…`. `022f860c`.
+  - **ZA-672 (Medium)** the climb from a block to its page stopped at the nesting limit plus two, so a deeper block found
+    no page and an element-type delete purged it. The climb follows `RelatedContentId` until the chain ends. Test:
+    `ElementTypeDeleteTests.ZA672_…` (× the three databases). `4ac1a441`.
+  - **ZA-673 (High)** with RB.5, an import over an existing type deleted the values of every property the package lacks,
+    matched by alias. It is refused, with the counts in its result, unless `ImportContentTypeParameters.AllowRemovals`
+    is set (RV-50; RV-51: a new public type and an `IContentService` overload with a default implementation). Test:
+    `ContentTypeImportExportTests.ZA673_…`. `b55b19f8`.
+  - **ZA-674 (Medium)** element-type usage and delete ran one `LIKE` scan per unreached block and one load per level per
+    page, once per element type. Values are found 50 blocks a query, pages are walked 100 at a time
+    (`NestedContentTree.WalkManyAsync`), every element type in one pass. Test: `ContentTypeUsageTests.ZA674_…` (108
+    commands before, at most 40 after). `eb8d9a9a`.
+  - **ZA-675 (High)** compositions stored without `IsFromComposition` had their properties taken for the type's own, so
+    unticking one kept its values and the dry run counted nothing: ownership is by membership (`TabPropertyOrder`, the
+    type save). That fix then left out a type's own property whenever any composition on the site had one with its id,
+    so a plain rename deleted its values on every page: the set is the compositions the type had or has. Tests:
+    `CompositionRemovalTests.ZA675_…`, `TabPropertyOrderTests.ZA675_…`, `CompositionRulesTests.ZA675_…`. `2cce18ed`,
+    `9da9ad61`.
+  - **ZA-676 (Medium)** a value set by alias only (no property id) was never renamed (RB.2) or removed (RB.5). The page
+    or block save fills the id from the alias. Test: `PropertyAliasRenameTests.ZA676_…`. `a3ee92e4`.
+  - **ZA-677 (Low)** RB.5's keep-walk used the old definition, so a block only a removed value held, below a block that
+    stays, was kept as an orphan and not counted. The walk leaves out the removed properties. Test:
+    `CompositionRemovalTests.ZA677_…`. `bb72c1fd`.
+  - **ZA-678 (Low)** a type Move from the tree moved `DateUpdated`, so a type page left open was refused as an outdated
+    copy (ZA-662) on its next removal. A save that changes only the parent keeps the stamp. Test:
+    `CompositionRemovalTests.ZA678_…` (× the three databases). `09a9dbc6`.
+  - **ZA-679 (Low)** the removal dry run (`ImpactOnly`) changed the caller's type as a save does and logged as a save.
+    It works on a copy and logs at Debug as a dry run. Test: `CompositionRemovalTests.ZA679_…`. `102f926b`.
+  - **ZA-680 (Medium)** the import's dry run and its save were two steps, so a value filled in between them was deleted
+    with `AllowRemovals` off. The save refuses from what it staged itself. Test: `ContentTypeImportExportTests.ZA680_…`.
+    `c46ad55d`.
+  - **ZA-681 (Medium)** values naming an unreached block were matched case-sensitively on PostgreSQL and SQLite, and with
+    `Ordinal` in memory, so a value holding the block's id in upper case did not hold it and the block was purged.
+    Matched ignoring case, the ids as parameters. Test: `ElementTypeDeleteTests.ZA681_…` (× the three databases).
+    `b94f249c`.
+  - **ZA-682 (Medium)** on large sites the climb kept a set of passed items per starting block, and `WalkManyAsync` kept
+    every block's node with its values for a hundred pages. The climb counts steps; the walk keeps ids. Tests:
+    `ContentTypeUsageTests.ZA682_…`, `ElementTypeDeleteTests.ZA682_…` (× the three databases). `4f528157`.
+  - **ZA-683 (Medium)** values stored with no property id got one only on their page's next save, so a rename or a
+    removal missed them. A one-off data step in the daily clean-up (`PropertyValueIdCheck`, as D290's) fills them once
+    per site (`GlobalData` row `ZauberPropertyValueIdsFilled`). Test: `PropertyValueIdCheckTests.ZA683_…` (× the three
+    databases). `0243eca7`.
+  - **ZA-687 (Medium)** that step loaded every such value as tracked rows and saved them in one transaction (lock
+    escalation on SQL Server). It saves 500 values at a time, with its progress in its `GlobalData` row. Test:
+    `PropertyValueIdCheckTests.ZA687_…` (× the three databases). `2343c060`.
+  - **ZA-688 (Medium)** that step skipped pending drafts, so a draft's value with no property id was missed by renames
+    and removals and came back on publish. It fills drafts too, 500 at a time. Test: `PropertyValueIdCheckTests.ZA688_…`
+    (× the three databases). `ba558161`.
+  - **ZA-689 (Low)** the climb ended a looped chain only once its steps passed the rows read, so the cost was the rows
+    times the looped starts. Each start keeps Brent's cycle check. Test: `ContentTypeUsageTests.ZA689_…`. `5738df36`.
+  - **ZA-690 (Low)** the type save staged its renames and removals, reading values, drafts and blocks, before it opened
+    its transaction. It opens the transaction first. Test: `CompositionRemovalTests.ZA690_…` (× the three databases).
+    `e3d40138`.
+  - **ZA-691 (Low)** the holder lookup wrapped the value in `LOWER()` once per term. It looks for each id written in
+    lower and upper case, with no `LOWER()`. Test: `ElementTypeDeleteTests.ZA691_…` (× the three databases). `3aa1033a`.
 - **Installer, existing site (2026-11-29, D500, `ada1c299` on `rework-2026`).** Not an audit run. A database that
   already has pages asks only for the administrator. How it works: [Installer.md](../Docs/Installer.md). The
   installer suite passed, 132 tests, 0 skipped, on SQLite, SQL Server LocalDB and PostgreSQL. Release build 0
