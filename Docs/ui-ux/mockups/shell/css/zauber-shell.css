@@ -1,0 +1,63 @@
+/* zauber-shell.css: the "shell" batch CSS for A08 (account menu, "Your account" panel) and A10 (sections could not
+   be shown). Loads last, after css/zauber-components.css, css/zauber-surface.css and blocklist/css/zauber-blocks.css
+   (the side-panel shell .zp). It styles only content inside a card, a row, a menu or the header's section slot,
+   never the shared surface classes (guide §6.14). Token values only. The b0*-* pages of this folder have their own
+   file. */
+
+/* ===== A08: the "Your account" panel (S, 480) ===== */
+
+/* First card: who sets your roles and sections, and the way to your own page in Users (only for those who may open
+   Users: CurrentUserPanel.razor:120-125). Umbraco puts its "Edit" (to the user's page) first, in "Your profile". */
+.zsh-lead { margin: 0 0 var(--zauber-space-4); font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); }
+
+/* "You sign in with …": the address stands out, and a long one wraps instead of overflowing the card */
+.zsh-signin strong { font-weight: 600; color: var(--zauber-color-text-title); overflow-wrap: anywhere; }
+
+/* Each card is one form: its own button ends the card, on the right */
+.zsh-actions { display: flex; justify-content: flex-end; gap: var(--zauber-space-2); padding-block: var(--zauber-space-1) var(--zauber-space-5); }
+
+/* What a form did, under its fields (role=status; the panel says it in its own lines, not in a toast: D273) */
+.zsh-note { display: flex; align-items: flex-start; gap: var(--zauber-space-2); margin-block: 0 var(--zauber-space-3); padding: var(--zauber-space-2) var(--zauber-space-3);
+  border-radius: var(--zauber-radius-md); background: var(--zauber-color-positive-tint); color: var(--zauber-color-on-positive-tint); font: var(--zauber-type-small) var(--zauber-font-sans); }
+.zsh-note .rzi { flex: 0 0 auto; font-size: 18px; color: var(--zauber-color-on-positive-tint); }
+.zsh-note strong { font-weight: 600; overflow-wrap: anywhere; }
+
+/* A form's error summary (FormErrorSummary) sits at the top of its card's fields */
+.zsh-summary { padding-top: var(--zauber-space-5); }
+.zsh-summary .zauber-alert { padding: var(--zauber-space-3) var(--zauber-space-4); }
+
+/* The field the focus moved to after a refused change (FormValidation.FocusFirstError): the 2px ring of §4.8 */
+.rz-textbox.zsh-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+
+/* The admin language box, closed (RadzenDropDown), full width as the text boxes */
+.zsh-dd.rz-dropdown { display: flex; flex-direction: row; align-items: center; width: 100%; height: var(--zauber-size-control-md); padding-inline: var(--zauber-space-3) var(--zauber-space-1);
+  border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.zsh-dd .rz-dropdown-label { flex: 1; min-width: 0; border: 0; padding: 0; background: none; box-shadow: none; color: var(--zauber-color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zsh-dd .rz-dropdown-label.rz-inputtext { display: block; height: auto; min-height: 0; font: var(--zauber-type-body) var(--zauber-font-sans); }
+.zsh-dd .rz-dropdown-trigger { display: inline-flex; align-items: center; position: static; width: auto; border: 0; background: none; color: var(--zauber-color-text-secondary); }
+
+/* ===== A10: the sections could not be shown ===== */
+/* In the header's section slot (desktop) and in the drawer's sections row (≤768), where the links would be: the
+   inline error of guide §7.9 (a danger tint, an icon, what failed) with Try again (SectionLinks.razor:6-14). */
+.zsh-sections-failed { display: flex; align-items: center; height: 100%; }
+.zsh-failed { display: inline-flex; align-items: center; gap: var(--zauber-space-2); padding: var(--zauber-space-1) var(--zauber-space-1) var(--zauber-space-1) var(--zauber-space-3);
+  border: 1px solid color-mix(in srgb, var(--zauber-color-danger) 30%, transparent); border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-danger-tint); color: var(--zauber-color-on-danger-tint); font: var(--zauber-type-label) var(--zauber-font-sans); white-space: nowrap; }
+.zsh-failed > .rzi { font-size: 18px; color: var(--zauber-color-danger-text); }
+.zsh-failed .rz-button { margin-inline-start: var(--zauber-space-1); background: var(--zauber-color-surface); }
+
+@media (max-width: 768px) {
+  /* Account menu: 44px rows on touch (guide §10). Its first item is the appearance toggle, which the header hides */
+  .zsh-account-menu .item { height: 44px; }
+
+  /* Panel: every target 44px (guide §10); a form's button takes the card's width */
+  .zsh-dd.rz-dropdown { height: 44px; }
+  .zsh-actions .rz-button { flex: 1; min-height: 44px; }
+  .zsh-lead + .rz-button { width: 100%; min-height: 44px; justify-content: center; }
+
+  /* Drawer: the error takes the sections row, its text wraps, Try again is 44px */
+  .zsh-sections-failed.in-drawer { height: auto; }
+  .zsh-sections-failed.in-drawer .zsh-failed { display: flex; flex-wrap: wrap; width: 100%; padding: var(--zauber-space-2) var(--zauber-space-2) var(--zauber-space-2) var(--zauber-space-3); white-space: normal; }
+  .zsh-failed .txt { flex: 1; min-width: 0; }
+  .zsh-failed .rz-button { min-height: 44px; }
+}

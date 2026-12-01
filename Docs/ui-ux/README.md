@@ -106,6 +106,7 @@ Every batch page styles its workspace only with `mockups/css/zauber-surface.css`
 | `mockups/types/html-superseded/`, `png-superseded/` | The five batch 4 pages replaced by batches 6 and 7 (`t02-a-editor-picker`, `t02-b-editor-picker-search`, `t03-a-property-editor-settings`, `t08-a-composition-design`, `t10-b-mobile-390-editor-picker`): 10 HTML, 20 PNG |
 | `mockups/admin/` | Batch 5, users, roles, members, languages, dictionary, Global settings, audit log, recycle bins, Media dashboard: README, FLAGS, `css/zauber-b5.css`; `html/` 72 files, `png/` 72 |
 | `mockups/editor-settings/` | Batch 6, F10 editor settings forms: README, FLAGS, `FEATURE-NOT-PRESENT.md`, `css/zauber-b6.css`; `html/` 38 files, `png/` 38. Also uses batch 4's `mockups/types/css/zauber-types.css` |
+| `mockups/shell/` | Batch 8, P2 shell and trees (M2.1–M2.4): README (pages, decisions RV-20–RV-23, build notes), `css/zauber-shell.css`, `css/zauber-trees.css`; `html/` 26 files, `png/` 26 |
 
 Every batch uses the shared surface files in `mockups/` (`css/`, `vendor/`) rather than copies.
 

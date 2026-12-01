@@ -623,14 +623,14 @@ These rules all live in the same file.
     - The active link has `aria-current="page"`, `color-header-text-active` and a 3px `color-header-indicator` bar.
   - **Right:**
     - No Search and no Help (SB5, SB10: not in this programme, Lee 30 Nov).
-    - **Appearance toggle:** the moon/sun icon, with an `aria-label` "Switch to dark/light theme".
-    - **Account avatar (initials)**, which opens the account menu (A08): Your account (opens the current-user panel: name, email, change password, admin language), then Sign out. *Account menu mock-up pending, Design Manager stage 2.*
+    - **Appearance toggle:** shows the mode it switches to: the moon with "Switch to dark theme" in light, the sun with "Switch to light theme" in dark (RV-22).
+    - **Account avatar (initials)**, which opens the account menu (A08): Your account (opens the current-user panel: name, email, change password, admin language), then Sign out. At ≤768 the appearance toggle is the menu's first item. Mock-ups: `mockups/shell/a08-*` (RV-20).
 - **Skip link:** "Skip to content" is the first focusable element. It's visible on focus and moves focus to `main`.
 - **Sidebar:**
   - The section title (`type-heading`) has the section's "…" (group menus: `SectionNavGroups`) and "+" (create at root).
   - Nav groups have caption headings (`type-caption`), as in Settings (Settings, Languages, Advanced, SEO) and Structure (Content types, Element types, Compositions).
   - The Recycle bin is a link pinned to the bottom of the sidebar with a count badge (as on `s07-a`), in the Content and Media sidebars, not a sidebar group (U5, Lee, 30 Nov 19:15; R2.9).
-- **Section load failure (A10):** an inline message in the header area, "Sections couldn't load", with Retry (M2.2).
+- **Section load failure (A10):** an inline error in place of the section links, "The sections could not be shown", with "Try again". Mock-ups: `mockups/shell/a10-*`.
 - **Mobile:** see §10.
 
 ### 7.2 Tree: all 14 states and its actions (B01–B08). Mock-ups: `02b-tree-states-light/dark`, `02-shell-tree-*`
@@ -657,14 +657,15 @@ These rules all live in the same file.
 | Section | Actions |
 |---|---|
 | Content | Create, Copy, Move, Sort children, Public access, Culture and hostnames, Refresh, SEO checker, Move to recycle bin; plus Publish / Unpublish once R2.7 is built |
-| Content bin | Restore (including "Restore to a chosen place"), Delete permanently, Empty recycle bin |
-| Media | Create folder, Upload, Move, Sort, Refresh, Move to recycle bin |
-| Media bin | The same as the content bin |
-| Structure | Create (type, element type, composition, folder), Copy, Move, Delete |
-| Settings | Create language and the other existing items |
-| Users | Delete user, Delete role, plus the existing create items |
+| Content bin | Restore (including "Restore to a chosen place"), Delete permanently, Empty recycle bin, on the bin page (R3.22) |
+| Media | Folder: Create folder…, Upload media… · Move…, Sort children… · Refresh · Move to recycle bin. Image or file: Move… · Move to recycle bin. "+" on folders only |
+| Media bin | The same as the content bin, on the bin page (R3.22) |
+| Structure | Folder: Create content type / element type / composition… (by tree), Create folder… · Move… · Delete. Type: Copy…, Move… · Delete. "+" on folders only |
+| Settings | Languages node: Create… (a language); Dictionary node: Create dictionary item… (R2.15). No other node has items, so no "…" |
+| Users | Role: Delete; the Admin role has none, so no "…". No user nodes (R2.14); Delete user is on the user's page |
+| Section header and group captions | Content: Create content…, Sort content…. Media: Create folder…, Create media…. Structure, each caption: Create (kind)…, Create folder…. Users header: Create role…. Settings › Languages caption: Create language…, Create dictionary item… (R2.15) |
 
-**Order and layout:** the menu's title row is the node name. Group the actions, put a separator before destructive actions, and keep danger items last, in red (by class).
+**Order and layout:** the menu's title row is the node name. Create first, then Copy and Move, Sort children, Refresh; a separator before destructive actions, which come last, in red (by class) (RV-23). "+" runs the node's Create action. Mock-ups: `mockups/shell/b03-a-tree-menus-*` (menus), `b05-a`, `b06-a`, `b07-a` (Media, Structure, Settings tree states), `../screens-05-12/html/s09-b-*` (Users).
 
 ### 7.3 Content workspace (C02–C05, A06). Mock-ups: `03-workspace-content-light/dark`, `03-workspace-content-validation-light`, `02d-shell-mobile-390-workspace-light`
 - **Header band (64px, `color-surface`, `elevation-1` once content scrolls under it):**
@@ -901,7 +902,7 @@ The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScope
 ## 10. Responsive rules
 | Width | Rules |
 |---|---|
-| **390** (mobile) | The header shows the menu button, logo mark, current section name and avatar. Help and the appearance toggle move into the account menu. Sidebar becomes an overlay drawer, `min(336px, 88vw)`, under the header with the scrim; its top row is the sections as icon-and-label tiles; tree rows are 44px; "…" is always visible as a 44px target and Create moves into it. The workspace header stacks. Property rows stack. The footer shows Save and a full-width Save and publish. **All targets are 44px or more** |
+| **390** (mobile) | The header shows the menu button, logo mark, current section name and avatar. The appearance toggle moves into the account menu (there is no Help, SB10). Sidebar becomes an overlay drawer, `min(336px, 88vw)`, under the header with the scrim; its top row is the sections as icon-and-label tiles; tree rows are 44px; "…" is always visible as a 44px target and Create moves into it. The workspace header stacks. Property rows stack. The footer shows Save and a full-width Save and publish. **All targets are 44px or more** |
 | **768** | The same as mobile (Radzen's breakpoint is `max-width: 768px`). The drawer is still an overlay |
 | **1024+** | Sidebar inline (296px, resizable 240–480). The property label column is 240px |
 | **1280 / 1440** | The main design widths (the mock-ups are drawn at 1440) |
@@ -1108,6 +1109,7 @@ Every scope decision lives in [`ROADMAP.md`](ROADMAP.md): its **Decision registe
 | 30 Nov 2026 | Developer (docs) | U5, B9, R1.9 / docs | Local commit on `rework-2026`, not pushed (see `git log`) | U5 drawn: main `02b-tree-states` (bin foot link, `../css/zauber-components.css` current style), batch 5 `p08-a`…`p08-e` re-rendered and `p08-g`…`p08-j` added (bin list, empty, mobile). s11-a API keys as today's control and s12-f re-rendered (`zauber-screens.css`). B9 traces removed: batch 4 `t03-a`, 18 batch 6 `f10-*` forms. ROADMAP R2.9, R3.16, R6.4 and the U5 row updated; new copy task R1.9 (one editor display name, with code citations). Lee attributions simplified to "Lee, date" | Lee's review of the round 7 mock-ups; the open U, C, D, S and B6 flags | — |
 | 30 Nov 2026 | Claude (review agent) | Review / docs | Local commit on `rework-2026`, not pushed (see `git log`) | Reviewed the whole plan, all seven mock-up batches and the compositions code: [`REVIEW.md`](REVIEW.md) (COMP, BL, SC, TY, AD, DOC findings; 7 composition defects confirmed by tests; GitHub #86 and #50 still reproduce). Lee's scope calls: SB1, SB2, SB9 built; SB3–SB5, SB10, SB17–SB21 not in this programme. `ROADMAP.md` rewritten as the one plan: new phase PB (composition fixes), M-tasks for every redraw, the P4 block settings design, one decision register (review decisions RV-1…RV-17). Guide §13, §16 and §18 are now pointers; §7 and §8 fixed. Superseded, deferred and parked mock-ups moved to `*-superseded/`, `*-deferred/` and `png-before/`; `PLAN.md` and `AUDIT.md` moved to `history/`; `SCREENS.md` statuses normalised, with C21 and G08 added; `README.md` is the single index | Lee: the build go-ahead (OL-1). Lee decided OL-3 (@2x renders dropped from the unpushed commits and gitignored) and OL-4 (sign-off per phase). Design Manager: M0.3 first, then the M-tasks. On go-ahead: P0 and PB in parallel | OL-1, OL-2 |
 | 1 Dec 2026 | Claude (design agent) | M0.1–M0.4 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | **M0.3:** the Design Manager's builders weren't available, so the HTML pages are now the source (RV-18): added `mockups/src/render.py` and `tokens/src/build_tokens.py` (+ `layer.css`, READMEs); the token build reproduces `overrides.css` byte for byte, and `--check` guards it and `tokens.md`. **M0.1:** Search and Help removed from 238 headers (every current and deferred page); `00-direction`, `DIRECTION.md` (also "seven roles"), `DIRECTION.png` and `DIRECTION.pdf` updated. **M0.4:** `02b` Protected cell only, "100 children a page"; `02` menu without "Del"; paging rows use the real `shared_treeShowMore` string. **M0.2:** side-panel rows by panel size (RV-19); numeric stepper as `.zauber-num` (§6.2, S3); 390 view bar, header meta, actions and tab tools in `zauber-surface.css` (§6.14). Every current page was rendered before and after on the same machine and diffed: 141 changed in the header only, 71 not at all (header covered or absent), 36 in the body exactly where intended. **Lee approved M0.1–M0.4 on 1 Dec**; RV-19 confirmed against Umbraco's `property-layout.element.ts` (rows under 700px stack) | M2.1–M2.5 (P2 gate) | OL-1, OL-2 |
+| 1 Dec 2026 | Claude (design lead, 3 drawing agents) | M2.1–M2.5, M2.3 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | New batch 8 [`mockups/shell/`](mockups/shell/README.md): A08 account menu and Your account panel (7 pages incl. 390 and the appearance item), A10 section load failure (2), B03 tree menus sheet, B05–B07 Media, Structure and Settings tree-state sheets; every control traced to code or a task. M2.5: the Users sidebar redrawn on 26 batch 5 pages and `s09-b` (only the sidebar changed, by before/after diff). Appearance toggle fixed on every dark page (sun, "Switch to light theme"; 61 renders changed, nothing below the header). Design calls decided the Umbraco way from its source (RV-20–RV-23); build notes for R2.5, R2.6, R2.10, R2.13–R2.15 in the batch README. Found: the sidebars on `s06`/`s07`/`s11-a` predate the code (M2.6); shared CSS candidates (M0.6) | Lee reviews M2.1–M2.5; then M3.* (P3 gate), M2.6 before P5 | OL-1, OL-2 |
 
 ## 18. File index
 The index of every file in `Docs/ui-ux/` is [`README.md`](README.md).
