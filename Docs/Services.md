@@ -430,7 +430,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   without a word, and their blocks were never deleted. A version restore leaves out a removed property's value (RB.2),
   and so does a page saved from a copy opened before the removal. A value with no property id (set by code by its
   alias) gets the id of the property with that alias when the page is saved, so a rename or removal reaches it
-  (ZA-TBD). A save from a copy of the type older than the stored one (its `DateUpdated`) is refused when it
+  (ZA-TBD); values stored before with none get theirs from the daily clean-up, once per site (`PropertyValueIdCheck`,
+  ZA-TBD). A save from a copy of the type older than the stored one (its `DateUpdated`) is refused when it
   would delete anything (ZA-TBD); a save gives the caller's copy the stored stamp, and a save that changes only the
   type's parent (the tree's Move) keeps it, so a type page open through a Move is not an outdated copy.
 
@@ -475,7 +476,13 @@ The Redis cache-clear listener
 **One-off steps after an update (D290).** A data fix that has to read files, or may take long, is not done in the
 start (the migrations and `ISeedData` run there, before the site serves): the daily clean-up runs it, in the
 background, on the server that runs the clean-up. Each records its progress in a `GlobalData` row and is done once
-per site; a run stopped by a shutdown carries on at the next one. Today there is one:
+per site; a run stopped by a shutdown carries on at the next one. Today there are two:
+
+- **Property ids of stored values (`PropertyValueIdCheck`, ZA-TBD).** A value code stored by its alias only (no
+  `ContentTypePropertyId`) gets the id of the property with that alias on its item's type, so a rename or removal of
+  the property reaches it (Roadmap PB). Once per site, recorded by the `GlobalData` row `ZauberPropertyValueIdsFilled`
+  (what it filled and what it left), saved with the values in one `SaveChangesAndLog`; a failed save leaves no row and
+  the next run tries again. A value whose alias its type does not have is left.
 
 - **Image sizes (`MediaSizeCheck`, ZA-405).** Images uploaded before D250 recorded the size they are stored at, so a
   photo stored on its side (EXIF orientation 5 to 8) has its width and height the wrong way round. Each JPEG, PNG and

@@ -76,6 +76,21 @@ internal class DailyJob(IServiceProvider serviceProvider, IOptions<ZauberSetting
         {
             logger.LogError(e, "The check of the images' width and height stopped; the next daily run carries on");
         }
+
+        // Values stored with no property id get their property's, once per site (ZA-TBD)
+        try
+        {
+            await ActivatorUtilities.CreateInstance<Content.PropertyValueIdCheck>(serviceProvider)
+                .RunAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Giving stored values with no property id their property's stopped; the next daily run tries again");
+        }
     }
 
     private async Task CleanUpAsync(CancellationToken cancellationToken)
