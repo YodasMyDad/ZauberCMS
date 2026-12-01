@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 
@@ -149,8 +149,9 @@ public class HeaderTests(AdminSite site)
             }
         }
 
-        // The skip link, the logo, the sections (at 390 the menu button instead), the toggle and the account menu
-        Assert.True(seen.Count >= (width > 768 ? 9 : 5), "Tab stops in the header: " + string.Join(", ", seen));
+        // The skip link, the logo, the sections (at 390 the menu button instead), the toggle and the account menu; at
+        // 768px and below the toggle is the account menu's first item, not in the header (R2.10)
+        Assert.True(seen.Count >= (width > 768 ? 9 : 4), "Tab stops in the header: " + string.Join(", ", seen));
         Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 

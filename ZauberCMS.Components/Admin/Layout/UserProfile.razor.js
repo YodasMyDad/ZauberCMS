@@ -22,28 +22,27 @@ export function anchor(button) {
     return { x: Math.round(rect.left), y: Math.round(bottom + gap), narrow: narrow.matches };
 }
 
-// Once Radzen has drawn the menu (its position is set as it opens, the menu hidden while it is measured), its end goes
-// under the button's end. A few frames at most: a menu that is not there by then is left where Radzen put it.
+// Once Radzen has drawn the menu, its end goes under the button's end. Radzen positions its popup as it opens (a round
+// trip after this is called, and again if it measures it again), so for a moment the open popup's place is set each
+// frame: two seconds, then it is left where it is. A popup closing (Escape, then the menu opened again at once) is not
+// the one to move.
 export function alignEnd(button) {
-    let frames = 0;
+    const until = performance.now() + 2000;
     const step = () => {
-        // The popup Radzen positions (it holds the context menu, which holds this menu)
-        const menu = document.querySelector('.zauber-account-menu')?.closest('.rz-popup');
-        if (!button || !button.isConnected || !menu || menu.style.display === 'none') {
-            if (++frames < 20) {
-                requestAnimationFrame(step);
+        const popup = Array.from(document.querySelectorAll('.zauber-account-menu'))
+            .map(menu => menu.closest('.rz-popup'))
+            .find(p => p && p.classList.contains('rz-open') && !p.classList.contains('rz-close')
+                && p.style.display !== 'none' && p.offsetWidth > 0);
+        if (button && button.isConnected && popup) {
+            const left = `${Math.max(0, Math.round(button.getBoundingClientRect().right - popup.offsetWidth))}px`;
+            if (popup.style.left !== left) {
+                popup.style.left = left;
             }
-
-            return;
         }
 
-        if (menu.style.visibility === 'hidden' && ++frames < 20) {
+        if (performance.now() < until) {
             requestAnimationFrame(step);
-            return;
         }
-
-        const end = button.getBoundingClientRect().right;
-        menu.style.left = `${Math.max(0, Math.round(end - menu.offsetWidth))}px`;
     };
 
     requestAnimationFrame(step);

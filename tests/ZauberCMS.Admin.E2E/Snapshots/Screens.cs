@@ -51,7 +51,8 @@ public static class Screens
         }),
 
         // The account menu and Your account (R2.10, shell/a08-*): the menu, the panel at its top and its end, a link
-        // sent to a new address, a password refused (nothing the administrator signs in with changes)
+        // sent to a new address, a password refused. The last two as a user of their own each time: one link a minute
+        // is sent per account, and wrong passwords lock it, so the administrator's account is left alone
         new("A08", "account-menu", _ => "/admin/content", async (page, _) =>
         {
             await Page(page, ".zauber-page-title");
@@ -63,8 +64,9 @@ public static class Screens
             await YourAccount(page);
             await page.Locator("[data-zauber-panel] .zauber-panel-body").EvaluateAsync("b => b.scrollTop = b.scrollHeight");
         }),
-        new("A08", "email-link-sent", _ => "/admin/content", async (page, _) =>
+        new("A08", "email-link-sent", _ => "/admin/content", async (page, site) =>
         {
+            await SignInAsOwnUserAsync(page, site);
             await YourAccount(page);
             await page.Locator("input[name=NewEmail]").FillAsync("ada.new@example.test");
             await page.Locator("input[name=EmailCurrentPassword]").FillAsync(SampleSite.Password);
@@ -72,8 +74,9 @@ public static class Screens
             await Visible(page, ".zauber-current-user-note");
             await page.Locator(".zauber-current-user-note").ScrollIntoViewIfNeededAsync();
         }),
-        new("A08", "password-refused", _ => "/admin/content", async (page, _) =>
+        new("A08", "password-refused", _ => "/admin/content", async (page, site) =>
         {
+            await SignInAsOwnUserAsync(page, site);
             await YourAccount(page);
             await page.Locator("input[name=CurrentPassword]").FillAsync("Not-the-passw0rd");
             await page.Locator("input[name=NewPassword]").FillAsync("Another-Passw0rd");
@@ -230,6 +233,32 @@ public static class Screens
         }
 
         await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    private static int _ownUsers;
+
+    /// <summary>
+    /// Signs the page's browser in as a new editor of its own (the theme cookie kept), for a screen whose form changes
+    /// the account or is limited per account, then goes back to the Content section.
+    /// </summary>
+    private static async Task SignInAsOwnUserAsync(IPage page, SampleSite site)
+    {
+        var n = Interlocked.Increment(ref _ownUsers);
+        var email = $"sam{n}@example.test";
+        await site.CreateUserAsync("Sam Sample", email, ZauberCMS.Core.Constants.Roles.EditorRoleName,
+            TestContext.Current.CancellationToken);
+        var theme = (await page.Context.CookiesAsync()).Where(c => c.Name == AdminThemes.CookieName).ToList();
+        await page.Context.ClearCookiesAsync();
+        if (theme.Count > 0)
+        {
+            await page.Context.AddCookiesAsync(theme.Select(c => new Cookie
+            {
+                Name = c.Name, Value = c.Value, Domain = c.Domain, Path = c.Path
+            }));
+        }
+
+        await AdminPage.SignInAsync(page, email, SampleSite.Password);
+        await AdminPage.GotoAsync(page, "/admin/content");
     }
 
     /// <summary>Opens the header's account menu and waits until it has settled under the button.</summary>

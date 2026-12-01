@@ -29,6 +29,10 @@ public class AccountMenuTests(AdminSite site)
         "const id = menu?.getAttribute('aria-activedescendant'); const item = id ? document.getElementById(id) : null; " +
         "return !!item && item.textContent.includes(text); }";
 
+    // The id of the menu's active item while it has the focus, else null
+    private const string ActiveItem =
+        "(() => document.activeElement?.closest('.zauber-account-menu')?.getAttribute('aria-activedescendant') ?? null)()";
+
     // The menu as the browser shows it: open, and its items' texts
     private static ILocator OpenMenu(IPage page) => page.Locator(Menu).Locator("visible=true");
 
@@ -281,11 +285,15 @@ public class AccountMenuTests(AdminSite site)
         {
             await avatar.FocusAsync();
             await page.Keyboard.PressAsync("ArrowDown");
-            await Assertions.Expect(OpenMenu(page)).ToBeVisibleAsync();
+            await MenuOpenedAsync(page);
+            // The menu has the focus and an active item (Radzen sets it a round trip after it opens)
+            await page.WaitForFunctionAsync(ActiveItem + " != null");
             // The items' order depends on the width: the active item is Your account before Enter
             for (var i = 0; i < 3 && !await page.EvaluateAsync<bool>(ActiveItemIs, "Your account"); i++)
             {
+                var before = await page.EvaluateAsync<string?>(ActiveItem);
                 await page.Keyboard.PressAsync("ArrowDown");
+                await page.WaitForFunctionAsync($"before => ({ActiveItem}) !== before", before);
             }
 
             await page.Keyboard.PressAsync("Enter");
