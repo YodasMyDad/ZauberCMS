@@ -1342,8 +1342,18 @@ a.zauber-skip:focus-visible {
   }
 }
 
-/* At 768px and below: 44px targets, and "+" moves into the "…" menu, which lists Create too */
+/* At 768px and below: 44px rows and targets (guide §10, 02c), and "+" moves into the "…" menu, which lists Create too */
 @media (max-width: 768px) {
+  .rz-sidebar .rz-tree .rz-treenode-content,
+  .rz-sidebar .rz-tree .rz-treenode-content .rz-treenode-label {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  /* The selected row's bar stays centred on the taller row */
+  .rz-sidebar .rz-tree .rz-treenode-content-selected::before {
+    inset-block: calc((var(--zauber-size-touch-target) - var(--zauber-size-icon)) / 2);
+  }
+
   .zauber-node-actions {
     display: flex;
     margin-inline-start: 0;
