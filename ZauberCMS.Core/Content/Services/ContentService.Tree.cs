@@ -210,6 +210,11 @@ public partial class ContentService
                 Description = $"{user.Name} {(isUpdate ? "Updated" : "Created")} {rootEntity.Name ?? nameof(Models.Content)}"
             });
         }
+        else if (draftMode && parameters.DraftAuditDescription != null)
+        {
+            // A draft that records itself (a version restore of a published page, R3.10), in the draft's own save
+            dbContext.Audits.Add(new Audit.Models.Audit { Description = parameters.DraftAuditDescription });
+        }
 
         HandlerResult<Models.Content> saveResult;
         await using (var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken))
@@ -242,11 +247,11 @@ public partial class ContentService
             var published = !draftMode && rootEntity.Published;
             await CreateVersionAfterSaveAsync(scope, rootEntity,
                 published ? ContentVersionStatus.Published : ContentVersionStatus.Draft,
-                draftMode
+                parameters.VersionComment ?? (draftMode
                     ? "Draft saved - unpublished changes"
                     : published
                         ? (isUpdate ? "Content updated and published" : "Content created and published")
-                        : (isUpdate ? "Content updated" : "Content created"),
+                        : (isUpdate ? "Content updated" : "Content created")),
                 user?.Id, rootEntity.Id, cancellationToken);
         }
 

@@ -154,7 +154,11 @@ public class ContentVersioningService(
     /// <summary>
     /// Restores a version: the content gets the version's name, navigation settings, property values and blocks.
     /// Where the content sits in the tree, its language and whether it is published stay as they are now (ZA-075).
-    /// A pending draft is discarded, because it was based on the values this replaces.
+    /// A restore saves and never publishes (RV-26, Roadmap R3.10), as Umbraco's <c>ContentService.Rollback</c> saves:
+    /// a published page gets the version as its draft (<see cref="SaveContentParameters.SaveUnpublishedOnly"/>, its
+    /// blocks' drafts too), so the live page stays as it is and the page is "Published, with changes"
+    /// (<c>Content.UnpublishedContentId</c>) until it is published; an unpublished page gets the version's values
+    /// on its row. A pending draft is replaced, because it was based on the values this replaces.
     /// </summary>
     public async Task<HandlerResult<ContentVersion>> PublishVersionAsync(PublishContentVersionParameters parameters, CancellationToken cancellationToken = default)
     {
@@ -181,12 +185,18 @@ public class ContentVersioningService(
             return handlerResult;
         }
 
+        if (content.Published)
+        {
+            // A restore saves, it never publishes (RV-26, R3.10): the live page stays as it is
+            return await RestoreAsDraftAsync(scope, dbContext, version, parameters, cancellationToken);
+        }
+
         // One transaction from here (disposed without a commit, it rolls back). The page row is locked first, so a
         // version saved for the page at the same moment waits (ZA-146); the old published version's flag is switched
         // off and saved before anything else changes, so the save hooks see it and the unique index holds.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         await LockContentRowAsync(dbContext, content.Id, cancellationToken);
-        if (content.Published || version.IsCurrentPublished)
+        if (version.IsCurrentPublished)
         {
             var cleared = await ClearFlagsAsync(dbContext, content.Id, currentPublished: true, latestDraft: false,
                 keepVersionId: version.Id, cancellationToken);
@@ -207,17 +217,9 @@ public class ContentVersioningService(
                 useStoredDrafts: true, cancellationToken)).Ids);
         }
 
-        if (content.Published)
-        {
-            // The restored values are what is live now (the old flag was switched off above)
-            version.Status = ContentVersionStatus.Published;
-            version.IsCurrentPublished = true;
-            version.DatePublished = DateTime.UtcNow;
-            version.CreatedById = parameters.PublishedByUserId; // Update the publisher
-        }
-
-        RestoreVersionToContent(dbContext, version, content,
-            await CurrentAliasesAsync(dbContext, content.ContentTypeId, cancellationToken));
+        RestoreVersionToContent(version, content,
+            await CurrentAliasesAsync(dbContext, content.ContentTypeId, cancellationToken),
+            property => dbContext.ContentPropertyValues.Remove(property));
         content.DateUpdated = DateTime.UtcNow;
         if (parameters.PublishedByUserId != null)
         {
@@ -238,7 +240,8 @@ public class ContentVersioningService(
         // Restore block list content from snapshots. The version's blocks are what the content holds now: their
         // pending drafts go (they were edits of what this replaces), and blocks only the replaced values used are
         // deleted. A block whose element type was deleted since is left out, with a warning (ZA-603).
-        var (omittedBlocks, blockWarnings) = await RestoreBlockListContentAsync(dbContext, version, content, cancellationToken);
+        var (omittedBlocks, blockWarnings, _) = await RestoreBlockListContentAsync(dbContext, version, content,
+            asDraft: false, cancellationToken);
         var restoredBlockIds = version.BlockListSnapshots.Where(s => s.ContentSnapshot.IsNestedContent &&
                                                                       !omittedBlocks.Contains(s.ContentId))
             .Select(s => s.ContentId).ToHashSet();
@@ -289,6 +292,65 @@ public class ContentVersioningService(
 
         // Clear content cache. See CreateVersionAsync for prefix-format reasoning.
         cacheService.ClearCachedItemsWithPrefix(nameof(Models.Content));
+
+        return handlerResult;
+    }
+
+    /// <summary>
+    /// The restore of a published page (RV-26, Roadmap R3.10): the version's name, navigation settings, values and
+    /// blocks, built as <see cref="RestoreVersionToContent"/> and <see cref="RestoreBlockListContentAsync"/> build them
+    /// (the same rules: values under their property's alias now, a block whose element type is gone left out with a
+    /// warning), are saved as the page's draft through <see cref="IContentService.SaveContentAsync"/> with
+    /// <see cref="SaveContentParameters.SaveUnpublishedOnly"/>: one change with the audit row, and a draft version
+    /// commented "Restored from version N". The live page, its blocks, its tag links and its published version stay as
+    /// they are; the draft replaces a pending one, and blocks only that draft used are deleted.
+    /// </summary>
+    private async Task<HandlerResult<ContentVersion>> RestoreAsDraftAsync(IServiceScope scope,
+        IZauberDbContext dbContext, ContentVersion version, PublishContentVersionParameters parameters,
+        CancellationToken cancellationToken)
+    {
+        var handlerResult = new HandlerResult<ContentVersion>();
+
+        // The page as stored, untracked: the save checks the copy against it (its draft link and the draft's date)
+        var page = await dbContext.Contents.AsNoTracking()
+            .Include(c => c.PropertyData)
+            .Include(c => c.UnpublishedContent)
+            .FirstOrDefaultAsync(c => c.Id == version.ContentId, cancellationToken);
+        if (page == null)
+        {
+            handlerResult.AddMessage(text["content_notFound"], ResultMessageType.Error);
+            return handlerResult;
+        }
+
+        RestoreVersionToContent(version, page,
+            await CurrentAliasesAsync(dbContext, page.ContentTypeId, cancellationToken),
+            property => page.PropertyData.Remove(property));
+        page.InvalidateContentValuesCache();
+        var (_, blockWarnings, blocks) = await RestoreBlockListContentAsync(dbContext, version, page,
+            asDraft: true, cancellationToken);
+
+        var userName = parameters.PublishedByUserId == null
+            ? null
+            : await dbContext.Users.AsNoTracking().Where(u => u.Id == parameters.PublishedByUserId)
+                .Select(u => u.UserName).FirstOrDefaultAsync(cancellationToken);
+
+        var contentService = scope.ServiceProvider.GetRequiredService<IContentService>();
+        var saved = await contentService.SaveContentAsync(new SaveContentParameters
+        {
+            Content = page,
+            SaveUnpublishedOnly = true,
+            Blocks = blocks,
+            DraftAuditDescription = $"{userName ?? "Unknown"} Restored {page.Name} to version {version.VersionNumber}",
+            VersionComment = $"Restored from version {version.VersionNumber}"
+        }, cancellationToken);
+
+        handlerResult.Success = saved.Success;
+        handlerResult.Messages.AddRange(saved.Messages);
+        if (saved.Success)
+        {
+            handlerResult.Entity = version;
+            handlerResult.Messages.AddRange(blockWarnings);
+        }
 
         return handlerResult;
     }
@@ -564,8 +626,10 @@ public class ContentVersioningService(
     // (parent, path, sort order), language, content type, URL and publish state stay as they are (ZA-075).
     // Values are restored under their property's alias now (RB.2), and only for properties the type still has, its
     // compositions' included, as a block's are: a removed property's value came back (COMP-3)
-    private static void RestoreVersionToContent(IZauberDbContext dbContext, ContentVersion version, Models.Content content,
-        Dictionary<Guid, string?> currentAliases)
+    // A value the version does not have is handed to removeValue: removed from the context for a tracked row, from
+    // the item's values for a draft (RestoreAsDraftAsync).
+    private static void RestoreVersionToContent(ContentVersion version, Models.Content content,
+        Dictionary<Guid, string?> currentAliases, Action<ContentPropertyValue> removeValue)
     {
         content.Name = version.Snapshot.Name;
         content.HideFromNavigation = version.Snapshot.HideFromNavigation;
@@ -605,7 +669,7 @@ public class ContentVersioningService(
         var propertiesToRemove = content.PropertyData.Where(p => !propertyIdsInVersion.Contains(p.ContentTypePropertyId)).ToList();
         foreach (var property in propertiesToRemove)
         {
-            dbContext.ContentPropertyValues.Remove(property);
+            removeValue(property);
         }
     }
 
@@ -880,8 +944,16 @@ public class ContentVersioningService(
         }).ToList();
     }
 
-    private async Task<(HashSet<Guid> Omitted, List<ResultMessage> Warnings)> RestoreBlockListContentAsync(
-        IZauberDbContext dbContext, ContentVersion version, Models.Content content, CancellationToken cancellationToken)
+    /// <summary>
+    /// The version's blocks as they were, for the restore of <paramref name="content"/>. On the row path
+    /// (<paramref name="asDraft"/> false) each block's row is updated on the context, or added when it is gone; for a
+    /// draft (<see cref="RestoreAsDraftAsync"/>) they are untracked copies for <see cref="SaveContentParameters.Blocks"/>
+    /// and nothing is staged. Returns the blocks left out (their element type is gone, or the block they belong to
+    /// was), a warning for each, and the restored blocks.
+    /// </summary>
+    private async Task<(HashSet<Guid> Omitted, List<ResultMessage> Warnings, List<Models.Content> Blocks)>
+        RestoreBlockListContentAsync(IZauberDbContext dbContext, ContentVersion version, Models.Content content,
+            bool asDraft, CancellationToken cancellationToken)
     {
         // Cache valid ContentTypeProperty IDs per ContentType so schema-drift filtering doesn't N+1.
         // Each with its alias now: a value is restored under it, not the snapshot's (RB.2, COMP-4)
@@ -988,7 +1060,7 @@ public class ContentVersioningService(
             // Always restore the content from the snapshot - this ensures the block list content
             // matches exactly what was saved in the version. Loaded without filtering soft-deletes
             // so a previously-deleted block can be brought back.
-            var existingContent = await dbContext.Contents
+            var existingContent = await (asDraft ? dbContext.Contents.AsNoTracking() : dbContext.Contents)
                 .Include(c => c.PropertyData)
                 .FirstOrDefaultAsync(c => c.Id == blockListSnapshot.ContentId, cancellationToken);
 
@@ -1049,7 +1121,11 @@ public class ContentVersioningService(
                     });
                 }
 
-                dbContext.Contents.Add(existingContent);
+                if (!asDraft)
+                {
+                    dbContext.Contents.Add(existingContent);
+                }
+
                 restoredBlocks.Add(existingContent);
             }
             else
@@ -1085,7 +1161,14 @@ public class ContentVersioningService(
 
                 foreach (var property in propertiesToRemove)
                 {
-                    dbContext.ContentPropertyValues.Remove(property);
+                    if (asDraft)
+                    {
+                        existingContent.PropertyData.Remove(property);
+                    }
+                    else
+                    {
+                        dbContext.ContentPropertyValues.Remove(property);
+                    }
                 }
 
                 // Then update or add properties from snapshot
@@ -1127,7 +1210,7 @@ public class ContentVersioningService(
             }
         }
 
-        return (omitted, warnings);
+        return (omitted, warnings, restoredBlocks);
     }
 
     /// <summary>

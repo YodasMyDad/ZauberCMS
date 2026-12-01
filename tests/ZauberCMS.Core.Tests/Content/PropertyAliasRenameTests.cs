@@ -97,11 +97,15 @@ public class PropertyAliasRenameTests : IAsyncLifetime
         Assert.Equal("Edited", (await _build.LoadAsync(page.Id)).GetValue<string>("heading"));
     }
 
-    [Fact]
-    public async Task Restoring_a_version_from_before_a_rename_uses_the_new_alias()
+    // A published page gets the version as its draft (RV-26), live once published; an unpublished one on its row
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Restoring_a_version_from_before_a_rename_uses_the_new_alias(bool published)
     {
         var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
         var page = await _build.NewAsync(article, "News", ("title", "first"));
+        page.Published = published;
         await _build.SaveTreeOkAsync(page);
         var firstVersion = (await _build.WithVersioningService(s => s.GetContentVersionsAsync(
             new QueryContentVersionsParameters { ContentId = page.Id }, Ct))).Items.MinBy(v => v.VersionNumber)!;
@@ -114,6 +118,12 @@ public class PropertyAliasRenameTests : IAsyncLifetime
             new PublishContentVersionParameters { VersionId = firstVersion.Id }, Ct));
 
         Assert.True(restore.Success, TestSite.Describe(restore.Messages));
+        if (published)
+        {
+            Assert.Equal("second", (await _build.LoadAsync(page.Id)).GetValue<string>("heading"));
+            await _site.PublishSavedAsync(page.Id);
+        }
+
         Assert.Equal("first", (await _build.LoadAsync(page.Id)).GetValue<string>("heading"));
     }
 

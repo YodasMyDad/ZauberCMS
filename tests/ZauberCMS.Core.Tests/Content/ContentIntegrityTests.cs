@@ -512,7 +512,7 @@ public class ContentIntegrityTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ZA075_Restoring_a_version_keeps_tree_position_and_publish_state_and_drops_the_draft()
+    public async Task ZA075_Restoring_a_version_keeps_tree_position_and_publish_state_and_replaces_the_draft()
     {
         var parent = await _site.CreateContentAsync(_pageType, "Parent");
         var page = await _site.CreateContentAsync(_pageType, "Original");
@@ -530,13 +530,26 @@ public class ContentIntegrityTests : IAsyncLifetime
             new PublishContentVersionParameters { VersionId = firstVersion.Id, PublishedByUserId = _site.CurrentUser.Id }, Ct));
 
         Assert.True(result.Success, TestSite.Describe(result.Messages));
+        // A restore saves and never publishes (RV-26): the live page stays as it is, and the version is its draft,
+        // in place of the pending one
         var stored = await StoredAsync(page.Id);
-        Assert.Equal("Original", stored.Name);
+        Assert.Equal("Renamed", stored.Name);
         Assert.Equal(parent.Id, stored.ParentId);
         Assert.Equal([parent.Id, page.Id], stored.Path);
         Assert.True(stored.Published);
-        Assert.Null(stored.UnpublishedContentId);
+        var draft = await _site.QueryDatabaseAsync(db =>
+            db.UnpublishedContent.AsNoTracking().SingleAsync(d => d.Id == stored.UnpublishedContentId, Ct));
+        Assert.Equal("Original", draft.JsonContent.Name);
+        Assert.Equal(1, await _site.QueryDatabaseAsync(db => db.UnpublishedContent.CountAsync(Ct)));
         Assert.True(await _site.QueryDatabaseAsync(db => db.Audits.AnyAsync(a => a.Description!.Contains("Restored"), Ct)));
+
+        // Published, the version's name is live where the page is now
+        await _site.PublishSavedAsync(page.Id);
+        stored = await StoredAsync(page.Id);
+        Assert.Equal("Original", stored.Name);
+        Assert.Equal(parent.Id, stored.ParentId);
+        Assert.Equal([parent.Id, page.Id], stored.Path);
+        Assert.Null(stored.UnpublishedContentId);
     }
 
     [Fact]

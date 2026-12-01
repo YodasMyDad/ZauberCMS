@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Content.Mapping;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data;
@@ -273,6 +274,30 @@ public sealed class TestSite : IAsyncDisposable
                 Published = true
             }
         });
+        Assert.True(result.Success, Describe(result.Messages));
+        return result.Entity!;
+    }
+
+    /// <summary>
+    /// Publishes a page's saved version, its draft's values over it, as the tree's Publish does (R2.7): what a version
+    /// restore saves is live only after this (RV-26).
+    /// </summary>
+    public async Task<ContentItem> PublishSavedAsync(Guid contentId)
+    {
+        using var scope = CreateScope();
+        var contentService = scope.ServiceProvider.GetRequiredService<IContentService>();
+        var content = await contentService.GetContentAsync(new GetContentParameters
+        {
+            Id = contentId, IncludeUnpublished = true, IncludeUnpublishedContent = true, Cached = false
+        }) ?? throw new InvalidOperationException("Content not found.");
+        if (content.UnpublishedContent != null)
+        {
+            content.UnpublishedContent.JsonContent.MapDraftTo(content);
+            content.PropertyData = content.UnpublishedContent.JsonContent.PropertyData;
+        }
+
+        content.Published = true;
+        var result = await contentService.SaveContentAsync(new SaveContentParameters { Content = content });
         Assert.True(result.Success, Describe(result.Messages));
         return result.Entity!;
     }

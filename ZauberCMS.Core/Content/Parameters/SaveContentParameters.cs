@@ -31,4 +31,13 @@ public class SaveContentParameters
     /// <see cref="ExcludePropertyData"/>.
     /// </summary>
     public List<Content.Models.Content> Blocks { get; set; } = [];
+
+    /// <summary>
+    /// The audit row a <see cref="SaveUnpublishedOnly"/> save writes with the draft, in the same save; a plain "Save
+    /// only" writes none. A version restore of a published page sets it (R3.10).
+    /// </summary>
+    internal string? DraftAuditDescription { get; set; }
+
+    /// <summary>The comment of the version the save makes, instead of the standard one (a version restore's).</summary>
+    internal string? VersionComment { get; set; }
 }

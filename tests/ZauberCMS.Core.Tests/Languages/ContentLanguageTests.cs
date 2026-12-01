@@ -111,8 +111,12 @@ public class ContentLanguageTests : IAsyncLifetime
         Assert.Equal(german.Id, (await LoadAsync(page.Id)).LanguageId);
     }
 
-    [Fact]
-    public async Task ZA585_a_version_whose_block_had_a_language_deleted_since_is_restored_and_the_block_keeps_its_own()
+    // A published page gets the version as its draft (RV-26), live once published; an unpublished one on its row
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ZA585_a_version_whose_block_had_a_language_deleted_since_is_restored_and_the_block_keeps_its_own(
+        bool published)
     {
         var german = await LanguageAsync("de-DE");
         var pageType = await CreateTypeAsync("languagePage", isElementType: false, BlockList("blocks"));
@@ -126,7 +130,7 @@ public class ContentLanguageTests : IAsyncLifetime
         var page = new ContentItem
         {
             Name = "Page", ContentTypeId = pageType.Id, ContentTypeAlias = pageType.Alias, IsRootContent = true,
-            Published = true
+            Published = published
         };
         AddValue(page, pageType, "blocks", JsonSerializer.Serialize(new[] { block.Id }));
         var created = await WithContentService(s => s.SaveContentAsync(
@@ -149,6 +153,11 @@ public class ContentLanguageTests : IAsyncLifetime
             new PublishContentVersionParameters { VersionId = version.Id }, Ct));
 
         Assert.True(restored.Success, TestSite.Describe(restored.Messages));
+        if (published)
+        {
+            await _site.PublishSavedAsync(page.Id);
+        }
+
         var rows = await _site.QueryDatabaseAsync(db => db.Contents.AsNoTracking()
             .Where(c => c.Id == block.Id || c.Id == page.Id).ToDictionaryAsync(c => c.Id, Ct));
         Assert.Null(rows[block.Id].LanguageId);
@@ -156,8 +165,11 @@ public class ContentLanguageTests : IAsyncLifetime
         Assert.Equal("v1", rows[block.Id].Name);
     }
 
-    [Fact]
-    public async Task ZA603_a_version_whose_block_s_element_type_was_deleted_is_restored_without_that_block()
+    // A published page gets the version as its draft (RV-26), live once published; an unpublished one on its row
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ZA603_a_version_whose_block_s_element_type_was_deleted_is_restored_without_that_block(bool published)
     {
         var pageType = await CreateTypeAsync("restorePage", isElementType: false, BlockList("blocks"));
         var blockType = await CreateTypeAsync("goneBlock", isElementType: true, TextBox("text"), BlockList("inner"));
@@ -184,7 +196,7 @@ public class ContentLanguageTests : IAsyncLifetime
         var page = new ContentItem
         {
             Name = "Page v1", ContentTypeId = pageType.Id, ContentTypeAlias = pageType.Alias, IsRootContent = true,
-            Published = true
+            Published = published
         };
         AddValue(page, pageType, "blocks", JsonSerializer.Serialize(new[] { gone.Id, kept.Id }));
         var created = await WithContentService(s => s.SaveContentAsync(
@@ -211,6 +223,12 @@ public class ContentLanguageTests : IAsyncLifetime
         Assert.True(restored.Success, TestSite.Describe(restored.Messages));
         Assert.Contains(restored.Messages, m => m.Message.Contains("Gone block", StringComparison.Ordinal) &&
                                                 m.Message.Contains("goneBlock", StringComparison.Ordinal));
+        if (published)
+        {
+            Assert.Equal("Page v2", (await LoadAsync(page.Id)).Name);
+            await _site.PublishSavedAsync(page.Id);
+        }
+
         var rows = await _site.QueryDatabaseAsync(db => db.Contents.AsNoTracking()
             .Include(c => c.PropertyData)
             .Where(c => c.Id == page.Id || c.Id == kept.Id || c.Id == gone.Id || c.Id == inside.Id)

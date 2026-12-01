@@ -153,13 +153,17 @@ public class TypeAliasRenameTests : IAsyncLifetime
 
     // A version stored before RB.8 (a type renamed by an older release) still holds the old alias: a restore gives a
     // block the alias its type has now, as it does a value its property's (RB.2)
-    [Fact]
-    public async Task Restoring_an_older_version_gives_its_blocks_the_alias_their_type_has_now()
+    // A published page gets the version as its draft (RV-26), its blocks' too: the alias is in the block's draft
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Restoring_an_older_version_gives_its_blocks_the_alias_their_type_has_now(bool published)
     {
         var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
         var article = await _build.TypeAsync("article", properties: [BlockList("blocks")]);
         var block = await _build.NewAsync(card, "Card", ("title", "first"));
         var page = await _build.NewAsync(article, "News", ("blocks", Ids(block)));
+        page.Published = published;
         await _build.SaveTreeOkAsync(page, block);
         var firstVersion = (await VersionsAsync(page.Id)).MinBy(v => v.VersionNumber)!;
         await _site.QueryDatabaseAsync(async db =>
@@ -174,6 +178,18 @@ public class TypeAliasRenameTests : IAsyncLifetime
             new PublishContentVersionParameters { VersionId = firstVersion.Id }, Ct));
 
         Assert.True(restore.Success, TestSite.Describe(restore.Messages));
+        if (published)
+        {
+            var draft = await _site.QueryDatabaseAsync(async db =>
+            {
+                var draftId = await db.Contents.AsNoTracking().Where(c => c.Id == block.Id)
+                    .Select(c => c.UnpublishedContentId).SingleAsync(Ct);
+                return await db.UnpublishedContent.AsNoTracking().SingleAsync(d => d.Id == draftId, Ct);
+            });
+            Assert.Equal("card", draft.JsonContent.ContentTypeAlias);
+            await _site.PublishSavedAsync(page.Id);
+        }
+
         Assert.Equal("card", (await _build.LoadAsync(block.Id)).ContentTypeAlias);
     }
 

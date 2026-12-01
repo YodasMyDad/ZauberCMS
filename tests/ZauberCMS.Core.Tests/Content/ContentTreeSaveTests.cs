@@ -246,6 +246,9 @@ public class ContentTreeSaveTests : IAsyncLifetime
             new PublishContentVersionParameters { VersionId = firstVersion.Id }, Ct));
 
         Assert.True(restore.Success, TestSite.Describe(restore.Messages));
+        // The version is the page's draft (RV-26): the live page keeps its blocks until the draft is published
+        Assert.Equal(["v2", "added later"], await LiveBlockTextsAsync(page.Id));
+        await _site.PublishSavedAsync(page.Id);
         Assert.Equal(["v1"], await LiveBlockTextsAsync(page.Id));
         Assert.Empty(await RowsAsync(added.Id));
     }
@@ -371,6 +374,9 @@ public class ContentTreeSaveTests : IAsyncLifetime
             new PublishContentVersionParameters { VersionId = oldVersion.Id }, Ct));
 
         Assert.True(restore.Success, TestSite.Describe(restore.Messages));
+        // The version is the page's draft (RV-26): live once it is published
+        Assert.Equal(["v1", "added later"], await LiveBlockTextsAsync(page.Id));
+        await _site.PublishSavedAsync(page.Id);
         Assert.Equal(["v1"], await LiveBlockTextsAsync(page.Id));
         Assert.Empty(await RowsAsync(added.Id));
     }
