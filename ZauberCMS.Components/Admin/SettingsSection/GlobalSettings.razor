@@ -217,7 +217,8 @@
 
     private async Task Save()
     {
-        // Each problem under its field, on the tab that has it, the focus on the first (Roadmap D232)
+        // Each problem under its field, on the tab that has it, the focus on the first (Roadmap D232); the form's
+        // summary says why, so no toast (UI guide §6.7)
         _validation.Clear();
         var (apiKeys, apiKeysProblem) = _apiKeys.ToSave(L);
         if (apiKeys == null)
@@ -225,7 +226,6 @@
             _validation.AddFieldError(ApiKeysField, apiKeysProblem ?? L["settings_apiKeysNotSaved"].Value);
             SelectedIndex = 0;
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L);
             return;
         }
 
@@ -245,7 +245,6 @@
                 _validation.AddFieldError(nameof(GlobalSettingsModel.DefaultLanguage), L["settings_defaultLanguageNotCulture"]);
                 SelectedIndex = 0;
                 _validation.FocusFirstError();
-                NotificationService.ShowSaveRefused(_validation, L);
                 return;
             }
 
@@ -265,7 +264,15 @@
             _edited.Remember(EditedNow());
         }
 
-        NotificationService.Notify(result ? new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["settings_saved"], Duration = 4000 } : new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["shared_saveRefused"], Detail = L["settings_saveError"], Duration = 6000 });
+        if (result)
+        {
+            NotificationService.ToastSuccess(L["settings_saved"]);
+        }
+        else
+        {
+            // A save that failed for no reason the form shows: the "Not saved" toast (UI guide §6.7)
+            NotificationService.ToastError(L["shared_saveRefused"], L["settings_saveError"]);
+        }
     }
 
     // "Discard changes?" before the settings' unsaved edits are dropped (ZP-040): what was loaded or last saved; the

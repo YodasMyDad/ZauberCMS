@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Core.Extensions;
@@ -76,24 +77,28 @@ public static class AdminToast
     /// The "Not saved" error toast of a save that failed for a reason the form does not show (<c>s12-f</c>): the
     /// reasons, one a line. <paramref name="reasons"/> are what <c>FormValidation.Add(messages)</c> gave back (the
     /// messages no field of the form shows); a success message among them is left out. With no reason left it shows
-    /// nothing, because the form's fields and summary already say why (UI guide §6.7: no toast for a validation
-    /// refusal). True when it showed the toast.
+    /// nothing while <paramref name="validation"/> holds a message, because the form's fields and summary already say
+    /// why (UI guide §6.7: no toast for a validation refusal); with nothing on the form either (a save that failed
+    /// without saying why) it shows "Not saved" alone, so the failure is still told. True when it showed the toast.
     /// </summary>
+    /// <param name="validation">The form's messages, shown under its fields and in its summary.</param>
     /// <param name="text">ZauberCMS's text: a component's <c>L</c>, <c>IStringLocalizer&lt;ZauberText&gt;</c>.</param>
-    public static bool ToastNotSaved(this NotificationService toasts, IEnumerable<ResultMessage>? reasons, IStringLocalizer text)
+    public static bool ToastNotSaved(this NotificationService toasts, FormValidation validation,
+        IEnumerable<ResultMessage>? reasons, IStringLocalizer text)
     {
+        ArgumentNullException.ThrowIfNull(validation);
         ArgumentNullException.ThrowIfNull(text);
         var lines = (reasons ?? [])
             .Where(m => m.MessageType != ResultMessageType.Success && !string.IsNullOrWhiteSpace(m.Message))
             .Select(m => m.Message)
             .Distinct(StringComparer.Ordinal)
             .ToList();
-        if (lines.Count == 0)
+        if (lines.Count == 0 && validation.HasErrors)
         {
             return false;
         }
 
-        toasts.ToastError(text["shared_saveRefused"], string.Join(Environment.NewLine, lines));
+        toasts.ToastError(text["shared_saveRefused"], lines.Count == 0 ? null : string.Join(Environment.NewLine, lines));
         return true;
     }
 

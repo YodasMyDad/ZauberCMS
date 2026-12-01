@@ -655,10 +655,7 @@
         foreach (var component in AllProperties.Select(x => x.Component ?? string.Empty)
                      .Where(x => !ContentProperties.ContainsKey(x)).Distinct(StringComparer.Ordinal))
         {
-            NotificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Error, Summary = L["structure_missingEditor"], Detail = L["structure_missingEditorDetail", component], Duration = 4000
-            });
+            NotificationService.ToastError(L["structure_missingEditor"], L["structure_missingEditorDetail", component]);
         }
     }
 
@@ -740,8 +737,7 @@
         var me = AuthState?.User.Identity?.Name;
         if (EntityPages.ByAnotherUser(username, me))
         {
-            NotificationService.ShowWarningNotification(
-                L["structure_contentTypeDeletedBy", ContentType.Name ?? string.Empty, username], duration: 10000);
+            NotificationService.ToastWarning(L["structure_contentTypeDeletedBy", ContentType.Name ?? string.Empty, username]);
         }
 
         _stored.Forget();
@@ -969,7 +965,7 @@
         _validation.ClearField(ValidationFields.PropertyValidation(property.Id));
         if (!ContentType.IsComposition && property.IsFromComposition)
         {
-            NotificationService.ShowWarningNotification(L["structure_propertyFromComposition"]);
+            NotificationService.ToastWarning(L["structure_propertyFromComposition"]);
         }
         else
         {
@@ -1030,7 +1026,7 @@
     {
         if (!ContentType.IsComposition && tab.IsCompositionTab)
         {
-            NotificationService.ShowWarningNotification(L["structure_tabFromComposition"]);
+            NotificationService.ToastWarning(L["structure_tabFromComposition"]);
         }
         else
         {
@@ -1045,7 +1041,7 @@
 
     private async Task Save()
     {
-        if (!await ValidateService.CanSave(ContentType, _validation))
+        if (!await ValidateService.CanSave(ContentType, _validation, notify: false))
         {
             SelectFirstInvalidTab();
         }
@@ -1066,14 +1062,9 @@
             ContentTypeTabs.KeepPlaces(ContentType, SelectedCompositions, shownTabs, ownTabs);
             if (reassignedCount > 0)
             {
-                NotificationService.Notify(new NotificationMessage
-                {
-                    Severity = NotificationSeverity.Info,
-                    Summary = L["structure_propertiesReassigned"],
-                    Detail = L.Plural("structure_orphanedPropertiesReassigned", reassignedCount,
-                        L.Plural("structure_reassignedTabs", fromTabs).Value),
-                    Duration = 6000
-                });
+                NotificationService.ToastInfo(L["structure_propertiesReassigned"],
+                    L.Plural("structure_orphanedPropertiesReassigned", reassignedCount,
+                        L.Plural("structure_reassignedTabs", fromTabs).Value));
             }
             
             ContentType.ContentProperties = ownProperties;
@@ -1097,7 +1088,7 @@
                 }
 
                 _changedElsewhereBy = null;
-                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["structure_contentTypeSaved", ContentType.Name ?? string.Empty], Detail = "", Duration = 4000 });
+                NotificationService.ToastSuccess(L["structure_contentTypeSaved", ContentType.Name ?? string.Empty]);
             }
             else
             {
@@ -1106,7 +1097,7 @@
                 var others = _validation.Add(result.Messages, AllProperties.Select(x => ValidationFields.PropertyName(x.Id)).ToList()).ToList();
                 SelectFirstInvalidTab();
                 _validation.FocusFirstError();
-                NotificationService.ShowSaveRefused(_validation, L, others);
+                NotificationService.ToastNotSaved(_validation, others, L);
             }
 
             // Only a save that happened: a refused one changed nothing others should reload (ZA-424)
@@ -1228,7 +1219,7 @@
     {
         if (OrderedTabs.All(x => x.IsSystemTab))
         {
-            NotificationService.ShowNotification(L["structure_addTabFirst"], NotificationSeverity.Info);
+            NotificationService.ToastInfo(L["structure_addTabFirst"]);
         }
         else
         {
@@ -1285,7 +1276,7 @@
         }
 
         _missing = null;
-        NotificationService.ShowErrorNotification(message);
+        NotificationService.ToastError(message);
         NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl), replace: true);
     }
 

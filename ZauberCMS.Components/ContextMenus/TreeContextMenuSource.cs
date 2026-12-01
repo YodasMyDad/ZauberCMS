@@ -189,7 +189,7 @@ internal static class TreeContextMenuSource
         {
             logger.LogError(ex, "Context menu action {ContextMenu} failed", menu.GetType().FullName);
             contextMenuService.Close();
-            notificationService.ShowErrorNotification(text["general_actionFailed"], text["trees_actionFailedDetail"]);
+            notificationService.ToastError(text["general_actionFailed"], text["trees_actionFailedDetail"]);
             return false;
         }
     }

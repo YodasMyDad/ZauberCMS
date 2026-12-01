@@ -112,7 +112,7 @@
         var folder = await MediaService.GetMediaAsync(new GetMediaParameters { Id = FolderId, IncludeDeleted = true });
         if (folder == null)
         {
-            NotificationService.ShowErrorNotification(L["media_itemNotFound"]);
+            NotificationService.ToastError(L["media_itemNotFound"]);
             _leaveTo = NavigationManager.ToSiteUrl(Urls.AdminMediaBaseUrl);
             return;
         }

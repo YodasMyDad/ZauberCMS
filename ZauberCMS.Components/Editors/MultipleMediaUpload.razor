@@ -340,7 +340,7 @@
         else if (savedMediaItems.Count > 0)
         {
             // None saved: the errors are listed, so no "0 Media Saved" success beside them (ZA-328)
-            NotificationService.ShowSuccessNotification(L.Plural("editors_mediaSaved", savedMediaItems.Count));
+            NotificationService.ToastSuccess(L.Plural("editors_mediaSaved", savedMediaItems.Count));
         }
     }
 

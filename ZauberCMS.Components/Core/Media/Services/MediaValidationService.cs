@@ -2,6 +2,7 @@ using System.Globalization;
 using HtmlAgilityPack;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Media.Interfaces;
 using ZauberCMS.Core.Media.Parameters;
@@ -104,24 +105,12 @@ public class MediaValidationService(IMediaService mediaService, NotificationServ
         // Show notifications if changes were made
         if (updatedItems.Count != 0)
         {
-            notificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Info,
-                Summary = text["shared_mediaUpdated"],
-                Detail = text.Plural("shared_mediaUpdatedDetail", updatedItems.Count),
-                Duration = 6000
-            });
+            notificationService.ToastInfo(text["shared_mediaUpdated"], text.Plural("shared_mediaUpdatedDetail", updatedItems.Count));
         }
 
         if (deletedItems.Count != 0)
         {
-            notificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Warning,
-                Summary = text["shared_mediaDeleted"],
-                Detail = text.Plural("shared_mediaDeletedDetail", deletedItems.Count),
-                Duration = 6000
-            });
+            notificationService.ToastWarning(text["shared_mediaDeleted"], text.Plural("shared_mediaDeletedDetail", deletedItems.Count));
         }
 
         return hasChanges ? doc.DocumentNode.OuterHtml : html;

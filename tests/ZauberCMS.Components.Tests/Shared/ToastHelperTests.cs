@@ -236,14 +236,17 @@ public class ToastHelperTests
     public void Not_saved_is_shown_only_for_reasons_the_form_does_not_show()
     {
         var notifications = new NotificationService();
+        var form = new FormValidation();
+        form.Show("Url");
+        form.AddFieldError("Url", "The domain is used by another page");
 
         // Every reason is on the form (its fields and summary): no toast (guide §6.7, c12-b)
-        Assert.False(notifications.ToastNotSaved([], Text));
-        Assert.False(notifications.ToastNotSaved([new ResultMessage("Saved the draft", ResultMessageType.Success)], Text));
+        Assert.False(notifications.ToastNotSaved(form, [], Text));
+        Assert.False(notifications.ToastNotSaved(form, [new ResultMessage("Saved the draft", ResultMessageType.Success)], Text));
         Assert.Empty(notifications.Messages);
 
         // A reason no field shows (the server's): "Not saved" and the reasons, one a line (s12-f)
-        Assert.True(notifications.ToastNotSaved([
+        Assert.True(notifications.ToastNotSaved(form, [
             new ResultMessage("There was an error", ResultMessageType.Error),
             new ResultMessage("Someone changed this page", ResultMessageType.Error),
             new ResultMessage("There was an error", ResultMessageType.Error)
@@ -252,6 +255,18 @@ public class ToastHelperTests
         Assert.Equal(NotificationSeverity.Error, shown.Severity);
         Assert.Equal("Not saved", shown.Summary);
         Assert.Equal("There was an error" + Environment.NewLine + "Someone changed this page", shown.Detail);
+    }
+
+    [Fact]
+    public void A_save_that_failed_without_a_reason_still_says_not_saved()
+    {
+        var notifications = new NotificationService();
+
+        // Nothing on the form and no reason from the service: the failure would be told nowhere
+        Assert.True(notifications.ToastNotSaved(new FormValidation(), [], Text));
+
+        var shown = Assert.Single(notifications.Messages);
+        Assert.Equal((NotificationSeverity.Error, "Not saved", ""), (shown.Severity, shown.Summary, shown.Detail));
     }
 
     [Fact]

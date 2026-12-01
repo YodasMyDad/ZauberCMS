@@ -63,7 +63,7 @@ internal sealed class NavGroupActions(IJSRuntime jsRuntime, ILogger logger) : IA
         {
             logger.LogError(ex, "Context menu action {ContextMenu} failed", action.GetType().FullName);
             contextMenuService.Close();
-            notificationService.ShowErrorNotification(text["general_actionFailed"], text["trees_actionFailedDetail"]);
+            notificationService.ToastError(text["general_actionFailed"], text["trees_actionFailedDetail"]);
         }
     }
 

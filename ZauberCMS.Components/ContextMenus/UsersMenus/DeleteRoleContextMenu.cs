@@ -51,7 +51,7 @@ public class DeleteRoleContextMenu(IMembershipService membershipService, IBackOf
         var mayDelete = await backOfficeAccess.CanDeleteRoleAsync(user, branch.Id);
         if (!mayDelete.Allowed)
         {
-            notificationService.ShowErrorNotification(mayDelete.Reason ?? text["users_cannotDeleteRole"].Value);
+            notificationService.ToastError(mayDelete.Reason ?? text["users_cannotDeleteRole"].Value);
             return;
         }
 
@@ -66,11 +66,11 @@ public class DeleteRoleContextMenu(IMembershipService membershipService, IBackOf
         var result = await membershipService.DeleteRoleAsync(new DeleteRoleParameters { Id = branch.Id });
         if (!result.Success)
         {
-            notificationService.ShowNotifications(result.Messages, text);
+            notificationService.ToastMessages(result.Messages, text);
             return;
         }
 
-        notificationService.ShowSuccessNotification(text["contextMenus_itemDeleted", name]);
+        notificationService.ToastSuccess(text["contextMenus_itemDeleted", name]);
         // The Users tree reloads its roles and the role's open page leaves (RoleEditor): a role is the Users section's,
         // whose change event this is
         await appState.NotifyUserChanged(null, user.Identity?.Name ?? string.Empty);

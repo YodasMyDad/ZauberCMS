@@ -162,8 +162,8 @@
 
         if (_validation.HasErrors)
         {
+            // The form's summary and fields say why: no toast (UI guide §6.7)
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L);
             return;
         }
 
@@ -184,7 +184,7 @@
         {
             var others = _validation.Add(result.Messages);
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L, others);
+            NotificationService.ToastNotSaved(_validation, others, L);
             return;
         }
 

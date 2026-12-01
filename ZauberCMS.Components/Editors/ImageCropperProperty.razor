@@ -357,7 +357,7 @@
 
         if (!CanCrop(media))
         {
-            NotificationService.ShowErrorNotification(L["editors_imageCropperNotAnImage"]);
+            NotificationService.ToastError(L["editors_imageCropperNotAnImage"]);
             return;
         }
 

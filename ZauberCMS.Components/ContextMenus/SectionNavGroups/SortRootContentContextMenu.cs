@@ -44,11 +44,7 @@ public class SortRootContentContextMenu(IContentService contentService, IMembers
         if (rootItems.Items.Count() <= 1)
         {
             // Show message if no children
-            notificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Warning, Summary = text["contextMenus_sorry"],
-                Detail = text["contextMenus_onlyOneRootContent"], Duration = 4000
-            });
+            notificationService.ToastWarning(text["contextMenus_sorry"], text["contextMenus_onlyOneRootContent"]);
         }
         else
         {
@@ -68,11 +64,7 @@ public class SortRootContentContextMenu(IContentService contentService, IMembers
                         { Content = c, ExcludePropertyData = true });
                     if (!saveResult.Success)
                     {
-                        notificationService.Notify(new NotificationMessage
-                        {
-                            Severity = NotificationSeverity.Error, Summary = text["general_error"],
-                            Detail = saveResult.Messages.MessagesAsString(), Duration = 4000
-                        });
+                        notificationService.ToastError(text["general_error"], saveResult.Messages.MessagesAsString());
                     }
                 }
 

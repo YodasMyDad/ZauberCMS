@@ -109,7 +109,7 @@ internal static class ContentPublishing
         var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
         if (!await backOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.ContentSection))
         {
-            notificationService.ShowErrorNotification(text["general_actionFailed"], text["contextMenus_noContentAccess"]);
+            notificationService.ToastError(text["general_actionFailed"], text["contextMenus_noContentAccess"]);
             return false;
         }
 
@@ -119,7 +119,7 @@ internal static class ContentPublishing
         });
         if (content == null || content.Deleted || content.IsNestedContent)
         {
-            notificationService.ShowErrorNotification(text["contextMenus_unableToLoadContent"]);
+            notificationService.ToastError(text["contextMenus_unableToLoadContent"]);
             return false;
         }
 
@@ -140,11 +140,11 @@ internal static class ContentPublishing
         var result = await contentService.SaveContentAsync(new SaveContentParameters { Content = content });
         if (!result.Success)
         {
-            notificationService.ShowNotifications(result.Messages, text);
+            notificationService.ToastMessages(result.Messages, text);
             return false;
         }
 
-        notificationService.ShowSuccessNotification(publish
+        notificationService.ToastSuccess(publish
             ? text["contextMenus_contentPublished", content.Name ?? string.Empty]
             : text["contextMenus_contentUnpublished", content.Name ?? string.Empty]);
         await appState.NotifyContentSaved(result.Entity ?? content, user.GetUserName() ?? string.Empty);

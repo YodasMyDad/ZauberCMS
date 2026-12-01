@@ -53,7 +53,7 @@ public class DeleteContentTypeContextMenu(IContentService contentService, IBackO
         var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
         if (!await backOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.StructureSection))
         {
-            notificationService.ShowErrorNotification(text["structure_cannotDeleteContentType"]);
+            notificationService.ToastError(text["structure_cannotDeleteContentType"]);
             return;
         }
 
@@ -70,11 +70,11 @@ public class DeleteContentTypeContextMenu(IContentService contentService, IBackO
         var result = await contentService.DeleteContentTypeAsync(new DeleteContentTypeParameters { ContentTypeId = type.Id });
         if (!result.Success)
         {
-            notificationService.ShowNotifications(result.Messages, text);
+            notificationService.ToastMessages(result.Messages, text);
             return;
         }
 
-        notificationService.ShowSuccessNotification(text["contextMenus_itemDeleted", name]);
+        notificationService.ToastSuccess(text["contextMenus_itemDeleted", name]);
         // The trees reload and the type's open pages leave (ContentTypeEditor, D223)
         await appState.NotifyContentTypeDeleted(type, user.Identity?.Name ?? string.Empty);
     }

@@ -56,11 +56,11 @@ public class CopyContentContextMenu(NotificationService notificationService, ICo
             var copyContentResult = await contentService.CopyContentAsync(copyContentModel);
             if (!copyContentResult.Success)
             {
-                notificationService.ShowNotifications(copyContentResult.Messages, text);
+                notificationService.ToastMessages(copyContentResult.Messages, text);
             }
             else
             {
-                notificationService.ShowSuccessNotification(text["contextMenus_contentCopied"]);
+                notificationService.ToastSuccess(text["contextMenus_contentCopied"]);
                 var user = await membershipService.GetCurrentUser();
                 await appState.NotifyContentChanged(content, user?.UserName ?? "Unknown");
             }

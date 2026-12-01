@@ -129,7 +129,7 @@ else
         if (!PickerLimit.CanAdd(SettingsModel.MaxAllowed, ContentItems.Count))
         {
             Modal?.Close();
-            NotificationService.ShowErrorNotification(L["editors_pickMax", SettingsModel.MaxAllowed ?? 0]);
+            NotificationService.ToastError(L["editors_pickMax", SettingsModel.MaxAllowed ?? 0]);
             return;
         }
 
@@ -138,7 +138,7 @@ else
             // No types ticked means any type (ZA-650)
             if (!PickerTypeFilter.Allows(SettingsModel.AllowedContentTypes, content.ContentTypeId))
             {
-                NotificationService.ShowErrorNotification(L["editors_contentTypeNotAllowed"]);
+                NotificationService.ToastError(L["editors_contentTypeNotAllowed"]);
                 return;
             }
 
@@ -146,7 +146,7 @@ else
             {
                 if (content.ParentId != null)
                 {
-                    NotificationService.ShowErrorNotification(L["editors_pickRootContentOnly"]);
+                    NotificationService.ToastError(L["editors_pickRootContentOnly"]);
                     return;
                 }
             }

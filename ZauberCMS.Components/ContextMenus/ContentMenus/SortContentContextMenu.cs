@@ -42,11 +42,7 @@ public class SortContentContextMenu(IContentService contentService, IMembershipS
         if (dbContent!.Children.Count == 0)
         {
             // Show message if no children
-            notificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Warning, Summary = text["contextMenus_nothingToSort"],
-                Detail = text["contextMenus_contentHasNoChildrenToSort"], Duration = 4000
-            });
+            notificationService.ToastWarning(text["contextMenus_nothingToSort"], text["contextMenus_contentHasNoChildrenToSort"]);
         }
         else
         {
@@ -67,11 +63,7 @@ public class SortContentContextMenu(IContentService contentService, IMembershipS
                         { Content = c, ExcludePropertyData = true });
                     if (!saveResult.Success)
                     {
-                        notificationService.Notify(new NotificationMessage
-                        {
-                            Severity = NotificationSeverity.Error, Summary = text["general_error"],
-                            Detail = saveResult.Messages.MessagesAsString(), Duration = 4000
-                        });
+                        notificationService.ToastError(text["general_error"], saveResult.Messages.MessagesAsString());
                     }
                 }
 

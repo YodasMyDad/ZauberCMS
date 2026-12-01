@@ -174,7 +174,7 @@
         if (result is { Confirmed: true, Data: SeoRedirect })
         {
             // The panel saved it, and stays open while the save is refused (ZA-420)
-            NotificationService.ShowSuccessNotification(L["seo_redirectSaved"]);
+            NotificationService.ToastSuccess(L["seo_redirectSaved"]);
             await Grid.Reload();
         }
     }
@@ -191,12 +191,12 @@
             var deleteRedirectResult = await SeoService.DeleteRedirectAsync(new DeleteRedirectParameters { Id = redirect.Id });
             if (!deleteRedirectResult.Success)
             {
-                NotificationService.ShowNotifications(deleteRedirectResult.Messages, L);
+                NotificationService.ToastMessages(deleteRedirectResult.Messages, L);
             }
             else
             {
                 await Grid.Reload();
-                NotificationService.ShowSuccessNotification(L["seo_redirectDeleted"]);
+                NotificationService.ToastSuccess(L["seo_redirectDeleted"]);
                 StateHasChanged();
             }
         }

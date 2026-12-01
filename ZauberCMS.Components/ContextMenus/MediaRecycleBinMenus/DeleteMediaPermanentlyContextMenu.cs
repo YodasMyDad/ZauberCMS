@@ -64,12 +64,12 @@ public class DeleteMediaPermanentlyContextMenu(
         });
         if (result.Success)
         {
-            notificationService.ShowSuccessNotification(text["contextMenus_itemDeleted", media.Name ?? string.Empty]);
+            notificationService.ToastSuccess(text["contextMenus_itemDeleted", media.Name ?? string.Empty]);
         }
 
         if (!result.Success || result.Messages.Count != 0)
         {
-            notificationService.ShowNotifications(result.Messages, text);
+            notificationService.ToastMessages(result.Messages, text);
         }
     }
 

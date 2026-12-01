@@ -73,11 +73,11 @@ public class MoveContentTypeContextMenu(NotificationService notificationService,
                 { ContentType = baseItem });
             if (!copyContentTypeResult.Success)
             {
-                notificationService.ShowNotifications(copyContentTypeResult.Messages, text);
+                notificationService.ToastMessages(copyContentTypeResult.Messages, text);
             }
             else
             {
-                notificationService.ShowSuccessNotification(text["contextMenus_contentTypeMoved"]);
+                notificationService.ToastSuccess(text["contextMenus_contentTypeMoved"]);
                 await appState.NotifyContentTypeChanged(baseItem, user?.UserName ?? "Unknown");
             }
         }

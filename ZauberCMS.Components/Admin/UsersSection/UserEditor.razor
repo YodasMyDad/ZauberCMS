@@ -241,8 +241,7 @@ else
         // Someone else's delete: say why the page went (ZA-375's rule)
         if (ZauberCMS.Components.Admin.Shared.EntityPages.ByAnotherUser(username, AuthState.User.Identity?.Name))
         {
-            NotificationService.ShowWarningNotification(L["users_userDeletedBy", User.UserName ?? string.Empty, username],
-                duration: 10000);
+            NotificationService.ToastWarning(L["users_userDeletedBy", User.UserName ?? string.Empty, username]);
         }
 
         // Without "Discard changes?": nothing on the page can be saved any more (ZA-351)
@@ -306,7 +305,7 @@ else
             : await BackOfficeAccess.CanEditUserAsync(AuthState.User, User.Id);
         if (!Access.Allowed)
         {
-            NotificationService.ShowErrorNotification(Access.Reason ?? L["users_cannotChangeUser"].Value);
+            NotificationService.ToastError(Access.Reason ?? L["users_cannotChangeUser"].Value);
         }
 
         return Access.Allowed;
@@ -352,14 +351,14 @@ else
                 var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
                 var user = await userManager.FindByIdAsync(User.Id.ToString());
                 if (user != null) await userManager.UpdateSecurityStampAsync(user);
-                NotificationService.ShowSuccessNotification(L["users_passwordUpdated"]);
+                NotificationService.ToastSuccess(L["users_passwordUpdated"]);
             }
             else
             {
                 // Handle errors
                 foreach (var error in identityResult.Errors)
                 {
-                    NotificationService.ShowErrorNotification(error.Description);
+                    NotificationService.ToastError(error.Description);
                 }
             }
         }
@@ -390,7 +389,7 @@ else
             var mayGive = await BackOfficeAccess.CanSetUserRolesAsync(AuthState.User, User.Id, roleNames!);
             if (!mayGive.Allowed)
             {
-                NotificationService.ShowErrorNotification(mayGive.Reason ?? L["users_cannotGiveRoles"].Value);
+                NotificationService.ToastError(mayGive.Reason ?? L["users_cannotGiveRoles"].Value);
                 return;
             }
 
@@ -401,7 +400,7 @@ else
                 User.Email = InitialEmail;
             }
 
-            if (!await ValidateService.CanSave(User, _validation))
+            if (!await ValidateService.CanSave(User, _validation, notify: false))
             {
                 SelectFirstInvalidTab();
                 return;
@@ -410,13 +409,13 @@ else
             var roleUpdateResult = await MembershipService.SaveUserAsync(new SaveUserParameters { User = User, Roles = roleNames! });
             if (!roleUpdateResult.Success)
             {
-                NotificationService.ShowErrorNotification(roleUpdateResult.Messages.MessagesAsString());
+                NotificationService.ToastError(roleUpdateResult.Messages.MessagesAsString());
             }
             else
             {
                 // The save stored the user as the page has it, unsaved edits too
                 RememberEdited();
-                NotificationService.ShowSuccessNotification(L["users_rolesUpdated"]);
+                NotificationService.ToastSuccess(L["users_rolesUpdated"]);
                 if (roleUpdateResult.RefreshSignIn)
                 {
                     // A path on this site, path base included: the refresh endpoint only returns to local addresses
@@ -506,7 +505,7 @@ else
             User!.Email = InitialEmail;
         }
 
-        if (!await ValidateService.CanSave(User!, _validation))
+        if (!await ValidateService.CanSave(User!, _validation, notify: false))
         {
             SelectFirstInvalidTab();
         }
@@ -517,15 +516,15 @@ else
             if (result.Success)
             {
                 RememberEdited();
-                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["users_saved", User?.UserName ?? string.Empty], Detail = "", Duration = 4000 });
+                NotificationService.ToastSuccess(L["users_saved", User?.UserName ?? string.Empty]);
             }
             else
             {
-                // A name or address taken or refused under its box; the other reasons in the notification, which
-                // said only that the user was not saved (ZA-381, Roadmap D232)
+                // A name or address taken or refused under its box; the other reasons, which the form does not show,
+                // in the "Not saved" toast (ZA-381, Roadmap D232, UI guide §6.7)
                 var others = _validation.Add(result.Messages).ToList();
                 _validation.FocusFirstError();
-                NotificationService.ShowSaveRefused(_validation, L, others);
+                NotificationService.ToastNotSaved(_validation, others, L);
             }
 
             // Only a save that happened: a refused one changed nothing others should reload (ZA-424)
@@ -560,7 +559,7 @@ else
         }
 
         _missing = null;
-        NotificationService.ShowErrorNotification(message);
+        NotificationService.ToastError(message);
         NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl), replace: true);
     }
 

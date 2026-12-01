@@ -291,7 +291,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "The navigation editor's menu action failed");
-            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+            NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
         }
     }
 

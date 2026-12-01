@@ -113,14 +113,14 @@
     {
         if (saveResult.Success)
         {
-            NotificationService.ShowSuccessNotification(L["seo_sitemapsUpdated"]);
+            NotificationService.ToastSuccess(L["seo_sitemapsUpdated"]);
             // The files on this server now: a new or renamed sitemap's written, a deleted or renamed one's removed
             // (ZA-586); the other servers of a web farm at their next run
             SitemapGenerator.RequestRun();
         }
         else
         {
-            NotificationService.ShowNotifications(saveResult.Messages, L);
+            NotificationService.ToastMessages(saveResult.Messages, L);
         }
 
         await LoadData(new LoadDataArgs());

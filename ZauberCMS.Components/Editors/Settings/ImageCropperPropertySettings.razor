@@ -28,7 +28,6 @@
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Inject] private IOptions<ImageResizeOptions> ResizeOptions { get; set; } = null!;
-    [Inject] private NotificationService NotificationService { get; set; } = null!;
 
     public ImageCropperSettings Settings { get; set; } = new();
 
@@ -52,8 +51,8 @@
         _validation.Clear();
         if (!ImageCropDefinitionsEditor.Validate(Settings.Crops, ResizeOptions.Value.Bounds, L, _validation))
         {
+            // The form's summary and the crops' fields say why: no toast (UI guide §6.7)
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L);
             return;
         }
 

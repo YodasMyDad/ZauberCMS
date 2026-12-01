@@ -302,8 +302,7 @@ else if (Access != null)
         // Someone else's delete: say why the page went (ZA-375's rule)
         if (ZauberCMS.Components.Admin.Shared.EntityPages.ByAnotherUser(username, AuthState.User.Identity?.Name))
         {
-            NotificationService.ShowWarningNotification(L["users_roleDeletedBy", Role.Name ?? string.Empty, username],
-                duration: 10000);
+            NotificationService.ToastWarning(L["users_roleDeletedBy", Role.Name ?? string.Empty, username]);
         }
 
         // Without "Discard changes?": nothing on the page can be saved any more (ZA-351)
@@ -557,11 +556,11 @@ else if (Access != null)
         var maySave = await BackOfficeAccess.CanSaveRoleAsync(AuthState.User, Role!);
         if (!maySave.Allowed)
         {
-            NotificationService.ShowErrorNotification(maySave.Reason ?? L["users_cannotSaveRole"].Value);
+            NotificationService.ToastError(maySave.Reason ?? L["users_cannotSaveRole"].Value);
             return;
         }
 
-        if (!await ValidateService.CanSave(Role!, _validation))
+        if (!await ValidateService.CanSave(Role!, _validation, notify: false))
         {
             SelectFirstInvalidTab();
         }
@@ -573,16 +572,17 @@ else if (Access != null)
             if (result.Success)
             {
                 _edited.Remember(EditedNow());
-                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["users_saved", Role?.Name ?? string.Empty], Detail = "", Duration = 4000 });
+                NotificationService.ToastSuccess(L["users_saved", Role?.Name ?? string.Empty]);
                 // The Users tree lists a new role and a new name (it showed them only after a reload, ZA-621)
                 await AppState.NotifyUserChanged(null, AuthState.User.Identity?.Name ?? string.Empty);
             }
             else
             {
-                // A reason about the name under it; the others in the one notification (D232, D273)
+                // A reason about the name under it; the others, which the form does not show, in the "Not saved"
+                // toast (D232, UI guide §6.7)
                 var others = _validation.Add(result.Messages).ToList();
                 _validation.FocusFirstError();
-                NotificationService.ShowSaveRefused(_validation, L, others);
+                NotificationService.ToastNotSaved(_validation, others, L);
             }
 
             if (result is { Success: true, Entity: not null } && isNew &&
@@ -610,7 +610,7 @@ else if (Access != null)
         var joined = await MembershipService.SaveUserAsync(new SaveUserParameters { User = me, Roles = roles });
         if (!joined.Success)
         {
-            NotificationService.ShowErrorNotification(joined.Messages.MessagesAsString());
+            NotificationService.ToastError(joined.Messages.MessagesAsString());
             return;
         }
 
@@ -661,7 +661,7 @@ else if (Access != null)
     {
         if (Role!.Tabs.All(x => x.IsSystemTab))
         {
-            NotificationService.ShowNotification(L["users_addTabFirst"], NotificationSeverity.Info);
+            NotificationService.ToastInfo(L["users_addTabFirst"]);
         }
         else
         {
@@ -693,7 +693,7 @@ else if (Access != null)
         }
 
         _missing = null;
-        NotificationService.ShowErrorNotification(message);
+        NotificationService.ToastError(message);
         NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl), replace: true);
     }
 

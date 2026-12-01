@@ -42,12 +42,12 @@ public class RestoreMediaContextMenu(IMediaService mediaService, NotificationSer
         var result = await mediaService.RestoreMediaAsync(RecycleBinRestore.MediaParameters(media.Id, place));
         if (result.Success)
         {
-            notificationService.ShowSuccessNotification(text["contextMenus_itemRestored", media.Name ?? string.Empty]);
+            notificationService.ToastSuccess(text["contextMenus_itemRestored", media.Name ?? string.Empty]);
         }
 
         if (!result.Success || result.Messages.Count != 0)
         {
-            notificationService.ShowNotifications(result.Messages, text);
+            notificationService.ToastMessages(result.Messages, text);
         }
     }
 

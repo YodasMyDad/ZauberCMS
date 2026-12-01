@@ -169,14 +169,14 @@
 
         if (_validation.HasErrors)
         {
+            // The form's summary and fields say why: no toast (UI guide §6.7)
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L);
         }
         else
         {
             if (SeoSitemap.Domain?.Contains("localhost", StringComparison.CurrentCultureIgnoreCase) == true)
             {
-                NotificationService.ShowWarningNotification(L["seo_domainIsLocalhost"]);
+                NotificationService.ToastWarning(L["seo_domainIsLocalhost"]);
             }
             await BlazoredModal.CloseAsync(ModalResult.Ok(SeoSitemap));
         }

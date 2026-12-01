@@ -33,7 +33,6 @@
 @code
 {
     [Inject] IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
-    [Inject] NotificationService NotificationService { get; set; } = null!;
     [Inject] AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
     [Parameter, EditorRequired] public Guid UserId { get; set; }
@@ -76,11 +75,11 @@
         }
         else
         {
-            // Under the roles, the focus on the first box (Roadmap D232)
+            // Under the roles, the focus on the first box (Roadmap D232); the form's summary says why: no toast (UI
+            // guide §6.7)
             _validation.Clear();
             _validation.AddFieldError(RolesField, L["users_atLeastOneRole"]);
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L);
         }
     }
 }

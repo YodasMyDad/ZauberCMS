@@ -68,11 +68,11 @@ public class RestrictAccessContextMenu(
             });
             if (!saveResult.Success)
             {
-                notificationService.ShowNotifications(saveResult.Messages, text);
+                notificationService.ToastMessages(saveResult.Messages, text);
                 return;
             }
 
-            notificationService.ShowSuccessNotification(selectedRoles.Count == 0
+            notificationService.ToastSuccess(selectedRoles.Count == 0
                 ? text["contextMenus_publicAccessRemoved"]
                 : text["contextMenus_publicAccessUpdated"]);
 

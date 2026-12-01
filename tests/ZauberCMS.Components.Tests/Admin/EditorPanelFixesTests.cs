@@ -384,7 +384,7 @@ public class EditorPanelFixesTests
         // The role and user pages were empty with nothing said (the content type page says so and leaves, ZA-453);
         // said in the first render, the notification went with the page the navigation loaded again (ZA-592)
         Assert.Contains($"_missing = L[\"{key}\"];", check, StringComparison.Ordinal);
-        Assert.Contains("ShowErrorNotification(message);", afterRender, StringComparison.Ordinal);
+        Assert.Contains("ToastError(message);", afterRender, StringComparison.Ordinal);
         Assert.Contains($"NavigationManager.ToSiteUrl(Urls.{url})", afterRender, StringComparison.Ordinal);
     }
 

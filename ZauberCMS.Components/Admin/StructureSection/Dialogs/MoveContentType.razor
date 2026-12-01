@@ -57,7 +57,7 @@
         {
             if (!baseItem.IsFolder)
             {
-                NotificationService.ShowErrorNotification(L["structure_moveIntoFoldersOnly"]);
+                NotificationService.ToastError(L["structure_moveIntoFoldersOnly"]);
             }
             else
             {
@@ -69,7 +69,7 @@
         }
         else
         {
-            NotificationService.ShowErrorNotification(L["structure_notAContentType"]);
+            NotificationService.ToastError(L["structure_notAContentType"]);
         }
     }
 

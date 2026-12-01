@@ -47,7 +47,7 @@ public class CultureDomainsContentContextMenu(
         contextMenuService.Close();
         if (dbContent is null)
         {
-            notificationService.ShowErrorNotification(text["contextMenus_unableToLoadContent"]);
+            notificationService.ToastError(text["contextMenus_unableToLoadContent"]);
             return;
         }
 
@@ -66,7 +66,7 @@ public class CultureDomainsContentContextMenu(
         {
             // The dialog has already saved the content and its domains; saving again here would be refused as a
             // concurrent edit (ZA-076).
-            notificationService.ShowSuccessNotification(text["contextMenus_cultureUpdated"]);
+            notificationService.ToastSuccess(text["contextMenus_cultureUpdated"]);
             await appState.NotifyContentChanged(languageDialogResult.Data as Content ?? dbContent, currentUser?.Name ?? "Unknown");
         }
     }

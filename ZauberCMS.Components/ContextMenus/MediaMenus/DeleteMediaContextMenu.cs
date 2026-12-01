@@ -45,11 +45,11 @@ public class DeleteMediaContextMenu(
             var deleteResult = await mediaService.DeleteMediaAsync(new DeleteMediaParameters { MediaId = media.Id });
             if (deleteResult.Success)
             {
-                notificationService.ShowSuccessNotification(text["contextMenus_mediaMovedToRecycleBin"]);
+                notificationService.ToastSuccess(text["contextMenus_mediaMovedToRecycleBin"]);
             }
             else
             {
-                notificationService.ShowErrorNotification(deleteResult.Messages.MessagesAsString());
+                notificationService.ToastError(deleteResult.Messages.MessagesAsString());
             }
         }
     }

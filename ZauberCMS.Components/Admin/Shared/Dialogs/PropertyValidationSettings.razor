@@ -72,7 +72,6 @@
     [Parameter, EditorRequired] public PropertyType Property { get; set; } = null!;
 
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-    [Inject] NotificationService NotificationService { get; set; } = null!;
 
     private const string PatternField = "ValidationPattern";
     private const string NoPreset = "none";
@@ -159,8 +158,8 @@
         CheckPattern();
         if (_validation.HasErrors)
         {
+            // The form's summary and the pattern's box say why: no toast (UI guide §6.7)
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L);
             return;
         }
 

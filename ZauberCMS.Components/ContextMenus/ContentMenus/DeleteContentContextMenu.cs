@@ -50,10 +50,8 @@ public class DeleteContentContextMenu(IContentService contentService, DialogServ
         if (delete)
         {
             var result = await contentService.DeleteContentAsync(new DeleteContentParameters {ContentId = dbContent.Id, MoveToRecycleBin = true});
-            notificationService.Notify(new NotificationMessage { 
-                Severity = result.Success ? NotificationSeverity.Success : NotificationSeverity.Error, 
-                Summary = result.Success ? text["general_success"] : text["general_error"], 
-                Detail = result.Messages.MessagesAsString(), Duration = 4000 });
+            // "Moved to the recycle bin", as the list view and the media tree say it (s12-e)
+            notificationService.ToastResult(result, text["content_movedToRecycleBin"], text);
             // The service raises the content events (ZA-378: this menu raised the change a second time, so every tree
             // in every admin reloaded twice)
         }

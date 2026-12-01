@@ -47,7 +47,7 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
         var mayDelete = await backOfficeAccess.CanEditUserAsync(user, target.Id);
         if (!mayDelete.Allowed)
         {
-            notificationService.ShowErrorNotification(mayDelete.Reason ?? text["users_cannotChangeUser"].Value);
+            notificationService.ToastError(mayDelete.Reason ?? text["users_cannotChangeUser"].Value);
             return;
         }
 
@@ -61,11 +61,11 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
         var result = await membershipService.DeleteUserAsync(new DeleteUserParameters { Id = target.Id });
         if (!result.Success)
         {
-            notificationService.ShowNotifications(result.Messages, text);
+            notificationService.ToastMessages(result.Messages, text);
             return;
         }
 
-        notificationService.ShowSuccessNotification(text["users_userDeleted"]);
+        notificationService.ToastSuccess(text["users_userDeleted"]);
         // The Users lists and tree reload, and the user's open page leaves (UserEditor)
         await appState.NotifyUserDeleted(target, user.Identity?.Name ?? string.Empty);
     }

@@ -225,13 +225,13 @@
             // Show notifications
             if (updatedUrls.Any())
             {
-                NotificationService.ShowNotification(L["editors_linksUpdated"], NotificationSeverity.Info,
+                NotificationService.ToastInfo(L["editors_linksUpdated"],
                     L.Plural("editors_linksUpdatedDetail", updatedUrls.Count));
             }
             
             if (deletedItems.Any())
             {
-                NotificationService.ShowWarningNotification(L["editors_deletedItemsRemoved"],
+                NotificationService.ToastWarning(L["editors_deletedItemsRemoved"],
                     L.Plural("editors_deletedItemsRemovedDetail", deletedItems.Count));
             }
         }

@@ -71,11 +71,11 @@ public class MoveMediaContextMenu(NotificationService notificationService, IMemb
                 var copyMediaResult = await mediaService.SaveMediaAsync(new SaveMediaParameters { MediaToSave = media, IsUpdate = true });
                 if (!copyMediaResult.Success)
                 {
-                    notificationService.ShowNotifications(copyMediaResult.Messages, text);
+                    notificationService.ToastMessages(copyMediaResult.Messages, text);
                 }
                 else
                 {
-                    notificationService.ShowSuccessNotification(text["contextMenus_mediaMoved"]);
+                    notificationService.ToastSuccess(text["contextMenus_mediaMoved"]);
                     await appState.NotifyMediaChanged(media, user?.UserName ?? "Unknown");
                 }
             }

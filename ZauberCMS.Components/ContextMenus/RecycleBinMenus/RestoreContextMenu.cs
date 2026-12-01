@@ -51,18 +51,18 @@ public class RestoreContextMenu(IContentService contentService, IMembershipServi
         if (saveResult is null)
         {
             // Gone meanwhile (deleted for good, or the bin emptied): said, as the media bin's Restore says it
-            notificationService.ShowErrorNotification(text["content_unableToLoadContent"]);
+            notificationService.ToastError(text["content_unableToLoadContent"]);
             return;
         }
 
         if (saveResult.Success)
         {
-            notificationService.ShowSuccessNotification(text["contextMenus_itemRestored", branch.Name ?? string.Empty]);
+            notificationService.ToastSuccess(text["contextMenus_itemRestored", branch.Name ?? string.Empty]);
         }
 
         if (!saveResult.Success || saveResult.Messages.Count != 0)
         {
-            notificationService.ShowNotifications(saveResult.Messages, text);
+            notificationService.ToastMessages(saveResult.Messages, text);
         }
     }
 

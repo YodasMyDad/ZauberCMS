@@ -44,7 +44,7 @@ public class EmptyMediaRecycleBinContextMenu(
         var count = binned.TotalItems;
         if (count == 0)
         {
-            notificationService.ShowNotification(text["contextMenus_recycleBinIsEmpty"], NotificationSeverity.Info);
+            notificationService.ToastInfo(text["contextMenus_recycleBinIsEmpty"]);
             return;
         }
 
@@ -67,13 +67,13 @@ public class EmptyMediaRecycleBinContextMenu(
         var result = await mediaService.EmptyMediaRecycleBinAsync(new EmptyMediaRecycleBinParameters());
         if (result.Success)
         {
-            notificationService.ShowSuccessNotification(
+            notificationService.ToastSuccess(
                 text.Plural("contextMenus_mediaRecycleBinEmptied", result.Entity ?? 0));
         }
 
         if (!result.Success || result.Messages.Count != 0)
         {
-            notificationService.ShowNotifications(result.Messages, text);
+            notificationService.ToastMessages(result.Messages, text);
         }
     }
 

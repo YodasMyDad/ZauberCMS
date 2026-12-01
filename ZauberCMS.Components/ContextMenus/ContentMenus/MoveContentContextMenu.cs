@@ -69,7 +69,7 @@ public class MoveContentContextMenu(NotificationService notificationService, ICo
                 }
                 else
                 {
-                    notificationService.ShowNotification(text["contextMenus_contentTypeNotAllowedAtRoot"], NotificationSeverity.Warning);
+                    notificationService.ToastWarning(text["contextMenus_contentTypeNotAllowedAtRoot"]);
                     return;
                 }
             }
@@ -88,11 +88,11 @@ public class MoveContentContextMenu(NotificationService notificationService, ICo
                 var copyContentResult = await contentService.SaveContentAsync(new SaveContentParameters {Content = content, ExcludePropertyData = true});
                 if (!copyContentResult.Success)
                 {
-                    notificationService.ShowNotifications(copyContentResult.Messages, text);
+                    notificationService.ToastMessages(copyContentResult.Messages, text);
                 }
                 else
                 {
-                    notificationService.ShowSuccessNotification(text["contextMenus_contentMoved"]);
+                    notificationService.ToastSuccess(text["contextMenus_contentMoved"]);
                     await appState.NotifyContentChanged(content, user?.UserName ?? "Unknown");
                 }
             }

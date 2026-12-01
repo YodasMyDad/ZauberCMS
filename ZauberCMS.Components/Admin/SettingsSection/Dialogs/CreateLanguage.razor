@@ -106,10 +106,10 @@
         if (!language.Success)
         {
             // Said here, and the panel stays open to choose again: it closed and the reason was never shown (ZA-282);
-            // a reason about the language under the drop-down (Roadmap D232)
+            // a reason about the language under the drop-down (Roadmap D232), the others in the "Not saved" toast
             var others = _validation.Add(language.Messages);
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L, others);
+            NotificationService.ToastNotSaved(_validation, others, L);
             return;
         }
 

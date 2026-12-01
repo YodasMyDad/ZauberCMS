@@ -381,7 +381,7 @@ else
     private async Task LeaveNotFoundAsync()
     {
         _notFound = true;
-        NotificationService.ShowErrorNotification(L["media_itemNotFound"]);
+        NotificationService.ToastError(L["media_itemNotFound"]);
         if (Panel != null)
         {
             await Panel.CloseAsync(ModalResult.Cancel());
@@ -443,7 +443,7 @@ else
         var result = await MediaService.RestoreMediaAsync(RecycleBinRestore.MediaParameters(Media.Id, place));
         if (result.Success)
         {
-            NotificationService.ShowSuccessNotification(L["contextMenus_itemRestored", Media.Name ?? string.Empty]);
+            NotificationService.ToastSuccess(L["contextMenus_itemRestored", Media.Name ?? string.Empty]);
         }
         else if (await MediaService.GetMediaAsync(new GetMediaParameters { Id = Media.Id, IncludeDeleted = true }) is { Deleted: false })
         {
@@ -455,7 +455,7 @@ else
 
         if (!result.Success || result.Messages.Count != 0)
         {
-            NotificationService.ShowNotifications(result.Messages, L);
+            NotificationService.ToastMessages(result.Messages, L);
         }
 
         if (result.Success)
@@ -546,7 +546,8 @@ else
             return;
         }
 
-        if (await ValidateService.CanSave(Media!, _validation))
+        // The form's summary and fields say why a validator refused it: no toast (UI guide §6.7)
+        if (await ValidateService.CanSave(Media!, _validation, notify: false))
         {
             if (IsUpdate)
             {
@@ -571,7 +572,7 @@ else
                 IsUpdate = true;
                 NewFile = null;
                 _savedValues = SavedValues();
-                NotificationService.ShowSuccessNotification(L["media_saved"]);
+                NotificationService.ToastSuccess(L["media_saved"]);
                 if (ValueChanged.HasDelegate)
                 {
                     await ValueChanged.InvokeAsync(result.Entity);
@@ -584,10 +585,10 @@ else
             }
             else
             {
-                // A reason about a field (no file) under it; the others in the one notification (D232, D273)
+                // A reason about a field (no file) under it; only the others in the "Not saved" toast (D232, UI guide §6.7)
                 var others = _validation.Add(result.Messages).ToList();
                 _validation.FocusFirstError();
-                NotificationService.ShowSaveRefused(_validation, L, others);
+                NotificationService.ToastNotSaved(_validation, others, L);
             }
         }
     }

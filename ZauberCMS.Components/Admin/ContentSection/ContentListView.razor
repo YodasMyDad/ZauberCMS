@@ -114,11 +114,11 @@
         if (result.Success)
         {
             await ReloadAsync();
-            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = L["content_movedToRecycleBin"], Duration = 4000 });
+            NotificationService.ToastSuccess(L["content_movedToRecycleBin"]);
         }
         else
         {
-            NotificationService.ShowNotifications(result.Messages, L);
+            NotificationService.ToastMessages(result.Messages, L);
         }
     }
     

@@ -43,11 +43,7 @@ public class SortMediaContextMenu(IMembershipService membershipService, IMediaSe
         if (dbContent!.Children.Count == 0)
         {
             // Show message if no children
-            notificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Warning, Summary = text["contextMenus_nothingToSort"],
-                Detail = text["contextMenus_folderHasNoChildrenToSort"], Duration = 4000
-            });
+            notificationService.ToastWarning(text["contextMenus_nothingToSort"], text["contextMenus_folderHasNoChildrenToSort"]);
         }
         else
         {
@@ -70,7 +66,7 @@ public class SortMediaContextMenu(IMembershipService membershipService, IMediaSe
                     var saveResult = await mediaService.SaveMediaAsync(new SaveMediaParameters { MediaToSave = c, IsUpdate = true });
                     if (!saveResult.Success)
                     {
-                        notificationService.ShowNotifications(saveResult.Messages, text);
+                        notificationService.ToastMessages(saveResult.Messages, text);
                     }
                 }
 

@@ -628,7 +628,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "The tree's Create items could not be read");
-            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+            NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
             return;
         }
 
@@ -668,7 +668,7 @@
         {
             // A plugin's item that throws on its text or CanShowContextMenu: the tree stays
             Logger.LogError(ex, "The tree's context menu could not be opened");
-            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+            NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
             return;
         }
 

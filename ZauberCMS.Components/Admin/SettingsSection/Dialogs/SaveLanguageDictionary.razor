@@ -122,7 +122,7 @@
         var allTexts = AllLanguages.Select(x => x.Value).ToList();
         LanguageDictionary.Texts = allTexts;
         // The messages under their fields, the focus on the first (Roadmap D232)
-        if (await ValidateService.CanSave(LanguageDictionary, _validation))
+        if (await ValidateService.CanSave(LanguageDictionary, _validation, notify: false))
         {
             var saveResult = await LanguageService.SaveLanguageDictionaryAsync(new SaveLanguageDictionaryParameters { LanguageDictionary = LanguageDictionary });
             if (!saveResult.Success)
@@ -131,7 +131,7 @@
                 // item has (ZA-319) is under the Key box, with what was typed kept
                 var others = _validation.Add(saveResult.Messages);
                 _validation.FocusFirstError();
-                NotificationService.ShowSaveRefused(_validation, L, others);
+                NotificationService.ToastNotSaved(_validation, others, L);
                 return;
             }
 
