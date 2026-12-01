@@ -174,6 +174,52 @@ public class ThemeTests(AdminSite site)
         await Assertions.Expect(button).ToHaveAttributeAsync("aria-label", "Switch to dark theme");
     }
 
+    /// <summary>
+    /// ZA-746: an outlined (secondary) button's edge is color-border-control, a control boundary at 3:1 or more (guide
+    /// §4.1, §9), and color-border-control-hover under the pointer. Radzen's
+    /// <c>.rz-button.rz-variant-outlined.rz-base.rz-shade-default</c> (four classes, <c>standard-base.css</c>) beat the
+    /// theme's three-class rule and drew it in <c>--rz-base-200</c> (the divider, #E4E6EB) in light and
+    /// <c>--rz-base-600</c> (#3F3F46) in dark. Every outlined button on screens that have them: the panel's forms and
+    /// footer, the workspace footer, a block panel's Cancel, Global settings' small icon button.
+    /// </summary>
+    [Theory]
+    [InlineData("A08-your-account")]
+    [InlineData("C02-content-workspace")]
+    [InlineData("D06-block-panel")]
+    [InlineData("H02-global-settings")]
+    public async Task ZA746_an_outlined_button_s_edge_is_the_control_border_in_both_themes(string screenName)
+    {
+        var screen = Snapshots.Screens.All.Single(s => s.FileName == screenName);
+        foreach (var dark in new[] { false, true })
+        {
+            await using var context = await site.NewContextAsync(1440, 900, signedIn: screen.SignedIn, dark: dark);
+            var page = await context.NewPageAsync();
+            await page.GotoAsync(screen.Path(site.Data));
+            await screen.Prepare(page, site.Data);
+            await page.Mouse.MoveAsync(0, 0);
+
+            var edge = await TokenColourAsync(page, "--zauber-color-border-control");
+            var edges = await page.EvaluateAsync<string[]>(
+                "() => [...document.querySelectorAll('.rz-button.rz-variant-outlined.rz-base')].filter(b => b.offsetParent)" +
+                ".map(b => `${b.textContent.trim()}: ${getComputedStyle(b).boxShadow}`)");
+            Assert.NotEmpty(edges);
+            Assert.All(edges, e => Assert.EndsWith($": {edge} 0px 0px 0px 1px inset", e));
+
+            // One the pointer can reach: the top panel's when a panel is open (the page under it is behind the scrim)
+            var panels = page.Locator("[data-zauber-panel]");
+            var top = await panels.CountAsync() > 0 ? panels.Last : page.Locator("body");
+            var button = top.Locator(".rz-button.rz-variant-outlined.rz-base:not(.rz-state-disabled)").Locator("visible=true").Last;
+            await button.HoverAsync();
+            Assert.Equal($"{await TokenColourAsync(page, "--zauber-color-border-control-hover")} 0px 0px 0px 1px inset",
+                await button.EvaluateAsync<string>("b => getComputedStyle(b).boxShadow"));
+        }
+    }
+
+    // A token's colour as the browser computes it (rgb(…))
+    private static Task<string> TokenColourAsync(IPage page, string token) => page.EvaluateAsync<string>(
+        "t => { const e = document.createElement('i'); e.style.color = `var(${t})`; document.body.append(e); " +
+        "const c = getComputedStyle(e).color; e.remove(); return c; }", token);
+
     // The appearance toggle in the header, by the icon it shows: dark_mode in light, light_mode in dark
     private static ILocator Toggle(IPage page, string icon) =>
         page.Locator(".rz-header .rz-button").Filter(new LocatorFilterOptions { HasText = icon });

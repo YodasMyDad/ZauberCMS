@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 namespace ZauberCMS.Components.Tests.Admin;
 
 /// <summary>
-/// The colour defects the after-P2 screenshots showed against the approved mock-ups (ZA-745), read from the
+/// The colour defects the after-P2 screenshots showed against the approved mock-ups (ZA-745, ZA-746), read from the
 /// stylesheets and tokens.json: the rule names the token, and the token meets its contrast in both themes. The browser
-/// checks are the E2E tests of the same names (SidePanelTests).
+/// checks are the E2E tests of the same names (SidePanelTests, ThemeTests).
 /// </summary>
 public class MockupPairColourTests
 {
@@ -32,6 +32,30 @@ public class MockupPairColourTests
                 var ratio = tokens.Contrast(theme, "color-text-secondary", background);
                 Assert.True(ratio >= 3, $"The close on {background} in {theme}: {ratio:0.00}:1");
             }
+        }
+    }
+
+    /// <summary>
+    /// ZA-746: an outlined button's edge is color-border-control (guide §4.1, §9: a control boundary, 3:1 or more), by a
+    /// rule as specific as Radzen's <c>.rz-button.rz-variant-outlined.rz-base.rz-shade-default</c>
+    /// (<c>standard-base.css</c>), which loads first; the three-class rule lost to it, and the edge was
+    /// <c>--rz-base-200</c> (the divider) in light and <c>--rz-base-600</c> in dark. Under the pointer it is
+    /// color-border-control-hover on color-surface-hover.
+    /// </summary>
+    [Fact]
+    public void ZA746_the_outlined_edge_outranks_radzen_s_shade_rule_and_meets_3_to_1()
+    {
+        using var tokens = new TokenColours();
+        var theme = File.ReadAllText(Path.Combine(tokens.Root, "ZauberCMS.Components", "wwwroot", "css", "zauber-theme.css"));
+        Assert.Contains("box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control);",
+            Rule(theme, @"\.rz-button\.rz-variant-outlined\.rz-base\.rz-shade-default"), StringComparison.Ordinal);
+
+        foreach (var mode in TokenColours.Themes)
+        {
+            var rest = tokens.Contrast(mode, "color-border-control", "color-surface");
+            var hover = tokens.Contrast(mode, "color-border-control-hover", "color-surface-hover");
+            Assert.True(rest >= 3, $"The outlined edge in {mode}: {rest:0.00}:1");
+            Assert.True(hover >= 3, $"The outlined edge under the pointer in {mode}: {hover:0.00}:1");
         }
     }
 

@@ -474,6 +474,10 @@ body {
 /* Secondary: ButtonStyle.Base + Variant.Outlined */
 .rz-button.rz-variant-outlined.rz-base { background-color: var(--zauber-color-surface); color: var(--zauber-color-text-title);
   box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control); }
+/* ZA-746: the edge, as specific as Radzen's .rz-variant-outlined.rz-base.rz-shade-default (standard-base.css, 13.4: four
+   classes, no variable), which drew it in --rz-base-200 (light, the divider) and --rz-base-600 (dark) over the rule above:
+   a control boundary, color-border-control (guide §4.1, §9) */
+.rz-button.rz-variant-outlined.rz-base.rz-shade-default { box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control); }
 .rz-button.rz-variant-outlined.rz-base:not(.rz-state-disabled):hover { background-color: var(--zauber-color-surface-hover);
   box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control-hover); }
 /* Tertiary: ButtonStyle.Base + Variant.Text */
