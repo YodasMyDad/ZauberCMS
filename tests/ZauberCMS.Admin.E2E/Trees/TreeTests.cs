@@ -1,5 +1,6 @@
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
+using ZauberCMS.Admin.E2E.RecycleBin;
 
 namespace ZauberCMS.Admin.E2E.Trees;
 
@@ -133,6 +134,58 @@ public class TreeTests(AdminSite site)
 
         await AdminPage.GotoAsync(page, "/admin/settings/auditlog");
         await page.WaitForFunctionAsync("() => !document.querySelector('.rz-sidebar a.zauber-tree-button[aria-current]')");
+    }
+
+    [Fact]
+    public async Task Bin_count_updates_after_delete_and_restore()
+    {
+        // The recycle bin link at the sidebar's foot (R3.22, s07-a): the count of what is at the top of the bin, kept
+        // up to date as pages go to the bin and come back
+        var item = await site.Data.CreatePageAsync("Counted page", site.Data.LegalId);
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/content");
+            var link = BinPage.Link(page);
+            await Assertions.Expect(link.Locator(".lbl")).ToHaveTextAsync("Recycle bin");
+            var before = await BinPage.CountAsync(site);
+            await AssertCountAsync(link, before);
+
+            // Moved to the recycle bin from the tree: one more
+            await OpenLegalAsync(page, site);
+            await (await SidebarTree.ActionAsync(SidebarTree.Row(page, item.Id), "more")).ClickAsync();
+            await SidebarTree.ChooseAsync(page, "Move to recycle bin");
+            await (await BinPage.ConfirmAsync(page)).Locator(".zauber-dlg-btns button").Nth(1).ClickAsync();
+            await AssertCountAsync(link, before + 1);
+
+            // Restored from the bin's page: back to what it was
+            await link.ClickAsync();
+            await BinPage.Row(page, item.Name!).WaitForAsync();
+            await BinPage.OpenRowMenuAsync(page, item.Name!);
+            await SidebarTree.ChooseAsync(page, "Restore");
+            await AssertCountAsync(link, before);
+            await Assertions.Expect(BinPage.Row(page, item.Name!)).ToHaveCountAsync(0);
+            Assert.False((await BinPage.StoredAsync(site, item.Id))!.Deleted);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await BinPage.DeleteAsync(site, item.Id);
+        }
+    }
+
+    // The link's count badge, and its name in words for screen readers; no badge for an empty bin (p08-h)
+    private static async Task AssertCountAsync(ILocator link, int count)
+    {
+        if (count == 0)
+        {
+            await Assertions.Expect(link.Locator(".zauber-count")).ToHaveCountAsync(0);
+            return;
+        }
+
+        await Assertions.Expect(link.Locator(".zauber-count")).ToHaveTextAsync(count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await Assertions.Expect(link.Locator(".zauber-visually-hidden")).ToHaveTextAsync(count == 1 ? "one item" : $"{count} items");
     }
 
     [Fact]
