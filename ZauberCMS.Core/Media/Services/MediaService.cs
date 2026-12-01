@@ -18,7 +18,6 @@ using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Providers;
 using ZauberCMS.Core.Settings;
-using ZauberCMS.Core.Audit.Interfaces;
 using ZauberCMS.Core.Shared;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Shared.Services;
@@ -176,9 +175,8 @@ public class MediaService(
                     {
                         StorePathsBelow(dbMedia, below);
                     }
-                    var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-                    await user.AddAudit(result.Entity, result.Entity.Name, AuditExtensions.AuditAction.Update, auditService,
-                        cancellationToken);
+                    // The audit row goes in the change's own save, so a vetoed or failed save leaves none (ZA-880)
+                    user.StageAudit(result.Entity, result.Entity.Name, AuditExtensions.AuditAction.Update, dbContext);
                     result = await dbContext.SaveChangesAndLog(result.Entity, result, cacheService, extensionManager,
                         cancellationToken);
                     if (result.Success)
@@ -211,10 +209,8 @@ public class MediaService(
                 // Calculate and set the Path property
                 result.Entity.Path = await result.Entity.BuildPathAsync(dbContext, parameters.IsUpdate, settings, cancellationToken);
                 dbContext.Medias.Add(result.Entity);
-                var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-                await user.AddAudit(result.Entity, result.Entity.Name, AuditExtensions.AuditAction.Create, auditService,
-                    cancellationToken);
-                result = await dbContext.SaveChangesAndLog(result.Entity, result, cacheService, extensionManager,
+                user.StageAudit(result.Entity, result.Entity.Name, AuditExtensions.AuditAction.Create, dbContext);
+                result =await dbContext.SaveChangesAndLog(result.Entity, result, cacheService, extensionManager,
                     cancellationToken);
                 if (result.Success)
                 {
@@ -295,10 +291,11 @@ public class MediaService(
                 descendant.DateUpdated = recycledAt;
             }
 
+            // The audit row is written in the change's transaction, so a change rolled back leaves none (as below)
+            user.StageAudit(media, media.Name, AuditExtensions.AuditAction.RecycleBin, dbContext);
             var recycleResult = await SaveInTransactionAsync(dbContext, media, handlerResult, cancellationToken);
             if (recycleResult.Success)
             {
-                await AuditAsync(scope, user, media, AuditExtensions.AuditAction.RecycleBin, cancellationToken);
                 await appState.NotifyMediaDeleted(media, user?.UserName ?? string.Empty);
             }
 
@@ -312,11 +309,11 @@ public class MediaService(
             return handlerResult;
         }
 
+        user.StageAudit(media, media.Name, AuditExtensions.AuditAction.Delete, dbContext);
         var result = await PurgeAsync(dbContext, media, [media, .. descendants], parameters.DeleteFile, handlerResult,
             cancellationToken);
         if (result.Success)
         {
-            await AuditAsync(scope, user, media, AuditExtensions.AuditAction.Delete, cancellationToken);
             await appState.NotifyMediaDeleted(media, user?.UserName ?? string.Empty);
         }
 
@@ -394,10 +391,10 @@ public class MediaService(
             }
         }
 
+        user.StageAudit(media, media.Name, AuditExtensions.AuditAction.Restore, dbContext);
         var result = await SaveInTransactionAsync(dbContext, media, handlerResult, cancellationToken);
         if (result.Success)
         {
-            await AuditAsync(scope, user, media, AuditExtensions.AuditAction.Restore, cancellationToken);
             await appState.NotifyMediaSaved(media, user?.UserName ?? string.Empty);
         }
 
@@ -452,6 +449,9 @@ public class MediaService(
             return result;
         }
 
+        // In the purge's transaction, so a purge rolled back leaves no row
+        user.StageAudit(new Models.Media(), $"{toDelete.Count} media item(s) from the recycle bin",
+            AuditExtensions.AuditAction.Delete, dbContext);
         var purge = await PurgeAsync(dbContext, null, toDelete, parameters.DeleteFiles, new HandlerResult<Models.Media>(),
             cancellationToken);
         result.Success = purge.Success;
@@ -459,9 +459,6 @@ public class MediaService(
         if (purge.Success)
         {
             result.Entity = toDelete.Count;
-            var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-            await user.AddAudit(new Models.Media(), $"{toDelete.Count} media item(s) from the recycle bin",
-                AuditExtensions.AuditAction.Delete, auditService, cancellationToken);
             await appState.NotifyMediaDeleted(null, user?.UserName ?? string.Empty);
         }
 
@@ -722,13 +719,6 @@ public class MediaService(
 
             return true;
         });
-    }
-
-    private static async Task AuditAsync(IServiceScope scope, User? user, Models.Media media,
-        AuditExtensions.AuditAction action, CancellationToken cancellationToken)
-    {
-        var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-        await user.AddAudit(media, media.Name, action, auditService, cancellationToken);
     }
 
     /// <summary>

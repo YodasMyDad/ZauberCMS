@@ -431,12 +431,11 @@ public partial class MembershipService(
         // Deleting erases the person (ZA-033, Roadmap D35): the row stays, marked deleted, with nothing about them
         // in it, and the new security stamp ends their sessions. One save, through the save hooks.
         await UserAnonymiser.StageAsync(dbContext, user, cancellationToken);
+        // The audit row (under the erased name) is written by the same save: a refused save leaves no "Deleted" row
+        deletedBy.StageAudit(user, user.UserName, AuditExtensions.AuditAction.Delete, dbContext);
         var saved = await dbContext.SaveChangesAndLog(user, handlerResult, cacheService, extensionManager, cancellationToken);
         if (saved.Success)
         {
-            // Only once the erasure is stored: a refused save must not leave a "Deleted" audit row behind
-            await deletedBy.AddAudit(user, user.UserName, AuditExtensions.AuditAction.Delete,
-                scope.ServiceProvider.GetRequiredService<Audit.Interfaces.IAuditService>(), cancellationToken);
             logger.LogInformation("User {UserId} deleted and erased", user.Id);
         }
 

@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using ZauberCMS.Core.Audit.Interfaces;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
@@ -78,10 +77,9 @@ public class TagService(
                 tag.DateUpdated = DateTime.UtcNow;
             }
 
-            var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-            await user.AddAudit(tag, $"Tag ({tag.TagName})",
-                isUpdate ? AuditExtensions.AuditAction.Update : AuditExtensions.AuditAction.Create, auditService,
-                cancellationToken);
+            // The audit row goes in the change's own save, so a vetoed or failed save leaves none (ZA-881, rule 5)
+            user.StageAudit(tag, $"Tag ({tag.TagName})",
+                isUpdate ? AuditExtensions.AuditAction.Update : AuditExtensions.AuditAction.Create, dbContext);
             return await dbContext.SaveChangesAndLog(tag, handlerResult, cacheService, extensionManager, cancellationToken);
         }
 
@@ -130,10 +128,8 @@ public class TagService(
                     cancellationToken: cancellationToken);
             if (tag != null)
             {
-                var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-                await user.AddAudit(tag, $"Tag ({tag.TagName})",
-                    AuditExtensions.AuditAction.Delete, auditService,
-                    cancellationToken);
+                // In the delete's own save (ZA-881)
+                user.StageAudit(tag, $"Tag ({tag.TagName})", AuditExtensions.AuditAction.Delete, dbContext);
                 dbContext.Tags.Remove(tag);
             }
         }
@@ -144,10 +140,7 @@ public class TagService(
                     cancellationToken: cancellationToken);
             if (tag != null)
             {
-                var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-                await user.AddAudit(tag, $"Tag ({tag.TagName})",
-                    AuditExtensions.AuditAction.Delete, auditService,
-                    cancellationToken);
+                user.StageAudit(tag, $"Tag ({tag.TagName})", AuditExtensions.AuditAction.Delete, dbContext);
                 dbContext.Tags.Remove(tag);
             }
         }
@@ -220,7 +213,6 @@ public class TagService(
     {
         using var scope = serviceScopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
-        var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
         var user = await currentUserAccessor.GetUserAsync(cancellationToken);
         var handlerResult = new HandlerResult<TagItem>();
 
@@ -232,13 +224,12 @@ public class TagService(
                     cancellationToken: cancellationToken);
             if (tagItem != null)
             {
-                await user.AddAudit(tagItem, $"TagItem ({tagItem.TagId})",
-                    AuditExtensions.AuditAction.Delete, auditService,
-                    cancellationToken);
+                // In the delete's own save (ZA-881)
+                user.StageAudit(tagItem, $"TagItem ({tagItem.TagId})", AuditExtensions.AuditAction.Delete, dbContext);
                 dbContext.TagItems.Remove(tagItem);
             }
         }
-        
+
         if (parameters.ItemId != null)
         {
             var tagItems = await dbContext.TagItems.Where(l => l.ItemId == parameters.ItemId).ToListAsync(cancellationToken);
@@ -246,9 +237,7 @@ public class TagService(
             {
                 foreach (var ti in tagItems)
                 {
-                    await user.AddAudit(ti, $"TagItem ({ti.TagId})",
-                        AuditExtensions.AuditAction.Delete, auditService,
-                        cancellationToken);
+                    user.StageAudit(ti, $"TagItem ({ti.TagId})", AuditExtensions.AuditAction.Delete, dbContext);
                     dbContext.TagItems.Remove(ti);
                 }
             }
