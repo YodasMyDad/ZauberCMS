@@ -9,7 +9,7 @@
     <div class="zauber-picker-item-body zauber-picker-item-box @BoxClasses">
         @if (!HideLeftSection)
         {
-            <div class="zauber-picker-item-lead" style="@IconSize">
+            <div class="zauber-picker-item-lead" style="--zc-picker-item-icon-size: @IconSize">
                 @if (HasImage)
                 {
                     @* The name follows as text: the thumbnail adds nothing to it for a screen reader *@
@@ -68,8 +68,9 @@
     private bool HideLeftSection { get; set; }
     private bool HasIcon { get; set; }
     private bool HasImage { get; set; }
-    // A size the page gives is a runtime value: the stylesheet reads it as a custom property (R1.6)
-    private string? IconSize => DefaultIconFontSize.IsNullOrWhiteSpace() ? null : $"--zc-picker-item-icon-size: {DefaultIconFontSize}";
+    // A size the page gives is a runtime value: the stylesheet reads it as a custom property (R1.6). Without one it is
+    // "initial", which leaves the property unset, so the var()'s fallback (the default size) applies
+    private string IconSize => DefaultIconFontSize.IsNullOrWhiteSpace() ? "initial" : DefaultIconFontSize;
 
     // The thumbnail's address through the site's writer of image addresses, so it is signed when the site signs
     // (Roadmap D255); a DefaultImageSize with no width or height is added as it is, as before

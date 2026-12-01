@@ -18,8 +18,8 @@ public class BlockListDropZoneTests
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
 
-            Assert.Equal("--zc-drop-zone-x: 120.5px", BlockListDropZone.IconPosition(120.5));
-            Assert.Equal("--zc-drop-zone-x: 16px", BlockListDropZone.IconPosition(16));
+            Assert.Equal("120.5px", BlockListDropZone.IconX(120.5));
+            Assert.Equal("16px", BlockListDropZone.IconX(16));
         }
         finally
         {
@@ -29,7 +29,7 @@ public class BlockListDropZoneTests
         // The button is placed with it, not with the number written in the markup
         var markup = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Editors", "Components",
             "BlockListDropZone.razor"));
-        Assert.Contains("<span class=\"drop-zone-icon\" style=\"@IconPosition(IconLeftPosition)\">", markup);
+        Assert.Contains("<span class=\"drop-zone-icon\" style=\"--zc-drop-zone-x: @IconX(IconLeftPosition)\">", markup);
     }
 
     /// <summary>

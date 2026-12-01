@@ -41,7 +41,8 @@
             <img @ref="_image" src="@DisplayUrl" alt="" draggable="false" class="zauber-cropper-image" @onload="ReadImageSizeAsync"/>
             @if (EditingCrop is { } crop)
             {
-                <div class="zauber-cropper-box" style="@BoxStyle(crop)">
+                var box = BoxOf(crop);
+                <div class="zauber-cropper-box" style="--zc-cropper-crop-x: @box.X; --zc-cropper-crop-y: @box.Y; --zc-cropper-crop-width: @box.Width; --zc-cropper-crop-height: @box.Height">
                     <button type="button" class="zauber-cropper-move" data-cropper-keys
                             aria-label="@L["editors_imageCropperCropArea", crop.Alias ?? string.Empty]"
                             aria-describedby="@($"{_id}-help")" @onkeydown="CropKeyDownAsync"></button>
@@ -50,11 +51,11 @@
             }
             else if (AllowFocalPoint && ReadOnly)
             {
-                <span class="zauber-cropper-focal" style="@FocalStyle" aria-hidden="true"></span>
+                <span class="zauber-cropper-focal" style="--zc-cropper-focal-x: @FocalX; --zc-cropper-focal-y: @FocalY" aria-hidden="true"></span>
             }
             else if (AllowFocalPoint)
             {
-                <button type="button" class="zauber-cropper-focal" style="@FocalStyle" data-cropper-keys
+                <button type="button" class="zauber-cropper-focal" style="--zc-cropper-focal-x: @FocalX; --zc-cropper-focal-y: @FocalY" data-cropper-keys
                         aria-label="@L["editors_imageCropperFocalPoint"]" aria-describedby="@($"{_id}-help")"
                         @onkeydown="FocalKeyDownAsync"></button>
             }
@@ -112,11 +113,12 @@
                 @for (var i = 0; i < _value.Crops.Count; i++)
                 {
                     var card = _value.Crops[i];
+                    var preview = PreviewOf(card);
                     <li>
                         <button type="button" class="zauber-plain-button zauber-cropper-crop" data-crop-index="@i" disabled="@ReadOnly"
                                 aria-pressed="@(ReferenceEquals(card, EditingCrop) ? "true" : "false")" @onclick="@(() => EditCrop(card))">
-                            <span class="zauber-cropper-preview" style="@PreviewStyle(card)">
-                                <img src="@DisplayUrl" alt="" style="@PreviewImageStyle(card)"/>
+                            <span class="zauber-cropper-preview" style="--zc-cropper-crop-ratio: @RatioOf(card)">
+                                <img src="@DisplayUrl" alt="" style="--zc-cropper-preview-x: @preview.X; --zc-cropper-preview-y: @preview.Y; --zc-cropper-preview-width: @preview.Width; --zc-cropper-preview-height: @preview.Height"/>
                             </span>
                             <span class="zauber-label zauber-cropper-crop-alias">@card.Alias</span>
                             <span class="zauber-meta">@L["editors_imageCropperCropSize", card.Width, card.Height]</span>
@@ -571,27 +573,34 @@
         .GetCropArea(crop, _imageWidth > 0 ? _imageWidth : 1, _imageHeight > 0 ? _imageHeight : 1);
 
     // The positions and sizes below change with the image and the pointer, so they are the only values set on the
-    // elements: custom properties that the classes in ImageCropperProperty.razor.css read (and the script sets while
-    // dragging), not the properties themselves
-    private string FocalStyle => Css($"--zc-cropper-focal-x:{FocalLeft * 100:0.##}%;--zc-cropper-focal-y:{FocalTop * 100:0.##}%");
+    // elements: the --zc-cropper-* custom properties, written out in the markup (the design-system guard reads them
+    // there, RV-52), that the classes in ImageCropperProperty.razor.css read (and the script sets while dragging)
+    private string FocalX => Css($"{FocalLeft * 100:0.##}%");
 
-    private string BoxStyle(ImageCropperCrop crop)
+    private string FocalY => Css($"{FocalTop * 100:0.##}%");
+
+    /// <summary>A place and size on the image or a card, as CSS percentages.</summary>
+    private readonly record struct CssBox(string X, string Y, string Width, string Height);
+
+    private CssBox BoxOf(ImageCropperCrop crop)
     {
         var area = Area(crop);
-        return Css($"--zc-cropper-crop-x:{area.X1 * 100:0.##}%;--zc-cropper-crop-y:{area.Y1 * 100:0.##}%;--zc-cropper-crop-width:{area.Width * 100:0.##}%;--zc-cropper-crop-height:{area.Height * 100:0.##}%");
+        return new CssBox(Css($"{area.X1 * 100:0.##}%"), Css($"{area.Y1 * 100:0.##}%"), Css($"{area.Width * 100:0.##}%"),
+            Css($"{area.Height * 100:0.##}%"));
     }
 
-    private static string PreviewStyle(ImageCropperCrop crop) =>
-        crop is { Width: > 0, Height: > 0 } ? Css($"--zc-cropper-crop-ratio:{crop.Width}/{crop.Height}") : "--zc-cropper-crop-ratio:1/1";
+    private static string RatioOf(ImageCropperCrop crop) =>
+        crop is { Width: > 0, Height: > 0 } ? Css($"{crop.Width}/{crop.Height}") : "1/1";
 
     // The whole image scaled so that the crop's area fills the card, as the site will show it
-    private string PreviewImageStyle(ImageCropperCrop crop)
+    private CssBox PreviewOf(ImageCropperCrop crop)
     {
         var area = Area(crop);
         var width = (double)area.Width;
         var height = (double)area.Height;
         // 0 - x, not -x: a negative zero would be written "-0"
-        return Css($"--zc-cropper-preview-width:{100 / width:0.###}%;--zc-cropper-preview-height:{100 / height:0.###}%;--zc-cropper-preview-x:{0 - (double)area.X1 / width * 100:0.###}%;--zc-cropper-preview-y:{0 - (double)area.Y1 / height * 100:0.###}%");
+        return new CssBox(Css($"{0 - (double)area.X1 / width * 100:0.###}%"), Css($"{0 - (double)area.Y1 / height * 100:0.###}%"),
+            Css($"{100 / width:0.###}%"), Css($"{100 / height:0.###}%"));
     }
 
     // CSS numbers are written the invariant way, whatever the admin's language (a comma would end the value)

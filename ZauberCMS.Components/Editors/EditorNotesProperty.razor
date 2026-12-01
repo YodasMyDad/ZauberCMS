@@ -8,7 +8,7 @@
 <div>
     @if (SettingsModel.ShowInline)
     {
-    <div class="zauber-note" style="@NoteColour">
+    <div class="zauber-note" style="--zc-editor-note-colour: @NoteColour">
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
             @* The note's title in the group role (Docs/AdminUI.md "Typography and page layout"); it was a bare h6.
                No title, no heading: an empty one would be in the page's outline *@
@@ -28,7 +28,7 @@
     @* A button that opens the note in a side panel, named by the note's title (Docs/AdminUI.md "Accessibility") *@
     <button type="button" class="zauber-plain-button zauber-full-width" aria-haspopup="dialog" @onclick="OpenNotes"
             aria-label="@(SettingsModel.Title.IsNullOrWhiteSpace() ? L["editors_editorNotes"].Value : null)">
-        <div class="zauber-note" style="@NoteColour">
+        <div class="zauber-note" style="--zc-editor-note-colour: @NoteColour">
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
                 <span class="zauber-label">@SettingsModel.Title</span>
                 <RadzenIcon Icon="@SettingsModel.Icon" class="zauber-icon-sm" />
@@ -78,10 +78,11 @@
     private EditorNotesSettingsModel SettingsModel { get; set; } = new();
 
     // The note's own colour, when the settings give one: the one value set on the element, a custom property its class
-    // reads (EditorNotesProperty.razor.css), so the theme's tint is the fallback and no !important is needed
-    private string? NoteColour => SettingsModel.BackgroundColor.IsNullOrWhiteSpace()
-        ? null
-        : $"--zc-editor-note-colour: {SettingsModel.BackgroundColor}";
+    // reads (EditorNotesProperty.razor.css), so the theme's tint is the fallback and no !important is needed. Without
+    // one it is "initial", which leaves the property unset, so the var()'s fallback applies
+    private string NoteColour => SettingsModel.BackgroundColor.IsNullOrWhiteSpace()
+        ? "initial"
+        : SettingsModel.BackgroundColor;
 
     protected override void OnInitialized()
     {

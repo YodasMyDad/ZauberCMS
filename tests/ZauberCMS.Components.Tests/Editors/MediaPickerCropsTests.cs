@@ -69,7 +69,7 @@ public class MediaPickerCropsTests
 
         Assert.DoesNotContain("Change image", html);
         Assert.DoesNotContain("Remove image", html);
-        Assert.Contains("style=\"--zc-cropper-focal-x:20%;--zc-cropper-focal-y:40%\"", html);
+        Assert.Contains("style=\"--zc-cropper-focal-x: 20%; --zc-cropper-focal-y: 40%\"", html);
         // Nothing of its own to reset yet
         var reset = Regex.Match(html, "<button[^>]*>(?:(?!<button).)*?Use the media item&#x27;s focal point", RegexOptions.Singleline);
         Assert.True(reset.Success, html[Math.Max(0, html.IndexOf("Reset", StringComparison.Ordinal) - 400)..]);
