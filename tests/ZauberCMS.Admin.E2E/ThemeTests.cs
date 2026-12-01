@@ -1,0 +1,105 @@
+using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Infrastructure;
+
+namespace ZauberCMS.Admin.E2E;
+
+/// <summary>
+/// The admin's light and dark theme (UI redesign R1.1, R1.2; Roadmap D505, D506): Radzen's Standard pair and the design
+/// tokens, which switch on <c>data-zauber-theme</c> on <c>&lt;html&gt;</c>. The server writes the attribute from the
+/// theme cookie in the same response as Radzen's stylesheet, so a dark page never paints light first; the appearance
+/// toggle changes both without a reload, and a cookie from before the move to Standard keeps its choice.
+/// </summary>
+public class ThemeTests(AdminSite site)
+{
+    // The canvas token (--zauber-color-canvas) in each mode, as the browser computes the admin's background
+    private const string LightCanvas = "rgb(244, 245, 247)";
+    private const string DarkCanvas = "rgb(9, 9, 11)";
+
+    [Fact]
+    public async Task Dark_toggle_persists_after_reload()
+    {
+        await using var context = await site.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        Assert.Equal("light", await AdminThemes.TokenModeAsync(page));
+        Assert.Equal("standard-base.css", await AdminThemes.RadzenThemeFileAsync(page));
+        Assert.Equal(LightCanvas, await BackgroundAsync(page));
+
+        // A mark on this document: it is gone if the toggle reloads the page
+        await page.EvaluateAsync("() => { window.zauberThemeTestMark = true; }");
+        await Toggle(page, "dark_mode").ClickAsync();
+
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "dark");
+        await page.WaitForFunctionAsync("() => /standard-dark-base\\.css/.test(document.getElementById('radzen-theme-link').href)");
+        Assert.True(await page.EvaluateAsync<bool>("() => window.zauberThemeTestMark === true"), "The toggle reloaded the page");
+        Assert.Equal(DarkCanvas, await BackgroundAsync(page));
+        // CookieThemeService writes the choice for the next page load
+        await page.WaitForFunctionAsync($"() => document.cookie.includes('{AdminThemes.CookieName}={AdminThemes.DarkThemeName}')");
+
+        // The reload's first response is already dark: the attribute and Radzen's dark stylesheet, no light first paint
+        var response = await page.ReloadAsync();
+        var html = await response!.TextAsync();
+        Assert.Contains("data-zauber-theme=\"dark\"", html, StringComparison.Ordinal);
+        Assert.Contains("standard-dark-base.css", html, StringComparison.Ordinal);
+        await AdminPage.WaitForShellAsync(page);
+        Assert.True(await AdminThemes.IsDarkAsync(page));
+        Assert.Equal(DarkCanvas, await BackgroundAsync(page));
+
+        // And back to light, again without a reload
+        await Toggle(page, "light_mode").ClickAsync();
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "light");
+        await page.WaitForFunctionAsync("() => /standard-base\\.css/.test(document.getElementById('radzen-theme-link').href)");
+        Assert.Equal(LightCanvas, await BackgroundAsync(page));
+    }
+
+    [Fact]
+    public async Task An_old_material_dark_cookie_lands_on_standard_dark_without_a_light_flash()
+    {
+        await using var context = await site.NewContextAsync();
+        await context.AddCookiesAsync([AdminThemes.Cookie(site.BaseUrl, AdminThemes.OldDarkThemeName)]);
+        var page = await context.NewPageAsync();
+
+        var response = await page.GotoAsync("/admin/content");
+        var html = await response!.TextAsync();
+        Assert.Contains("data-zauber-theme=\"dark\"", html, StringComparison.Ordinal);
+        Assert.Contains("standard-dark-base.css", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(AdminThemes.OldDarkThemeName, html, StringComparison.Ordinal);
+        // The response writes the cookie again with the new name, before the circuit's CookieThemeService reads it
+        var setCookie = await response.HeaderValueAsync("set-cookie") ?? "";
+        Assert.Contains($"{AdminThemes.CookieName}={AdminThemes.DarkThemeName}", setCookie, StringComparison.Ordinal);
+
+        await AdminPage.WaitForShellAsync(page);
+        // The circuit has read the browser's cookie by now; give it the time a slow machine needs to switch back, if it would
+        await page.WaitForTimeoutAsync(1500);
+        Assert.True(await AdminThemes.IsDarkAsync(page), $"Not dark after the circuit started: {await AdminThemes.RadzenThemeFileAsync(page)}");
+        var cookie = (await context.CookiesAsync()).Single(c => c.Name == AdminThemes.CookieName);
+        Assert.Equal(AdminThemes.DarkThemeName, cookie.Value);
+    }
+
+    [Fact]
+    public async Task The_account_pages_follow_the_admin_s_theme()
+    {
+        await using var light = await site.NewContextAsync(signedIn: false);
+        var lightPage = await light.NewPageAsync();
+        var lightHtml = await (await lightPage.GotoAsync("/Account/Login"))!.TextAsync();
+        Assert.DoesNotContain("data-zauber-theme", lightHtml, StringComparison.Ordinal);
+        Assert.Contains("standard-base.css", lightHtml, StringComparison.Ordinal);
+        Assert.Contains("css/zauber-theme", lightHtml, StringComparison.Ordinal);
+        Assert.Equal(LightCanvas, await BackgroundAsync(lightPage));
+
+        await using var dark = await site.NewContextAsync(signedIn: false, dark: true);
+        var darkPage = await dark.NewPageAsync();
+        var darkHtml = await (await darkPage.GotoAsync("/Account/Login"))!.TextAsync();
+        Assert.Contains("data-zauber-theme=\"dark\"", darkHtml, StringComparison.Ordinal);
+        Assert.Contains("standard-dark-base.css", darkHtml, StringComparison.Ordinal);
+        Assert.True(await AdminThemes.IsDarkAsync(darkPage));
+        Assert.Equal(DarkCanvas, await BackgroundAsync(darkPage));
+    }
+
+    // The appearance toggle in the header, by the icon it shows: dark_mode in light, light_mode in dark
+    private static ILocator Toggle(IPage page, string icon) =>
+        page.Locator(".rz-header .rz-button").Filter(new LocatorFilterOptions { HasText = icon });
+
+    private static Task<string> BackgroundAsync(IPage page) =>
+        page.EvaluateAsync<string>("() => getComputedStyle(document.body).backgroundColor");
+}
