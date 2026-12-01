@@ -1,8 +1,12 @@
+using System.Runtime.ExceptionServices;
 using Microsoft.Data.SqlClient;
 
 namespace ZauberCMS.Core.Tests.Infrastructure;
 
-/// <summary>The test run's own databases: a SQL Server test database is made and removed without timing out (ZA-665).</summary>
+/// <summary>
+/// The test run's own databases: a SQL Server test database is made and removed without timing out (ZA-665), and a
+/// test site that fails to start leaves none behind (ZA-714).
+/// </summary>
 public class TestContainersTests
 {
     [Fact]
@@ -54,5 +58,29 @@ public class TestContainersTests
         await using var exists = new SqlCommand("SELECT DB_ID(@name)", check);
         exists.Parameters.AddWithValue("@name", databaseName);
         Assert.Equal(DBNull.Value, await exists.ExecuteScalarAsync(TestContext.Current.CancellationToken));
+    }
+
+    // ZA-714: a test site whose start failed after its database was made (eight SQL Server migrations timing out under
+    // load, ZA-700) left those databases on the server: the test never got a site to dispose
+    [Theory]
+    [InlineData(TestSite.PostgreSqlProvider)]
+    [InlineData(TestSite.SqlServerProvider)]
+    public async Task ZA714_a_test_site_that_fails_to_start_drops_its_database(string provider)
+    {
+        string? created = null;
+        var failure = await Record.ExceptionAsync(() => TestSite.CreateAsync(
+            new Dictionary<string, string?> { ["Zauber:ConnectionString"] = "NotAConnectionKeyword=1" }, provider,
+            createUser: true, databaseCreated: connectionString => created = connectionString));
+        if (created == null)
+        {
+            // No database was made: the provider is not here (the skip) or the start failed before it
+            ExceptionDispatchInfo.Throw(failure ?? new InvalidOperationException("The site started with a broken connection string"));
+        }
+
+        Assert.NotNull(failure);
+        var exists = provider == TestSite.PostgreSqlProvider
+            ? await TestContainers.PostgreSqlDatabaseExistsAsync(created)
+            : await TestContainers.SqlServerDatabaseExistsAsync(created);
+        Assert.False(exists, $"{provider}: the failed site's database is still there");
     }
 }

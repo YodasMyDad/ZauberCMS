@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -58,8 +59,14 @@ public sealed class TestSite : IAsyncDisposable
     /// without Docker) or <see cref="SqlServerProvider"/> (skips without <c>ZAUBER_TEST_SQLSERVER</c>).</param>
     /// <param name="createUser">False leaves the database without any user and nobody signed in: a site that
     /// has not been installed yet.</param>
-    public static async Task<TestSite> CreateAsync(IDictionary<string, string?>? extraSettings = null,
-        string databaseProvider = SqliteProvider, bool createUser = true)
+    public static Task<TestSite> CreateAsync(IDictionary<string, string?>? extraSettings = null,
+        string databaseProvider = SqliteProvider, bool createUser = true) =>
+        CreateAsync(extraSettings, databaseProvider, createUser, databaseCreated: null);
+
+    /// <param name="databaseCreated">Told the new database's connection string once it is made (PostgreSQL, SQL
+    /// Server), for the tests of the site's own clean-up.</param>
+    internal static async Task<TestSite> CreateAsync(IDictionary<string, string?>? extraSettings,
+        string databaseProvider, bool createUser, Action<string>? databaseCreated)
     {
         string connectionString;
         SqliteConnection? keepAlive = null;
@@ -79,31 +86,62 @@ public sealed class TestSite : IAsyncDisposable
             await keepAlive.OpenAsync();
         }
 
+        var postgreSql = databaseProvider == PostgreSqlProvider ? connectionString : null;
+        var sqlServer = databaseProvider == SqlServerProvider ? connectionString : null;
+        if (postgreSql != null || sqlServer != null)
+        {
+            databaseCreated?.Invoke(connectionString);
+        }
+
         var contentRoot = CreateContentRoot();
-        var app = BuildApp(databaseProvider, connectionString, contentRoot, validateContainer: false, extraSettings);
-        var site = new TestSite(app, keepAlive,
-            databaseProvider == PostgreSqlProvider ? connectionString : null,
-            databaseProvider == SqlServerProvider ? connectionString : null, contentRoot);
-
-        // Same order as ZauberSetup.AddZauberCms<T>(WebApplication): migrate, then run every ISeedData.
-        using (var scope = site.CreateScope())
+        WebApplication? app = null;
+        try
         {
-            var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
-            await dbContext.Database.MigrateAsync();
-            var extensionManager = scope.ServiceProvider.GetRequiredService<ExtensionManager>();
-            foreach (var seeder in extensionManager.GetInstances<ISeedData>())
+            app = BuildApp(databaseProvider, connectionString, contentRoot, validateContainer: false, extraSettings);
+            var site = new TestSite(app, keepAlive, postgreSql, sqlServer, contentRoot);
+
+            // Same order as ZauberSetup.AddZauberCms<T>(WebApplication): migrate, then run every ISeedData.
+            using (var scope = site.CreateScope())
             {
-                seeder.Value.Initialise(dbContext);
+                var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+                await dbContext.Database.MigrateAsync();
+                var extensionManager = scope.ServiceProvider.GetRequiredService<ExtensionManager>();
+                foreach (var seeder in extensionManager.GetInstances<ISeedData>())
+                {
+                    seeder.Value.Initialise(dbContext);
+                }
             }
-        }
 
-        if (createUser)
+            if (createUser)
+            {
+                site.CurrentUser = await site.CreateUserAsync("test-admin");
+                site.SignIn(site.CurrentUser);
+            }
+
+            return site;
+        }
+        catch (Exception start)
         {
-            site.CurrentUser = await site.CreateUserAsync("test-admin");
-            site.SignIn(site.CurrentUser);
-        }
+            // ZA-714: a start that failed after the database was made (the migrations timing out, ZA-700) left the
+            // database on the server, as the test never got a site to dispose. It is removed here, and the start's own
+            // exception is the one the test sees, even if the clean-up fails too.
+            var failure = ExceptionDispatchInfo.Capture(start);
+            try
+            {
+                if (app != null)
+                {
+                    await app.DisposeAsync();
+                }
 
-        return site;
+                await ReleaseAsync(keepAlive, postgreSql, sqlServer, contentRoot);
+            }
+            finally
+            {
+                failure.Throw();
+            }
+
+            throw;
+        }
     }
 
     /// <summary>
@@ -252,23 +290,31 @@ public sealed class TestSite : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await App.DisposeAsync();
-        if (_keepAlive != null)
+        await ReleaseAsync(_keepAlive, _postgreSqlConnectionString, _sqlServerConnectionString, _contentRoot);
+    }
+
+    /// <summary>Closes the in-memory database, drops a PostgreSQL or SQL Server one and deletes the content root.</summary>
+    private static async Task ReleaseAsync(SqliteConnection? keepAlive, string? postgreSqlConnectionString,
+        string? sqlServerConnectionString, string contentRoot)
+    {
+        if (keepAlive != null)
         {
-            await _keepAlive.DisposeAsync();
+            await keepAlive.DisposeAsync();
         }
 
-        if (_postgreSqlConnectionString != null)
+        if (postgreSqlConnectionString != null)
         {
-            await TestContainers.DropPostgreSqlDatabaseAsync(_postgreSqlConnectionString);
+            await TestContainers.DropPostgreSqlDatabaseAsync(postgreSqlConnectionString);
         }
 
-        if (_sqlServerConnectionString != null)
+        if (sqlServerConnectionString != null)
         {
-            await TestContainers.DropSqlServerDatabaseAsync(_sqlServerConnectionString);
+            await TestContainers.DropSqlServerDatabaseAsync(sqlServerConnectionString);
         }
+
         try
         {
-            Directory.Delete(_contentRoot, recursive: true);
+            Directory.Delete(contentRoot, recursive: true);
         }
         catch (IOException)
         {

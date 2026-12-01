@@ -137,6 +137,30 @@ public static class TestContainers
         return command;
     }
 
+    /// <summary>Whether a PostgreSQL test database is still on the shared container.</summary>
+    internal static async Task<bool> PostgreSqlDatabaseExistsAsync(string connectionString)
+    {
+        var container = await PostgreSql.Value;
+        await using var connection = new NpgsqlConnection(container.GetConnectionString());
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("SELECT COUNT(*) FROM pg_database WHERE datname = @name", connection);
+        command.Parameters.AddWithValue("name", new NpgsqlConnectionStringBuilder(connectionString).Database ?? string.Empty);
+        return Convert.ToInt64(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture) > 0;
+    }
+
+    /// <summary>Whether a SQL Server test database is still on the server.</summary>
+    internal static async Task<bool> SqlServerDatabaseExistsAsync(string connectionString)
+    {
+        var builder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString);
+        var databaseName = builder.InitialCatalog;
+        builder.InitialCatalog = "master";
+        await using var connection = new Microsoft.Data.SqlClient.SqlConnection(builder.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = SqlServerAdminCommand(connection, "SELECT DB_ID(@name)");
+        command.Parameters.AddWithValue("@name", databaseName);
+        return await command.ExecuteScalarAsync() is not (null or DBNull);
+    }
+
     /// <summary>The connection string of the shared Redis container.</summary>
     public static async Task<string> RedisConnectionStringAsync()
     {
