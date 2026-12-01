@@ -28,6 +28,12 @@ registered by `Startup/AdminUiStartup.cs`. A plugin with admin UI references `Za
   response header, so a link from a static page (a site's view, an account page) does not patch the admin into that
   page with its scripts not run (ZA-096). A link of your own into `/admin` can add `data-enhance-nav="false"` to skip
   the browser's fallback warning.
+- Inside the admin, links are the router's, but only from its after-render, one round trip after the first render
+  drew them. A click in between was an enhanced navigation that ended in a full page load once its fetch came back,
+  after any navigation made meanwhile, so the user was sent back to the page they had left (ZA-732). An admin page's
+  `<body>` therefore has `data-enhance-nav="false"`, and `admin-navigation.js` holds such a click (a plain left click
+  on a link to this site, not to a place on the same page, whose `@onclick` did not prevent it) and makes it through
+  the router once `Routes.razor`'s internal `AdminNavigationReady` says the router is ready; the latest click wins.
 - Admin scripts are served with fingerprinted names (`@Assets[...]`): Radzen, `block-preview.js`, Sortable.js
   (shipped in the Components package under `wwwroot/lib/sortablejs`, MIT; no CDN), and each editor's `Scripts` and
   `Styles` (a path that is not a static web asset, such as a CDN address, is used as it is).

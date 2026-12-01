@@ -37,7 +37,9 @@
     }
 </head>
 
-<body>
+@* No enhanced navigation in the admin, which refuses it (ZA-096): a link clicked before the router is ready is held
+   by admin-navigation.js and made through the router (ZA-732) *@
+<body data-enhance-nav="@(IsAdmin ? "false" : null)">
 
 <CascadingValue Value="IsAdmin">
     <Routes @rendermode="RenderModeForPage"/>
@@ -56,6 +58,8 @@
     <script src="@Assets["_content/ZauberCMS.Components/js/admin-accessibility.js"]"></script>
     @* The appearance toggle sets the tokens' light or dark mode without a reload (D506) *@
     <script src="@Assets["_content/ZauberCMS.Components/js/admin-theme.js"]"></script>
+    @* A link clicked before the router takes link clicks waits for it (ZA-732) *@
+    <script src="@Assets["_content/ZauberCMS.Components/js/admin-navigation.js"]"></script>
     @foreach (var script in PageScripts)
     {
         <script src="@Assets[script]"></script>

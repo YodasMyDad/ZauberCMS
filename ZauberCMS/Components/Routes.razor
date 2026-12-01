@@ -25,6 +25,9 @@
                 <ZauberCMS.Components.Shared.AdminErrorBoundary @ref="_adminBoundary" @key="_adminBoundaryKey" Name="@L["layout_thisPage"]">
                     @RouteContent(routeData)
                 </ZauberCMS.Components.Shared.AdminErrorBoundary>
+                @* Inside the router, so after its after-render: a link clicked before the router took over link clicks
+                   is made through it now (admin-navigation.js, ZA-732) *@
+                @AdminNavigationReadyFragment
             }
             else
             {
@@ -38,6 +41,13 @@
 @code {
     private ZauberCMS.Components.Shared.AdminErrorBoundary? _adminBoundary;
     private int _adminBoundaryKey;
+
+    // An internal component, which Razor's markup does not find
+    private static readonly RenderFragment AdminNavigationReadyFragment = builder =>
+    {
+        builder.OpenComponent<AdminNavigationReady>(0);
+        builder.CloseComponent();
+    };
 
     // Below the path base: NavigationManager.Uri starts with it (ZA-199)
     private bool IsUnprotectedAdminPage(RouteData routeData) =>
