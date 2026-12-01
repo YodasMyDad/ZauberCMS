@@ -17,8 +17,10 @@ before editing.
 
 ## Where things stand (1 Dec 2026)
 
-- **The build has started** (OL-1, settled by L-8). P0, PB, P1 and P2 are built back to back or in parallel, and Lee
-  signs them off together at the end (L-9). **P0 is done:** the E2E harness, the "before" set and the guard baseline.
+- **P0, PB, P1 and P2 are signed off** (Lee, 1 Dec, L-11). **P3 is in progress**, its independent parts in parallel
+  worktrees.
+- **The build has started** (OL-1, settled by L-8). P0, PB, P1 and P2 were built back to back or in parallel, and Lee
+  signed them off together at the end (L-9, L-11). **P0 is done:** the E2E harness, the "before" set and the guard baseline.
   **PB is done** apart from RB.8, which R5.1 needs. **P1 is done:** the theme, the copy pass, every admin folder on the
   tokens and the button vocabulary, Tailwind out, and the guard with no allow-list (RV-61). **P2 is built:** R3.1
   (pulled into it, RV-48), the shell (R2.1–R2.4, R2.13), the trees (R2.5–R2.8, R2.14, R2.15) and the account menu with
@@ -504,6 +506,7 @@ disagree, this wins.
 | L-8 | **Mock-ups pre-approved** ("I'm happy with the mock ups you've done so just do them and take them as approved so it's all finished and I can start the dev"): M3.9 and every M-task still to draw are approved as drawn, and so are batches 2–7 once their M-task redraws are done. Design calls stay the Umbraco way (RV rows). The design track finishes before the build starts | Lee, 1 Dec | M3.9, M0.9, M2.6, M4–M8, OL-1, OL-2 |
 | L-9 | **Build P0, PB, P1 and P2 now**, back to back or in parallel, with Lee's sign-off at the end of P2 for all four. This varies OL-4 (sign-off per phase, before the next phase starts) for these phases | Lee, 1 Dec | P0, PB, P1, P2, OL-4, Definition of done |
 | L-10 | **Bugs go into the findings list** (`.audit/report.md`, `ZA-…`) and are fixed along the way, in the current phase, each with a regression test; a fixed finding moves to `.audit/history.md` with its commit and test | Lee, 1 Dec | all |
+| L-11 | **P0, PB, P1 and P2 signed off** after Lee walked the built admin on a scratch copy of the sample site, with the after-P2 pairs and the full run on `3c7fedd2` (3426 tests, 0 failed): "I'm happy with everything, continue". P3 starts, its independent parts in parallel worktrees | Lee, 1 Dec | P0, PB, P1, P2, P3, L-9 |
 | B1 / SB12 | Block copy/paste: deferred; no Copy, Clipboard or Paste until approved | Lee, 30 Nov 16:43 | R4.9 |
 | B2 / SB13 | Block settings: yes; each block's settings a separate Content row, saved, versioned, copied and deleted with the tree | Lee, 30 Nov 16:43 | R4.10a–e |
 | B3 | Picker groups and cover images per block type: yes. (Panel size per block type was also yes, then dropped by L-6) | Lee, 30 Nov 16:43; 1 Dec | R4.3 |
