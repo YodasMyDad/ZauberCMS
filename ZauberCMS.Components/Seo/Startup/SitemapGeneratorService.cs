@@ -334,13 +334,35 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
                 await sitemap.SaveAsync(writer, cancellationToken);
             }
 
-            File.Move(temporaryPath, sitemapPath, overwrite: true);
+            await WhileInUseAsync(() => File.Move(temporaryPath, sitemapPath, overwrite: true), cancellationToken);
         }
         finally
         {
             File.Delete(temporaryPath);
         }
     }
+
+    // ZA-731: on Windows a file that is open (a crawler downloading the sitemap) cannot be replaced or removed until it
+    // is closed, so the step is tried again for a few seconds before the run gives the file up until the next run
+    private static async Task WhileInUseAsync(Action step, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                step();
+                return;
+            }
+            catch (Exception ex) when ((ex is (IOException and not FileNotFoundException and not DirectoryNotFoundException)
+                                           or UnauthorizedAccessException) && attempt < InUseAttempts)
+            {
+                await Task.Delay(InUseRetryDelay, cancellationToken);
+            }
+        }
+    }
+
+    private const int InUseAttempts = 20;
+    private static readonly TimeSpan InUseRetryDelay = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
     /// Removes the files this server wrote that no sitemap names any more (deleted or renamed, ZA-586), and takes them
@@ -372,7 +394,8 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
                 try
                 {
                     // A file already gone (removed by hand, or by another server on a shared web root) is no error
-                    File.Delete(Path.Combine(env.WebRootPath, $"{fileName}.xml"));
+                    var path = Path.Combine(env.WebRootPath, $"{fileName}.xml");
+                    await WhileInUseAsync(() => File.Delete(path), cancellationToken);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {

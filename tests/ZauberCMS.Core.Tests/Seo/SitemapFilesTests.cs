@@ -148,7 +148,7 @@ public class SitemapFilesTests : IAsyncLifetime
         try
         {
             await WaitUntilAsync(async () => await RecordAsync() == "[\"blog\"]" &&
-                                             (await File.ReadAllTextAsync(WebRootFile("blog"), Ct)).Contains("<loc>"));
+                                             (await ReadUnlessBusyAsync(WebRootFile("blog"))).Contains("<loc>"));
             Assert.Equal("<rss/>", await File.ReadAllTextAsync(WebRootFile("feed"), Ct));
 
             // Deleting the sitemaps removes the one it took on and keeps the site's own
@@ -162,6 +162,40 @@ public class SitemapFilesTests : IAsyncLifetime
         }
 
         Assert.Equal("<rss/>", await File.ReadAllTextAsync(WebRootFile("feed"), Ct));
+    }
+
+    /// <summary>
+    /// ZA-731: on Windows a file that is open cannot be replaced, and a run that found the sitemap open (a crawler
+    /// downloading it, or the test above reading it) gave that sitemap up until the next run, six hours later. The
+    /// move is now tried again for a few seconds. (On Linux the move never fails, so there this passes either way.)
+    /// </summary>
+    [Fact]
+    public async Task ZA731_a_sitemap_file_open_for_a_download_is_written_over_once_it_is_closed()
+    {
+        var type = await _site.CreateContentTypeAsync("page");
+        var home = await _site.CreateContentAsync(type, "Home");
+        await File.WriteAllTextAsync(WebRootFile("blog"),
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" />", Ct);
+        await SaveSitemapsAsync(Sitemap("Blog", "blog", home.Id, type.Id));
+
+        var job = Generator();
+        try
+        {
+            // Held open the way the static file middleware reads a file it sends
+            await using (new FileStream(WebRootFile("blog"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                await job.StartAsync(Ct);
+                // Recorded just before the write, which then finds the file open
+                await WaitUntilAsync(async () => await RecordAsync() == "[\"blog\"]");
+                await Task.Delay(TimeSpan.FromSeconds(1), Ct);
+            }
+
+            await WaitUntilAsync(async () => (await ReadUnlessBusyAsync(WebRootFile("blog"))).Contains("<loc>"));
+        }
+        finally
+        {
+            await job.StopAsync(Ct);
+        }
     }
 
     [Fact]
@@ -264,6 +298,19 @@ public class SitemapFilesTests : IAsyncLifetime
     }
 
     private string WebRootFile(string name) => Path.Combine(_webRoot, name + ".xml");
+
+    // A read that meets the generator moving the new file into place counts as not there yet
+    private static async Task<string> ReadUnlessBusyAsync(string path)
+    {
+        try
+        {
+            return await File.ReadAllTextAsync(path, Ct);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+    }
 
     private static object Sitemap(string name, string fileName, Guid rootId, Guid contentTypeId) => new
     {
