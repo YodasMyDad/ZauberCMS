@@ -371,7 +371,8 @@ public class ToastHelperTests
             "SectionLayout.razor"));
         Assert.DoesNotContain("<RadzenComponents", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("<RadzenNotification", layout, StringComparison.Ordinal);
-        foreach (var part in new[] { "<RadzenDialog />", "<RadzenContextMenu />", "<RadzenTooltip />", "<RadzenChartTooltip />", "<AdminToastHost />" })
+        // The context menu is Radzen's, as AdminContextMenu (ZA-782)
+        foreach (var part in new[] { "<RadzenDialog />", "<AdminContextMenu />", "<RadzenTooltip />", "<RadzenChartTooltip />", "<AdminToastHost />" })
         {
             Assert.Contains(part, layout, StringComparison.Ordinal);
         }

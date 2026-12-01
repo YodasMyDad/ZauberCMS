@@ -25,12 +25,13 @@
 
 @* The one host for Radzen dialogs, context menus and tooltips, and the toasts. A second one doubles them (ZA-138).
    RadzenComponents' parts but its notifications (ToastHelperTests pins the list): NotificationService's messages show
-   as the admin's toasts, AdminToastHost (UI guide §6.7, R3.2). A dialog or side panel opened with DialogService that
-   throws shows its error here instead of ending the circuit (ZA-097, D32); its dialogs close, the page stays. *@
+   as the admin's toasts, AdminToastHost (UI guide §6.7, R3.2); the context menu is AdminContextMenu, which ends with
+   its circuit without an error (ZA-782). A dialog or side panel opened with DialogService that throws shows its
+   error here instead of ending the circuit (ZA-097, D32); its dialogs close, the page stays. *@
 <AdminErrorBoundary @ref="_dialogsBoundary" Name="@L["layout_dialogBoundary"]">
     <ChildContent>
         <RadzenDialog />
-        <RadzenContextMenu />
+        <AdminContextMenu />
         <RadzenTooltip />
         <RadzenChartTooltip />
         <AdminToastHost />
