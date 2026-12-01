@@ -908,18 +908,20 @@ public class ContentVersioningService(
             : (await dbContext.Languages.AsNoTracking().Where(l => snapshotLanguageIds.Contains(l.Id))
                 .Select(l => l.Id).ToListAsync(cancellationToken)).ToHashSet();
 
+        // The blocks' types that are still there, with their alias now: a restored block takes its type's, as a value
+        // takes its property's (RB.8; a version from before a change of the alias holds the old one)
         var snapshotTypeIds = version.BlockListSnapshots.Select(s => s.ContentSnapshot.ContentTypeId).Distinct().ToList();
-        var existingTypeIds = snapshotTypeIds.Count == 0
-            ? []
-            : (await dbContext.ContentTypes.AsNoTracking().Where(t => snapshotTypeIds.Contains(t.Id))
-                .Select(t => t.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var existingTypeAliases = snapshotTypeIds.Count == 0
+            ? new Dictionary<Guid, string?>()
+            : await dbContext.ContentTypes.AsNoTracking().Where(t => snapshotTypeIds.Contains(t.Id))
+                .Select(t => new { t.Id, t.Alias }).ToDictionaryAsync(t => t.Id, t => t.Alias, cancellationToken);
         var omitted = new HashSet<Guid>();
         var warnings = new List<ResultMessage>();
         var restoredBlocks = new List<Models.Content>();
         foreach (var snapshot in version.BlockListSnapshots)
         {
             if (!snapshot.ContentSnapshot.IsNestedContent ||
-                existingTypeIds.Contains(snapshot.ContentSnapshot.ContentTypeId))
+                existingTypeAliases.ContainsKey(snapshot.ContentSnapshot.ContentTypeId))
             {
                 continue;
             }
@@ -963,6 +965,11 @@ public class ContentVersioningService(
                               "({LanguageId}) was deleted", version.ContentId, snapshot.ContentId, languageId);
             return current;
         }
+
+        string? TypeAliasNow(BlockListContentSnapshot snapshot) =>
+            existingTypeAliases.GetValueOrDefault(snapshot.ContentSnapshot.ContentTypeId) is { Length: > 0 } alias
+                ? alias
+                : snapshot.ContentSnapshot.ContentTypeAlias;
 
         foreach (var blockListSnapshot in version.BlockListSnapshots)
         {
@@ -1010,7 +1017,7 @@ public class ContentVersioningService(
                     Name = blockListSnapshot.ContentSnapshot.Name,
                     Url = blockListSnapshot.ContentSnapshot.Url, // Restore URL from snapshot
                     ContentTypeId = blockListSnapshot.ContentSnapshot.ContentTypeId,
-                    ContentTypeAlias = blockListSnapshot.ContentSnapshot.ContentTypeAlias,
+                    ContentTypeAlias = TypeAliasNow(blockListSnapshot),
                     DateUpdated = blockListSnapshot.ContentSnapshot.DateUpdated,
                     Published = blockListSnapshot.ContentSnapshot.Published,
                     HideFromNavigation = blockListSnapshot.ContentSnapshot.HideFromNavigation,
@@ -1050,7 +1057,7 @@ public class ContentVersioningService(
                 existingContent.Name = blockListSnapshot.ContentSnapshot.Name;
                 existingContent.Url = blockListSnapshot.ContentSnapshot.Url; // Restore URL from snapshot
                 existingContent.ContentTypeId = blockListSnapshot.ContentSnapshot.ContentTypeId;
-                existingContent.ContentTypeAlias = blockListSnapshot.ContentSnapshot.ContentTypeAlias;
+                existingContent.ContentTypeAlias = TypeAliasNow(blockListSnapshot);
                 existingContent.DateUpdated = blockListSnapshot.ContentSnapshot.DateUpdated;
                 existingContent.Published = blockListSnapshot.ContentSnapshot.Published;
                 existingContent.HideFromNavigation = blockListSnapshot.ContentSnapshot.HideFromNavigation;

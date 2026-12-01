@@ -34,10 +34,11 @@ public static class DbContextExtensions
     public static IQueryable<ContentType> WhereHasCompositionsUsing(this DbSet<ContentType> source, Guid itemId)
         => source.WhereJsonColumnContains(nameof(ContentType.CompositionIds), itemId);
 
-    // The column holds a JSON array of GUIDs, which LINQ can't look into, so this is raw SQL. Table and column names
-    // come from the model and are quoted by the provider: unquoted, PostgreSQL folds them to lower case and the
-    // query fails (ZA-007). The value is a parameter.
-    private static IQueryable<T> WhereJsonColumnContains<T>(this DbSet<T> source, string propertyName, Guid itemId)
+    // The column holds JSON with GUIDs in it (an array of them, or objects with GUID members), which LINQ can't look
+    // into, so this is raw SQL: the rows whose JSON has the id as a string anywhere. A caller of a column of objects
+    // checks the member it wants on what comes back. Table and column names come from the model and are quoted by the
+    // provider: unquoted, PostgreSQL folds them to lower case and the query fails (ZA-007). The value is a parameter.
+    internal static IQueryable<T> WhereJsonColumnContains<T>(this DbSet<T> source, string propertyName, Guid itemId)
         where T : class
     {
         var entityType = source.EntityType;

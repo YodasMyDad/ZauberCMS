@@ -52,6 +52,8 @@ public partial class ContentService
         // and would take its values back to it (RB.2, COMP-4); one opened before it was taken off sends its value
         // (RB.5, COMP-3)
         await MatchValuesToTypeAsync(dbContext, [root, .. drafts.Values], cancellationToken);
+        // And each item under its type's alias now: one opened before the alias changed sends the old one (RB.8)
+        await StampTypeAliasesAsync(dbContext, [root, .. drafts.Values], cancellationToken);
 
         var tree = new NestedContentTree(dbContext, extensionManager, logger);
         var storedRoot = (await tree.LoadAsync([root.Id], cancellationToken)).GetValueOrDefault(root.Id);

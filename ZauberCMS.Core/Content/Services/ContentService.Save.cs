@@ -43,6 +43,9 @@ public partial class ContentService
             return handlerResult;
         }
 
+        // Its type's alias now: a copy loaded before the type's alias changed holds the old one (RB.8)
+        await StampTypeAliasesAsync(dbContext, [parameters.Content], cancellationToken);
+
         if (parameters.SaveUnpublishedOnly)
         {
             await StageDraftAsync(dbContext, parameters.Content, parameters.Content.UnpublishedContentId,
@@ -271,15 +274,7 @@ public partial class ContentService
             parameters.Content.Url = ContentUrl.Normalize(parameters.Content.Url);
         }
 
-        if (parameters.Content.ContentTypeAlias.IsNullOrWhiteSpace())
-        {
-            // Only its alias, untracked: a tracked type is tied to the caller's page when the page is added, and a
-            // new page refused (a URL taken) and saved again would then insert the type a second time (ZA-384)
-            parameters.Content.ContentTypeAlias = await dbContext.ContentTypes.AsNoTracking()
-                .Where(x => x.Id == parameters.Content.ContentTypeId)
-                .Select(x => x.Alias)
-                .FirstOrDefaultAsync(cancellationToken);
-        }
+        // The item's ContentTypeAlias is its type's now: both callers set it (StampTypeAliasesAsync, RB.8)
 
         var content = await dbContext.Contents
             .Include(x => x.PropertyData)

@@ -1,0 +1,224 @@
+using Microsoft.EntityFrameworkCore;
+using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Tests.Infrastructure;
+using static ZauberCMS.Core.Tests.Infrastructure.ContentBuilder;
+
+namespace ZauberCMS.Core.Tests.Content;
+
+/// <summary>
+/// Roadmap RB.8: a content type's alias change reaches what stores it, as RB.2 does for a property's: its pages and
+/// blocks (<c>Content.ContentTypeAlias</c>, which block views are matched on), their stored drafts and the version
+/// snapshots, in the type save. Runs on SQLite here and on PostgreSQL and SQL Server in the classes at the end.
+/// </summary>
+public class TypeAliasRenameTests : IAsyncLifetime
+{
+    protected virtual string DatabaseProvider => TestSite.SqliteProvider;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private TestSite _site = null!;
+    private ContentBuilder _build = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        _site = await TestSite.CreateAsync(databaseProvider: DatabaseProvider);
+        _build = new ContentBuilder(_site);
+    }
+
+    public async ValueTask DisposeAsync() => await _site.DisposeAsync();
+
+    [Fact]
+    public async Task Changing_type_alias_updates_its_pages()
+    {
+        var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+        var article = await _build.TypeAsync("article", properties: [TextBox("heading"), BlockList("blocks")]);
+        var block = await _build.NewAsync(card, "Card", ("title", "live"));
+        var page = await _build.NewAsync(article, "News", ("heading", "live"), ("blocks", Ids(block)));
+        await _build.SaveTreeOkAsync(page, block);
+        // A pending draft of the page and of its block ("Save only")
+        var draftPage = await _build.LoadAsync(page.Id);
+        SetValue(draftPage, "heading", "draft");
+        var draftBlock = await _build.LoadAsync(block.Id);
+        SetValue(draftBlock, "title", "draft");
+        var drafted = await _build.SaveTreeAsync(draftPage, [draftBlock], draftOnly: true);
+        Assert.True(drafted.Success, TestSite.Describe(drafted.Messages));
+
+        await ChangeAliasAsync(article.Id, "story");
+        await ChangeAliasAsync(card.Id, "tile");
+
+        // The rows, pages and blocks
+        Assert.Equal("story", (await _build.LoadAsync(page.Id)).ContentTypeAlias);
+        Assert.Equal("tile", (await _build.LoadAsync(block.Id)).ContentTypeAlias);
+
+        // Their stored drafts
+        var drafts = await _site.QueryDatabaseAsync(async db =>
+        {
+            var draftIds = await db.Contents.AsNoTracking()
+                .Where(c => (c.Id == page.Id || c.Id == block.Id) && c.UnpublishedContentId != null)
+                .Select(c => c.UnpublishedContentId!.Value).ToListAsync(Ct);
+            return await db.UnpublishedContent.AsNoTracking().Where(d => draftIds.Contains(d.Id)).ToListAsync(Ct);
+        });
+        Assert.Equal(2, drafts.Count);
+        Assert.Equal("story", drafts.Single(d => d.JsonContent.Id == page.Id).JsonContent.ContentTypeAlias);
+        Assert.Equal("tile", drafts.Single(d => d.JsonContent.Id == block.Id).JsonContent.ContentTypeAlias);
+
+        // Every version snapshot of the page, and of the block in each of them
+        var versions = await VersionsAsync(page.Id);
+        Assert.NotEmpty(versions);
+        Assert.All(versions, v => Assert.Equal("story", v.Snapshot.ContentTypeAlias));
+        var blockSnapshots = versions.SelectMany(v => v.BlockListSnapshots).Where(s => s.ContentId == block.Id).ToList();
+        Assert.NotEmpty(blockSnapshots);
+        Assert.All(blockSnapshots, s => Assert.Equal("tile", s.ContentSnapshot.ContentTypeAlias));
+    }
+
+    [Fact]
+    public async Task Other_types_pages_keep_their_alias()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("heading")]);
+        var news = await _build.TypeAsync("news", properties: [TextBox("heading")]);
+        var first = await _build.NewAsync(article, "First", ("heading", "a"));
+        var second = await _build.NewAsync(news, "Second", ("heading", "b"));
+        await _build.SaveTreeOkAsync(first);
+        await _build.SaveTreeOkAsync(second);
+
+        await ChangeAliasAsync(article.Id, "story");
+
+        Assert.Equal("news", (await _build.LoadAsync(second.Id)).ContentTypeAlias);
+        Assert.All(await VersionsAsync(second.Id), v => Assert.Equal("news", v.Snapshot.ContentTypeAlias));
+    }
+
+    [Fact]
+    public async Task A_recycled_page_takes_the_new_alias_too()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("heading")]);
+        var page = await _build.NewAsync(article, "News", ("heading", "a"));
+        await _build.SaveTreeOkAsync(page);
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var row = await db.Contents.SingleAsync(x => x.Id == page.Id, Ct);
+            row.Deleted = true;
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        await ChangeAliasAsync(article.Id, "story");
+
+        Assert.Equal("story", (await _build.LoadAsync(page.Id)).ContentTypeAlias);
+    }
+
+    [Fact]
+    public async Task A_page_opened_before_the_change_saves_the_new_alias()
+    {
+        var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+        var article = await _build.TypeAsync("article", properties: [TextBox("heading"), BlockList("blocks")]);
+        var block = await _build.NewAsync(card, "Card", ("title", "live"));
+        var page = await _build.NewAsync(article, "News", ("heading", "live"), ("blocks", Ids(block)));
+        await _build.SaveTreeOkAsync(page, block);
+        var openPage = await _build.LoadAsync(page.Id);
+        var openBlock = await _build.LoadAsync(block.Id);
+
+        await ChangeAliasAsync(article.Id, "story");
+        await ChangeAliasAsync(card.Id, "tile");
+        SetValue(openPage, "heading", "edited");
+        SetValue(openBlock, "title", "edited");
+        await _build.SaveTreeOkAsync(openPage, openBlock);
+
+        Assert.Equal("story", (await _build.LoadAsync(page.Id)).ContentTypeAlias);
+        Assert.Equal("tile", (await _build.LoadAsync(block.Id)).ContentTypeAlias);
+        var newest = (await VersionsAsync(page.Id)).MaxBy(v => v.VersionNumber)!;
+        Assert.Equal("story", newest.Snapshot.ContentTypeAlias);
+        Assert.Equal("tile", newest.BlockListSnapshots.Single(s => s.ContentId == block.Id).ContentSnapshot.ContentTypeAlias);
+    }
+
+    [Fact]
+    public async Task A_draft_saved_from_a_page_opened_before_the_change_has_the_new_alias()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("heading")]);
+        var page = await _build.NewAsync(article, "News", ("heading", "live"));
+        await _build.SaveTreeOkAsync(page);
+        var openPage = await _build.LoadAsync(page.Id);
+
+        await ChangeAliasAsync(article.Id, "story");
+        SetValue(openPage, "heading", "draft");
+        var drafted = await _build.SaveTreeAsync(openPage, [], draftOnly: true);
+        Assert.True(drafted.Success, TestSite.Describe(drafted.Messages));
+
+        var draft = await _site.QueryDatabaseAsync(async db =>
+        {
+            var row = await db.Contents.AsNoTracking().SingleAsync(x => x.Id == page.Id, Ct);
+            return await db.UnpublishedContent.AsNoTracking().SingleAsync(x => x.Id == row.UnpublishedContentId, Ct);
+        });
+        Assert.Equal("story", draft.JsonContent.ContentTypeAlias);
+    }
+
+    // A version stored before RB.8 (a type renamed by an older release) still holds the old alias: a restore gives a
+    // block the alias its type has now, as it does a value its property's (RB.2)
+    [Fact]
+    public async Task Restoring_an_older_version_gives_its_blocks_the_alias_their_type_has_now()
+    {
+        var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+        var article = await _build.TypeAsync("article", properties: [BlockList("blocks")]);
+        var block = await _build.NewAsync(card, "Card", ("title", "first"));
+        var page = await _build.NewAsync(article, "News", ("blocks", Ids(block)));
+        await _build.SaveTreeOkAsync(page, block);
+        var firstVersion = (await VersionsAsync(page.Id)).MinBy(v => v.VersionNumber)!;
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var stored = await db.ContentVersions.SingleAsync(v => v.Id == firstVersion.Id, Ct);
+            stored.BlockListSnapshots.Single(s => s.ContentId == block.Id).ContentSnapshot.ContentTypeAlias = "oldCard";
+            db.Entry(stored).Property(nameof(ContentVersion.BlockListSnapshots)).IsModified = true;
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var restore = await _build.WithVersioningService(s => s.PublishVersionAsync(
+            new PublishContentVersionParameters { VersionId = firstVersion.Id }, Ct));
+
+        Assert.True(restore.Success, TestSite.Describe(restore.Messages));
+        Assert.Equal("card", (await _build.LoadAsync(block.Id)).ContentTypeAlias);
+    }
+
+    // Found building RB.8: a type save that changed the alias to one another type has was accepted (only a new type
+    // was checked), so two types had one alias and their pages and blocks matched each other's views. Refused, as
+    // Umbraco's ContentTypeRepositoryBase.PersistUpdatedBaseContentType does
+    [Fact]
+    public async Task ZA790_changing_the_alias_to_one_another_type_has_is_refused()
+    {
+        await _build.TypeAsync("article", properties: [TextBox("heading")]);
+        var news = await _build.TypeAsync("news", properties: [TextBox("heading")]);
+        var page = await _build.NewAsync(news, "Second", ("heading", "b"));
+        await _build.SaveTreeOkAsync(page);
+
+        var type = await _build.StoredTypeAsync(news.Id);
+        type.Alias = "article";
+        var result = await _build.SaveTypeAsync(type);
+
+        Assert.False(result.Success);
+        Assert.Equal(nameof(ContentType.Alias), Assert.Single(result.Messages).Field);
+        Assert.Equal("news", (await _build.StoredTypeAsync(news.Id)).Alias);
+        Assert.Equal("news", (await _build.LoadAsync(page.Id)).ContentTypeAlias);
+    }
+
+    private async Task ChangeAliasAsync(Guid typeId, string alias)
+    {
+        var type = await _build.StoredTypeAsync(typeId);
+        type.Alias = alias;
+        var result = await _build.SaveTypeAsync(type);
+        Assert.True(result.Success, TestSite.Describe(result.Messages));
+    }
+
+    private Task<List<ContentVersion>> VersionsAsync(Guid contentId) =>
+        _site.QueryDatabaseAsync(db => db.ContentVersions.AsNoTracking().Where(v => v.ContentId == contentId)
+            .ToListAsync(Ct));
+}
+
+/// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>
+public class TypeAliasRenameTestsOnPostgreSql : TypeAliasRenameTests
+{
+    protected override string DatabaseProvider => TestSite.PostgreSqlProvider;
+}
+
+/// <summary>The same tests on SQL Server; skipped without <c>ZAUBER_TEST_SQLSERVER</c>.</summary>
+public class TypeAliasRenameTestsOnSqlServer : TypeAliasRenameTests
+{
+    protected override string DatabaseProvider => TestSite.SqlServerProvider;
+}

@@ -8,10 +8,13 @@ namespace ZauberCMS.Core.Tests.Content;
 
 /// <summary>
 /// Roadmap RB.2 (COMP-4, GitHub #50): renaming a property's alias keeps every value of it, live, in drafts, after a
-/// save from a page opened before the rename and after a version restore.
+/// save from a page opened before the rename and after a version restore. Runs on SQLite here and on PostgreSQL and
+/// SQL Server in the classes at the end.
 /// </summary>
 public class PropertyAliasRenameTests : IAsyncLifetime
 {
+    protected virtual string DatabaseProvider => TestSite.SqliteProvider;
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private TestSite _site = null!;
@@ -19,7 +22,7 @@ public class PropertyAliasRenameTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _site = await TestSite.CreateAsync();
+        _site = await TestSite.CreateAsync(databaseProvider: DatabaseProvider);
         _build = new ContentBuilder(_site);
     }
 
@@ -166,4 +169,16 @@ public class PropertyAliasRenameTests : IAsyncLifetime
         var result = await _build.SaveTypeAsync(type);
         Assert.True(result.Success, TestSite.Describe(result.Messages));
     }
+}
+
+/// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>
+public class PropertyAliasRenameTestsOnPostgreSql : PropertyAliasRenameTests
+{
+    protected override string DatabaseProvider => TestSite.PostgreSqlProvider;
+}
+
+/// <summary>The same tests on SQL Server; skipped without <c>ZAUBER_TEST_SQLSERVER</c>.</summary>
+public class PropertyAliasRenameTestsOnSqlServer : PropertyAliasRenameTests
+{
+    protected override string DatabaseProvider => TestSite.SqlServerProvider;
 }

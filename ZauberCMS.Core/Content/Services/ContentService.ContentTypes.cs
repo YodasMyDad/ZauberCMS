@@ -170,6 +170,18 @@ public partial class ContentService
         else
         {
             isUpdate = true;
+            // A changed alias another type has is refused, as a new type's is: two types with one alias would match
+            // each other's pages and blocks to their views (ZA-790; Umbraco refuses it in
+            // ContentTypeRepositoryBase.PersistUpdatedBaseContentType). An alias that stays is not checked again
+            var aliasChanged = !string.Equals(contentType.Alias, parameters.ContentType.Alias, StringComparison.Ordinal);
+            if (aliasChanged && await dbContext.ContentTypes.AnyAsync(
+                    x => x.Id != contentType.Id && x.Alias == parameters.ContentType.Alias, cancellationToken))
+            {
+                handlerResult.AddMessage(text["content_contentTypeAliasExists"], ResultMessageType.Error,
+                    nameof(ContentType.Alias));
+                return handlerResult;
+            }
+
             // What the change does to the values already stored is staged with it, from the type as stored: renamed
             // properties keep their values (RB.2); a property or composition taken off takes its values, the blocks
             // they held and their tag links with it (RB.5, COMP-3). A dry run stops here, nothing saved
@@ -197,6 +209,13 @@ public partial class ContentService
             if (parameters.ImpactOnly)
             {
                 return ImpactOnlyResult(parameters, handlerResult);
+            }
+
+            // A changed alias goes to the type's pages and blocks, their drafts and versions, in this save (RB.8)
+            if (aliasChanged)
+            {
+                await StageTypeAliasChangeAsync(dbContext, contentType, parameters.ContentType.Alias!,
+                    contentType.IsElementType || parameters.ContentType.IsElementType, cancellationToken);
             }
 
             var storedDateUpdated = contentType.DateUpdated;
