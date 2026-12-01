@@ -183,9 +183,6 @@
   <data name="contextMenus_moveToRecycleBin" xml:space="preserve">
     <value>Move to recycle bin</value>
   </data>
-  <data name="contextMenus_noItemsToDelete" xml:space="preserve">
-    <value>There are no items to delete.</value>
-  </data>
   <data name="contextMenus_nothingToSort" xml:space="preserve">
     <value>Hmmmm</value>
     <comment>Summary of the notice that there is nothing to sort</comment>
@@ -204,9 +201,6 @@
   </data>
   <data name="contextMenus_publicAccessUpdated" xml:space="preserve">
     <value>Public access updated</value>
-  </data>
-  <data name="contextMenus_recycleBinEmpty" xml:space="preserve">
-    <value>Recycle bin emptied</value>
   </data>
   <data name="contextMenus_recycleBinIsEmpty" xml:space="preserve">
     <value>The recycle bin is empty</value>

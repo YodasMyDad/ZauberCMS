@@ -57,13 +57,8 @@ public class DeleteAllContentContextMenu(
 
         if (topLevelItems.Count == 0)
         {
-            notificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Info,
-                Summary = text["contextMenus_recycleBinEmpty"],
-                Detail = text["contextMenus_noItemsToDelete"],
-                Duration = 4000
-            });
+            // Nothing was deleted: it says the bin is empty, as the media bin's does (ZA-780: "Recycle bin emptied")
+            notificationService.ToastInfo(text["contextMenus_recycleBinIsEmpty"]);
             return;
         }
 
@@ -104,25 +99,16 @@ public class DeleteAllContentContextMenu(
         // Show result notification
         if (errorCount == 0)
         {
-            notificationService.Notify(new NotificationMessage
-            {
-                Severity = NotificationSeverity.Success,
-                Summary = text["general_success"],
-                Detail = text.Plural("contextMenus_recycleBinItemsDeleted", successCount),
-                Duration = 4000
-            });
+            notificationService.ToastSuccess(text["general_success"],
+                text.Plural("contextMenus_recycleBinItemsDeleted", successCount));
         }
         else
         {
             // Nothing deleted is an error, not "Partially completed" (ZA-328)
-            notificationService.Notify(new NotificationMessage
-            {
-                Severity = successCount == 0 ? NotificationSeverity.Error : NotificationSeverity.Warning,
-                Summary = successCount == 0 ? text["general_error"] : text["contextMenus_partiallyCompleted"],
-                Detail = text.Plural("contextMenus_recycleBinItemsPartlyDeleted", successCount,
-                    text.Plural("contextMenus_recycleBinItemsFailed", errorCount).Value),
-                Duration = 6000
-            });
+            notificationService.Toast(successCount == 0 ? NotificationSeverity.Error : NotificationSeverity.Warning,
+                successCount == 0 ? text["general_error"] : text["contextMenus_partiallyCompleted"],
+                text.Plural("contextMenus_recycleBinItemsPartlyDeleted", successCount,
+                    text.Plural("contextMenus_recycleBinItemsFailed", errorCount).Value));
         }
     }
 
