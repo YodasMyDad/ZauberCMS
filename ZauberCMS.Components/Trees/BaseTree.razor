@@ -422,7 +422,7 @@
     {
         // A failure is logged and shown there (ZA-081)
         if (await TreeContextMenuSource.RunAsync(menus, args, e, NavigationManager, ContextMenuService, ModalService,
-                NotificationService, Logger, L))
+                NotificationService, Logger, L, ServiceProvider))
         {
             StateHasChanged();
         }
@@ -624,7 +624,7 @@
         if (creates.Count == 1)
         {
             if (await TreeContextMenuSource.RunAsync(menus[creates[0].Value], args, new MenuItemEventArgs(),
-                    NavigationManager, ContextMenuService, ModalService, NotificationService, Logger, L))
+                    NavigationManager, ContextMenuService, ModalService, NotificationService, Logger, L, ServiceProvider))
             {
                 StateHasChanged();
             }

@@ -858,6 +858,11 @@ else
     // Raised on the thread of whoever saved, in every circuit
     private Task HandleContentChanged(Content? content, string username) => InvokeAsync(async () =>
     {
+        // A tree's or the Actions menu's item running on this page in this circuit (Publish, Unpublish): the user's
+        // own change, shown as stored with nothing said, as after the editor's own save (ZA-725)
+        var ownChange = content != null &&
+                        Services.GetService(typeof(ContentActionsInProgress)) is ContentActionsInProgress running &&
+                        running.IsRunningOn(content.Id);
         // Refresh content when it changes externally (e.g., version restored)
         // Only refresh if this is the currently loaded content
         // Only a change to this item reloads it: a reload drops what is being edited, and a notification without an
@@ -869,7 +874,8 @@ else
         {
             // Saved, moved, restored or cleared elsewhere (a tree action, another person): the editor shows what is
             // stored now. Unsaved edits, block edits included, are kept on top of it, and a change elsewhere is said
-            // (ZA-372); only an editor without changes reloads quietly. (Our own save remembers its values first.)
+            // (ZA-372); an editor without changes, or the user's own change from a menu (ZA-725), reloads quietly.
+            // (Our own save remembers its values first.)
             var edited = HasUnsavedChanges() ? WorkingCopy : null;
             var drafts = RootScope;
             await RefreshContent(afterChange: true);
@@ -880,7 +886,7 @@ else
             else if (WorkingCopy != null && !ReferenceEquals(edited, WorkingCopy))
             {
                 RootScope = drafts;
-                if (_savedValues.Rebase(edited, WorkingCopy))
+                if (_savedValues.Rebase(edited, WorkingCopy) && !ownChange)
                 {
                     NotificationService.Notify(new NotificationMessage
                     {

@@ -7,7 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Radzen;
+using ZauberCMS.Components.Admin.ContentSection;
 using ZauberCMS.Components.Admin.Shared;
+using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Plugins;
@@ -149,12 +151,14 @@ internal static class TreeContextMenuSource
     /// <summary>
     /// Runs the item <paramref name="e"/> chose (its <c>Value</c> an index from <see cref="Items"/>). The menu is
     /// opened with a callback that cannot be awaited, so a failure is logged and shown here: otherwise it would be
-    /// lost, with no log entry and nothing on screen (ZA-081). False when nothing ran or the action failed.
+    /// lost, with no log entry and nothing on screen (ZA-081). False when nothing ran or the action failed. With the
+    /// circuit's <paramref name="services"/>, an item run on a page marks it as running there meanwhile
+    /// (<see cref="ContentActionsInProgress"/>), so the page's open editor takes the change as the user's own (ZA-725).
     /// </summary>
     public static async Task<bool> RunAsync(IReadOnlyList<ITreeContextMenu> menus, TreeItemContextMenuEventArgs args,
         MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService,
         IModalService modalService, NotificationService notificationService, ILogger logger,
-        IStringLocalizer<ZauberText> text)
+        IStringLocalizer<ZauberText> text, IServiceProvider? services = null)
     {
         if (e.Value is not int index || index < 0 || index >= menus.Count)
         {
@@ -162,16 +166,20 @@ internal static class TreeContextMenuSource
         }
 
         return await RunAsync(menus[index], args, e, navigationManager, contextMenuService, modalService,
-            notificationService, logger, text);
+            notificationService, logger, text, services);
     }
 
     /// <summary>Runs <paramref name="menu"/> for <paramref name="args"/>'s item (a node's "+" with one Create item runs
-    /// it without a menu, R2.6), as <see cref="RunAsync(IReadOnlyList{ITreeContextMenu}, TreeItemContextMenuEventArgs, MenuItemEventArgs, NavigationManager, ContextMenuService, IModalService, NotificationService, ILogger, IStringLocalizer{ZauberText})"/> does.</summary>
+    /// it without a menu, R2.6), as <see cref="RunAsync(IReadOnlyList{ITreeContextMenu}, TreeItemContextMenuEventArgs, MenuItemEventArgs, NavigationManager, ContextMenuService, IModalService, NotificationService, ILogger, IStringLocalizer{ZauberText}, IServiceProvider)"/> does.</summary>
     public static async Task<bool> RunAsync(ITreeContextMenu menu, TreeItemContextMenuEventArgs args,
         MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService,
         IModalService modalService, NotificationService notificationService, ILogger logger,
-        IStringLocalizer<ZauberText> text)
+        IStringLocalizer<ZauberText> text, IServiceProvider? services = null)
     {
+        using var running = args.Value is Content content &&
+                            services?.GetService<ContentActionsInProgress>() is { } inProgress
+            ? inProgress.Start(content.Id)
+            : null;
         try
         {
             await menu.ContextMenuAction(args, e, navigationManager, contextMenuService, modalService);

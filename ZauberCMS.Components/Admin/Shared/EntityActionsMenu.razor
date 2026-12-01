@@ -217,9 +217,9 @@
         MenuItemEventArgs e)
     {
         // A failure is logged and shown there (ZA-081). What changed the item is shown by the page: it reloads on
-        // the change, or leaves for the parent when the item went to the recycle bin (D223)
+        // the change, or leaves for the parent when the item went to the recycle bin (D223); quietly, its own (ZA-725)
         await TreeContextMenuSource.RunAsync(menus, args, e, NavigationManager, ContextMenuService, ModalService,
-            NotificationService, Logger, L);
+            NotificationService, Logger, L, ServiceProvider);
         if (!_disposed)
         {
             StateHasChanged();
