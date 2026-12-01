@@ -88,6 +88,34 @@ public class PropertyValueIdCheckTests : IAsyncLifetime
         Assert.NotNull(System.Text.Json.JsonSerializer.Deserialize<PropertyValueIdCheck.Progress>(row.Data!)!.CompletedOn);
     }
 
+    // ZA-688: a pending draft holds its values as JSON; one saved before ZA-676 with a value with no property id was
+    // missed by the step, and by renames and removals, and published again with the page
+    [Fact]
+    public async Task ZA688_a_drafts_values_with_no_property_id_get_their_propertys()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
+        var titleId = (await _build.StoredTypeAsync(article.Id)).ContentProperties.Single().Id;
+        var page = await _build.NewAsync(article, "News", ("title", "Live"));
+        await _build.SaveTreeOkAsync(page);
+        var draft = await _build.LoadAsync(page.Id);
+        SetValue(draft, "title", "Draft");
+        Assert.True((await _build.SaveTreeAsync(draft, [], draftOnly: true)).Success);
+        var draftId = await _site.QueryDatabaseAsync(async db =>
+        {
+            var row = await db.Contents.AsNoTracking().SingleAsync(x => x.Id == page.Id, Ct);
+            var stored = await db.UnpublishedContent.SingleAsync(x => x.Id == row.UnpublishedContentId, Ct);
+            stored.JsonContent.PropertyData.Single().ContentTypePropertyId = Guid.Empty;
+            await db.SaveChangesAsync(Ct);
+            return stored.Id;
+        });
+
+        await RunAsync();
+
+        var value = await _site.QueryDatabaseAsync(async db =>
+            (await db.UnpublishedContent.AsNoTracking().SingleAsync(x => x.Id == draftId, Ct)).JsonContent.PropertyData.Single());
+        Assert.Equal(("Draft", titleId), (value.Value, value.ContentTypePropertyId));
+    }
+
     private async Task RunAsync() =>
         await ActivatorUtilities.CreateInstance<PropertyValueIdCheck>(_site.Services).RunAsync(Ct);
 

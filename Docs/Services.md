@@ -483,7 +483,8 @@ per site; a run stopped by a shutdown carries on at the next one. Today there ar
   the property reaches it (Roadmap PB). In batches of 500 values by id (ZA-687), each saved through `SaveChangesAndLog`
   with the progress (the last id done, what it filled and left) in the `GlobalData` row `ZauberPropertyValueIdsFilled`,
   so no save is long and a run stopped part-way carries on at the next one; the row says when it is done, once per
-  site. A value whose alias its type does not have is left.
+  site. Then the pending drafts' values (`UnpublishedContent`, JSON), 500 drafts at a time, the same way by alias on the
+  draft's type (ZA-688). A value whose alias its type does not have is left.
 
 - **Image sizes (`MediaSizeCheck`, ZA-405).** Images uploaded before D250 recorded the size they are stored at, so a
   photo stored on its side (EXIF orientation 5 to 8) has its width and height the wrong way round. Each JPEG, PNG and

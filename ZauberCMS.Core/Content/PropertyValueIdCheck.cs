@@ -39,6 +39,14 @@ internal sealed class PropertyValueIdCheck(IServiceScopeFactory scopeFactory, IL
         /// <summary>The last value id done; the next batch starts after it.</summary>
         public Guid? ValuesUpTo { get; set; }
 
+        /// <summary>Every stored value is done; the drafts are next (ZA-688).</summary>
+        public bool ValuesDone { get; set; }
+
+        /// <summary>The last draft id done.</summary>
+        public Guid? DraftsUpTo { get; set; }
+
+        public int DraftValuesFilled { get; set; }
+
         /// <summary>When the step finished; null while it is under way.</summary>
         public DateTime? CompletedOn { get; set; }
 
@@ -86,7 +94,84 @@ internal sealed class PropertyValueIdCheck(IServiceScopeFactory scopeFactory, IL
         using var scope = scopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var dbContext = services.GetRequiredService<IZauberDbContext>();
+        var next = progress with { };
+        if (progress.ValuesDone)
+        {
+            await FillDraftsAsync(dbContext, next, cancellationToken);
+        }
+        else
+        {
+            await FillValuesAsync(dbContext, next, cancellationToken);
+        }
 
+        if (!await SaveAsync(dbContext, services, next, cancellationToken))
+        {
+            return (false, false);
+        }
+
+        progress.ValuesUpTo = next.ValuesUpTo;
+        progress.ValuesDone = next.ValuesDone;
+        progress.DraftsUpTo = next.DraftsUpTo;
+        progress.CompletedOn = next.CompletedOn;
+        progress.Filled = next.Filled;
+        progress.DraftValuesFilled = next.DraftValuesFilled;
+        progress.Left = next.Left;
+        return (next.CompletedOn != null, true);
+    }
+
+    /// <summary>
+    /// The drafts' values (ZA-688): a pending draft holds its values as JSON, and one saved before ZA-676 can hold a
+    /// value with no property id, missed by renames and removals and published again with the page. Filled the same
+    /// way, by alias on the draft's type, <see cref="BatchSize"/> drafts at a time by id.
+    /// </summary>
+    private static async Task FillDraftsAsync(IZauberDbContext dbContext, Progress next,
+        CancellationToken cancellationToken)
+    {
+        var query = dbContext.UnpublishedContent.AsTracking();
+        if (next.DraftsUpTo is { } after)
+        {
+            query = query.Where(x => x.Id > after);
+        }
+
+        var drafts = await query.OrderBy(x => x.Id).Take(BatchSize).ToListAsync(cancellationToken);
+        if (drafts.Count == 0)
+        {
+            next.CompletedOn = DateTime.UtcNow;
+            return;
+        }
+
+        var aliasesByType = new Dictionary<Guid, Dictionary<string, Guid>>();
+        foreach (var draft in drafts)
+        {
+            foreach (var value in draft.JsonContent.PropertyData.Where(v => v.ContentTypePropertyId == Guid.Empty))
+            {
+                var typeId = draft.JsonContent.ContentTypeId;
+                if (!aliasesByType.TryGetValue(typeId, out var aliases))
+                {
+                    aliases = await AliasesAsync(dbContext, typeId, cancellationToken);
+                    aliasesByType[typeId] = aliases;
+                }
+
+                if (value.Alias.Length > 0 && aliases.TryGetValue(value.Alias, out var id))
+                {
+                    value.ContentTypePropertyId = id;
+                    next.DraftValuesFilled++;
+                }
+                else
+                {
+                    next.Left++;
+                }
+            }
+        }
+
+        next.DraftsUpTo = drafts[^1].Id;
+    }
+
+    /// <summary>The next <see cref="BatchSize"/> stored values with no property id after the cursor, filled.</summary>
+    private static async Task FillValuesAsync(IZauberDbContext dbContext, Progress next,
+        CancellationToken cancellationToken)
+    {
+        var progress = next;
         var query = from value in dbContext.ContentPropertyValues.AsNoTracking()
             join content in dbContext.Contents on value.ContentId equals content.Id
             where value.ContentTypePropertyId == Guid.Empty
@@ -97,7 +182,6 @@ internal sealed class PropertyValueIdCheck(IServiceScopeFactory scopeFactory, IL
         }
 
         var page = await query.OrderBy(x => x.Id).Take(BatchSize).ToListAsync(cancellationToken);
-        var next = progress with { };
         if (page.Count > 0)
         {
             var ids = page.Select(x => x.Id).ToList();
@@ -125,19 +209,8 @@ internal sealed class PropertyValueIdCheck(IServiceScopeFactory scopeFactory, IL
         }
         else
         {
-            next.CompletedOn = DateTime.UtcNow;
+            next.ValuesDone = true;
         }
-
-        if (!await SaveAsync(dbContext, services, next, cancellationToken))
-        {
-            return (false, false);
-        }
-
-        progress.ValuesUpTo = next.ValuesUpTo;
-        progress.CompletedOn = next.CompletedOn;
-        progress.Filled = next.Filled;
-        progress.Left = next.Left;
-        return (next.CompletedOn != null, true);
     }
 
     /// <summary>The type's properties by alias (ignoring case), its own first, then its compositions'.</summary>

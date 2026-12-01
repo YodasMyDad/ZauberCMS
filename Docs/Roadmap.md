@@ -6415,6 +6415,8 @@ compositions". No migration.
   `ZauberPropertyValueIdsFilled`).
 - Follow-ups (ZA-687): the daily step that fills stored values' property ids works in batches of 500 by value id,
   keeping its progress in its row, so a site with many such values gets short saves and a stopped run carries on.
+- ZA-688: the same step fills the values in pending drafts too, so a draft saved before ZA-676 no longer brings a
+  value back past a rename or removal when it is published.
 
 ### UI redesign P1 — theme foundation (R1.1–R1.3, `Docs/ui-ux/ROADMAP.md`)
 
