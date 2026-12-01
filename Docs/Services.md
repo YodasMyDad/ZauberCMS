@@ -539,7 +539,9 @@ message of its own (`RequiredMessage`), and may have a pattern (`ValidationPatte
 a message of its own (`ValidationPatternMessage`), as Umbraco's property "Validation" has them; they are stored in
 the property's JSON (no migration). `ValidateContent` (pages and blocks, the compositions' properties too) and
 `ValidateUser` (the roles' properties) refuse a required value that is empty and a value that does not match,
-keyed `PropertyValue(id)`, with the property's message as written or ZauberCMS's. `PropertyPatterns`
+keyed `PropertyValue(id)`, with the property's message as written or ZauberCMS's. A page's property with no stored
+value (one added to the type after the page was saved) is empty to `ValidateContent`, as the editor's row for it is,
+so the tree's Publish refuses it when it is required (ZA-720). `PropertyPatterns`
 (`ZauberCMS.Core.Shared.Validation`) holds the rules for a site's own validator: `Match` is `Regex.IsMatch` (anywhere
 in the value unless the pattern has `^…$`), with `MatchTimeout` (2 seconds) and `RegexOptions.CultureInvariant`; an
 empty value is not checked (that is "required"'s); a pattern that times out or cannot be read refuses the value and

@@ -128,6 +128,28 @@ public class PropertyPatternTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ZA720_a_required_property_with_no_stored_value_is_refused_as_an_empty_one()
+    {
+        // A property added to the type after the page was saved has no value row on it. The tree's Publish checks the
+        // page as stored and published it empty; the editor adds a row per property first, so it said "required"
+        var title = new PropertyType { Name = "Title", Alias = "title", Component = "x", IsRequired = true };
+        var code = new PropertyType { Name = "Code", Alias = "code", Component = "x", ValidationPattern = "^[0-9]+$" };
+        var type = await SaveTypeAsync(new ContentType { Name = "Event", Alias = "event", ContentProperties = [title, code] });
+
+        var stored = new ZauberCMS.Core.Content.Models.Content { Name = "Launch", ContentTypeId = type.Id };
+        var edited = new ZauberCMS.Core.Content.Models.Content { Name = "Launch", ContentTypeId = type.Id };
+        edited.PropertyData.Add(new ContentPropertyValue { ContentTypePropertyId = title.Id, Alias = "title" });
+        edited.PropertyData.Add(new ContentPropertyValue { ContentTypePropertyId = code.Id, Alias = "code" });
+
+        var fromTree = (await ValidatePageAsync(stored)).FieldErrors.Select(x => (x.Field, x.Message)).ToList();
+        var fromEditor = (await ValidatePageAsync(edited)).FieldErrors.Select(x => (x.Field, x.Message)).ToList();
+
+        // One message, under its field, the same both ways; no value is not checked against the code's pattern
+        Assert.Equal([(ValidationFields.PropertyValue(title.Id), "Title is required")], fromTree);
+        Assert.Equal(fromEditor, fromTree);
+    }
+
+    [Fact]
     public async Task A_compositions_pattern_is_checked_on_the_page()
     {
         var code = new PropertyType { Name = "Code", Alias = "code", Component = "x", ValidationPattern = "^[0-9]+$" };

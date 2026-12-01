@@ -42,19 +42,18 @@ public class ValidateContent(IContentService contentService, IStringLocalizer<Za
 
             foreach (var p in properties)
             {
+                // A property with no value row (added to the type after the page was saved, the page checked as stored
+                // by the tree's Publish) is empty, as the editor's row for it is: a required one is refused (ZA-720)
                 valuesInDict.TryGetValue(p.Id, out var contentValue);
-                if (contentValue == null)
-                {
-                    continue;
-                }
+                var value = contentValue?.Value;
 
                 // Required with its own message, else the pattern with its own (Umbraco's property validation, D270)
-                if (p.IsRequired && contentValue.Value.IsNullOrWhiteSpace())
+                if (p.IsRequired && value.IsNullOrWhiteSpace())
                 {
                     validateResult.AddFieldError(ValidationFields.PropertyValue(p.Id),
                         PropertyPatterns.RequiredError(p, text["content_propertyRequired", p.Name ?? string.Empty]));
                 }
-                else if (PropertyPatterns.PatternError(p, contentValue.Value, text) is { } patternError)
+                else if (PropertyPatterns.PatternError(p, value, text) is { } patternError)
                 {
                     validateResult.AddFieldError(ValidationFields.PropertyValue(p.Id), patternError);
                 }
