@@ -34,9 +34,12 @@ public interface IContentService
     /// site's default (as Umbraco's preview takes the nearest culture-only domain). Never cached; the content has
     /// <see cref="Models.Content.IsPreview"/> set, so its block lists show their saved drafts too. An empty model when
     /// there is no such page. The caller checks access (Roadmap D27): the preview route is for users who may open
-    /// Content.
+    /// Content. The default implementation, for a class that implements <see cref="IContentService"/> itself (RV-157,
+    /// as RV-51), refuses with <see cref="NotSupportedException"/>, so that class still compiles and its preview says why.
     /// </summary>
-    Task<EntryModel> GetContentPreviewAsync(GetContentPreviewParameters parameters, CancellationToken cancellationToken = default);
+    Task<EntryModel> GetContentPreviewAsync(GetContentPreviewParameters parameters, CancellationToken cancellationToken = default) =>
+        Task.FromException<EntryModel>(new NotSupportedException(
+            $"{GetType().FullName} does not implement {nameof(IContentService)}.{nameof(GetContentPreviewAsync)}, which the page preview needs."));
 
     Task<ContentType?> GetContentTypeAsync(GetContentTypeParameters parameters, CancellationToken cancellationToken = default);
     Task<HandlerResult<ContentType>> SaveContentTypeAsync(SaveContentTypeParameters parameters, CancellationToken cancellationToken = default);

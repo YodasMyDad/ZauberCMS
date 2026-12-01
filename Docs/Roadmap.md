@@ -6475,8 +6475,9 @@ compositions". No migration.
   preview bar, for users who may open Content (RV-150–RV-156; Docs/FrontEnd.md "Preview of a saved draft"). No schema
   change. New public API: `IContentService.GetContentPreviewAsync` and `GetContentPreviewParameters`, `ContentPreview`
   (routes, `Url`, `PageUrl`, `WindowName`, `IsPreviewPath`), `Urls.AdminContentPreview`, `Content.IsPreview` (read
-  only), `EntryPage.PreviewContentId`, and the two pages `ContentPreviewTab`, `ContentPreviewFrame`. Breaking only
-  for a class that implements `IContentService` itself: it needs the new method.
+  only), `EntryPage.PreviewContentId`, and the two pages `ContentPreviewTab`, `ContentPreviewFrame`. Not breaking: the
+  new `IContentService` member has a default implementation (RV-157), so a class that implements `IContentService`
+  itself still compiles; its preview fails with a `NotSupportedException` until it implements the method.
 - **Behaviour a site may notice:** `GetBlocks` on a page with `IsPreview` reads the blocks' saved drafts (only the
   preview sets it). The preview's two responses are `no-store`, `X-Robots-Tag: noindex, nofollow`; the frame's page
   is `frame-ancestors 'self'` where every other page ZauberCMS renders is `'none'`. An interactive component in the
