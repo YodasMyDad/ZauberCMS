@@ -126,6 +126,26 @@ public class ThemeTests(AdminSite site)
         Assert.True(failures.Count == 0, $"{screenName}:\n" + string.Join("\n", failures));
     }
 
+    /// <summary>
+    /// ZA-TBD: Radzen Standard draws a decorative picture on <c>body</c> (a coloured blob at the right of the page,
+    /// <c>standard-base.css</c>); the canvas token set only the colour, so it showed behind the admin and the sign-in
+    /// card. The page is the canvas token alone, in both themes.
+    /// </summary>
+    [Theory]
+    [InlineData("/admin/content", true)]
+    [InlineData("/Account/Login", false)]
+    public async Task ZA_TBD_the_page_is_the_canvas_without_radzen_s_body_picture(string path, bool signedIn)
+    {
+        foreach (var dark in new[] { false, true })
+        {
+            await using var context = await site.NewContextAsync(signedIn: signedIn, dark: dark);
+            var page = await context.NewPageAsync();
+            await page.GotoAsync(path);
+            Assert.Equal("none", await page.EvaluateAsync<string>("() => getComputedStyle(document.body).backgroundImage"));
+            Assert.Equal(dark ? DarkCanvas : LightCanvas, await BackgroundAsync(page));
+        }
+    }
+
     // The appearance toggle in the header, by the icon it shows: dark_mode in light, light_mode in dark
     private static ILocator Toggle(IPage page, string icon) =>
         page.Locator(".rz-header .rz-button").Filter(new LocatorFilterOptions { HasText = icon });

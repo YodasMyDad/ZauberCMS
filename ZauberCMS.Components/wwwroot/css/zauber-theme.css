@@ -437,12 +437,14 @@ html {
 }
 
 /* The body type and colours. Radzen sets them only on a body with a RadzenLayout near the top: a plugin page with a
-   layout of its own and the account pages get them here. */
+   layout of its own and the account pages get them here. The background shorthand also drops Standard's decorative
+   picture (standard-base.css: body { background: … url("data:image/svg+xml…") }, a coloured blob at the right of
+   every page), as the mock-ups' does (ZA-TBD). */
 body {
   font: var(--zauber-type-body) var(--zauber-font-sans);
   font-feature-settings: var(--zauber-font-features);
   color: var(--zauber-color-text);
-  background-color: var(--zauber-color-canvas);
+  background: var(--zauber-color-canvas);
 }
 
 /* ---- RadzenButton (.rz-button): sentence case, weight 500, no letter-spacing (guide §6.1) ---- */
