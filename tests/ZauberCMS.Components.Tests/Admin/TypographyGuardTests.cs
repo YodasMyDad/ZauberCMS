@@ -16,8 +16,8 @@ namespace ZauberCMS.Components.Tests.Admin;
 /// <item>no class that nothing defines (Bootstrap's <c>text-muted</c>, an invented <c>rz-text-success</c>).</item>
 /// </list>
 /// Phase 10ui-3 (Roadmap D406) makes the guard strict: <c>TypographyKnownOffenders.txt</c> stays empty (comments
-/// only), and any offence fails. It also reads <c>Tailwind/input.css</c>, which is compiled into <c>admin.css</c>
-/// (ZA-525, ZA-534).
+/// only), and any offence fails. (It read Tailwind's source too, while the admin loaded its build: ZA-525, ZA-534;
+/// R1.6 removed both.)
 /// UI redesign R1.3 (Roadmap D507): the sizes are the seven type tokens of <c>zauber-theme.css</c>; no stylesheet of
 /// ZauberCMS's sets a font size, a font or a line height outside them (<see cref="No_font_size_outside_type_tokens"/>).
 /// </summary>
@@ -37,8 +37,8 @@ public partial class TypographyGuardTests
     private static readonly string[] AccountPaths =
         ["Account", "Pages/BlankLayout.razor", "Pages/NotFound404.razor", "Pages/MissingView.razor", "Pages/NewSite.razor"];
 
-    // What the account layout does not load: a class only these define does nothing on an account page
-    private static readonly string[] AdminOnlySheets = ["admin.css", "validation.css"];
+    // What the admin does not load (App.razor): a class only these define does nothing on an admin page
+    private static readonly string[] AccountOnlySheets = ["account.css"];
 
     // A site's own front-end helpers that live in Shared: their markup is the site's (Bootstrap's pagination)
     private static readonly string[] FrontEndFiles = [ComponentsFolder + "/Shared/BootstrapPagination.razor"];
@@ -121,9 +121,9 @@ public partial class TypographyGuardTests
 
     /// <summary>
     /// UI redesign R1.3 (Roadmap D507): the seven type tokens are the only sizes. A stylesheet of ZauberCMS's (the
-    /// admin's and the account pages': wwwroot/css but the compiled admin.css, the Tailwind source, every .razor.css,
-    /// a .razor's &lt;style&gt;) sets <c>font</c> only from a <c>var(--zauber-type-*)</c>, <c>font-size</c> only from a
-    /// <c>var(--zauber-*)</c> token (an icon's glyph: <c>size-icon</c>, <c>size-icon-sm</c>) or <c>inherit</c>, and no
+    /// admin's and the account pages': wwwroot/css, every .razor.css, a .razor's &lt;style&gt;) sets <c>font</c> only
+    /// from a <c>var(--zauber-type-*)</c>, <c>font-size</c> only from a <c>var(--zauber-*)</c> token (an icon's glyph:
+    /// <c>size-icon</c>, <c>size-icon-sm</c>), a component's <c>var(--zc-*, var(--zauber-*))</c> or <c>inherit</c>, and no
     /// <c>line-height</c> in a length. The token block itself (custom properties) is where the sizes are.
     /// </summary>
     [Fact]
@@ -146,9 +146,12 @@ public partial class TypographyGuardTests
                            /* .d { font-size: 12px; } a comment */
                            @media (max-width: 768px) { .e { font: inherit; line-height: var(--zauber-size-icon); font-size: 1em; } }
                            :root { --rz-body-font-size: 0.875rem; }
+                           .f { font-size: var(--zc-picker-item-icon-size, var(--zauber-space-6)); }
+                           .g { font-size: var(--zc-picker-item-icon-size); }
                            """;
         Assert.Equal(["font-size: 0.875rem", "line-height: 1.25rem", "font: 500 14px/20px Inter",
-            "font-size: var(--rz-body-font-size)", "font-size: 1em"], FontSizeOffences(css));
+            "font-size: var(--rz-body-font-size)", "font-size: 1em", "font-size: var(--zc-picker-item-icon-size)"],
+            FontSizeOffences(css));
     }
 
     // ---- The rules can fail: each finds what it is for and passes what it allows ----
@@ -240,19 +243,20 @@ public partial class TypographyGuardTests
         Assert.Contains("rz-p-1", defined);            // Radzen's Standard theme
         Assert.Contains("rz-sr-only", defined);
         Assert.Contains("zauber-page-title", defined); // zauber-components.css
-        Assert.Contains("zauber-account-card", defined); // account.css
-        Assert.Contains("zauber-field-message", defined); // validation.css
+        Assert.Contains("zauber-field-message", defined); // zauber-components.css (validation.css until R1.6)
         Assert.Contains("bm-title", defined);           // a .razor.css
         Assert.Contains("block-drop-zone", defined);    // a .razor.css (BlockListDropZone; a <style> block before R1.6)
-        Assert.Contains("flex", defined);               // admin.css (Tailwind)
         Assert.DoesNotContain("text-muted", defined);
         Assert.DoesNotContain("rz-text-success", defined);
+        // Tailwind's build is gone from the admin (R1.6): its utilities are defined nowhere
+        Assert.DoesNotContain("flex", defined);
+        Assert.DoesNotContain("zauber-account-card", defined); // account.css: the admin does not load it
 
-        // The account layout loads neither admin.css nor validation.css
+        // The account layout loads zauber-theme.css, zauber-components.css and account.css
         var account = DefinedClasses(forAccount: true);
         Assert.Contains("zauber-account-card", account);
-        Assert.DoesNotContain("flex", account);
-        Assert.DoesNotContain("zauber-field-message", account);
+        Assert.Contains("zauber-field-message", account);
+        Assert.Contains("zauber-page-title", account);
     }
 
     // ---- The scan ----
@@ -501,8 +505,8 @@ public partial class TypographyGuardTests
 
     /// <summary>
     /// Every class a stylesheet the admin (or the account layout) loads defines: ZauberCMS's own (wwwroot/css, but
-    /// admin.css and validation.css for the account pages; every .razor.css) and Radzen's Standard theme; and the names
-    /// a script uses, which are hooks for it.
+    /// account.css for the admin; every .razor.css) and Radzen's Standard theme; and the names a script uses, which are
+    /// hooks for it.
     /// </summary>
     internal static HashSet<string> DefinedClasses(bool forAccount = false)
     {
@@ -510,7 +514,7 @@ public partial class TypographyGuardTests
         var components = Path.Combine(root, ComponentsFolder);
         var defined = new HashSet<string>(StringComparer.Ordinal);
         var sheets = Directory.EnumerateFiles(Path.Combine(components, "wwwroot", "css"), "*.css")
-            .Where(sheet => !forAccount || !AdminOnlySheets.Contains(Path.GetFileName(sheet)))
+            .Where(sheet => forAccount || !AccountOnlySheets.Contains(Path.GetFileName(sheet)))
             .Concat(SourceFiles(components, "*.razor.css"))
             .Append(RadzenThemeStylesheet(root));
         // A .razor file's own <style> block is a stylesheet too
@@ -561,7 +565,9 @@ public partial class TypographyGuardTests
             .Where(d => d.Property switch
             {
                 "font" => d.Value != "inherit" && !d.Value.Contains("var(--zauber-type-", StringComparison.Ordinal),
-                "font-size" => d.Value != "inherit" && !Regex.IsMatch(d.Value, @"^var\(--zauber-[\w-]+\)$"),
+                // A component's own size property (a size a page gives, RV-52) falls back to a token
+                "font-size" => d.Value != "inherit" &&
+                               !Regex.IsMatch(d.Value, @"^var\(--(zauber-[\w-]+|zc-[\w-]+,\s*var\(--zauber-[\w-]+\))\)$"),
                 "line-height" => LengthValue.IsMatch(d.Value),
                 _ => false
             })
@@ -575,8 +581,6 @@ public partial class TypographyGuardTests
         var root = RepositoryRoot();
         var components = Path.Combine(root, ComponentsFolder);
         var sheets = Directory.EnumerateFiles(Path.Combine(components, "wwwroot", "css"), "*.css")
-            .Where(sheet => Path.GetFileName(sheet) != "admin.css") // compiled from Tailwind/input.css, read below
-            .Append(Path.Combine(components, "Tailwind", "input.css"))
             .Concat(SourceFiles(components, "*.razor.css"));
         foreach (var sheet in sheets)
         {
@@ -697,10 +701,6 @@ public partial class TypographyGuardTests
                 yield return (Relative(root, file), File.ReadAllText(file), true, true);
             }
         }
-
-        // The Tailwind source, compiled into admin.css: a colour here is on every admin page (ZA-525, ZA-534)
-        var input = Path.Combine(components, "Tailwind", "input.css");
-        yield return (Relative(root, input), File.ReadAllText(input), true, true);
 
         foreach (var entry in AccountPaths)
         {

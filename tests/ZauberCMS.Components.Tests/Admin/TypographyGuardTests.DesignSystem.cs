@@ -16,8 +16,7 @@ namespace ZauberCMS.Components.Tests.Admin;
 /// layout, the admin's head (App.razor, Routes.razor) and the installer's pages (ZauberCMS.Core/Installer/Components).
 /// Not scanned: front-end markup a site renders, which is the site's own (<c>Shared/BootstrapPagination.razor</c>:
 /// Bootstrap's pagination for a site's list pages, used by the sample site's blog, never by the admin), the starter
-/// kits and ZauberCMS.Template; <c>wwwroot/css/admin.css</c>, which Tailwind compiles from <c>Tailwind/input.css</c>
-/// (scanned instead).
+/// kits and ZauberCMS.Template.
 /// </para>
 /// </summary>
 public partial class TypographyGuardTests
@@ -143,7 +142,6 @@ public partial class TypographyGuardTests
         Assert.Contains(InstallerFolder + "/InstallerAssets.cs", paths);
         Assert.Contains("ZauberCMS/Components/App.razor", paths);
         Assert.DoesNotContain(ComponentsFolder + "/Shared/BootstrapPagination.razor", paths);
-        Assert.DoesNotContain(ComponentsFolder + "/wwwroot/css/admin.css", paths);
         Assert.DoesNotContain(paths, p => p.StartsWith("ZauberCMS.Template/", StringComparison.Ordinal));
     }
 
@@ -436,8 +434,6 @@ public partial class TypographyGuardTests
         ComponentsFolder + "/Pages/BlankLayout.razor", ComponentsFolder + "/Pages/NotFound404.razor",
         ComponentsFolder + "/Pages/MissingView.razor", ComponentsFolder + "/Pages/NewSite.razor",
         ComponentsFolder + "/ContentComponents/ContentBlockPreviewFallback.razor",
-        // The Tailwind source: what it defines is on every admin page while admin.css is built from it
-        ComponentsFolder + "/Tailwind/input.css",
         "ZauberCMS/Components/App.razor", "ZauberCMS/Components/Routes.razor"
     ];
 
@@ -450,8 +446,7 @@ public partial class TypographyGuardTests
         var components = Path.Combine(root, ComponentsFolder);
         var paths = DesignSystemFolders
             .SelectMany(folder => AllSourceFiles(Path.Combine(components, folder)))
-            .Concat(Directory.EnumerateFiles(Path.Combine(components, "wwwroot", "css"), "*.css")
-                .Where(f => Path.GetFileName(f) != "admin.css"))
+            .Concat(Directory.EnumerateFiles(Path.Combine(components, "wwwroot", "css"), "*.css"))
             .Concat(Directory.EnumerateFiles(Path.Combine(components, "wwwroot", "js"), "*.js"))
             .Concat(AllSourceFiles(Path.Combine(root, InstallerFolder)))
             .Select(file => Relative(root, file))
@@ -633,7 +628,7 @@ public partial class TypographyGuardTests
 
     internal static IEnumerable<Offence> TailwindOffences(SourceFile file)
     {
-        // A stylesheet Tailwind builds: its directives are Tailwind's (R1.6 removes the build from the admin)
+        // A stylesheet Tailwind builds: its directives are Tailwind's (R1.6 removed the build from the admin)
         if (file.Kind == SourceKind.Css)
         {
             foreach (Match directive in Regex.Matches(file.Text, @"@tailwind\s+[\w-]+|\btheme\(\s*['""]?[\w.-]+"))
@@ -646,7 +641,7 @@ public partial class TypographyGuardTests
         foreach (var (name, line) in ClassNames(file))
         {
             var utility = WithoutVariants(name);
-            if (!ours.Contains(utility) && (IsTailwindUtility(utility) || CompiledTailwind.Value.Contains(utility)))
+            if (!ours.Contains(utility) && IsTailwindUtility(utility))
             {
                 yield return new Offence(file.Path, line, TailwindUtility, name);
             }
@@ -680,7 +675,7 @@ public partial class TypographyGuardTests
     private const string TailwindPalette =
         "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 
-    // Tailwind's utilities by family (v3), so the rule does not depend on admin.css, which R1.6 removes: a size, a
+    // Tailwind's utilities by family (v3), so the rule does not need Tailwind's build, which R1.6 removed: a size, a
     // fraction, a keyword or an arbitrary [value] after the family's prefix
     private const string TailwindValue = @"(\d+(\.\d+)?|\d+/\d+|px|auto|full|screen|min|max|fit|none|\[[^\]\s]+\])";
 
@@ -725,32 +720,9 @@ public partial class TypographyGuardTests
         var root = RepositoryRoot();
         var components = Path.Combine(root, ComponentsFolder);
         var sheets = Directory.EnumerateFiles(Path.Combine(components, "wwwroot", "css"), "*.css")
-            .Where(sheet => Path.GetFileName(sheet) != "admin.css")
             .Concat(SourceFiles(components, "*.razor.css"))
             .Append(RadzenThemeStylesheet(root));
         return sheets.SelectMany(sheet => CssClassNames(File.ReadAllText(sheet))).ToHashSet(StringComparer.Ordinal);
-    });
-
-    // While the admin still loads Tailwind's build (until R1.6 removes it): the utilities it compiled, but the classes
-    // its source writes itself
-    private static readonly Lazy<HashSet<string>> CompiledTailwind = new(() =>
-    {
-        var root = RepositoryRoot();
-        var compiled = Path.Combine(root, ComponentsFolder, "wwwroot", "css", "admin.css");
-        var input = Path.Combine(root, ComponentsFolder, "Tailwind", "input.css");
-        if (!File.Exists(compiled))
-        {
-            return [];
-        }
-
-        var utilities = CssClassNames(File.ReadAllText(compiled)).Select(WithoutVariants).ToHashSet(StringComparer.Ordinal);
-        if (File.Exists(input))
-        {
-            utilities.ExceptWith(CssClassNames(File.ReadAllText(input)));
-        }
-
-        utilities.ExceptWith(OwnClasses.Value);
-        return utilities;
     });
 
     private static IEnumerable<string> CssClassNames(string css) =>
