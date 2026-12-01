@@ -299,14 +299,6 @@
     <value>You have unsaved changes. If you leave now, they will be lost.</value>
     <comment>The question asked before an editor's unsaved changes are dropped</comment>
   </data>
-  <data name="shared_discardChanges" xml:space="preserve">
-    <value>Discard changes</value>
-    <comment>Button of the unsaved-changes question: leave and drop the changes</comment>
-  </data>
-  <data name="shared_stay" xml:space="preserve">
-    <value>Stay</value>
-    <comment>Button of the unsaved-changes question: stay and keep the changes</comment>
-  </data>
   <data name="shared_validation" xml:space="preserve">
     <value>Validation</value>
     <comment>Content type and role pages: a property row's button that opens its validation settings (required, a pattern, their messages), and the panel's title for a property with no name yet</comment>
@@ -470,5 +462,13 @@
   <data name="shared_rowsSorted" xml:space="preserve">
     <value>Rows sorted: {0}</value>
     <comment>Sort panels: read by screen readers after a shared_sortBy button; {0} = the button's words (shared_sortByNameAscending and the others)</comment>
+  </data>
+  <data name="shared_keepEditing" xml:space="preserve">
+    <value>Keep editing</value>
+    <comment>The unsaved-changes prompt's button that stays, first and focused (s12-a, R3.9)</comment>
+  </data>
+  <data name="shared_discard" xml:space="preserve">
+    <value>Discard</value>
+    <comment>The unsaved-changes prompt's red button that drops the changes (s12-a, R3.9)</comment>
   </data>
 </root>

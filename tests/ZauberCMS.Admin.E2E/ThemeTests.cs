@@ -218,7 +218,8 @@ public class ThemeTests(AdminSite site)
     /// <summary>
     /// ZA-748: Radzen's confirm (the unsaved-changes prompt, C05) drew its Cancel as Base + Filled in Radzen's own
     /// <c>--rz-base</c> and <c>--rz-on-base</c>, which are not tokens, and both its buttons were 36px at every width. Cancel
-    /// is a secondary button (guide §6.6), in both themes, and both are 44px targets at 768px and below (guide §10).
+    /// is a secondary button (guide §6.6), in both themes, and both are 44px targets at 768px and below (guide §10). The
+    /// prompt is our confirm since R3.9 (its "Keep editing" is the secondary button).
     /// </summary>
     [Theory]
     [InlineData(390, 44)]
@@ -236,11 +237,11 @@ public class ThemeTests(AdminSite site)
             await screen.Prepare(page, site.Data);
             await page.Mouse.MoveAsync(0, 0);
 
-            var buttons = page.Locator(".rz-dialog-confirm-buttons .rz-button");
+            var buttons = page.Locator(".zauber-dlg-btns .rz-button");
             Assert.Equal(2, await buttons.CountAsync());
             Assert.All(await buttons.EvaluateAllAsync<int[]>("bs => bs.map(b => b.offsetHeight)"), h => Assert.Equal(height, h));
 
-            var drawn = await page.Locator(".rz-dialog-confirm-buttons .rz-button.rz-base").EvaluateAsync<string[]>(
+            var drawn = await page.Locator(".zauber-dlg-btns .rz-button.rz-base").EvaluateAsync<string[]>(
                 "b => { const s = getComputedStyle(b); return [s.backgroundColor, s.color, s.boxShadow]; }");
             Assert.Equal([
                 await TokenColourAsync(page, "--zauber-color-surface"),
