@@ -76,6 +76,9 @@
     private RadzenTree Tree { get; set; } = null!;
     private ElementReference _host;
     private IJSObjectReference? _keyboard;
+    // The tree's script once it has loaded (null when it could not): a row's "…" or "+" pressed before it came waits
+    // for it, so its menu opens below the button and not in the window's corner (ZA-747)
+    private readonly TaskCompletionSource<IJSObjectReference?> _scriptReady = new();
     private bool _disposed;
 
     private IReadOnlyList<ITreeContextMenu> ContextMenus { get; set; } = [];
@@ -185,13 +188,19 @@
             }
 
             _keyboard = keyboard;
+            _scriptReady.TrySetResult(keyboard);
             await _keyboard.InvokeVoidAsync("attach", _host);
             await ScrollAsAskedAsync();
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
         {
-            // The browser is gone, or the script could not load: the tree still works with the mouse and Radzen's keys
-            Logger.LogDebug(ex, "The tree's context-menu keys were not attached");
+            // The browser is gone, or the script could not load: the tree still works with the mouse and the keys
+            Logger.LogDebug(ex, "The tree's script was not attached");
+        }
+        finally
+        {
+            // A menu that waited for it opens where it can without it
+            _scriptReady.TrySetResult(_keyboard);
         }
     }
 
@@ -262,6 +271,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        _scriptReady.TrySetResult(null);
         ContextMenuService.OnOpen -= HandleMenuOpened;
         ContextMenuService.OnClose -= HandleMenuClosed;
         ContextMenuService.OnNavigate -= HandleMenuClosed;
@@ -575,16 +585,17 @@
         });
     }
 
-    // Where a menu opened from a button goes: below the button, as the "…" draws it (BaseTree.razor.js knows the
-    // button pressed last); in the window's corner when the script is not there
+    // Where a menu opened from a button goes: below the button, as the "…" draws it (BaseTree.razor.js reads the
+    // button pressed last, waited for when it has not come yet, ZA-747); in the window's corner when it cannot load
     private async Task<TreeItemContextMenuEventArgs> ArgsAtButtonAsync(object value)
     {
         double x = 0, y = 0;
-        if (_keyboard != null && !_disposed)
+        var keyboard = await _scriptReady.Task;
+        if (keyboard != null && !_disposed)
         {
             try
             {
-                var at = await _keyboard.InvokeAsync<Anchor?>("lastActionAnchor", _host);
+                var at = await keyboard.InvokeAsync<Anchor?>("lastActionAnchor", _host);
                 if (at != null)
                 {
                     (x, y) = (at.X, at.Y);

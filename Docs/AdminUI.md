@@ -1503,7 +1503,9 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   and Escape; a node with no item opens nothing. The row's "…" and "+" are out of the Tab order (`tabindex="-1"`), so
   the tree stays one Tab stop. Tab and Shift+Tab leave the tree after its arrow keys too: Radzen's tree prevents the
   next key's default after an arrow key, and `admin-accessibility.js` moves the focus on as it does for a data grid
-  (ZA-651, ZA-652). A tree built on `BaseTree` gets this, a plugin's `ITreeContextMenu` too. `BaseTree.razor.js` also takes Radzen's
+  (ZA-651, ZA-652). A tree built on `BaseTree` gets this, a plugin's `ITreeContextMenu` too. The Menu key and Shift+F10
+  are `admin-accessibility.js`'s, so they work from the first render, and a row's "…" or "+" pressed before the tree's
+  script has loaded opens its menu below the button once it has (ZA-747). `BaseTree.razor.js` also takes Radzen's
   `aria-hidden="false"` (the attribute's default) off the presentational wrapper of an open node's children, which
   axe reported as a tree child that is neither a group nor a tree item (ZA-311, D205).
 - **The focus never falls to the page (D216, ZA-318).** After a context-menu item has run (its menu and any confirm

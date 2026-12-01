@@ -66,6 +66,39 @@ public class TreeKeyboardTests(AdminSite site)
         await AdminPage.AssertNoErrorAsync(page);
     }
 
+    // ZA-747: the Menu key and Shift+F10 were the tree's script's, which comes an import and a round trip after the
+    // tree is drawn: pressed before it came, the key was lost. The script is held here until the menu has opened
+    [Theory]
+    [InlineData("ContextMenu")]
+    [InlineData("Shift+F10")]
+    public async Task ZA747_the_menu_key_works_before_the_tree_s_script_came(string key)
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        var script = await HeldScript.HoldAsync(page, "/Trees/BaseTree.");
+        try
+        {
+            await AdminPage.GotoAsync(page, "/admin/content");
+            await SidebarTree.Row(page, site.Data.HomeId).WaitForAsync();
+            await page.EvaluateAsync(Helpers);
+            await page.EvaluateAsync("() => __e2eTree.tree().focus()");
+            var before = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
+            await page.Keyboard.PressAsync("ArrowDown");
+            await page.WaitForFunctionAsync("b => __e2eTree.focused() !== '' && __e2eTree.focused() !== b", before);
+            var focused = await page.EvaluateAsync<string>("() => __e2eTree.focused()");
+
+            await page.Keyboard.PressAsync(key);
+            var menu = SidebarTree.Menu(page);
+            await menu.WaitForAsync(new LocatorWaitForOptions { Timeout = 5_000 });
+            Assert.Equal(focused, (await menu.Locator(".zauber-menu-title").InnerTextAsync()).Trim());
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            script.Release();
+        }
+    }
+
     // ZA-716: Shift+F10 or a right-click on a node with no menu items opened an empty menu (BaseTree)
     [Fact]
     public async Task The_menu_key_on_a_node_without_items_opens_nothing()

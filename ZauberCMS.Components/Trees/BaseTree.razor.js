@@ -1,6 +1,5 @@
-// ZauberCMS (Roadmap D155): the Menu key or Shift+F10 opens the focused tree node's context menu, as a right-click
-// does. Radzen keeps the focus on the tree and points aria-activedescendant at the focused node; the node's own
-// contextmenu handler (Radzen's ItemContextMenu, which opens ZauberCMS's menus) is reached by giving it the event.
+// ZauberCMS: a tree's script (BaseTree). The Menu key and Shift+F10 (Roadmap D155), and the mark on the row button
+// pressed last, are admin-accessibility.js's, which is in the page from the first render (ZA-747).
 const listeners = new WeakMap();
 
 // Radzen's tree wraps an open node's children in <div class="rz-expander" role="presentation" aria-hidden="false">.
@@ -34,28 +33,6 @@ function watchExpanders(host) {
     });
     observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-hidden'] });
     return observer;
-}
-
-function openForFocusedNode(tree) {
-    const id = tree.getAttribute('aria-activedescendant');
-    const node = (id && document.getElementById(id)) || tree.querySelector('.rz-treenode-content.rz-state-focused');
-    if (!node || !tree.contains(node)) {
-        return false;
-    }
-
-    const rect = node.getBoundingClientRect();
-    node.dispatchEvent(new MouseEvent('contextmenu', {
-        bubbles: true,
-        cancelable: true,
-        view: window,
-        clientX: Math.round(rect.left + Math.min(24, rect.width / 2)),
-        clientY: Math.round(rect.bottom)
-    }));
-    return true;
-}
-
-function isTree(element) {
-    return element instanceof Element && element.getAttribute('role') === 'tree';
 }
 
 // ZA-318: the focus goes back to the tree when it was lost (it is on the page itself, or on an element that is gone):
@@ -209,11 +186,10 @@ export function restorePlace(host) {
 }
 
 // R2.6: a node's "…" or "+" opens its menu below the button, as the mock-ups draw it. The press reaches the server
-// after the browser has handled it, so the button pressed last is kept here and its corner read from there.
-const pressed = new WeakMap();
-
+// after the browser has handled it: the button pressed last in the tree is marked (admin-accessibility.js, ZA-747)
+// and its corner read from there.
 export function lastActionAnchor(host) {
-    const button = host ? pressed.get(host) : null;
+    const button = host ? host.querySelector('[data-zauber-node-action][data-zauber-pressed]') : null;
     if (!button || !button.isConnected) {
         return null;
     }
@@ -222,51 +198,18 @@ export function lastActionAnchor(host) {
     return { x: Math.round(rect.left), y: Math.round(rect.bottom) };
 }
 
+// Radzen's expanders, as the tree draws them (above)
 export function attach(host) {
     if (!host || listeners.has(host)) {
         return;
     }
 
-    const press = e => {
-        const button = e.target instanceof Element ? e.target.closest('[data-zauber-node-action]') : null;
-        if (button && host.contains(button)) {
-            pressed.set(host, button);
-        }
-    };
-
-    let openedByKeyAt = 0;
-    const keydown = e => {
-        if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
-            if (isTree(e.target) && host.contains(e.target) && openForFocusedNode(e.target)) {
-                e.preventDefault();
-                openedByKeyAt = performance.now();
-            }
-        }
-    };
-    // The browser's own event for those keys arrives on the tree itself, the focused element, not on a node:
-    // open the node's menu once, and never the browser's. A right-click on the tree's empty space is the mouse's
-    // (button 2): it is left alone
-    const contextmenu = e => {
-        if (e.button !== 2 && isTree(e.target) && host.contains(e.target)) {
-            e.preventDefault();
-            if (performance.now() - openedByKeyAt > 1000) {
-                openForFocusedNode(e.target);
-            }
-        }
-    };
-
-    host.addEventListener('keydown', keydown);
-    host.addEventListener('contextmenu', contextmenu);
-    host.addEventListener('click', press, true);
-    listeners.set(host, { keydown, contextmenu, press, observer: watchExpanders(host) });
+    listeners.set(host, { observer: watchExpanders(host) });
 }
 
 export function detach(host) {
     const registered = host && listeners.get(host);
     if (registered) {
-        host.removeEventListener('keydown', registered.keydown);
-        host.removeEventListener('contextmenu', registered.contextmenu);
-        host.removeEventListener('click', registered.press, true);
         registered.observer.disconnect();
         listeners.delete(host);
     }

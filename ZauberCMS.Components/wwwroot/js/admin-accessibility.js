@@ -349,6 +349,71 @@
         main.focus();
     }, true);
 
+    // 8. Keys a control's own script used to add once it had loaded, an import and a round trip after the control was
+    //    drawn: a key pressed before that was lost (ZA-747). This script is in the page before any of the admin is
+    //    drawn (it is not prerendered), so they are taken here, for the whole document, from the first render.
+    //
+    // 8b. A tree (BaseTree, Roadmap D155): the Menu key or Shift+F10 opens the focused node's context menu, as a
+    //     right-click does. Radzen keeps the focus on the tree and points aria-activedescendant at the focused node;
+    //     the node's own contextmenu handler (Radzen's ItemContextMenu, which opens ZauberCMS's menus) is reached by
+    //     giving it the event, at the node.
+    const treeOf = element => element instanceof Element && element.getAttribute('role') === 'tree' &&
+        element.closest('.zauber-tree') ? element : null;
+
+    const openForFocusedNode = tree => {
+        const id = tree.getAttribute('aria-activedescendant');
+        const node = (id && document.getElementById(id)) || tree.querySelector('.rz-treenode-content.rz-state-focused');
+        if (!node || !tree.contains(node)) {
+            return false;
+        }
+
+        const rect = node.getBoundingClientRect();
+        node.dispatchEvent(new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            view: window,
+            clientX: Math.round(rect.left + Math.min(24, rect.width / 2)),
+            clientY: Math.round(rect.bottom)
+        }));
+        return true;
+    };
+
+    let openedByKeyAt = 0;
+    document.addEventListener('keydown', e => {
+        const tree = (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) ? treeOf(e.target) : null;
+        if (tree && openForFocusedNode(tree)) {
+            e.preventDefault();
+            openedByKeyAt = performance.now();
+        }
+    });
+
+    // The browser's own event for those keys arrives on the tree itself, the focused element, not on a node: the
+    // node's menu opens once, and the browser's never. A right-click on the tree's empty space is the mouse's
+    // (button 2): it is left alone
+    document.addEventListener('contextmenu', e => {
+        const tree = e.button !== 2 ? treeOf(e.target) : null;
+        if (tree) {
+            e.preventDefault();
+            if (performance.now() - openedByKeyAt > 1000) {
+                openForFocusedNode(tree);
+            }
+        }
+    });
+
+    // 8c. A tree row's "…" or "+" (TreeNodeActions, R2.6) opens its menu below the button. The press reaches the
+    //     server after the browser has handled it, so the button pressed last in each tree is marked here, and the
+    //     tree's script reads its corner from the mark (BaseTree.razor.js lastActionAnchor).
+    document.addEventListener('click', e => {
+        const button = e.target instanceof Element ? e.target.closest('[data-zauber-node-action]') : null;
+        const host = button?.closest('.zauber-tree');
+        if (!host) {
+            return;
+        }
+
+        host.querySelectorAll('[data-zauber-pressed]').forEach(pressed => pressed.removeAttribute('data-zauber-pressed'));
+        button.setAttribute('data-zauber-pressed', '');
+    }, true);
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {

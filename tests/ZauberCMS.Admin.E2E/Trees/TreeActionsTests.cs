@@ -266,6 +266,37 @@ public class TreeActionsTests(AdminSite site)
         await AdminPage.AssertNoErrorAsync(page);
     }
 
+    // ZA-747: a row's "…" pressed before the tree's script came (an import and a round trip after the tree is drawn)
+    // opened its menu in the window's corner: the script that reads the button's place was not there. The script is
+    // held here until after the press
+    [Fact]
+    public async Task ZA747_a_row_s_menu_pressed_before_the_tree_s_script_came_opens_below_its_button()
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        var script = await HeldScript.HoldAsync(page, "/Trees/BaseTree.");
+        try
+        {
+            await AdminPage.GotoAsync(page, "/admin/media");
+            var more = await SidebarTree.ActionAsync(SidebarTree.Row(page, site.Data.ImagesFolderId), "more");
+            var button = (await more.BoundingBoxAsync())!;
+            await more.ClickAsync();
+            await page.EvaluateAsync("() => new Promise(r => setTimeout(r, 300))");
+            script.Release();
+
+            var menu = SidebarTree.Menu(page);
+            await menu.Locator("[role=menuitem]").First.WaitForAsync();
+            var box = (await menu.BoundingBoxAsync())!;
+            Assert.True(Math.Abs(box.X - button.X) <= 16 && Math.Abs(box.Y - (button.Y + button.Height)) <= 16,
+                $"The menu is at ({box.X}, {box.Y}), not below the button at ({button.X}, {button.Y + button.Height})");
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            script.Release();
+        }
+    }
+
     // The panels' module, under its fingerprinted name (BlazoredModal.<hash>.razor.js)
     private static bool IsPanelsScript(string url) =>
         url.Contains("/Modal/BlazoredModal.", StringComparison.Ordinal) &&
