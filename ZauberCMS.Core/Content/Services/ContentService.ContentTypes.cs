@@ -49,6 +49,49 @@ public partial class ContentService
     public async Task<HandlerResult<ContentType>> SaveContentTypeAsync(SaveContentTypeParameters parameters,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(parameters);
+        if (!parameters.ImpactOnly || parameters.ContentType == null)
+        {
+            return await SaveContentTypeCoreAsync(parameters, cancellationToken);
+        }
+
+        // A dry run works on a copy: the caller's type stays as it was, though a save tidies what it is given (its
+        // compositions, its properties' flags, its alias). The result's entity is the type as it would be saved
+        var callerType = parameters.ContentType;
+        parameters.ContentType = CopyForDryRun(callerType);
+        try
+        {
+            var result = await SaveContentTypeCoreAsync(parameters, cancellationToken);
+            if (parameters.RemovalImpact is { DeletesContent: true } impact)
+            {
+                logger.LogDebug("Dry run: saving content type {ContentTypeId} would delete {Values} value(s) and {Blocks} block(s)",
+                    callerType.Id, impact.Values, impact.DeletedBlocks);
+            }
+
+            return result;
+        }
+        finally
+        {
+            parameters.ContentType = callerType;
+        }
+    }
+
+    /// <summary>A copy of the type a dry run can change: its lists and properties are copies too.</summary>
+    private static ContentType CopyForDryRun(ContentType contentType)
+    {
+        var copy = contentType.MapTo(new ContentType());
+        copy.ContentProperties = JsonSerializer.Deserialize<List<PropertyType>>(
+            JsonSerializer.Serialize(contentType.ContentProperties)) ?? [];
+        copy.Tabs = JsonSerializer.Deserialize<List<Tab>>(JsonSerializer.Serialize(contentType.Tabs)) ?? [];
+        copy.CompositionIds = [.. contentType.CompositionIds];
+        copy.AllowedChildContentTypes = [.. contentType.AllowedChildContentTypes];
+        copy.AvailableContentViews = [.. contentType.AvailableContentViews];
+        return copy;
+    }
+
+    private async Task<HandlerResult<ContentType>> SaveContentTypeCoreAsync(SaveContentTypeParameters parameters,
+        CancellationToken cancellationToken)
+    {
         using var scope = serviceScopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
         var user = await currentUserAccessor.GetUserAsync(cancellationToken);
@@ -168,6 +211,11 @@ public partial class ContentService
                 cacheService.ClearCachedItemsWithPrefix(nameof(Models.Content));
                 // The caller's copy is now the stored one: its next save is not taken for an outdated copy
                 parameters.ContentType.DateUpdated = contentType.DateUpdated;
+                if (parameters.RemovalImpact is { DeletesContent: true } impact)
+                {
+                    logger.LogInformation("Saving content type {ContentTypeId} deleted {Values} value(s) and {Blocks} block(s)",
+                        contentType.Id, impact.Values, impact.DeletedBlocks);
+                }
             }
             else
             {

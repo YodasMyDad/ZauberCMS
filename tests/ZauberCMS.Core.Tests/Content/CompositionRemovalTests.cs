@@ -272,6 +272,28 @@ public class CompositionRemovalTests : IAsyncLifetime
         Assert.Equal(["title"], (await _build.StoredValuesAsync(page.Id)).Select(v => v.Alias));
     }
 
+    // Found in review: the dry run tidied the caller's type as a save does (compositions, flags), so the page that
+    // asked first and saved after was no longer sending what the user edited
+    [Fact]
+    public async Task ZA_TBD_a_dry_run_leaves_the_callers_type_as_it_was()
+    {
+        var hero = await _build.TypeAsync("hero", isComposition: true, properties: [TextBox("heroTitle")]);
+        var pageType = await _build.TypeAsync("page", compositions: [hero], properties: [TextBox("title")]);
+        var edited = await _build.StoredTypeAsync(pageType.Id);
+        edited.CompositionIds = [hero.Id, hero.Id];
+        edited.ContentProperties.Single().IsFromComposition = true;
+        edited.ContentProperties.Add((await _build.StoredTypeAsync(hero.Id)).ContentProperties.Single());
+
+        var dryRun = new SaveContentTypeParameters { ContentType = edited, ImpactOnly = true };
+        var result = await _build.SaveTypeAsync(dryRun);
+
+        Assert.True(result.Success, TestSite.Describe(result.Messages));
+        Assert.Same(edited, dryRun.ContentType);
+        Assert.Equal([hero.Id, hero.Id], edited.CompositionIds);
+        Assert.Equal(2, edited.ContentProperties.Count);
+        Assert.True(edited.ContentProperties[0].IsFromComposition);
+    }
+
     private async Task<ContentType> WithoutAsync(Guid typeId, string alias)
     {
         var type = await _build.StoredTypeAsync(typeId);

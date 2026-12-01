@@ -416,7 +416,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   with the old definition) with everything below them, except blocks the item's other values still reach, and the
   tag links the removed values gave. The save hooks see every row. `SaveContentTypeParameters.ImpactOnly` is a dry
   run: the save checks the type and sets `SaveContentTypeParameters.RemovalImpact` (`ContentTypeRemovalImpact`:
-  pages, changed blocks, values, deleted blocks) without storing anything, for a warning that asks first; a real save
+  pages, changed blocks, values, deleted blocks) without storing anything or changing the type it is given (it works on a copy), for a warning that
+  asks first; a real save
   sets it too. Before this, the values stayed (the site still served them) until each page's next save dropped them
   without a word, and their blocks were never deleted. A version restore leaves out a removed property's value (RB.2),
   and so does a page saved from a copy opened before the removal. A value with no property id (set by code by its

@@ -182,11 +182,6 @@ public partial class ContentService
         changedBlocks.ExceptWith(deleted);
         impact.Pages = pages.Count;
         impact.ChangedBlocks = changedBlocks.Count;
-        if (impact.DeletesContent)
-        {
-            logger.LogInformation("Saving content type {ContentTypeId} deletes {Values} value(s) and {Blocks} block(s)",
-                stored.Id, impact.Values, impact.DeletedBlocks);
-        }
 
         return impact;
     }
