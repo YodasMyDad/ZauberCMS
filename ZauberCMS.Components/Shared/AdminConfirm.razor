@@ -2,7 +2,9 @@
    Radzen dialog: open it with DialogService.ConfirmAsync (AdminConfirmExtensions), not on its own. A lead icon, the
    title (what will happen, ending with "?"), the consequence, then Cancel (secondary) and the verb (primary, or
    danger red for what can't be undone). The focus starts on Cancel (RV-32: the accessibility rule over Umbraco's
-   focus on the verb) and Escape cancels. At 768px and below it is a sheet at the bottom, the verb on top. *@
+   focus on the verb), and stays in the confirm while it is open (AdminConfirm.razor.js); Escape cancels. At 768px and
+   below it is a sheet at the bottom, the verb on top. *@
+@implements IAsyncDisposable
 <div class="zauber-dlg-head">
     @if (!string.IsNullOrEmpty(Options?.Icon))
     {
@@ -39,7 +41,12 @@
 
     [Inject] public DialogService DialogService { get; set; } = null!;
 
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Shared/AdminConfirm.razor.js";
+
     private RadzenButton? _cancel;
+    private IJSObjectReference? _script;
 
     private string LeadClass => (Options?.IconTone ?? (Options?.Danger == true ? AdminConfirmTone.Danger : AdminConfirmTone.Info)) switch
     {
@@ -69,10 +76,33 @@
         {
             // Cancel first (guide §9): what can't be undone is never one Enter away
             await _cancel.Element.FocusAsync();
+            // And it stays in the confirm: the menu it was chosen from gives the focus back to its button as it closes
+            _script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            if (_script is not null)
+            {
+                await _script.InvokeVoidAsync("hold", _cancel.Element);
+            }
         }
         catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
         {
             // The dialog closed before it was drawn, or the circuit has gone
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_script is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _script.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit has gone with the page
         }
     }
 }

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
@@ -30,14 +31,17 @@ public class DeleteContentContextMenu(IContentService contentService, DialogServ
         ContextMenuService contextMenuService, IModalService modalService)
     {
         var content = (Content)args.Value!;
-        var dbContent = await contentService.GetContentAsync(new GetContentParameters { Id = content.Id, IncludeChildren = true, IncludeUnpublished = true, Cached = false});
-        // Confirm dialogue, say if there are children, and confirm then delete all
-        var hasChildren = dbContent!.Children.Count != 0;
-        var message = hasChildren
-            ? text["contextMenus_moveContentWithChildrenToRecycleBinConfirm"].Value
-            : text["contextMenus_moveContentToRecycleBinConfirm"].Value;
-        var delete = await confirmService.Confirm(message, text["contextMenus_moveToRecycleBin"], new ConfirmOptions { OkButtonText = text["general_yes"], CancelButtonText = text["general_no"] });
-        if (delete == true)
+        var dbContent = await contentService.GetContentAsync(new GetContentParameters { Id = content.Id, IncludeUnpublished = true, Cached = false});
+        // Our confirm (R3.9, s12-a): the verb, not red, since the bin gives it back; one text with or without pages
+        // below it (they go too), as Umbraco's trash confirm (recycle-bin/entity-action/trash/trash.action.ts)
+        var delete = await confirmService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = text["content_moveToRecycleBinConfirm", dbContent!.Name ?? string.Empty],
+            Text = text["content_moveToRecycleBinDetail"],
+            ConfirmText = text["contextMenus_moveToRecycleBin"],
+            Icon = "delete"
+        });
+        if (delete)
         {
             var result = await contentService.DeleteContentAsync(new DeleteContentParameters {ContentId = dbContent.Id, MoveToRecycleBin = true});
             notificationService.Notify(new NotificationMessage { 

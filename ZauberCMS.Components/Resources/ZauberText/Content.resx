@@ -228,7 +228,11 @@
   </data>
   <data name="content_moveToRecycleBinConfirm" xml:space="preserve">
     <value>Move '{0}' to the recycle bin?</value>
-    <comment>{0} = the page name; asked before a list view row's page goes to the recycle bin</comment>
+    <comment>{0} = the page name; the confirm's title before a page goes to the recycle bin from the tree's menu (s12-a) or a list view row</comment>
+  </data>
+  <data name="content_moveToRecycleBinDetail" xml:space="preserve">
+    <value>You can restore it from the recycle bin.</value>
+    <comment>The move-to-bin confirm's line under its title (content_moveToRecycleBinConfirm; s12-a)</comment>
   </data>
   <data name="content_moveToRoot" xml:space="preserve">
     <value>Move to root</value>

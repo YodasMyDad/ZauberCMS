@@ -114,6 +114,19 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     focused, and the add button is 24px. Test: Components
     `BlockListDropZoneTests.ZA752_the_hovered_insert_point_stays_between_the_rows` (failed before) and E2E
     `SidePanelTests.Axe_finds_nothing_with_panels_open` (failed before at 1440 in both themes). `8ca7d81f`.
+- **UI programme P3b (2026-12-01, R3.3, the states kit, and R3.9's confirm component; on `ui-p3b`, for the lead's
+  merge into `rework-2026`; L-10).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions
+  (RV-110–RV-116) in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3 — the states
+  kit and our confirm"). Used: ZA-770 (ZA-771…ZA-779 unused, skipped, not to be filled).
+  - **ZA-770 (Medium)** a confirm opened from a tree's "…" menu lost the keyboard focus to the menu's button as the
+    menu closed: Radzen's `restoreContextMenuFocus` gives the focus back after the dialog has taken it, so the focus
+    was outside a modal dialog (on the page behind its scrim), and Escape or Tab did not reach the confirm; seen at
+    390px, where the menu closes later. `AdminConfirm.razor.js` holds the focus in the confirm while it is open, as
+    the side panels do (`BlazoredModal.razor.js`, ZA-740): focus that goes to the page comes back to where it was in
+    the confirm, Cancel at first; a dialog, popup or menu over it keeps its own. The confirms still on Radzen's
+    `DialogService.Confirm` keep the fault until they move onto `ConfirmAsync`. Test: E2E
+    `ConfirmTests.ZA770_at_390_a_confirm_from_the_tree_menu_is_a_sheet_and_keeps_the_focus_on_cancel` (failed
+    before: the focus was on the row's "…").
 - **UI programme P2 part 2 (2026-12-01, the trees, R2.5–R2.8, R2.14 and R2.15; the account menu and Your account,
   R2.10; the integrated P2 review and its fixes; on `ui-int`, to be fast-forwarded into `rework-2026`; L-10).** Not an
   audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-82–RV-99) in `Docs/ui-ux/ROADMAP.md`,

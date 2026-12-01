@@ -12,7 +12,7 @@ namespace ZauberCMS.Components.Tests.Shared;
 /// Our confirm (Roadmap R3.9; UI-UX guide §6.6, §9; mock-ups <c>screens-05-12/s12-a</c>, <c>s12-d</c>), opened with
 /// <c>DialogService.ConfirmAsync</c>: what Radzen's own <c>Confirm</c> can't do, a red verb for what can't be undone and
 /// the first focus on Cancel. Escape, which Radzen's dialog script handles, is checked in the browser
-/// (E2E <c>TreeActionsTests</c>).
+/// (E2E <c>ConfirmTests</c>).
 /// </summary>
 public class ConfirmDialogTests
 {
