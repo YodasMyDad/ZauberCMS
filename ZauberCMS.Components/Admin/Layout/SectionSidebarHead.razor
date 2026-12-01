@@ -1,9 +1,12 @@
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using ZauberCMS.Core.Plugins
 @using ZauberCMS.Core.Sections.Interfaces
 
-@* The section's name at the top of its sidebar (guide §6.9, §7.1). A section with one nav group (Content, Media,
-   Users) has that group's "…" and "+" here; a section with several (Structure, Settings) has them on each group's
-   caption (SectionTrees), as each Umbraco tree root carries its own actions (RV-23, Roadmap R2.15) *@
+@* The section's name at the top of its sidebar (guide §6.9, §7.1). A section that shows one nav group (Content, Media,
+   Users) has that group's "…" and "+" here; a section that shows several (Structure, Settings) has them on each
+   group's caption (SectionTrees), as each Umbraco tree root carries its own actions (RV-23, Roadmap R2.15). The groups
+   shown are SectionTrees' own, a group with no nav item for the user left out (SectionNavigation, ZA-723) *@
 @if (_section != null)
 {
     <div class="zauber-sidebar-head">
@@ -20,15 +23,28 @@
     [Parameter] public string? SectionAlias { get; set; }
 
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public IAuthorizationService AuthorizationService { get; set; } = null!;
+    [Inject] public IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
+
+    // The layout's, so the head and the captions agree on the groups shown; a head on its own reads its own
+    [CascadingParameter] private SectionNavigation? SharedNavigation { get; set; }
+    private SectionNavigation? _ownNavigation;
+    private SectionNavigation Navigation => SharedNavigation ?? (_ownNavigation ??= new SectionNavigation());
 
     private ISection? _section;
     private ISectionNavGroup? _onlyGroup;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         _section = ExtensionManager.GetInstances<ISection>(true).Values
             .FirstOrDefault(s => string.Equals(s.Alias, SectionAlias, StringComparison.OrdinalIgnoreCase));
-        _onlyGroup = SectionNavGroupsOf(ExtensionManager, SectionAlias) is [var only] ? only : null;
+        _onlyGroup = null;
+        var usable = await Navigation.UsableNavItemsAsync(ExtensionManager, AuthenticationStateProvider,
+            AuthorizationService, AuthorizationPolicyProvider);
+        _onlyGroup = SectionNavigation.ShownGroups(ExtensionManager, SectionAlias, usable) is [var only]
+            ? only.Group
+            : null;
     }
 
     /// <summary>The nav groups of a section, in their order.</summary>

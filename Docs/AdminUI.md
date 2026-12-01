@@ -549,7 +549,9 @@ Escape are Radzen's; while a menu is open its "…" or "+" stays pressed (`.is-o
 (`.zauber-group-head`, `SectionNavGroupActions`), as each Umbraco tree root carries its own. A lone group's caption is
 read by screen readers only when it repeats the section's name (Content, Media); the Users group is captioned Roles. A
 plugin adds an action to a group by its `SectionNavGroupAlias`; a plugin that adds a second group to Content or Media
-moves the actions from the header to the captions.
+moves the actions from the header to the captions. The groups counted are those shown: a group with no nav item the
+user may use (`[Authorize]` on each) is not shown, by the header nor the captions (`SectionNavigation`, read once for
+the layout, ZA-723).
 
 **The built-in items** (R2.6, R2.7, R2.15): Content: Create…, Copy…, Move…, Sort children…, Publish (a page not
 published as stored: never published, or with a saved draft), Unpublish (a published page), Public access…, Culture
@@ -591,8 +593,8 @@ There are no user nodes. The installer gives the Admin role `admin_panel_setting
 One exception in an editor, dashboard or plugin no longer ends the circuit. `ZauberCMS.Components.Shared.AdminErrorBoundary`
 (an `ErrorBoundary`) shows "*Name* could not be shown" with a **Try again** button in place of what failed; the rest
 of the page, its unsaved changes included, carries on. Boundaries sit round each property editor
-(`DynamicContentProperty`), each dashboard tab, the sidebar navigation and the page body (`SectionLayout`; cleared
-on navigation), and the vendored modal puts one round each side panel's content (with **Close**). The access
+(`DynamicContentProperty`), each dashboard tab, the sidebar navigation (its head, the section's name with a lone
+group's "…" and "+", included: ZA-721) and the page body (`SectionLayout`; cleared on navigation), and the vendored modal puts one round each side panel's content (with **Close**). The access
 checks that read the roles on a cache miss are covered too (ZA-215): the header's `SectionLinks` shows "The
 sections could not be shown" with **Try again** in its place, and `Routes.razor` puts a boundary ("This page") round the
 admin's route and its `AuthorizeView`/`AuthorizeRouteView`, cleared by the next navigation, for a check that fails

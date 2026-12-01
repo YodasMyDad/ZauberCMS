@@ -1,41 +1,37 @@
 ﻿@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Plugins
 @using ZauberCMS.Core.Sections.Interfaces
 
-@foreach (var nav in NavGroups.OrderBy(x => x.Value.SortOrder))
+@foreach (var shown in _groups)
 {
-    var navItems = GetNavItems(nav.Value.Alias);
-    var sectionNavs = navItems as ISectionNav[] ?? navItems.ToArray();
-    if (sectionNavs.Any())
-    {
-        @* Each group is named by its caption; a tree in it without a name of its own takes the caption (D155). The
-           caption carries the group's "…" and "+" when the section has several groups (Structure, Settings); a
-           section with one has them on its header (SectionSidebarHead; RV-23, R2.15). The one group's caption is
-           seen only when it names something other than the section (Users › Roles); one that repeats the section's
-           name over its tree (Content, Media) is for screen readers only *@
-        var headingId = BaseTreeNames.NavGroupHeadingId(nav.Value.Alias);
-        var several = NavGroups.Count > 1;
-        var seen = several || !string.Equals(nav.Value.Heading, SectionName, StringComparison.CurrentCultureIgnoreCase);
-        <div class="zauber-nav-group" role="group" aria-labelledby="@headingId">
-            <div class="@(seen ? "zauber-group-head" : "zauber-visually-hidden")">
-                @* In the caption role (zauber-components.css), not a heading: the page's own headings are its outline *@
-                <span class="zauber-group-label" id="@headingId">@nav.Value.Heading</span>
-                @if (several)
-                {
-                    <SectionNavGroupActions @key="nav.Value.Alias" GroupAlias="@nav.Value.Alias" Name="@nav.Value.Heading"/>
-                }
-            </div>
-
-            <CascadingValue Name="@BaseTreeNames.NavGroupHeading" Value="@nav.Value.Heading">
-                @foreach (var navItem in sectionNavs)
-                {
-                    <DynamicComponent Type="@navItem.GetType()"/>
-                }
-            </CascadingValue>
+    var nav = shown.Group;
+    @* Each group is named by its caption; a tree in it without a name of its own takes the caption (D155). The
+       caption carries the group's "…" and "+" when the section shows several groups (Structure, Settings); a section
+       that shows one has them on its header (SectionSidebarHead; RV-23, R2.15). A group with no nav item for the user
+       is not shown, and the head counts the same groups (SectionNavigation, ZA-723). The one group's caption is seen
+       only when it names something other than the section (Users › Roles); one that repeats the section's name over
+       its tree (Content, Media) is for screen readers only *@
+    var headingId = BaseTreeNames.NavGroupHeadingId(nav.Alias);
+    var several = _groups.Count > 1;
+    var seen = several || !string.Equals(nav.Heading, SectionName, StringComparison.CurrentCultureIgnoreCase);
+    <div class="zauber-nav-group" role="group" aria-labelledby="@headingId">
+        <div class="@(seen ? "zauber-group-head" : "zauber-visually-hidden")">
+            @* In the caption role (zauber-components.css), not a heading: the page's own headings are its outline *@
+            <span class="zauber-group-label" id="@headingId">@nav.Heading</span>
+            @if (several)
+            {
+                <SectionNavGroupActions @key="nav.Alias" GroupAlias="@nav.Alias" Name="@nav.Heading"/>
+            }
         </div>
-    }
+
+        <CascadingValue Name="@BaseTreeNames.NavGroupHeading" Value="@nav.Heading">
+            @foreach (var navItem in shown.Items)
+            {
+                <DynamicComponent Type="@navItem.GetType()"/>
+            }
+        </CascadingValue>
+    </div>
 }
 
 @code {
@@ -46,38 +42,24 @@
     [Inject] public IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
 
-    private Dictionary<string, ISectionNavGroup> NavGroups { get; set; } = new();
-    private Dictionary<string, ISectionNav> NavItems { get; set; } = new();
+    // The layout's, so the head and the captions agree on the groups shown; trees on their own read their own
+    [CascadingParameter] private SectionNavigation? SharedNavigation { get; set; }
+    private SectionNavigation? _ownNavigation;
+    private SectionNavigation Navigation => SharedNavigation ?? (_ownNavigation ??= new SectionNavigation());
+
+    // The section's groups with a nav item the user may use (a nav item that carries [Authorize] or [AuthorizeSection]
+    // is shown only to users who pass it, the way a page is opened only to them, Roadmap D70)
+    private IReadOnlyList<ShownNavGroup> _groups = [];
 
     // The section's name, which a lone group's caption may repeat
     private string? SectionName { get; set; }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        NavGroups = SectionSidebarHead.SectionNavGroupsOf(ExtensionManager, SectionAlias).ToDictionary(x => x.Alias);
         SectionName = ExtensionManager.GetInstances<ISection>(true).Values
             .FirstOrDefault(s => string.Equals(s.Alias, SectionAlias, StringComparison.OrdinalIgnoreCase))?.Name;
-    }
-
-    protected override async Task OnInitializedAsync()
-    {
-        // A nav item that carries [Authorize] (or [AuthorizeSection]) is shown only to users who pass it, the way a
-        // page is opened only to them (Roadmap D70); a group with no item left is not shown
-        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        NavItems = new Dictionary<string, ISectionNav>();
-        foreach (var (key, navItem) in ExtensionManager.GetInstances<ISectionNav>(true))
-        {
-            if (await AdminExtensionAccess.MayUseAsync(navItem.GetType(), user, AuthorizationService, AuthorizationPolicyProvider))
-            {
-                NavItems[key] = navItem;
-            }
-        }
-    }
-
-    private IEnumerable<ISectionNav> GetNavItems(string sectionNavGroupAlias)
-    {
-        return NavItems.Where(x => x.Value.SectionNavGroupAlias.Equals(sectionNavGroupAlias))
-            .OrderBy(x => x.Value.SortOrder)
-            .Select(x => x.Value);
+        var usable = await Navigation.UsableNavItemsAsync(ExtensionManager, AuthenticationStateProvider,
+            AuthorizationService, AuthorizationPolicyProvider);
+        _groups = SectionNavigation.ShownGroups(ExtensionManager, SectionAlias, usable);
     }
 }

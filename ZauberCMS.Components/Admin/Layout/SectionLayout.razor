@@ -92,15 +92,19 @@
                         <IconButton Icon="dock_to_right" Label="@L["layout_showNavigation"]" data-zauber-sidebar-open=""
                                     aria-keyshortcuts="Control+["/>
                     </div>
-                    @* The section's name and, for a section with one nav group, its "…" and "+" (R2.15): above the
-                       box the trees scroll in, so it stays at the top *@
-                    <SectionSidebarHead SectionAlias="@(SectionAlias)"/>
-                    <div class="zauber-sidebar-scroll">
-                        @* The trees, nav groups and nav items, plugins' included: one that throws leaves the page open *@
-                        <AdminErrorBoundary @ref="_treesBoundary" Name="@L["layout_navigationBoundary"]">
-                            <SectionTrees SectionAlias="@(SectionAlias)"/>
-                        </AdminErrorBoundary>
-                    </div>
+                    @* The head and the trees, nav groups, their actions and nav items, plugins' included: one that
+                       throws leaves the page and the header open (D32; the head too, ZA-721). They show the same nav
+                       groups, read once (SectionNavigation, ZA-723) *@
+                    <AdminErrorBoundary @ref="_treesBoundary" Name="@L["layout_navigationBoundary"]">
+                        <CascadingValue Value="@_navigation" IsFixed="true">
+                            @* The section's name and, for a section that shows one nav group, its "…" and "+" (R2.15):
+                               above the box the trees scroll in, so it stays at the top *@
+                            <SectionSidebarHead SectionAlias="@(SectionAlias)"/>
+                            <div class="zauber-sidebar-scroll">
+                                <SectionTrees SectionAlias="@(SectionAlias)"/>
+                            </div>
+                        </CascadingValue>
+                    </AdminErrorBoundary>
                     <div class="zauber-sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"
                          aria-label="@L["layout_navigationWidth"]"
                          title="@L["layout_navigationWidthHint"]"></div>
@@ -150,6 +154,9 @@
     private AdminErrorBoundary? _bodyBoundary;
     private AdminErrorBoundary? _treesBoundary;
     private AdminErrorBoundary? _dialogsBoundary;
+
+    // The nav items the user may use, read once and shared by the sidebar's head and captions (ZA-723)
+    private readonly SectionNavigation _navigation = new();
 
     protected override void OnInitialized()
     {

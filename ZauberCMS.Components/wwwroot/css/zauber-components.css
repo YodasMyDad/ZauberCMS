@@ -862,6 +862,11 @@ button:not(:disabled):hover > .zauber-swatch {
   }
 }
 
+/* The navigation's error in place of its head and trees (their one boundary, ZA-721): at the trees' inset */
+.rz-sidebar.zauber-sidebar > .zauber-error-boundary {
+  padding: var(--zauber-space-3);
+}
+
 /* The divider dragged towards the edge: letting go there collapses the navigation, and its content fades to say so */
 .rz-sidebar.zauber-sidebar.is-collapsing > .zauber-sidebar-scroll {
   opacity: var(--zauber-opacity-drag);
