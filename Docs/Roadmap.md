@@ -6368,6 +6368,8 @@ compositions". No migration.
   draft of that property, on every type using a composition. A content type save now runs in a transaction with
   those changes, so `IBeforeEntitySave<ContentPropertyValue>` / `<UnpublishedContent>` hooks see them and can veto the
   type save. Restoring a version no longer brings back a value of a property the type no longer has.
+- RB.6: deleting a content type takes its id out of other types' allowed children, Block List allowed element types
+  and content picker allowed types, in the same change (those types' save hooks run, and their `DateUpdated` moves).
 
 ## Open questions for the owner
 

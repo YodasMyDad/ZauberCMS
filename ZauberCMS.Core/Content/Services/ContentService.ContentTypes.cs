@@ -17,6 +17,7 @@ using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Shared;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ZauberCMS.Core.Content.Services;
 
@@ -612,6 +613,8 @@ public partial class ContentService
             {
                 AddAuditIfUser(dbContext, user, contentType.Name, "Deleted");
 
+                // Other types stop pointing at it, in the same change (RB.6, COMP-9)
+                await StageRemoveTypeReferencesAsync(dbContext, contentType.Id, cancellationToken);
                 dbContext.ContentTypes.Remove(contentType);
                 var deleteResult = await dbContext.SaveChangesAndLog(contentType, handlerResult, cacheService,
                     extensionManager, cancellationToken);
@@ -637,6 +640,95 @@ public partial class ContentService
 
         handlerResult.AddMessage(text["content_deleteContentTypeNotFound"], ResultMessageType.Warning);
         return handlerResult;
+    }
+
+    /// <summary>
+    /// The settings of a property editor that hold content type ids a deleted type is taken out of: the Block List
+    /// editor's allowed element types and the content picker's allowed types (a site's editor with a setting of one of
+    /// these names too).
+    /// </summary>
+    private static readonly string[] TypeIdSettings = ["AllowedElementTypeIds", "AllowedContentTypes"];
+
+    /// <summary>
+    /// Stages taking the type <paramref name="typeId"/> out of every other type: its allowed children and its
+    /// properties' allowed types (<see cref="TypeIdSettings"/>), as Umbraco's delete removes the type's allowed-child
+    /// rows (<c>ContentTypeRepositoryBase.GetDeleteClauses</c>). A list it was the only one of is left empty. Types are
+    /// few: all are read.
+    /// </summary>
+    private static async Task StageRemoveTypeReferencesAsync(IZauberDbContext dbContext, Guid typeId,
+        CancellationToken cancellationToken)
+    {
+        var idText = typeId.ToString();
+        foreach (var other in await dbContext.ContentTypes.AsTracking().Where(x => x.Id != typeId)
+                     .ToListAsync(cancellationToken))
+        {
+            var changed = false;
+            if (other.AllowedChildContentTypes.Contains(typeId))
+            {
+                other.AllowedChildContentTypes = other.AllowedChildContentTypes.Where(id => id != typeId).ToList();
+                changed = true;
+            }
+
+            foreach (var property in other.ContentProperties)
+            {
+                if (property.Settings != null &&
+                    property.Settings.Contains(idText, StringComparison.OrdinalIgnoreCase) &&
+                    WithoutTypeId(property.Settings, typeId) is { } cleaned)
+                {
+                    property.Settings = cleaned;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                other.DateUpdated = DateTime.UtcNow;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The editor settings (JSON) without <paramref name="typeId"/> in its <see cref="TypeIdSettings"/> lists, or null
+    /// when they don't hold it there (or are not a JSON object).
+    /// </summary>
+    private static string? WithoutTypeId(string settings, Guid typeId)
+    {
+        JsonNode? root;
+        try
+        {
+            root = JsonNode.Parse(settings);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        if (root is not JsonObject settingsObject)
+        {
+            return null;
+        }
+
+        var changed = false;
+        foreach (var (name, node) in settingsObject.ToList())
+        {
+            if (node is not JsonArray ids ||
+                !TypeIdSettings.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            foreach (var item in ids.ToList())
+            {
+                if (item is JsonValue value && value.TryGetValue<string>(out var text) &&
+                    Guid.TryParse(text, out var id) && id == typeId)
+                {
+                    ids.Remove(item);
+                    changed = true;
+                }
+            }
+        }
+
+        return changed ? settingsObject.ToJsonString() : null;
     }
 
     /// <summary>

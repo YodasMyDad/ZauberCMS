@@ -381,6 +381,11 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   (the save hooks see the values and drafts). A page saved from a copy opened before the rename, and a version
   restore, store each value under its property's alias now; a restore leaves out a snapshot's value of a property the
   type no longer has, as it does for a block's.
+- **A type delete cleans the references to it** (RB.6, COMP-9), in its transaction: other types' allowed children
+  (`AllowedChildContentTypes`) and the type id lists in their properties' editor settings named `AllowedElementTypeIds`
+  (the Block List editor) or `AllowedContentTypes` (the content picker; a site's own editor with a setting of one of
+  those names too). A list the type was the only one of is left empty, as Umbraco's delete removes its allowed-child
+  rows. A composition is refused while a type uses it, so no type is left listing a deleted one.
 
 ## Audit
 
