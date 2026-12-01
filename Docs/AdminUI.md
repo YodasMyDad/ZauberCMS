@@ -1013,20 +1013,23 @@ its own style, so it stays hidden without Radzen's theme.
 
 **The guard** (D366, D406): `tests/ZauberCMS.Components.Tests/Admin/TypographyGuardTests` scans the admin's `.razor` and
 `.razor.css` files (`Admin`, `Editors`, `Seo`, `Shared`, `ContextMenus`, `Trees`, `Modal`; the account pages for the
-rules that fit them) and `Tailwind/input.css` (D402) for an inline font style, a raw heading, Radzen's
-`TextStyle.H*`/`DisplayH*`, a Tailwind type or colour utility, a hard-coded colour and a class nothing defines (in
-`wwwroot/css`, a `.razor.css`, a `.razor`'s `<style>`, Radzen's theme, or a name a script uses), and checks that
-`App.razor` links `zauber-theme.css` and `zauber-components.css` and the account layout loads nothing from a CDN.
-`No_font_size_outside_type_tokens` (D507) reads every stylesheet of ZauberCMS's (`wwwroot/css` but the compiled
-`admin.css`, `Tailwind/input.css`, every `.razor.css`, a `.razor`'s `<style>`): a `font` only from a
-`var(--zauber-type-*)`, a `font-size` only from a `var(--zauber-*)` token or `inherit`, no `line-height` in a length.
+rules that fit them) for an inline font style, a raw heading, Radzen's `TextStyle.H*`/`DisplayH*`, a Tailwind type or
+colour utility, a hard-coded colour and a class nothing defines (in a stylesheet the page's layout loads: the admin's
+`wwwroot/css` but `account.css`, the account layout's all three; a `.razor.css`, a `.razor`'s `<style>`, Radzen's
+theme, or a name a script uses), and checks that `App.razor` links `zauber-theme.css` and `zauber-components.css` and
+the account layout loads nothing from a CDN. `No_font_size_outside_type_tokens` (D507) reads every stylesheet of
+ZauberCMS's (`wwwroot/css`, every `.razor.css`, a `.razor`'s `<style>`): a `font` only from a `var(--zauber-type-*)`, a
+`font-size` only from a `var(--zauber-*)` token, a component's size property that falls back to one
+(`var(--zc-picker-item-icon-size, var(--zauber-space-6))`) or `inherit`, no `line-height` in a length.
 `ThemeGuardTests` (D506) keeps `zauber-theme.css` and `zauber-components.css` free of `!important` and raw values.
 The design system's rules are part of the same guard (`TypographyGuardTests.DesignSystem.cs`, UI redesign R1.7, the
 UI-UX guide §2 rule 6, §5.4, §6.1), over the admin's `.razor`, `.cs`, `.razor.css`, `.razor.js`, `wwwroot/css` and
 `wwwroot/js`, the account pages, the site fallback pages and the installer's pages: no `!important`; no inline style
 (`style`, `Style`, a builder's or an attribute dictionary's `"style"`, a dialog's or notification's `Style`, a
-`<style>` element) but one that only sets component custom properties, written out in the attribute
-(`style="--zc-code-editor-height: @(Height)px"`); no Tailwind utility and no `rz-p-*`/`rz-m-*` in a class (markup,
+`<style>` element) but one that only sets component custom properties, each declaration written out in the attribute
+(`style="--zc-code-editor-height: @(Height)px"`, RV-52; never `style="@SomeStyle"`, which the guard cannot read; a
+value a page may leave out is `initial`, which leaves the property unset so the stylesheet's `var()` fallback
+applies); no `IconStyle.Light` (ZA-670: an icon that steps back is `zauber-icon-muted`); no Tailwind utility and no `rz-p-*`/`rz-m-*` in a class (markup,
 a C# class string, a script's `classList`/`className`, a stylesheet's `@apply`, and no `@tailwind` or `theme()`
 in a stylesheet); a `RadzenStack`'s or `RadzenRow`'s
 `Gap` a space token; no raw hex or `rgb()`/`hsl()` colour, a `var()` fallback included, outside `zauber-theme.css`'s
