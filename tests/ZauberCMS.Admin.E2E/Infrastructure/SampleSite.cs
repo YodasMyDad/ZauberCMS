@@ -52,6 +52,7 @@ public sealed class SampleSite
     public Guid ServicesId { get; private set; }
     public Guid FeaturesId { get; private set; }
     public Guid MembersAreaId { get; private set; }
+    public Guid LegalId { get; private set; }
     public Guid ContentPageTypeId { get; private set; }
     public Guid ImagesFolderId { get; private set; }
     public Guid HeroImageId { get; private set; }
@@ -77,6 +78,7 @@ public sealed class SampleSite
         var site = new SampleSite(services);
         await site.InstallAsync(ct);
         var types = await site.CreateTypesAsync(ct);
+        site._types = types;
         await site.CreatePagesAsync(types, ct);
         await site.CreateMediaAsync(ct);
         await site.CreateLanguagesAsync(ct);
@@ -117,6 +119,39 @@ public sealed class SampleSite
             return await action(scope.ServiceProvider);
         }
     }
+
+    /// <summary>
+    /// A test's own page of the Content page type under <paramref name="parentId"/>: published, or a draft that was
+    /// never published. A test that changes pages makes its own, under a node the snapshot screens leave closed (Legal),
+    /// and deletes them when it is done (<see cref="DeletePageAsync"/>), so no other test sees them.
+    /// </summary>
+    public Task<ContentItem> CreatePageAsync(string name, Guid parentId, bool published = true)
+    {
+        // Every value the type asks for, so the editor saves it as it is
+        var page = Page(_types!.ContentPage, name, parentId, ("heading", name), ("intro", $"About {name.ToLowerInvariant()}."),
+            ("body", $"<p>{name}: test text.</p>"), ("showInNavigation", "True"), ("metaTitle", name));
+        page.Published = published;
+        return SavePageAsync(page, [], CancellationToken.None);
+    }
+
+    private Types? _types;
+
+    /// <summary>Deletes a test's own page and everything under it for good.</summary>
+    public Task DeletePageAsync(Guid id) =>
+        AsAdminAsync(async sp =>
+        {
+            await sp.GetRequiredService<IContentService>().DeleteContentAsync(
+                new DeleteContentParameters { ContentId = id, MoveToRecycleBin = false });
+            return true;
+        });
+
+    /// <summary>A page as it is stored now, with its draft (<c>UnpublishedContent</c>), read past the cache.</summary>
+    public Task<ContentItem?> GetPageAsync(Guid id) =>
+        AsAdminAsync(sp => sp.GetRequiredService<IContentService>().GetContentAsync(new GetContentParameters
+            { Id = id, IncludeUnpublished = true, IncludeUnpublishedContent = true, Cached = false }));
+
+    /// <summary>Runs <paramref name="action"/> in a scope of its own as the administrator: a test reading the site.</summary>
+    public Task<T> AsAdministratorAsync<T>(Func<IServiceProvider, Task<T>> action) => AsAdminAsync(action);
 
     private static T Ok<T>(HandlerResult<T> result, string what) =>
         result.Success && result.Entity != null
@@ -365,6 +400,7 @@ public sealed class SampleSite
         await ContentPageAsync(t, "Member events", members.Id, ct);
 
         var legal = await ContentPageAsync(t, "Legal", home.Id, ct);
+        LegalId = legal.Id;
         foreach (var name in new[] { "Privacy policy", "Terms of use", "Cookie policy" })
         {
             await ContentPageAsync(t, name, legal.Id, ct);

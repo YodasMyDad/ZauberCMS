@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
-using ZauberCMS.Components.Admin.SettingsSection.Dialogs;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Languages.Models;
@@ -11,11 +10,12 @@ using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Components.ContextMenus.SettingsMenus;
 
+/// <summary>"Create…" on the Languages node of the Settings tree: the Languages page with its Create panel open.</summary>
 public class CreateLanguageContextMenu(IStringLocalizer<ZauberText> text) : ITreeContextMenu
 {
     public List<string> Sections { get; } = [];
     public List<string> TreeAlias { get; } = [Constants.Sections.Trees.SettingsLanguagesTree];
-    public string Text(TreeItemContextMenuEventArgs args) => text["general_create"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_createMenu"];
 
     public string Icon(TreeItemContextMenuEventArgs args) => "add";
 
@@ -33,17 +33,18 @@ public class CreateLanguageContextMenu(IStringLocalizer<ZauberText> text) : ITre
         return false;
     }
 
-    public async Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager,
+    // The Languages page opens its own Create panel (?create=true), so its list shows the new language once saved:
+    // made from here in place, the open list was not reloaded (ZA-TBD, R2.15)
+    public Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager,
         ContextMenuService contextMenuService, IModalService modalService)
     {
         contextMenuService.Close();
-        var dialog = modalService.OpenSidePanel<CreateLanguage>(text["contextMenus_createLanguage"]);
-        var result = await dialog.Result;
-        if (result is { Confirmed: true, Data: Language language })
-        {
-            // Do I need to do anything else here?
-        }      
+        navigationManager.NavigateTo(navigationManager.ToSiteUrl(SettingsCreateUrls.CreateLanguage));
+        return Task.CompletedTask;
     }
 
     public int SortOrder => -90;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Create;
 }

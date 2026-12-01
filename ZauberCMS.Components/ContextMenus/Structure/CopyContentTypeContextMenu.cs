@@ -14,7 +14,7 @@ public class CopyContentTypeContextMenu(IStringLocalizer<ZauberText> text) : ITr
 {
     public List<string> Sections { get; } = [];
     public List<string> TreeAlias { get; } = [Constants.Sections.Trees.StructureContentTypeTree, Constants.Sections.Trees.StructureElementTypeTree, Constants.Sections.Trees.StructureCompositionsTree];
-    public string Text(TreeItemContextMenuEventArgs args) => text["general_copy"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_copyMenu"];
 
     public string Icon(TreeItemContextMenuEventArgs args) => "content_copy";
 
@@ -43,5 +43,8 @@ public class CopyContentTypeContextMenu(IStringLocalizer<ZauberText> text) : ITr
         return Task.CompletedTask;
     }
 
-    public int SortOrder => -90;
+    public int SortOrder => -99;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Organise;
 }

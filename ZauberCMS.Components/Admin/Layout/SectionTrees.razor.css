@@ -4,12 +4,3 @@
 .zauber-nav-group {
     padding-bottom: var(--zauber-space-2);
 }
-
-/* Its heading and its "…" at the ends of a 56px row */
-.zauber-nav-group-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: calc(var(--zauber-space-9) + var(--zauber-space-2));
-    padding: var(--zauber-space-3) var(--zauber-space-4) var(--zauber-space-1);
-}

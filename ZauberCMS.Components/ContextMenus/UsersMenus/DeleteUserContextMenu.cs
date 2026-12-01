@@ -28,7 +28,7 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
     public List<string> Sections { get; } = [];
     public List<string> TreeAlias { get; } = [Constants.Sections.Trees.UsersTree];
     public string Text(TreeItemContextMenuEventArgs args) => text["general_delete"];
-    public string Icon(TreeItemContextMenuEventArgs args) => "close";
+    public string Icon(TreeItemContextMenuEventArgs args) => "delete";
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args) => args.Value is User;
@@ -71,4 +71,7 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
     }
 
     public int SortOrder => 150;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Destructive;
 }

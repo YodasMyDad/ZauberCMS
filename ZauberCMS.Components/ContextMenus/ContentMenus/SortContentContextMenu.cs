@@ -19,7 +19,7 @@ public class SortContentContextMenu(IContentService contentService, IMembershipS
 {
     public List<string> Sections => [Constants.Sections.ContentSection];
     public List<string> TreeAlias { get; } = [];
-    public string Text(TreeItemContextMenuEventArgs args) => text["general_sort"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_sortChildrenMenu"];
     public string Icon(TreeItemContextMenuEventArgs args) => "swap_vert";
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
@@ -81,4 +81,7 @@ public class SortContentContextMenu(IContentService contentService, IMembershipS
     }
 
     public int SortOrder => -80;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Organise;
 }

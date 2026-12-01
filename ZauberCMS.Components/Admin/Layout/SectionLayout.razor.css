@@ -34,6 +34,8 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
+    /* The trees' inset, as the mock-ups' frame has it (zauber-components.css .zauber-sidebar-scroll, shell/b05-a) */
+    padding: 0 var(--zauber-space-3) var(--zauber-space-3);
 }
 
 /* The draggable divider between the navigation and the page (wwwroot/js/admin-sidebar.js) */

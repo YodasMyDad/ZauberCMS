@@ -6,11 +6,17 @@
 
 @* The tree loads its top level a page at a time and refreshes itself when media changes (Roadmap D26) *@
 <MediaTree OnChange="OnChange"
+           EmptyContent="@EmptyState"
            @bind-Value="@Selection" />
 
 @code {
     public int SortOrder => 0;
     public string SectionNavGroupAlias => Constants.Sections.SectionNavGroups.MediaNavGroup;
+
+    // With no pages, types or media yet: the compact empty state with the header's or caption's Create (R2.5)
+    private RenderFragment EmptyState => @<TreeEmptyState Title="@L["trees_noMedia"]" Help="@L["trees_noMediaHelp"]"
+                                                           ActionText="@L["trees_createMedia"]"
+                                                           Action="typeof(ZauberCMS.Components.ContextMenus.SectionNavGroups.CreateMediaNavMenu)"/>;
 
     private object? Selection { get; set; }
 

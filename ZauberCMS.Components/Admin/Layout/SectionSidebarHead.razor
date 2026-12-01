@@ -1,0 +1,40 @@
+@using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Sections.Interfaces
+
+@* The section's name at the top of its sidebar (guide §6.9, §7.1). A section with one nav group (Content, Media,
+   Users) has that group's "…" and "+" here; a section with several (Structure, Settings) has them on each group's
+   caption (SectionTrees), as each Umbraco tree root carries its own actions (RV-23, Roadmap R2.15) *@
+@if (_section != null)
+{
+    <div class="zauber-sidebar-head">
+        <AdminHeading Role="AdminHeadingRole.Box" Level="2" class="zauber-sidebar-title">@_section.Name</AdminHeading>
+        @if (_onlyGroup != null)
+        {
+            <SectionNavGroupActions @key="_onlyGroup.Alias" GroupAlias="@_onlyGroup.Alias" Name="@_section.Name"/>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The section shown (<see cref="ISection.Alias"/>).</summary>
+    [Parameter] public string? SectionAlias { get; set; }
+
+    [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
+
+    private ISection? _section;
+    private ISectionNavGroup? _onlyGroup;
+
+    protected override void OnParametersSet()
+    {
+        _section = ExtensionManager.GetInstances<ISection>(true).Values
+            .FirstOrDefault(s => string.Equals(s.Alias, SectionAlias, StringComparison.OrdinalIgnoreCase));
+        _onlyGroup = SectionNavGroupsOf(ExtensionManager, SectionAlias) is [var only] ? only : null;
+    }
+
+    /// <summary>The nav groups of a section, in their order.</summary>
+    internal static List<ISectionNavGroup> SectionNavGroupsOf(ExtensionManager extensionManager, string? sectionAlias) =>
+        extensionManager.GetInstances<ISectionNavGroup>(true).Values
+            .Where(g => g.SectionAlias.Equals(sectionAlias, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(g => g.SortOrder)
+            .ToList();
+}

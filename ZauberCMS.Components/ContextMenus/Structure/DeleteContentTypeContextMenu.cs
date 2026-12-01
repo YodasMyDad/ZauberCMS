@@ -34,7 +34,7 @@ public class DeleteContentTypeContextMenu(IContentService contentService, IBackO
 
     public string Text(TreeItemContextMenuEventArgs args) => text["general_delete"];
 
-    public string Icon(TreeItemContextMenuEventArgs args) => "close";
+    public string Icon(TreeItemContextMenuEventArgs args) => "delete";
 
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
@@ -80,4 +80,7 @@ public class DeleteContentTypeContextMenu(IContentService contentService, IBackO
     }
 
     public int SortOrder => 150;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Destructive;
 }

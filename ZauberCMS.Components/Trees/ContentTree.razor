@@ -4,6 +4,13 @@
 @using ZauberCMS.Core.Shared.Models
 @implements IDisposable
 
+@* A section's tree that loads its own top level and finds no pages shows its empty state instead (R2.5) *@
+@if (EmptyContent != null && OwnsData && _rootsKnown && _roots.Count == 0)
+{
+    @EmptyContent
+}
+else
+{
 <BaseTree @ref="_tree"
     T="object"
     AriaLabel="@(AriaLabel ?? L["general_content"])"
@@ -17,8 +24,9 @@
     DisableContextMenu="DisableContextMenu"
     DisableSectionOnlyContextMenu="DisableSectionOnlyContextMenu"
     ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
-    Template="@(TreeExtensions.CreateContentTreeTemplate<object>(this, LoadMoreAsync, L))">
+    Template="@(TreeExtensions.CreateContentTreeTemplate<object>(this, LoadMoreAsync, L, IsUnsaved))">
 </BaseTree>
+}
 
 @code {
     /// <summary>The tree's accessible name, in the admin's language; without one the tree names itself (Docs/AdminUI.md "Accessibility").</summary>
@@ -36,6 +44,24 @@
     [Parameter] public bool DisableContextMenu { get; set; }
     [Parameter] public bool DisableSectionOnlyContextMenu { get; set; }
     [Parameter] public string Alias { get; set; } = Constants.Sections.Trees.ContentTree;
+
+    /// <summary>
+    /// Shown in the tree's place when it loads its own top level (no <see cref="Data"/>) and there are no pages: the
+    /// section's empty state with its Create action (guide §7.2 state 7). None: an empty tree.
+    /// </summary>
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+
+    // The page open in the editor with unsaved changes has a dot (R2.8). Optional, so a host without the admin's
+    // services (a test, a site's own page) still renders the tree
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+    private ZauberCMS.Components.Admin.ContentSection.UnsavedContentState? _unsaved;
+
+    private bool IsUnsaved(Guid id) => _unsaved?.HasUnsavedChanges(id) == true;
+
+    private void HandleUnsavedChanged() => _ = InvokeAsync(StateHasChanged);
+
+    // The top level has been read once, so "no pages" is known and not just not loaded yet
+    private bool _rootsKnown;
 
     // Each level is loaded a page at a time with its "has children" flags (Roadmap D26): rendering asks HasChildren
     // for every node, and that used to block the circuit on a query per node (ZA-054, ZA-068). The lists are kept so
@@ -70,6 +96,12 @@
     protected override void OnInitialized()
     {
         AppState.OnContentChanged += HandleContentChanged;
+        _unsaved = Services.GetService(typeof(ZauberCMS.Components.Admin.ContentSection.UnsavedContentState))
+            as ZauberCMS.Components.Admin.ContentSection.UnsavedContentState;
+        if (_unsaved != null)
+        {
+            _unsaved.Changed += HandleUnsavedChanged;
+        }
     }
 
     protected override async Task OnParametersSetAsync()
@@ -159,6 +191,7 @@
         _children.Clear();
         _revealedIn.Clear();
         _roots = await LoadFirstAsync(null);
+        _rootsKnown = true;
     }
 
     /// <summary>The first page of <paramref name="parentId"/>'s children (null: the root pages), with a "Show more"
@@ -293,7 +326,7 @@
 
             args.Children!.Data = children;
             args.Children.Text = TreeExtensions.TreeNodeText(L);
-            args.Children.Template = TreeExtensions.CreateContentTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L);
+            args.Children.Template = TreeExtensions.CreateContentTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L, IsUnsaved);
             args.Children.HasChildren = HasChildren;
             // Nodes that were open stay open when the tree reloads
             args.Children.Expanded = ShouldBeExpanded;
@@ -407,5 +440,9 @@
     public void Dispose()
     {
         AppState.OnContentChanged -= HandleContentChanged;
+        if (_unsaved != null)
+        {
+            _unsaved.Changed -= HandleUnsavedChanged;
+        }
     }
 }

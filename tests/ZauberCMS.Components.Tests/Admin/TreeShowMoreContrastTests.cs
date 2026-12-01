@@ -16,8 +16,8 @@ public class TreeShowMoreContrastTests
         using var tokens = new TokenColours();
         var css = File.ReadAllText(Path.Combine(tokens.Root, "ZauberCMS.Components", "wwwroot", "css", "zauber-components.css"));
 
-        // The row's text, and its icon (which must beat the tree's first-icon rule, so it is named with the label)
-        foreach (var selector in new[] { @"(?m)^\.zauber-tree-load-more", @"\.rzi\.zauber-tree-load-more-icon" })
+        // The row's text (R2.5 dropped its icon: the row is text only, lined up with the names, as b05-a draws it)
+        foreach (var selector in new[] { @"(?m)^\.zauber-tree-load-more" })
         {
             var rule = Regex.Match(css, selector + @"\s*\{(?<body>[^}]*)\}");
             Assert.True(rule.Success, $"No rule for {selector}");

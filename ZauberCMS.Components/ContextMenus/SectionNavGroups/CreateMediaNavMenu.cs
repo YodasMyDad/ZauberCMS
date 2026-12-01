@@ -17,6 +17,9 @@ public class CreateMediaNavMenu(IStringLocalizer<ZauberText> text) : ISectionNav
     public string SectionNavGroupAlias => Constants.Sections.SectionNavGroups.MediaNavGroup;
     public int SortOrder => -50;
 
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Create;
+
     public Task ContextMenuAction(MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService,
         IModalService modalService)
     {

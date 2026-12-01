@@ -10,20 +10,21 @@
     var sectionNavs = navItems as ISectionNav[] ?? navItems.ToArray();
     if (sectionNavs.Any())
     {
-        @* Each group is named by its heading; a tree in it without a name of its own takes the heading (D155) *@
+        @* Each group is named by its caption; a tree in it without a name of its own takes the caption (D155). The
+           caption carries the group's "…" and "+" when the section has several groups (Structure, Settings); a
+           section with one has them on its header (SectionSidebarHead; RV-23, R2.15). The one group's caption is
+           seen only when it names something other than the section (Users › Roles); one that repeats the section's
+           name over its tree (Content, Media) is for screen readers only *@
         var headingId = BaseTreeNames.NavGroupHeadingId(nav.Value.Alias);
+        var several = NavGroups.Count > 1;
+        var seen = several || !string.Equals(nav.Value.Heading, SectionName, StringComparison.CurrentCultureIgnoreCase);
         <div class="zauber-nav-group" role="group" aria-labelledby="@headingId">
-            <div class="zauber-nav-group-head">
-                @* In the box-title role (zauber-components.css), not a heading: the page's own headings are its outline *@
-                <div class="zauber-box-title" id="@headingId">@nav.Value.Heading</div>
-                @if (ContextMenuSections.ContainsKey(nav.Value.Alias))
+            <div class="@(seen ? "zauber-group-head" : "zauber-visually-hidden")">
+                @* In the caption role (zauber-components.css), not a heading: the page's own headings are its outline *@
+                <span class="zauber-group-label" id="@headingId">@nav.Value.Heading</span>
+                @if (several)
                 {
-                    <div>
-                        <IconButton Icon="more_horiz" Label="@L["general_actionsFor", nav.Value.Heading]"
-                                    ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
-                                    aria-haspopup="menu"
-                                    Click="@(args => ShowContextMenuWithItems(args, nav.Value.Alias))"/>
-                    </div>
+                    <SectionNavGroupActions @key="nav.Value.Alias" GroupAlias="@nav.Value.Alias" Name="@nav.Value.Heading"/>
                 }
             </div>
 
@@ -39,26 +40,23 @@
 
 @code {
     [Parameter] public string? SectionAlias { get; set; }
-    
-    [CascadingParameter] public IModalService ModalService { get; set; } = null!;
-    
+
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
-    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
-    [Inject] public NotificationService NotificationService { get; set; } = null!;
-    [Inject] public ILogger<SectionTrees> Logger { get; set; } = null!;
     [Inject] public IAuthorizationService AuthorizationService { get; set; } = null!;
     [Inject] public IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
-    
+
     private Dictionary<string, ISectionNavGroup> NavGroups { get; set; } = new();
     private Dictionary<string, ISectionNav> NavItems { get; set; } = new();
-    private Dictionary<int, ISectionNavGroupAction> ContextMenus { get; set; } = new();
-    private Dictionary<string, string> ContextMenuSections { get; set; } = new();
+
+    // The section's name, which a lone group's caption may repeat
+    private string? SectionName { get; set; }
 
     protected override void OnParametersSet()
     {
-        var sectionNavGroups = ExtensionManager.GetInstances<ISectionNavGroup>(true);
-        NavGroups = sectionNavGroups.Where(x => x.Value.SectionAlias.Equals(SectionAlias, StringComparison.CurrentCultureIgnoreCase)).ToDictionary();
+        NavGroups = SectionSidebarHead.SectionNavGroupsOf(ExtensionManager, SectionAlias).ToDictionary(x => x.Alias);
+        SectionName = ExtensionManager.GetInstances<ISection>(true).Values
+            .FirstOrDefault(s => string.Equals(s.Alias, SectionAlias, StringComparison.OrdinalIgnoreCase))?.Name;
     }
 
     protected override async Task OnInitializedAsync()
@@ -74,79 +72,12 @@
                 NavItems[key] = navItem;
             }
         }
-
-        var navGroupActions = new List<KeyValuePair<string, ISectionNavGroupAction>>();
-        foreach (var action in ExtensionManager.GetInstances<ISectionNavGroupAction>(true).OrderBy(x => x.Value.SortOrder))
-        {
-            if (await AdminExtensionAccess.MayUseAsync(action.Value.GetType(), user, AuthorizationService, AuthorizationPolicyProvider))
-            {
-                navGroupActions.Add(action);
-            }
-        }
-        for (var i = 0; i < navGroupActions.Count; i++)
-        {
-            var sectionNavGroupAction = navGroupActions.ElementAt(i);
-            
-            ContextMenus.TryAdd(i, sectionNavGroupAction.Value);
-            ContextMenuSections.TryAdd(sectionNavGroupAction.Value.SectionNavGroupAlias, sectionNavGroupAction.Value.SectionNavGroupAlias);
-        }
     }
 
-
-    void ShowContextMenuWithItems(MouseEventArgs args, string sectionNavGroupAlias)
-    {
-        var contextMenus = ContextMenus.Where(x => x.Value.SectionNavGroupAlias == sectionNavGroupAlias);
-        var keyValuePairs = contextMenus as KeyValuePair<int, ISectionNavGroupAction>[] ?? contextMenus.ToArray();
-        if (keyValuePairs.Any())
-        {
-            ContextMenuService.Open(args,
-                MenuItems(keyValuePairs), e => _ = MenuAction(e, NavigationManager, ContextMenuService, ModalService));
-        }
-    }
-
-    private List<ContextMenuItem> MenuItems(IEnumerable<KeyValuePair<int, ISectionNavGroupAction>> items)
-    {
-        var menu = new List<ContextMenuItem>();
-
-        foreach (var kvp in items)
-        {
-            menu.Add(new ContextMenuItem { Text = kvp.Value.Text, Value = kvp.Key, Icon = kvp.Value.Icon, IconColor = kvp.Value.IconColor });
-        }
-
-        return menu;
-    }
-
-    private async Task MenuAction(MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService, IModalService modalService)
-    {
-        if (e.Value is not int value)
-        {
-            return;
-        }
-
-        if (ContextMenus.TryGetValue(value, out var contextMenu))
-        {
-            // The menu is opened with a callback that cannot be awaited, so a failure here would otherwise be
-            // lost: no log entry and nothing on screen (ZA-081).
-            try
-            {
-                await contextMenu.ContextMenuAction(e, navigationManager, contextMenuService, modalService);
-                StateHasChanged();
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Context menu action {ContextMenu} failed", contextMenu.GetType().FullName);
-                contextMenuService.Close();
-                NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
-            }
-        }
-    }
-    
     private IEnumerable<ISectionNav> GetNavItems(string sectionNavGroupAlias)
     {
         return NavItems.Where(x => x.Value.SectionNavGroupAlias.Equals(sectionNavGroupAlias))
             .OrderBy(x => x.Value.SortOrder)
             .Select(x => x.Value);
     }
-
 }
-

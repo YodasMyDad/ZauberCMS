@@ -30,7 +30,7 @@ public class RefreshMediaContextMenu(
 
     public string Text(TreeItemContextMenuEventArgs args) => text["general_refresh"];
 
-    public string Icon(TreeItemContextMenuEventArgs args) => "frame_reload";
+    public string Icon(TreeItemContextMenuEventArgs args) => "refresh";
 
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
@@ -56,6 +56,9 @@ public class RefreshMediaContextMenu(
         await appState.NotifyMediaChanged(dbMedia, currentUser?.Name ?? "Unknown");
     }
 
-    public int SortOrder => 150;
+    public int SortOrder => 90;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.General;
 }
 

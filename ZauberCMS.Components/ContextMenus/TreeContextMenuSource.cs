@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Security.Claims;
 using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -76,8 +76,9 @@ internal static class TreeContextMenuSource
             : candidates.Where(m => m.Sections.Contains(section)).OrderBy(m => m.SortOrder).ToList();
         var forTree = candidates.Where(m => m.TreeAlias.Contains(treeAlias)).OrderBy(m => m.SortOrder);
 
-        // An item for both the section and the tree was listed twice
-        return forSection.Concat(forTree.Where(m => !forSection.Contains(m))).ToList();
+        // An item for both the section and the tree was listed twice. In menu order: by part (Create, Organise,
+        // General, Destructive; R2.6), a stable sort, so a part keeps the section's items, then the tree's
+        return forSection.Concat(forTree.Where(m => !forSection.Contains(m))).OrderBy(m => m.Group).ToList();
     }
 
     /// <summary>
@@ -95,10 +96,35 @@ internal static class TreeContextMenuSource
     }
 
     private static void Set(TreeItemContextMenuEventArgs args, string property, object value) =>
-        (typeof(TreeItemContextMenuEventArgs).GetProperty(property)?.SetMethod ??
-         throw new InvalidOperationException(
-             $"Radzen's TreeItemContextMenuEventArgs.{property} can no longer be set; the Actions menu needs it"))
-        .Invoke(args, [value]);
+        Setters.GetOrAdd(property, name => typeof(TreeItemContextMenuEventArgs).GetProperty(name)?.SetMethod ??
+                                           throw new InvalidOperationException(
+                                               $"Radzen's TreeItemContextMenuEventArgs.{name} can no longer be set; the Actions menu needs it"))
+            .Invoke(args, [value]);
+
+    // A tree asks for every node it draws (its row actions, R2.6): the setters are looked up once
+    private static readonly ConcurrentDictionary<string, System.Reflection.MethodInfo> Setters = new();
+
+    /// <summary>
+    /// The items of <paramref name="menus"/> that <paramref name="args"/>'s item has, in menu order, each with its
+    /// index in <paramref name="menus"/> as its value; only the Create items when <paramref name="createOnly"/> (the
+    /// "+" button, R2.6).
+    /// </summary>
+    public static List<ActionMenuItem> MenuItems(IReadOnlyList<ITreeContextMenu> menus,
+        TreeItemContextMenuEventArgs args, bool createOnly = false)
+    {
+        var items = new List<ActionMenuItem>();
+        for (var i = 0; i < menus.Count; i++)
+        {
+            var menu = menus[i];
+            var group = menu.Group;
+            if ((!createOnly || group == ContextMenuGroup.Create) && menu.CanShowContextMenu(args))
+            {
+                items.Add(new ActionMenuItem(menu.Text(args), menu.Icon(args), menu.IconColor(args), group, i));
+            }
+        }
+
+        return ActionMenu.Ordered(items);
+    }
 
     /// <summary>The menu for <paramref name="args"/>'s item: each of <paramref name="menus"/> whose
     /// <see cref="ITreeContextMenu.CanShowContextMenu"/> allows it, its <c>Value</c> its index in the list.</summary>
@@ -135,7 +161,17 @@ internal static class TreeContextMenuSource
             return false;
         }
 
-        var menu = menus[index];
+        return await RunAsync(menus[index], args, e, navigationManager, contextMenuService, modalService,
+            notificationService, logger, text);
+    }
+
+    /// <summary>Runs <paramref name="menu"/> for <paramref name="args"/>'s item (a node's "+" with one Create item runs
+    /// it without a menu, R2.6), as <see cref="RunAsync(IReadOnlyList{ITreeContextMenu}, TreeItemContextMenuEventArgs, MenuItemEventArgs, NavigationManager, ContextMenuService, IModalService, NotificationService, ILogger, IStringLocalizer{ZauberText})"/> does.</summary>
+    public static async Task<bool> RunAsync(ITreeContextMenu menu, TreeItemContextMenuEventArgs args,
+        MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService,
+        IModalService modalService, NotificationService notificationService, ILogger logger,
+        IStringLocalizer<ZauberText> text)
+    {
         try
         {
             await menu.ContextMenuAction(args, e, navigationManager, contextMenuService, modalService);

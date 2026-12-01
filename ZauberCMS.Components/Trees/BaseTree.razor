@@ -5,6 +5,7 @@
 @using ZauberCMS.Core.Shared.Interfaces
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Shared.Models
+@using ZauberCMS.Components.Shared
 @typeparam T
 @implements IAsyncDisposable
 
@@ -15,6 +16,7 @@
    tree finds it again when it closes *@
 <RadzenTree @ref="Tree" @key="_treeKey" id="@_treeId"
             AriaLabel="@(AriaLabel ?? NavGroupHeading)"
+            aria-busy="@(_loadingShown.Count > 0 ? "true" : null)"
             Data="@Data" 
             Expand="@OnExpandHandler" 
             Change="@OnChangeHandler"
@@ -28,11 +30,10 @@
                      HasChildren="@(e => HasChildren(e))"
                      Selected="@IsSelected"
                      Text="@TreeExtensions.TreeNodeText(L)">
+        @* The item's own template, then its row parts: the "…" and "+" (R2.6) and the skeleton of a level loading
+           (R2.5). The levels a tree's Expand gives get them too (OnExpandHandler) *@
         <Template>
-            @if (Template != null)
-            {
-                @Template(context)   
-            }
+            @RowParts(Template == null ? null : item => Template(item))(context)
         </Template>
     </RadzenTreeLevel>
 </RadzenTree>
@@ -95,6 +96,12 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // One context menu host serves every menu of the circuit: a node's button is pressed while its menu shows
+        ContextMenuService.OnOpen += HandleMenuOpened;
+        ContextMenuService.OnClose += HandleMenuClosed;
+        // Radzen closes the menu on a navigation without raising OnClose (ZA-439)
+        ContextMenuService.OnNavigate += HandleMenuClosed;
+
         // The section's items and the tree's, those with [Authorize] only for users who pass it (Roadmap D67); the
         // same source as the Actions menu of the item's page (EntityActionsMenu, D220)
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
@@ -255,6 +262,9 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        ContextMenuService.OnOpen -= HandleMenuOpened;
+        ContextMenuService.OnClose -= HandleMenuClosed;
+        ContextMenuService.OnNavigate -= HandleMenuClosed;
         if (_keyboard is null)
         {
             return;
@@ -275,16 +285,51 @@
 
     private async Task OnExpandHandler(TreeExpandEventArgs args)
     {
-        if (Expand.HasDelegate)
+        // A level that takes longer than LoadingDelay to load shows skeleton rows under its node (guide §7.2 state 6)
+        var node = args.Value;
+        if (node != null)
         {
-            await Expand.InvokeAsync(args);
+            _expanding.Add(node);
+            _ = ShowLoadingLaterAsync(node);
         }
-        else
+
+        try
         {
-            if (args.Value is ITreeItem treeItem)
+            if (Expand.HasDelegate)
             {
-                TreeState.NodeExpanded(treeItem.Id);
+                await Expand.InvokeAsync(args);
             }
+            else
+            {
+                if (args.Value is ITreeItem treeItem)
+                {
+                    TreeState.NodeExpanded(treeItem.Id);
+                }
+            }
+        }
+        finally
+        {
+            if (node != null)
+            {
+                _expanding.Remove(node);
+            }
+        }
+
+        if (node != null && _loadingShown.Remove(node, out var shownAt))
+        {
+            // Once shown, the skeleton stays LoadingDelay at least, so it never flashes
+            var shownFor = Environment.TickCount64 - shownAt;
+            if (shownFor < LoadingDelay)
+            {
+                await Task.Delay((int)(LoadingDelay - shownFor));
+            }
+        }
+
+        // The level's own template, with the row parts the top level has (R2.6)
+        if (args.Children != null)
+        {
+            var own = args.Children.Template;
+            args.Children.Template = RowParts(own);
         }
 
         // The children the tree's own Expand gave are selected by id too (a folder's item after a save, ZA-318); a
@@ -344,14 +389,10 @@
             {
                 await ItemContextMenu.InvokeAsync(args);
             }
-            else
+            else if (args.Value != null)
             {
-                if (ContextMenus.Count > 0)
-                {
-                    var menus = ContextMenus;
-                    ContextMenuService.Open(args, TreeContextMenuSource.Items(menus, args),
-                        e => _ = MenuAction(menus, args, e));
-                }
+                // The right-click, the Menu key and Shift+F10: the "…" menu; a node with no items opens nothing (R2.6)
+                OpenMenu(args, args.Value, createOnly: false);
             }
         }
     }
@@ -390,6 +431,269 @@
         // goes back to the tree, for every menu item (a plugin's too), also after a failure. A side panel the action
         // opened keeps it (D154), even one still open now (ZA-318)
         await FocusTreeIfLostAsync(onlyIfItHadTheFocus: false);
+    }
+
+    // ---- Row parts (R2.5, R2.6): the "…" and "+" of a node, the skeleton of a level loading ----
+
+    /// <summary>How long a level loads before its skeleton shows, and how long the skeleton stays once shown (guide §6.12).</summary>
+    internal const int LoadingDelay = 300;
+
+    // The nodes whose level is loading, and those whose skeleton shows (with when it was shown)
+    private readonly HashSet<object> _expanding = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<object, long> _loadingShown = new(ReferenceEqualityComparer.Instance);
+
+    private async Task ShowLoadingLaterAsync(object node)
+    {
+        await Task.Delay(LoadingDelay);
+        if (_disposed || !_expanding.Contains(node))
+        {
+            return;
+        }
+
+        _loadingShown[node] = Environment.TickCount64;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // The node whose menu is open ("…" or "+"), so its button stays pressed (guide §6.3, state 14)
+    private object? _menuFor;
+    private bool _menuIsCreate;
+    private MouseEventArgs? _menuOpenedWith;
+
+    /// <summary>
+    /// A node's template followed by its row parts: the "…" (every item the node has) and the "+" (its Create items,
+    /// Roadmap R2.6; SC-6), shown on hover and keyboard focus and always on touch (zauber-components.css), out of the
+    /// Tab order (Shift+F10 or the Menu key opens the "…" menu); then the skeleton rows while its level loads. A node
+    /// without a template shows its text.
+    /// </summary>
+    private RenderFragment<RadzenTreeItem> RowParts(RenderFragment<RadzenTreeItem>? own) => item => builder =>
+    {
+        if (own != null)
+        {
+            builder.AddContent(0, own(item));
+        }
+        else
+        {
+            builder.OpenElement(1, "span");
+            builder.AddAttribute(2, "class", "zauber-tree-name");
+            builder.AddAttribute(3, "title", item.Text);
+            builder.AddContent(4, item.Text);
+            builder.CloseElement();
+        }
+
+        var value = item.Value;
+        var (more, create) = ActionsFor(value);
+        if (more)
+        {
+            // The "…" and "+" (TreeNodeActions)
+            var open = _menuFor != null && (ReferenceEquals(_menuFor, value) || IsSameItem(_menuFor, value!));
+            builder.OpenComponent<TreeNodeActions>(10);
+            builder.AddComponentParameter(11, nameof(TreeNodeActions.Name), TreeExtensions.TreeNodeText(value!));
+            builder.AddComponentParameter(12, nameof(TreeNodeActions.Create), create);
+            builder.AddComponentParameter(13, nameof(TreeNodeActions.CreateIsMenu), create && CreateCount(value!) > 1);
+            builder.AddComponentParameter(14, nameof(TreeNodeActions.Open), open);
+            builder.AddComponentParameter(15, nameof(TreeNodeActions.OpenIsCreate), open && _menuIsCreate);
+            builder.AddComponentParameter(16, nameof(TreeNodeActions.More),
+                EventCallback.Factory.Create<MouseEventArgs>(this, () => OpenFromButtonAsync(value!)));
+            builder.AddComponentParameter(17, nameof(TreeNodeActions.CreateClick),
+                EventCallback.Factory.Create<MouseEventArgs>(this, () => CreateAsync(value!)));
+            builder.CloseComponent();
+        }
+
+        if (value != null && _loadingShown.ContainsKey(value))
+        {
+            // Three rows the size of the ones coming, drawn under the node (zauber-tree-loading); the tree is
+            // aria-busy meanwhile
+            builder.OpenElement(60, "span");
+            builder.AddAttribute(61, "class", "zauber-tree-loading");
+            builder.AddAttribute(62, "aria-hidden", "true");
+            for (var row = 0; row < 3; row++)
+            {
+                builder.OpenElement(63, "span");
+                builder.SetKey(row);
+                builder.AddAttribute(64, "class", "zauber-tree-skeleton");
+                builder.OpenComponent<RadzenSkeleton>(65);
+                builder.AddAttribute(66, "class", "zauber-tree-skeleton-icon");
+                builder.CloseComponent();
+                builder.OpenComponent<RadzenSkeleton>(67);
+                builder.AddAttribute(68, "class", "zauber-tree-skeleton-text");
+                builder.CloseComponent();
+                builder.CloseElement();
+            }
+
+            builder.CloseElement();
+        }
+    };
+
+    // Whether a node has items ("…") and Create items ("+"). Asked for every node drawn, so only CanShowContextMenu
+    // is asked; an item that throws on it counts as not shown here (opening the menu says so)
+    private (bool More, bool Create) ActionsFor(object? value)
+    {
+        if (value == null || DisableContextMenu || ItemContextMenu.HasDelegate || ContextMenus.Count == 0 ||
+            IsLoadMoreRow(value))
+        {
+            return (false, false);
+        }
+
+        var args = TreeContextMenuSource.ArgsFor(value, null, 0, 0);
+        var more = false;
+        foreach (var menu in ContextMenus)
+        {
+            try
+            {
+                if (menu.CanShowContextMenu(args))
+                {
+                    more = true;
+                    if (menu.Group == ContextMenuGroup.Create)
+                    {
+                        return (true, true);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogDebug(ex, "Tree context menu {ContextMenu} could not say whether it shows",
+                    menu.GetType().FullName);
+            }
+        }
+
+        return (more, false);
+    }
+
+    private int CreateCount(object value)
+    {
+        var args = TreeContextMenuSource.ArgsFor(value, null, 0, 0);
+        return ContextMenus.Count(menu =>
+        {
+            try
+            {
+                return menu.Group == ContextMenuGroup.Create && menu.CanShowContextMenu(args);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        });
+    }
+
+    // Where a menu opened from a button goes: below the button, as the "…" draws it (BaseTree.razor.js knows the
+    // button pressed last); in the window's corner when the script is not there
+    private async Task<TreeItemContextMenuEventArgs> ArgsAtButtonAsync(object value)
+    {
+        double x = 0, y = 0;
+        if (_keyboard != null && !_disposed)
+        {
+            try
+            {
+                var at = await _keyboard.InvokeAsync<Anchor?>("lastActionAnchor", _host);
+                if (at != null)
+                {
+                    (x, y) = (at.X, at.Y);
+                }
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                Logger.LogDebug(ex, "The pressed button's position was not read");
+            }
+        }
+
+        return TreeContextMenuSource.ArgsFor(value, TreeExtensions.TreeNodeText(value), x, y);
+    }
+
+    private sealed record Anchor(double X, double Y);
+
+    private async Task OpenFromButtonAsync(object value) =>
+        OpenMenu(await ArgsAtButtonAsync(value), value, createOnly: false);
+
+    // "+": the one Create item runs at once, several are a menu of them (RV-23)
+    private async Task CreateAsync(object value)
+    {
+        var args = await ArgsAtButtonAsync(value);
+        var menus = ContextMenus;
+        List<ActionMenuItem> creates;
+        try
+        {
+            creates = TreeContextMenuSource.MenuItems(menus, args, createOnly: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The tree's Create items could not be read");
+            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+            return;
+        }
+
+        if (creates.Count == 1)
+        {
+            if (await TreeContextMenuSource.RunAsync(menus[creates[0].Value], args, new MenuItemEventArgs(),
+                    NavigationManager, ContextMenuService, ModalService, NotificationService, Logger, L))
+            {
+                StateHasChanged();
+            }
+
+            await FocusTreeIfLostAsync(onlyIfItHadTheFocus: false);
+            return;
+        }
+
+        OpenMenu(args, value, createOnly: true);
+    }
+
+    /// <summary>
+    /// Opens the node's menu at <paramref name="args"/>: its title is the node's name, its items those the node has
+    /// (only the Create ones for "+"), in their parts. A node with none opens nothing (R2.6).
+    /// </summary>
+    private void OpenMenu(TreeItemContextMenuEventArgs args, object value, bool createOnly)
+    {
+        if (ContextMenus.Count == 0)
+        {
+            return;
+        }
+
+        var menus = ContextMenus;
+        List<ActionMenuItem> items;
+        try
+        {
+            items = TreeContextMenuSource.MenuItems(menus, args, createOnly);
+        }
+        catch (Exception ex)
+        {
+            // A plugin's item that throws on its text or CanShowContextMenu: the tree stays
+            Logger.LogError(ex, "The tree's context menu could not be opened");
+            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+            return;
+        }
+
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        var name = TreeExtensions.TreeNodeText(value);
+        _menuFor = value;
+        _menuIsCreate = createOnly;
+        _menuOpenedWith = args;
+        ContextMenuService.Open(args,
+            ActionMenu.Content(name, L["general_actionsFor", name], items, e => _ = MenuAction(menus, args, e)));
+        StateHasChanged();
+    }
+
+    private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options)
+    {
+        // Another menu of the circuit opened: this tree's button is not pressed any more
+        if (!ReferenceEquals(args, _menuOpenedWith))
+        {
+            HandleMenuClosed();
+        }
+    }
+
+    private void HandleMenuClosed()
+    {
+        if (_menuFor == null || _disposed)
+        {
+            return;
+        }
+
+        _menuFor = null;
+        _menuOpenedWith = null;
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private async Task FocusTreeIfLostAsync(bool onlyIfItHadTheFocus)

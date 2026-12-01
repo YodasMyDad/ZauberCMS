@@ -1,0 +1,39 @@
+@* A tree row's "…" and "+" (Roadmap R2.6; guide §6.3, §7.2): BaseTree puts them after a node's template when the node
+   has items. 24px tertiary icon buttons, shown on hover and keyboard focus and always on touch (zauber-components.css),
+   out of the Tab order: Shift+F10 or the Menu key opens the "…" menu. A press is the button's, not the row's, so the
+   node is not chosen. While a menu of theirs is open the button stays pressed (.is-open, aria-expanded) *@
+<span class="@(Open ? "zauber-node-actions is-open" : "zauber-node-actions")" @onclick:stopPropagation="true">
+    <IconButton Icon="more_horiz" Label="@L["general_actionsFor", Name]" Size="ButtonSize.Small" Click="@More"
+                tabindex="@(-1)" data-zauber-node-action="more" aria-haspopup="menu"
+                aria-expanded="@(Open && !OpenIsCreate ? "true" : "false")"
+                class="@(Open && !OpenIsCreate ? "is-open" : null)"/>
+    @if (Create)
+    {
+        <IconButton Icon="add" Label="@L["trees_createUnder", Name]" Size="ButtonSize.Small" Click="@CreateClick"
+                    tabindex="@(-1)" data-zauber-node-action="create" aria-haspopup="@(CreateIsMenu ? "menu" : null)"
+                    aria-expanded="@(CreateIsMenu ? (Open && OpenIsCreate ? "true" : "false") : null)"
+                    class="@(Open && OpenIsCreate ? "is-open" : null)"/>
+    }
+</span>
+
+@code {
+    /// <summary>The node's name, in the buttons' names ("Actions for Home", "Create under Home").</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    /// <summary>Whether the node has a Create item: the "+" shows (SC-6).</summary>
+    [Parameter] public bool Create { get; set; }
+
+    /// <summary>Whether "+" opens a menu (several Create items) rather than running the one.</summary>
+    [Parameter] public bool CreateIsMenu { get; set; }
+
+    /// <summary>Whether a menu of this node's is open, and whether it is the "+" one.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public bool OpenIsCreate { get; set; }
+
+    /// <summary>"…" pressed: open the node's menu.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> More { get; set; }
+
+    /// <summary>"+" pressed: run its Create item, or open the menu of them.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> CreateClick { get; set; }
+}

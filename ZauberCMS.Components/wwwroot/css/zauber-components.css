@@ -1234,17 +1234,141 @@ a.zauber-skip:focus-visible {
   }
 }
 
-/* The tree: a page not yet published, a page with public access set */
-.zauber-tree-pending {
-  font-style: italic;
+/* ---- The sidebar's trees (P2 R2.5, R2.6, R2.8, R2.15; guide §6.3, §6.9, §7.2; mock-ups 02b, shell/b03-a, b05-a, b06-a,
+   b07-a). Radzen's tree rows, selection, focus ring and chevron are zauber-theme.css's; these are the parts ZauberCMS
+   composes into a row (BaseTree's row parts, TreeExtensions' templates) and around the trees (SectionSidebarHead,
+   SectionTrees, SectionNavGroupActions, TreeEmptyState). ---- */
+
+/* The section's name at the top of the sidebar, with the "…" and "+" of a section with one nav group */
+.zauber-sidebar-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--zauber-space-1);
+  min-height: var(--zauber-size-header);
+  padding-inline: var(--zauber-space-5) var(--zauber-space-3);
 }
 
-.zauber-tree-restricted {
-  color: var(--zauber-color-danger-text);
+.zauber-sidebar-head .zauber-sidebar-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-/* The tree's names (TreeExtensions): one line, cut with an ellipsis. An italic name (a draft) keeps a space-1 step at
-   its end, so the box that cuts it does not cut its last letter's slant too. */
+/* Every tree row runs the sidebar's width, so its hover and selected fills and its actions reach the end (guide §6.3;
+   Radzen 13.4's .rz-treenode-content is as wide as its content); a TreeButton row too */
+.rz-tree .rz-treenode-content {
+  display: flex;
+  width: 100%;
+}
+
+/* A nav group's caption (type-caption, sentence case), with its "…" and "+" in a section with several groups */
+.zauber-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-1);
+  min-height: var(--zauber-size-tree-row);
+  margin-top: var(--zauber-space-3);
+  padding-inline: var(--zauber-space-2) var(--zauber-space-1);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  letter-spacing: 0.01em;
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-nav-group:first-child > .zauber-group-head {
+  margin-top: 0;
+}
+
+.zauber-group-head .zauber-group-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The "…" and "+" of a header, a caption and a tree row: 24px tertiary icon buttons */
+.zauber-group-actions,
+.zauber-node-actions {
+  display: flex;
+  flex: none;
+  gap: calc(var(--zauber-space-1) / 2);
+}
+
+.zauber-group-actions .rz-button.rz-button-icon-only,
+.zauber-node-actions .rz-button.rz-button-icon-only {
+  width: var(--zauber-space-6);
+  min-width: var(--zauber-space-6);
+  height: var(--zauber-space-6);
+  min-height: var(--zauber-space-6);
+  padding: 0;
+  border-radius: var(--zauber-radius-sm);
+}
+
+.zauber-group-actions .rz-button .rzi,
+.zauber-node-actions .rz-button .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+/* A row's actions show on hover and on keyboard focus (Radzen marks the focused node rz-state-focused), and stay while
+   their menu is open; out of the Tab order, Shift+F10 or the Menu key opens the "…" menu */
+.zauber-node-actions {
+  display: none;
+  margin-inline-start: var(--zauber-space-1);
+}
+
+.rz-treenode-content:hover .zauber-node-actions,
+.rz-treenode-content:focus-within .zauber-node-actions,
+.rz-tree:focus-visible .rz-treenode-content.rz-state-focused .zauber-node-actions,
+.zauber-node-actions.is-open {
+  display: flex;
+}
+
+/* A "…" or "+" stays pressed while its menu is open (guide §6.3, tree state 14); named with its place, so it wins over
+   Radzen's text button (.rz-button.rz-variant-text.rz-base, transparent) */
+.zauber-node-actions .rz-button.rz-button-icon-only.is-open,
+.zauber-group-actions .rz-button.rz-button-icon-only.is-open {
+  background: var(--zauber-color-surface);
+  box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control);
+}
+
+/* Touch has no hover: the actions always show (guide §10) */
+@media (hover: none) {
+  .zauber-node-actions {
+    display: flex;
+  }
+}
+
+/* At 768px and below: 44px targets, and "+" moves into the "…" menu, which lists Create too */
+@media (max-width: 768px) {
+  .zauber-node-actions {
+    display: flex;
+    margin-inline-start: 0;
+  }
+
+  .zauber-node-actions .rz-button + .rz-button {
+    display: none;
+  }
+
+  .zauber-group-actions .rz-button.rz-button-icon-only,
+  .zauber-node-actions .rz-button.rz-button-icon-only,
+  .zauber-sidebar-head .rz-button.rz-button-icon-only {
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
+/* A row's name takes the room left, one line cut with an ellipsis (its tooltip has the whole name) */
+.rz-treenode-label > .zauber-tree-name {
+  flex: 1;
+  min-width: 0;
+}
+
 .zauber-tree-name {
   display: inline-block;
   white-space: nowrap;
@@ -1252,8 +1376,40 @@ a.zauber-skip:focus-visible {
   text-overflow: ellipsis;
 }
 
+/* A page not published as stored (never published, or a saved draft over it): italic, in the secondary text colour
+   (tree state 9); on the selected row it keeps the selected text colour. An italic name keeps a space-1 step at its
+   end, so the box that cuts it does not cut its last letter's slant too. */
+.zauber-tree-pending {
+  font-style: italic;
+  color: var(--zauber-color-text-secondary);
+}
+
+.rz-treenode-content-selected .zauber-tree-pending {
+  color: inherit;
+}
+
 .zauber-tree-name.zauber-tree-pending {
   padding-inline-end: var(--zauber-space-1);
+}
+
+/* A state icon at the row's end: the lock of a page with public access set (tree state 11) */
+.zauber-tree-state {
+  display: inline-flex;
+  flex: none;
+  color: var(--zauber-color-text-tertiary);
+}
+
+.zauber-tree-state .rzi {
+  font-size: var(--zauber-space-4);
+}
+
+/* The amber dot of the page open in the editor with unsaved changes (tree state 8) */
+.zauber-tree-unsaved {
+  flex: none;
+  width: var(--zauber-space-2);
+  height: var(--zauber-space-2);
+  border-radius: var(--zauber-radius-full);
+  background: var(--zauber-color-warning);
 }
 
 /* An image's thumbnail in the media tree, the size of a tree icon's box, a step before its name */
@@ -1263,26 +1419,123 @@ a.zauber-skip:focus-visible {
   margin-inline-end: var(--zauber-space-1);
 }
 
-/* "Show N more" at the end of a tree level, in the accent's text colour on one line (the link colour: the accent fill
-   was 3.6:1 on the dark sidebar). As a button (a tree that loads the page without selecting the row) it draws
-   nothing of its own. Its icon wins over the tree's first-icon rule (zauber-theme.css) by coming later. */
+/* "Show N more" at the end of a tree level: accent text (the link colour; the accent fill was 3.6:1 on the dark
+   sidebar), type-small at 500, lined up with the names above it, and it wraps when long (tree state 12). As a button (a
+   tree that loads the page without selecting the row) it draws nothing of its own. */
 .zauber-tree-load-more {
   color: var(--zauber-color-accent-text);
-  white-space: nowrap;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  font-weight: 500;
+  white-space: normal;
+  text-align: start;
+  padding-block: calc(var(--zauber-space-1) + var(--zauber-space-1) / 2);
+  padding-inline: calc(var(--zauber-size-icon-sm) + var(--zauber-space-2)) 0;
 }
 
 button.zauber-tree-load-more {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--zauber-space-1);
-  padding: 0;
   border: 0;
   background: none;
-  font: inherit;
   cursor: pointer;
 }
 
-.zauber-tree-load-more .rzi,
-.rz-treenode-label > .rzi.zauber-tree-load-more-icon {
-  color: var(--zauber-color-accent-text);
+/* The skeleton of a level loading, shown under its node after 300ms (tree state 6): the node makes room for three
+   rows, drawn from its label, a level further in */
+.rz-treenode-content:has(.zauber-tree-loading) {
+  margin-block-end: calc(var(--zauber-size-tree-row) * 3);
+}
+
+.rz-treenode-content:has(.zauber-tree-loading) .rz-treenode-label {
+  position: relative;
+}
+
+.zauber-tree-loading {
+  position: absolute;
+  top: 100%;
+  inset-inline: var(--zauber-space-4) 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.zauber-tree-skeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  height: var(--zauber-size-tree-row);
+}
+
+.zauber-tree-skeleton .rz-skeleton.zauber-tree-skeleton-icon {
+  flex: none;
+  width: var(--zauber-size-icon-sm);
+  height: var(--zauber-size-icon-sm);
+}
+
+.zauber-tree-skeleton .rz-skeleton.zauber-tree-skeleton-text {
+  width: 60%;
+  height: var(--zauber-space-2);
+}
+
+/* A section or group with nothing in it yet: the compact empty state, its title, help and one real action */
+.zauber-tree-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--zauber-space-1) / 2);
+  margin: var(--zauber-space-1) var(--zauber-space-1) var(--zauber-space-1) 0;
+  padding: var(--zauber-space-3);
+  border: var(--rz-border-width) dashed var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-md);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-tree-empty-title {
+  color: var(--zauber-color-text-title);
+  font-weight: 500;
+}
+
+.zauber-tree-empty .zauber-tree-empty-action {
+  margin-top: var(--zauber-space-2);
+}
+
+/* A tree's, header's or caption's menu (ActionMenu, in Radzen's context menu): the item's name as its title row,
+   separators between its parts, the destructive item last in the danger colour (guide §6.13, RV-23). The box is the
+   title's and the menu's together; Radzen's menu (ul.rz-menu) draws nothing of its own in it. Rows are 32px. */
+.zauber-action-menu {
+  min-width: var(--rz-splitbutton-menu-min-width);
+  padding: var(--zauber-space-1);
+  border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-surface-raised);
+  box-shadow: var(--zauber-elevation-2);
+}
+
+.zauber-action-menu .rz-menu {
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.zauber-action-menu .rz-navigation-item-link {
+  min-height: var(--zauber-size-tree-row);
+  padding-block: calc(var(--zauber-space-1) + var(--zauber-space-1) / 2);
+}
+
+.zauber-menu-title {
+  padding: var(--zauber-space-2) var(--zauber-space-3) var(--zauber-space-1);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-menu-sep {
+  height: var(--rz-border-width);
+  margin: var(--zauber-space-1) var(--zauber-space-2);
+  list-style: none;
+  background: var(--zauber-color-divider);
+}
+
+.zauber-menu-item--danger .rz-navigation-item-link,
+.zauber-menu-item--danger .rz-navigation-item-link .rzi,
+.zauber-menu-item--danger .rz-navigation-item-text {
+  color: var(--zauber-color-danger-text);
 }

@@ -13,7 +13,7 @@ public class CreateContentTypeFolderContextMenu(IStringLocalizer<ZauberText> tex
 {
     public List<string> Sections { get; } = [];
     public List<string> TreeAlias { get; } = [Constants.Sections.Trees.StructureContentTypeTree, Constants.Sections.Trees.StructureElementTypeTree, Constants.Sections.Trees.StructureCompositionsTree];
-    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_createFolder"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_createFolderMenu"];
 
     public string Icon(TreeItemContextMenuEventArgs args) => "folder";
 
@@ -43,4 +43,7 @@ public class CreateContentTypeFolderContextMenu(IStringLocalizer<ZauberText> tex
     }
 
     public int SortOrder => -99;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Create;
 }

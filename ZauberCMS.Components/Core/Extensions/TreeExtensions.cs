@@ -119,7 +119,14 @@ public static class TreeExtensions
         IStringLocalizer<ZauberText> text)
         where T : class => ContentTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text);
 
-    private static RenderFragment<T> ContentTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text)
+    /// <summary>As the template above, with the amber dot of unsaved changes on the page <paramref name="unsaved"/>
+    /// says is open in an editor with changes not saved (guide §7.2 state 8, Roadmap R2.8).</summary>
+    internal static RenderFragment<T> CreateContentTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore,
+        IStringLocalizer<ZauberText> text, Func<Guid, bool> unsaved)
+        where T : class => ContentTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text, unsaved);
+
+    private static RenderFragment<T> ContentTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text,
+        Func<Guid, bool>? unsaved = null)
         where T : class
     {
         return context => builder =>
@@ -133,62 +140,70 @@ public static class TreeExtensions
             {
                 // The draft's id is enough: trees don't load the draft itself
                 var hasDraft = content.UnpublishedContent != null || content.UnpublishedContentId != null;
-                // Not published as stored (no published version, a draft, or in the recycle bin): the icon is dimmed.
-                // The name stays at full contrast (ZA-432).
+                // Not published as stored (never published, a saved draft over it, or in the recycle bin): the name is
+                // italic in the secondary text colour, a saved draft too (guide §7.2 state 9; the dot is for unsaved
+                // edits only, R2.8)
                 var pending = content.Deleted || hasDraft || !content.Published;
 
                 if (!string.IsNullOrWhiteSpace(content.ContentType?.Icon))
                 {
                     builder.OpenComponent<RadzenIcon>(0);
                     builder.AddAttribute(1, "Icon", content.ContentType.Icon);
-                    // A page restricted to members is the danger colour on the icon (zauber-tree-restricted), not an
-                    // inline colour. The weight is the muted icon; a page not published as stored says so by its
-                    // italic name and its dot (guide §7.2), not a dimmed icon (R1.6: it was an inline opacity).
-                    builder.AddAttribute(2, "class", content.ContentRoles.Count != 0
-                        ? "zauber-icon-muted zauber-tree-restricted"
-                        : "zauber-icon-muted");
+                    builder.AddAttribute(2, "class", "zauber-icon-muted");
                     builder.CloseComponent();
                 }
 
-                // A sibling before the name span, so ZA-432's last span before the name text is still the name.
-                // The same three states as the page and the list: published, unpublished changes, not published.
-                // A binned page that is published with no draft has no mark (the bin is its own tree).
-                var mark = hasDraft && content.Published
-                    ? "zauber-status-mark zauber-status-warning"
-                    : !content.Published
-                        ? "zauber-status-mark zauber-status-neutral"
-                        : !content.Deleted
-                            ? "zauber-status-mark zauber-status-success"
-                            : null;
-                if (mark != null)
-                {
-                    builder.OpenElement(40, "span");
-                    builder.AddAttribute(41, "class", mark);
-                    builder.AddAttribute(42, "aria-hidden", "true");
-                    builder.CloseElement();
-                }
-
-                // The name of a page that is not published as it is is italic at full contrast (zauber-tree-pending).
-                // Dimming the name was 3.3:1, under WCAG's 4.5:1 (axe: color-contrast; ZA-432, D284)
                 builder.OpenElement(3, "span");
-                // One line, cut with an ellipsis (zauber-tree-name, zauber-components.css; R1.6: it was inline)
+                // One line, cut with an ellipsis; the whole name in its tooltip (zauber-tree-name)
                 builder.AddAttribute(4, "class", pending ? "zauber-tree-name zauber-tree-pending" : "zauber-tree-name");
+                builder.AddAttribute(5, "title", content.Name);
                 // The tree scrolls to the page shown by it (ZA-417)
-                builder.AddAttribute(5, TreeItemAttribute, content.Id.ToString("D"));
-                builder.AddContent(6, content.Name); // the text
+                builder.AddAttribute(6, TreeItemAttribute, content.Id.ToString("D"));
+                builder.AddContent(7, content.Name); // the text
                 // The state in words too, for a screen reader (the italics are seen only, ZA-439): a page in the
                 // recycle bin is in the bin's own tree
                 if (text != null && !content.Deleted && (hasDraft || !content.Published))
                 {
-                    builder.OpenElement(7, "span");
-                    builder.AddAttribute(8, "class", "rz-sr-only");
-                    builder.AddContent(9, content.Published
+                    builder.OpenElement(8, "span");
+                    builder.AddAttribute(9, "class", "rz-sr-only");
+                    builder.AddContent(10, content.Published
                         ? text["trees_pageHasUnpublishedChanges"].Value
                         : text["trees_pageUnpublished"].Value);
                     builder.CloseElement();
                 }
 
                 builder.CloseElement();
+
+                // A page with public access set: a lock at the row's end, said as ", protected" (guide §7.2 state 11)
+                if (content.ContentRoles.Count != 0)
+                {
+                    builder.OpenElement(30, "span");
+                    builder.AddAttribute(31, "class", "zauber-tree-state");
+                    builder.OpenComponent<RadzenIcon>(32);
+                    builder.AddAttribute(33, "Icon", "lock");
+                    builder.CloseComponent();
+                    if (text != null)
+                    {
+                        builder.OpenElement(34, "span");
+                        builder.AddAttribute(35, "class", "rz-sr-only");
+                        builder.AddContent(36, text["trees_protected"].Value);
+                        builder.CloseElement();
+                    }
+
+                    builder.CloseElement();
+                }
+
+                // The page open in the editor with changes not saved: an amber dot, said as ", unsaved changes"
+                if (unsaved != null && text != null && unsaved(content.Id))
+                {
+                    builder.OpenElement(40, "span");
+                    builder.AddAttribute(41, "class", "zauber-tree-unsaved");
+                    builder.OpenElement(42, "span");
+                    builder.AddAttribute(43, "class", "rz-sr-only");
+                    builder.AddContent(44, text["trees_unsavedChanges"].Value);
+                    builder.CloseElement();
+                    builder.CloseElement();
+                }
             }
         };
     }
@@ -199,12 +214,15 @@ public static class TreeExtensions
         Guid? itemId = null)
     {
         builder.OpenElement(20, "span");
+        // One line, cut with an ellipsis; the whole name in its tooltip (zauber-tree-name, R2.5)
+        builder.AddAttribute(21, "class", "zauber-tree-name");
+        builder.AddAttribute(22, "title", text);
         if (itemId != null)
         {
-            builder.AddAttribute(21, TreeItemAttribute, itemId.Value.ToString("D"));
+            builder.AddAttribute(23, TreeItemAttribute, itemId.Value.ToString("D"));
         }
 
-        builder.AddContent(22, text);
+        builder.AddContent(24, text);
         builder.CloseElement();
     }
 
@@ -220,31 +238,23 @@ public static class TreeExtensions
     private static void AddLoadMore(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
         TreeLoadMore more, LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text)
     {
+        // Text only, aligned with the names above it, and it wraps when long (zauber-tree-load-more; R2.5, b05-a)
         if (loadMore != null)
         {
             builder.OpenElement(0, "button");
             builder.AddAttribute(1, "type", "button");
             // Not a Tab stop inside the tree: the arrow keys reach the row and Enter selects it, which loads too
             builder.AddAttribute(2, "tabindex", "-1");
-            // Drawn by zauber-tree-load-more (zauber-components.css; R1.6: it was inline)
             builder.AddAttribute(3, "class", "zauber-tree-load-more");
             builder.AddAttribute(5, "onclick",
                 EventCallback.Factory.Create<MouseEventArgs>(loadMore.Receiver,
                     () => loadMore.LoadMore(more)));
             builder.AddEventStopPropagationAttribute(6, "onclick", true);
-            builder.OpenComponent<RadzenIcon>(7);
-            builder.AddAttribute(8, "Icon", more.Previous ? "expand_less" : "expand_more");
-            builder.AddAttribute(9, "class", "zauber-icon-muted zauber-tree-load-more-icon");
-            builder.CloseComponent();
             builder.AddContent(10, loadMore.Text.ShowMoreText(more));
             builder.CloseElement();
             return;
         }
 
-        builder.OpenComponent<RadzenIcon>(11);
-        builder.AddAttribute(12, "Icon", more.Previous ? "expand_less" : "expand_more");
-        builder.AddAttribute(13, "class", "zauber-icon-muted zauber-tree-load-more-icon");
-        builder.CloseComponent();
         builder.OpenElement(14, "span");
         builder.AddAttribute(15, "class", "zauber-tree-load-more");
         // The admin's text when the tree gave it (the parameterless templates have none to give)
@@ -271,8 +281,10 @@ public static class TreeExtensions
 
 
                 builder.OpenElement(3, "span");
+                // One line, cut with an ellipsis; the whole name in its tooltip (R2.5)
                 builder.AddAttribute(4, "class", "zauber-tree-name");
-                builder.AddContent(5, content.Name); // the text
+                builder.AddAttribute(5, "title", content.Name);
+                builder.AddContent(6, content.Name); // the text
                 builder.CloseElement();
             }
         };

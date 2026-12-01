@@ -168,8 +168,8 @@ Umbraco's user groups, first step: which roles may open each section. Start node
 | Top-level section (header link + index page) | routable page `@implements ISection` (Name, Alias, IndexUrl, SortOrder, and `Icon`, a Material Symbols name for its tile in the drawer at 768px and below; `apps` when not set, and declared on the class that implements `ISection`); roles are given it on the role page, pages under `IndexUrl` follow it ("Access") | `Admin/ContentSection/ContentIndex.razor` |
 | Sidebar group | `ISectionNavGroup` (Heading, Alias, SortOrder, SectionAlias) | `ContentNavGroup.cs` (its `Actions` is obsolete and never read: group actions are `ISectionNavGroupAction`s) |
 | Sidebar item/tree | component `@implements ISectionNav` (SortOrder, SectionNavGroupAlias, **Dispose**) | `Admin/SettingsSection/Navigation/SettingsTree.razor` |
-| Group "…" menu action | `ISectionNavGroupAction` (`ContextMenuAction(...)`; call `contextMenuService.Close()` first) | `ContextMenus/SectionNavGroups/CreateContentNavMenu.cs` |
-| Tree right-click item | `ITreeContextMenu` — shown when `Sections` contains the current section or `TreeAlias` matches; gate with `CanShowContextMenu`; also in the item page's "Actions" menu (below) unless `ShowInActionsMenu` is false | `ContextMenus/ContentMenus/CopyContentContextMenu.cs` |
+| Group "…" and "+" action | `ISectionNavGroupAction` (`ContextMenuAction(...)`; call `contextMenuService.Close()` first); its `Group` places it in the menu, and `ContextMenuGroup.Create` puts it on "+" too ("Tree and sidebar menus" below) | `ContextMenus/SectionNavGroups/CreateContentNavMenu.cs` |
+| Tree node "…" item (right-click, Menu key) | `ITreeContextMenu` — shown when `Sections` contains the current section or `TreeAlias` matches; gate with `CanShowContextMenu`; `Group` places it (`ContextMenuGroup.Create` also puts it on the node's "+"); also in the item page's "Actions" menu (below) unless `ShowInActionsMenu` is false | `ContextMenus/ContentMenus/CopyContentContextMenu.cs` |
 | Dashboard tab | component `@implements ISectionDashboard` (TabName, SortOrder, SectionAlias) | `Admin/Dashboards/LatestUsersDashboard.razor` |
 
 Tree aliases: `Constants.Sections.Trees`. Trees are built on `Trees/BaseTree.razor` / `GenericTree` / `ContentTree` /
@@ -431,7 +431,7 @@ the list view) and the media pages (an item and a folder) have an "Actions" butt
 `Admin/Shared/EntityActionsMenu.razor`, with the same `ITreeContextMenu` items as the item's tree, from the same
 place (`ContextMenus/TreeContextMenuSource`, which `BaseTree` uses too): the discovered items the user may use (an
 item whose type carries `[Authorize]` only for those who pass it, D67), the section's items then those listing the
-tree (`ContentTree`, `MediaTree`), each in its `SortOrder`, `CanShowContextMenu` asked for the item, the action run
+tree (`ContentTree`, `MediaTree`), in their parts (`Group`), each part in its `SortOrder`, `CanShowContextMenu` asked for the item, the action run
 with the same error handling (logged, "Action failed" shown). A plugin's item is in both places with nothing
 registered. An item that only makes sense in the tree sets `public bool ShowInActionsMenu => false;` (a default
 interface member, true: the built-in Refresh items are the only ones that set it), on the class that lists
@@ -458,7 +458,7 @@ too (Roadmap D441, ZP-230), at the end of their header's tools, from their tree'
 is the stored `ContentType` with its tree (`StructureContentTypeTree`, `StructureElementTypeTree` or
 `StructureCompositionsTree`) and the Structure section (Create and Create Folder on a folder, Copy, Move); the role
 page's the role's node under Roles (a `TreeBranch` with `BranchType` `Role`, `UsersSectionTree.RoleNode`); the user
-page's the stored `User` (the Users tree has no node for a user), both with `UsersTree` and the Users section. A page
+page's the stored `User` (the Users tree has no node for a user, R2.14), both with `UsersTree` and the Users section. A page
 whose tree has no item for it shows no button (a plugin's tree with none). Delete is a tree action of the Structure and
 Users trees (ZP-280, Roadmap D473; Umbraco's entity actions include Delete for document types, user groups and users),
 so it is in the trees' menus and these pages' Actions, and the pages have no Delete button of their own:
@@ -511,6 +511,69 @@ Enter in a sort order box moves the row and does not save the type. Every move i
 is about a property goes back to the tabs, where the message is under it. The view is
 `Admin/StructureSection/ContentTypeReorder.razor` (the page's own: the drag is SortableJS through
 `ContentTypeReorder.razor.js`, which puts the row back and lets the rule place it).
+
+## Tree and sidebar menus, row actions and tree states (UI redesign P2: R2.5–R2.8, R2.14, R2.15)
+
+The sidebar works as Umbraco's tree does (Docs/ui-ux/UI-UX-GUIDE.md §6.3, §6.9, §7.2; mock-ups `shell/b03-a`,
+`b05-a`…`b07-a`, `02b-tree-states`).
+
+**Row actions.** A node with items has a **"…"** (every item it has, `ITreeContextMenu`) and, when one of them is a
+Create item, a **"+"**. `BaseTree` adds them after the node's template, on every level (`TreeNodeActions`): 24px icon
+buttons shown on hover and keyboard focus, always on touch, out of the Tab order (Shift+F10 or the Menu key opens the
+"…" menu); at 768px and below "+" folds into "…". "+" runs the node's one Create item at once, or opens a menu of them
+when there are several. A node with no item has no "…", and the Menu key opens nothing on it. A tree with
+`DisableContextMenu` (a picker) or its own `ItemContextMenu` callback has no row actions.
+
+**The menu.** Its title row is the item's name; the items come in four parts, `ContextMenuGroup`, with a separator
+between parts: `Create` (also what "+" runs), `Organise` (copy, move, sort, export), `General` (the rest: publish,
+access, culture, checks, refresh, import) and `Destructive` (last, in the danger colour). Within a part items go by
+`SortOrder`. An item names its part with a default interface member, declared on the class:
+`public ContextMenuGroup Group => ContextMenuGroup.Create;` on an `ITreeContextMenu` or an `ISectionNavGroupAction`.
+An item that names none is `General`, so a site's existing items show as they did, before the destructive ones. Text
+of an item that asks for more ends in "…" ("Copy…", "Create folder…"); one that acts at once does not ("Refresh",
+"Publish"). The menus are Radzen's (`ContextMenuService` with `ContextMenus/ActionMenu`), so the arrow keys, Enter and
+Escape are Radzen's; while a menu is open its "…" or "+" stays pressed (`.is-open`, `aria-expanded`).
+
+**Nav groups.** A section with **one** nav group (Content, Media, Users) has that group's actions
+(`ISectionNavGroupAction`) as "…" and "+" on its **header**, the section's name at the top of the sidebar
+(`SectionSidebarHead`); a section with **several** (Structure, Settings) has each group's on its **caption**
+(`.zauber-group-head`, `SectionNavGroupActions`), as each Umbraco tree root carries its own. A lone group's caption is
+read by screen readers only when it repeats the section's name (Content, Media); the Users group is captioned Roles. A
+plugin adds an action to a group by its `SectionNavGroupAlias`; a plugin that adds a second group to Content or Media
+moves the actions from the header to the captions.
+
+**The built-in items** (R2.6, R2.7, R2.15): Content: Create…, Copy…, Move…, Sort children…, Publish (a page not
+published as stored: never published, or with a saved draft), Unpublish (a published page), Public access…, Culture
+and hostnames…, SEO checker, Refresh (root pages), Move to recycle bin. Media folder: Create folder…, Upload media…,
+Move…, Sort children…, Refresh, Move to recycle bin; a file: Move…, Move to recycle bin. Structure: a type: Copy…,
+Move…, Delete; a folder: Create (kind)…, Create folder…, Move…, Delete. Settings: the Languages node Create… and the
+Dictionary node Create dictionary item… (each opens its page with the Create panel open, `?create=true`, so the page's
+list shows the new item); the other Settings nodes have none. Users: a role, Delete (none on Admin). Headers and
+captions: Content Create content… and Sort content…; Media Create folder… and Create media…; Users Create role…;
+Structure's captions Create (kind)… and Create folder…; Settings › Languages Create language… and Create dictionary
+item…. The tree's **Publish** and **Unpublish** (`ContextMenus/ContentMenus/PublishContentContextMenu.cs`) take the
+editor's path for the page as it is stored: they check the user may open Content (`IBackOfficeAccessService`; services
+do no authorisation, D27), load the page with its saved draft's values over it, run the editor's validators
+(`ValidateService<Content>`), save it with `SaveContentAsync` (published or not; its blocks' drafts go with it, which
+writes the audit row and the version) and raise `AppState.NotifyContentSaved`, so the trees and an open editor reload.
+
+**Tree states** (R2.5, R2.8). A page not published as stored (never published, or a saved draft over it) has its name
+in italics in the secondary text colour, said as ", draft" or ", published, with changes"; a page with public access
+set has a lock at its row's end (", protected"); the page open in the content editor with changes not saved has an
+amber dot (", unsaved changes"; `UnsavedContentState`, which the editor of a page, not a block's panel, sets after
+each render from `ContentChangeTracker`). Every name is cut with an ellipsis and has its whole text as its tooltip
+(`title`). A level that loads for longer than 300ms shows three skeleton rows under its node, kept 300ms once shown,
+with the tree `aria-busy`. "Show N more" is text only, lined up with the names, and wraps. A section tree that loads
+its own top level and finds nothing shows the compact empty state in its place (`TreeEmptyState`, given as
+`EmptyContent` to `ContentTree`, `MediaTree` and `ContentTypeTree`): a title, one line of help, and the header's or
+caption's own Create action as its button (none when the user may not use it). A `TreeButton` link (Global settings)
+to the page shown is marked as the current page (`aria-current="page"`) with the selected row's look.
+
+**Users** (R2.14). The Users section's one tree is its roles, captioned Roles: a role's node (a `TreeBranch` with
+`BranchType` `Role`, `UsersSectionTree.RoleNode`) opens its users list, shows the role's own icon (`Role.Icon`;
+`shield_person` when it has none) and is selected on that list and on the role's page; a user's page selects none.
+There are no user nodes. The installer gives the Admin role `admin_panel_settings` and the standard Member role
+`badge` (the seeded Editor role has `edit_note`); roles made before have no icon until one is chosen on the role page.
 
 ## Errors in the admin (D32)
 
@@ -1406,8 +1469,11 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
 - **Trees (D155).** Each tree is named (`BaseTree`'s `AriaLabel`; the built-in trees name themselves, and a tree in a
   nav group that has no name of its own takes the group's heading, which `SectionTrees` cascades). Radzen moves
   through a tree with the arrow keys, Enter or Space chooses a node; the **Menu key or Shift+F10** opens the focused
-  node's context menu (where a right-click opens it), which Radzen's menu runs with the arrow keys, Enter and Escape.
-  A tree built on `BaseTree` gets this, a plugin's `ITreeContextMenu` too. `BaseTree.razor.js` also takes Radzen's
+  node's "…" menu (where a right-click or the row's "…" opens it), which Radzen's menu runs with the arrow keys, Enter
+  and Escape; a node with no item opens nothing. The row's "…" and "+" are out of the Tab order (`tabindex="-1"`), so
+  the tree stays one Tab stop. Tab and Shift+Tab leave the tree after its arrow keys too: Radzen's tree prevents the
+  next key's default after an arrow key, and `admin-accessibility.js` moves the focus on as it does for a data grid
+  (ZA-651, ZA-652). A tree built on `BaseTree` gets this, a plugin's `ITreeContextMenu` too. `BaseTree.razor.js` also takes Radzen's
   `aria-hidden="false"` (the attribute's default) off the presentational wrapper of an open node's children, which
   axe reported as a tree child that is neither a group nor a tree item (ZA-311, D205).
 - **The focus never falls to the page (D216, ZA-318).** After a context-menu item has run (its menu and any confirm

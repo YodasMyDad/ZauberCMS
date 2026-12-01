@@ -126,6 +126,9 @@ public class DeleteAllContentContextMenu(
         }
     }
 
-    public int SortOrder => -80; // Show after restore but before individual delete
+    public int SortOrder => -80;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Destructive; // Show after restore but before individual delete
 }
 

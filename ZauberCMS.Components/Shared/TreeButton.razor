@@ -1,6 +1,9 @@
-﻿@* One row that looks like a tree node. With a Url it is a link (Enter follows it, and it can be opened in a new tab);
+﻿@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@* One row that looks like a tree node. With a Url it is a link (Enter follows it, and it can be opened in a new tab);
    with OnClick it is a button (Enter and Space press it). Either way the keyboard reaches it and screen readers say
-   what it is (Roadmap D153, ZA-128). *@
+   what it is (Roadmap D153, ZA-128). A link to the page shown is marked as the current page (aria-current) and looks
+   like a tree's selected node (R2.5; shell/b07-a, Global settings). *@
 <div class="rz-tree">
     <ul class="rz-tree-container">
         <li class="rz-treenode">
@@ -8,15 +11,18 @@
             {
                 <button type="button" class="rz-treenode-content zauber-plain-button zauber-tree-button" @onclick="HandleClick">
                     <span class="rz-treenode-label">
-                        <i class="rzi zauber-icon-muted" aria-hidden="true">@Icon</i> @Name
+                        <i class="rzi zauber-icon-muted" aria-hidden="true">@Icon</i>
+                        <span class="zauber-tree-name" title="@Name">@Name</span>
                     </span>
                 </button>
             }
             else
             {
-                <a href="@NavigationManager.ToSiteUrl(Url)" class="rz-treenode-content zauber-plain-button zauber-tree-button">
+                <a href="@NavigationManager.ToSiteUrl(Url)" aria-current="@(_current ? "page" : null)"
+                   class="@(_current ? "rz-treenode-content rz-treenode-content-selected zauber-plain-button zauber-tree-button" : "rz-treenode-content zauber-plain-button zauber-tree-button")">
                     <span class="rz-treenode-label">
-                        <i class="rzi zauber-icon-muted" aria-hidden="true">@Icon</i> @Name
+                        <i class="rzi zauber-icon-muted" aria-hidden="true">@Icon</i>
+                        <span class="zauber-tree-name" title="@Name">@Name</span>
                     </span>
                 </a>
             }
@@ -35,6 +41,36 @@
     /// <summary>What a press does; the row is then a button (it wins over <see cref="Url"/>).</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
+    // The link's page is the one shown
+    private bool _current;
+
+    protected override void OnInitialized() => NavigationManager.LocationChanged += HandleLocationChanged;
+
+    protected override void OnParametersSet() => _current = IsCurrent();
+
+    private bool IsCurrent()
+    {
+        if (string.IsNullOrEmpty(Url) || OnClick.HasDelegate)
+        {
+            return false;
+        }
+
+        // The address shown without its query, as the trees' address follower reads it
+        var relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        var end = relative.IndexOfAny(['?', '#']);
+        return TreeAddressFollower.IsPage("/" + Uri.UnescapeDataString(end < 0 ? relative : relative[..end]), Url);
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        var current = IsCurrent();
+        if (current != _current)
+        {
+            _current = current;
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
     private async Task HandleClick(MouseEventArgs args)
     {
         if (OnClick.HasDelegate)
@@ -42,4 +78,6 @@
             await OnClick.InvokeAsync(args);
         }
     }
+
+    public void Dispose() => NavigationManager.LocationChanged -= HandleLocationChanged;
 }

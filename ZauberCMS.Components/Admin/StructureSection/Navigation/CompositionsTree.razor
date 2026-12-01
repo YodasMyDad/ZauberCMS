@@ -6,6 +6,7 @@
 
 @* The tree loads the whole (small) type tree and refreshes itself when a content type changes (ZA-054) *@
 <ContentTypeTree
+    EmptyContent="@(DisableContextMenu ? null : EmptyState)"
     Alias="@Constants.Sections.Trees.StructureCompositionsTree"
     OnlyCompositions="true"
     Change="OnChange"
@@ -15,6 +16,11 @@
 @code {
     public int SortOrder => 0;
     public string SectionNavGroupAlias => Constants.Sections.SectionNavGroups.StructureCompositionsNavGroup;
+
+    // With no pages, types or media yet: the compact empty state with the header's or caption's Create (R2.5)
+    private RenderFragment EmptyState => @<TreeEmptyState Title="@L["trees_noCompositions"]" Help="@L["trees_noCompositionsHelp"]"
+                                                           ActionText="@L["trees_createComposition"]"
+                                                           Action="typeof(ZauberCMS.Components.ContextMenus.SectionNavGroups.CreateCompositionNavMenu)"/>;
 
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
 

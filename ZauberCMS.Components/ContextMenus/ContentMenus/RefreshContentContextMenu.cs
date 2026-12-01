@@ -30,7 +30,7 @@ public class RefreshContentContextMenu(
 
     public string Text(TreeItemContextMenuEventArgs args) => text["general_refresh"];
 
-    public string Icon(TreeItemContextMenuEventArgs args) => "frame_reload";
+    public string Icon(TreeItemContextMenuEventArgs args) => "refresh";
 
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
@@ -56,5 +56,8 @@ public class RefreshContentContextMenu(
         await appState.NotifyContentChanged(dbContent, currentUser?.Name ?? "Unknown");
     }
 
-    public int SortOrder => -50;
+    public int SortOrder => 140;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.General;
 }

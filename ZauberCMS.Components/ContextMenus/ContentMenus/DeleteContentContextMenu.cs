@@ -16,9 +16,9 @@ public class DeleteContentContextMenu(IContentService contentService, DialogServ
 {
     public List<string> Sections => [Constants.Sections.ContentSection];
     public List<string> TreeAlias { get; } = [];
-    public string Text(TreeItemContextMenuEventArgs args) => text["general_delete"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_moveToRecycleBin"];
 
-    public string Icon(TreeItemContextMenuEventArgs args) => "close";
+    public string Icon(TreeItemContextMenuEventArgs args) => "delete";
 
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args)
@@ -50,4 +50,7 @@ public class DeleteContentContextMenu(IContentService contentService, DialogServ
     }
 
     public int SortOrder => 150;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Destructive;
 }

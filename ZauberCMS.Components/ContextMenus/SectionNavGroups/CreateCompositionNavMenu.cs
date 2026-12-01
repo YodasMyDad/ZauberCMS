@@ -17,6 +17,9 @@ public class CreateCompositionNavMenu(IStringLocalizer<ZauberText> text) : ISect
     public string SectionNavGroupAlias => Constants.Sections.SectionNavGroups.StructureCompositionsNavGroup;
     public int SortOrder => -100;
 
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Create;
+
     public Task ContextMenuAction(MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService,
         IModalService modalService)
     {

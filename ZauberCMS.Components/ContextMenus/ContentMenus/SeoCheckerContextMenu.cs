@@ -18,7 +18,7 @@ public class SeoCheckerContextMenu(IStringLocalizer<ZauberText> text) : ITreeCon
     public List<string> TreeAlias => [];
     public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_seoChecker"];
 
-    public string Icon(TreeItemContextMenuEventArgs args) => "rocket_launch";
+    public string Icon(TreeItemContextMenuEventArgs args) => "query_stats";
 
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
@@ -57,4 +57,7 @@ public class SeoCheckerContextMenu(IStringLocalizer<ZauberText> text) : ITreeCon
     }
 
     public int SortOrder => 100;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.General;
 }

@@ -21,7 +21,10 @@ public class SortRootContentContextMenu(IContentService contentService, IMembers
     public string Icon => "swap_vert";
     public string IconColor => string.Empty;
     public string SectionNavGroupAlias => Constants.Sections.SectionNavGroups.ContentNavGroup;
-    public int SortOrder => -100;
+    public int SortOrder => -90;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Organise;
 
     public async Task ContextMenuAction(MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService,
         IModalService modalService)

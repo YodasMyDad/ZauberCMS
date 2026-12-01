@@ -23,9 +23,9 @@ public class MoveContentTypeContextMenu(NotificationService notificationService,
     public List<string> TreeAlias { get; } =
         [Constants.Sections.Trees.StructureContentTypeTree, Constants.Sections.Trees.StructureElementTypeTree, Constants.Sections.Trees.StructureCompositionsTree];
 
-    public string Text(TreeItemContextMenuEventArgs args) => text["general_move"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_moveMenu"];
 
-    public string Icon(TreeItemContextMenuEventArgs args) => "move_up";
+    public string Icon(TreeItemContextMenuEventArgs args) => "drive_file_move";
 
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
@@ -84,4 +84,7 @@ public class MoveContentTypeContextMenu(NotificationService notificationService,
     }
 
     public int SortOrder => -98;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Organise;
 }

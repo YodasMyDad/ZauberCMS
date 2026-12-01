@@ -26,7 +26,7 @@ public class RestrictAccessContextMenu(
 {
     public List<string> Sections => [Constants.Sections.ContentSection];
     public List<string> TreeAlias => [];
-    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_publicAccess"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_publicAccessMenu"];
 
     public string Icon(TreeItemContextMenuEventArgs args) => "lock";
 
@@ -81,4 +81,7 @@ public class RestrictAccessContextMenu(
     }
 
     public int SortOrder => 50;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.General;
 }

@@ -11,11 +11,14 @@ namespace ZauberCMS.Components.ContextMenus.SectionNavGroups;
 
 public class CreateMediaFolderNavMenu(IStringLocalizer<ZauberText> text) : ISectionNavGroupAction
 {
-    public string Text => text["contextMenus_createFolder"];
+    public string Text => text["contextMenus_createFolderMenu"];
     public string Icon => "folder";
     public string IconColor => string.Empty;
     public string SectionNavGroupAlias => Constants.Sections.SectionNavGroups.MediaNavGroup;
     public int SortOrder => -100;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Create;
 
     public Task ContextMenuAction(MenuItemEventArgs e, NavigationManager navigationManager, ContextMenuService contextMenuService,
         IModalService modalService)

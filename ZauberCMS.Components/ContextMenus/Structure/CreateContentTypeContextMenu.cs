@@ -58,4 +58,7 @@ public class CreateContentTypeContextMenu(IStringLocalizer<ZauberText> text) : I
     }
 
     public int SortOrder => -100;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Create;
 }

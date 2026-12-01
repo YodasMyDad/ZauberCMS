@@ -208,10 +208,31 @@ export function restorePlace(host) {
     look();
 }
 
+// R2.6: a node's "…" or "+" opens its menu below the button, as the mock-ups draw it. The press reaches the server
+// after the browser has handled it, so the button pressed last is kept here and its corner read from there.
+const pressed = new WeakMap();
+
+export function lastActionAnchor(host) {
+    const button = host ? pressed.get(host) : null;
+    if (!button || !button.isConnected) {
+        return null;
+    }
+
+    const rect = button.getBoundingClientRect();
+    return { x: Math.round(rect.left), y: Math.round(rect.bottom) };
+}
+
 export function attach(host) {
     if (!host || listeners.has(host)) {
         return;
     }
+
+    const press = e => {
+        const button = e.target instanceof Element ? e.target.closest('[data-zauber-node-action]') : null;
+        if (button && host.contains(button)) {
+            pressed.set(host, button);
+        }
+    };
 
     let openedByKeyAt = 0;
     const keydown = e => {
@@ -236,7 +257,8 @@ export function attach(host) {
 
     host.addEventListener('keydown', keydown);
     host.addEventListener('contextmenu', contextmenu);
-    listeners.set(host, { keydown, contextmenu, observer: watchExpanders(host) });
+    host.addEventListener('click', press, true);
+    listeners.set(host, { keydown, contextmenu, press, observer: watchExpanders(host) });
 }
 
 export function detach(host) {
@@ -244,6 +266,7 @@ export function detach(host) {
     if (registered) {
         host.removeEventListener('keydown', registered.keydown);
         host.removeEventListener('contextmenu', registered.contextmenu);
+        host.removeEventListener('click', registered.press, true);
         registered.observer.disconnect();
         listeners.delete(host);
     }

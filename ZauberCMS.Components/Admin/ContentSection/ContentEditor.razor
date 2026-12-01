@@ -1154,8 +1154,42 @@ else
     private RadzenTextBox? _nameBox;
     private bool _focusName;
 
+    // The page's unsaved changes for the content tree's dot (R2.8): the page's editor only, not a block's panel; optional,
+    // so a host without the admin's services still renders the editor
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+    private UnsavedContentState? _unsavedState;
+    private Guid? _unsavedFor;
+
+    private void TellUnsavedState()
+    {
+        if (ContentEditorModal != null || IsBlockList == true)
+        {
+            return;
+        }
+
+        _unsavedState ??= Services.GetService(typeof(UnsavedContentState)) as UnsavedContentState;
+        if (_unsavedState == null)
+        {
+            return;
+        }
+
+        var id = WorkingCopy?.Id;
+        if (_unsavedFor is { } was && was != id)
+        {
+            // Another page in the same editor (a navigation from one page to the next)
+            _unsavedState.Clear(was);
+        }
+
+        _unsavedFor = id;
+        if (id is { } shown)
+        {
+            _unsavedState.Set(shown, HasUnsavedChanges());
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        TellUnsavedState();
         if (_leaveTo is { } address)
         {
             _leaveTo = null;
@@ -1183,5 +1217,10 @@ else
     {
         // Unsubscribe from events
         AppState.OnContentChanged -= HandleContentChanged;
+        // Its changes go with it: the tree's dot too
+        if (_unsavedFor is { } id)
+        {
+            _unsavedState?.Clear(id);
+        }
     }
 }

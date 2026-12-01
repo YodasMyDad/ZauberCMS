@@ -31,31 +31,22 @@
     <value>Copy content</value>
   </data>
   <data name="contextMenus_createComposition" xml:space="preserve">
-    <value>Create composition</value>
+    <value>Create composition…</value>
   </data>
   <data name="contextMenus_createContent" xml:space="preserve">
-    <value>Create content</value>
+    <value>Create content…</value>
   </data>
   <data name="contextMenus_createContentType" xml:space="preserve">
-    <value>Create content type</value>
+    <value>Create content type…</value>
   </data>
   <data name="contextMenus_createElementType" xml:space="preserve">
-    <value>Create element type</value>
+    <value>Create element type…</value>
   </data>
   <data name="contextMenus_createFolder" xml:space="preserve">
     <value>Create folder</value>
   </data>
-  <data name="contextMenus_createLanguage" xml:space="preserve">
-    <value>Create language</value>
-  </data>
   <data name="contextMenus_createMedia" xml:space="preserve">
-    <value>Create media</value>
-  </data>
-  <data name="contextMenus_culture" xml:space="preserve">
-    <value>Culture</value>
-  </data>
-  <data name="contextMenus_cultureAndDomains" xml:space="preserve">
-    <value>Culture and domains</value>
+    <value>Create media…</value>
   </data>
   <data name="contextMenus_cultureUpdated" xml:space="preserve">
     <value>Culture updated</value>
@@ -257,7 +248,7 @@
     <value>Sort children</value>
   </data>
   <data name="contextMenus_sortContent" xml:space="preserve">
-    <value>Sort content</value>
+    <value>Sort content…</value>
   </data>
   <data name="contextMenus_sortRootItems" xml:space="preserve">
     <value>Sort root items</value>
@@ -275,5 +266,69 @@
   <data name="contextMenus_cultureOf" xml:space="preserve">
     <value>Culture: {0}</value>
     <comment>Side panel title of a page's language. {0} = the page's name</comment>
+  </data>
+  <data name="contextMenus_createMenu" xml:space="preserve">
+    <value>Create…</value>
+    <comment>Tree menu item: creates something under the node (asks for more)</comment>
+  </data>
+  <data name="contextMenus_copyMenu" xml:space="preserve">
+    <value>Copy…</value>
+    <comment>Tree menu item: copies the node (asks where)</comment>
+  </data>
+  <data name="contextMenus_moveMenu" xml:space="preserve">
+    <value>Move…</value>
+    <comment>Tree menu item: moves the node (asks where)</comment>
+  </data>
+  <data name="contextMenus_sortChildrenMenu" xml:space="preserve">
+    <value>Sort children…</value>
+    <comment>Tree menu item: opens the panel that sorts the node's children</comment>
+  </data>
+  <data name="contextMenus_publicAccessMenu" xml:space="preserve">
+    <value>Public access…</value>
+    <comment>Content tree menu item: opens the page's Public access panel</comment>
+  </data>
+  <data name="contextMenus_cultureAndHostnamesMenu" xml:space="preserve">
+    <value>Culture and hostnames…</value>
+    <comment>Content tree menu item: opens the page's Culture and hostnames panel</comment>
+  </data>
+  <data name="contextMenus_createFolderMenu" xml:space="preserve">
+    <value>Create folder…</value>
+    <comment>Media and Structure menu item: creates a folder (asks its name)</comment>
+  </data>
+  <data name="contextMenus_uploadMediaMenu" xml:space="preserve">
+    <value>Upload media…</value>
+    <comment>Media tree menu item: opens the upload panel for the folder</comment>
+  </data>
+  <data name="contextMenus_createLanguageMenu" xml:space="preserve">
+    <value>Create language…</value>
+    <comment>Settings, Languages caption's menu item: the Languages page with its Create panel open</comment>
+  </data>
+  <data name="contextMenus_createDictionaryItemMenu" xml:space="preserve">
+    <value>Create dictionary item…</value>
+    <comment>Settings, Languages caption's and Dictionary node's menu item: the Dictionary page with its Create panel open</comment>
+  </data>
+  <data name="contextMenus_createRoleMenu" xml:space="preserve">
+    <value>Create role…</value>
+    <comment>Users section header's menu item: the new role's page</comment>
+  </data>
+  <data name="contextMenus_publish" xml:space="preserve">
+    <value>Publish</value>
+    <comment>Content tree menu item: publishes the page as it is stored (its saved draft when it has one)</comment>
+  </data>
+  <data name="contextMenus_unpublish" xml:space="preserve">
+    <value>Unpublish</value>
+    <comment>Content tree menu item: unpublishes the page</comment>
+  </data>
+  <data name="contextMenus_contentPublished" xml:space="preserve">
+    <value>'{0}' published</value>
+    <comment>Notification after the tree's Publish; {0} is the page's name</comment>
+  </data>
+  <data name="contextMenus_contentUnpublished" xml:space="preserve">
+    <value>'{0}' unpublished</value>
+    <comment>Notification after the tree's Unpublish; {0} is the page's name</comment>
+  </data>
+  <data name="contextMenus_noContentAccess" xml:space="preserve">
+    <value>You don't have access to Content.</value>
+    <comment>Notification when the tree's Publish or Unpublish is refused: the user may not open the Content section</comment>
   </data>
 </root>

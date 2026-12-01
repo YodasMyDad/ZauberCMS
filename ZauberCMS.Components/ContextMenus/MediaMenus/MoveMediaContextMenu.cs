@@ -21,8 +21,8 @@ public class MoveMediaContextMenu(NotificationService notificationService, IMemb
 {
     public List<string> Sections => [Constants.Sections.MediaSection];
     public List<string> TreeAlias => [];
-    public string Text(TreeItemContextMenuEventArgs args) => text["general_move"];
-    public string Icon(TreeItemContextMenuEventArgs args) => "move_up";
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_moveMenu"];
+    public string Icon(TreeItemContextMenuEventArgs args) => "drive_file_move";
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args)
     {
@@ -84,4 +84,7 @@ public class MoveMediaContextMenu(NotificationService notificationService, IMemb
     }
 
     public int SortOrder => -98;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Organise;
 }

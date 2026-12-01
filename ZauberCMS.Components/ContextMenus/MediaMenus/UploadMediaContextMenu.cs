@@ -15,7 +15,7 @@ public class UploadMediaContextMenu(IStringLocalizer<ZauberText> text) : ITreeCo
 {
     public List<string> Sections => [Constants.Sections.MediaSection];
     public List<string> TreeAlias { get; } = [];
-    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_uploadMedia"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_uploadMediaMenu"];
     public string Icon(TreeItemContextMenuEventArgs args) => "upload_file";
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args)
@@ -49,5 +49,8 @@ public class UploadMediaContextMenu(IStringLocalizer<ZauberText> text) : ITreeCo
         UpdateMediaModal?.Close();
     }
     
-    public int SortOrder => -90;
+    public int SortOrder => -99;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Create;
 }

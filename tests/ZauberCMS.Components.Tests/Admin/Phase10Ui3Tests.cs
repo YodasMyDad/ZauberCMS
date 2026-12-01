@@ -75,16 +75,17 @@ public class Phase10Ui3Tests
         Assert.DoesNotContain("\"style\"", trees, StringComparison.Ordinal);
         Assert.Contains("zauber-tree-name", trees, StringComparison.Ordinal);
 
-        // A restricted page's icon takes the danger colour through a class (a027c140), whichever admin stylesheet
-        // holds the rule, so the test survives admin-type.css being folded into the theme (UI R1.3).
-        Assert.Contains("zauber-tree-restricted", trees, StringComparison.Ordinal);
-        var restrictedRule = Directory
+        // A restricted page has a lock at its row's end (R2.5, guide §7.2 state 11), its colour the theme's through a
+        // class (zauber-tree-state), whichever admin stylesheet holds the rule. It replaced the red type icon of
+        // a027c140, whose colour the tree's icon rule had overridden (ZA-703)
+        Assert.Contains("zauber-tree-state", trees, StringComparison.Ordinal);
+        var stateRule = Directory
             .EnumerateFiles(Path.Combine(root, "ZauberCMS.Components", "wwwroot", "css"), "*.css")
             .Select(File.ReadAllText)
-            .Select(css => System.Text.RegularExpressions.Regex.Match(css, @"\.zauber-tree-restricted\s*\{([^}]*)\}"))
+            .Select(css => System.Text.RegularExpressions.Regex.Match(css, @"\.zauber-tree-state\s*\{([^}]*)\}"))
             .FirstOrDefault(match => match.Success);
-        Assert.NotNull(restrictedRule);
-        Assert.Contains("danger", restrictedRule.Groups[1].Value, StringComparison.Ordinal);
+        Assert.NotNull(stateRule);
+        Assert.Contains("color: var(--zauber-color-text-tertiary)", stateRule.Groups[1].Value, StringComparison.Ordinal);
 
         foreach (var menu in new[]
                  {

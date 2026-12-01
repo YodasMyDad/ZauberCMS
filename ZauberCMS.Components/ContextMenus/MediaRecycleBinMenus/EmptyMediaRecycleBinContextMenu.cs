@@ -78,4 +78,7 @@ public class EmptyMediaRecycleBinContextMenu(
     }
 
     public int SortOrder => -80;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Destructive;
 }

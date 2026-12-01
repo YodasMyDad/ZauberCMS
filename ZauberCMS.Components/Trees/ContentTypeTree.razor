@@ -3,6 +3,13 @@
 @using ZauberCMS.Core.Shared
 @implements IDisposable
 
+@* A section's tree that loads its own types and finds none shows its empty state instead (R2.5) *@
+@if (EmptyContent != null && !Data.Any() && _typesKnown && !_byParent[null].Any())
+{
+    @EmptyContent
+}
+else
+{
 <BaseTree
     T="ContentType"
     AriaLabel="@(AriaLabel ?? (OnlyCompositions ? L["trees_compositions"] : OnlyElementTypes ? L["trees_elementTypes"] : L["trees_contentTypes"]))"
@@ -17,12 +24,19 @@
     ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
     Template="@(TreeExtensions.CreateContentTypeTreeTemplate<object>())">
 </BaseTree>
+}
 
 @code {
     /// <summary>The tree's accessible name, in the admin's language; without one the tree names itself (Docs/AdminUI.md "Accessibility").</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
     [Inject] public AppState AppState { get; set; } = null!;
+
+    /// <summary>
+    /// Shown in the tree's place when it loads its own top level (no <see cref="Data"/>) and finds nothing: the
+    /// section's or group's empty state with its Create action (guide §7.2 state 7, R2.5). None: an empty tree.
+    /// </summary>
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Inject] public TreeState TreeState { get; set; } = null!;
 
     /// <summary>The top level to show. Empty (the default): the top level of the loaded types and folders.</summary>
@@ -46,6 +60,9 @@
     // per expanded node and block the circuit on a query per node to draw the expand arrows (ZA-054).
     private ILookup<Guid?, ContentType> _byParent = Array.Empty<ContentType>().ToLookup(x => x.ParentId);
     private (bool, bool)? _loadedFor;
+
+    // The types have been read once, so "none" is known and not just not loaded yet
+    private bool _typesKnown;
 
     private IEnumerable<ContentType> Roots => Data.Any() ? Data : _byParent[null];
 
@@ -74,6 +91,7 @@
             OrderBy = GetContentTypesOrderBy.Name
         });
         _byParent = all.Items.ToLookup(x => x.ParentId);
+        _typesKnown = true;
     }
 
     private Task HandleContentTypeChanged(ContentType? contentType, string username)

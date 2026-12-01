@@ -85,6 +85,31 @@
     [Parameter] public bool RefreshPage { get; set; }
     
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
+
+    /// <summary>
+    /// "?create=true": the page opens its Create panel as it opens, and drops the question from its address once the
+    /// panel closes. The Settings tree's and the Languages caption's Create items come here, so this list shows what
+    /// was made (Roadmap R2.15).
+    /// </summary>
+    [SupplyParameterFromQuery(Name = ZauberCMS.Components.ContextMenus.SettingsMenus.SettingsCreateUrls.CreateParameter)]
+    public bool Create { get; set; }
+
+    private bool _createAsked;
+
+    protected override void OnParametersSet() => _createAsked |= Create;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_createAsked)
+        {
+            return;
+        }
+
+        _createAsked = false;
+        // The panel first: a navigation closes the side panels open (BlazoredModal)
+        await CreateLanguage();
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminSettingsLanguages), replace: true);
+    }
     
     private IEnumerable<Language> AllLanguages { get; set; } = [];
     private Dictionary<Guid, LanguageUsage> _usage = [];

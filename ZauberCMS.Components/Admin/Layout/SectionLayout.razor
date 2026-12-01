@@ -88,6 +88,9 @@
                         <IconButton Icon="dock_to_right" Label="@L["layout_showNavigation"]" data-zauber-sidebar-open=""
                                     aria-keyshortcuts="Control+["/>
                     </div>
+                    @* The section's name and, for a section with one nav group, its "…" and "+" (R2.15): above the
+                       box the trees scroll in, so it stays at the top *@
+                    <SectionSidebarHead SectionAlias="@(SectionAlias)"/>
                     <div class="zauber-sidebar-scroll">
                         @* The trees, nav groups and nav items, plugins' included: one that throws leaves the page open *@
                         <AdminErrorBoundary @ref="_treesBoundary" Name="@L["layout_navigationBoundary"]">

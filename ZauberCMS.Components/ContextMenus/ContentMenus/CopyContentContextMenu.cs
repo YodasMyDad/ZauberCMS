@@ -19,7 +19,7 @@ public class CopyContentContextMenu(NotificationService notificationService, ICo
 {
     public List<string> Sections => [Constants.Sections.ContentSection];
     public List<string> TreeAlias => [];
-    public string Text(TreeItemContextMenuEventArgs args) => text["general_copy"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_copyMenu"];
 
     public string Icon(TreeItemContextMenuEventArgs args) => "content_copy";
 
@@ -68,4 +68,7 @@ public class CopyContentContextMenu(NotificationService notificationService, ICo
     }
 
     public int SortOrder => -99;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Organise;
 }

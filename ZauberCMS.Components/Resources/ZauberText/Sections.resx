@@ -69,7 +69,7 @@
     <comment>The Users section's name</comment>
   </data>
   <data name="sections_usersGroup" xml:space="preserve">
-    <value>User management</value>
+    <value>Roles</value>
     <comment>Users section: the nav group of users and roles</comment>
   </data>
 </root>

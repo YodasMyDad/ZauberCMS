@@ -150,15 +150,17 @@ public class SharedAccessibilityTests
         name = name[name.LastIndexOf("<span", StringComparison.Ordinal)..];
         Assert.DoesNotContain("opacity", name, StringComparison.Ordinal);
         Assert.Equal(italic, name.Contains("zauber-tree-pending", StringComparison.Ordinal));
-        // The same three states as the page and the list. The mark is the span before the name, not inside it.
-        Assert.Contains(published ? "zauber-status-success" : "zauber-status-neutral", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("zauber-status-", name, StringComparison.Ordinal);
+        // R2.5 (guide §7.2 states 1 and 9, ZA-702): a published page has no mark and a draft is its italic name, as the
+        // approved 02b draws them; the status dots of P1 (all grey: their tone was on the dot's own span) are gone
+        Assert.DoesNotContain("zauber-status-", html, StringComparison.Ordinal);
         // ZA-439: and said in words, for a screen reader
         Assert.Equal(!published, html.Contains("<span class=\"rz-sr-only\">[trees_pageUnpublished]</span>", StringComparison.Ordinal));
+        // R2.5: the whole name is the row's tooltip
+        Assert.Contains("title=\"Offers\"", html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task ZA432_a_restricted_page_marks_its_icon_without_an_inline_colour()
+    public async Task ZA703_a_restricted_page_has_a_lock_said_in_words_and_its_type_icon_keeps_its_colour()
     {
         var page = new ZauberCMS.Core.Content.Models.Content
         {
@@ -175,9 +177,13 @@ public class SharedAccessibilityTests
             [nameof(FragmentHost.Content)] = template(TreeItemOf(page))
         });
 
-        Assert.Contains("zauber-tree-restricted", html, StringComparison.Ordinal);
+        // R2.5 (guide §7.2 state 11, 02b): a 16px lock at the row's end, said as ", protected". ZA-703: the red type
+        // icon it replaces had lost its colour to the tree's icon rule (zauber-theme.css), so nothing showed it
+        Assert.Contains("<span class=\"zauber-tree-state\"><i", html, StringComparison.Ordinal);
+        Assert.Contains(">lock</i>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"rz-sr-only\">[trees_protected]</span>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("zauber-tree-restricted", html, StringComparison.Ordinal);
         Assert.DoesNotContain("color: var(--rz-danger)", html, StringComparison.Ordinal);
-        Assert.Contains("zauber-status-success", html, StringComparison.Ordinal);
     }
 
     // ZA-439 (ZA-400 in Phase 10r): the media tree asked for "image.png??width=25…", so the resizer read no width and

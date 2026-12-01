@@ -1,0 +1,299 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Infrastructure;
+using ZauberCMS.Core.Audit.Interfaces;
+using ZauberCMS.Core.Audit.Parameters;
+
+namespace ZauberCMS.Admin.E2E.Trees;
+
+/// <summary>
+/// Roadmap R2.6 and R2.7 (guide §7.2, mock-ups <c>shell/b03-a</c>, <c>02-shell-tree</c>): a node's "…" lists only the
+/// actions ZauberCMS has, in their parts (Create; copy, move and sort; the rest; what removes, last and in red), and
+/// every one of them runs from the tree: a side panel, a page, a confirm or a reload. The tree's Publish and Unpublish
+/// take the editor's save path and audit. The pages a test changes are its own, under Legal (a node the snapshot screens
+/// leave closed), and are deleted when it is done.
+/// </summary>
+public class TreeActionsTests(AdminSite site)
+{
+    // A page with every content action: published, with a view (Public access and the SEO checker need one) and two
+    // children (Sort children has something to sort)
+    private async Task<Guid> ActionsPageAsync(string name)
+    {
+        var page = await site.Data.CreatePageAsync(name, site.Data.LegalId);
+        await site.Data.AsAdministratorAsync(async sp =>
+        {
+            var content = await site.Data.GetPageAsync(page.Id);
+            content!.ViewComponent = "Sample.Views.ContentPageView";
+            await sp.GetRequiredService<ZauberCMS.Core.Content.Interfaces.IContentService>().SaveContentAsync(
+                new ZauberCMS.Core.Content.Parameters.SaveContentParameters { Content = content });
+            return true;
+        });
+        await site.Data.CreatePageAsync(name + " child one", page.Id);
+        await site.Data.CreatePageAsync(name + " child two", page.Id);
+        return page.Id;
+    }
+
+    private async Task<ILocator> OpenLegalChildAsync(IPage page, Guid id)
+    {
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await SidebarTree.ExpandAsync(page, SidebarTree.Row(page, site.Data.HomeId));
+        await SidebarTree.ExpandAsync(page, SidebarTree.Row(page, site.Data.LegalId));
+        var row = SidebarTree.Row(page, id);
+        await row.WaitForAsync();
+        return row;
+    }
+
+    [Fact]
+    public async Task A_content_node_s_menu_lists_its_real_actions_in_their_parts()
+    {
+        var id = await ActionsPageAsync("Menu parts page");
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await context.NewPageAsync();
+            var row = await OpenLegalChildAsync(page, id);
+            await (await SidebarTree.ActionAsync(row, "more")).ClickAsync();
+
+            Assert.Equal(["Create…", "Copy…", "Move…", "Sort children…", "Unpublish", "Public access…",
+                "Culture and hostnames…", "SEO checker", "Move to recycle bin"], await SidebarTree.MenuItemsAsync(page));
+            var menu = SidebarTree.Menu(page);
+            // Its title row is the node's name, and a separator goes between each part
+            Assert.Equal("Menu parts page", (await menu.Locator(".zauber-menu-title").InnerTextAsync()).Trim());
+            Assert.Equal(3, await menu.Locator("[role=separator]").CountAsync());
+            // Only the destructive item is red
+            Assert.Equal(["Move to recycle bin"], (await menu.Locator(".zauber-menu-item--danger .rz-navigation-item-text").AllTextContentsAsync())
+                .Select(t => t.Trim()).ToList());
+            // The "…" stays pressed while its menu is open
+            Assert.Equal("true", await row.Locator("[data-zauber-node-action=more]").GetAttributeAsync("aria-expanded"));
+            Assert.Contains("is-open", await row.Locator("[data-zauber-node-action=more]").GetAttributeAsync("class") ?? "");
+            await SidebarTree.CloseMenuAsync(page);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(id);
+        }
+    }
+
+    public static TheoryData<string> ContentActions =>
+        ["Create…", "Copy…", "Move…", "Sort children…", "Public access…", "Culture and hostnames…", "SEO checker",
+            "Move to recycle bin"];
+
+    [Theory]
+    [MemberData(nameof(ContentActions))]
+    public async Task Every_menu_action_runs_content(string action)
+    {
+        var id = await ActionsPageAsync("Runs " + action.TrimEnd('…'));
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await context.NewPageAsync();
+            var row = await OpenLegalChildAsync(page, id);
+            await (await SidebarTree.ActionAsync(row, "more")).ClickAsync();
+            await SidebarTree.ChooseAsync(page, action);
+
+            switch (action)
+            {
+                case "Create…":
+                    await page.WaitForURLAsync(url => url.Contains($"/admin/content/createcontent/{id}", StringComparison.OrdinalIgnoreCase));
+                    break;
+                case "Move to recycle bin":
+                    // Asked first; No leaves the page where it is
+                    var confirm = page.Locator(".rz-dialog");
+                    await confirm.WaitForAsync();
+                    await confirm.Locator("button").Filter(new LocatorFilterOptions { HasText = "No" }).ClickAsync();
+                    await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+                    Assert.False((await site.Data.GetPageAsync(id))!.Deleted);
+                    break;
+                default:
+                    // A side panel
+                    await SidebarTree.PanelAsync(page);
+                    await SidebarTree.ClosePanelAsync(page);
+                    break;
+            }
+
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(id);
+        }
+    }
+
+    [Fact]
+    public async Task Every_menu_action_runs_refresh()
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        var home = SidebarTree.Row(page, site.Data.HomeId);
+        await (await SidebarTree.ActionAsync(home, "more")).ClickAsync();
+        Assert.Contains("Refresh", await SidebarTree.MenuItemsAsync(page));
+        await SidebarTree.ChooseAsync(page, "Refresh");
+        await SidebarTree.Menu(page).WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+        await SidebarTree.Row(page, site.Data.HomeId).WaitForAsync();
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    public static TheoryData<string> MediaActions =>
+        ["Create folder…", "Upload media…", "Move…", "Sort children…", "Refresh", "Move to recycle bin"];
+
+    [Theory]
+    [MemberData(nameof(MediaActions))]
+    public async Task Every_menu_action_runs_media(string action)
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/media");
+        var images = SidebarTree.Row(page, site.Data.ImagesFolderId);
+        await (await SidebarTree.ActionAsync(images, "more")).ClickAsync();
+        Assert.Equal(["Create folder…", "Upload media…", "Move…", "Sort children…", "Refresh", "Move to recycle bin"],
+            await SidebarTree.MenuItemsAsync(page));
+        await SidebarTree.ChooseAsync(page, action);
+        switch (action)
+        {
+            case "Refresh":
+                await SidebarTree.Row(page, site.Data.ImagesFolderId).WaitForAsync();
+                break;
+            case "Move to recycle bin":
+                var confirm = page.Locator(".rz-dialog");
+                await confirm.WaitForAsync();
+                await page.Keyboard.PressAsync("Escape");
+                await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+                break;
+            default:
+                await SidebarTree.PanelAsync(page);
+                await SidebarTree.ClosePanelAsync(page);
+                break;
+        }
+
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    [Fact]
+    public async Task A_media_file_has_move_and_bin_and_no_create()
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/media");
+        await SidebarTree.ExpandAsync(page, SidebarTree.Row(page, site.Data.ImagesFolderId));
+        var hero = SidebarTree.Row(page, site.Data.HeroImageId);
+        await (await SidebarTree.ActionAsync(hero, "more")).ClickAsync();
+        Assert.Equal(["Move…", "Move to recycle bin"], await SidebarTree.MenuItemsAsync(page));
+        // Nothing is created under a file: no "+"
+        Assert.Equal(0, await hero.Locator("[data-zauber-node-action=create]").CountAsync());
+        await SidebarTree.CloseMenuAsync(page);
+    }
+
+    public static TheoryData<string> StructureActions => ["Copy…", "Move…", "Delete"];
+
+    [Theory]
+    [MemberData(nameof(StructureActions))]
+    public async Task Every_menu_action_runs_structure(string action)
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/structure");
+        var type = SidebarTree.Row(page, "Content page");
+        await (await SidebarTree.ActionAsync(type, "more")).ClickAsync();
+        Assert.Equal(["Copy…", "Move…", "Delete"], await SidebarTree.MenuItemsAsync(page));
+        // No "+" on a type: types are created in a folder or from the caption (SC-6)
+        Assert.Equal(0, await type.Locator("[data-zauber-node-action=create]").CountAsync());
+        await SidebarTree.ChooseAsync(page, action);
+        switch (action)
+        {
+            case "Copy…":
+                await page.WaitForURLAsync(url => url.Contains("/admin/structure/copycontentype/", StringComparison.OrdinalIgnoreCase));
+                break;
+            case "Delete":
+                var confirm = page.Locator(".rz-dialog");
+                await confirm.WaitForAsync();
+                await page.Keyboard.PressAsync("Escape");
+                await confirm.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+                break;
+            default:
+                await SidebarTree.PanelAsync(page);
+                await SidebarTree.ClosePanelAsync(page);
+                break;
+        }
+
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    [Fact]
+    public async Task A_settings_node_without_items_has_no_menu_and_one_create_runs_from_plus()
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/settings/auditlog");
+        var audit = SidebarTree.Row(page, "Audit log");
+        await audit.HoverAsync();
+        Assert.Equal(0, await audit.Locator("[data-zauber-node-action]").CountAsync());
+
+        // Dictionary has one Create item: its "+" runs it (the Dictionary page with its Create panel)
+        var dictionary = SidebarTree.Row(page, "Dictionary");
+        await (await SidebarTree.ActionAsync(dictionary, "more")).ClickAsync();
+        Assert.Equal(["Create dictionary item…"], await SidebarTree.MenuItemsAsync(page));
+        await SidebarTree.CloseMenuAsync(page);
+        await (await SidebarTree.ActionAsync(dictionary, "create")).ClickAsync();
+        await page.WaitForURLAsync(url => url.Contains("/admin/settings/languagedictionaries", StringComparison.OrdinalIgnoreCase));
+        await SidebarTree.PanelAsync(page);
+        await SidebarTree.ClosePanelAsync(page);
+        // Once the panel is closed the question leaves the address, so Back and a reload don't open it again
+        await page.WaitForURLAsync(url => !url.Contains("create=", StringComparison.OrdinalIgnoreCase));
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    [Fact]
+    public async Task Publish_from_tree_publishes_and_audits()
+    {
+        var draft = await site.Data.CreatePageAsync("Publish from tree", site.Data.LegalId, published: false);
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await context.NewPageAsync();
+            var row = await OpenLegalChildAsync(page, draft.Id);
+            var audits = await AuditCountAsync("Publish from tree");
+
+            // A draft has Publish and no Unpublish
+            await (await SidebarTree.ActionAsync(row, "more")).ClickAsync();
+            var items = await SidebarTree.MenuItemsAsync(page);
+            Assert.Contains("Publish", items);
+            Assert.DoesNotContain("Unpublish", items);
+            await SidebarTree.ChooseAsync(page, "Publish");
+            await page.Locator(".rz-notification-item").Filter(new LocatorFilterOptions { HasText = "'Publish from tree' published" })
+                .First.WaitForAsync();
+            Assert.True((await site.Data.GetPageAsync(draft.Id))!.Published);
+            Assert.Equal(audits + 1, await AuditCountAsync("Publish from tree"));
+            // The tree reloads: the name is no longer a draft's (italic)
+            await page.WaitForFunctionAsync(
+                $"() => !document.querySelector('[data-zauber-tree-item=\"{draft.Id:D}\"]')?.classList.contains('zauber-tree-pending')");
+
+            // Published: Unpublish and no Publish
+            row = SidebarTree.Row(page, draft.Id);
+            await (await SidebarTree.ActionAsync(row, "more")).ClickAsync();
+            items = await SidebarTree.MenuItemsAsync(page);
+            Assert.Contains("Unpublish", items);
+            Assert.DoesNotContain("Publish", items);
+            await SidebarTree.ChooseAsync(page, "Unpublish");
+            await page.Locator(".rz-notification-item").Filter(new LocatorFilterOptions { HasText = "'Publish from tree' unpublished" })
+                .First.WaitForAsync();
+            Assert.False((await site.Data.GetPageAsync(draft.Id))!.Published);
+            Assert.Equal(audits + 2, await AuditCountAsync("Publish from tree"));
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(draft.Id);
+        }
+    }
+
+    // The audit rows the content save writes for a page: "{user} Updated {name}", by the signed-in administrator
+    private Task<int> AuditCountAsync(string pageName) =>
+        site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<IAuditService>().QueryAuditsAsync(
+            new QueryAuditsParameters
+            {
+                AmountPerPage = 1000,
+                WhereClause = a => a.Description == $"{SampleSite.AdminName} Updated {pageName}"
+            })).Items.Count());
+}

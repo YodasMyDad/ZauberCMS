@@ -13,7 +13,7 @@ public class CreateContentContextMenu(IStringLocalizer<ZauberText> text) : ITree
 {
     public List<string> Sections => [Constants.Sections.ContentSection];
     public List<string> TreeAlias { get; } = [];
-    public string Text(TreeItemContextMenuEventArgs args) => text["general_create"];
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_createMenu"];
     public string Icon(TreeItemContextMenuEventArgs args) => "add";
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args)
@@ -35,4 +35,7 @@ public class CreateContentContextMenu(IStringLocalizer<ZauberText> text) : ITree
     }
 
     public int SortOrder => -100;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Create;
 }

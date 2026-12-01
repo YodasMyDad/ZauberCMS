@@ -56,4 +56,7 @@ public class FinalDeleteContentContextMenu(IContentService contentService, Dialo
     }
 
     public int SortOrder => -90;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Destructive;
 }

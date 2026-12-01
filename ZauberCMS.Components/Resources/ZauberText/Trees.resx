@@ -29,11 +29,87 @@
     <comment>Accessible name of the tree of element types</comment>
   </data>
   <data name="trees_pageUnpublished" xml:space="preserve">
-    <value>, unpublished</value>
+    <value>, draft</value>
     <comment>Content tree: said after the name of a page that is not published (visually hidden; the name is in italics)</comment>
   </data>
   <data name="trees_pageHasUnpublishedChanges" xml:space="preserve">
-    <value>, has unpublished changes</value>
+    <value>, published, with changes</value>
     <comment>Content tree: said after the name of a published page with a draft (visually hidden; the name is in italics)</comment>
+  </data>
+  <data name="trees_createUnder" xml:space="preserve">
+    <value>Create under {0}</value>
+    <comment>Tree: the accessible name and tooltip of a node's "+" button; {0} is the node's name</comment>
+  </data>
+  <data name="trees_createIn" xml:space="preserve">
+    <value>Create in {0}</value>
+    <comment>Sidebar: the accessible name and tooltip of the "+" on a section's header or a nav group's caption; {0} is its name</comment>
+  </data>
+  <data name="trees_unsavedChanges" xml:space="preserve">
+    <value>, unsaved changes</value>
+    <comment>Content tree: said after the name of the page open in the editor with changes not saved (the amber dot; visually hidden)</comment>
+  </data>
+  <data name="trees_protected" xml:space="preserve">
+    <value>, protected</value>
+    <comment>Content tree: said after the name of a page with public access set (the lock; visually hidden)</comment>
+  </data>
+  <data name="trees_noPages" xml:space="preserve">
+    <value>No pages yet</value>
+    <comment>Content tree's empty state: its title</comment>
+  </data>
+  <data name="trees_noPagesHelp" xml:space="preserve">
+    <value>Create the home page to start this site.</value>
+    <comment>Content tree's empty state: its help line</comment>
+  </data>
+  <data name="trees_createPage" xml:space="preserve">
+    <value>Create page</value>
+    <comment>Content tree's empty state: its button (the header's Create content)</comment>
+  </data>
+  <data name="trees_noMedia" xml:space="preserve">
+    <value>No media yet</value>
+    <comment>Media tree's empty state: its title</comment>
+  </data>
+  <data name="trees_noMediaHelp" xml:space="preserve">
+    <value>Upload images and files here, or make folders to keep them in.</value>
+    <comment>Media tree's empty state: its help line</comment>
+  </data>
+  <data name="trees_createMedia" xml:space="preserve">
+    <value>Create media</value>
+    <comment>Media tree's empty state: its button (the header's Create media)</comment>
+  </data>
+  <data name="trees_noContentTypes" xml:space="preserve">
+    <value>No content types yet</value>
+    <comment>Structure, Content types group's empty state: its title</comment>
+  </data>
+  <data name="trees_noContentTypesHelp" xml:space="preserve">
+    <value>Every page is made from a content type.</value>
+    <comment>Structure, Content types group's empty state: its help line</comment>
+  </data>
+  <data name="trees_createContentType" xml:space="preserve">
+    <value>Create content type</value>
+    <comment>Structure, Content types group's empty state: its button (the caption's Create content type)</comment>
+  </data>
+  <data name="trees_noElementTypes" xml:space="preserve">
+    <value>No element types yet</value>
+    <comment>Structure, Element types group's empty state: its title</comment>
+  </data>
+  <data name="trees_noElementTypesHelp" xml:space="preserve">
+    <value>Blocks in a block list are made from element types.</value>
+    <comment>Structure, Element types group's empty state: its help line</comment>
+  </data>
+  <data name="trees_createElementType" xml:space="preserve">
+    <value>Create element type</value>
+    <comment>Structure, Element types group's empty state: its button (the caption's Create element type)</comment>
+  </data>
+  <data name="trees_noCompositions" xml:space="preserve">
+    <value>No compositions yet</value>
+    <comment>Structure, Compositions group's empty state: its title</comment>
+  </data>
+  <data name="trees_noCompositionsHelp" xml:space="preserve">
+    <value>A composition gives the same properties to every type that uses it.</value>
+    <comment>Structure, Compositions group's empty state: its help line</comment>
+  </data>
+  <data name="trees_createComposition" xml:space="preserve">
+    <value>Create composition</value>
+    <comment>Structure, Compositions group's empty state: its button (the caption's Create composition)</comment>
   </data>
 </root>

@@ -15,8 +15,8 @@ public class CreateFolderContextMenu(IStringLocalizer<ZauberText> text) : ITreeC
 {
     public List<string> Sections => [Constants.Sections.MediaSection];
     public List<string> TreeAlias { get; } = [];
-    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_createFolder"];
-    public string Icon(TreeItemContextMenuEventArgs args) => "add";
+    public string Text(TreeItemContextMenuEventArgs args) => text["contextMenus_createFolderMenu"];
+    public string Icon(TreeItemContextMenuEventArgs args) => "folder";
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
     public bool CanShowContextMenu(TreeItemContextMenuEventArgs args)
     {
@@ -48,4 +48,7 @@ public class CreateFolderContextMenu(IStringLocalizer<ZauberText> text) : ITreeC
     }
 
     public int SortOrder => -100;
+
+    /// <summary>The menu part it is in (Roadmap R2.6).</summary>
+    public ContextMenuGroup Group => ContextMenuGroup.Create;
 }

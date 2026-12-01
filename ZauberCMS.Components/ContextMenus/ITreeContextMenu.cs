@@ -24,4 +24,13 @@ public interface ITreeContextMenu
     /// <c>public virtual bool ShowInActionsMenu => true;</c> on the base, and override it.
     /// </summary>
     bool ShowInActionsMenu => true;
+
+    /// <summary>
+    /// The part of the node's menu the item is in, a separator between parts (<see cref="ContextMenuGroup"/>). An item
+    /// in <see cref="ContextMenuGroup.Create"/> is also what the node's "+" runs (or lists, with others), so the "+"
+    /// shows only on nodes where a Create item shows. <see cref="ContextMenuGroup.General"/> unless it says otherwise
+    /// (Roadmap R2.6; Docs/AdminUI.md "Tree context menus"). Declare it on the class, as
+    /// <see cref="ShowInActionsMenu"/>: <c>public ContextMenuGroup Group => ContextMenuGroup.Create;</c>.
+    /// </summary>
+    ContextMenuGroup Group => ContextMenuGroup.General;
 }

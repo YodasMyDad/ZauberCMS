@@ -1,0 +1,208 @@
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.ContextMenus
+@using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Sections.Interfaces
+@implements IAsyncDisposable
+
+@* The "…" and "+" of a nav group (Roadmap R2.6, R2.15; guide §6.9, §7.2; RV-23): on its caption, or on the section's
+   header when the section has one group. "…" lists every action of the group (ISectionNavGroupAction) the user may use,
+   in its parts; "+" runs its Create action, or lists them when there are several. Nothing when the group has no
+   action. Real buttons in the Tab order, pressed while their menu shows (.is-open) *@
+@if (_actions.Count > 0)
+{
+    <span class="zauber-group-actions">
+        <RadzenButton @ref="_more" Icon="more_horiz" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                      Size="ButtonSize.Small" class="@(_open && !_openIsCreate ? "is-open" : null)"
+                      aria-label="@L["general_actionsFor", Name]" title="@L["general_actionsFor", Name]"
+                      aria-haspopup="menu" aria-expanded="@(_open && !_openIsCreate ? "true" : "false")"
+                      data-zauber-group-action="more" Click="@(e => OpenAsync(e, createOnly: false))"/>
+        @if (_createCount > 0)
+        {
+            <RadzenButton @ref="_create" Icon="add" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                          Size="ButtonSize.Small" class="@(_open && _openIsCreate ? "is-open" : null)"
+                          aria-label="@L["trees_createIn", Name]" title="@L["trees_createIn", Name]"
+                          aria-haspopup="@(_createCount > 1 ? "menu" : null)"
+                          aria-expanded="@(_createCount > 1 ? (_open && _openIsCreate ? "true" : "false") : null)"
+                          data-zauber-group-action="create" Click="@CreateAsync"/>
+        }
+    </span>
+}
+
+@code {
+    /// <summary>The nav group whose actions these are (<see cref="ISectionNavGroupAction.SectionNavGroupAlias"/>).</summary>
+    [Parameter, EditorRequired] public string GroupAlias { get; set; } = string.Empty;
+
+    /// <summary>What the buttons act on, in their names and the menu's title: the caption's or the section's name.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [CascadingParameter] public IModalService ModalService { get; set; } = null!;
+
+    [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
+    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public ILogger<SectionNavGroupActions> Logger { get; set; } = null!;
+    [Inject] public IAuthorizationService AuthorizationService { get; set; } = null!;
+    [Inject] public IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+
+    private const string AnchorScript = "./_content/ZauberCMS.Components/Admin/Shared/EntityActionsMenu.razor.js";
+
+    // The group's actions in menu order (by part, then SortOrder)
+    private List<ISectionNavGroupAction> _actions = [];
+    private int _createCount;
+    private RadzenButton? _more;
+    private RadzenButton? _create;
+    private bool _open;
+    private bool _openIsCreate;
+    private MouseEventArgs? _openedWith;
+    private IJSObjectReference? _anchor;
+    private bool _disposed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ContextMenuService.OnOpen += HandleMenuOpened;
+        ContextMenuService.OnClose += HandleMenuClosed;
+        // Radzen closes the menu on a navigation without raising OnClose (ZA-439)
+        ContextMenuService.OnNavigate += HandleMenuClosed;
+
+        // An action that carries [Authorize] only for users who pass it (Roadmap D67)
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var usable = new List<ISectionNavGroupAction>();
+        foreach (var action in ExtensionManager.GetInstances<ISectionNavGroupAction>(true).Values
+                     .Where(a => a.SectionNavGroupAlias == GroupAlias).OrderBy(a => a.SortOrder))
+        {
+            if (await AdminExtensionAccess.MayUseAsync(action.GetType(), user, AuthorizationService, AuthorizationPolicyProvider))
+            {
+                usable.Add(action);
+            }
+        }
+
+        // A stable sort: each part keeps the SortOrder
+        _actions = usable.OrderBy(a => a.Group).ToList();
+        _createCount = _actions.Count(a => a.Group == ContextMenuGroup.Create);
+    }
+
+    private Task OpenAsync(MouseEventArgs click, bool createOnly) =>
+        OpenMenuAsync(createOnly ? _create : _more, click, createOnly);
+
+    // "+": the one Create action runs at once, several are a menu of them (RV-23)
+    private async Task CreateAsync(MouseEventArgs click)
+    {
+        if (_createCount == 1)
+        {
+            await RunAsync(_actions.First(a => a.Group == ContextMenuGroup.Create), new MenuItemEventArgs());
+            return;
+        }
+
+        await OpenMenuAsync(_create, click, createOnly: true);
+    }
+
+    private async Task OpenMenuAsync(RadzenButton? button, MouseEventArgs click, bool createOnly)
+    {
+        var shown = createOnly ? _actions.Where(a => a.Group == ContextMenuGroup.Create).ToList() : _actions;
+        var items = ActionMenu.Ordered(shown.Select((a, i) => new ActionMenuItem(a.Text, a.Icon, a.IconColor, a.Group,
+            _actions.IndexOf(a))));
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        // Below the button, whether it was clicked or pressed with a key (a key's click has no position)
+        var args = new MouseEventArgs { ClientX = click.ClientX, ClientY = click.ClientY };
+        if (await AnchorAsync(button) is { } at)
+        {
+            args.ClientX = at.X;
+            args.ClientY = at.Y;
+        }
+
+        _open = true;
+        _openIsCreate = createOnly;
+        _openedWith = args;
+        ContextMenuService.Open(args, ActionMenu.Content(Name, L["general_actionsFor", Name], items, e =>
+        {
+            if (e.Value is int index && index >= 0 && index < _actions.Count)
+            {
+                _ = RunAsync(_actions[index], e);
+            }
+        }));
+    }
+
+    private async Task RunAsync(ISectionNavGroupAction action, MenuItemEventArgs e)
+    {
+        // The menu is opened with a callback that cannot be awaited, so a failure is logged and shown here (ZA-081)
+        try
+        {
+            await action.ContextMenuAction(e, NavigationManager, ContextMenuService, ModalService);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Context menu action {ContextMenu} failed", action.GetType().FullName);
+            ContextMenuService.Close();
+            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+        }
+    }
+
+    private async Task<(int X, int Y)?> AnchorAsync(RadzenButton? button)
+    {
+        if (button == null || _disposed)
+        {
+            return null;
+        }
+
+        try
+        {
+            _anchor ??= await JsRuntime.InvokeAsync<IJSObjectReference>("import", AnchorScript);
+            var at = await _anchor.InvokeAsync<Anchor?>("anchor", button.Element);
+            return at == null ? null : (at.X, at.Y);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "The button's position was not read");
+            return null;
+        }
+    }
+
+    private sealed record Anchor(int X, int Y);
+
+    private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options)
+    {
+        if (!ReferenceEquals(args, _openedWith))
+        {
+            HandleMenuClosed();
+        }
+    }
+
+    private void HandleMenuClosed()
+    {
+        if (!_open || _disposed)
+        {
+            return;
+        }
+
+        _open = false;
+        _openedWith = null;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        ContextMenuService.OnOpen -= HandleMenuOpened;
+        ContextMenuService.OnClose -= HandleMenuClosed;
+        ContextMenuService.OnNavigate -= HandleMenuClosed;
+        if (_anchor != null)
+        {
+            try
+            {
+                await _anchor.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+            {
+                // The browser is gone with the page
+            }
+        }
+    }
+}
