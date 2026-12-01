@@ -465,6 +465,12 @@ body {
 .rz-button.rz-variant-text.rz-base .rzi { color: var(--zauber-color-text-secondary); }
 /* Danger tint (ButtonStyle.Danger + Variant.Flat + Shade.Lighter) for Delete in page headers and toolbars */
 .rz-button.rz-variant-flat.rz-danger.rz-shade-lighter { background-color: var(--zauber-color-danger-tint); color: var(--zauber-color-on-danger-tint); }
+/* Accent, danger and positive text on a surface (Primary, Secondary, Info, Danger, Success as Text or Outlined): the
+   text tokens, not the fills. Radzen colours them with the fill (.rz-variant-text.rz-primary.rz-shade-default …), and
+   the dark accent on the dark surface is 3.6:1 (ZA-TBD) */
+.rz-button:is(.rz-variant-text, .rz-variant-outlined):is(.rz-primary, .rz-secondary, .rz-info).rz-shade-default { color: var(--zauber-color-accent-text); }
+.rz-button:is(.rz-variant-text, .rz-variant-outlined).rz-danger.rz-shade-default { color: var(--zauber-color-danger-text); }
+.rz-button:is(.rz-variant-text, .rz-variant-outlined).rz-success.rz-shade-default { color: var(--zauber-color-positive-text); }
 /* Hover and pressed fills come from --rz-*-dark / -darker; Radzen's white hover gradient is switched off */
 .rz-button:not(.rz-state-disabled):hover, .rz-button:not(.rz-state-disabled):active { background-image: none; }
 .rz-button.rz-primary:not(.rz-state-disabled):hover { background-color: var(--zauber-color-accent-hover); }

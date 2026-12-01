@@ -96,6 +96,36 @@ public class ThemeTests(AdminSite site)
         Assert.Equal(DarkCanvas, await BackgroundAsync(darkPage));
     }
 
+    /// <summary>
+    /// ZA-TBD: on Radzen Standard with the tokens, dark text failed axe's colour contrast on 20 screens: the current
+    /// section's name on the header's accent fill (4.0:1), Primary/Danger text and outlined buttons in the accent fill's
+    /// colour on the dark surface (3.6:1), the sign-in page's link (3.6:1), and the type editor's property cards (white
+    /// on the dark ramp's light grey, --rz-base-200, 1.5:1). One screen for each, in both themes.
+    /// </summary>
+    [Theory]
+    [InlineData("A02-header")]
+    [InlineData("H03-languages")]
+    [InlineData("H02-global-settings")]
+    [InlineData("C06-info-view")]
+    [InlineData("F02-type-editor")]
+    [InlineData("J01-sign-in")]
+    public async Task ZA_TBD_text_meets_contrast_in_both_themes(string screenName)
+    {
+        var screen = Snapshots.Screens.All.Single(s => s.FileName == screenName);
+        var failures = new List<string>();
+        foreach (var dark in new[] { false, true })
+        {
+            await using var context = await site.NewContextAsync(1440, 900, signedIn: screen.SignedIn, dark: dark);
+            var page = await context.NewPageAsync();
+            await page.GotoAsync(screen.Path(site.Data));
+            await screen.Prepare(page, site.Data);
+            var contrast = (await Accessibility.AxeReport.RunAsync(page)).Where(v => v.Rule == "color-contrast");
+            failures.AddRange(contrast.SelectMany(v => v.Nodes).Select(n => $"{(dark ? "dark" : "light")}: {n.Html}"));
+        }
+
+        Assert.True(failures.Count == 0, $"{screenName}:\n" + string.Join("\n", failures));
+    }
+
     // The appearance toggle in the header, by the icon it shows: dark_mode in light, light_mode in dark
     private static ILocator Toggle(IPage page, string icon) =>
         page.Locator(".rz-header .rz-button").Filter(new LocatorFilterOptions { HasText = icon });

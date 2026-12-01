@@ -47,8 +47,9 @@ body {
     margin-top: 1rem;
 }
 
+/* A link on the card: the accent's text colour (the accent fill was 3.6:1 on the dark card, ZA-TBD) */
 .zauber-account a {
-    color: var(--rz-primary);
+    color: var(--zauber-color-accent-text);
 }
 
 /* Radzen's text boxes and buttons have their own focus ring */
