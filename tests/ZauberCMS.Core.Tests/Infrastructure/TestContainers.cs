@@ -84,9 +84,18 @@ public static class TestContainers
             await command.ExecuteNonQueryAsync();
         }
 
-        return new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(server) { InitialCatalog = databaseName }
-            .ConnectionString;
+        return SqlServerTestConnectionString(server, databaseName);
     }
+
+    /// <summary>
+    /// The test site's connection string to its database. Its commands get the same wait as the create and drop: the
+    /// migrations that run first on a new database timed out at the default 30 seconds on a busy machine (ZA-700).
+    /// </summary>
+    internal static string SqlServerTestConnectionString(string server, string databaseName) =>
+        new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(server)
+        {
+            InitialCatalog = databaseName, CommandTimeout = (int)SqlServerAdminTimeout.TotalSeconds
+        }.ConnectionString;
 
     /// <summary>Closes the pooled connections to a SQL Server test database and drops it.</summary>
     public static async Task DropSqlServerDatabaseAsync(string connectionString)

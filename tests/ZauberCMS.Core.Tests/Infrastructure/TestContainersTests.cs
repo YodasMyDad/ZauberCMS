@@ -18,6 +18,19 @@ public class TestContainersTests
     }
 
     [Fact]
+    public void ZA700_a_sql_server_test_site_s_commands_wait_as_long_as_the_create()
+    {
+        // The migrations run on the new database straight after its create, and timed out at 30 seconds under load
+        var connectionString = TestContainers.SqlServerTestConnectionString(
+            "Server=localhost;Integrated Security=true;TrustServerCertificate=true", "zauber_test_x");
+        using var connection = new SqlConnection(connectionString);
+        using var command = connection.CreateCommand();
+
+        Assert.Equal("zauber_test_x", connection.Database);
+        Assert.Equal((int)TestContainers.SqlServerAdminTimeout.TotalSeconds, command.CommandTimeout);
+    }
+
+    [Fact]
     public async Task ZA665_a_sql_server_test_database_is_created_and_dropped()
     {
         // Skipped unless ZAUBER_TEST_SQLSERVER names a server (Docs/Standards.md §9)
