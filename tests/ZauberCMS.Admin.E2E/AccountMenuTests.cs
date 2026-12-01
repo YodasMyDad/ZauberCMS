@@ -432,6 +432,66 @@ public class AccountMenuTests(AdminSite site)
         Assert.Equal(height, (await Box(close)).Height, 0.5);
     }
 
+    /// <summary>
+    /// ZA-744: a card's fields and button sit where <c>shell/a08-b</c> puts them: its body is space-2 over and under,
+    /// the first field a further space-5 down (28px from the card's top or its head's hairline), and the form's button
+    /// space-5 over the body's space-2 (28px from the card's foot). The first field sat 24px down and the button 20px
+    /// from the foot, so each card was 12px short. Every card that is a form, at both widths.
+    /// </summary>
+    [Theory]
+    [InlineData(1440)]
+    [InlineData(390)]
+    public async Task ZA744_a_card_s_first_field_and_its_button_sit_28px_in_from_its_edges(int width)
+    {
+        await using var context = await site.NewContextAsync(width, width == 390 ? 844 : 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await OpenYourAccountAsync(page, keyboard: false);
+
+        // For each card body: how far its first field (the row's content) is below its top, and how far its button's
+        // foot is above its foot
+        var gaps = await page.Locator(Panel).EvaluateAsync<double[][]>("""
+            p => [...p.querySelectorAll('.zauber-current-user-card-body:not(.is-padded)')].map(b => {
+              const body = b.getBoundingClientRect();
+              const field = b.querySelector('.zauber-current-user-row-label').getBoundingClientRect();
+              const buttons = b.querySelectorAll('.zauber-current-user-actions .rz-button');
+              const button = buttons[buttons.length - 1].getBoundingClientRect();
+              return [field.top - body.top, body.bottom - button.bottom];
+            })
+            """);
+        Assert.Equal(4, gaps.Length);
+        Assert.All(gaps, gap =>
+        {
+            Assert.Equal(28, gap[0], 0.5);
+            Assert.Equal(28, gap[1], 0.5);
+        });
+    }
+
+    /// <summary>
+    /// ZA-744: a refused form's error summary sits where <c>shell/a08-d</c> puts it, 28px below the card's head (the
+    /// body's space-2 and the summary's space-5), with its first field space-4 under it. It sat 24px down.
+    /// </summary>
+    [Fact]
+    public async Task ZA744_a_refused_form_s_summary_sits_28px_below_the_card_s_head()
+    {
+        var screen = Snapshots.Screens.All.Single(s => s.FileName == "A08-password-refused");
+        await using var context = await site.NewContextAsync(1440, 900, signedIn: screen.SignedIn);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(screen.Path(site.Data));
+        await screen.Prepare(page, site.Data);
+
+        var gaps = await page.Locator(Panel + " .zauber-form-errors").EvaluateAsync<double[]>("""
+            s => {
+              const body = s.closest('.zauber-current-user-card-body').getBoundingClientRect();
+              const summary = s.getBoundingClientRect();
+              const field = s.parentElement.querySelector('.zauber-current-user-row-label').getBoundingClientRect();
+              return [summary.top - body.top, field.top - summary.bottom];
+            }
+            """);
+        Assert.Equal(28, gaps[0], 0.5);
+        Assert.Equal(16, gaps[1], 0.5);
+    }
+
     private static async Task OpenYourAccountAsync(IPage page, bool keyboard)
     {
         var avatar = page.Locator(Avatar);

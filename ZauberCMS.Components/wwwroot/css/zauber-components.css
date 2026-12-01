@@ -1090,9 +1090,12 @@ button:not(:disabled):hover > .zauber-swatch {
   color: var(--zauber-color-text-title);
 }
 
+/* ZA-744: a08-b's body is space-2 over and under, its first field a further space-5 down (28px). Here space-3 over a
+   row's space-4 is the same 28px, and over the error summary's space-4 too (a08-d's space-5 over space-2); the body's
+   space-2 under the form's button. The first field sat 24px down and the button 20px from the foot. */
 .zauber-current-user-card-body {
   container-type: inline-size;
-  padding: var(--zauber-space-2) var(--zauber-space-6) 0;
+  padding: var(--zauber-space-3) var(--zauber-space-6) var(--zauber-space-2);
 }
 
 .zauber-current-user-card-body.is-padded {
