@@ -202,6 +202,47 @@ public class TreeActionsTests(AdminSite site)
     }
 
     [Fact]
+    public async Task ZA738_a_row_s_menu_focused_before_the_panels_script_came_still_gives_the_focus_back()
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        // The panels' script is held until a row's "…" has the focus, as on a slow fresh page
+        var release = new TaskCompletionSource();
+        await page.RouteAsync(url => IsPanelsScript(url), async route =>
+        {
+            await release.Task;
+            await route.ContinueAsync();
+        });
+        await AdminPage.GotoAsync(page, "/admin/media");
+        await AdminPage.WaitForLoadedAsync(page);
+        var images = SidebarTree.Row(page, site.Data.ImagesFolderId);
+        var more = await SidebarTree.ActionAsync(images, "more");
+        await more.FocusAsync();
+
+        var loaded = page.WaitForResponseAsync(r => IsPanelsScript(r.Url));
+        release.SetResult();
+        await loaded;
+        await page.WaitForFunctionAsync("() => new Promise(r => setTimeout(() => r(true), 200))");
+
+        // The "…" already has the focus: the click opens its menu without a focus event
+        await more.ClickAsync();
+        await SidebarTree.ChooseAsync(page, "Create folder…");
+        await SidebarTree.PanelAsync(page);
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
+        await page.Mouse.MoveAsync(1400, 880);
+        await SidebarTree.ClosePanelAsync(page);
+
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('.rz-sidebar [role=tree]')",
+            null, new() { Timeout = 5000 });
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    // The panels' module, under its fingerprinted name (BlazoredModal.<hash>.razor.js)
+    private static bool IsPanelsScript(string url) =>
+        url.Contains("/Modal/BlazoredModal.", StringComparison.Ordinal) &&
+        url.Split('?')[0].EndsWith(".razor.js", StringComparison.Ordinal);
+
+    [Fact]
     public async Task ZA726_at_390_a_picker_tree_in_its_full_screen_panel_has_44px_rows()
     {
         await using var context = await site.NewContextAsync(width: 390, height: 844);

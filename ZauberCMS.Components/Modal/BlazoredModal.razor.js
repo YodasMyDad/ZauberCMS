@@ -96,7 +96,11 @@ export function forgetPanels() {
 // A panel opened from a menu (a tree's context menu, a nav group's "…" menu) belongs to what opened the menu: the
 // menu's own item is gone when the panel closes
 const menus = '.rz-popup, .rz-context-menu, [role="menu"]';
-let lastFocusOutsideMenus = null;
+const outsideMenus = el => el instanceof Element && el !== document.body && el !== document.documentElement &&
+    !el.closest(menus) ? el : null;
+// This script is loaded as the layout first renders: a focus taken before it came (a row's "…" on a fresh page)
+// counts too (ZA-738)
+let lastFocusOutsideMenus = outsideMenus(document.activeElement);
 document.addEventListener('focusin', e => {
     fellFromMenu = false;
     if (e.target instanceof Element && !e.target.closest(menus)) {
@@ -115,7 +119,8 @@ export function rememberOpener(id) {
     let active = document.activeElement;
     const lost = !active || active === document.body || active === document.documentElement;
     if ((active instanceof Element && active.closest(menus)) || (lost && fellFromMenu)) {
-        active = lastFocusOutsideMenus;
+        // The menu's button, still open, when the focus was in the menu before this script came (ZA-738)
+        active = lastFocusOutsideMenus ?? document.querySelector('[aria-haspopup="menu"][aria-expanded="true"]');
     }
 
     openers.set(id, active && active !== document.body ? active : null);
