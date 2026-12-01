@@ -30,18 +30,15 @@ public class ValidateContent(IContentService contentService, IStringLocalizer<Za
         {
             var valuesInDict = item.PropertyData.ToDictionary(x => x.ContentTypePropertyId, x => x);
             // The page edits its compositions' properties too, so their "required" holds as the type's own (ZA-385)
-            var properties = contentType.ContentProperties.ToList();
-            var compositionIds = contentType.CompositionIds.Where(id => id != contentType.Id).Distinct().ToList();
-            if (compositionIds.Count > 0)
-            {
-                var compositions = await contentService.QueryContentTypesAsync(new QueryContentTypesParameters
+            // By the one rule (ContentTypeCompositions, COMP-8)
+            var compositionIds = ContentTypeCompositions.CompositionIdsOf(contentType).ToList();
+            var compositions = compositionIds.Count == 0
+                ? []
+                : (await contentService.QueryContentTypesAsync(new QueryContentTypesParameters
                 {
-                    // As the page editor finds them
                     Ids = compositionIds, OnlyCompositions = true, AmountPerPage = compositionIds.Count
-                });
-                properties.AddRange(compositions.Items.SelectMany(x => x.ContentProperties)
-                    .Where(x => properties.All(own => own.Id != x.Id)));
-            }
+                })).Items;
+            var properties = ContentTypeCompositions.PropertiesOf(contentType, compositions);
 
             foreach (var p in properties)
             {

@@ -73,13 +73,26 @@ public partial class ContentService
             return handlerResult;
         }
 
+        // Content types are few and their properties are a JSON column: the checks below compare in memory
+        var others = await dbContext.ContentTypes.AsNoTracking()
+            .Where(x => x.Id != parameters.ContentType.Id)
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
+
+        // Which compositions it may list, and which properties are its own (RB.3, COMP-8, COMP-10)
+        var compositionError = await ApplyCompositionRulesAsync(dbContext, parameters.ContentType, others,
+            cancellationToken);
+        if (compositionError != null)
+        {
+            handlerResult.AddMessage(compositionError, ResultMessageType.Error, nameof(ContentType.CompositionIds));
+            return handlerResult;
+        }
+
         // Each page reads its values by alias: two properties with one alias (on the type, or through its
         // compositions) would make one value hide the other (ZA-028). Refused, as Umbraco does.
-        var aliasClash = await FindPropertyAliasClashAsync(dbContext, parameters.ContentType, cancellationToken);
+        var aliasClash = FindPropertyAliasClash(parameters.ContentType, others);
         if (aliasClash != null)
         {
-            handlerResult.AddMessage(aliasClash.Value.Message, ResultMessageType.Error,
-                ValidationFields.PropertyName(aliasClash.Value.PropertyId));
+            handlerResult.AddMessage(aliasClash.Value.Message, ResultMessageType.Error, aliasClash.Value.Field);
             return handlerResult;
         }
 
@@ -143,33 +156,94 @@ public partial class ContentService
     }
 
     /// <summary>
-    /// The error to show when <paramref name="contentType"/> as it is about to be saved would give a page two
-    /// properties with one alias (ignoring case): on the type itself, between the type and its compositions, or, for a
-    /// composition, on any type that uses it. Null when every alias is unique.
+    /// The composition rules of a type save (RB.3, the way Umbraco's <c>ContentTypeEditingServiceBase</c> allows
+    /// compositions): a composition id the save adds must be another type that is a composition, and a composition
+    /// has none. Ids it already had that no longer are one (gone, or no longer a composition) gave it no properties
+    /// and are dropped; repeats too. Then the properties: on a composition every one is the composition's
+    /// (<see cref="PropertyType.IsFromComposition"/> set); on another type those of its compositions are theirs, so a
+    /// copy of one in its own list (an older save's) is left out, and the rest are its own (COMP-10). Returns the
+    /// error, or null.
     /// </summary>
-    private async Task<(string Message, Guid PropertyId)?> FindPropertyAliasClashAsync(IZauberDbContext dbContext, ContentType contentType,
-        CancellationToken cancellationToken)
+    private async Task<string?> ApplyCompositionRulesAsync(IZauberDbContext dbContext, ContentType contentType,
+        Dictionary<Guid, ContentType> others, CancellationToken cancellationToken)
     {
-        // Content types are few and their properties are a JSON column: compare in memory
-        var others = await dbContext.ContentTypes.AsNoTracking()
-            .Where(x => x.Id != contentType.Id)
-            .ToListAsync(cancellationToken);
-        var byId = others.ToDictionary(x => x.Id);
-        byId[contentType.Id] = contentType;
+        var storedIds = await dbContext.ContentTypes.AsNoTracking()
+            .Where(x => x.Id == contentType.Id)
+            .Select(x => x.CompositionIds)
+            .FirstOrDefaultAsync(cancellationToken) ?? [];
+
+        var kept = new List<Guid>();
+        foreach (var id in contentType.CompositionIds.Distinct())
+        {
+            var composition = others.GetValueOrDefault(id);
+            if (!contentType.IsComposition && composition is { IsComposition: true })
+            {
+                kept.Add(id);
+                continue;
+            }
+
+            if (storedIds.Contains(id))
+            {
+                continue;
+            }
+
+            if (contentType.IsComposition)
+            {
+                return text["content_compositionHasCompositions"];
+            }
+
+            return id == contentType.Id
+                ? text["content_compositionOfItself"]
+                : composition == null
+                    ? text["content_compositionNotFound"]
+                    : text["content_notAComposition", composition.Name ?? string.Empty];
+        }
+
+        contentType.CompositionIds = kept;
+
+        if (contentType.IsComposition)
+        {
+            foreach (var property in contentType.ContentProperties)
+            {
+                property.IsFromComposition = true;
+            }
+
+            return null;
+        }
+
+        var compositionPropertyIds = ContentTypeCompositions.CompositionsOf(contentType, others.Values)
+            .SelectMany(c => c.ContentProperties).Select(p => p.Id).ToHashSet();
+        contentType.ContentProperties.RemoveAll(p => compositionPropertyIds.Contains(p.Id));
+        foreach (var property in contentType.ContentProperties)
+        {
+            property.IsFromComposition = false;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The error to show, and the field it is about, when <paramref name="contentType"/> as it is about to be saved
+    /// would give a page two properties with one alias (ignoring case): on the type itself, between the type and its
+    /// compositions, between two of its compositions (COMP-5), or, for a composition, on any type that uses it. Null
+    /// when every alias is unique.
+    /// </summary>
+    private (string Message, string Field)? FindPropertyAliasClash(ContentType contentType,
+        Dictionary<Guid, ContentType> others)
+    {
+        var all = others.Values.Where(x => x.Id != contentType.Id).Append(contentType).ToList();
 
         var typesToCheck = new List<ContentType> { contentType };
         if (contentType.IsComposition)
         {
-            typesToCheck.AddRange(others.Where(x => x.CompositionIds.Contains(contentType.Id)));
+            typesToCheck.AddRange(others.Values.Where(x =>
+                ContentTypeCompositions.CompositionIdsOf(x).Contains(contentType.Id)));
         }
 
         foreach (var type in typesToCheck)
         {
             var sources = new List<ContentType> { type };
-            sources.AddRange(type.CompositionIds.Distinct()
-                .Where(id => id != type.Id)
-                .Select(byId.GetValueOrDefault)
-                .OfType<ContentType>());
+            sources.AddRange(ContentTypeCompositions.CompositionsOf(type, all));
 
             var seen = new Dictionary<string, (ContentType Source, Guid PropertyId)>(StringComparer.OrdinalIgnoreCase);
             foreach (var source in sources)
@@ -189,19 +263,26 @@ public partial class ContentService
                         continue;
                     }
 
-                    if (!ReferenceEquals(first, contentType) && !ReferenceEquals(source, contentType))
+                    if (!ReferenceEquals(type, contentType) && !ReferenceEquals(first, contentType) &&
+                        !ReferenceEquals(source, contentType))
                     {
-                        // A clash this save doesn't touch (between two other types, already stored): not this save's
-                        // to refuse, or a composition could never be saved again
+                        // On a type that uses the composition being saved, a clash between two others, already
+                        // stored: not this save's to refuse, or the composition could never be saved again. On the
+                        // type being saved every clash is its own, two of its compositions' included (COMP-5)
                         continue;
                     }
 
-                    // Shown under the property of the type being saved (Roadmap D230)
-                    var ownPropertyId = ReferenceEquals(source, contentType) ? property.Id : firstPropertyId;
+                    // Shown under the property of the type being saved (Roadmap D230); a clash between two of its
+                    // compositions under its compositions
+                    var field = ReferenceEquals(source, contentType)
+                        ? ValidationFields.PropertyName(property.Id)
+                        : ReferenceEquals(first, contentType)
+                            ? ValidationFields.PropertyName(firstPropertyId)
+                            : nameof(ContentType.CompositionIds);
                     return ReferenceEquals(first, source)
-                        ? (text["content_propertyAliasUsedTwice", source.Name ?? string.Empty, alias], ownPropertyId)
+                        ? (text["content_propertyAliasUsedTwice", source.Name ?? string.Empty, alias], field)
                         : (text["content_propertyAliasUsedByTwoTypes", alias, first.Name ?? string.Empty,
-                            source.Name ?? string.Empty, type.Name ?? string.Empty], ownPropertyId);
+                            source.Name ?? string.Empty, type.Name ?? string.Empty], field);
                 }
             }
         }

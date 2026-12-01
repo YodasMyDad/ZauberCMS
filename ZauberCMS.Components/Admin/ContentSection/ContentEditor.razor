@@ -720,11 +720,8 @@ else
                 // sort orders (D300)
                 SelectedCompositions = TabPropertyOrder.InTypeOrder(compositions.Items, ContentType);
 
-                // Now append any composition properties
-                foreach (var selectedComposition in SelectedCompositions)
-                {
-                    AllProperties.AddRange(selectedComposition.ContentProperties);
-                }
+                // Now the compositions' properties, by the one rule (COMP-8, COMP-10)
+                TabPropertyOrder.TakeEffectiveProperties(ContentType, SelectedCompositions);
             }
         }
     }

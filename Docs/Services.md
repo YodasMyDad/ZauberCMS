@@ -351,6 +351,25 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   object is refused as an edit of an outdated copy. A dialog that saves must be the only one that saves — the code
   that opened it uses the saved entity from the dialog result and does not save again.
 
+## Content types and compositions (Roadmap PB)
+
+- **One rule for a type's properties** (`ContentTypeCompositions`, public, Umbraco's `CompositionPropertyTypes`;
+  COMP-8): a page or block of a type has the type's own properties and those of the compositions it lists
+  (`CompositionIds`) that are compositions (`IsComposition`), each once, not the type itself, in the type's order; a
+  composition takes none from others. A property belongs to the composition that has it: a copy of it in the type's
+  own list (left by an older save) gives way to the composition's. The page and type editors, validation, block walks
+  (`NestedContentTree`), tag links, block labels, version restore, export and import, and the sitemap all use it.
+  Code of a site's own: `ContentTypeCompositions.PropertiesOf(type, compositions)` with the compositions from
+  `QueryContentTypesAsync` (`Ids = CompositionIdsOf(type)`, `OnlyCompositions = true`).
+- **The type save's composition rules** (RB.3, as Umbraco's `ContentTypeEditingServiceBase` allows compositions): a
+  composition id the save adds must be another type that is a composition (refused: missing, a page or element type,
+  the type itself), and a composition lists none; refused under `CompositionIds`. Ids the type already had that no
+  longer are compositions gave it no properties and are dropped. Two properties with one alias are refused on the type
+  itself, between the type and a composition, between two of its compositions (COMP-5, under `CompositionIds`) and,
+  for a composition, on every type that uses it. The server sets `PropertyType.IsFromComposition`: every property of a
+  composition has it, a type's own never do, and a copy of a composition's property sent in a type's own list is left
+  out (COMP-10).
+
 ## Audit
 
 `SaveChangesAndLog` does **not** write audit rows ("Log" = error logging). Two patterns:

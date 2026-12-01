@@ -110,7 +110,8 @@ public partial class BlockLabelService(
 
             namesProperties = true;
             properties ??= OwnProperties(parameters.ElementType);
-            if (!properties.ContainsKey(name) && parameters.ElementType.CompositionIds.Count > 0 && !compositionsRead)
+            if (!properties.ContainsKey(name) && ContentTypeCompositions.CompositionIdsOf(parameters.ElementType).Count > 0 &&
+                !compositionsRead)
             {
                 // Only for an alias the type itself does not have
                 foreach (var property in await CompositionPropertiesAsync(parameters.ElementType, cancellationToken))
@@ -191,18 +192,20 @@ public partial class BlockLabelService(
     private async Task<List<PropertyType>> CompositionPropertiesAsync(ContentType elementType,
         CancellationToken cancellationToken)
     {
-        var ids = elementType.CompositionIds.Order().ToList();
+        var ids = ContentTypeCompositions.CompositionIdsOf(elementType).Order().ToList();
         var key = $"{nameof(ContentType)}-BlockLabelCompositions-{string.Join(',', ids)}";
         var properties = await cacheService.GetSetCachedItemAsync(key, async () =>
         {
             var compositions = await contentService.QueryContentTypesAsync(new QueryContentTypesParameters
             {
                 Ids = ids,
-                IncludeCompositions = true,
+                OnlyCompositions = true,
                 IncludeElementTypes = true,
                 AmountPerPage = ids.Count
             }, cancellationToken);
-            return compositions.Items.SelectMany(x => x.ContentProperties).Where(p => p.Alias != null).ToList();
+            // Only compositions, by the one rule (ContentTypeCompositions, COMP-8)
+            return ContentTypeCompositions.CompositionsOf(elementType, compositions.Items)
+                .SelectMany(x => x.ContentProperties).Where(p => p.Alias != null).ToList();
         });
         return properties ?? [];
     }

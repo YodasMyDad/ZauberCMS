@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ZauberCMS.Core.Content;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Tags.Interfaces;
@@ -101,19 +102,8 @@ internal static class ContentTagLinks
         Guid contentTypeId, Dictionary<string, ITagReferenceProvider> providers, CancellationToken cancellationToken)
     {
         var result = new Dictionary<Guid, ITagReferenceProvider>();
-        var contentType = await dbContext.ContentTypes.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == contentTypeId, cancellationToken);
-        if (contentType == null) return result;
-
-        var properties = contentType.ContentProperties.ToList();
-        if (contentType.CompositionIds.Count > 0)
-        {
-            var compositionIds = contentType.CompositionIds;
-            properties.AddRange((await dbContext.ContentTypes.AsNoTracking()
-                    .Where(x => compositionIds.Contains(x.Id)).ToListAsync(cancellationToken))
-                .SelectMany(x => x.ContentProperties));
-        }
-
+        // The type's own and its compositions' (ContentTypeCompositions, COMP-8), as stored
+        var properties = await ContentTypeCompositions.LoadPropertiesAsync(dbContext, contentTypeId, cancellationToken);
         foreach (var property in properties)
         {
             if (property.ComponentAlias != null && providers.TryGetValue(property.ComponentAlias, out var provider))

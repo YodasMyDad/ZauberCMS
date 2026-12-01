@@ -6346,6 +6346,21 @@ Owner instructions for this phase (2026-11-25), followed above:
 - **Hot reload.** Check that hot reload works well for ZauberCMS in the dev site and in a template-built site
   (Razor, C# and CSS edits, admin and front-end), and fix what stops it.
 
+### UI programme phase PB — Backend fixes: compositions and element types (2026-12-01)
+
+The tasks, their acceptance tests and status are in [ui-ux/ROADMAP.md](ui-ux/ROADMAP.md) ("PB. Backend fixes");
+the findings in [ui-ux/REVIEW.md](ui-ux/REVIEW.md) §3.1; the rules in [Services.md](Services.md) "Content types and
+compositions". No migration.
+
+**Release notes (D18):**
+- RB.3: a content type save refuses a composition it adds that is not a composition (gone, a page or element type,
+  the type itself) and any composition on a composition; ids already stored that are no longer compositions are
+  dropped. Two of a type's compositions with a property of one alias are refused on the type (they were accepted, and
+  the pages then held two values under one alias). The server sets `PropertyType.IsFromComposition`, and a copy of a
+  composition's property in a type's own list is no longer kept. Every place that works out a type's properties
+  (validation, block walks, tags, labels, the sitemap, the editors) takes them only from types that are compositions.
+  New public type: `ZauberCMS.Core.Content.ContentTypeCompositions`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

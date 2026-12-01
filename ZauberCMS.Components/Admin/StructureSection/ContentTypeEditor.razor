@@ -806,12 +806,9 @@
                 // In the type's order, as the content page has them: it decides between two compositions' equal sort orders (D300)
                 SelectedCompositions = TabPropertyOrder.InTypeOrder(Compositions, ContentType);
             
-                // Now append any composition properties
-                foreach (var selectedComposition in SelectedCompositions)
-                {
-                    AllProperties.AddRange(selectedComposition.ContentProperties);
-                }
-            }   
+                // Now the compositions' properties, by the one rule (COMP-8, COMP-10)
+                TabPropertyOrder.TakeEffectiveProperties(ContentType, SelectedCompositions);
+            }
         }
 
         InitialCompositionIds = [.. ContentType.CompositionIds];

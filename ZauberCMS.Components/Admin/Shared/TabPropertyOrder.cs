@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Localization;
+using ZauberCMS.Core.Content;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Localization;
@@ -87,9 +88,24 @@ internal static class TabPropertyOrder
         ArgumentNullException.ThrowIfNull(selected);
         ArgumentNullException.ThrowIfNull(contentType);
 
-        return selected.Where(c => contentType.CompositionIds.Contains(c.Id))
-            .OrderBy(c => contentType.CompositionIds.IndexOf(c.Id))
-            .ToList();
+        // The one rule (ContentTypeCompositions, COMP-8): only compositions, not the type itself, each once
+        return ContentTypeCompositions.CompositionsOf(contentType, selected);
+    }
+
+    /// <summary>
+    /// Puts every property a page of <paramref name="contentType"/> has into the type's own list (which the content
+    /// and content type pages edit): its own, then its <paramref name="compositions"/>' (in the type's order), each
+    /// once, by <see cref="ContentTypeCompositions.PropertiesOf"/>. A copy of a composition's property that an older
+    /// save left in the type's own list gives way to the composition's (COMP-10).
+    /// </summary>
+    public static void TakeEffectiveProperties(ContentType contentType, IReadOnlyList<ContentType> compositions)
+    {
+        ArgumentNullException.ThrowIfNull(contentType);
+        ArgumentNullException.ThrowIfNull(compositions);
+
+        var effective = ContentTypeCompositions.PropertiesOf(contentType, compositions);
+        contentType.ContentProperties.Clear();
+        contentType.ContentProperties.AddRange(effective);
     }
 
     /// <summary>

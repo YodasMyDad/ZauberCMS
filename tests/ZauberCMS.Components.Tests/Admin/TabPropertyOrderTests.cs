@@ -21,6 +21,9 @@ public class TabPropertyOrderTests
     private static PropertyType Own(string name, int sortOrder, string tab = Tab) =>
         new() { Name = name, Alias = name.ToLowerInvariant(), SortOrder = sortOrder, TabAlias = tab };
 
+    // Compositions are only taken from types that are compositions (ContentTypeCompositions, COMP-8)
+    private static ContentType Composition(string name) => new() { Name = name, IsComposition = true };
+
     private static PropertyType Inherited(string name, int sortOrder, string tab = Tab) =>
         new() { Name = name, Alias = name.ToLowerInvariant(), SortOrder = sortOrder, TabAlias = tab, IsFromComposition = true };
 
@@ -244,7 +247,7 @@ public class TabPropertyOrderTests
     [Fact]
     public void Compositions_are_taken_in_the_order_the_type_lists_them_not_the_querys()
     {
-        var (seo, hero, other) = (new ContentType { Name = "SEO" }, new ContentType { Name = "Hero" }, new ContentType { Name = "Other" });
+        var (seo, hero, other) = (Composition("SEO"), Composition("Hero"), Composition("Other"));
         var type = new ContentType { CompositionIds = [hero.Id, seo.Id] };
 
         // The query returns them updated last first

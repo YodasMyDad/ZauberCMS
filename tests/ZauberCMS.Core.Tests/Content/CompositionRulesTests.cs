@@ -1,0 +1,162 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ZauberCMS.Core.Content;
+using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Shared.Models;
+using ZauberCMS.Core.Tests.Infrastructure;
+
+namespace ZauberCMS.Core.Tests.Content;
+
+/// <summary>
+/// Roadmap RB.3 (COMP-5, COMP-8, COMP-10): which compositions a type save accepts, and which properties are a type's
+/// own, decided by one rule (<see cref="ContentTypeCompositions"/>).
+/// </summary>
+public class CompositionRulesTests : IAsyncLifetime
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private TestSite _site = null!;
+
+    public async ValueTask InitializeAsync() => _site = await TestSite.CreateAsync();
+
+    public async ValueTask DisposeAsync() => await _site.DisposeAsync();
+
+    [Fact]
+    public async Task Two_compositions_sharing_an_alias_are_refused_on_the_type()
+    {
+        var seo = await SaveAsync(Composition("seo", TextBox("title")));
+        var hero = await SaveAsync(Composition("hero", TextBox("title")));
+
+        var result = await SaveTypeAsync(new ContentType
+        {
+            Name = "article", Alias = "article", CompositionIds = [seo.Entity!.Id, hero.Entity!.Id]
+        });
+
+        Assert.False(result.Success);
+        var message = Assert.Single(result.Messages);
+        Assert.Contains("'title'", message.Message, StringComparison.Ordinal);
+        Assert.Equal(nameof(ContentType.CompositionIds), message.Field);
+        Assert.False(await _site.QueryDatabaseAsync(db => db.ContentTypes.AnyAsync(x => x.Alias == "article", Ct)));
+    }
+
+    [Fact]
+    public async Task Composition_ids_must_be_compositions()
+    {
+        var page = (await SaveAsync(new ContentType { Name = "page", Alias = "page" })).Entity!;
+        var article = (await SaveAsync(new ContentType { Name = "article", Alias = "article" })).Entity!;
+
+        var missing = await SaveTypeAsync(Reload(article, [Guid.NewGuid()]));
+        var pageType = await SaveTypeAsync(Reload(article, [page.Id]));
+        var itself = await SaveTypeAsync(Reload(article, [article.Id]));
+
+        Assert.False(missing.Success);
+        Assert.False(pageType.Success);
+        Assert.Contains("'page'", Assert.Single(pageType.Messages).Message, StringComparison.Ordinal);
+        Assert.False(itself.Success);
+        Assert.All([missing, pageType, itself],
+            r => Assert.Equal(nameof(ContentType.CompositionIds), Assert.Single(r.Messages).Field));
+        Assert.Empty((await StoredAsync(article.Id)).CompositionIds);
+    }
+
+    [Fact]
+    public async Task A_composition_cannot_have_compositions()
+    {
+        var seo = (await SaveAsync(Composition("seo", TextBox("title")))).Entity!;
+
+        var result = await SaveTypeAsync(new ContentType
+        {
+            Name = "hero", Alias = "hero", IsComposition = true, CompositionIds = [seo.Id]
+        });
+
+        Assert.False(result.Success);
+        Assert.Equal(nameof(ContentType.CompositionIds), Assert.Single(result.Messages).Field);
+    }
+
+    [Fact]
+    public async Task Server_marks_composition_properties()
+    {
+        // A composition saved by code without the flag gets it on every property
+        var seoTitle = TextBox("seoTitle");
+        seoTitle.IsFromComposition = false;
+        var seo = (await SaveAsync(Composition("seo", seoTitle))).Entity!;
+        Assert.All((await StoredAsync(seo.Id)).ContentProperties, p => Assert.True(p.IsFromComposition));
+
+        // A type sent with a copy of its composition's property (and its own flagged wrongly) keeps only its own
+        var heading = TextBox("heading");
+        heading.IsFromComposition = true;
+        var copy = TextBox("seoTitle");
+        copy.Id = seoTitle.Id;
+        var article = (await SaveAsync(new ContentType
+        {
+            Name = "article", Alias = "article", CompositionIds = [seo.Id], ContentProperties = [heading, copy]
+        })).Entity!;
+
+        var stored = await StoredAsync(article.Id);
+        var own = Assert.Single(stored.ContentProperties);
+        Assert.Equal("heading", own.Alias);
+        Assert.False(own.IsFromComposition);
+
+        // The page has both, once each
+        var properties = ContentTypeCompositions.PropertiesOf(stored, [await StoredAsync(seo.Id)]);
+        Assert.Equal(["heading", "seoTitle"], properties.Select(p => p.Alias));
+    }
+
+    [Fact]
+    public async Task A_composition_id_no_longer_a_composition_is_dropped_on_the_next_save()
+    {
+        var seo = (await SaveAsync(Composition("seo", TextBox("seoTitle")))).Entity!;
+        var article = (await SaveAsync(new ContentType
+        {
+            Name = "article", Alias = "article", CompositionIds = [seo.Id]
+        })).Entity!;
+        // Stored before the rule: the composition was made a page type since
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var stored = await db.ContentTypes.SingleAsync(x => x.Id == seo.Id, Ct);
+            stored.IsComposition = false;
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var result = await SaveTypeAsync(await StoredAsync(article.Id));
+
+        Assert.True(result.Success, TestSite.Describe(result.Messages));
+        Assert.Empty((await StoredAsync(article.Id)).CompositionIds);
+    }
+
+    // ---- helpers ----
+
+    private static ContentType Composition(string alias, params PropertyType[] properties) => new()
+    {
+        Name = alias, Alias = alias, IsComposition = true, ContentProperties = [.. properties]
+    };
+
+    private static PropertyType TextBox(string alias) => new()
+    {
+        Alias = alias, Name = alias, ComponentAlias = "ZauberCMS.Textbox", Component = "ZauberCMS.Components.Editors.TextBox"
+    };
+
+    private static ContentType Reload(ContentType type, List<Guid> compositionIds) => new()
+    {
+        Id = type.Id, Name = type.Name, Alias = type.Alias, CompositionIds = compositionIds,
+        ContentProperties = [.. type.ContentProperties], Tabs = [.. type.Tabs]
+    };
+
+    private async Task<HandlerResult<ContentType>> SaveAsync(ContentType type)
+    {
+        var result = await SaveTypeAsync(type);
+        Assert.True(result.Success, TestSite.Describe(result.Messages));
+        return result;
+    }
+
+    private async Task<HandlerResult<ContentType>> SaveTypeAsync(ContentType type)
+    {
+        using var scope = _site.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IContentService>()
+            .SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = type }, Ct);
+    }
+
+    private Task<ContentType> StoredAsync(Guid id) =>
+        _site.QueryDatabaseAsync(db => db.ContentTypes.AsNoTracking().SingleAsync(x => x.Id == id, Ct));
+}

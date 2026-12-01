@@ -79,26 +79,14 @@ internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionMan
         if (_propertiesByContentType.TryGetValue(contentTypeId, out var cached)) return cached;
 
         var properties = new Dictionary<Guid, NestedProperty>();
-        var contentType = await dbContext.ContentTypes.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == contentTypeId, cancellationToken);
-        if (contentType != null)
+        // The type's own and its compositions' (ContentTypeCompositions, COMP-8), as stored
+        foreach (var property in await ContentTypeCompositions.LoadPropertiesAsync(dbContext, contentTypeId,
+                     cancellationToken))
         {
-            var all = contentType.ContentProperties.ToList();
-            if (contentType.CompositionIds.Count > 0)
+            if (property.ComponentAlias != null &&
+                Providers.TryGetValue(property.ComponentAlias, out var provider))
             {
-                var compositionIds = contentType.CompositionIds;
-                var compositions = await dbContext.ContentTypes.AsNoTracking()
-                    .Where(x => compositionIds.Contains(x.Id)).ToListAsync(cancellationToken);
-                all.AddRange(compositions.SelectMany(x => x.ContentProperties));
-            }
-
-            foreach (var property in all)
-            {
-                if (property.ComponentAlias != null &&
-                    Providers.TryGetValue(property.ComponentAlias, out var provider))
-                {
-                    properties.TryAdd(property.Id, new NestedProperty(property, provider));
-                }
+                properties.TryAdd(property.Id, new NestedProperty(property, provider));
             }
         }
 

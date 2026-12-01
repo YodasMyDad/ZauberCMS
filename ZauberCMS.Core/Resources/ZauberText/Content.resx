@@ -235,4 +235,20 @@
     <value>A folder can't be moved into itself or into a folder inside it</value>
     <comment>Moving a content type folder (Structure): the folder chosen is the one moved or one below it</comment>
   </data>
+  <data name="content_compositionHasCompositions" xml:space="preserve">
+    <value>A composition can't have compositions of its own.</value>
+    <comment>Saving a composition that lists compositions (Roadmap RB.3): refused, nothing is saved</comment>
+  </data>
+  <data name="content_compositionOfItself" xml:space="preserve">
+    <value>A content type can't be a composition of itself.</value>
+    <comment>Saving a content type whose compositions include itself (Roadmap RB.3): refused, nothing is saved</comment>
+  </data>
+  <data name="content_compositionNotFound" xml:space="preserve">
+    <value>One of the compositions chosen no longer exists. Choose the compositions again.</value>
+    <comment>Saving a content type with a composition that was deleted since it was chosen (Roadmap RB.3): refused, nothing is saved</comment>
+  </data>
+  <data name="content_notAComposition" xml:space="preserve">
+    <value>'{0}' is not a composition, so it can't be added as one.</value>
+    <comment>Saving a content type with a composition that is a page type, an element type or a folder (Roadmap RB.3): refused. {0} = that type's name</comment>
+  </data>
 </root>

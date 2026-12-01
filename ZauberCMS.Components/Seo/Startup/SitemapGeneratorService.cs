@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Components.Seo.Models;
+using ZauberCMS.Core.Content;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
@@ -476,25 +477,20 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
 
         if (seoProperty != null) return seoProperty;
 
-        // Check compositions if not found
-        if (contentType.CompositionIds.Count > 0)
+        // Then its compositions', by the one rule (ContentTypeCompositions, COMP-8)
+        var compositionIds = ContentTypeCompositions.CompositionIdsOf(contentType).ToList();
+        if (compositionIds.Count > 0)
         {
-            foreach (var compositionId in contentType.CompositionIds)
+            var compositions = await contentService.QueryContentTypesAsync(new QueryContentTypesParameters
             {
-                var compositionType = await contentService.GetContentTypeAsync(
-                    new GetContentTypeParameters { Id = compositionId });
-
-                if (compositionType != null)
-                {
-                    seoProperty = compositionType.ContentProperties
-                        .FirstOrDefault(x => x.Component == "ZauberCMS.Components.Editors.SeoProperty");
-
-                    if (seoProperty != null) return seoProperty;
-                }
-            }
+                Ids = compositionIds, OnlyCompositions = true, IncludeElementTypes = true,
+                AmountPerPage = compositionIds.Count
+            });
+            seoProperty = ContentTypeCompositions.PropertiesOf(contentType, compositions.Items)
+                .FirstOrDefault(x => x.Component == "ZauberCMS.Components.Editors.SeoProperty");
         }
 
-        return null;
+        return seoProperty;
     }
 
     /// <summary>

@@ -343,6 +343,7 @@ ZauberCMS.Core: ZauberCMS.Core.Constants+Roles
 ZauberCMS.Core: ZauberCMS.Core.Constants+Sections
 ZauberCMS.Core: ZauberCMS.Core.Constants+Sections+SectionNavGroups
 ZauberCMS.Core: ZauberCMS.Core.Constants+Sections+Trees
+ZauberCMS.Core: ZauberCMS.Core.Content.ContentTypeCompositions
 ZauberCMS.Core: ZauberCMS.Core.Content.ContentUrl
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockLabelService
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockLabelValueFormatter
