@@ -94,6 +94,7 @@ public class ContentPublishingService(
         var outcomes = new Dictionary<Guid, Outcome>();
         // Whether each page handled so far is live now: the reason given to the pages under one that failed
         var liveNow = new Dictionary<Guid, bool>();
+        List<IValidate<Models.Content>>? validators = null;
         for (var i = 0; i < branch.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -147,7 +148,9 @@ public class ContentPublishingService(
                 continue;
             }
 
-            var reason = await PublishPageAsync(page, cancellationToken);
+            // The validators are made once for the run, as the admin's ValidateService makes them once
+            validators ??= extensionManager.GetInstances<IValidate<Models.Content>>(true).Values.ToList();
+            var reason = await PublishPageAsync(page, validators, cancellationToken);
             if (reason == null)
             {
                 outcomes[page.Id] = Outcome.Published;
@@ -231,7 +234,8 @@ public class ContentPublishingService(
     /// <summary>
     /// Publishes one page's saved version; null when it was published, else why not (in the reader's language).
     /// </summary>
-    private async Task<string?> PublishPageAsync(BranchPage page, CancellationToken cancellationToken)
+    private async Task<string?> PublishPageAsync(BranchPage page, List<IValidate<Models.Content>> validators,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -255,7 +259,7 @@ public class ContentPublishingService(
 
             content.Published = true;
             var problems = new List<string>();
-            foreach (var validator in extensionManager.GetInstances<IValidate<Models.Content>>(true).Values)
+            foreach (var validator in validators)
             {
                 problems.AddRange((await validator.Validate(content)).AllMessages);
             }

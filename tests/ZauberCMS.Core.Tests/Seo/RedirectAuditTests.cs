@@ -10,15 +10,18 @@ namespace ZauberCMS.Core.Tests.Seo;
 /// <summary>
 /// ZA-800: a redirect's save and delete wrote their audit row in a save of its own before the change (AGENTS.md rule
 /// 5, as ZA-012 was for content), so a change a save hook stopped, or one that failed, still read as done in the audit.
-/// The row is staged with the change and written by its one save.
+/// The row is staged with the change and written by its one save. Runs on SQLite here and on PostgreSQL and SQL Server
+/// in the classes at the end.
 /// </summary>
 public class RedirectAuditTests : IAsyncLifetime
 {
+    protected virtual string DatabaseProvider => TestSite.SqliteProvider;
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private TestSite _site = null!;
 
-    public async ValueTask InitializeAsync() => _site = await TestSite.CreateAsync();
+    public async ValueTask InitializeAsync() => _site = await TestSite.CreateAsync(databaseProvider: DatabaseProvider);
 
     public async ValueTask DisposeAsync() => await _site.DisposeAsync();
 
@@ -61,4 +64,16 @@ public class RedirectAuditTests : IAsyncLifetime
         return await scope.ServiceProvider.GetRequiredService<ISeoService>()
             .DeleteRedirectAsync(new DeleteRedirectParameters { Id = id }, Ct);
     }
+}
+
+/// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>
+public class RedirectAuditTestsOnPostgreSql : RedirectAuditTests
+{
+    protected override string DatabaseProvider => TestSite.PostgreSqlProvider;
+}
+
+/// <summary>The same tests on SQL Server; skipped without <c>ZAUBER_TEST_SQLSERVER</c>.</summary>
+public class RedirectAuditTestsOnSqlServer : RedirectAuditTests
+{
+    protected override string DatabaseProvider => TestSite.SqlServerProvider;
 }
