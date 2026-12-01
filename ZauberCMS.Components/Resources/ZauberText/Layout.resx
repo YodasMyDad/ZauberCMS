@@ -89,7 +89,7 @@
     <comment>Admin layout: label (read by screen readers) of the divider that changes the navigation's width</comment>
   </data>
   <data name="layout_navigationWidthHint" xml:space="preserve">
-    <value>Drag to change the width. Double-click, or press Enter, for the default.</value>
+    <value>Drag to change the width, or to the edge to collapse the navigation. Double-click, or press Enter, for the default. Ctrl+[ collapses and opens it.</value>
     <comment>Admin layout: tooltip of the divider that changes the navigation's width</comment>
   </data>
   <data name="layout_newEmailAddress" xml:space="preserve">
@@ -163,6 +163,10 @@
   <data name="layout_sendLink" xml:space="preserve">
     <value>Send the link</value>
     <comment>Your account panel: button that sends the confirmation link to the new email address</comment>
+  </data>
+  <data name="layout_showNavigation" xml:space="preserve">
+    <value>Show navigation</value>
+    <comment>Admin sidebar: the button on the collapsed navigation's rail that opens it again (Ctrl+[ does too)</comment>
   </data>
   <data name="layout_sidebarLabel" xml:space="preserve">
     <value>{0} tree</value>

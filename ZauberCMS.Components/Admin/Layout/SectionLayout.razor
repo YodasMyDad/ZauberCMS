@@ -49,7 +49,8 @@
             @* The landmarks (guide §9, R2.2): the header is the banner, the sidebar a navigation named after its
                section (the section links are a second, named "Sections"), the body the main region *@
             <RadzenHeader class="zauber-header" role="banner">
-                <IconButton Icon="menu" Label="@L["layout_toggleNavigation"]" Click="@ToggleSideBar"/>
+                @* At 768px and below the navigation is a drawer this button opens and closes *@
+                <IconButton Icon="menu" Label="@L["layout_toggleNavigation"]" class="zauber-menu-btn" Click="@ToggleSideBar"/>
                 <a class="zauber-brand" href="@NavigationManager.ToSiteUrl(Urls.AdminBaseUrl)"
                    aria-label="@L["layout_brandLink", L["layout_brandName"]]">
                     <ZauberCMS.Components.Shared.ZauberLogo CssClasses="zauber-brand-logo"/>
@@ -65,12 +66,16 @@
             </RadzenHeader>
             @if (!SectionAlias.IsNullOrWhiteSpace())
             {
-                @* The navigation's width can be dragged (wwwroot/js/admin-sidebar.js, loaded by App.razor): the trees
-                   scroll inside the sidebar, so the divider on its edge stays in place. *@
-                @* The sidebar holds the box the trees scroll in and the divider on its edge (zauber-sidebar,
-                   zauber-components.css) *@
+                @* The sidebar's frame (guide §6.9, R2.3; wwwroot/js/admin-sidebar.js, loaded by App.razor): its width
+                   is dragged on the divider at its edge, 240 to 480px, and kept per browser; Ctrl+[, or the divider
+                   dragged to the edge, collapses it to a 48px rail whose Show navigation opens it again. The trees
+                   scroll inside it, so the divider stays in place. *@
                 <RadzenSidebar @bind-Expanded="@Expanded" class="zauber-sidebar" role="navigation"
                                aria-label="@L["layout_sidebarLabel", _sectionName]">
+                    <div class="zauber-sidebar-rail">
+                        <IconButton Icon="dock_to_right" Label="@L["layout_showNavigation"]" data-zauber-sidebar-open=""
+                                    aria-keyshortcuts="Control+["/>
+                    </div>
                     <div class="zauber-sidebar-scroll">
                         @* The trees, nav groups and nav items, plugins' included: one that throws leaves the page open *@
                         <AdminErrorBoundary @ref="_treesBoundary" Name="@L["layout_navigationBoundary"]">

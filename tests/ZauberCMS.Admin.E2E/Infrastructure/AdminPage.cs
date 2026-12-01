@@ -86,28 +86,51 @@ public static class AdminPage
         await page.EvaluateAsync("() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))");
     }
 
-    // Open: the sidebar is wider than a sliver (collapsed, Radzen gives it no width)
+    // Open: the sidebar shows and is wider than the 48px rail (at desktop widths, R2.3); the closed drawer at 768px
+    // and below is hidden or has no width (R2.4)
     private const string SidebarIsOpen =
-        "open => { const s = document.querySelector('.rz-sidebar'); const w = s ? s.getBoundingClientRect().width : 0; return open ? w > 40 : w <= 40; }";
+        "open => { const s = document.querySelector('.rz-sidebar'); " +
+        "const shown = !!s && getComputedStyle(s).visibility !== 'hidden' && s.getBoundingClientRect().right > 60; " +
+        "return open ? shown : !shown; }";
 
     public static Task<bool> IsSidebarOpenAsync(IPage page) => page.EvaluateAsync<bool>(SidebarIsOpen, true);
 
-    /// <summary>Opens the navigation (the drawer at 768px and below) when it is not open.</summary>
+    private static Task<bool> IsNarrowAsync(IPage page) =>
+        page.EvaluateAsync<bool>("() => matchMedia('(max-width: 768px)').matches");
+
+    /// <summary>
+    /// Opens the navigation when it is not open: the drawer (its menu button) at 768px and below, else the rail's
+    /// Show navigation.
+    /// </summary>
     public static async Task OpenSidebarAsync(IPage page)
     {
         if (!await IsSidebarOpenAsync(page))
         {
-            await page.Locator(".rz-sidebar-toggle").First.ClickAsync();
+            var opener = await IsNarrowAsync(page)
+                ? page.Locator(".rz-header .zauber-menu-btn")
+                : page.Locator(".zauber-sidebar-rail button");
+            await opener.ClickAsync();
             await WaitForSidebarAsync(page, open: true);
         }
     }
 
-    /// <summary>Closes the navigation (collapsed at desktop widths) when it is open.</summary>
+    /// <summary>
+    /// Closes the navigation when it is open: the drawer (its menu button) at 768px and below, else collapses it to
+    /// its rail with Ctrl+[.
+    /// </summary>
     public static async Task CloseSidebarAsync(IPage page)
     {
         if (await IsSidebarOpenAsync(page))
         {
-            await page.Locator(".rz-sidebar-toggle").First.ClickAsync();
+            if (await IsNarrowAsync(page))
+            {
+                await page.Locator(".rz-header .zauber-menu-btn").ClickAsync();
+            }
+            else
+            {
+                await page.Keyboard.PressAsync("Control+BracketLeft");
+            }
+
             await WaitForSidebarAsync(page, open: false);
         }
     }

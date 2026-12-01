@@ -1,40 +1,56 @@
-// ZauberCMS admin: the draggable divider between the navigation and the page (SectionLayout.razor, owner request
-// 2026-11-27). The width is Radzen's --rz-sidebar-width, set on <html> so it applies before the admin first paints,
-// kept per browser in localStorage. Drag the divider, or focus it and use the arrow keys (Shift for bigger steps),
-// Home (narrowest) and End (widest); double-click it or press Enter to go back to the theme's width.
-// Loaded in <head> by App.razor for admin pages; it listens on the document, so the divider can be re-rendered freely.
+// ZauberCMS admin: the navigation sidebar's frame (SectionLayout.razor; UI-UX guide §6.9, §9, R2.3).
+// - Its width: the draggable divider between the navigation and the page (owner request 2026-11-27), 240 to 480px
+//   (296 by default, the theme's --rz-sidebar-width). The width is Radzen's --rz-sidebar-width, set on <html> so it
+//   applies before the admin first paints, kept per browser in localStorage. Drag the divider, or focus it and use the
+//   arrow keys (Shift for bigger steps), Home (narrowest) and End (widest); double-click it or press Enter to go back
+//   to the theme's width.
+// - The rail: Ctrl+[ (anywhere), or dragging the divider to the window's edge, collapses the navigation to a 48px rail
+//   whose one button, Show navigation, opens it again (as Ctrl+[ does). data-zauber-sidebar="rail" on <html>, drawn by
+//   zauber-components.css at 769px and wider, also kept per browser. At 768px and below the navigation is a drawer
+//   instead, and Ctrl+[ opens and closes it (its menu button in the header).
+// Loaded in <head> by App.razor for admin pages; it listens on the document, so the sidebar can be re-rendered freely.
 (() => {
-    const storageKey = 'zauber.admin.sidebarWidth';
+    const widthKey = 'zauber.admin.sidebarWidth';
+    const railKey = 'zauber.admin.sidebarRail';
     const widthProperty = '--rz-sidebar-width';
-    const minWidth = 200;
-    const maxWidth = 720;
+    const minWidth = 240;
+    const maxWidth = 480;
     const maxShareOfWindow = 0.6;
     const step = 16;
     const bigStep = 64;
+    // Let go of the divider this close to the window's edge (half the narrowest width) and the navigation collapses
+    const collapseBelow = minWidth / 2;
+    const narrow = window.matchMedia('(max-width: 768px)');
     const root = document.documentElement;
+    const focusable = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
     const widest = () => Math.max(minWidth, Math.min(maxWidth, Math.round(window.innerWidth * maxShareOfWindow)));
     const clamp = width => Math.min(widest(), Math.max(minWidth, Math.round(width)));
 
-    const readSaved = () => {
+    const read = key => {
         try {
-            const value = parseInt(localStorage.getItem(storageKey) ?? '', 10);
-            return Number.isFinite(value) ? value : null;
+            return localStorage.getItem(key);
         } catch {
-            return null; // storage blocked: the theme's width
+            return null; // storage blocked: the theme's width, the navigation open
         }
     };
 
-    const save = width => {
+    const write = (key, value) => {
         try {
-            if (width == null) {
-                localStorage.removeItem(storageKey);
+            if (value == null) {
+                localStorage.removeItem(key);
             } else {
-                localStorage.setItem(storageKey, String(width));
+                localStorage.setItem(key, value);
             }
         } catch {
-            // storage blocked: the width lasts until the page is left
+            // storage blocked: the choice lasts until the page is left
         }
+    };
+
+    const readSaved = () => {
+        const value = parseInt(read(widthKey) ?? '', 10);
+        return Number.isFinite(value) ? value : null;
     };
 
     const apply = width => {
@@ -45,7 +61,7 @@
         }
     };
 
-    const sidebarOf = handle => handle.closest('.rz-sidebar');
+    const sidebarOf = element => element.closest('.rz-sidebar');
 
     // The width the sidebar is set to (Radzen animates towards it, so measuring the sidebar can lag behind)
     const widthOf = handle => {
@@ -65,15 +81,43 @@
 
     const setWidth = (handle, width) => {
         const clamped = width == null ? null : clamp(width);
-        save(clamped);
+        write(widthKey, clamped == null ? null : String(clamped));
         apply(clamped);
         describe(handle);
     };
 
-    const handleFrom = target => target instanceof Element ? target.closest('.zauber-sidebar-resizer') : null;
+    // ---- The rail ----
+    const isRail = () => root.getAttribute('data-zauber-sidebar') === 'rail';
+    const applyRail = rail => rail ? root.setAttribute('data-zauber-sidebar', 'rail') : root.removeAttribute('data-zauber-sidebar');
 
-    // Before the admin renders: the saved width shows at once
+    // The page's navigation, when it has one (a page outside a section has none at this width)
+    const navigation = () => {
+        const sidebar = document.querySelector('.rz-sidebar.zauber-sidebar');
+        return sidebar && sidebar.getClientRects().length > 0 ? sidebar : null;
+    };
+
+    const shown = element => element.getClientRects().length > 0 && !element.closest('.zauber-sidebar-rail, [inert]');
+
+    // Collapse or open. The focus never stays on what the change hides: collapsing from inside the navigation puts it
+    // on Show navigation; opening from the rail puts it on the navigation's first control.
+    const setRail = rail => {
+        const sidebar = navigation();
+        const hadFocus = !!sidebar && sidebar.contains(document.activeElement);
+        applyRail(rail);
+        write(railKey, rail ? '1' : null);
+        if (!sidebar || !hadFocus) {
+            return;
+        }
+
+        const target = rail
+            ? sidebar.querySelector('.zauber-sidebar-rail button')
+            : [...sidebar.querySelectorAll(focusable)].find(shown);
+        target?.focus();
+    };
+
+    // Before the admin renders: the saved width and rail show at once
     apply(readSaved());
+    applyRail(read(railKey) === '1');
 
     // A smaller window can make the saved width too wide; it is kept and applied again when there is room
     window.addEventListener('resize', () => {
@@ -82,6 +126,41 @@
             apply(saved);
         }
     });
+
+    // Ctrl+[ anywhere (guide §9). A control that uses the keys itself (a code editor's outdent) has them first: a key
+    // it has handled is left to it. Ctrl+Alt is AltGr on many keyboards, which types "[": never taken.
+    document.addEventListener('keydown', event => {
+        if (event.defaultPrevented || !event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+            (event.code !== 'BracketLeft' && event.key !== '[')) {
+            return;
+        }
+
+        if (narrow.matches) {
+            // The drawer: its menu button opens and closes it (SectionLayout), the focus as the button leaves it
+            const menu = document.querySelector('.rz-header .zauber-menu-btn');
+            if (menu) {
+                event.preventDefault();
+                menu.click();
+            }
+
+            return;
+        }
+
+        if (navigation()) {
+            event.preventDefault();
+            setRail(!isRail());
+        }
+    });
+
+    // The rail's Show navigation
+    document.addEventListener('click', event => {
+        if (event.target instanceof Element && event.target.closest('.zauber-sidebar-rail [data-zauber-sidebar-open]')) {
+            setRail(false);
+        }
+    });
+
+    // ---- The divider ----
+    const handleFrom = target => target instanceof Element ? target.closest('.zauber-sidebar-resizer') : null;
 
     let drag = null;
 
@@ -93,7 +172,7 @@
         }
 
         event.preventDefault();
-        drag = { handle, sidebar, pointerId: event.pointerId, left: sidebar.getBoundingClientRect().left, width: null };
+        drag = { handle, sidebar, pointerId: event.pointerId, left: sidebar.getBoundingClientRect().left, width: null, collapse: false };
         handle.setPointerCapture(event.pointerId);
         handle.classList.add('is-dragging');
         // Radzen animates the width; while dragging it follows the pointer instead
@@ -113,7 +192,11 @@
             return;
         }
 
-        drag.width = clamp(event.clientX - drag.left);
+        const wanted = event.clientX - drag.left;
+        drag.width = clamp(wanted);
+        // Past the narrowest width, towards the edge: letting go there collapses the navigation, which it shows
+        drag.collapse = wanted < collapseBelow;
+        drag.sidebar.classList.toggle('is-collapsing', drag.collapse);
         root.style.setProperty(widthProperty, `${drag.width}px`);
         describe(drag.handle);
     });
@@ -123,15 +206,21 @@
             return;
         }
 
-        if (drag.width != null) {
-            save(drag.width);
-        }
-
-        drag.handle.classList.remove('is-dragging');
-        drag.sidebar.style.transition = '';
+        const { handle, sidebar, width, collapse } = drag;
+        drag = null;
+        handle.classList.remove('is-dragging');
+        sidebar.classList.remove('is-collapsing');
+        sidebar.style.transition = '';
         document.body.style.userSelect = '';
         document.body.style.cursor = '';
-        drag = null;
+        if (collapse) {
+            // The width it had before the drag comes back when it is opened again
+            apply(readSaved());
+            describe(handle);
+            setRail(true);
+        } else if (width != null) {
+            write(widthKey, String(width));
+        }
     };
 
     const endDragOf = event => {

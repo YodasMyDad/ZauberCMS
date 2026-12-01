@@ -816,6 +816,41 @@ button:not(:disabled):hover > .zauber-swatch {
   overflow: hidden;
 }
 
+/* The rail (R2.3; mock-up 02b, "Sidebar collapsed"): at 769px and wider, Ctrl+[ or the divider dragged to the edge
+   collapses the navigation to a 48px rail that holds Show navigation only. admin-sidebar.js keeps the choice per
+   browser as data-zauber-sidebar="rail" on <html>, set before the admin first paints. */
+.zauber-sidebar-rail {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  :root[data-zauber-sidebar="rail"] .rz-sidebar.zauber-sidebar {
+    width: var(--zauber-space-9);
+  }
+
+  :root[data-zauber-sidebar="rail"] .rz-sidebar.zauber-sidebar > :not(.zauber-sidebar-rail) {
+    display: none;
+  }
+
+  :root[data-zauber-sidebar="rail"] .zauber-sidebar-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding-block: var(--zauber-space-2);
+  }
+
+  /* The menu button opens the drawer: at this width the navigation is beside the page */
+  .rz-header .zauber-menu-btn {
+    display: none;
+  }
+}
+
+/* The divider dragged towards the edge: letting go there collapses the navigation, and its content fades to say so */
+.rz-sidebar.zauber-sidebar.is-collapsing > .zauber-sidebar-scroll {
+  opacity: var(--zauber-opacity-drag);
+}
+
 /* The header: 56px of the header's ink (in dark the page background, with the hairline zauber-theme.css draws),
    then the logo, the section links, and at the end the appearance toggle and the account menu */
 .rz-header.zauber-header {
