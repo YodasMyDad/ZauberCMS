@@ -159,7 +159,7 @@ These override anything else in this guide, and anything a mock-up appears to sh
 |---|---|---|---|
 | 50 | `#FFFFFF` | `#FAFAFA` |  |
 | 100 | `#F4F5F7` | `#E4E4E7` | light body bg |
-| 200 | `#E4E6EB` | `#D4D4D8` | light dividers |
+| 200 | `#E4E6EB` | `#D4D4D8` | not written: set from `color-divider` (below) |
 | 300 | `#D5D8DF` | `#A1A1AA` |  |
 | 400 | `#B4B9C4` | `#8B8B94` |  |
 | 500 | `#848A9A` | `#71717A` | control borders (both) |
@@ -168,14 +168,16 @@ These override anything else in this guide, and anything a mock-up appears to sh
 | 800 | `#2B2F3A` | `#18181B` | light text / dark surface |
 | 900 | `#12141C` | `#09090B` | light title / dark canvas |
 
+**Step 200 comes from `color-divider`, in both modes.** The radzen map sets `--rz-base-200` to `color-divider` (§4.1), and `build_tokens.py` leaves a ramp step the map sets to the map. When the ramp wrote step 200 too, the dark block's stronger selector won, so dark `--rz-base-200` was `#D4D4D8` instead of the divider (ZA-666). Light is unchanged: `#E4E6EB` either way.
 
 ### 4.3 Type
-Seven roles plus the font settings. Use tabular numerals (`font-variant-numeric: tabular-nums`) for dates, counts and IDs, and the system monospace for GUIDs. Buttons use `type-body` at weight 500.
+Seven roles plus the font settings. Use tabular numerals (`font-variant-numeric: tabular-nums`) for dates, counts and IDs, and the system monospace (`font-mono`) for GUIDs. Buttons use `type-body` at weight 500.
 
 | Token (`--zauber-*`) | Light | Dark | Radzen variables it drives | Use |
 |---|---|---|---|---|
 | `font-sans` | `"Inter", "Segoe UI", system-ui, -apple-system, sans-serif` | same | `--rz-text-font-family` | Inter Variable, self-hosted from Radzen.Blazor's own fonts folder. |
 | `font-features` | `"cv11", "ss01"` | same | — (used by the component layer / composed components) | Inter single-storey a off; open digits. Applied on body. |
+| `font-mono` | `ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace` | same | — (used by the component layer / composed components) | The system monospace: GUIDs, aliases, code, a pattern or a path. |
 | `type-display` | `600 24px/32px` | same | — (used by the component layer / composed components) | Workspace name (borderless input). letter-spacing -0.015em. |
 | `type-title` | `600 18px/26px` | same | `--rz-dialog-title-font-size` | Page title on non-workspace pages, side-panel and dialog titles. |
 | `type-heading` | `600 15px/22px` | same | `--rz-text-subtitle1-font-size` | Card (group) headline. |
@@ -199,6 +201,8 @@ The only spacing in admin markup. It replaces Tailwind `p-*`/`gap-*`, Radzen `rz
 | `space-8` | `40px` | same | — (used by the component layer / composed components) | 4px base scale. Replaces Tailwind p-*/gap-*, rz-p-* and RadzenStack Gap mixes. |
 | `space-9` | `48px` | same | — (used by the component layer / composed components) | 4px base scale. Replaces Tailwind p-*/gap-*, rz-p-* and RadzenStack Gap mixes. |
 | `space-10` | `64px` | same | — (used by the component layer / composed components) | 4px base scale. Replaces Tailwind p-*/gap-*, rz-p-* and RadzenStack Gap mixes. |
+| `space-icon-gap` | `6px` | same | — (used by the component layer / composed components) | The gap between an icon and its text: buttons, the view bar, badges, field messages (§6.1). |
+| `space-button-inline` | `14px` | same | — (used by the component layer / composed components) | The inline padding of a default (md) button; a small button uses `space-3`. |
 
 ### 4.5 Radii
 | Token (`--zauber-*`) | Light | Dark | Radzen variables it drives | Use |
@@ -243,14 +247,22 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 | `size-control-md` | `36px` | same | `--rz-button-size-md`, `--rz-input-size-md` | Default control height. |
 | `size-control-sm` | `32px` | same | `--rz-button-size-sm`, `--rz-input-size-sm` | Small control and icon-button height (target ≥24px, SC 2.5.8). |
 | `size-icon` | `20px` | same | `--rz-icon-size` | UI icon size. Tree and menu icons 18px. |
+| `size-icon-sm` | `18px` | same | — (used by the component layer / composed components) | Icons in buttons, tree rows and menus (§6.1, §6.3). |
 | `size-workspace-header` | `64px` | same | — (used by the component layer / composed components) | Workspace header band. |
 | `size-workspace-footer` | `64px` | same | — (used by the component layer / composed components) | Workspace footer / action bar. Also scroll-padding-bottom (SC 2.4.11). |
 | `size-label-column` | `240px` | same | — (used by the component layer / composed components) | Property label column at ≥1024px; stacks below 768px. |
 | `size-content-max` | `1120px` | same | — (used by the component layer / composed components) | Max width of the property area inside the workspace. |
 | `size-content-wide` | `1280px` | same | — (used by the component layer / composed components) | Max width of the wide column (lists, grids, dashboards). |
 | `size-panel` | `1200px` | same | — (used by the component layer / composed components) | Side-panel width: every slide-out panel, capped at the window minus `space-10` (L-6). |
+| `size-indicator` | `3px` | same | — (used by the component layer / composed components) | The bar that marks the selected section link and the selected tree row. |
+| `size-underline` | `2px` | same | — (used by the component layer / composed components) | The underline of the selected tab or workspace view. |
+| `size-touch-target` | `44px` | same | — (used by the component layer / composed components) | The smallest target at 768px and below (§9, §10): a touch row, the block list's insert point. |
+| `size-toast` | `380px` | same | — (used by the component layer / composed components) | A toast's width (`s12` toasts); a narrow window keeps `space-4` free each side. |
+| `size-listbox` | `256px` | same | — (used by the component layer / composed components) | The fixed height of a `RadzenListBox` of choices that scrolls inside (`zauber-listbox`: allowed views, compositions, the editor settings forms; it was 250px). |
 
 ### 4.10 Other `--rz-*` settings (not 1:1 with a token)
+
+Two of these are set from tokens since P1: `--rz-switch-background-color` is `color-border-control`, so an off switch's track is a control boundary at 3:1 in both themes (ZA-692, RV-58; Radzen drew it in `--rz-base-200`), and `--rz-button-disabled-opacity` is `opacity-disabled` (§4.13).
 
 | Radzen variable | Value |
 |---|---|
@@ -303,6 +315,7 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 | `--rz-dropdown-item-hover-color` | `var(--zauber-color-text-title)` |
 | `--rz-dropdown-panel-border` | `none` |
 | `--rz-splitbutton-menu-min-width` | `15rem` |
+| `--rz-switch-background-color` | `var(--zauber-color-border-control)` |
 | `--rz-selectbar-border` | `var(--rz-border-width) solid var(--zauber-color-border-control)` |
 | `--rz-selectbar-selected-border` | `var(--rz-border-width) solid var(--zauber-color-accent)` |
 | `--rz-selectbar-border-radius` | `var(--zauber-radius-md)` |
@@ -323,7 +336,7 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 | `--rz-link-text-decoration` | `none` |
 | `--rz-link-hover-text-decoration` | `underline` |
 | `--rz-button-line-height` | `1.25rem` |
-| `--rz-button-disabled-opacity` | `0.45` |
+| `--rz-button-disabled-opacity` | `var(--zauber-opacity-disabled)` |
 | `--rz-icon-weight` | `400` |
 | `--rz-icon-optical-size` | `20` |
 | `--rz-timeline-point-size` | `0.625rem` |
@@ -353,18 +366,19 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 | `--rz-on-danger-darker` | `#FFFFFF` |
 
 ### 4.11 Z-index layers
-`tokens.json` has **no z-index tokens yet**.
-- **Mock-up values:** the mock-ups use these values (`mockups/css/zauber-components.css`). Adopt them as tokens in R1.2 (`--zauber-z-*`), keeping the same values.
-- **Radzen's own layers:** Radzen popups, dialogs and notifications keep Radzen's own z-index. Never raise ours above them.
+The layers are tokens (`--zauber-z-*`), with the values the mock-ups use (`mockups/css/zauber-components.css`); P1 added them, with `z-sticky` and `z-error`.
+- **Radzen's own layers:** Radzen popups, dialogs and notifications keep Radzen's own z-index. Never raise ours above them; only an error goes above them (`z-error`).
 - **Blazored.Modal side panels:** they keep their library layer, so the R3.1 side-panel shell must sit above the drawer and scrim.
 
-| Layer | Value in the mock-ups | Use |
-|---|---|---|
-| Raised item inside a control | `1` | Selected segment of the select bar; timeline avatar over its line |
-| Skip link | `10` | `.zauber-skip` when focused |
-| Menus (composed) | `20` | `.zauber-menu` entity menus |
-| Mobile scrim | `35` | `.zauber-scrim` under the drawer |
-| Mobile drawer | `40` | `.rz-sidebar.zauber-sidebar` at ≤768px |
+| Token (`--zauber-*`) | Light | Dark | Radzen variables it drives | Use |
+|---|---|---|---|---|
+| `z-raised` | `1` | same | — (used by the component layer / composed components) | A raised item inside a control (the selected select-bar segment; an avatar over its line). |
+| `z-sticky` | `5` | same | — (used by the component layer / composed components) | A sticky bar over the page's content (the workspace footer): above the content's own sticky parts, Radzen's grid header and footer (2) and its scheduler headers (3); under the skip link. |
+| `z-skip` | `10` | same | — (used by the component layer / composed components) | The skip link when focused. |
+| `z-menu` | `20` | same | — (used by the component layer / composed components) | Composed entity menus. Radzen's popups, dialogs and notifications keep Radzen's own layers. |
+| `z-scrim` | `35` | same | — (used by the component layer / composed components) | The mobile scrim under the drawer. |
+| `z-drawer` | `40` | same | — (used by the component layer / composed components) | The mobile drawer (the sidebar at ≤768px). |
+| `z-error` | `2100` | same | — (used by the component layer / composed components) | Blazor's error bar and the dialog error: over everything, Radzen's dialogs (1000–1002) and popups (2000) included. Only an error goes above Radzen's layers. |
 
 ### 4.12 Breakpoints
 **There are no breakpoint tokens.** CSS custom properties can't be used in media queries, so use these literal values everywhere, and only these.
@@ -374,7 +388,13 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 | Mobile | `max-width: 768px` | Radzen's own `.rz-sidebar-responsive` breakpoint. The sidebar becomes an overlay drawer (`min(336px, 88vw)`), the header compacts, property rows stack label over editor, and targets are 44px |
 | Tablet / small desktop | `769px – 1023px` | Sidebar inline. The property-row layout here isn't drawn yet (the token gives the 240px column from 1024px and stacking below 768px). **Design Manager confirms it in stage 2.** Until then, stack the rows |
 | Desktop | `min-width: 1024px` | 240px label column (`size-label-column`) |
-| Test widths | 390, 768, 1280, 1440, 1920 | Snapshots run at 390/1280/1440/1920. 768 is checked by hand and in the mobile journey |
+| Test widths | 390, 768, 1280, 1440, 1920 | Snapshots run at all five (`BaselineSnapshotTests`, RV-9). 768 is also checked in the mobile journey |
+
+### 4.13 Opacity
+| Token (`--zauber-*`) | Light | Dark | Radzen variables it drives | Use |
+|---|---|---|---|---|
+| `opacity-disabled` | `0.45` | same | `--rz-button-disabled-opacity` | A disabled control (§6.1): a button, and the buttons and rich text of a read-only form. |
+| `opacity-drag` | `0.4` | same | — (used by the component layer / composed components) | What is being moved: a dragged row's place, the dragged block, the sidebar's divider while it is dragged. |
 
 ## 5. Theme architecture
 
@@ -1098,7 +1118,7 @@ The phases, every task (`R…`, `RB…`), the mock-up tasks (`M…`), the Defini
 | Kind | Tool | Where | What it proves |
 |---|---|---|---|
 | End-to-end | **Playwright for .NET** + xUnit | `tests/ZauberCMS.Admin.E2E/` (new, R0.1) | Each control works on the running app (click, type, save, reload, check the data) |
-| Visual snapshots | Playwright screenshots, compared with approved baselines | Same project, `Snapshots/` | Each screen matches its approved mock-up at **390, 1280, 1440 and 1920**, in **light and dark**. Dates, avatars and other moving data are masked |
+| Visual snapshots | Playwright screenshots, compared with approved baselines | Same project, `Snapshots/` | Each screen matches its approved mock-up at **390, 768, 1280, 1440 and 1920**, in **light and dark**. Dates, avatars and other moving data are masked |
 | Accessibility | **axe-core** (`Deque.AxeCore.Playwright`), WCAG 2.2 AA tags | Same project, `Accessibility/` | 0 violations on every screen, with menus, panels and dialogs open and closed |
 | Keyboard journeys | Playwright, keyboard only | Same project, `Keyboard/` | Each journey works by keyboard, with focus visible and in order. Journeys: shell (skip link → sections → tree → Shift+F10 menu); workspace (name → tabs → fields → Ctrl+S → publish menu → panel and focus return); block list (add, move, nest 3 deep, cancel); media upload by button; settings form |
 | Components | **bUnit** | `tests/ZauberCMS.Components.Tests/` (existing) | New shared components (side-panel shell, toast helper, states kit, empty state, editor row, block row) render the right markup, roles and states |
@@ -1110,9 +1130,14 @@ The phases, every task (`R…`, `RB…`), the mock-up tasks (`M…`), the Defini
 - **What:** a side-by-side PNG pair per screen (before | after) at 1440 light, plus 390 and dark where they changed, saved as artefacts for Lee.
 - **Not committed by default.** Commit them only if Lee asks; they're big.
 
-### 14.4 How to run (fill in the exact commands in R0.1)
-- **Build:** `dotnet build`. **All tests:** `dotnet test`.
-- **E2E only:** `dotnet test tests/ZauberCMS.Admin.E2E`. Install the Playwright browsers once with the script that the build puts in `bin/`.
+### 14.4 How to run
+From the repository root, in PowerShell. `<tfm>` is the target framework in `Directory.Build.props`.
+- **Build:** `dotnet build ZauberCMS.sln -c Release`. **All tests:** `dotnet test --solution ZauberCMS.sln -c Release` (the E2E project is in the solution, RV-57).
+- **Chromium, once per machine and after a Playwright update:** `powershell -File tests/ZauberCMS.Admin.E2E/bin/Release/<tfm>/playwright.ps1 install chromium` (the build writes the script next to the test assembly; CI runs it).
+- **E2E only:** `dotnet test --project tests/ZauberCMS.Admin.E2E -c Release`. One site per run on a new SQLite database (§14.1); the snapshot suite is skipped.
+- **Snapshots, axe and keyboard reports:** `$env:ZAUBER_E2E_SNAPSHOTS='1'; $env:ZAUBER_E2E_ARTIFACTS='<absolute dir>'; dotnet test --project tests/ZauberCMS.Admin.E2E -c Release -- --filter-class "*BaselineSnapshotTests"`. The folder must be new or empty; it refuses one with files unless `ZAUBER_E2E_ARTIFACTS_OVERWRITE=1`, which replaces the suite's own output there. With no folder set, each run writes a new `artifacts/e2e/<time>-<commit>` (gitignored). The sets so far: `C:/Projects/ZauberCMS-artifacts/before` (P0) and `after-p1`, with the pairs in `pairs-p1`.
+- **The guard:** `dotnet test --project tests/ZauberCMS.Components.Tests -c Release -- --filter-class "*TypographyGuardTests"`. **Tokens:** `python Docs/ui-ux/tokens/src/build_tokens.py --check`.
+- **SQL Server variants:** set `ZAUBER_TEST_SQLSERVER` to a connection string without a database whose login may create databases (for example `Server=myserver;Integrated Security=true;TrustServerCertificate=true`); without it they are skipped. **PostgreSQL** (and Redis) run in Docker through Testcontainers; without Docker those tests are skipped, except on CI, where they fail.
 - **Updating a snapshot baseline** is allowed only after Lee has approved the screen's new look. Say so in the commit message.
 
 ## 15. Working rules for agents
@@ -1125,7 +1150,7 @@ The phases, every task (`R…`, `RB…`), the mock-up tasks (`M…`), the Defini
 7. **No dead UI** (§2.1). If you find that a control's feature doesn't exist, leave the control out and record it in the Progress log.
 8. **Review:** at the end of each phase, run a **fresh doublecheck review** (a new agent with no build context, over the phase's whole diff) and fix what it finds.
 9. **Phase approval:** Lee approves each phase's result (before/after pairs and the test report) before the next phase starts, unless he says otherwise.
-   - **Sign-off style:** per phase (Lee, 30 Nov; `ROADMAP.md` OL-4).
+   - **Sign-off style:** per phase (Lee, 30 Nov; `ROADMAP.md` OL-4), except P0, PB, P1 and P2, signed off together at the end of P2 (L-9).
 10. **Keep values in tokens** (§5.5). Keep Radzen upgrades out of UI tasks: an upgrade is its own task with a full snapshot run.
 11. **Don't touch the front-end sites or starter kits** as part of this work.
 12. **Before you stop:** add a Progress log row (§17) with the date, who you are, the phase, the commit, what you did, the next step and any blockers. Leave the working tree clean or explain why not.
@@ -1157,5 +1182,9 @@ Every scope decision lives in [`ROADMAP.md`](ROADMAP.md): its **Decision registe
 | 1 Dec 2026 | Claude (design lead, 7 drawing agents) | M3.1–M3.8 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | New batches 9 [`mockups/workspace/`](mockups/workspace/README.md) (31 pages: workspace states, Info, version comparison, create, copy, move, sort, public access, culture and hostnames, delete, preview, publish with descendants) and 10 [`mockups/editors/`](mockups/editors/README.md) (30 pages: every property editor's states and panels). Redrawn: the `03` footer and menu, `04` Info, new dark twins of `02d` and `03-workspace-content-validation`; `screens-05-12` `s09`, `s10-a`, `s12-a`…`f` and a new `s12-g` states kit; `admin` `p08-a`…`j` and new `p08-k`…`o`. Every control traced to code or a task; design calls decided the Umbraco way from its source (RV-24–RV-34). Dialogs moved to `color-surface-raised` (the dark seam; §4.1, `tokens.md`). ROADMAP: the R3 tasks rewritten to build exactly what the pages show; new M0.9 (second shared-CSS pass), M3.9 (states decided but not drawn), M6.6 and R6.6 (the media picker panel like Umbraco's), SB23–SB25 (Umbraco features not drawn; Lee can add them). R3.9 now builds our own confirm (Radzen's can't make OK red or set focus), so R3.13, R3.16 and R3.22 depend on it; R3.16 adds `AdminFooterActions.SaveText` for R5.2. Guide §6.1, §6.2, §6.6–§6.8, §6.11, §6.13, §6.14, §7.3–§7.6, §7.9, §9 and §10 now say what the pages show **Lee approved M3.1–M3.8 and M0.6 on 1 Dec** (review page) | M3.9; then M0.9, M2.6 and M4.* | OL-1, OL-2 |
 | 1 Dec 2026 | Claude (design lead, 1 drawing agent) | M3.9 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | M3.9 drawn, awaiting Lee: the states the M3 decisions need (`workspace/c10-f` Move with places greyed out, `c10-g` Sort with no children, `c11-b` access set on a page above, `c07-c` comparison loading, `c07-d` no differences; `editors/e04-d` types not allowed, `e06-b` image missing, `e11-c` refused list and dictionary entries). Data nothing loads taken off the frames: the media card's folder path (34 PNGs) and the Author card's "Associate director · Studio › Team", now the page's address as `e04-a` shows it (20 page pairs); both touch the approved `03` pages. `s12-a` empty-bin confirm, `s10-a` bin cell, `DIRECTION.md` and `RADZEN-FLAGS.md` follow RV-24 and RV-28 | Lee reviews M3.9; then M0.9, M2.6 and M4.* | OL-1, OL-2 |
 | 1 Dec 2026 | Claude (design lead, 10 drawing agents, 2 alignment agents, 1 CSS agent, 2 docs agents) | M2.6, M4–M8, M0.9 / mock-ups and docs | Local commit on `rework-2026`, not pushed (see `git log`) | **The design track is finished.** Drawn and approved under L-8 (Lee's pre-approval, 1 Dec): M2.6, M3.9, M4.1–M4.7, M5.1–M5.9, M6.1–M6.6, M7.1–M7.10, M8.1–M8.5 and M0.9, so every M-task is approved and every screen in the programme has a mock-up (`SCREENS.md`). New batches 11 [`mockups/media/`](mockups/media/README.md) and 12 [`mockups/account/`](mockups/account/README.md); new pages in `blocklist/`, `types/`, `editor-settings/`, `admin/`, `screens-05-12/`, `workspace/` and `editors/`. The older pages were aligned the same day: sidebars (M2.6), one dashboard with no tab strip, upload on drop, a row "…" menu, one toolbar filter, read-only values as text. M0.9 moved the shared rules into `mockups/css/` (§6 names each class; `.no-tabs` and `.rz-menuitem.zauber-danger` gone; 44 PNGs changed on purpose). Design calls RV-35–RV-47; guide §6–§9 now say what the pages show (h2 card titles, Done primary, the dashed drop slot, no upload %). **Lee's rule (1 Dec): the mock-ups are frozen.** A later change to `mockups/css`, `tokens/` or the app's CSS never re-renders them; only a screen whose design changes gets its own pages redrawn; CSS drift is caught by the Playwright snapshots (`mockups/src/README.md`) | The build starts from `ROADMAP.md` P0, with PB beside it. The build session's P1 docs commit adds 11 tokens and their §4 rows (and the tree indent fix in `tokens/src/layer.css`) | — |
+| 1 Dec 2026 | Claude (build lead, test agent) | P0 / harness | `6d117f6f` (R0.1), `60d1ed69` (R0.3), `459487fc` (R0.2); review `983351e8`…`8ae46d2d`. On `ui-int`, not pushed | **R0.1:** `tests/ZauberCMS.Admin.E2E` (Playwright for .NET, xUnit), in the solution (RV-57): one site per run on Kestrel with a new SQLite database, installed and filled through the services (`Infrastructure/AdminSite`, `SampleSite`); `SmokeTests.Admin_signs_in_and_opens_every_section`. **R0.2:** `BaselineSnapshotTests`: 25 screens at 390, 768, 1280, 1440 and 1920 in both themes, axe at 390 and 1440, a keyboard baseline at 1440, run only with `ZAUBER_E2E_SNAPSHOTS=1` (§14.4). The "before" set is `C:/Projects/ZauberCMS-artifacts/before` (not committed). Known axe failures: `label-content-name-mismatch` on 5 screens (the rich text editor's "Headings" button, ZA-654) and `color-contrast` in dark on F02 and F09 (ZA-653, ZA-666). Keyboard: Tab cannot leave the trees (ZA-651) or the data grids (ZA-652). **R0.3:** `DesignSystemGuardTests` and its baseline, which R1.7 folded into `TypographyGuardTests`. The review's five rounds: a run never writes over another set, the snapshot suite runs alone, the smoke test checks each section and the site log, the seeded site is checked through the services, a focus indicator is a change on focus | P1, with PB beside it (L-9) | — |
+| 1 Dec 2026 | Claude (backend agent, 3 review rounds) | PB / Core | `26549caa` (RB.3), `6afb3013` (RB.4), `817f2eaa` (RB.2), `8df26de7` (RB.6), `bd3eb3b5` (RB.1), `611f27ce` (RB.7), `e7b82f26` (RB.5); review fixes `2dd31cc3`…`0243eca7`, numbered in `343d7f04`; follow-ups `2343c060`…`3aa1033a`. On `ui-int`, not pushed | RB.1–RB.7 built in Core, no migrations; release notes in `Docs/Roadmap.md`, the rules in `Docs/Services.md`. GitHub #86 (RB.1) and #50 (RB.2) fixed. Three review rounds, each finding fixed with a regression test (`.audit/history.md`): ZA-661…ZA-664, ZA-671…ZA-679, then ZA-680…ZA-683 and a regression of ZA-675; follow-ups ZA-687…ZA-691 (the property id step in batches and over drafts, the climb's cycle check, the type save's transaction, the holder lookup without `LOWER()`). Decisions RV-49–RV-51 (`ImportContentTypeParameters.AllowRemovals`; one `IContentService` overload with a default implementation). The tests run on SQLite, PostgreSQL and SQL Server. RB.5's `CompositionRemovalTests.Removal_impact_counts_a_tabs_own_properties` is not in the tree under that name | RB.8 before R5.1 | — |
+| 1 Dec 2026 | Claude (build lead; theme, copy, folder, review and guard agents) | P1 / theme, copy, folders, guard | `e68fa77d` (R1.1), `ef2ec1a8` (R1.2), `cd78b938` (R1.3); `3bb5747f`, `304580db`, `56d0ff5c` (R1.8); folder parts `503ef1ad`…`6a6d8f28`; consolidation `b1cc2e59`…`0a1543a0`; review fixes `7003736d`…`1dd21d39`, numbered in `8f45f6b4`; `fb4a593f` (R1.4), `b5761910` (R1.9); `0d9ee2ab`…`51a11385` (R1.7). On `ui-int`, not pushed | **Theme (R1.1–R1.3, D505–D507):** Radzen Standard and standard-dark (old cookie values map to them); `zauber-theme.css` (the generated token block and the selector layer) and `zauber-components.css`, the dark tokens on `data-zauber-theme`; Inter and the seven type tokens, `admin-type.css` folded in. Theme findings ZA-666–ZA-668 fixed. **Copy (R1.8, R1.9):** sentence case and UK spelling in the English `.resx`, 431 keys in 20 files (per-key diff in `C:/Projects/ZauberCMS-artifacts/r1.8-key-diff.md`; RV-53–RV-55); one editor name in the picker and the property row. **Folder parts (R1.4–R1.6):** every admin folder, the property editors, the account pages and the installer on the tokens and the button vocabulary (`ButtonVocabularyTests`). **Consolidation:** the shared classes in `zauber-components.css`; z-index and opacity on tokens; Tailwind and its build input out of the admin; component custom properties are `--zc-*` (RV-52); inputs and validation on tokens (`validation.css` folded in); 18 new tokens (§4). **Review:** the P1 re-snap found ZA-686 and ZA-692–ZA-698 (RV-58–RV-60); with ZA-650, ZA-652, ZA-653, ZA-655, ZA-656, ZA-658–ZA-660, ZA-665, ZA-669, ZA-670, ZA-684 and ZA-685 they are fixed, each with a regression test. **R1.7:** one guard with no allow-list, in `TypographyGuardTests` (RV-61). Snapshots after P1: `C:/Projects/ZauberCMS-artifacts/after-p1`, before/after pairs in `pairs-p1`. Axe after P1: the one rule left is `label-content-name-mismatch` on the rich text editor's "Headings" button (ZA-654); `color-contrast` and `target-size` are at 0. Tests: the last full run on SQLite, PostgreSQL and SQL Server, before C1 (the re-snap fixes), was 2994 passed, 27 skipped, 5 failed (the guard being replaced, and three SQL Server create and drop timeouts that ZA-665 fixes); the final run is pending | P2, with R3.1 (RV-48); ZA-651 and ZA-657 are fixed there. Lee signs off P0–P2 together at the end of P2 (L-9) | — |
+
 ## 18. File index
 The index of every file in `Docs/ui-ux/` is [`README.md`](README.md).
