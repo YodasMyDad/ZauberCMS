@@ -103,6 +103,7 @@
   --zauber-opacity-disabled: 0.45;
   --zauber-opacity-drag: 0.4;
   --zauber-z-raised: 1;
+  --zauber-z-sticky: 5;
   --zauber-z-skip: 10;
   --zauber-z-menu: 20;
   --zauber-z-scrim: 35;

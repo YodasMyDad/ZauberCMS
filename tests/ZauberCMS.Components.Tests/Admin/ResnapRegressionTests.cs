@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace ZauberCMS.Components.Tests.Admin;
@@ -53,6 +54,23 @@ public class ResnapRegressionTests
         var narrow = Regex.Matches(css, @"@media \(max-width: 768px\)\s*\{(?<body>(?:[^{}]*\{[^}]*\})*)\s*\}")
             .Select(m => m.Groups["body"].Value);
         Assert.Contains(narrow, body => Regex.IsMatch(body, @"\.zauber-footer-actions-start\s*\{\s*display: none;"));
+    }
+
+    /// <summary>
+    /// ZA-TBD: at 768 the Info view's version list's header row drew over the sticky footer's Save buttons: Radzen's
+    /// grid header is sticky at z-index 2, the footer was z-raised (1). The footer is z-sticky, over the content's own
+    /// sticky parts (Radzen's grid header and footer 2, its scheduler headers 3) and under the skip link.
+    /// </summary>
+    [Fact]
+    public void ZATBD_the_sticky_footer_passes_over_a_grid_s_sticky_header()
+    {
+        var footer = Regex.Match(Css("zauber-components.css"), @"\.zauber-footer-actions\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.Contains("z-index: var(--zauber-z-sticky);", footer, StringComparison.Ordinal);
+
+        var theme = Css("zauber-theme.css");
+        var sticky = int.Parse(Regex.Match(theme, @"--zauber-z-sticky: (\d+);").Groups[1].Value, CultureInfo.InvariantCulture);
+        var skip = int.Parse(Regex.Match(theme, @"--zauber-z-skip: (\d+);").Groups[1].Value, CultureInfo.InvariantCulture);
+        Assert.InRange(sticky, 4, skip - 1);
     }
 
     private static string Css(string file) =>

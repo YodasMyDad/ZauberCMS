@@ -104,7 +104,8 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Elevation | `elevation-3` | `0 24px 64px -12px rgba(18,20,28,0.28), 0 0 0 1px rgba(18,20,28,0.06)` | `0 24px 64px -12px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1)` | `--rz-dialog-shadow`, `--rz-shadow-4`, `--rz-shadow-5` | Side panels and dialogs. |
 | Opacity | `opacity-disabled` | `0.45` | same | `--rz-button-disabled-opacity` | A disabled control (guide §6.1): a button, and the buttons and rich text of a read-only form. |
 | Opacity | `opacity-drag` | `0.4` | same | — (used by the component layer / composed components) | What is being moved: a dragged row's place, the dragged block, the sidebar's divider while it is dragged. |
-| Layer | `z-raised` | `1` | same | — (used by the component layer / composed components) | A raised item inside a control (the selected select-bar segment; an avatar over its line); a sticky footer over the content. |
+| Layer | `z-raised` | `1` | same | — (used by the component layer / composed components) | A raised item inside a control (the selected select-bar segment; an avatar over its line). |
+| Layer | `z-sticky` | `5` | same | — (used by the component layer / composed components) | A sticky bar over the page's content (the workspace footer): above the content's own sticky parts, Radzen's grid header and footer (2) and its scheduler headers (3); under the skip link. |
 | Layer | `z-skip` | `10` | same | — (used by the component layer / composed components) | The skip link when focused. |
 | Layer | `z-menu` | `20` | same | — (used by the component layer / composed components) | Composed entity menus. Radzen's popups, dialogs and notifications keep Radzen's own layers. |
 | Layer | `z-scrim` | `35` | same | — (used by the component layer / composed components) | The mobile scrim under the drawer. |

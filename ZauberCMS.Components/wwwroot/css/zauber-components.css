@@ -443,7 +443,8 @@ button:not(:disabled):hover > .zauber-swatch {
 }
 
 /* AdminFooterActions: the breadcrumb at the start, Cancel and Save at the end (Umbraco's workspace footer). Sticky,
-   so Save stays at the bottom of the scroll, over the content. */
+   so Save stays at the bottom of the scroll, over the content: z-sticky, over the content's own sticky parts (a
+   version list's header drew over Save at 768). */
 .zauber-footer-actions {
   display: flex;
   align-items: center;
@@ -452,7 +453,7 @@ button:not(:disabled):hover > .zauber-swatch {
   margin-top: var(--zauber-space-4);
   position: sticky;
   bottom: 0;
-  z-index: var(--zauber-z-raised);
+  z-index: var(--zauber-z-sticky);
   padding-block: var(--zauber-space-3);
   background: var(--zauber-color-surface);
   border-top: var(--rz-border-width) solid var(--zauber-color-divider);
