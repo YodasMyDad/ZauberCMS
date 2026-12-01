@@ -125,6 +125,23 @@ public class CompositionRulesTests : IAsyncLifetime
         Assert.Empty((await StoredAsync(article.Id)).CompositionIds);
     }
 
+    // Found in the PB review: with RB.5, a used composition turned into a plain type would delete every using type's
+    // values of its properties
+    [Fact]
+    public async Task ZA_TBD_a_used_composition_cannot_stop_being_one()
+    {
+        var seo = (await SaveAsync(Composition("seo", TextBox("metaTitle")))).Entity!;
+        await SaveAsync(new ContentType { Name = "article", Alias = "article", CompositionIds = [seo.Id] });
+        var notAComposition = await StoredAsync(seo.Id);
+        notAComposition.IsComposition = false;
+
+        var result = await SaveTypeAsync(notAComposition);
+
+        Assert.False(result.Success);
+        Assert.Equal(nameof(ContentType.CompositionIds), Assert.Single(result.Messages).Field);
+        Assert.True((await StoredAsync(seo.Id)).IsComposition);
+    }
+
     // ---- helpers ----
 
     private static ContentType Composition(string alias, params PropertyType[] properties) => new()

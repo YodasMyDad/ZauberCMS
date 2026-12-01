@@ -38,6 +38,10 @@
   <data name="content_compositionInUse" xml:space="preserve">
     <value>Unable to delete, because there are content types using this composition, remove it first</value>
   </data>
+  <data name="content_compositionInUseStaysOne" xml:space="preserve">
+    <value>Content types use this composition, so it has to stay a composition. Take it off those types first.</value>
+    <comment>Saving a composition with "composition" turned off while types use it (it would delete their values of its properties): refused, nothing is saved</comment>
+  </data>
   <data name="content_contentIsNull" xml:space="preserve">
     <value>Content is null</value>
   </data>

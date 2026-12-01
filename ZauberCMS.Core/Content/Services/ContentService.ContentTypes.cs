@@ -278,10 +278,19 @@ public partial class ContentService
     private async Task<string?> ApplyCompositionRulesAsync(IZauberDbContext dbContext, ContentType contentType,
         Dictionary<Guid, ContentType> others, CancellationToken cancellationToken)
     {
-        var storedIds = await dbContext.ContentTypes.AsNoTracking()
+        var stored = await dbContext.ContentTypes.AsNoTracking()
             .Where(x => x.Id == contentType.Id)
-            .Select(x => x.CompositionIds)
-            .FirstOrDefaultAsync(cancellationToken) ?? [];
+            .Select(x => new { x.CompositionIds, x.IsComposition })
+            .FirstOrDefaultAsync(cancellationToken);
+        var storedIds = stored?.CompositionIds ?? [];
+
+        // A composition a type uses stays one: no longer one, it would give those types nothing, and the save would
+        // delete their values of its properties (RB.5)
+        if (stored is { IsComposition: true } && !contentType.IsComposition &&
+            others.Values.Any(t => ContentTypeCompositions.CompositionIdsOf(t).Contains(contentType.Id)))
+        {
+            return text["content_compositionInUseStaysOne"];
+        }
 
         var kept = new List<Guid>();
         foreach (var id in contentType.CompositionIds.Distinct())

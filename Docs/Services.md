@@ -369,7 +369,7 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   itself, between the type and a composition, between two of its compositions (COMP-5, under `CompositionIds`) and,
   for a composition, on every type that uses it. The server sets `PropertyType.IsFromComposition`: every property of a
   composition has it, a type's own never do, and a copy of a composition's property sent in a type's own list is left
-  out (COMP-10).
+  out (COMP-10). A composition that types use cannot stop being one (ZA-TBD): the save would delete their values.
 - **Versions, export and import see compositions** (RB.4): a version restore writes back a block's compositions' values
   too (they were dropped as schema drift, COMP-6); an export with content writes each page's compositions' values
   under their aliases, and an import maps them back to the compositions' properties by alias (COMP-7). An import
