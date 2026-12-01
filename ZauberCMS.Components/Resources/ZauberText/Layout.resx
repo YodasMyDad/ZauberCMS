@@ -164,6 +164,10 @@
     <value>Send the link</value>
     <comment>Your account panel: button that sends the confirmation link to the new email address</comment>
   </data>
+  <data name="layout_sidebarLabel" xml:space="preserve">
+    <value>{0} tree</value>
+    <comment>Admin sidebar: the accessible name of the navigation landmark that holds a section's trees; {0} is the section's name (Content)</comment>
+  </data>
   <data name="layout_signInAgain" xml:space="preserve">
     <value>Sign in again.</value>
     <comment>Your account panel: when the signed-in user's account is not found</comment>
@@ -171,6 +175,10 @@
   <data name="layout_signInWith" xml:space="preserve">
     <value>You sign in with {0}.</value>
     <comment>Your account panel: under Email address. {0} = the user's email address, shown in bold</comment>
+  </data>
+  <data name="layout_skipToContent" xml:space="preserve">
+    <value>Skip to content</value>
+    <comment>Admin: the first link on every admin page, shown when focused; it moves the focus to the page's main region</comment>
   </data>
   <data name="layout_thisPage" xml:space="preserve">
     <value>This page</value>

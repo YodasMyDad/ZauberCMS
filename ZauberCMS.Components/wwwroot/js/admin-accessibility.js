@@ -306,6 +306,21 @@
         tabStop(from, e.shiftKey ? -1 : 1)?.focus();
     });
 
+    // 7. The skip link (SectionLayout, guide §9, R2.2): "Skip to content" moves the focus to the page's main region
+    //    (role="main", tabindex="-1"), so the next Tab is the page's first control. Blazor's router would take the
+    //    link's #fragment as a navigation (it changes the address and only scrolls), so the click is taken here first,
+    //    in the capture phase: no navigation, nothing for an unsaved-changes guard to ask about.
+    document.addEventListener('click', e => {
+        const skip = e.target instanceof Element ? e.target.closest('a.zauber-skip[href^="#"]') : null;
+        const main = skip && document.getElementById(skip.getAttribute('href').slice(1));
+        if (!main) {
+            return;
+        }
+
+        e.preventDefault();
+        main.focus();
+    }, true);
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {

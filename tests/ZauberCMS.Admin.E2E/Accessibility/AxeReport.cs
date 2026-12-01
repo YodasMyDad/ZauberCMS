@@ -19,6 +19,15 @@ public static class AxeReport
     /// page, such as one main landmark, are the page run's.</summary>
     public static async Task<List<AxeViolation>> RunAsync(ILocator part) => Violations(await part.RunAxe(Options()));
 
+    /// <summary>The violations of the named rules only, whatever their tags (axe's landmark rules are best practices,
+    /// outside the WCAG tags).</summary>
+    public static async Task<List<AxeViolation>> RunRulesAsync(IPage page, params string[] rules) =>
+        Violations(await page.RunAxe(new AxeRunOptions
+        {
+            RunOnly = new RunOnlyOptions { Type = "rule", Values = [.. rules] },
+            ResultTypes = [ResultType.Violations]
+        }));
+
     private static AxeRunOptions Options() => new()
     {
         RunOnly = new RunOnlyOptions { Type = "tag", Values = [.. Tags] },

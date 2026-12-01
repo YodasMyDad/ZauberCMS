@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace ZauberCMS.Components.Tests.Admin;
@@ -20,7 +20,7 @@ public class ResnapRegressionTests
     public void ZA693_a_page_keeps_its_inset_and_a_tab_s_content_its_step_under_the_tabs()
     {
         var layout = File.ReadAllText(Path.Combine(Components, "Admin", "Layout", "SectionLayout.razor"));
-        Assert.Contains("<RadzenBody class=\"zauber-body\">", layout, StringComparison.Ordinal);
+        Assert.Matches("<RadzenBody class=\"zauber-body\"[ >]", layout);
 
         var components = Css("zauber-components.css");
         Assert.Matches(@"\.rz-body\.zauber-body\s*\{\s*padding: var\(--zauber-space-4\);", components);

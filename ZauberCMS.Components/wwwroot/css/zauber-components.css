@@ -969,6 +969,40 @@ button:not(:disabled):hover > .zauber-swatch {
   color: var(--zauber-color-text-title);
 }
 
+/* The skip link (A09, guide §9): out of sight until it has the focus, then at the top start over the header, in the
+   primary button's look */
+a.zauber-skip,
+a.zauber-skip:hover {
+  position: absolute;
+  top: calc(var(--zauber-space-9) * -1);
+  inset-inline-start: var(--zauber-space-2);
+  z-index: var(--zauber-z-skip);
+  display: inline-flex;
+  align-items: center;
+  height: var(--zauber-size-control-sm);
+  padding-inline: var(--zauber-space-3);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-accent);
+  color: var(--zauber-color-on-accent);
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  text-decoration: none;
+}
+
+a.zauber-skip:focus {
+  top: var(--zauber-space-3);
+}
+
+a.zauber-skip:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus-on-dark);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+/* The main region takes the focus from the skip link only as the start of the next Tab: it is not a control, so it
+   draws no ring */
+.rz-body.zauber-body:focus {
+  outline: none;
+}
+
 /* The sections could not be read (A10, R2.13): in the links' place, the inline error of guide §7.9 (the danger tint,
    an icon, what failed) with Try again on the surface */
 .zauber-sections-failed {

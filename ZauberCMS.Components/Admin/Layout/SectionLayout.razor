@@ -3,6 +3,8 @@
 @using ZauberCMS.Core
 @using ZauberCMS.Core.Settings
 @using ZauberCMS.Core.Shared
+@using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Sections.Interfaces
 @using Microsoft.Extensions.Options
 @inherits LayoutComponentBase
 @implements IDisposable
@@ -16,6 +18,10 @@
 <HeadContent>
     <SectionOutlet SectionId="@Sections.PageHeadContent"/>
 </HeadContent>
+
+@* The first Tab stop (UI-UX guide §9, A09): shown when focused, it moves the focus to the page's main region
+   (wwwroot/js/admin-accessibility.js takes the click, so the router does not treat the #fragment as a navigation) *@
+<a class="zauber-skip" href="#zauber-main">@L["layout_skipToContent"]</a>
 
 @* The one host for Radzen dialogs, notifications, context menus and tooltips. A second one doubles them (ZA-138).
    A dialog or side panel opened with DialogService that throws shows its error here instead of ending the circuit
@@ -40,7 +46,9 @@
         <CascadingValue Value="@this" IsFixed="true">
             @* The header (UI-UX guide §6.9, §7.1; A02): 56px of the header's ink (in dark the page background with a
                hairline), the logo, the sections as links, then the appearance toggle and the account menu only *@
-            <RadzenHeader class="zauber-header">
+            @* The landmarks (guide §9, R2.2): the header is the banner, the sidebar a navigation named after its
+               section (the section links are a second, named "Sections"), the body the main region *@
+            <RadzenHeader class="zauber-header" role="banner">
                 <IconButton Icon="menu" Label="@L["layout_toggleNavigation"]" Click="@ToggleSideBar"/>
                 <a class="zauber-brand" href="@NavigationManager.ToSiteUrl(Urls.AdminBaseUrl)"
                    aria-label="@L["layout_brandLink", L["layout_brandName"]]">
@@ -61,7 +69,8 @@
                    scroll inside the sidebar, so the divider on its edge stays in place. *@
                 @* The sidebar holds the box the trees scroll in and the divider on its edge (zauber-sidebar,
                    zauber-components.css) *@
-                <RadzenSidebar @bind-Expanded="@Expanded" class="zauber-sidebar">
+                <RadzenSidebar @bind-Expanded="@Expanded" class="zauber-sidebar" role="navigation"
+                               aria-label="@L["layout_sidebarLabel", _sectionName]">
                     <div class="zauber-sidebar-scroll">
                         @* The trees, nav groups and nav items, plugins' included: one that throws leaves the page open *@
                         <AdminErrorBoundary @ref="_treesBoundary" Name="@L["layout_navigationBoundary"]">
@@ -73,7 +82,7 @@
                          title="@L["layout_navigationWidthHint"]"></div>
                 </RadzenSidebar>
             }
-            <RadzenBody class="zauber-body">
+            <RadzenBody class="zauber-body" role="main" id="zauber-main" tabindex="-1">
                 @* The last line of defence for the page (ZA-097, D32): an error the page's own boundaries don't
                    catch shows here, and the header and navigation stay, so the user can move on. Going to
                    another page clears it. *@
@@ -97,6 +106,7 @@
     [Inject] public IOptions<ZauberSettings> ZauberSettings { get; set; } = null!;
     [Inject] public IOptions<ZauberSettings> Settings { get; set; } = null!;
     [Inject] public TreeState TreeState { get; set; } = null!;
+    [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     
     // The admin IP allow-list is enforced for every /admin request by AdminAccessMiddleware, not here.
     // The admin's language comes from CultureMiddleware (requests) and AdminCultureCircuitHandler (every circuit
@@ -140,9 +150,15 @@
 
     private string? SectionAlias { get; set; }
 
+    // The section's name, for the sidebar's landmark: its ISection's own (no database read: the header and sidebar
+    // must not fail on one, ZA-215)
+    private string _sectionName = "";
+
     public void SetSection(string value)
     {
         SectionAlias = value;
+        _sectionName = ExtensionManager.GetInstances<ISection>(true).Values
+            .FirstOrDefault(s => string.Equals(s.Alias, value, StringComparison.OrdinalIgnoreCase))?.Name ?? value;
         TreeState.CurrentSection = value;
         StateHasChanged();
     }
