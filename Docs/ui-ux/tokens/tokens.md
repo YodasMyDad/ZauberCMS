@@ -91,6 +91,8 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Size | `size-panel` | `1200px` | same | — (used by the component layer / composed components) | Side-panel width: every slide-out panel, capped at the window minus `space-10` (L-6). |
 | Size | `size-indicator` | `3px` | same | — (used by the component layer / composed components) | The bar that marks the selected section link and the selected tree row. |
 | Size | `size-underline` | `2px` | same | — (used by the component layer / composed components) | The underline of the selected tab or workspace view. |
+| Size | `size-touch-target` | `44px` | same | — (used by the component layer / composed components) | The smallest target at 768px and below (guide §9, §10): a touch row, the block list's insert point. |
+| Size | `size-toast` | `380px` | same | — (used by the component layer / composed components) | A toast's width (`s12` toasts); a narrow window keeps `space-4` free each side. |
 | Focus | `focus-width` | `2px` | same | `--rz-outline-width` | Ring thickness (meets 2.4.13 ≥2px perimeter). |
 | Focus | `focus-offset` | `2px` | same | `--rz-outline-offset` | Gap between control and ring. |
 | Motion | `motion-fast` | `120ms cubic-bezier(0.2, 0, 0, 1)` | same | `--rz-transition` | Hover, focus, toggles. |
@@ -100,11 +102,14 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Elevation | `elevation-1` | `0 1px 2px rgba(18,20,28,0.06)` | `0 1px 2px rgba(0,0,0,0.4)` | `--rz-shadow-1` | Sticky workspace header/footer once content scrolls under them. |
 | Elevation | `elevation-2` | `0 0 0 1px rgba(18,20,28,0.08), 0 4px 8px -2px rgba(18,20,28,0.08), 0 12px 24px -4px rgba(18,20,28,0.12)` | `0 0 0 1px rgba(255,255,255,0.1), 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.3)` | `--rz-shadow-2`, `--rz-shadow-3`, `--rz-splitbutton-menu-shadow`, `--rz-dropdown-panel-shadow`, `--rz-notification-shadow` | Menus, popovers, split-button menu, toasts. |
 | Elevation | `elevation-3` | `0 24px 64px -12px rgba(18,20,28,0.28), 0 0 0 1px rgba(18,20,28,0.06)` | `0 24px 64px -12px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1)` | `--rz-dialog-shadow`, `--rz-shadow-4`, `--rz-shadow-5` | Side panels and dialogs. |
+| Opacity | `opacity-disabled` | `0.45` | same | `--rz-button-disabled-opacity` | A disabled control (guide §6.1): a button, and the buttons and rich text of a read-only form. |
+| Opacity | `opacity-drag` | `0.4` | same | — (used by the component layer / composed components) | What is being moved: a dragged row's place, the dragged block, the sidebar's divider while it is dragged. |
 | Layer | `z-raised` | `1` | same | — (used by the component layer / composed components) | A raised item inside a control (the selected select-bar segment; an avatar over its line); a sticky footer over the content. |
 | Layer | `z-skip` | `10` | same | — (used by the component layer / composed components) | The skip link when focused. |
 | Layer | `z-menu` | `20` | same | — (used by the component layer / composed components) | Composed entity menus. Radzen's popups, dialogs and notifications keep Radzen's own layers. |
 | Layer | `z-scrim` | `35` | same | — (used by the component layer / composed components) | The mobile scrim under the drawer. |
 | Layer | `z-drawer` | `40` | same | — (used by the component layer / composed components) | The mobile drawer (the sidebar at ≤768px). |
+| Layer | `z-error` | `2100` | same | — (used by the component layer / composed components) | Blazor's error bar and the dialog error: over everything, Radzen's dialogs (1000–1002) and popups (2000) included. Only an error goes above Radzen's layers. |
 
 ## Dark mode layering (Lee, 1 Dec 2026: "more like shadcn dark")
 
@@ -218,7 +223,7 @@ no page layout or component CSS differs between modes. Contrast: `contrast.md` (
 | `--rz-link-text-decoration` | `none` |
 | `--rz-link-hover-text-decoration` | `underline` |
 | `--rz-button-line-height` | `1.25rem` |
-| `--rz-button-disabled-opacity` | `0.45` |
+| `--rz-button-disabled-opacity` | `var(--zauber-opacity-disabled)` |
 | `--rz-icon-weight` | `400` |
 | `--rz-icon-optical-size` | `20` |
 | `--rz-timeline-point-size` | `0.625rem` |

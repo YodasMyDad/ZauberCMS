@@ -27,7 +27,7 @@
 
 /* The block being dragged, faded and a little smaller */
 .block-list-item-frame.block-list-item-frame-dragging {
-    opacity: 0.4;
+    opacity: var(--zauber-opacity-drag);
     transform: scale(0.95);
 }
 
@@ -155,7 +155,7 @@ button.block-list-item-icon:hover,
 
 .block-list-item-move:disabled {
     cursor: default;
-    opacity: 0.35;
+    opacity: var(--zauber-opacity-disabled);
 }
 
 .block-list-item-move:focus-visible,

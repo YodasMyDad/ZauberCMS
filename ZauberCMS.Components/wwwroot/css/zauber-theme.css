@@ -97,6 +97,8 @@
   --zauber-size-panel: 1200px;
   --zauber-size-indicator: 3px;
   --zauber-size-underline: 2px;
+  --zauber-size-touch-target: 44px;
+  --zauber-size-toast: 380px;
   --zauber-focus-width: 2px;
   --zauber-focus-offset: 2px;
   --zauber-motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
@@ -106,11 +108,14 @@
   --zauber-elevation-1: 0 1px 2px rgba(18,20,28,0.06);
   --zauber-elevation-2: 0 0 0 1px rgba(18,20,28,0.08), 0 4px 8px -2px rgba(18,20,28,0.08), 0 12px 24px -4px rgba(18,20,28,0.12);
   --zauber-elevation-3: 0 24px 64px -12px rgba(18,20,28,0.28), 0 0 0 1px rgba(18,20,28,0.06);
+  --zauber-opacity-disabled: 0.45;
+  --zauber-opacity-drag: 0.4;
   --zauber-z-raised: 1;
   --zauber-z-skip: 10;
   --zauber-z-menu: 20;
   --zauber-z-scrim: 35;
   --zauber-z-drawer: 40;
+  --zauber-z-error: 2100;
   /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */
   --rz-base-50: #FFFFFF;
   --rz-base-100: #F4F5F7;
@@ -203,7 +208,7 @@
   --rz-button-base-background-color: var(--zauber-color-surface-hover);
   --rz-button-base-color: var(--zauber-color-text);
   --rz-button-border-radius: var(--zauber-radius-md);
-  --rz-button-disabled-opacity: 0.45;
+  --rz-button-disabled-opacity: var(--zauber-opacity-disabled);
   --rz-button-focus-shadow: var(--zauber-elevation-0);
   --rz-button-hover-shadow: var(--zauber-elevation-0);
   --rz-button-line-height: 1.25rem;

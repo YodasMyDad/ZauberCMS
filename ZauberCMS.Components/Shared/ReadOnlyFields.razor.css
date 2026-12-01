@@ -9,20 +9,21 @@
 /* While the fieldset is disabled (the default, or an editor that declares no ReadOnly, D491): Radzen's switches,
    drop-downs, check boxes, colour pickers, ratings, sliders and select bars are drawn without a native box, so they
    take no pointer. A rich text area keeps the pointer, so a long text can be scrolled, selected and copied; it is
-   dimmed, and what is typed in it is not kept (the page shows no Save). A page that leaves the fieldset enabled
-   (DisableNativeControls false) relies on each editor's ReadOnly, so a text box stays selectable. */
+   dimmed as a disabled control is (opacity-disabled), and what is typed in it is not kept (the page shows no Save).
+   A page that leaves the fieldset enabled (DisableNativeControls false) relies on each editor's ReadOnly, so a text
+   box stays selectable. */
 .zauber-read-only-fields[disabled] ::deep :is(.rz-switch, .rz-dropdown, .rz-multiselect, .rz-chkbox, .rz-radiobutton,
     .rz-colorpicker, .rz-rating, .rz-slider, .rz-selectbar) {
     pointer-events: none;
 }
 
 .zauber-read-only-fields[disabled] ::deep [contenteditable="true"] {
-    opacity: 0.7;
+    opacity: var(--zauber-opacity-disabled);
 }
 
-/* A button the fieldset disabled looks it: Radzen dims only a button it disabled itself, and an editor's own buttons
-   (the Block List's) not at all */
+/* A button the fieldset disabled looks it, as Radzen's disabled buttons do (opacity-disabled): Radzen dims only a
+   button it disabled itself, and an editor's own buttons (the Block List's) not at all */
 .zauber-read-only-fields[disabled] ::deep button:disabled {
-    opacity: 0.5;
+    opacity: var(--zauber-opacity-disabled);
     cursor: default;
 }

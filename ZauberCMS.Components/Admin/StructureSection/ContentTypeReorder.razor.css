@@ -101,5 +101,5 @@
 
 /* SortableJS: the row's place while it is dragged */
 .sortable-ghost {
-    opacity: 0.4;
+    opacity: var(--zauber-opacity-drag);
 }

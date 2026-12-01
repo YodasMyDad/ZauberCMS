@@ -1,4 +1,5 @@
-/* Blazor's unhandled-error bar: the theme's warning over its background and its text, so the dark theme reads */
+/* Blazor's unhandled-error bar: the theme's warning over its background and its text, so the dark theme reads. Over
+   everything, Radzen's dialogs and popups too (z-error, guide §4.11) */
 #blazor-error-ui {
     background: color-mix(in srgb, var(--rz-warning) 20%, var(--rz-base-background-color));
     color: var(--rz-text-color);
@@ -9,7 +10,7 @@
     padding: var(--zauber-space-2) var(--zauber-space-5) var(--zauber-space-3);
     position: fixed;
     width: 100%;
-    z-index: 1000;
+    z-index: var(--zauber-z-error);
 }
 
 /* Its link in the bar's text colour, underlined: the browser's blue was unreadable on the dark theme's bar */
@@ -49,7 +50,7 @@
 .zauber-sidebar-resizer:hover,
 .zauber-sidebar-resizer.is-dragging {
     background-color: var(--rz-primary);
-    opacity: 0.4;
+    opacity: var(--zauber-opacity-drag);
 }
 
 .zauber-sidebar-resizer:focus-visible {
@@ -69,12 +70,13 @@
     display: none;
 }
 
-/* The error shown when a Radzen dialog throws: over the page, so the layout keeps its grid */
+/* The error shown when a Radzen dialog throws: over the page and any side panel (z-error), so the layout keeps its
+   grid */
 .zauber-dialog-error {
     position: fixed;
     right: var(--zauber-space-4);
     bottom: var(--zauber-space-4);
-    z-index: 1100;
+    z-index: var(--zauber-z-error);
     max-width: calc(var(--zauber-space-10) * 7);
     background: var(--rz-base-background-color);
     border-radius: var(--zauber-radius-md);
