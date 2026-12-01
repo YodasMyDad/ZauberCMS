@@ -1,45 +1,33 @@
 ﻿@using ZauberCMS.Components.Editors.Settings
 @using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Core.Content.Parameters
-@using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
+@using ZauberCMS.Components.Editors.Dialogs
+@using ZauberCMS.Core
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@if (ReadOnly)
-{
-    @* Read-only (Roadmap D460): the picked pages to read; no drag, no remove, no add *@
-    @foreach (var item in ContentItems)
+@* The picked pages as picked-item cards (guide §7.3, §7.6; RV-33, mock-up editors/e04-a): the type's icon, the name
+   with a "Draft" badge on a page that isn't published, its address, then Move up, Move down, Open (a new tab) and
+   Remove; dragged by the handle. Add (Replace for a picker of one) is the dashed placeholder under them and opens the
+   picker panel (R3.19, e04-b); at the maximum it is disabled and says why. Read-only, the cards to read only. *@
+<div class="zauber-editor-states">
+    <PickedItemList Items="@ContentItems" ReadOnly="@ReadOnly" Name="@(item => item.Name ?? string.Empty)"
+                    Meta="@(item => item.Url)" Icon="@(item => item.ContentType?.Icon ?? "article")" Draft="@(item => !item.Published)"
+                    Open="@OpenAsync" Remove="@DeleteContent" Changed="@SaveAndUpdate"/>
+    @if (!ReadOnly)
     {
-        <div>
-            <PickerItem Text="@item.Name" Icon="@item.ContentType?.Icon" Draggable="false"/>
-        </div>
-    }
-}
-else
-{
-<SortableList Items="@ContentItems" OnUpdate="@SortList" Context="item">
-    <SortableItemTemplate>
-        <div>
-            <PickerItem Text="@item.Name" Icon="@item.ContentType?.Icon" Close="@(() => DeleteContent(item))"/>
-        </div>
-    </SortableItemTemplate>
-</SortableList>
-
-<div class="zauber-picker-actions">
-    @* A single picker replaces its item; a full one says why it adds nothing more (ZP-026) *@
-    @* Add and Replace as the dashed placeholder (guide §7.3, RV-33; mock-up 04's Internal redirect) *@
-    <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add" class="zauber-add"
-                  Text="@(Replaces ? L["editors_replaceContent"] : L["editors_addContent"])"
-                  Click="@(() => AddContent())" Disabled="@IsFull" aria-describedby="@(IsFull ? _fullId : null)"/>
-    @if (IsFull)
-    {
-        <p class="zauber-help" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</p>
+        <PickerAddButton Text="@(Replaces ? L["editors_replaceContent"] : L["editors_addContent"])" Icon="@(Replaces ? "swap_horiz" : "add")"
+                         Click="@AddContentAsync" Disabled="@IsFull" Invalid="@(Host?.AriaInvalid != null)"
+                         DescribedBy="@Host.DescribedBy(IsFull ? _fullId : null)"/>
+        @if (IsFull)
+        {
+            <p class="zauber-editor-hint" id="@_fullId">@L.Plural("editors_pickerFull", SettingsModel.MaxAllowed ?? 0)</p>
+        }
     }
 </div>
-}
 
 @code {
-    [Inject] NotificationService NotificationService { get; set; } = null!;
-    
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
     private readonly IStringLocalizer<ZauberText> _text;
 
     /// <summary>For code that only reads the editor's alias or type (a starter kit): its text is ZauberCMS's English.</summary>
@@ -66,6 +54,9 @@ else
     [Parameter] public Content? Content { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
+    /// <summary>The page's host of this editor: its property name names the picker panel, its validation marks Add.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
+
     /// <summary>True when the value cannot be changed now (Roadmap D460): the picked pages are listed to read, with no add, remove or drag.</summary>
     [Parameter] public bool ReadOnly { get; set; }
     public List<string> Scripts { get; set; } = [];
@@ -74,7 +65,6 @@ else
 
     // Hold the content guid and name in the list
     private List<Content> ContentItems { get; set; } = [];
-    private IModalReference? Modal { get; set; }
     private ContentPickerSettings SettingsModel { get; set; } = new();
     private readonly string _fullId = $"contentPickerFull{Guid.NewGuid():N}";
     private bool Replaces => PickerLimit.Replaces(SettingsModel.MaxAllowed) && ContentItems.Count > 0;
@@ -84,25 +74,7 @@ else
     {
         SettingsModel = Settings.FromJson<ContentPickerSettings>();
 
-        var ids = Value.ToPickerIds();
-        if (ids.Count != 0)
-        {
-            // Every picked page, unpublished ones too (the editor shows what is stored), in the order chosen
-            var result = await ContentService.QueryContentAsync(new QueryContentParameters
-            {
-                Ids = ids,
-                AmountPerPage = ids.Count,
-                IncludeUnpublished = true
-            });
-            ContentItems = result.Items.InPickerOrder(ids, x => x.Id);
-        }
-    }
-
-    private async Task SortList((int oldIndex, int newIndex) indices)
-    {
-        TupleExtensions.SortList(indices, ContentItems);
-        // The new order is the value (ZA-078)
-        await SaveAndUpdate();
+        ContentItems = await LoadAsync(Value.ToPickerIds());
     }
 
     private async Task DeleteContent(Content content)
@@ -115,53 +87,76 @@ else
         }
     }
 
-    private void AddContent()
+    // The page's editor in a new tab, so the page being edited here keeps its changes
+    private async Task OpenAsync(Content content)
     {
-        var parameters = new Dictionary<string, object>
+        try
         {
-            { nameof(ContentTree.ValueChanged), EventCallback.Factory.Create<object>(this, OnValueChangedHandler) },
-            { nameof(ContentTree.DisableContextMenu), true }
-        };
-
-        Modal = ModalService?.OpenSidePanel<ContentTree>(L["editors_chooseContent"], parameters);
+            await JS.InvokeVoidAsync("open", NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{content.Id}"), "_blank", "noopener");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // The browser is gone: there is nothing to open it in
+        }
     }
 
-    private async Task OnValueChangedHandler(object value)
+    // The picker panel (R3.19): it opens with the picks chosen and gives back the pages chosen, the picks first in their
+    // order; Cancel changes nothing
+    private async Task AddContentAsync()
     {
-        if (!PickerLimit.CanAdd(SettingsModel.MaxAllowed, ContentItems.Count))
+        if (ModalService == null)
         {
-            Modal?.Close();
-            NotificationService.ToastError(L["editors_pickMax", SettingsModel.MaxAllowed ?? 0]);
             return;
         }
 
-        if (value is Content content)
+        var parameters = new Dictionary<string, object>
         {
-            // No types ticked means any type (ZA-650)
-            if (!PickerTypeFilter.Allows(SettingsModel.AllowedContentTypes, content.ContentTypeId))
-            {
-                NotificationService.ToastError(L["editors_contentTypeNotAllowed"]);
-                return;
-            }
-
-            if (SettingsModel.OnlyRootContent)
-            {
-                if (content.ParentId != null)
-                {
-                    NotificationService.ToastError(L["editors_pickRootContentOnly"]);
-                    return;
-                }
-            }
-
-            if (PickerLimit.Replaces(SettingsModel.MaxAllowed))
-            {
-                ContentItems.Clear();
-            }
-
-            ContentItems.Add(content);
-            await SaveAndUpdate();
-            Modal?.Close();
+            { nameof(ContentPickerPanel.Chosen), ContentItems.ToList() },
+            { nameof(ContentPickerPanel.OnlyRootContent), SettingsModel.OnlyRootContent }
+        };
+        if (SettingsModel.MaxAllowed is { } max)
+        {
+            parameters.Add(nameof(ContentPickerPanel.MaxAllowed), max);
         }
+
+        if (SettingsModel.AllowedContentTypes != null)
+        {
+            parameters.Add(nameof(ContentPickerPanel.AllowedContentTypes), SettingsModel.AllowedContentTypes.ToList());
+        }
+
+        var name = Host.InputName();
+        var subtitle = name == null
+            ? null
+            : SettingsModel.MaxAllowed is > 1
+                ? $"{L["editors_pickerPanelFor", name]} · {L.Plural("editors_pickerPanelMax", SettingsModel.MaxAllowed.Value)}"
+                : L["editors_pickerPanelFor", name].Value;
+        var result = await ModalService.OpenSidePanel<ContentPickerPanel>(L["editors_chooseContent"], subtitle, "account_tree", parameters).Result;
+        if (result.Cancelled || result.Data is not List<Content> chosen)
+        {
+            return;
+        }
+
+        // The pages as the cards show them (address, type, state): the tree's rows carry less
+        var ids = chosen.Select(x => x.Id).ToList();
+        ContentItems = await LoadAsync(ids);
+        await SaveAndUpdate();
+    }
+
+    private async Task<List<Content>> LoadAsync(List<Guid> ids)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        // Every picked page, unpublished ones too (the editor shows what is stored), in the order chosen
+        var result = await ContentService.QueryContentAsync(new QueryContentParameters
+        {
+            Ids = ids,
+            AmountPerPage = ids.Count,
+            IncludeUnpublished = true
+        });
+        return result.Items.InPickerOrder(ids, x => x.Id);
     }
 
     private async Task SaveAndUpdate()

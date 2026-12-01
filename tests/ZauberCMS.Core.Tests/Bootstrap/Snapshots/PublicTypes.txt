@@ -203,6 +203,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.ContentPickerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.CustomComponentPicker
 ZauberCMS.Components: ZauberCMS.Components.Editors.DatePickerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ContentLinkDialog
+ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ContentPickerPanel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.EditorNotesDialog
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ListContentTypes
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ListMaterialIconsDialog
@@ -328,6 +329,9 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.ItemChooser`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.ListEditor`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.MediaThumbnail
 ZauberCMS.Components: ZauberCMS.Components.Shared.PageScript
+ZauberCMS.Components: ZauberCMS.Components.Shared.PickedItemCard
+ZauberCMS.Components: ZauberCMS.Components.Shared.PickedItemList`1
+ZauberCMS.Components: ZauberCMS.Components.Shared.PickerAddButton
 ZauberCMS.Components: ZauberCMS.Components.Shared.PickerItem
 ZauberCMS.Components: ZauberCMS.Components.Shared.PropertyInfo
 ZauberCMS.Components: ZauberCMS.Components.Shared.ReadOnlyFields

@@ -25,7 +25,7 @@ else
     DisableContextMenu="DisableContextMenu"
     DisableSectionOnlyContextMenu="DisableSectionOnlyContextMenu"
     ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
-    Template="@(TreeExtensions.CreateContentTreeTemplate<object>(this, LoadMoreAsync, L, IsUnsaved, Selectable))">
+    Template="@(TreeExtensions.CreateContentTreeTemplate<object>(this, LoadMoreAsync, L, IsUnsaved, Selectable, Chosen))">
 </BaseTree>
 }
 
@@ -37,9 +37,9 @@ else
     [Parameter] public string? AriaDescribedBy { get; set; }
 
     /// <summary>
-    /// A picker's rule for the pages that can be chosen (R3.16, RV-29; Umbraco's tree picker <c>pickableFilter</c>): the
-    /// others are greyed out, their rows <c>aria-disabled</c>, and choosing one changes nothing; their carets still open
-    /// them. Null: every page can be chosen.
+    /// A picker's rule for the pages that can be chosen (R3.16, R3.19, RV-29; Umbraco's tree picker <c>pickableFilter</c>):
+    /// the others are greyed out, said as ", can't be chosen", their rows <c>aria-disabled</c>, and choosing one changes
+    /// nothing; their carets still open them. Null: every page can be chosen.
     /// </summary>
     [Parameter] public Func<Content, bool>? Selectable { get; set; }
 
@@ -61,6 +61,12 @@ else
     /// section's empty state with its Create action (guide §7.2 state 7). None: an empty tree.
     /// </summary>
     [Parameter] public RenderFragment? EmptyContent { get; set; }
+
+    /// <summary>
+    /// In a picker of several (R3.19): true for a page that is chosen, drawn with a tick at the row's end and said as
+    /// ", chosen". None: no page is marked. Which pages can be chosen is <see cref="Selectable"/>.
+    /// </summary>
+    [Parameter] public Func<Content, bool>? Chosen { get; set; }
 
     // The page open in the editor with unsaved changes has a dot (R2.8). Optional, so a host without the admin's
     // services (a test, a site's own page) still renders the tree
@@ -337,7 +343,8 @@ else
 
             args.Children!.Data = children;
             args.Children.Text = TreeExtensions.TreeNodeText(L);
-            args.Children.Template = TreeExtensions.CreateContentTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L, IsUnsaved, Selectable);
+            args.Children.Template = TreeExtensions.CreateContentTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L, IsUnsaved,
+                Selectable, Chosen);
             args.Children.HasChildren = HasChildren;
             // Nodes that were open stay open when the tree reloads
             args.Children.Expanded = ShouldBeExpanded;

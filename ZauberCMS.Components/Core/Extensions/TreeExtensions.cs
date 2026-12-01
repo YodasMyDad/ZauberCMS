@@ -125,12 +125,16 @@ public static class TreeExtensions
         IStringLocalizer<ZauberText> text, Func<Guid, bool> unsaved)
         where T : class => ContentTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text, unsaved);
 
-    /// <summary>As the template above, a picker's: a page <paramref name="selectable"/> refuses is greyed out and marked
-    /// <see cref="TreeItemOffAttribute"/>, which the tree's script turns into <c>aria-disabled</c> on its row (R3.16,
-    /// RV-29; Umbraco's tree picker disables what its <c>pickableFilter</c> refuses).</summary>
+    /// <summary>As the template above, a picker's (R3.16, R3.19, RV-29; mock-ups editors/e04-c, e04-d; Umbraco's tree
+    /// picker disables what its <c>pickableFilter</c> refuses): a page <paramref name="selectable"/> refuses is greyed
+    /// out, said as ", can't be chosen", and marked <see cref="TreeItemOffAttribute"/>, which the tree's script turns
+    /// into <c>aria-disabled</c> on its row (its caret still opens it); a page <paramref name="chosen"/> says is chosen
+    /// has a tick at the row's end, said as ", chosen".</summary>
     internal static RenderFragment<T> CreateContentTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore,
-        IStringLocalizer<ZauberText> text, Func<Guid, bool> unsaved, Func<Content.Models.Content, bool>? selectable)
-        where T : class => ContentTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text, unsaved, selectable);
+        IStringLocalizer<ZauberText> text, Func<Guid, bool> unsaved, Func<Content.Models.Content, bool>? selectable,
+        Func<Content.Models.Content, bool>? chosen)
+        where T : class => ContentTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text, unsaved, selectable,
+            chosen);
 
     /// <summary>
     /// The attribute that marks a node a picker can't choose (<c>ContentTree.Selectable</c>): its row is given
@@ -139,7 +143,8 @@ public static class TreeExtensions
     public const string TreeItemOffAttribute = "data-zauber-tree-off";
 
     private static RenderFragment<T> ContentTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text,
-        Func<Guid, bool>? unsaved = null, Func<Content.Models.Content, bool>? selectable = null)
+        Func<Guid, bool>? unsaved = null, Func<Content.Models.Content, bool>? selectable = null,
+        Func<Content.Models.Content, bool>? chosen = null)
         where T : class
     {
         return context => builder =>
@@ -166,13 +171,15 @@ public static class TreeExtensions
                     builder.CloseComponent();
                 }
 
+                // In a picker, a page that can't be chosen is greyed out (R3.16, R3.19)
+                var off = selectable != null && !selectable(content);
                 builder.OpenElement(3, "span");
                 // One line, cut with an ellipsis; the whole name in its tooltip (zauber-tree-name)
                 builder.AddAttribute(4, "class", pending ? "zauber-tree-name zauber-tree-pending" : "zauber-tree-name");
                 builder.AddAttribute(5, "title", content.Name);
                 // The tree scrolls to the page shown by it (ZA-417)
                 builder.AddAttribute(6, TreeItemAttribute, content.Id.ToString("D"));
-                if (selectable != null && !selectable(content))
+                if (off)
                 {
                     // A place a picker can't choose: its row is aria-disabled, set by the tree's script from this mark
                     builder.AddAttribute(7, TreeItemOffAttribute, "true");
@@ -191,7 +198,36 @@ public static class TreeExtensions
                     builder.CloseElement();
                 }
 
+                // And said in words, as a picker's search results say it (R3.19)
+                if (text != null && off)
+                {
+                    builder.OpenElement(12, "span");
+                    builder.AddAttribute(13, "class", "rz-sr-only");
+                    builder.AddContent(14, text["editors_pickerCannotChoose"].Value);
+                    builder.CloseElement();
+                }
+
                 builder.CloseElement();
+
+                // In a picker, a chosen page: a tick at the row's end, said as ", chosen" (mock-up editors/e04-c)
+                if (chosen != null && chosen(content))
+                {
+                    builder.OpenElement(50, "span");
+                    builder.AddAttribute(51, "class", "zauber-tree-chosen");
+                    builder.OpenComponent<RadzenIcon>(52);
+                    builder.AddAttribute(53, "Icon", "check");
+                    builder.AddAttribute(57, "aria-hidden", "true");
+                    builder.CloseComponent();
+                    if (text != null)
+                    {
+                        builder.OpenElement(54, "span");
+                        builder.AddAttribute(55, "class", "rz-sr-only");
+                        builder.AddContent(56, text["editors_pickerChosenItem"].Value);
+                        builder.CloseElement();
+                    }
+
+                    builder.CloseElement();
+                }
 
                 // A page with public access set: a lock at the row's end, said as ", protected" (guide §7.2 state 11)
                 if (content.ContentRoles.Count != 0)

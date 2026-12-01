@@ -1827,23 +1827,6 @@ button:not(:disabled):hover > .zauber-swatch {
   }
 }
 
-/* A dashed placeholder that adds (the pickers' Add and Replace, guide §7.6; RV-33; mock-up 04's Internal redirect,
-   .zauber-add): the width of its field, space-1 taller than a control, the outlined button's border dashed */
-.rz-button.zauber-add {
-  justify-content: center;
-  width: 100%;
-  min-height: calc(var(--zauber-size-control-md) + var(--zauber-space-1));
-  border: var(--rz-border-width) dashed var(--zauber-color-border-control);
-  box-shadow: none;
-  background: transparent;
-  color: var(--zauber-color-text);
-}
-
-.rz-button.zauber-add .rzi {
-  font-size: var(--zauber-size-icon-sm);
-  color: var(--zauber-color-text-secondary);
-}
-
 /* ---- The Info view (R3.10, R3.11, R3.20; guide §7.4; RV-25, RV-215–RV-224; mock-ups 04-workspace-info,
    workspace/c06-a, c06-b): Links and History on the left, General and Page on the right (Umbraco's 1fr 350px; the
    mock-up's 360px), in steps of space-5. The view is the container: narrower than 700px (RV-19's row width), the
@@ -4127,8 +4110,8 @@ button.zauber-tree-load-more {
 }
 
 /* ---- A picker's tree (the content picker panel, R3.19; mock-ups editors/e04-c, e04-d): a chosen page has the selected
-   row's tint and a tick at the row's end; a page of a type that can't be chosen is greyed out, its caret still opens
-   it (Umbraco's pickableFilter) ---- */
+   row's tint and a tick at the row's end (ContentTree.Chosen). A page that can't be chosen is greyed out by the rule
+   for ContentTree.Selectable, with the place picker's below ---- */
 .rz-treenode-content:has(.zauber-tree-chosen) {
   background-color: var(--zauber-color-accent-tint);
 }
@@ -4142,15 +4125,6 @@ button.zauber-tree-load-more {
 
 .zauber-tree-chosen .rzi {
   font-size: var(--zauber-size-icon-sm);
-}
-
-.zauber-tree-name.zauber-tree-unchoosable,
-.rz-treenode-content:has(.zauber-tree-unchoosable) .rz-treenode-label > .rzi:first-child {
-  color: var(--zauber-color-text-disabled);
-}
-
-.rz-treenode-content:has(.zauber-tree-unchoosable) {
-  cursor: not-allowed;
 }
 
 /* ---- The content picker's panel (ContentPickerPanel, R3.19; mock-ups editors/e04-b, e04-c, e04-d): the search over
@@ -4445,8 +4419,9 @@ button.zauber-tree-load-more {
   border-top: var(--rz-border-width) solid var(--zauber-color-divider);
 }
 
-/* A place the page can't go (ContentTree.Selectable): greyed out, not hidden; its caret still opens it. Radzen's tree
-   item (.rz-treenode-content) holding the template's mark; the tree's script sets its aria-disabled */
+/* A place the page can't go, or a page a picker can't take (ContentTree.Selectable; R3.16, R3.19): greyed out, not
+   hidden; its caret still opens it. Radzen's tree item (.rz-treenode-content) holding the template's mark; the tree's
+   script sets its aria-disabled */
 .zauber-tree .rz-treenode-content:has([data-zauber-tree-off]) {
   cursor: not-allowed;
 }

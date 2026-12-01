@@ -280,4 +280,8 @@
   <data name="general_yes" xml:space="preserve">
     <value>Yes</value>
   </data>
+  <data name="general_openNamed" xml:space="preserve">
+    <value>Open {0}</value>
+    <comment>Name of an icon button that opens one item (a picked page or media item) in a new tab; {0} = the item</comment>
+  </data>
 </root>

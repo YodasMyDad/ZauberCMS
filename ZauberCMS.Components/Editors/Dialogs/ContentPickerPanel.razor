@@ -1,0 +1,247 @@
+@using ZauberCMS.Components.Editors.Models
+@using ZauberCMS.Core.Content.Parameters
+@implements IDisposable
+
+@* The content picker's panel (R3.19; guide §7.6; RV-33, mock-ups editors/e04-b, e04-c, e04-d; Umbraco's tree picker
+   modal, core/tree/tree-picker-modal/tree-picker-modal.element.ts). It opens with the property's picks chosen. A search
+   by name replaces the tree while it is typed ("3 items match."); a page in the tree or the results is chosen and
+   unchosen by a click (Enter or Space), up to the editor's maximum ("2 of 3 chosen"); a picker of one moves its one
+   choice and shows no count. Pages the property can't take (a type it doesn't allow, below the top level for Only root
+   content) are greyed out, not hidden, with one line above saying why (Umbraco's pickableFilter gives no reason on the
+   row). Choose writes the chosen pages, the picks kept first in their order and new ones after in the order chosen;
+   Cancel, Close and Escape change nothing. *@
+<div class="zauber-picker-panel">
+    <span class="zauber-picker-search">
+        <RadzenIcon Icon="search" aria-hidden="true"/>
+        <input type="search" class="rz-textbox zauber-full-width" value="@_search" @oninput="OnSearchAsync"
+               aria-label="@L["editors_searchContent"]" placeholder="@L["general_search"]"
+               aria-controls="@(_results is { Count: > 0 } && Searching ? _resultsId : null)"
+               autocomplete="off"/>
+    </span>
+
+    @* Said as it changes: the matches while searching; else why pages are greyed out, and a full picker's reason *@
+    <div class="zauber-picker-status" role="status">
+        @if (Searching)
+        {
+            @if (_results != null)
+            {
+                <p>@(_matches == 0 ? L["shared_chooserNoMatches"] : L.Plural("shared_chooserMatches", _matches))</p>
+            }
+        }
+        else
+        {
+            @if (RestrictsTypes)
+            {
+                <p>@L["editors_pickerTypesNotAllowed"]</p>
+            }
+            @if (OnlyRootContent)
+            {
+                <p>@L["editors_pickRootContentOnly"]</p>
+            }
+        }
+        @if (IsFull)
+        {
+            <p>@L.Plural("editors_pickerFull", MaxAllowed ?? 0)</p>
+        }
+    </div>
+
+    @if (Searching)
+    {
+        @if (_results is { Count: > 0 })
+        {
+            <RadzenCard class="zauber-picker-box">
+                <ul id="@_resultsId" class="zauber-picker-results" aria-label="@L["editors_searchResults"]">
+                    @foreach (var result in _results)
+                    {
+                        var isChosen = IsChosen(result);
+                        var choosable = IsChoosable(result);
+                        <li @key="result.Id">
+                            <button type="button" class="zauber-plain-button zauber-picker-result" aria-pressed="@(isChosen ? "true" : "false")"
+                                    aria-disabled="@(choosable ? null : "true")" @onclick="() => Toggle(result)">
+                                <span class="@(isChosen ? "zauber-pick-check is-on" : "zauber-pick-check")" aria-hidden="true">
+                                    @if (isChosen)
+                                    {
+                                        <RadzenIcon Icon="check"/>
+                                    }
+                                </span>
+                                <span class="zauber-picked-icon" aria-hidden="true"><RadzenIcon Icon="@(result.ContentType?.Icon ?? "article")"/></span>
+                                <span class="zauber-picker-result-text">
+                                    <span class="@(choosable ? "zauber-picker-result-name" : "zauber-picker-result-name is-off")">@Highlighted(result.Name)</span>
+                                    @if (!string.IsNullOrWhiteSpace(result.Url))
+                                    {
+                                        <span class="zauber-picker-result-path">@result.Url</span>
+                                    }
+                                    @if (!choosable)
+                                    {
+                                        <span class="rz-sr-only">@L["editors_pickerCannotChoose"]</span>
+                                    }
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </RadzenCard>
+        }
+    }
+    else
+    {
+        <RadzenCard class="zauber-picker-box zauber-picker-tree">
+            <ContentTree AriaLabel="@L["editors_chooseContent"]" DisableContextMenu="true" Value="@_treeValue"
+                         ValueChanged="OnTreeChosen" Chosen="@(Multiple ? IsChosen : null)" Selectable="@IsChoosable"/>
+        </RadzenCard>
+    }
+</div>
+
+<AdminFooterActions Cancel="@(() => BlazoredModal.RequestCloseAsync())" Save="@ChooseAsync" SaveText="@L["general_choose"]">
+    <Breadcrumb>
+        @if (Multiple && MaxAllowed is > 1)
+        {
+            <span class="zauber-picker-count" role="status">@L.Plural("editors_pickerChosen", _chosen.Count, MaxAllowed.Value)</span>
+        }
+    </Breadcrumb>
+</AdminFooterActions>
+
+@code {
+    [CascadingParameter] private BlazoredModalInstance BlazoredModal { get; set; } = null!;
+
+    /// <summary>The property's picks, in their order: chosen when the panel opens.</summary>
+    [Parameter] public List<Content> Chosen { get; set; } = [];
+
+    /// <summary>The most pages the property takes; 1 is a picker of one (its choice moves), none or 0 no limit.</summary>
+    [Parameter] public int? MaxAllowed { get; set; }
+
+    /// <summary>The content types the property allows; none or empty is any type (ZA-650, RV-49).</summary>
+    [Parameter] public IEnumerable<Guid>? AllowedContentTypes { get; set; }
+
+    /// <summary>Only pages at the top level can be chosen (the editor's Only root content).</summary>
+    [Parameter] public bool OnlyRootContent { get; set; }
+
+    // How many results a search shows; the status says how many match in all
+    private const int ResultsShown = 100;
+
+    private readonly string _resultsId = $"zauberPickerResults{Guid.NewGuid():N}";
+    private List<Content> _chosen = [];
+    private string _search = string.Empty;
+    private List<Content>? _results;
+    private int _matches;
+    private object? _treeValue;
+    private CancellationTokenSource? _searchCancel;
+
+    private bool Multiple => !PickerLimit.Replaces(MaxAllowed);
+    private bool Searching => _search.Trim().Length > 0;
+    private bool IsFull => PickerLimit.IsFull(MaxAllowed, _chosen.Count);
+    private bool RestrictsTypes => AllowedContentTypes?.Any() == true;
+
+    protected override void OnInitialized()
+    {
+        _chosen = Chosen.ToList();
+        // A picker of one shows its choice as the tree's selected page
+        _treeValue = Multiple ? null : _chosen.FirstOrDefault();
+    }
+
+    private bool IsChosen(Content page) => _chosen.Any(x => x.Id == page.Id);
+
+    private bool IsChoosable(Content page) =>
+        PickerTypeFilter.Allows(AllowedContentTypes, page.ContentTypeId) && (!OnlyRootContent || page.ParentId == null);
+
+    // A page chosen in the tree: chosen or unchosen. The tree's own selection is cleared at once in a picker of several,
+    // so the same page clicked again is a change too (the ticks show what is chosen)
+    private void OnTreeChosen(object? value)
+    {
+        if (value is Content page)
+        {
+            Toggle(page);
+        }
+
+        _treeValue = Multiple ? null : _chosen.FirstOrDefault();
+    }
+
+    private void Toggle(Content page)
+    {
+        if (!IsChoosable(page))
+        {
+            return;
+        }
+
+        var index = _chosen.FindIndex(x => x.Id == page.Id);
+        if (!Multiple)
+        {
+            // A picker of one: the page is the choice
+            _chosen = [page];
+            return;
+        }
+
+        if (index >= 0)
+        {
+            _chosen.RemoveAt(index);
+        }
+        else if (!IsFull)
+        {
+            _chosen.Add(page);
+        }
+    }
+
+    private async Task OnSearchAsync(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? string.Empty;
+        _searchCancel?.Cancel();
+        _searchCancel?.Dispose();
+        _searchCancel = null;
+        if (!Searching)
+        {
+            _results = null;
+            return;
+        }
+
+        var cancel = _searchCancel = new CancellationTokenSource();
+        try
+        {
+            // Searched once the typing pauses
+            await Task.Delay(250, cancel.Token);
+            var term = _search.Trim();
+            var found = await ContentService.QueryContentAsync(new QueryContentParameters
+            {
+                SearchTerm = term,
+                IncludeUnpublished = true,
+                AmountPerPage = ResultsShown,
+                OrderBy = GetContentsOrderBy.DateUpdatedDescending
+            }, cancel.Token);
+            if (!cancel.IsCancellationRequested)
+            {
+                _results = found.Items.ToList();
+                _matches = found.TotalItems;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A later keystroke searches instead
+        }
+    }
+
+    // The name, with the part that matches the search in bold
+    private RenderFragment Highlighted(string? name) => builder =>
+    {
+        var text = name ?? string.Empty;
+        var term = _search.Trim();
+        var at = term.Length == 0 ? -1 : text.IndexOf(term, StringComparison.CurrentCultureIgnoreCase);
+        if (at < 0)
+        {
+            builder.AddContent(0, text);
+            return;
+        }
+
+        builder.AddContent(1, text[..at]);
+        builder.OpenElement(2, "mark");
+        builder.AddContent(3, text.Substring(at, term.Length));
+        builder.CloseElement();
+        builder.AddContent(4, text[(at + term.Length)..]);
+    };
+
+    private Task ChooseAsync() => BlazoredModal.CloseAsync(ModalResult.Ok(_chosen.ToList()));
+
+    public void Dispose()
+    {
+        _searchCancel?.Cancel();
+        _searchCancel?.Dispose();
+    }
+}

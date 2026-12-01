@@ -165,9 +165,6 @@
   <data name="editors_contentPickerInfo" xml:space="preserve">
     <value>Content picker using the content tree</value>
   </data>
-  <data name="editors_contentTypeNotAllowed" xml:space="preserve">
-    <value>You are not allowed to pick that content type</value>
-  </data>
   <data name="editors_contentTypes" xml:space="preserve">
     <value>Content types</value>
   </data>
@@ -360,10 +357,6 @@
   </data>
   <data name="editors_maxAllowedItemsInfo" xml:space="preserve">
     <value>The most items an editor can pick.</value>
-  </data>
-  <data name="editors_maxLength" xml:space="preserve">
-    <value>Max length: {0}</value>
-    <comment>{0} = the most characters the field takes</comment>
   </data>
   <data name="editors_mediaPicker" xml:space="preserve">
     <value>Media picker</value>
@@ -1163,5 +1156,69 @@
   <data name="editors_openItem" xml:space="preserve">
     <value>Open {0}</value>
     <comment>Block List editor, read-only (a page in the recycle bin): the name of a block's one button, which opens the block to read; {0} = the block's label or name</comment>
+  </data>
+  <data name="editors_pickedDraft" xml:space="preserve">
+    <value>Draft</value>
+    <comment>Picked-item card (content picker): the badge after the name of a picked page that isn't published (RV-33)</comment>
+  </data>
+  <data name="editors_characterCount" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Text box and text area: the counter under the box, always shown (guide §7.3); {0} = the characters typed, {1} = the most the field takes</comment>
+  </data>
+  <data name="editors_characterCountLabel" xml:space="preserve">
+    <value>{0} of {1} characters</value>
+    <comment>Text box and text area: the counter's words for a screen reader, the box's description; {0} = the characters typed, {1} = the most the field takes</comment>
+  </data>
+  <data name="editors_switchOn" xml:space="preserve">
+    <value>On</value>
+    <comment>Switch (true/false) editor, read-only: the value as text when it is on</comment>
+  </data>
+  <data name="editors_switchOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>Switch (true/false) editor, read-only: the value as text when it is off</comment>
+  </data>
+  <data name="editors_ratingValue" xml:space="preserve">
+    <value>{0} of {1} stars</value>
+    <comment>Rating editor, read-only: the stars' accessible name; {0} = the stars chosen, {1} = how many there are</comment>
+  </data>
+  <data name="editors_pickerChosenItem" xml:space="preserve">
+    <value>, chosen</value>
+    <comment>Content picker panel's tree: said after the name of a chosen page (visually hidden; a tick shows it)</comment>
+  </data>
+  <data name="editors_pickerCannotChoose" xml:space="preserve">
+    <value>, can't be chosen</value>
+    <comment>Content picker panel's tree and search results: said after the name of a page of a type the property doesn't allow (visually hidden; the name is greyed out)</comment>
+  </data>
+  <data name="editors_searchContent" xml:space="preserve">
+    <value>Search content</value>
+    <comment>Content picker panel: the search box's accessible name (its placeholder is "Search")</comment>
+  </data>
+  <data name="editors_searchResults" xml:space="preserve">
+    <value>Search results</value>
+    <comment>Content picker panel: the accessible name of the list of pages that match the search</comment>
+  </data>
+  <data name="editors_pickerTypesNotAllowed" xml:space="preserve">
+    <value>Greyed-out pages are of a type that can't be chosen here.</value>
+    <comment>Content picker panel: the line above the tree when the property allows only some content types (mock-up editors/e04-d)</comment>
+  </data>
+  <data name="editors_pickerChosen_one" xml:space="preserve">
+    <value>{0} of {1} chosen</value>
+    <comment>Content picker panel's footer: how many pages are chosen of the most the property takes; {0} = chosen, {1} = the most</comment>
+  </data>
+  <data name="editors_pickerChosen_other" xml:space="preserve">
+    <value>{0} of {1} chosen</value>
+    <comment>Content picker panel's footer: how many pages are chosen of the most the property takes; {0} = chosen, {1} = the most</comment>
+  </data>
+  <data name="editors_pickerPanelFor" xml:space="preserve">
+    <value>For {0}</value>
+    <comment>Content picker panel: the sub line under the title; {0} = the property's name</comment>
+  </data>
+  <data name="editors_pickerPanelMax_one" xml:space="preserve">
+    <value>up to {0}</value>
+    <comment>Content picker panel: after the sub line "For {property}", the most pages the property takes; {0} = that number</comment>
+  </data>
+  <data name="editors_pickerPanelMax_other" xml:space="preserve">
+    <value>up to {0}</value>
+    <comment>Content picker panel: after the sub line "For {property}", the most pages the property takes; {0} = that number</comment>
   </data>
 </root>
