@@ -156,7 +156,5 @@ ZauberCMS.Components/Shared/TagEditor.razor	tailwind-other	1
 ZauberCMS.Components/Shared/TagEditor.razor	tailwind-spacing	1
 ZauberCMS.Components/Shared/ZauberLogo.razor	inline-style	1
 ZauberCMS.Components/Tailwind/input.css	important	9
-ZauberCMS.Components/wwwroot/css/admin-type.css	hex-colour	1
-ZauberCMS.Components/wwwroot/css/admin-type.css	important	2
 ZauberCMS.Core/Installer/Components/InstallerAssets.cs	hex-colour	24
 ZauberCMS.Core/Installer/Components/InstallerAssets.cs	important	2

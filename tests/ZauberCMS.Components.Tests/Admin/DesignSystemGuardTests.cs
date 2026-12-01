@@ -47,12 +47,16 @@ public class DesignSystemGuardTests
         Components + "/Pages/BlankLayout.razor", Components + "/Pages/NotFound404.razor",
         Components + "/Pages/MissingView.razor", Components + "/Pages/NewSite.razor",
         Components + "/ContentComponents/ContentBlockPreviewFallback.razor",
-        // The admin's own stylesheets (admin.css is Tailwind's output: its source is input.css)
-        Components + "/wwwroot/css/admin-type.css", Components + "/wwwroot/css/account.css",
+        // The admin's own stylesheets (admin.css is Tailwind's output: its source is input.css). zauber-theme.css is
+        // read without its token block (ThemeTokenBlock); admin-type.css was folded into it and zauber-components.css (R1.3)
+        ThemeFile, Components + "/wwwroot/css/zauber-components.css", Components + "/wwwroot/css/account.css",
         Components + "/wwwroot/css/validation.css", Components + "/Tailwind/input.css",
         // The admin's head (App.razor) and router
         "ZauberCMS/Components/App.razor", "ZauberCMS/Components/Routes.razor"
     ];
+
+    // The theme: its token block is where the raw values belong (guide §4, §5.4), so only its selector layer counts
+    private const string ThemeFile = Components + "/wwwroot/css/zauber-theme.css";
 
     // The installer's pages and their inline stylesheet
     private const string InstallerFolder = "ZauberCMS.Core/Installer/Components";
@@ -105,6 +109,23 @@ public class DesignSystemGuardTests
     }
 
     // ---- Each counter finds what it is for and passes what it allows ----
+
+    [Fact]
+    public void The_theme_s_token_block_is_not_counted_but_its_selector_layer_is()
+    {
+        const string theme = """
+                             /* zauber-theme.css */
+                             :root { --zauber-color-canvas: #F4F5F7; --rz-on-danger: #FFFFFF; }
+                             /* ====
+                                Selector layer, written against Radzen.Blazor 13.4.0
+                                ==== */
+                             .rz-button { color: #fff !important; }
+                             """;
+        var counts = Counts(WithoutTokenBlock(theme), FileKind.Css);
+        Assert.Equal(1, counts[HexColour]);
+        Assert.Equal(1, counts[Important]);
+        Assert.Equal(0, Counts(WithoutTokenBlock(File.ReadAllText(Path.Combine(RepositoryRoot(), ThemeFile))), FileKind.Css)[HexColour]);
+    }
 
     [Fact]
     public void The_inline_style_counter_finds_style_attributes_and_builder_styles()
@@ -353,8 +374,25 @@ public class DesignSystemGuardTests
             var kind = path.EndsWith(".css", StringComparison.Ordinal) ? FileKind.Css
                 : path.EndsWith(".cs", StringComparison.Ordinal) ? FileKind.CSharp
                 : FileKind.Razor;
-            yield return (path, File.ReadAllText(Path.Combine(root, path)), kind);
+            var text = File.ReadAllText(Path.Combine(root, path));
+            yield return (path, path == ThemeFile ? WithoutTokenBlock(text) : text, kind);
         }
+    }
+
+    /// <summary>
+    /// zauber-theme.css from its selector layer on: the token block before it (the generated --zauber-* and --rz-*
+    /// values, Docs/ui-ux/tokens/overrides.css) is the one place raw values belong (guide §5.4). ThemeGuardTests checks
+    /// that block against tokens.json and keeps the layer to token values.
+    /// </summary>
+    internal static string WithoutTokenBlock(string theme)
+    {
+        var banner = theme.IndexOf("Selector layer, written against", StringComparison.Ordinal);
+        if (banner < 0)
+        {
+            throw new InvalidOperationException("zauber-theme.css has no selector-layer banner: the guard cannot tell its token block");
+        }
+
+        return theme[theme.LastIndexOf("/*", banner, StringComparison.Ordinal)..];
     }
 
     private static IEnumerable<string> SourceFiles(string folder) =>
