@@ -39,14 +39,15 @@
             <FormErrorSummary Validation="@_validation"/>
 
             <ReadOnlyFields ReadOnly="@Media.Deleted" DisableNativeControls="false">
-            <div class="flex space-x-4">
+            @* The file beside the fields; stacked at 768px and below, where the fields had no room left (ZA-655) *@
+            <div class="zauber-media-form">
 
                 @if (Media.MediaType != MediaType.Folder)
                 {
-                    <div class="flex justify-center items-center">
+                    <div class="zauber-center">
                         @if (Media.Url.IsNullOrWhiteSpace())
                         {
-                            <div class="w-[22rem] flex flex-col items-center space-y-2">
+                            <div class="zauber-media-file zauber-media-file-choose">
                                 @if (NewFile != null)
                                 {
                                     <PickerItem Icon="@NewFile.Name.ToFileType().GetIcon()" 
@@ -74,7 +75,7 @@
                             }
                             else
                             {
-                                <div class="w-[22rem] items-center">
+                                <div class="zauber-media-file">
                                     <PickerItem Text="@Media.Name"
                                                 Icon="@Media.MediaType.GetIcon()"
                                                 Close="@(Media.Deleted ? default : EventCallback.Factory.Create(this, ClearUrl))" />
@@ -85,7 +86,7 @@
                 }
 
 
-                <div class="flex-1">
+                <div class="zauber-media-fields">
                     <EditorRow>
                         <LeftColumn>
                             <PropertyInfo Name="@L["general_name"]" Description="@L["media_nameDescription"]"
