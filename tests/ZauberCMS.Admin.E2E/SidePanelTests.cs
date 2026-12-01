@@ -1,0 +1,337 @@
+using Microsoft.Playwright;
+using ZauberCMS.Admin.E2E.Accessibility;
+using ZauberCMS.Admin.E2E.Infrastructure;
+
+namespace ZauberCMS.Admin.E2E;
+
+/// <summary>
+/// The one side-panel shell (UI redesign R3.1, UI guide §6.6, mock-ups K04: <c>screens-05-12/s05-*</c>). Every panel
+/// has one width, <c>min(size-panel, window − space-10)</c>; a panel opened over another stacks, the one under it
+/// moving 64px left a level with its edge as a peek (level and name, back to it), at most three and only those that
+/// fit; the focus moves into the top panel, stays there, and goes back to what opened a panel when it closes. The
+/// stack is Home's blocks, nested three deep (Welcome › Our approach › Level three text), each opened in its panel.
+/// </summary>
+public class SidePanelTests(AdminSite site)
+{
+    // The panels' dialogs, the first one opened first; their sheets (the part that moves) and peeks
+    private const string Dialogs = "[data-zauber-panel]";
+    private const string Sheets = ".bm-container.side-panel .zauber-panel-sheet";
+    private const string Peeks = ".zauber-panel-peek";
+
+    // Where the focus is: the index of the panel holding it (in opening order), -1 when it is on the page
+    private const string FocusedPanel =
+        "() => { const panels = [...document.querySelectorAll('[data-zauber-panel]')]; " +
+        "const a = document.activeElement; return a ? panels.indexOf(a.closest('[data-zauber-panel]')) : -1; }";
+
+    private static Task FocusInPanelAsync(IPage page, int panel) =>
+        page.WaitForFunctionAsync($"panel => ({FocusedPanel})() === panel", panel);
+
+    [Fact]
+    public async Task Stacked_panels_trap_and_return_focus()
+    {
+        var logMark = SiteLog.Instance.Mark();
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await HomeAsync(context);
+
+        // The page's block opens its panel from the keyboard; the focus moves into it
+        var welcome = PageEditButton(page);
+        var welcomeLabel = await welcome.GetAttributeAsync("aria-label");
+        await OpenWithKeyboardAsync(page, welcome, level: 1);
+        await FocusInPanelAsync(page, 0);
+
+        // Its nested block opens a second panel over it; the focus moves into that one
+        var approach = PanelEditButton(page, 0);
+        var approachLabel = await approach.GetAttributeAsync("aria-label");
+        await OpenWithKeyboardAsync(page, approach, level: 2);
+        await FocusInPanelAsync(page, 1);
+
+        // The panel under it is inert: nothing in it can take the focus or a click
+        Assert.True(await page.Locator(".zauber-panel-frame").Nth(0).EvaluateAsync<bool>("f => f.inert"));
+        Assert.False(await page.Locator(".zauber-panel-frame").Nth(1).EvaluateAsync<bool>("f => f.inert"));
+
+        // Tab and Shift+Tab go round the top panel and never leave it
+        for (var i = 0; i < 40; i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            Assert.Equal(1, await page.EvaluateAsync<int>(FocusedPanel));
+        }
+
+        for (var i = 0; i < 15; i++)
+        {
+            await page.Keyboard.PressAsync("Shift+Tab");
+            Assert.Equal(1, await page.EvaluateAsync<int>(FocusedPanel));
+        }
+
+        // Closed, the focus goes back to what opened it, in the panel under it, which is no longer inert
+        await TopDialog(page).Locator(".bm-close").ClickAsync();
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(1);
+        await page.WaitForFunctionAsync("label => document.activeElement?.getAttribute('aria-label') === label", approachLabel);
+        Assert.False(await page.Locator(".zauber-panel-frame").EvaluateAsync<bool>("f => f.inert"));
+
+        // Escape (on a button: a field keeps its Escape) closes the top panel only, and the focus is back on the page
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(0);
+        await page.WaitForFunctionAsync("label => document.activeElement?.getAttribute('aria-label') === label", welcomeLabel);
+
+        await AdminPage.AssertNoErrorAsync(page);
+        var logged = SiteLog.Instance.ErrorsSince(logMark);
+        Assert.True(logged.Count == 0, "The site logged errors:\n" + string.Join("\n", logged));
+    }
+
+    [Theory]
+    [InlineData(1920, 1080, 1200)]
+    [InlineData(1440, 900, 1200)]
+    [InlineData(1280, 800, 1200)]
+    [InlineData(1024, 768, 960)]
+    [InlineData(390, 844, 390)]
+    public async Task A_panel_has_the_one_width(int width, int height, int panelWidth)
+    {
+        await using var context = await site.NewContextAsync(width, height);
+        var page = await HomeAsync(context);
+        await OpenAsync(page, PageEditButton(page), level: 1);
+
+        // min(1200px, window − 64px), docked to the right; at 768 and below a full-screen sheet
+        var sheet = await Box(page.Locator(Sheets));
+        Assert.Equal(panelWidth, sheet.Width, 0.5);
+        Assert.Equal(width, sheet.X + sheet.Width, 0.5);
+        Assert.Equal(0, sheet.Y, 0.5);
+        Assert.Equal(height, sheet.Height, 0.5);
+        Assert.Equal(0, await page.Locator(Peeks).CountAsync());
+    }
+
+    public static TheoryData<string> OtherPanels => ["property-settings", "copy-content", "change-password"];
+
+    [Theory]
+    [MemberData(nameof(OtherPanels))]
+    public async Task Every_kind_of_panel_opens_in_the_one_shell(string panel)
+    {
+        // The type editor's property settings, the tree menu's Copy and a user's Change password: each a form whose
+        // AdminFooterActions is the panel's footer, at the one width
+        await using var context = await site.NewContextAsync(1280, 800);
+        var page = await context.NewPageAsync();
+        switch (panel)
+        {
+            case "property-settings":
+                await AdminPage.GotoAsync(page, $"/admin/structure/updatecontentype/{site.Data.ContentPageTypeId}");
+                await page.Locator("button[aria-label^=\"Edit the settings of\"]").First.ClickAsync();
+                break;
+            case "copy-content":
+                await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{site.Data.AboutId}");
+                await page.Locator("input.zauber-name-field").WaitForAsync();
+                await AdminPage.OpenSidebarAsync(page);
+                await page.Locator($"[data-zauber-tree-item=\"{site.Data.AboutId}\"]").First
+                    .ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
+                await page.Locator(".rz-context-menu").GetByText("Copy", new() { Exact = true }).ClickAsync();
+                break;
+            default:
+                await AdminPage.GotoAsync(page, $"/admin/users/edit/{site.Data.EditorUserId}");
+                await page.GetByRole(AriaRole.Button, new() { Name = "Change password", Exact = true }).ClickAsync();
+                break;
+        }
+
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(1);
+        await AdminPage.WaitForLoadedAsync(page);
+        await AdminPage.AssertNoErrorAsync(page);
+
+        var sheet = await Box(page.Locator(Sheets));
+        Assert.Equal(80, sheet.X, 0.5);
+        Assert.Equal(1200, sheet.Width, 0.5);
+        var footer = await Box(page.Locator(".zauber-panel-body .zauber-footer-actions"));
+        Assert.Equal(sheet.X, footer.X, 0.5);
+        Assert.Equal(sheet.Width, footer.Width, 0.5);
+        Assert.Equal(sheet.Y + sheet.Height, footer.Y + footer.Height, 0.5);
+    }
+
+    [Fact]
+    public async Task Stacked_panels_move_a_level_left_and_peek_where_they_fit()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await HomeAsync(context);
+        await OpenThreeAsync(page);
+
+        // Each panel under the top one moves 64px left a level: its edge, 64px, is its peek
+        var sheets = page.Locator(Sheets);
+        Assert.Equal(240, (await Box(sheets.Nth(2))).X, 0.5);
+        Assert.Equal(176, (await Box(sheets.Nth(1))).X, 0.5);
+        Assert.Equal(112, (await Box(sheets.Nth(0))).X, 0.5);
+
+        // The top panel's header: its breadcrumb (36px) over its title row (60px), a hairline under them (K04, s05-c)
+        Assert.Equal(97, (await Box(TopDialog(page).Locator(".zauber-panel-head"))).Height, 0.5);
+
+        // The peeks name their level and panel, the first panel's furthest left
+        var peeks = page.Locator(Peeks);
+        await Assertions.Expect(peeks).ToHaveCountAsync(2);
+        var first = await Box(peeks.Nth(0));
+        var second = await Box(peeks.Nth(1));
+        Assert.Equal(112, first.X, 0.5);
+        Assert.Equal(64, first.Width, 0.5);
+        Assert.Equal(176, second.X, 0.5);
+        Assert.Equal(64, second.Width, 0.5);
+        var titles = await page.Locator(".bm-title").AllTextContentsAsync();
+        await Assertions.Expect(peeks.Nth(0).Locator("button")).ToHaveAttributeAsync("aria-label", $"Back to level 1, {titles[0]}");
+        await Assertions.Expect(peeks.Nth(1).Locator("button")).ToHaveAttributeAsync("aria-label", $"Back to level 2, {titles[1]}");
+        await Assertions.Expect(peeks.Nth(1).Locator(".zauber-panel-peek-name")).ToHaveTextAsync(titles[1]);
+
+        // At 1280 there is room for one peek beside the panel (80px): the second panel's edge is not drawn
+        await page.SetViewportSizeAsync(1280, 800);
+        await page.WaitForFunctionAsync("() => !document.querySelector('.zauber-panel-sheet')?.getAnimations?.().some(a => a.playState === 'running')");
+        Assert.Equal(80, (await Box(sheets.Nth(2))).X, 0.5);
+        Assert.Equal(16, (await Box(peeks.Nth(1))).X, 0.5);
+        var hidden = await Box(peeks.Nth(0));
+        Assert.True(hidden.X + hidden.Width <= 0, $"The first panel's peek is in the window at {hidden.X}");
+
+        // At 390 a panel is a full-screen sheet with no peeks; its breadcrumb keeps the panel under it and itself
+        await page.SetViewportSizeAsync(390, 844);
+        await Assertions.Expect(peeks.Nth(1)).ToBeHiddenAsync();
+        var crumbs = TopDialog(page).Locator(".zauber-panel-crumb");
+        await Assertions.Expect(crumbs.Nth(0)).ToBeHiddenAsync();
+        await Assertions.Expect(crumbs.Nth(1)).ToBeVisibleAsync();
+        Assert.Equal(0, (await Box(sheets.Nth(2))).X, 0.5);
+    }
+
+    [Fact]
+    public async Task The_peek_the_breadcrumb_and_Back_go_back_a_level()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await HomeAsync(context);
+        await OpenThreeAsync(page);
+        var titles = await page.Locator(".bm-title").AllTextContentsAsync();
+
+        // The top panel's breadcrumb: the panels under it, then itself; Back names the panel it goes back to
+        var top = TopDialog(page);
+        await Assertions.Expect(top.Locator(".zauber-panel-crumb")).ToHaveTextAsync([titles[0], titles[1]]);
+        await Assertions.Expect(top.Locator(".zauber-panel-crumb-current")).ToHaveTextAsync(titles[2]);
+        await Assertions.Expect(top.Locator(".zauber-panel-crumbs")).ToHaveAttributeAsync("aria-label", "Where you are");
+
+        // Back closes the top panel only
+        await top.GetByRole(AriaRole.Button, new() { Name = $"Back to {titles[1]}", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(2);
+
+        // The first panel's peek goes back to it: every panel over it closes
+        await OpenAsync(page, PanelEditButton(page, 1), level: 3);
+        await page.Locator(Peeks).Nth(0).Locator("button").ClickAsync();
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator(Peeks)).ToHaveCountAsync(0);
+
+        // A crumb goes back to its panel too
+        await OpenAsync(page, PanelEditButton(page, 0), level: 2);
+        await TopDialog(page).Locator(".zauber-panel-crumb").Nth(0).ClickAsync();
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(1);
+        await Assertions.Expect(TopDialog(page).Locator(".zauber-panel-crumbs")).ToHaveCountAsync(0);
+
+        // A click on the scrim beside the panels closes the top one, as a click beside a single panel does
+        await OpenAsync(page, PanelEditButton(page, 0), level: 2);
+        await page.Mouse.ClickAsync(20, 450);
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(1);
+        await page.Mouse.ClickAsync(20, 450);
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(0);
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_panel_has_its_own_surfaces(bool dark)
+    {
+        await using var context = await site.NewContextAsync(1440, 900, dark: dark);
+        var page = await HomeAsync(context);
+        await OpenAsync(page, PageEditButton(page), level: 1);
+
+        // The header and the footer on color-surface, the body on color-canvas: never the dialogs' raised surface,
+        // which differs from color-surface in dark (guide §6.6, R3.1)
+        var surface = dark ? "rgb(24, 24, 27)" : "rgb(255, 255, 255)";
+        var canvas = dark ? "rgb(9, 9, 11)" : "rgb(244, 245, 247)";
+        Assert.Equal(surface, await Background(page, ".zauber-panel-head"));
+        Assert.Equal(canvas, await Background(page, ".zauber-panel-body"));
+        Assert.Equal(canvas, await Background(page, Dialogs));
+        Assert.Equal(surface, await Background(page, ".zauber-panel-body .zauber-footer-actions"));
+
+        // The footer spans the panel at its bottom, 64px high, over the body as it scrolls
+        var sheet = await Box(page.Locator(Sheets));
+        var footer = await Box(page.Locator(".zauber-panel-body .zauber-footer-actions"));
+        Assert.Equal(sheet.X, footer.X, 0.5);
+        Assert.Equal(sheet.Width, footer.Width, 0.5);
+        Assert.Equal(sheet.Y + sheet.Height, footer.Y + footer.Height, 0.5);
+        Assert.Equal(64, footer.Height, 0.5);
+
+        // The header as K04 draws it: a 60px row (title, close) with a hairline under it
+        Assert.Equal(61, (await Box(page.Locator(".zauber-panel-head"))).Height, 0.5);
+    }
+
+    [Theory]
+    [InlineData(1440, false)]
+    [InlineData(1440, true)]
+    [InlineData(390, false)]
+    public async Task Axe_finds_nothing_with_panels_open(int width, bool dark)
+    {
+        await using var context = await site.NewContextAsync(width, width == 390 ? 844 : 900, dark: dark);
+        var page = await HomeAsync(context);
+
+        await OpenAsync(page, PageEditButton(page), level: 1);
+        var one = await AxeReport.RunAsync(page);
+        Assert.True(one.Count == 0, "One panel:\n" + Describe(one));
+
+        await OpenAsync(page, PanelEditButton(page, 0), level: 2);
+        var two = await AxeReport.RunAsync(page);
+        Assert.True(two.Count == 0, "Two panels:\n" + Describe(two));
+    }
+
+    private async Task<IPage> HomeAsync(IBrowserContext context)
+    {
+        var page = await context.NewPageAsync();
+        // A page left with unsaved changes asks before it unloads: leave
+        page.Dialog += (_, dialog) => _ = dialog.AcceptAsync();
+        await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{site.Data.HomeId}");
+        await page.Locator("input.zauber-name-field").First.WaitForAsync();
+        await page.Locator(".block-list-editor").First.WaitForAsync();
+        await AdminPage.WaitForLoadedAsync(page);
+        return page;
+    }
+
+    // The page's first block's Edit (Welcome), and the first nested block's Edit in a panel
+    private static ILocator PageEditButton(IPage page) =>
+        page.Locator(".block-list-editor button[aria-label^=\"Edit \"]").First;
+
+    private static ILocator PanelEditButton(IPage page, int panel) =>
+        page.Locator(Dialogs).Nth(panel).Locator(".block-list-editor button[aria-label^=\"Edit \"]").First;
+
+    private static ILocator TopDialog(IPage page) => page.Locator(Dialogs).Last;
+
+    private static async Task OpenAsync(IPage page, ILocator button, int level)
+    {
+        await button.ClickAsync();
+        await PanelOpenedAsync(page, level);
+    }
+
+    private static async Task OpenWithKeyboardAsync(IPage page, ILocator button, int level)
+    {
+        await button.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await PanelOpenedAsync(page, level);
+    }
+
+    // The panel is drawn and its block editor loaded
+    private static async Task PanelOpenedAsync(IPage page, int level)
+    {
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(level);
+        await page.Locator(Dialogs).Nth(level - 1).Locator("input.zauber-name-field").WaitForAsync();
+        await AdminPage.WaitForLoadedAsync(page);
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    private static async Task OpenThreeAsync(IPage page)
+    {
+        await OpenAsync(page, PageEditButton(page), level: 1);
+        await OpenAsync(page, PanelEditButton(page, 0), level: 2);
+        await OpenAsync(page, PanelEditButton(page, 1), level: 3);
+    }
+
+    private static async Task<LocatorBoundingBoxResult> Box(ILocator locator) =>
+        await locator.BoundingBoxAsync() ?? throw new InvalidOperationException("The element is not drawn.");
+
+    private static Task<string> Background(IPage page, string selector) =>
+        page.Locator(selector).First.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor");
+
+    private static string Describe(List<AxeViolation> violations) => string.Join("\n", violations.Select(v =>
+        $"{v.Rule} ({v.Impact}): {v.Help}\n  " + string.Join("\n  ", v.Nodes.Select(n => $"{n.Target} {n.Html}"))));
+}

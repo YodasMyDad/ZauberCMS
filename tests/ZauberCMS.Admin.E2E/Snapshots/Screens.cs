@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
 
 namespace ZauberCMS.Admin.E2E.Snapshots;
@@ -113,6 +113,10 @@ public static class Screens
             await AdminPage.WaitForLoadedAsync(page);
         }),
 
+        // Side panels (R3.1, K04): the block panels stacked two and three deep, the ones under the top one as peeks
+        new("K04", "side-panels-stacked", site => $"/admin/content/updatecontent/{site.HomeId}", (page, _) => BlockPanels(page, 2)),
+        new("K04", "side-panels-three-deep", site => $"/admin/content/updatecontent/{site.HomeId}", (page, _) => BlockPanels(page, 3)),
+
         // Structure (P5): the Content page type, then a property's settings panel
         new("F02", "type-editor", site => $"/admin/structure/updatecontentype/{site.ContentPageTypeId}", (page, _) =>
             Page(page, ".zauber-design-property")),
@@ -179,6 +183,21 @@ public static class Screens
     {
         await Page(page, "input.zauber-name-field");
         await Visible(page, ".zauber-footer-actions");
+    }
+
+    /// <summary>Opens the first block, then the first block in each panel, until <paramref name="levels"/> panels are open.</summary>
+    private static async Task BlockPanels(IPage page, int levels)
+    {
+        await ContentEditor(page);
+        for (var level = 1; level <= levels; level++)
+        {
+            var scope = level == 1 ? page.Locator(".block-list-editor") : page.Locator("[data-zauber-panel]").Nth(level - 2);
+            await scope.Locator("button[aria-label^=\"Edit \"]").First.ClickAsync();
+            await page.Locator("[data-zauber-panel]").Nth(level - 1).Locator("input.zauber-name-field").WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(page);
+        }
+
+        await AdminPage.AssertNoErrorAsync(page);
     }
 
     private static async Task Grid(IPage page)
