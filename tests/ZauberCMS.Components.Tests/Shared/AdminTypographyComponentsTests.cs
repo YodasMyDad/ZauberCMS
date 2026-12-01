@@ -274,7 +274,7 @@ public class AdminTypographyComponentsTests
     {
         var html = await RenderAsync<EditorRow>(new() { [nameof(EditorRow.CentreColumn)] = Text("input") });
 
-        Assert.Contains("zauber-editor-row", html, StringComparison.Ordinal);
+        Assert.Contains("zauber-prop", html, StringComparison.Ordinal);
         Assert.DoesNotContain("#e3e3e3", html, StringComparison.Ordinal);
     }
 

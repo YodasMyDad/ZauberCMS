@@ -171,6 +171,10 @@
     <value>Sort order</value>
     <comment>Accessible name of a property's sort order box on a composition</comment>
   </data>
+  <data name="shared_requiredSuffix" xml:space="preserve">
+    <value>, required</value>
+    <comment>A property row (PropertyInfo): read by screen readers after a required field's name, in place of the star that is drawn</comment>
+  </data>
   <data name="shared_tagName" xml:space="preserve">
     <value>Tag name</value>
     <comment>Tag editor: label of a tag's box</comment>

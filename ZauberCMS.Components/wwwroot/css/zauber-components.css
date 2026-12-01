@@ -508,16 +508,94 @@ button:not(:disabled):hover > .zauber-swatch {
   margin: 0;
 }
 
-/* EditorRow: a form's field, its name beside its input, a hairline and a space-3 step under it (R1.6: was Radzen's
-   rz-pb-3, rz-mb-3 and rz-p-1). P3 builds the property row of guide §6.14 in its place. */
-.zauber-editor-row {
-  padding-bottom: var(--zauber-space-3);
-  margin-bottom: var(--zauber-space-3);
-  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+/* EditorRow: the property row of the one editor surface (guide §6.14, §7.3; the mock-ups' .zauber-prop, R3.5). The
+   label column (size-label-column) then the editor, a hairline between rows. The row's outer element is its container:
+   a row narrower than 700px stacks the label above the editor (RV-19, Umbraco's umb-property-layout), and so does every
+   row at 768px and below (guide §4.12). Full width (.is-full) puts the label above and the editor across. */
+.zauber-prop-row {
+  container-type: inline-size;
+  min-width: 0;
 }
 
-.zauber-editor-row-column {
-  padding: var(--zauber-space-1);
+.zauber-prop-row + .zauber-prop-row {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-prop {
+  display: grid;
+  grid-template-columns: var(--zauber-size-label-column) minmax(0, 1fr);
+  column-gap: var(--zauber-space-7);
+  row-gap: var(--zauber-space-2);
+  padding-block: var(--zauber-space-4);
+}
+
+.zauber-prop.has-actions {
+  grid-template-columns: var(--zauber-size-label-column) minmax(0, 1fr) auto;
+}
+
+.zauber-prop.is-full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The name, its required star and the description: the name lines up with the text of the 36px control beside it */
+.zauber-prop-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--zauber-space-1);
+  min-width: 0;
+  padding-top: var(--zauber-space-2);
+  overflow-wrap: anywhere;
+}
+
+.zauber-prop.is-full .zauber-prop-label {
+  padding-top: 0;
+}
+
+.zauber-required-mark {
+  margin-inline-start: calc(var(--zauber-space-1) / 2);
+  color: var(--zauber-color-danger-text);
+}
+
+.zauber-prop-editor {
+  min-width: 0;
+}
+
+.zauber-prop-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--zauber-space-1);
+}
+
+@container (max-width: 699px) {
+  .zauber-prop,
+  .zauber-prop.has-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zauber-prop .zauber-prop-label {
+    padding-top: 0;
+  }
+
+  .zauber-prop-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 768px) {
+  .zauber-prop,
+  .zauber-prop.has-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zauber-prop .zauber-prop-label {
+    padding-top: 0;
+  }
+
+  .zauber-prop-actions {
+    justify-content: flex-start;
+  }
 }
 
 /* TailwindAlert and the account pages' StatusMessage: an in-page notice in the tone's tint, its text colour and a

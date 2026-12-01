@@ -6,7 +6,15 @@
    Roadmap D363), as Umbraco's property layout's label and description are. *@
 @if (!Name.IsNullOrWhiteSpace())
 {
-    <RadzenLabel class="zauber-label" Text="@Name" Component="@For" id="@LabelId"/>
+    @if (Required)
+    {
+        @* The star is drawn, the word is read (UI-UX guide §7.3; Umbraco's mandatory label) *@
+        <RadzenLabel class="zauber-label" Component="@For" id="@LabelId">@Name<span class="zauber-required-mark" aria-hidden="true">*</span><span class="zauber-visually-hidden">@L["shared_requiredSuffix"]</span></RadzenLabel>
+    }
+    else
+    {
+        <RadzenLabel class="zauber-label" Text="@Name" Component="@For" id="@LabelId"/>
+    }
 }
 @if (!Alias.IsNullOrWhiteSpace())
 {
@@ -32,4 +40,7 @@
 
     /// <summary>An id for the description, for the input's <c>aria-describedby</c>.</summary>
     [Parameter] public string? DescriptionId { get; set; }
+
+    /// <summary>The field must have a value: a star after the name, and "required" for screen readers.</summary>
+    [Parameter] public bool Required { get; set; }
 }

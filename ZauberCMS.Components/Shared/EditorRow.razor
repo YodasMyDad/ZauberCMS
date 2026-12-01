@@ -1,53 +1,60 @@
-﻿@* A form's row: the field's name and description (PropertyInfo) beside its input; its spacing and the line under it
-   are zauber-editor-row's (zauber-components.css, Roadmap D363), until P3 builds the property row (guide §6.14). *@
-<RadzenRow Gap="var(--zauber-space-4)" class="zauber-editor-row">
-    @if (LeftColumn != null && !FullWidth)
-    {
-        <RadzenColumn Size="@(LeftColumnSize)" class="zauber-editor-row-column">
-            <RadzenStack Gap="var(--zauber-space-2)">
-                @LeftColumn
-            </RadzenStack>
-        </RadzenColumn>
-    }
-
-    <RadzenColumn class="zauber-editor-row-column" Size="@(CentreColumnSize)">
-        @*@if (FullWidth)
+﻿@* A form's row, the property row of the one editor surface (UI-UX guide §6.14, §7.3; Umbraco's umb-property-layout):
+   the field's name, required mark and description (PropertyInfo) in the 240px label column, the editor beside it, and a
+   hairline between rows (zauber-components.css, "Property rows"). The outer element is the row's container: a row
+   narrower than 700px stacks the label above the editor (RV-19, a container query, so a side panel's row and a card in
+   a narrow column stack too), and so does every row at 768px and below. Full width (a property's setting; SEO by
+   default) puts the label above and the editor across the card. RightColumn is the row's actions, at the end. *@
+<div class="zauber-prop-row">
+    <div class="@RowClass">
+        @if (LeftColumn != null)
         {
-            @LeftColumn
-        }*@
-        @CentreColumn
-    </RadzenColumn>
-
-    @if (RightColumn != null)
-    {
-        <RadzenColumn class="zauber-editor-row-column" Size="@(RightColumnSize)">
-            <RadzenStack Gap="var(--zauber-space-1)" JustifyContent="JustifyContent.Center">
+            <div class="zauber-prop-label">
+                @LeftColumn
+            </div>
+        }
+        <div class="zauber-prop-editor">
+            @CentreColumn
+        </div>
+        @if (RightColumn != null)
+        {
+            <div class="zauber-prop-actions">
                 @RightColumn
-            </RadzenStack>
-        </RadzenColumn>
-    }
-</RadzenRow>
+            </div>
+        }
+    </div>
+</div>
 
 @code {
+    /// <summary>The label above the editor, and the editor across the row (a property set to Full width).</summary>
     [Parameter] public bool FullWidth { get; set; }
+
+    /// <summary>No longer used: the label column is the one width of every row (guide §6.14, <c>size-label-column</c>).</summary>
+    [Obsolete("The label column has one width on every row (UI-UX guide §6.14); this is ignored.")]
     [Parameter] public int LeftColumnSize { get; set; } = 4;
+
+    /// <summary>No longer used: the actions column has the one width of the property row's actions.</summary>
+    [Obsolete("The actions column has one width on every row (UI-UX guide §6.14); this is ignored.")]
     [Parameter] public int RightColumnSize { get; set; } = 1;
+
+    /// <summary>No longer used: the editor takes the rest of the row.</summary>
+    [Obsolete("The editor takes the rest of the row (UI-UX guide §6.14); this is ignored.")]
     [Parameter] public int CentreColumnSize { get; set; } = 7;
+
+    /// <summary>The field's name, required mark and description: a <see cref="PropertyInfo"/>.</summary>
     [Parameter] public RenderFragment? LeftColumn { get; set; }
+
+    /// <summary>The editor.</summary>
     [Parameter] public RenderFragment? CentreColumn { get; set; }
+
+    /// <summary>The row's own actions, at its end.</summary>
     [Parameter] public RenderFragment? RightColumn { get; set; }
 
-    protected override void OnInitialized()
+    // Full width, or no label: the editor across the row
+    private string RowClass => (FullWidth || LeftColumn == null, RightColumn != null) switch
     {
-        if (RightColumn == null)
-        {
-            CentreColumnSize += RightColumnSize;
-        }
-
-        if (LeftColumn == null || FullWidth)
-        {
-            CentreColumnSize += LeftColumnSize;
-        }
-    }
-
+        (true, true) => "zauber-prop is-full has-actions",
+        (true, false) => "zauber-prop is-full",
+        (false, true) => "zauber-prop has-actions",
+        _ => "zauber-prop"
+    };
 }
