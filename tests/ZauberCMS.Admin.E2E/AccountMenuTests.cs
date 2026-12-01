@@ -203,7 +203,7 @@ public class AccountMenuTests(AdminSite site)
         await page.EvaluateAsync("() => { window.zauberBeforeReload = true; }");
         await panel.GetByRole(AriaRole.Button, new() { Name = "Change password" }).ClickAsync();
         await page.WaitForFunctionAsync("() => !window.zauberBeforeReload && document.readyState === 'complete'");
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
         await AdminPage.WaitForShellAsync(page);
         using var scope = site.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<ZauberCMS.Core.Membership.Models.User>>();
@@ -259,9 +259,9 @@ public class AccountMenuTests(AdminSite site)
         // loads: wait for where the post lands, or going on cancels it before its cookie is deleted (ZA-733)
         await page.Locator(Avatar).ClickAsync();
         await page.Locator(MenuItems).Last.ClickAsync();
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/");
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == "/");
         await page.GotoAsync("/admin/content");
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/Account/Login", StringComparison.OrdinalIgnoreCase));
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.StartsWith("/Account/Login", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

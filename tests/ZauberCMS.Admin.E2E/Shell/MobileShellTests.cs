@@ -94,7 +94,7 @@ public class MobileShellTests(AdminSite site)
         await menu.ClickAsync();
         await WaitForDrawerAsync(page, open: true);
         await tiles.Nth(1).ClickAsync();
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/admin/media");
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == "/admin/media");
         await WaitForDrawerAsync(page, open: false);
         await Assertions.Expect(page.Locator(".zauber-mobile-section")).ToHaveTextAsync("Media");
         await page.WaitForFunctionAsync("() => document.activeElement?.id === 'zauber-main'");
@@ -103,12 +103,12 @@ public class MobileShellTests(AdminSite site)
         await page.Keyboard.PressAsync("Control+BracketLeft");
         await WaitForDrawerAsync(page, open: true);
         await tiles.Nth(0).ClickAsync();
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/admin/content");
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == "/admin/content");
         await WaitForDrawerAsync(page, open: false);
         await menu.ClickAsync();
         await WaitForDrawerAsync(page, open: true);
         await drawer.Locator($"[data-zauber-tree-item=\"{site.Data.HomeId}\"]").First.ClickAsync();
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.Contains(site.Data.HomeId.ToString(), StringComparison.OrdinalIgnoreCase));
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.Contains(site.Data.HomeId.ToString(), StringComparison.OrdinalIgnoreCase));
         await WaitForDrawerAsync(page, open: false);
         await AdminPage.AssertNoErrorAsync(page);
     }

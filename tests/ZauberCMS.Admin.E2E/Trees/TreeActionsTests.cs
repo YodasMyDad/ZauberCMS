@@ -99,7 +99,7 @@ public class TreeActionsTests(AdminSite site)
             switch (action)
             {
                 case "Create…":
-                    await page.WaitForURLAsync(url => url.Contains($"/admin/content/createcontent/{id}", StringComparison.OrdinalIgnoreCase), Commit);
+                    await AdminPage.WaitForUrlAsync(page, url => url.Contains($"/admin/content/createcontent/{id}", StringComparison.OrdinalIgnoreCase), Commit);
                     break;
                 case "Move to recycle bin":
                     // Asked first; No leaves the page where it is
@@ -296,7 +296,7 @@ public class TreeActionsTests(AdminSite site)
         switch (action)
         {
             case "Copy…":
-                await page.WaitForURLAsync(url => url.Contains("/admin/structure/copycontentype/", StringComparison.OrdinalIgnoreCase), Commit);
+                await AdminPage.WaitForUrlAsync(page, url => url.Contains("/admin/structure/copycontentype/", StringComparison.OrdinalIgnoreCase), Commit);
                 break;
             case "Delete":
                 await SidebarTree.CancelConfirmAsync(page);
@@ -326,11 +326,11 @@ public class TreeActionsTests(AdminSite site)
         Assert.Equal(["Create dictionary item…"], await SidebarTree.MenuItemsAsync(page));
         await SidebarTree.CloseMenuAsync(page);
         await (await SidebarTree.ActionAsync(dictionary, "create")).ClickAsync();
-        await page.WaitForURLAsync(url => url.Contains("/admin/settings/languagedictionaries", StringComparison.OrdinalIgnoreCase), Commit);
+        await AdminPage.WaitForUrlAsync(page, url => url.Contains("/admin/settings/languagedictionaries", StringComparison.OrdinalIgnoreCase), Commit);
         await SidebarTree.PanelAsync(page);
         await SidebarTree.ClosePanelAsync(page);
         // Once the panel is closed the question leaves the address, so Back and a reload don't open it again
-        await page.WaitForURLAsync(url => !url.Contains("create=", StringComparison.OrdinalIgnoreCase), Commit);
+        await AdminPage.WaitForUrlAsync(page, url => !url.Contains("create=", StringComparison.OrdinalIgnoreCase), Commit);
         await AdminPage.AssertNoErrorAsync(page);
     }
 

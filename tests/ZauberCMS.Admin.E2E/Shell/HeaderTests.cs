@@ -46,7 +46,7 @@ public class HeaderTests(AdminSite site)
         // A click goes to the section inside the admin, without loading the page again
         await page.EvaluateAsync("() => { window.zauberHeaderTestMark = true; }");
         await media.ClickAsync();
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/admin/media");
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == "/admin/media");
         await Assertions.Expect(media).ToHaveAttributeAsync("aria-current", "page");
         await Assertions.Expect(content).Not.ToHaveAttributeAsync("aria-current", "page");
         Assert.True(await page.EvaluateAsync<bool>("() => window.zauberHeaderTestMark === true"), "The link reloaded the page");
@@ -57,12 +57,12 @@ public class HeaderTests(AdminSite site)
         var opened = context.WaitForPageAsync();
         await links.Nth(2).ClickAsync(new LocatorClickOptions { Modifiers = [KeyboardModifier.ControlOrMeta] });
         var tab = await opened;
-        await tab.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/admin/structure");
+        await AdminPage.WaitForUrlAsync(tab, url => new Uri(url).AbsolutePath == "/admin/structure");
         Assert.Equal("/admin/media", new Uri(page.Url).AbsolutePath);
 
         // The logo goes to the admin's start, the user's first section
         await page.Locator(".rz-header a.zauber-brand").ClickAsync();
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/admin/content");
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == "/admin/content");
     }
 
     [Theory]

@@ -26,7 +26,7 @@ public class SectionNavActionsTests(AdminSite site)
 
         // "+" runs the one Create action straight away
         await page.Locator(".rz-sidebar button[aria-label=\"Create in Users\"]").ClickAsync();
-        await page.WaitForURLAsync(url => url.EndsWith("/admin/users/addrole", StringComparison.OrdinalIgnoreCase), Commit);
+        await AdminPage.WaitForUrlAsync(page, url => url.EndsWith("/admin/users/addrole", StringComparison.OrdinalIgnoreCase), Commit);
         await AdminPage.AssertNoErrorAsync(page);
     }
 
@@ -47,10 +47,10 @@ public class SectionNavActionsTests(AdminSite site)
         await SidebarTree.ChooseAsync(page, "Create language…");
 
         // The Languages page with its Create panel open
-        await page.WaitForURLAsync(url => url.Contains("/admin/settings/languages", StringComparison.OrdinalIgnoreCase), Commit);
+        await AdminPage.WaitForUrlAsync(page, url => url.Contains("/admin/settings/languages", StringComparison.OrdinalIgnoreCase), Commit);
         await SidebarTree.PanelAsync(page);
         await SidebarTree.ClosePanelAsync(page);
-        await page.WaitForURLAsync(url => !url.Contains("create=", StringComparison.OrdinalIgnoreCase), Commit);
+        await AdminPage.WaitForUrlAsync(page, url => !url.Contains("create=", StringComparison.OrdinalIgnoreCase), Commit);
         await AdminPage.AssertNoErrorAsync(page);
     }
 }

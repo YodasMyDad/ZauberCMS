@@ -249,7 +249,9 @@ Run: `dotnet test --solution ZauberCMS.sln -c Release` (repo root). CI runs it o
   tests/ZauberCMS.Admin.E2E -c Release`. The site and its sample data are shared by every test in the run: an E2E
   test creates the items it changes (its own page, user, media) and never changes the seeded ones or a shared cookie,
   and makes its own browser context with `AdminSite.NewContextAsync`, disposed at its end. The snapshot suite runs
-  alone, after the rest (`SnapshotCollection`, no parallel classes).
+  alone, after the rest (`SnapshotCollection`, no parallel classes). Wait for an address with
+  `AdminPage.WaitForUrlAsync`, not `IPage.WaitForURLAsync`: Playwright's reads the address, then listens for the next
+  navigation, and misses one that lands in between, as one the server makes after a click does (ZA-739).
 - Admin snapshots (UI redesign, Docs/ui-ux/UI-UX-GUIDE.md §14): `Snapshots/BaselineSnapshotTests` shoots every
   screen in `Snapshots/Screens.cs` at 390, 768, 1280, 1440 and 1920 px in the light and dark theme (the window, moving
   data masked), with an axe-core WCAG 2.2 AA report at 390 and 1440 and a keyboard (Tab order) baseline at 1440. It

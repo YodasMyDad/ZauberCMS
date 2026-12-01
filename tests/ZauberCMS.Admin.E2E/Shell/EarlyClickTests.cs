@@ -51,7 +51,7 @@ public partial class EarlyClickTests(AdminSite site)
         await content.ClickAsync();
         held.Release();
         await media.ClickAsync();
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/admin/media");
+        await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == "/admin/media");
         await Assertions.Expect(media).ToHaveAttributeAsync("aria-current", "page");
 
         // The first click's fetch, if it made one, comes back now: its fall-back full page load was the bounce

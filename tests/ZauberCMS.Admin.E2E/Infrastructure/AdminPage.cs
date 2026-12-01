@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Playwright;
 
 namespace ZauberCMS.Admin.E2E.Infrastructure;
@@ -23,9 +24,73 @@ public static class AdminPage
         await page.Locator("#email").FillAsync(email);
         await page.Locator("#password").FillAsync(password);
         await page.Locator("button[type=submit]").ClickAsync();
-        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
+        await WaitForUrlAsync(page, url => new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
         await WaitForShellAsync(page);
     }
+
+    /// <summary>
+    /// Waits until the page's address satisfies <paramref name="url"/>, then for the load state asked (Load unless
+    /// <paramref name="options"/> says otherwise), as <c>IPage.WaitForURLAsync</c> does but without its race (ZA-739).
+    /// That one reads the address, then starts listening for the next navigation: a navigation that lands in between
+    /// is missed and it waits out its timeout on a page already there. A navigation that follows an action after a round
+    /// trip lands just then: a menu item's or a button's (the server navigates), a link clicked before the router was
+    /// ready (admin-navigation.js makes it once the router is, ZA-732). This listens first, then reads the address, and
+    /// reads it again now and then.
+    /// </summary>
+    public static async Task WaitForUrlAsync(IPage page, Func<string, bool> url, PageWaitForURLOptions? options = null)
+    {
+        var timeout = TimeSpan.FromMilliseconds(options?.Timeout ?? DefaultTimeout);
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        void OnNavigated(object? sender, IFrame frame)
+        {
+            if (frame == page.MainFrame && url(frame.Url))
+            {
+                reached.TrySetResult();
+            }
+        }
+
+        page.FrameNavigated += OnNavigated;
+        try
+        {
+            var waited = Stopwatch.StartNew();
+            while (!reached.Task.IsCompleted && !url(page.Url))
+            {
+                if (waited.Elapsed >= timeout)
+                {
+                    throw new TimeoutException(
+                        $"Timeout {timeout.TotalMilliseconds}ms exceeded waiting for the page's address; it is {page.Url}.");
+                }
+
+                try
+                {
+                    await reached.Task.WaitAsync(TimeSpan.FromMilliseconds(100));
+                }
+                catch (TimeoutException)
+                {
+                    // Read the address again
+                }
+            }
+        }
+        finally
+        {
+            page.FrameNavigated -= OnNavigated;
+        }
+
+        var state = options?.WaitUntil ?? WaitUntilState.Load;
+        if (state != WaitUntilState.Commit)
+        {
+            await page.WaitForLoadStateAsync(state switch
+            {
+                WaitUntilState.DOMContentLoaded => LoadState.DOMContentLoaded,
+                WaitUntilState.NetworkIdle => LoadState.NetworkIdle,
+                _ => LoadState.Load
+            }, new PageWaitForLoadStateOptions { Timeout = options?.Timeout });
+        }
+    }
+
+    // The contexts' default (AdminSite.NewContextAsync)
+    private const float DefaultTimeout = 20_000;
 
     /// <summary>Goes to <paramref name="path"/> and waits for the admin shell (header and section links).</summary>
     public static async Task GotoAsync(IPage page, string path)

@@ -46,7 +46,7 @@ public class SmokeTests(AdminSite site)
             var title = text[titleKey].Value;
             var link = page.Locator(".rz-header nav[aria-label=\"Sections\"]").GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
             await link.ClickAsync();
-            await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == path);
+            await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == path);
             await Assertions.Expect(link).ToHaveAttributeAsync("aria-current", "page");
             // The section's own page, drawn and loaded, before looking for an error
             await Assertions.Expect(page.Locator("h1.zauber-page-title")).ToHaveTextAsync(title);
@@ -57,6 +57,27 @@ public class SmokeTests(AdminSite site)
         Assert.True(errors.Count == 0, "Script errors on the page:\n" + string.Join("\n", errors));
         var logged = SiteLog.Instance.ErrorsSince(logMark);
         Assert.True(logged.Count == 0, "The site logged errors:\n" + string.Join("\n", logged));
+    }
+
+    // ZA-739: a navigation that lands just as the wait for it starts, as one the server makes after a click does (and a
+    // link clicked before the router was ready, ZA-732). Playwright's WaitForURLAsync missed about one in three of these
+    // (it reads the address, then listens) and waited out its 20s on a page already there
+    [Fact]
+    public async Task Waiting_for_an_address_sees_a_navigation_that_lands_as_it_starts()
+    {
+        await using var context = await site.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+
+        for (var i = 0; i < 60; i++)
+        {
+            var mark = $"za739={i}";
+            // The page's own timer: the address changes after the call that asked for it has returned
+            await page.EvaluateAsync("([mark, delay]) => setTimeout(() => history.pushState(null, '', '/admin/content?' + mark), delay)",
+                new object[] { mark, i % 2 });
+            await AdminPage.WaitForUrlAsync(page, url => url.EndsWith(mark, StringComparison.Ordinal),
+                new PageWaitForURLOptions { WaitUntil = WaitUntilState.Commit, Timeout = 2_000 });
+        }
     }
 
     [Fact]
