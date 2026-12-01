@@ -362,6 +362,7 @@ ZauberCMS.Core: ZauberCMS.Core.Constants+Roles
 ZauberCMS.Core: ZauberCMS.Core.Constants+Sections
 ZauberCMS.Core: ZauberCMS.Core.Constants+Sections+SectionNavGroups
 ZauberCMS.Core: ZauberCMS.Core.Constants+Sections+Trees
+ZauberCMS.Core: ZauberCMS.Core.Content.ContentPreview
 ZauberCMS.Core: ZauberCMS.Core.Content.ContentTypeCompositions
 ZauberCMS.Core: ZauberCMS.Core.Content.ContentUrl
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IBlockLabelService
@@ -434,6 +435,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetBlockLabelParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentFromRequestParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentLanguagesParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentParameters
+ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentPreviewParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentTypeParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentTypesOrderBy
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.GetContentVersionParameters

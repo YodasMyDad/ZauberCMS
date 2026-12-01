@@ -6,12 +6,14 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ZauberCMS.Core.Content;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Languages;
 using ZauberCMS.Core.Languages.Interfaces;
 using ZauberCMS.Core.Membership.Middleware;
+using ZauberCMS.Core.Sections.Interfaces;
 using ZauberCMS.Core.Settings;
 
 namespace ZauberCMS.Core.Middleware;
@@ -75,8 +77,15 @@ public class CultureMiddleware(
             context.Features.Set<IRequestCultureFeature>(
                 new RequestCultureFeature(new RequestCulture(adminCulture, adminCulture), null));
             culture = adminCulture;
+
+            // The preview's frame shows a page as the site does: in the page's language, not the admin's (R3.12).
+            // Looked up for a user who may open Content only; the page's authorisation refuses anyone else later.
+            if (ContentPreview.TryGetPageContentId(context.Request.Path, out var previewId))
+            {
+                return await ResolvePreviewCultureAsync(context, contentService, previewId) ?? culture;
+            }
         }
-        
+
         // Only requests for the home page and the content catch-all page are content. Anything else
         // (/_blazor, a site's own endpoints, files) used to be looked up as the root page and got its
         // language (ZA-143).
@@ -123,7 +132,37 @@ public class CultureMiddleware(
 
         return culture;
     }
-    
+
+    /// <summary>
+    /// The preview frame's page (<c>ContentPreview.PageUrl</c>): its saved draft, kept for EntryPage as a live page is,
+    /// and its language. Null for a user who may not open Content (nothing is looked up or kept for them) and for a
+    /// page that is not there.
+    /// </summary>
+    private async Task<CultureInfo?> ResolvePreviewCultureAsync(HttpContext context, IContentService contentService,
+        Guid contentId)
+    {
+        if (context.RequestServices.GetService<IBackOfficeAccessService>() is not { } backOfficeAccess ||
+            !await backOfficeAccess.CanOpenSectionAsync(context.User, Constants.Sections.ContentSection,
+                context.RequestAborted))
+        {
+            return null;
+        }
+
+        var entryModel = await contentService.GetContentPreviewAsync(
+            new GetContentPreviewParameters { ContentId = contentId }, context.RequestAborted);
+        // Kept either way: EntryPage shows the not-found view for an empty one without looking again
+        context.Items[EntryModelKey] = entryModel;
+        if (entryModel.Content == null)
+        {
+            return null;
+        }
+
+        var cultureInfo = new CultureInfo(entryModel.LanguageIsoCode ?? settings.Value.AdminDefaultLanguage);
+        context.Features.Set<IRequestCultureFeature>(
+            new RequestCultureFeature(new RequestCulture(cultureInfo, cultureInfo), null));
+        return cultureInfo;
+    }
+
     /// <summary>
     /// True for the front-end catch-all page (<c>@page "/{**slug}"</c> in ZauberCMS.Routing, or a site's own
     /// replacement with the same route): a route that is nothing but a catch-all <c>slug</c> parameter.

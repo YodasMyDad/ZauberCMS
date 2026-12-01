@@ -15,7 +15,13 @@ public static class Urls
         
     public const string AdminCreateContent = AdminContentBaseUrl + "/createcontent";
     public const string AdminUpdateContent = AdminContentBaseUrl + "/updatecontent";
-    
+
+    /// <summary>
+    /// The preview of a page's saved draft (UI redesign R3.12): <c>/admin/content/preview/{id}</c>. Build the address
+    /// with <c>ContentPreview.Url(id)</c>, under a path base through <c>NavigationManager.ToSiteUrl</c>.
+    /// </summary>
+    public const string AdminContentPreview = AdminContentBaseUrl + "/preview";
+
     public const string AdminCreateMedia = AdminMediaBaseUrl + "/createmedia";
     public const string AdminUpdateMedia = AdminMediaBaseUrl + "/updatemedia";
     public const string AdminCreateMediaFolder = AdminMediaBaseUrl + "/createfolder";

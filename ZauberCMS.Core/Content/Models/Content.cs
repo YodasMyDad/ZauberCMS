@@ -208,4 +208,14 @@ public class Content : IContent<ContentPropertyValue>, IHasPropertyValues
     [NotMapped]
     [JsonIgnore]
     public Dictionary<string, Dictionary<Guid, Content>> PendingBlockListChanges { get; set; } = new();
+
+    /// <summary>
+    /// True on a page the preview shows (<c>/admin/content/preview/{id}</c>, UI redesign R3.12) and on the blocks read
+    /// from it: its saved draft, not the live page. <c>GetBlocks</c> then gives each block as its saved draft (a block
+    /// switched off left out), so a view needs no change for the preview. A view or layout can read it, for example to
+    /// leave out the site's analytics for an editor's preview. Never stored, and only ZauberCMS sets it.
+    /// </summary>
+    [NotMapped]
+    [JsonIgnore]
+    public bool IsPreview { get; internal set; }
 }

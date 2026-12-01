@@ -120,6 +120,11 @@ public static class ContentExtensions
 
         if (ids.Count == 0) return [];
 
+        if (content is Content.Models.Content { IsPreview: true })
+        {
+            return await GetPreviewBlocks(ids, contentService);
+        }
+
         var blockList =
             await contentService.QueryContentAsync(new QueryContentParameters
             {
@@ -133,6 +138,41 @@ public static class ContentExtensions
         // Ensure the returned items are in the same order as the input ids
         var dict = blockList.Items.ToDictionary(x => x.Id, x => x);
         return ids.Where(dict.ContainsKey).Select(id => dict[id]);
+    }
+
+    /// <summary>
+    /// The blocks of a page the preview shows (<see cref="Content.Models.Content.IsPreview"/>, UI redesign R3.12), as
+    /// the page will show them once its draft is published: each block's saved draft (from a "Save only") over its
+    /// row, then only those switched on, in the list's order. Each is marked as a preview too, so the block lists
+    /// inside a block are read the same way. Not cached: drafts change with every save, and nothing read here may
+    /// reach the live lookups' cache entries.
+    /// </summary>
+    private static async Task<IEnumerable<Content.Models.Content>> GetPreviewBlocks(List<Guid> ids,
+        IContentService contentService)
+    {
+        var result = await contentService.QueryContentAsync(new QueryContentParameters
+        {
+            Ids = ids,
+            AmountPerPage = ids.Count,
+            // A block only the draft reaches, or one the draft switches on, is not published yet
+            IncludeUnpublished = true,
+            NestedFilter = BaseQueryContentParameters.NestedContentFilter.Only
+        });
+
+        var blocks = new Dictionary<Guid, Content.Models.Content>();
+        foreach (var stored in result.Items)
+        {
+            var block = stored.UnpublishedContent == null
+                ? stored
+                : stored.UnpublishedContent.JsonContent.MapBlockDraftTo(stored.MapToNew());
+            if (block.Published)
+            {
+                block.IsPreview = true;
+                blocks[block.Id] = block;
+            }
+        }
+
+        return ids.Where(blocks.ContainsKey).Select(id => blocks[id]).ToList();
     }
     
     /// <summary>

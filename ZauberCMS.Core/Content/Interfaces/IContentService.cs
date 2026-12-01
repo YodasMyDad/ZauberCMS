@@ -25,6 +25,19 @@ public interface IContentService
     Task<HandlerResult<Models.Content>> CopyContentAsync(CopyContentParameters parameters, CancellationToken cancellationToken = default);
     Task<EntryModel> GetContentFromRequestAsync(GetContentFromRequestParameters parameters, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// A page as its preview shows it (UI redesign R3.12): its saved draft (the stored draft's name, URL, view and
+    /// values over the live page; a page that was never published as it is saved), with its language and
+    /// dictionary, as <see cref="GetContentFromRequestAsync"/> gives a live page. Any saved page that is not in the
+    /// recycle bin and not a block; its internal redirect is followed, to that page's saved draft. The preview is on
+    /// the admin's address, so no domain applies: the language is the nearest set on the page or above it, else the
+    /// site's default (as Umbraco's preview takes the nearest culture-only domain). Never cached; the content has
+    /// <see cref="Models.Content.IsPreview"/> set, so its block lists show their saved drafts too. An empty model when
+    /// there is no such page. The caller checks access (Roadmap D27): the preview route is for users who may open
+    /// Content.
+    /// </summary>
+    Task<EntryModel> GetContentPreviewAsync(GetContentPreviewParameters parameters, CancellationToken cancellationToken = default);
+
     Task<ContentType?> GetContentTypeAsync(GetContentTypeParameters parameters, CancellationToken cancellationToken = default);
     Task<HandlerResult<ContentType>> SaveContentTypeAsync(SaveContentTypeParameters parameters, CancellationToken cancellationToken = default);
     Task<PaginatedList<ContentType>> QueryContentTypesAsync(QueryContentTypesParameters parameters, CancellationToken cancellationToken = default);

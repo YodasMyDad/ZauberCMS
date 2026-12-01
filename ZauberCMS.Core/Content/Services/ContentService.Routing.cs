@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Content.Mapping;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data;
@@ -76,6 +77,99 @@ public partial class ContentService
             entryModel = found;
         }
 
+        return await WithLanguageAsync(entryModel, cancellationToken);
+    }
+
+    /// <summary>
+    /// A page as its preview shows it: its saved draft, with its language (UI redesign R3.12; see
+    /// <see cref="IContentService.GetContentPreviewAsync"/>). Never cached: a draft changes with every save, and nothing
+    /// of it may reach the live lookup's entries.
+    /// </summary>
+    public async Task<EntryModel> GetContentPreviewAsync(GetContentPreviewParameters parameters,
+        CancellationToken cancellationToken = default)
+    {
+        using var scope = serviceScopeFactory.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+
+        var requested = await FindPreviewPageAsync(dbContext, parameters.ContentId, cancellationToken);
+        if (requested == null)
+        {
+            return new EntryModel();
+        }
+
+        // The page its internal redirect points at, as the site shows it (one step, ZA-191, D80); in the preview, that
+        // page's saved draft too, as Umbraco's preview shows drafts throughout
+        var shown = requested;
+        if (requested.InternalRedirectId is { } targetId && targetId != Guid.Empty)
+        {
+            shown = await FindPreviewPageAsync(dbContext, targetId, cancellationToken);
+            if (shown == null)
+            {
+                return new EntryModel();
+            }
+        }
+
+        var content = await EntryQuery(dbContext, shown.IncludeChildren)
+            .FirstOrDefaultAsync(c => c.Id == shown.Id, cancellationToken);
+        if (content == null)
+        {
+            return new EntryModel();
+        }
+
+        if (shown.Draft != null)
+        {
+            // What the editor shows (ContentEditor): the draft's name, URL, view and values; where the page sits, its
+            // language and dates stay the live row's (ZA-047)
+            shown.Draft.JsonContent.MapDraftTo(content);
+            content.PropertyData = shown.Draft.JsonContent.PropertyData;
+            content.InvalidateContentValuesCache();
+        }
+
+        content.IsPreview = true;
+
+        // On the admin's address no domain applies (Umbraco's preview is served on the back office's host): the
+        // page's own language, else the nearest above the page shown, else the site's default
+        var contentWithLanguages =
+            await GetContentLanguagesAsync(new GetContentLanguagesParameters(), cancellationToken);
+        var entryModel = new EntryModel
+        {
+            Content = content,
+            LanguageIsoCode = PageLanguage(contentWithLanguages, null, requested.Id, shown.Path)
+        };
+        return await WithLanguageAsync(entryModel, cancellationToken);
+    }
+
+    /// <summary>A saved page for the preview, with its stored draft; null for one in the recycle bin, a block or none.</summary>
+    private static async Task<PreviewPage?> FindPreviewPageAsync(IZauberDbContext dbContext, Guid id,
+        CancellationToken cancellationToken)
+    {
+        var page = await dbContext.Contents.AsNoTracking()
+            .Where(c => c.Id == id && !c.Deleted && !c.IsNestedContent)
+            .Select(c => new { c.Id, c.InternalRedirectId, c.UnpublishedContentId, c.ContentType!.IncludeChildren, c.Path })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (page == null)
+        {
+            return null;
+        }
+
+        var draft = page.UnpublishedContentId is { } draftId
+            ? await dbContext.UnpublishedContent.AsNoTracking().FirstOrDefaultAsync(u => u.Id == draftId, cancellationToken)
+            : null;
+        // The draft holds the internal redirect the editor saved, as MapDraftTo shows it
+        return new PreviewPage(page.Id, draft != null ? draft.JsonContent.InternalRedirectId : page.InternalRedirectId,
+            page.IncludeChildren, page.Path, draft);
+    }
+
+    /// <summary>What the preview needs of a page before it loads it whole: as <see cref="LivePage"/>, with its draft.</summary>
+    private sealed record PreviewPage(Guid Id, Guid? InternalRedirectId, bool IncludeChildren, List<Guid> Path,
+        UnpublishedContent? Draft);
+
+    /// <summary>
+    /// The language's fallback and dictionary for a found page: with no language of its own, the site's default
+    /// language (set by the installer, or in Global Settings), else the admin's; then that language's dictionary items.
+    /// </summary>
+    private async Task<EntryModel> WithLanguageAsync(EntryModel entryModel, CancellationToken cancellationToken)
+    {
         if (entryModel.LanguageIsoCode.IsNullOrWhiteSpace())
         {
             // The site's default language (set by the installer, or in Global Settings); a site that has none keeps
@@ -379,6 +473,19 @@ public partial class ContentService
         var contentWithLanguages =
             await GetContentLanguagesAsync(new GetContentLanguagesParameters(), cancellationToken);
 
+        var fullContent = await EntryQuery(dbContext, request.IncludeChildren || content.IncludeChildren)
+            .FirstOrDefaultAsync(c => c.Id == content.Id, cancellationToken: cancellationToken);
+        entryModel.Content = fullContent;
+
+        // Null when neither a domain nor the page or an ancestor sets one: the caller falls back to the default
+        entryModel.LanguageIsoCode = PageLanguage(contentWithLanguages, matchedDomain, languageUrl ?? string.Empty,
+            content.Path);
+        return entryModel;
+    }
+
+    /// <summary>A page loaded whole for its view; with <paramref name="includeChildren"/> its live children too.</summary>
+    private static IQueryable<Models.Content> EntryQuery(IZauberDbContext dbContext, bool includeChildren)
+    {
         var query = dbContext.Contents.AsNoTracking().AsSplitQuery()
             .Include(x => x.PropertyData)
             .Include(x => x.Parent)
@@ -387,41 +494,45 @@ public partial class ContentService
             .Include(x => x.ContentRoles).ThenInclude(x => x.Role)
             .AsQueryable();
 
-        if (request.IncludeChildren || content.IncludeChildren)
+        if (includeChildren)
         {
             // A view lists its children: only the ones a visitor may see (ZA-065)
             query = query.Include(x => x.Children.Where(c => c.Published && !c.Deleted && !c.IsNestedContent));
         }
 
-        var fullContent =
-            await query.FirstOrDefaultAsync(c => c.Id == content.Id, cancellationToken: cancellationToken);
-        entryModel.Content = fullContent;
+        return query;
+    }
 
-        string? languageIsoCode = null;
-        if (matchedDomain?.Language?.LanguageIsoCode != null)
+    /// <summary>
+    /// A page's language: the matched domain's, else the one set on the page itself (<paramref name="pageKey"/>, its
+    /// URL or id in <paramref name="contentWithLanguages"/>), else the nearest set above it on
+    /// <paramref name="path"/>; null when none is. The path is stored from the root down to the page, so it is read
+    /// from its end: the nearest ancestor's language wins over the root's (ZA-810), as Umbraco takes the nearest
+    /// culture on the path (<c>DomainUtilities.FindWildcardDomainInPath</c>).
+    /// </summary>
+    internal static string? PageLanguage(Dictionary<object, string> contentWithLanguages, Domain? matchedDomain,
+        object pageKey, IReadOnlyList<Guid> path)
+    {
+        var domainLanguage = matchedDomain?.Language?.LanguageIsoCode;
+        if (!domainLanguage.IsNullOrWhiteSpace())
         {
-            languageIsoCode = matchedDomain.Language.LanguageIsoCode;
-        }
-        else if (contentWithLanguages.TryGetValue(languageUrl ?? string.Empty, out var contentLanguage))
-        {
-            languageIsoCode = contentLanguage;
+            return domainLanguage;
         }
 
-        if (languageIsoCode.IsNullOrWhiteSpace())
+        if (contentWithLanguages.TryGetValue(pageKey, out var own) && !own.IsNullOrWhiteSpace())
         {
-            foreach (var guid in content.Path)
+            return own;
+        }
+
+        for (var i = path.Count - 1; i >= 0; i--)
+        {
+            if (contentWithLanguages.TryGetValue(path[i], out var language) && !language.IsNullOrWhiteSpace())
             {
-                if (contentWithLanguages.TryGetValue(guid, out var language))
-                {
-                    languageIsoCode = language;
-                    break;
-                }
+                return language;
             }
         }
 
-        // Null when neither a domain nor the page or an ancestor sets one: the caller falls back to the default
-        entryModel.LanguageIsoCode = languageIsoCode.IsNullOrWhiteSpace() ? null : languageIsoCode;
-        return entryModel;
+        return null;
     }
 
     private static Domain? MatchDomainWithContent(string url, List<Domain> domains)
