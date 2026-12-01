@@ -176,7 +176,7 @@ public class SidePanelShellTests
     }
 
     [Fact]
-    public async Task ZA_TBD_SetTitle_shows_the_new_title_and_the_panels_over_it_follow()
+    public async Task ZA712_SetTitle_shows_the_new_title_and_the_panels_over_it_follow()
     {
         // The panel's frame was drawn once (its focus trap never drew again), so a title set later never showed
         await using var site = await Site.CreateAsync();
