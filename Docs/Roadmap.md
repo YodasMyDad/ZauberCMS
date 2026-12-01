@@ -6681,6 +6681,33 @@ The plan's decisions for this part are RV-100–RV-106 in `Docs/ui-ux/ROADMAP.md
     `content_typeTabs`, `shared_requiredSuffix`.
   - A block list's insert point no longer grows when hovered or focused, and its add button is 24px: it reached over
     the rows beside it (ZA-752).
+### UI redesign P3 — the states kit and our confirm (R3.3, R3.9's component, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-110–RV-116 in `Docs/ui-ux/ROADMAP.md`; its finding (ZA-770) is in
+`.audit/history.md`. How to use the parts: [AdminUI.md](AdminUI.md) "Loading, empty and failed regions" and
+"Dialogs, confirms, notifications".
+
+- **R3.3**: the states kit in `ZauberCMS.Components/Shared`: `AdminLoadRegion` (the skeleton after 300 ms, the
+  inline error with Retry, "{0} loaded." for screen readers), `AdminLoadError`, `AdminEmptyState` and
+  `AdminStateButton` (busy and success on the button that was pressed); `AdminFooterActions`' Save is one.
+- **R3.9** (the component; the leave prompt comes with the workspace): `DialogService.ConfirmAsync` and
+  `AdminConfirm`, our confirm, first used by the tree's Move to recycle bin.
+- **Release notes (D18):**
+  - New public types (in the `PublicApiTests` snapshot): `AdminConfirm`, `AdminConfirmExtensions`
+    (`DialogService.ConfirmAsync`), `AdminConfirmOptions`, `AdminConfirmTone`, `AdminEmptyState`, `AdminLoadError`,
+    `AdminLoadRegion`, `AdminStateButton`. A plugin page can use them as the admin's own screens do.
+  - `AdminFooterActions`: its Save has no icon, and shows "Saving…" while its `Save` runs (aria-busy, never
+    disabled, so the keyboard focus stays on it), with Cancel disabled. New optional parameter `SaveAsync`
+    (`Func<Task<bool>>`): true shows "Saved" for 2 s. A plugin page's footer changes with it; `IsBusy` now shows the
+    busy face instead of Radzen's disabled spinner.
+  - The tree's Move to recycle bin asks "Move '{page}' to the recycle bin?" with "You can restore it from the
+    recycle bin.", Cancel and "Move to recycle bin" (it was "Move this content to the recycle bin?" with Yes and No);
+    the focus starts on Cancel and Escape cancels.
+  - **Breaking (v5):** text keys removed: `contextMenus_moveContentToRecycleBinConfirm`,
+    `contextMenus_moveContentWithChildrenToRecycleBinConfirm` (a site's translation of them is no longer read).
+  - New tokens `--zauber-motion-spin`, `--zauber-size-dialog`, `--zauber-size-icon-lg`; new text keys
+    `general_saving`, `general_saved`, `general_retry`, `shared_loadFailed`, `shared_loaded`,
+    `content_moveToRecycleBinDetail`.
 
 ## Open questions for the owner
 

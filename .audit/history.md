@@ -126,7 +126,8 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     the confirm, Cancel at first; a dialog, popup or menu over it keeps its own. The confirms still on Radzen's
     `DialogService.Confirm` keep the fault until they move onto `ConfirmAsync`. Test: E2E
     `ConfirmTests.ZA770_at_390_a_confirm_from_the_tree_menu_is_a_sheet_and_keeps_the_focus_on_cancel` (failed
-    before: the focus was on the row's "…").
+    before: the focus was on the row's "…"; with the focus given back to the tree after Escape, `03ae1b1d`).
+    `44a37153`, `03ae1b1d`.
 - **UI programme P2 part 2 (2026-12-01, the trees, R2.5–R2.8, R2.14 and R2.15; the account menu and Your account,
   R2.10; the integrated P2 review and its fixes; on `ui-int`, to be fast-forwarded into `rework-2026`; L-10).** Not an
   audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-82–RV-99) in `Docs/ui-ux/ROADMAP.md`,

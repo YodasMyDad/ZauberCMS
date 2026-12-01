@@ -621,6 +621,36 @@ already render apart (`BlockPreview` catches a preview that throws). A plugin pa
 Name="The report">…</AdminErrorBoundary>` round its own parts (`Describe(exception)` gives the same text for an `ErrorContent` of its own). Errors in event handlers and lifecycle methods are
 caught; work started without awaiting it (`async void`, `Task.Run`) is not.
 
+## Loading, empty and failed regions (UI redesign R3.3)
+
+The states kit (UI guide §6.1, §6.12, §7.9, §9; mock-ups `screens-05-12/s12-g`, `s09-c`, `s10-a`), in
+`ZauberCMS.Components/Shared`. Each failure has one way to show (the `s12-g` table): a load, the inline error; a part
+that throws, `AdminErrorBoundary`; a save, the fields and the summary or the "Not saved" toast; a tree or Actions menu
+action, the "Action failed" toast.
+
+- **`AdminLoadRegion`** round a region the page loads: `<AdminLoadRegion Name="@L["dashboards_recentActivity"]"
+  Loading="_loading" Failed="_failed" OnRetry="LoadAsync"><Skeleton>…</Skeleton>…content…</AdminLoadRegion>`. The page
+  owns the load (it sets `Loading` while it runs and `Failed` when it failed). Nothing is drawn for the first 300 ms,
+  so a fast load shows no skeleton; then the `Skeleton` (the content's layout in `<RadzenSkeleton class="zauber-skel"/>`
+  bars at its final row heights; without one, `Rows` bars), kept at least 300 ms once shown. The region is
+  `aria-busy` while it loads, and a load that showed its skeleton ends with a polite "{Name} loaded." (RV-110). When
+  `Failed`, the inline error takes the content's place; its Retry runs `OnRetry`, shows the skeleton and moves the
+  focus to the region. `ErrorTitle` replaces "{Name} could not be loaded" when that does not fit.
+- **`AdminLoadError`** is that inline error on its own (a list puts it in its grid's body, the header kept):
+  `<AdminLoadError Name="…" OnRetry="…"/>` or `Title="…"`; "{0} could not be loaded", "The details are in the site's
+  log." and Retry (`general_retry`), only with `OnRetry`: no Retry where trying again can't work. `role="alert"`.
+- **`AdminEmptyState`**: `Icon`, `Title` ("No pages yet"), `Text` (one line), `HeadingLevel` (2, or 3 in a box or a
+  panel), one primary action (`ActionText`, `ActionIcon`, `OnAction`) and an optional outlined one
+  (`SecondaryActionText`, `SecondaryActionIcon`, `OnSecondaryAction`: "Create folder" beside Upload, "Clear filter").
+  An action shows only with both its text and its handler, so a dead button can't be drawn; the tile is the accent's
+  with a primary action and neutral without. A tree's own is `TreeEmptyState`.
+- **`AdminStateButton`**: a button with busy and success faces (`Text`, `BusyText` "Saving…", `SuccessText` "Saved";
+  "Publishing…"/"Published" for Save and publish), every face in one grid cell so its width never changes. `Run` (a
+  `Func<Task<bool>>`) is its work: true shows the success face for 2 s, false goes straight back to idle; `Click` (no
+  outcome) shows busy only; `IsBusy` shows busy from outside (a form's submit). Busy is `aria-busy` and
+  `aria-disabled`, never `disabled`, and clicks are ignored; `BusyChanged` tells the footer to disable its other
+  buttons; `RunAsync()` runs it as a click does (Ctrl S). `AdminFooterActions`' Save is one.
+
 ## Dialogs, confirms, notifications
 
 ```csharp
@@ -662,7 +692,19 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
 - Closing: the panel's close button, Escape and a click beside it call `BlazoredModal.RequestCloseAsync()`, which
   asks "Discard unsaved changes?" first when an `UnsavedChangesGuard` in the panel has changes (below); a panel's own Cancel
   button calls it too. `CloseAsync`/`CancelAsync` close without asking (a save, or code that is done).
-- Yes/no: Radzen `DialogService.Confirm(...)`.
+- **Confirms: our own** (UI redesign R3.9, UI guide §6.6, mock-ups `s12-a`, `s12-d`), never Radzen's
+  `DialogService.Confirm`, which can't make the verb red or start the focus on Cancel. `await
+  DialogService.ConfirmAsync(new AdminConfirmOptions { Title = L["…"], Text = L["…"], ConfirmText = L["…"], Danger =
+  true, Icon = "delete_forever" })` (`Shared/AdminConfirmExtensions.cs`) opens `AdminConfirm` in Radzen's dialog and
+  returns true for the verb, false for Cancel, Escape or any other close. The title says what will happen and ends
+  with "?" (it names the dialog), `Text` is the consequence, `ConfirmText` the verb (never Yes or OK), `CancelText`
+  "Cancel" unless set ("Keep editing"); `Danger` makes the verb red, only for what can't be undone (Move to recycle bin
+  and Unpublish are not red); `Icon` is the optional lead icon, in the danger tone with `Danger`, else the
+  information tone, or `IconTone` (`AdminConfirmTone`: Danger, Warning, Info). The focus starts on Cancel (RV-32)
+  and stays in the confirm while it is open, even when the menu it was chosen from hands it back, then goes back to
+  what opened it (`AdminConfirm.razor.js`, ZA-770);
+  at 768px and below it is a sheet at the bottom with the verb on top. The tree's Move to recycle bin uses it; the
+  other confirms move onto it screen by screen (R3.13, R3.16, R3.22 and the rest).
 - A list row's Delete asks first (Roadmap D431, ZA-545; Umbraco asks before every delete): the question names the item
   and says what goes with it ("Delete the language French (France) and its texts in 2 dictionary items?"), its title
   is `shared_deleteNamed` ("Delete French (France)"), its buttons `general_delete` and `general_cancel`, as the role
@@ -1063,13 +1105,17 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   is a form ending with `<AdminFooterActions SaveSubmitsForm="true" Cancel="…"/>` ([Editors.md](Editors.md)
   "Settings round-trip", D380, D465).
 - **Save and Cancel** go at the bottom in `<AdminFooterActions Save="…" Cancel="…">`: Save is the primary button
-  (`ButtonStyle.Primary`, `Variant.Filled`) with the `save` icon and `general_save`, Cancel the secondary one
+  (`ButtonStyle.Primary`, `Variant.Filled`) with `general_save` and no icon (the mock-ups' Save, RV-111), Cancel the secondary one
   (`ButtonStyle.Base`, `Variant.Outlined`) with `general_cancel` (UI guide §6.1, R1.4: `ButtonStyle.Success` is only
   the content editor's Save and publish); other
   buttons go in its content, before them, and a `Breadcrumb` at the start (Umbraco's workspace footer: the content
   editor's pages above, the media item's folders above, ZP-211). At 768px and below a `RadzenBreadCrumb` there is
   not shown, so the footer is its buttons (UI guide §7.3); anything else in that slot (a block's Published switch)
-  stays. The footer is sticky at `z-sticky`, over the page's own sticky parts (a grid's header). A form whose
+  stays. The footer is sticky at `z-sticky`, over the page's own sticky parts (a grid's header). Save shows its own
+  work (`AdminStateButton`, R3.3, mock-up `s12-g`): "Saving…" at once, `aria-busy` and `aria-disabled` but never
+  `disabled`, so the focus stays on it, with Cancel disabled; given `SaveAsync` (a `Func<Task<bool>>`, true when it
+  saved) it then shows "Saved" for 2 s, while `Save` (no outcome, a panel that closes on save) goes straight back to
+  idle, as a refused or failed `SaveAsync` does. A form's submit Save shows busy through `IsBusy`. A form whose
   Save is its submit button (`OnValidSubmit`) puts that button in the content instead: the footer's Save is a plain
   button.
 - **A side panel that edits something is a form** (D443, ZP-231; Umbraco's sidebar modals end with Close and
