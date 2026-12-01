@@ -9,7 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
-UI programme P0, PB and P1 (2026-12-01, on `ui-int` / `rework-2026`, L-9, L-10, D505–D507; not an audit run): the admin E2E harness and the "before" set; RB.1–RB.7 with three review rounds; the theme, the copy pass, every admin folder on the tokens, Tailwind out and the guard with no allow-list. Tests: the last full run on SQLite, PostgreSQL and SQL Server, before C1 (the P1 re-snap fixes), 2994 passed, 27 skipped, 5 failed (the guard being replaced; three SQL Server create and drop timeouts, ZA-665); the final run is pending. ZA-650…ZA-698: 46 fixed; ZA-651, ZA-654, ZA-657 open. Next free IDs: ZA-699, ZP-340, D508
+UI programme P0, PB and P1 (2026-12-01, on `ui-int` / `rework-2026`, L-9, L-10, D505–D507; not an audit run): the admin E2E harness and the "before" set; RB.1–RB.7 with three review rounds; the theme, the copy pass, every admin folder on the tokens, Tailwind out and the guard with no allow-list. Tests: the final P1 run on SQLite, PostgreSQL and SQL Server (`51a11385`), 3189 passed, 27 skipped, 0 failed; its review found ZA-699…ZA-701, fixed. ZA-650…ZA-701: 49 fixed; ZA-651, ZA-654, ZA-657 open. Next free IDs: ZA-702, ZP-340, D508
 Phase 12, .NET 11 (2026-11-29, on `rework-2026`, D501–D504; not an audit run): retarget to net11.0, SDK 11.0.100, Microsoft/EF/Npgsql 11.0.0, Serilog.AspNetCore 11.0.0, Radzen.Blazor 13.4.0. Runtime Async stays off. Release build 0 warnings. Tests 2856 passed, 2 skipped (ZA-472), SQLite, SQL Server LocalDB, PostgreSQL and Redis. Template smoke test passed. No pending EF model change. ZA-472 stays open (13.4.0 does not fix the tree focus). Next free IDs: ZA-650, ZP-340, D505
 Installer, existing site (2026-11-29, `ada1c299` on `rework-2026`, D500; not an audit run): a database that already has pages asks only for the administrator. The installer suite passed, 132 tests, 0 skipped, on SQLite, SQL Server LocalDB and PostgreSQL. Release build 0 warnings. No new finding. Next free IDs: ZA-650, ZP-340, D501
 After Roadmap Phase 10ui-3 (2026-11-29, on its own branch `phase-10ui-3` from 7df8775c, `doublecheck` and `/audit changed` over 7df8775c+wt): Build PASS · Warnings: 0 · Tests: 2836 (2834 pass, 2 skipped: the ZA-472 tests), SQLite, SQL Server (LocalDB), PostgreSQL and Redis · Template smoke test passes · the browser walk (Playwright, both themes, 1280/1440/1920, keyboard, axe-core) on a scratch copy of the sample database and the empty-database installer, port 5640 · D400–D406 · ZA-519, ZA-525, ZA-532…ZA-534, ZA-580, ZA-581, ZA-593 fixed; ZP-210 adopted and built. No new finding. ZA-472 stays open for Phase 12 (Radzen). Used: D400…D406 (ZA-550…ZA-559, ZP-240…ZP-249, D407…D409 unused, skipped, not to be filled). Next free IDs: ZA-650, ZP-340, D500
@@ -91,8 +91,8 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   the plan in `Docs/ui-ux/ROADMAP.md`. P0's baseline recorded the trees' and grids' Tab traps (ZA-651, ZA-652) and the
   axe failures (ZA-653, ZA-654, ZA-666); the P1 re-snap (`C:/Projects/ZauberCMS-artifacts/after-p1`, pairs in
   `pairs-p1`) and its review found ZA-686 and ZA-692…ZA-698. Each finding below has a regression test. Tests: the
-  last full run on SQLite, PostgreSQL and SQL Server, before C1 (the re-snap fixes), 2994 passed, 27 skipped, 5 failed
-  (the guard being replaced, and three SQL Server create and drop timeouts, ZA-665); the final run is pending. Axe
+  final P1 run on SQLite, PostgreSQL and SQL Server (`51a11385`), 3189 passed, 27 skipped (the 25 gated snapshot
+  tests and two already skipped), 0 failed; its review found ZA-699…ZA-701, below. Axe
   after P1, 25 screens, both themes, 390 and 1440: only `label-content-name-mismatch` (ZA-654). Open: ZA-651 and ZA-657
   (P2), ZA-654 (R3.18).
   - **ZA-650 (Medium)** the content and media pickers allowed any type only when the setting was null, so a list with
@@ -161,6 +161,20 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     F09). It is at least 24px each way. Test: `ResnapRegressionTests.ZA697_…`. `53a7c5f3`.
   - **ZA-698 (Low)** at 390 a wrapped horizontal check box list (the role editor's sections) had touching rows: Standard
     sets its gap to 0. A `space-2` step between rows. Test: `ResnapRegressionTests.ZA698_…`. `1dd21d39`.
+  - **ZA-699 (Medium)** found in the P1 review: the daily property id step (ZA-688) loaded 500 drafts, filled their ids
+    and wrote each draft's whole JSON back with no transaction, so a draft an editor saved in between was overwritten by
+    the step's older copy, with no error. A drafts batch now reads and writes inside one repeatable-read transaction
+    (the editor's save waits on SQL Server and SQLite; on PostgreSQL the batch fails and the next run carries on).
+    Test: `PropertyValueIdCheckTests.ZA699_…` on all three providers (failed on all three before). `21a35d9c`.
+  - **ZA-700 (Low)** found in the P1 review: ZA-665 gave a SQL Server test database's create and drop three minutes, but
+    the migrations that run on it straight after kept the default 30 seconds and timed out on a busy machine (eight
+    `*OnSqlServer` tests in the review's run). The test site's connection string sets the same Command Timeout. Test:
+    `TestContainersTests.ZA700_…`. `8598a7ee`.
+  - **ZA-701 (Low)** found while fixing ZA-699: the test `CommandCounter` matched the site by its connection string as
+    text, and EF Core's SQL Server provider adds an `Application Name`, so on SQL Server it counted nothing and the
+    SQL Server runs of `ZA690_…` and `ZA691_…` (which assert no such command) passed for nothing. It compares the
+    strings by their keys without that one, and its `Seen` count lets those tests show they counted the site's
+    commands. Tests: `ZA690_…`, `ZA691_…` and `ZA699_…` on SQL Server. `748d60eb`.
 - **UI programme PB (2026-12-01, the composition and element-type fixes RB.1–RB.7 and three review rounds; on `ui-int`,
   to be fast-forwarded into `rework-2026`; L-10).** Not an audit run. Release notes in `Docs/Roadmap.md`, the rules in
   `Docs/Services.md`, the account in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Each finding below has a regression test that
