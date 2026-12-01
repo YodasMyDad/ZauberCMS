@@ -1,0 +1,79 @@
+/* The recycle bin link at the sidebar's foot (R3.22; the mock-ups' .zauber-sidebar-foot, .zauber-bin and .zauber-count
+   in mockups/css/zauber-components.css, s07-a, admin/p08-*): under the trees, a hairline above it, never scrolled away */
+.zauber-sidebar-foot {
+    flex: none;
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+    padding: var(--zauber-space-2) var(--zauber-space-3);
+}
+
+.zauber-bin {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-2);
+    min-height: var(--zauber-size-control-md);
+    padding-inline: var(--zauber-space-2);
+    border-radius: var(--zauber-radius-md);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    color: var(--zauber-color-text);
+    text-decoration: none;
+}
+
+.zauber-bin ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-bin .lbl {
+    flex: 1;
+    min-width: 0;
+}
+
+.zauber-bin:hover {
+    background: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-title);
+    text-decoration: none;
+}
+
+/* The bin's page, or an item in it, shown: the tree's selected row (the tint, the weight and the 3px accent bar) */
+.zauber-bin[aria-current="page"] {
+    background: var(--zauber-color-accent-tint);
+    color: var(--zauber-color-on-accent-tint);
+    font-weight: 500;
+}
+
+.zauber-bin[aria-current="page"] ::deep .rzi {
+    color: var(--zauber-color-on-accent-tint);
+}
+
+.zauber-bin[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((var(--zauber-size-control-md) - var(--zauber-size-icon)) / 2);
+    inset-inline-start: 0;
+    width: var(--zauber-size-indicator);
+    border-radius: 0 var(--zauber-radius-sm) var(--zauber-radius-sm) 0;
+    background: var(--zauber-color-accent);
+}
+
+/* The count: a neutral pill (guide §6.11), its digits the same width */
+.zauber-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--zauber-space-5);
+    height: var(--zauber-space-5);
+    padding-inline: var(--zauber-space-icon-gap);
+    border-radius: var(--zauber-radius-full);
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    background: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A 44px target in the drawer (guide §10) */
+@media (max-width: 768px) {
+    .zauber-bin {
+        min-height: var(--zauber-size-touch-target);
+    }
+}

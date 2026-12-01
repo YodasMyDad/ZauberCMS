@@ -1,0 +1,13 @@
+@attribute [Route(Urls.AdminMediaRecycleBin)]
+@layout SectionLayout
+
+@* The media recycle bin's page (UI redesign R3.22): in the Media section's folder, so its access applies (Roadmap D66,
+   the folder's AuthorizeSection), as recycled media is served only to users who may open Media (rule 4) *@
+<PageTitle>@L["media_recycleBin"]</PageTitle>
+<RecycleBinList IsMedia="true"/>
+
+@code {
+    [CascadingParameter] protected SectionLayout? Layout { get; set; }
+
+    protected override void OnInitialized() => Layout?.SetSection(Constants.Sections.MediaSection);
+}

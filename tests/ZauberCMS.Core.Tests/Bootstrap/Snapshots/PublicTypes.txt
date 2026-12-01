@@ -33,6 +33,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.AdminIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentListView
+ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentRecycleBin
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentVersions
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.CopyContent
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.CultureDomains
@@ -57,6 +58,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.DynamicContentProperty
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.AdminTheme
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.CurrentUserPanel
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.ProfileMenuItem
+ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.RecycleBinLink
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.SectionDashboards
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.SectionLayout
 ZauberCMS.Components: ZauberCMS.Components.Admin.Layout.SectionLinks
@@ -70,6 +72,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.MoveMedia
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Dialogs.UpdateMediaForm
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Folder
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.MediaIndex
+ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.MediaRecycleBin
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Navigation.MediaNavGroup
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Navigation.MediaRecycleBinTree
 ZauberCMS.Components: ZauberCMS.Components.Admin.MediaSection.Navigation.MediaSectionTree
@@ -95,6 +98,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.Dialogs.RestoreToPlace
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.EntityActionsMenu
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.PropertyValidationSetting
+ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.RecycleBinList
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.RecycledItemNotice
 ZauberCMS.Components: ZauberCMS.Components.Admin.Shared.SortChilden`1
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeEditor

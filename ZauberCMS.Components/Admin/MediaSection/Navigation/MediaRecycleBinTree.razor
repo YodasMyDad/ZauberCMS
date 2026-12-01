@@ -3,7 +3,10 @@
 @using ZauberCMS.Core.Media.Parameters
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Shared.Models
-@implements ZauberCMS.Core.Sections.Interfaces.ISectionNav
+@* Obsolete since UI redesign R3.22 (RV-205): the recycle bin is a page now (/admin/media/recyclebin), opened from the link at the
+   sidebar's foot, and this tree is no longer a sidebar nav item. A site that placed it itself still can, until it
+   goes in a later major version. *@
+@attribute [Obsolete("The recycle bin is a page now (/admin/media/recyclebin), opened from the link at the foot of the sidebar; this tree is no longer in the sidebar. It goes in a later major version.")]
 @implements IDisposable
 
 @* The media recycle bin (Roadmap D3). Its actions are the ITreeContextMenu items for MediaRecycleBinTree:

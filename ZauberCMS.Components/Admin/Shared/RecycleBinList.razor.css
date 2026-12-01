@@ -1,0 +1,266 @@
+/* A recycle bin's list (R3.22; mock-ups admin/p08-g, p08-l, p08-m, p08-d, p08-j): the mock-ups' shared grid
+   (screens-05-12 .zs-grid, .zs-pager, .zs-list) and admin/css/zauber-bin.css, on tokens. Rows are a table at 769px and
+   wider, a list at 768px and below, the date under the name. */
+.zauber-bin-list {
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-lg);
+    background: var(--zauber-color-surface);
+    overflow: hidden;
+}
+
+.zauber-bin-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+/* Column headers: type-caption, sentence case, on the alternate surface (guide §6.5) */
+.zauber-bin-table th {
+    height: var(--zauber-space-8);
+    padding: 0 var(--zauber-space-4);
+    text-align: start;
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+    background: var(--zauber-color-surface-alt);
+    border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+    white-space: nowrap;
+}
+
+.zauber-bin-table td {
+    height: calc(var(--zauber-size-control-md) + var(--zauber-space-2) * 2);
+    padding: 0 var(--zauber-space-4);
+    border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+    color: var(--zauber-color-text);
+}
+
+.zauber-bin-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.zauber-bin-table tbody tr:hover td {
+    background: var(--zauber-color-surface-hover);
+}
+
+/* The name: the level's indent, the toggle (or its room, so the icons line up as in the tree), the icon, the name */
+.zauber-bin-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-1);
+    min-width: 0;
+}
+
+.zauber-bin-indent {
+    flex: none;
+    inline-size: var(--zauber-space-7);
+}
+
+.zauber-bin-toggle-space {
+    flex: none;
+    inline-size: var(--zauber-size-control-sm);
+}
+
+.zauber-bin-cell ::deep .zauber-bin-toggle {
+    flex: none;
+}
+
+.zauber-bin-cell ::deep .zauber-bin-toggle .rzi {
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-bin-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    inline-size: var(--zauber-size-icon);
+    block-size: var(--zauber-size-icon);
+    margin-inline-end: var(--zauber-space-1);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-bin-icon ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
+}
+
+/* An image shows a small copy of itself, as in the Media tree (b05-a) */
+.zauber-bin-icon ::deep .zauber-bin-thumb {
+    inline-size: var(--zauber-size-icon);
+    block-size: var(--zauber-size-icon);
+    border-radius: var(--zauber-radius-sm);
+    object-fit: cover;
+}
+
+.zauber-bin-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.zauber-bin-link {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 500;
+    color: var(--zauber-color-text-title);
+    text-decoration: none;
+}
+
+.zauber-bin-link:hover {
+    color: var(--zauber-color-text-title);
+    text-decoration: underline;
+    text-underline-offset: var(--zauber-space-icon-gap);
+}
+
+/* The date under the name: the list's at 768px and below */
+.zauber-bin-sub {
+    display: none;
+}
+
+/* Last updated: the order the bin is listed in (most recently binned first), never sorted by the user */
+.zauber-bin-table .zauber-bin-when {
+    inline-size: 28%;
+}
+
+.zauber-bin-table td.zauber-bin-when {
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.zauber-bin-table .zauber-bin-act {
+    inline-size: calc(var(--zauber-space-9) + var(--zauber-space-2));
+    padding-inline-end: var(--zauber-space-3);
+    text-align: end;
+}
+
+/* The pager under the rows (p08-m): where the page is, then the pages */
+.zauber-bin-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--zauber-space-3);
+    padding: var(--zauber-space-2) var(--zauber-space-4);
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-bin-range {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Radzen 13.4's RadzenPager (.rz-pager): no first and last page buttons (p08-m draws previous, the pages and next),
+   no frame of its own; the page buttons 32px, the current one on the accent's tint */
+.zauber-bin-pager ::deep .rz-pager {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.zauber-bin-pager ::deep .rz-pager-first,
+.zauber-bin-pager ::deep .rz-pager-last {
+    display: none;
+}
+
+.zauber-bin-pager ::deep .rz-pager-page {
+    min-width: var(--zauber-size-control-sm);
+    height: var(--zauber-size-control-sm);
+    border-radius: var(--zauber-radius-md);
+    font-variant-numeric: tabular-nums;
+}
+
+.zauber-bin-pager ::deep .rz-pager-page.rz-state-active {
+    background: var(--zauber-color-accent-tint);
+    color: var(--zauber-color-on-accent-tint);
+    font-weight: 600;
+}
+
+/* At 768px and below (p08-j): a list, each row its toggle, its icon on a tile, the name with the date under it, and
+   its "…", every target 44px (guide §10) */
+@media (max-width: 768px) {
+    .zauber-bin-table thead {
+        display: none;
+    }
+
+    .zauber-bin-table,
+    .zauber-bin-table tbody {
+        display: block;
+    }
+
+    .zauber-bin-table tbody tr {
+        display: flex;
+        align-items: center;
+        min-height: calc(var(--zauber-space-10));
+        padding: var(--zauber-space-2) 0 var(--zauber-space-2) var(--zauber-space-2);
+        border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+    }
+
+    .zauber-bin-table tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .zauber-bin-table td {
+        height: auto;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .zauber-bin-table td.zauber-bin-name {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .zauber-bin-table td.zauber-bin-when {
+        display: none;
+    }
+
+    .zauber-bin-table td.zauber-bin-act {
+        inline-size: auto;
+        padding-inline-end: var(--zauber-space-2);
+    }
+
+    .zauber-bin-cell {
+        gap: var(--zauber-space-2);
+    }
+
+    .zauber-bin-toggle-space {
+        inline-size: var(--zauber-size-touch-target);
+    }
+
+    .zauber-bin-cell ::deep .zauber-bin-toggle,
+    .zauber-bin-table ::deep .zauber-bin-act .rz-button,
+    .zauber-bin-pager ::deep .rz-pager-element {
+        min-width: var(--zauber-size-touch-target);
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-bin-icon {
+        inline-size: var(--zauber-size-control-sm);
+        block-size: var(--zauber-size-control-sm);
+        margin-inline-end: 0;
+        border-radius: var(--zauber-radius-md);
+        background: var(--zauber-color-surface-hover);
+        overflow: hidden;
+    }
+
+    .zauber-bin-icon ::deep .zauber-bin-thumb {
+        inline-size: 100%;
+        block-size: 100%;
+        border-radius: 0;
+    }
+
+    .zauber-bin-sub {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font: var(--zauber-type-small) var(--zauber-font-sans);
+        color: var(--zauber-color-text-secondary);
+    }
+
+    .zauber-bin-pager {
+        flex-wrap: wrap;
+    }
+}

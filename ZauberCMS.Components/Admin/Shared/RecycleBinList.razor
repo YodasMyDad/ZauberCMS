@@ -1,0 +1,612 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Admin.Layout
+@using ZauberCMS.Components.ContextMenus
+@using ZauberCMS.Core
+@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Media.Parameters
+@using ZauberCMS.Core.Membership.Interfaces
+@using ZauberCMS.Core.Plugins
+@using ZauberCMS.Core.Shared
+@using ZauberCMS.Core.Shared.Models
+@implements IAsyncDisposable
+
+@* A recycle bin's page (UI redesign R3.22, RV-28; guide §7.5 C21, §7.8 G08; mock-ups admin/p08-g, p08-c, p08-l, p08-m,
+   p08-n, p08-h, p08-j, media p08-d, p08-e, p08-k), as Umbraco's bin root workspace shows its collection
+   (documents/documents/recycle-bin/root/workspace/manifests.ts): the title only in the header, Empty recycle bin as a
+   light red button while the bin has items, and the plugins' items for the bin's top-level node in an "Actions ▾";
+   then the items at the top of the bin, most recently binned first, 50 a page with the pager, Name and Last updated,
+   no sorting; an item with others below it opens them inside its row. Each row's "…" is the bin's tree context menus
+   (ITreeContextMenu by the bin's tree alias), given the item as the bin's tree gave it (a TreeBranch in the content
+   bin, the Media in the media bin), so a plugin's items keep working (RV-200). An empty bin is the empty state with
+   its help line and no action. At 768px and below the rows are a list, the date under the name (p08-j). *@
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <span class="zauber-ws-icon" title="@BinName">
+                <RadzenIcon Icon="delete" aria-hidden="true"/>
+            </span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@BinName</AdminHeading>
+                </div>
+            </div>
+            @if (_total > 0 || _hasRootItems)
+            {
+                <div class="zauber-ws-actions">
+                    @if (_total > 0)
+                    {
+                        <RadzenButton ButtonStyle="ButtonStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter"
+                                      Icon="delete_forever" Text="@L["contextMenus_emptyRecycleBin"]" Click="@EmptyAsync"
+                                      data-zauber-empty-bin=""/>
+                    }
+                    @if (_hasRootItems)
+                    {
+                        @* The plugins' items for the bin's top-level node; Empty recycle bin is the button (RV-28) *@
+                        <EntityActionsMenu Item="@_root" TreeAlias="@TreeAlias" Section="@string.Empty"/>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    <div class="zauber-ws-scroll no-foot">
+        <div class="zauber-ws-inner wide">
+            <AdminLoadRegion Name="@BinName" Loading="@_loading" Failed="@_failed" OnRetry="@(() => LoadAsync())" Rows="4">
+                @if (_rows.Count == 0)
+                {
+                    <AdminBox aria-label="@BinName">
+                        <AdminEmptyState Icon="delete" Title="@L["contextMenus_recycleBinIsEmpty"]"
+                                         Text="@(IsMedia ? L["shared_recycleBinEmptyMediaHelp"] : L["shared_recycleBinEmptyContentHelp"])"/>
+                    </AdminBox>
+                }
+                else
+                {
+                    <div class="zauber-bin-list" role="region" aria-label="@BinName">
+                        <table class="zauber-bin-table" data-zauber-list="">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="zauber-bin-name">@L["general_name"]</th>
+                                    <th scope="col" class="zauber-bin-when">@L["general_lastUpdated"]</th>
+                                    <th scope="col" class="zauber-bin-act"><span class="zauber-visually-hidden">@L["general_actions"]</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in _rows)
+                                {
+                                    var when = When(row.DateUpdated);
+                                    <tr @key="row.Id">
+                                        <td class="zauber-bin-name">
+                                            <span class="zauber-bin-cell">
+                                                @for (var level = 0; level < row.Level; level++)
+                                                {
+                                                    <span class="zauber-bin-indent" aria-hidden="true"></span>
+                                                }
+                                                @if (row.HasChildren)
+                                                {
+                                                    var open = _expanded.Contains(row.Id);
+                                                    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                                                                  Icon="@(open ? "expand_more" : "chevron_right")" class="zauber-bin-toggle"
+                                                                  aria-label="@L["shared_recycleBinExpand", row.Name]" title="@L["shared_recycleBinExpand", row.Name]"
+                                                                  aria-expanded="@(open ? "true" : "false")" Click="@(() => ToggleAsync(row))"/>
+                                                }
+                                                else
+                                                {
+                                                    <span class="zauber-bin-toggle-space" aria-hidden="true"></span>
+                                                }
+                                                <span class="zauber-bin-icon" aria-hidden="true">
+                                                    @if (row.Media is { MediaType: MediaType.Image } image)
+                                                    {
+                                                        <MediaThumbnail Media="@image" class="zauber-bin-thumb"/>
+                                                    }
+                                                    else
+                                                    {
+                                                        <RadzenIcon Icon="@row.Icon"/>
+                                                    }
+                                                </span>
+                                                <span class="zauber-bin-text">
+                                                    <a class="zauber-bin-link" href="@NavigationManager.ToSiteUrl(row.Url)" title="@row.Name">@row.Name</a>
+                                                    <span class="zauber-bin-sub">@when</span>
+                                                </span>
+                                            </span>
+                                        </td>
+                                        <td class="zauber-bin-when">@when</td>
+                                        <td class="zauber-bin-act">
+                                            @{ var menuOpen = _menuFor == row.Id; }
+                                            <RadzenButton @ref="row.More" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                                                          Icon="more_horiz" id="@($"zauber-bin-more-{row.Id}")" class="@(menuOpen ? "is-open" : null)"
+                                                          aria-label="@L["general_actionsFor", row.Name]" title="@L["general_actionsFor", row.Name]"
+                                                          aria-haspopup="menu" aria-expanded="@(menuOpen ? "true" : "false")"
+                                                          data-zauber-remove="bin-row" Click="@(e => OpenRowMenuAsync(row, e))"/>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (_total > PageSize)
+                        {
+                            <div class="zauber-bin-pager">
+                                <span class="zauber-bin-range">@L["shared_pagerRange", _page * PageSize + 1, Math.Min(_total, (_page + 1) * PageSize), _total]</span>
+                                <RadzenPager Count="@_total" PageSize="@PageSize" CurrentPage="@_page" PageChanged="@PageChangedAsync"
+                                             PageNumbersCount="5" ShowPagingSummary="false" HorizontalAlign="HorizontalAlign.Right"
+                                             NavigationAriaLabel="@L["shared_pagerNavigation"]"
+                                             PrevPageAriaLabel="@L["shared_pagerPrevious"]" PrevPageTitle="@L["shared_pagerPrevious"]"
+                                             NextPageAriaLabel="@L["shared_pagerNext"]" NextPageTitle="@L["shared_pagerNext"]"/>
+                            </div>
+                        }
+                    </div>
+                }
+            </AdminLoadRegion>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>The media recycle bin; otherwise the content one.</summary>
+    [Parameter] public bool IsMedia { get; set; }
+
+    /// <summary>How many items at the top of the bin a page shows (Umbraco's collection default, RV-28).</summary>
+    internal const int PageSize = 50;
+
+    [CascadingParameter] public IModalService ModalService { get; set; } = null!;
+
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
+    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public DialogService DialogService { get; set; } = null!;
+    [Inject] public IAuthorizationService AuthorizationService { get; set; } = null!;
+    [Inject] public IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+    [Inject] public ILogger<RecycleBinList> Logger { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+
+    // The context menus are built from it as discovery builds them (constructor injection)
+    [Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
+
+    private string TreeAlias => IsMedia ? Constants.Sections.Trees.MediaRecycleBinTree : Constants.Sections.Trees.RecycleBinTree;
+
+    private string BinName => IsMedia ? L["media_recycleBin"] : L["content_recycleBin"];
+
+    /// <summary>A row: an item in the bin, at its level below the top of the bin.</summary>
+    private sealed class BinRow
+    {
+        public required Guid Id { get; init; }
+        public required string Name { get; init; }
+        public required string Icon { get; init; }
+        public required string Url { get; init; }
+        public required DateTime DateUpdated { get; init; }
+        public required bool HasChildren { get; init; }
+        public required int Level { get; init; }
+
+        /// <summary>What its context menus are given as <c>args.Value</c>, as the bin's tree gave it.</summary>
+        public required object Item { get; init; }
+
+        public Media? Media { get; init; }
+
+        /// <summary>Its "…", where its menu opens (set by the render).</summary>
+        public RadzenButton? More { get; set; }
+    }
+
+    private List<BinRow> _rows = [];
+    private int _total;
+    private int _page;
+    private bool _loading = true;
+    private bool _failed;
+
+    // The items opened, kept over a reload while they are on the page shown, and what is below each, loaded
+    private readonly HashSet<Guid> _expanded = [];
+    private Dictionary<Guid, List<BinRow>> _children = new();
+    private List<BinRow> _top = [];
+
+    // Bumped by every load: one that finishes after a newer one is dropped
+    private int _version;
+
+    private IReadOnlyList<ITreeContextMenu> _usable = [];
+    private IReadOnlyList<ITreeContextMenu> _rowMenus = [];
+    private TreeStub _root = null!;
+    private bool _hasRootItems;
+
+    // The row whose "…" menu is open (its button stays pressed, guide §6.3) and the arguments it was opened with
+    private Guid? _menuFor;
+    private MouseEventArgs? _menuOpenedWith;
+    private NavGroupActions? _anchor;
+    private bool _restoreFocus;
+    private bool _disposed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _root = new TreeStub
+        {
+            Id = IsMedia ? Constants.Guids.MediaRecycleBinRootId : Constants.Guids.RecycleBinRootId,
+            Name = BinName,
+            Icon = "delete",
+            SortOrder = 1,
+            StubType = typeof(TreeStub)
+        };
+
+        ContextMenuService.OnOpen += HandleMenuOpened;
+        ContextMenuService.OnClose += HandleMenuClosed;
+        // Radzen closes the menu on a navigation without raising OnClose (ZA-439)
+        ContextMenuService.OnNavigate += HandleMenuClosed;
+        AppState.OnContentChanged += HandleContentChanged;
+        AppState.OnMediaChanged += HandleMediaChanged;
+
+        // The bin's items, those with [Authorize] only for users who pass it (Roadmap D67): a row's menu is the bin's
+        // tree's (no section's items act on an item in the bin), the header's the bin root's for a page's Actions
+        try
+        {
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            _usable = await TreeContextMenuSource.GetUsableAsync(ExtensionManager, ServiceProvider, Logger, user,
+                AuthorizationService, AuthorizationPolicyProvider);
+            _rowMenus = TreeContextMenuSource.Select(_usable, null, TreeAlias, actionsMenu: false);
+            var rootMenus = TreeContextMenuSource.Select(_usable, string.Empty, TreeAlias, actionsMenu: true);
+            _hasRootItems = TreeContextMenuSource.Items(rootMenus, TreeContextMenuSource.ArgsFor(_root, _root.Name, 0, 0)).Count > 0;
+        }
+        catch (Exception ex)
+        {
+            // A plugin's item that throws on its text or CanShowContextMenu: the page stays, without its Actions
+            Logger.LogError(ex, "The recycle bin's actions could not be read");
+        }
+
+        await LoadAsync();
+    }
+
+    /// <summary>
+    /// The page of the bin shown, and what is below each item opened on it. A <paramref name="quiet"/> reload (after a
+    /// change) keeps the rows shown until the new ones are in: no skeleton, and the focus stays on its row.
+    /// </summary>
+    private async Task LoadAsync(bool quiet = false)
+    {
+        var version = ++_version;
+        if (!quiet)
+        {
+            _loading = true;
+        }
+
+        _failed = false;
+        try
+        {
+            var (top, total) = await LoadLevelAsync(null, 0, _page * PageSize, PageSize);
+            if (total > 0 && top.Count == 0 && _page > 0)
+            {
+                // The last page emptied (its items restored or deleted): the page before it
+                _page = (total - 1) / PageSize;
+                (top, total) = await LoadLevelAsync(null, 0, _page * PageSize, PageSize);
+            }
+
+            var children = new Dictionary<Guid, List<BinRow>>();
+            await LoadOpenedAsync(top, children, version);
+            if (version != _version)
+            {
+                return;
+            }
+
+            _top = top;
+            _total = total;
+            _children = children;
+            _expanded.IntersectWith(children.Keys);
+            _rows = Flatten();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (version != _version)
+            {
+                return;
+            }
+
+            Logger.LogError(ex, "The recycle bin could not be loaded");
+            _failed = true;
+        }
+        finally
+        {
+            if (version == _version)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    // What is below each opened item, at every depth, read again
+    private async Task LoadOpenedAsync(List<BinRow> rows, Dictionary<Guid, List<BinRow>> children, int version)
+    {
+        foreach (var row in rows.Where(r => r.HasChildren && _expanded.Contains(r.Id)))
+        {
+            if (version != _version)
+            {
+                return;
+            }
+
+            var below = await LoadAllBelowAsync(row);
+            children[row.Id] = below;
+            await LoadOpenedAsync(below, children, version);
+        }
+    }
+
+    private async Task<List<BinRow>> LoadAllBelowAsync(BinRow row)
+    {
+        var all = new List<BinRow>();
+        int total;
+        do
+        {
+            List<BinRow> page;
+            (page, total) = await LoadLevelAsync(row.Id, row.Level + 1, all.Count, TreeLoadMore.PageSize);
+            if (page.Count == 0)
+            {
+                break;
+            }
+
+            all.AddRange(page);
+        } while (all.Count < total);
+
+        return all;
+    }
+
+    /// <summary>A page of the top of the bin (<paramref name="parentId"/> null) or of what is in the bin below an item,
+    /// with the level's total.</summary>
+    private async Task<(List<BinRow> Rows, int Total)> LoadLevelAsync(Guid? parentId, int level, int skip, int take)
+    {
+        if (IsMedia)
+        {
+            var media = await MediaService.GetMediaTreeLevelAsync(new MediaTreeLevelParameters
+                { InRecycleBin = true, ParentId = parentId, Skip = skip, Take = take });
+            return (media.Items.Select(m => new BinRow
+            {
+                Id = m.Id,
+                Name = string.IsNullOrWhiteSpace(m.Name) ? L["shared_noName"] : m.Name,
+                Icon = m.MediaType.GetIcon(),
+                Url = $"{Urls.AdminUpdateMedia}/{m.Id}",
+                DateUpdated = m.DateUpdated,
+                HasChildren = media.IdsWithChildren.Contains(m.Id),
+                Level = level,
+                Item = m,
+                Media = m
+            }).ToList(), media.TotalItems);
+        }
+
+        var content = await ContentService.GetContentTreeLevelAsync(new ContentTreeLevelParameters
+            { InRecycleBin = true, ParentId = parentId, Skip = skip, Take = take });
+        return (content.Items.Select(c => new BinRow
+        {
+            Id = c.Id,
+            Name = string.IsNullOrWhiteSpace(c.Name) ? L["shared_noName"] : c.Name,
+            Icon = string.IsNullOrWhiteSpace(c.ContentType?.Icon) ? "article" : c.ContentType.Icon,
+            Url = $"{Urls.AdminUpdateContent}/{c.Id}",
+            DateUpdated = c.DateUpdated,
+            HasChildren = content.IdsWithChildren.Contains(c.Id),
+            Level = level,
+            // As the bin's tree gives a page to its context menus (RecycleBinTree, EntityActionsMenu)
+            Item = new TreeBranch
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Icon = c.ContentType?.Icon,
+                Url = $"{Urls.AdminUpdateContent}/{c.Id}",
+                BranchType = typeof(Content)
+            }
+        }).ToList(), content.TotalItems);
+    }
+
+    // The rows in order: each item, then what is below it when it is opened
+    private List<BinRow> Flatten()
+    {
+        var rows = new List<BinRow>();
+        void Add(IEnumerable<BinRow> level)
+        {
+            foreach (var row in level)
+            {
+                rows.Add(row);
+                if (_expanded.Contains(row.Id) && _children.TryGetValue(row.Id, out var below))
+                {
+                    Add(below);
+                }
+            }
+        }
+
+        Add(_top);
+        return rows;
+    }
+
+    private async Task ToggleAsync(BinRow row)
+    {
+        if (_expanded.Remove(row.Id))
+        {
+            _rows = Flatten();
+            return;
+        }
+
+        try
+        {
+            var version = _version;
+            var below = await LoadAllBelowAsync(row);
+            if (version != _version)
+            {
+                // Reloaded meanwhile: the reload has its own rows
+                return;
+            }
+
+            _children[row.Id] = below;
+            _expanded.Add(row.Id);
+            _rows = Flatten();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "What is below {Item} in the recycle bin could not be loaded", row.Id);
+            NotificationService.ToastError(L["shared_loadFailed", row.Name]);
+        }
+    }
+
+    private async Task PageChangedAsync(PagerEventArgs args)
+    {
+        _page = args.PageIndex;
+        _expanded.Clear();
+        await LoadAsync();
+    }
+
+    /// <summary>
+    /// Last updated: as <c>Humanize()</c> writes it for the last week ("2 hours ago", "Yesterday"), then the date
+    /// ("12 Nov 2026"), as the bin pages draw it (RV-202).
+    /// </summary>
+    internal static string When(DateTime date)
+    {
+        var utc = date.Kind == DateTimeKind.Local ? date.ToUniversalTime() : DateTime.SpecifyKind(date, DateTimeKind.Utc);
+        if (DateTime.UtcNow - utc < TimeSpan.FromDays(7))
+        {
+            var text = utc.Humanize(utcDate: true, culture: CultureInfo.CurrentUICulture);
+            return text.Length == 0 ? text : CultureInfo.CurrentUICulture.TextInfo.ToUpper(text[0]) + text[1..];
+        }
+
+        return utc.ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentUICulture);
+    }
+
+    // ---- The header's Empty recycle bin (RV-28; p08-n) ----
+
+    private async Task EmptyAsync()
+    {
+        try
+        {
+            if (IsMedia)
+            {
+                await RecycleBinEmpty.EmptyMediaAsync(MediaService, DialogService, NotificationService, L);
+            }
+            else
+            {
+                await RecycleBinEmpty.EmptyContentAsync(ContentService, MembershipService, DialogService,
+                    NotificationService, AppState, L);
+            }
+        }
+        catch (Exception ex)
+        {
+            // As a tree's action that fails (ZA-081): logged and said, the page stays
+            Logger.LogError(ex, "Empty recycle bin failed");
+            NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+        }
+
+        await LoadAsync(quiet: true);
+    }
+
+    // ---- A row's "…" (guide §6.5: the row's actions in its "…" menu, RV-46) ----
+
+    private async Task OpenRowMenuAsync(BinRow row, MouseEventArgs click)
+    {
+        // Where the focus goes once the action has taken the row away: the next row's "…" (guide §9)
+        await RemovalFocus.RememberAsync(JsRuntime);
+
+        // Below the button, whether it was clicked or pressed with a key (a key's click has no position)
+        _anchor ??= new NavGroupActions(JsRuntime, Logger);
+        var at = await _anchor.BelowAsync(row.More?.Element);
+        if (_disposed)
+        {
+            return;
+        }
+
+        var args = TreeContextMenuSource.ArgsFor(row.Item, row.Name, at?.X ?? click.ClientX, at?.Y ?? click.ClientY);
+        List<ActionMenuItem> items;
+        try
+        {
+            items = TreeContextMenuSource.MenuItems(_rowMenus, args);
+        }
+        catch (Exception ex)
+        {
+            // A plugin's item that throws on its text or CanShowContextMenu: the page stays
+            Logger.LogError(ex, "The recycle bin's row menu could not be opened");
+            NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+            return;
+        }
+
+        if (items.Count == 0)
+        {
+            NotificationService.ToastInfo(L["shared_noActions"]);
+            return;
+        }
+
+        var menus = _rowMenus;
+        _menuFor = row.Id;
+        _menuOpenedWith = args;
+        ContextMenuService.Open(args,
+            ActionMenu.Content(row.Name, L["general_actionsFor", row.Name], items, e => _ = RunRowActionAsync(menus, args, e)));
+    }
+
+    private async Task RunRowActionAsync(IReadOnlyList<ITreeContextMenu> menus, TreeItemContextMenuEventArgs args,
+        MenuItemEventArgs e)
+    {
+        // A failure is logged and shown there (ZA-081); the action raises the change that reloads the bin, and the
+        // page reloads here as well, for an action that raises none (a plugin's)
+        await TreeContextMenuSource.RunAsync(menus, args, e, NavigationManager, ContextMenuService, ModalService,
+            NotificationService, Logger, L, ServiceProvider);
+        if (_disposed)
+        {
+            return;
+        }
+
+        await InvokeAsync(async () =>
+        {
+            await LoadAsync(quiet: true);
+            _restoreFocus = true;
+            StateHasChanged();
+        });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_restoreFocus)
+        {
+            _restoreFocus = false;
+            await RemovalFocus.RestoreAsync(JsRuntime);
+        }
+    }
+
+    private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options)
+    {
+        // Another menu of the circuit opened: this row's button is not pressed any more
+        if (!ReferenceEquals(args, _menuOpenedWith))
+        {
+            HandleMenuClosed();
+        }
+    }
+
+    private void HandleMenuClosed()
+    {
+        if (_menuFor == null || _disposed)
+        {
+            return;
+        }
+
+        _menuFor = null;
+        _menuOpenedWith = null;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    // ---- What changes the bin, here or anywhere: raised on the publisher's thread, in every circuit ----
+
+    private Task HandleContentChanged(Content? content, string username) => IsMedia ? Task.CompletedTask : ReloadAsync();
+
+    private Task HandleMediaChanged(Media? media, string username) => IsMedia ? ReloadAsync() : Task.CompletedTask;
+
+    private Task ReloadAsync() => InvokeAsync(async () =>
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        await LoadAsync(quiet: true);
+        StateHasChanged();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        ContextMenuService.OnOpen -= HandleMenuOpened;
+        ContextMenuService.OnClose -= HandleMenuClosed;
+        ContextMenuService.OnNavigate -= HandleMenuClosed;
+        AppState.OnContentChanged -= HandleContentChanged;
+        AppState.OnMediaChanged -= HandleMediaChanged;
+        if (_anchor != null)
+        {
+            await _anchor.DisposeAsync();
+        }
+    }
+}

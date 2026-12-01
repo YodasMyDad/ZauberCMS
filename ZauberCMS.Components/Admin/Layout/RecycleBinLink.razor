@@ -1,0 +1,152 @@
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Core
+@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Media.Parameters
+@using ZauberCMS.Core.Shared
+@implements IDisposable
+
+@* The recycle bin, a link pinned to the foot of the Content and Media sidebars with the count of what is at the top of
+   the bin (UI guide §6.9, §7.1; U5, Lee, 30 Nov; R3.22; mock-ups s07-a, admin/p08-g, p08-i): it opens the bin's
+   page, and is the current page there and on the page of an item in the bin (p08-a), as Umbraco's recycle bin is the
+   tree's last root, selected while its items are shown. No count when the bin is empty (p08-h, p08-k). The count is
+   for sighted users; the link's name says it in words. *@
+@if (_bin is { } bin)
+{
+    <div class="zauber-sidebar-foot">
+        <a class="zauber-bin" href="@NavigationManager.ToSiteUrl(bin.Url)" aria-current="@(_current ? "page" : null)">
+            <RadzenIcon Icon="delete" aria-hidden="true"/>
+            <span class="lbl">@(bin.IsMedia ? L["media_recycleBin"] : L["content_recycleBin"])</span>
+            @if (_count > 0)
+            {
+                <span class="zauber-count" aria-hidden="true">@_count</span>
+                <span class="zauber-visually-hidden">@L.Plural("layout_recycleBinItems", _count)</span>
+            }
+        </a>
+    </div>
+}
+
+@code {
+    /// <summary>The section shown: Content and Media have a recycle bin, other sections show nothing.</summary>
+    [Parameter] public string? SectionAlias { get; set; }
+
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public TreeState TreeState { get; set; } = null!;
+    [Inject] public ILogger<RecycleBinLink> Logger { get; set; } = null!;
+
+    // A bin's page and the addresses of its items' pages (where the link is current for an item in it)
+    private sealed record Bin(bool IsMedia, string Url, string[] ItemPages);
+
+    private static readonly Bin ContentBin = new(false, Urls.AdminContentRecycleBin, [Urls.AdminUpdateContent]);
+
+    private static readonly Bin MediaBin = new(true, Urls.AdminMediaRecycleBin,
+        [Urls.AdminUpdateMedia, Urls.AdminMediaFolder]);
+
+    private Bin? _bin;
+    private int _count;
+    private bool _current;
+    private TreeAddressFollower? _follower;
+
+    // Bumped by every count: one that finishes after a newer one is dropped
+    private int _version;
+
+    protected override void OnInitialized()
+    {
+        AppState.OnContentChanged += HandleContentChanged;
+        AppState.OnMediaChanged += HandleMediaChanged;
+        _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var bin = string.Equals(SectionAlias, Constants.Sections.ContentSection, StringComparison.OrdinalIgnoreCase)
+            ? ContentBin
+            : string.Equals(SectionAlias, Constants.Sections.MediaSection, StringComparison.OrdinalIgnoreCase)
+                ? MediaBin
+                : null;
+        if (bin == _bin)
+        {
+            return;
+        }
+
+        _bin = bin;
+        _count = 0;
+        _current = false;
+        if (bin != null)
+        {
+            await CountAsync();
+            await _follower!.FollowShownAsync();
+        }
+    }
+
+    // How many items are at the top of the bin: the tree level's total, one row read (R3.22)
+    private async Task CountAsync()
+    {
+        if (_bin is not { } bin)
+        {
+            return;
+        }
+
+        var version = ++_version;
+        try
+        {
+            var count = bin.IsMedia
+                ? (await MediaService.GetMediaTreeLevelAsync(new MediaTreeLevelParameters { InRecycleBin = true, Take = 1 })).TotalItems
+                : (await ContentService.GetContentTreeLevelAsync(new ContentTreeLevelParameters { InRecycleBin = true, Take = 1 })).TotalItems;
+            if (version == _version && bin == _bin)
+            {
+                _count = count;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The link stays, without a count: the sidebar is not taken with it
+            Logger.LogWarning(ex, "The recycle bin's count could not be read");
+        }
+    }
+
+    // The bin's page, or the page of an item in the bin, makes the link the current page
+    private async Task FollowAsync(string path, Func<bool> isCurrent)
+    {
+        if (_bin is not { } bin)
+        {
+            return;
+        }
+
+        var current = TreeAddressFollower.IsPage(path, bin.Url) ||
+                      (TreeAddressFollower.IdAfter(path, bin.ItemPages) is { } id && await IsBinnedAsync(bin, id));
+        if (isCurrent() && current != _current)
+        {
+            _current = current;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<bool> IsBinnedAsync(Bin bin, Guid id) => bin.IsMedia
+        ? (await MediaService.GetMediaAsync(new GetMediaParameters { Id = id, IncludeDeleted = true }))?.Deleted == true
+        : (await ContentService.GetContentAsync(new GetContentParameters
+            { Id = id, IncludeUnpublished = true, IncludeDeleted = true }))?.Deleted == true;
+
+    private Task HandleContentChanged(Content? content, string username) => RefreshAsync(isMedia: false);
+
+    private Task HandleMediaChanged(ZauberCMS.Core.Media.Models.Media? media, string username) => RefreshAsync(isMedia: true);
+
+    // Raised on the publisher's thread, in every circuit: the count and whether the page shown is in the bin, again
+    private Task RefreshAsync(bool isMedia) => InvokeAsync(async () =>
+    {
+        if (_bin?.IsMedia != isMedia)
+        {
+            return;
+        }
+
+        await CountAsync();
+        await _follower!.FollowShownAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        AppState.OnContentChanged -= HandleContentChanged;
+        AppState.OnMediaChanged -= HandleMediaChanged;
+        _follower?.Dispose();
+    }
+}

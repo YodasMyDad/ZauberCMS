@@ -1,0 +1,13 @@
+@attribute [Route(Urls.AdminContentRecycleBin)]
+@layout SectionLayout
+
+@* The content recycle bin's page (UI redesign R3.22): in the Content section's folder, so its access applies (Roadmap
+   D66, the folder's AuthorizeSection), opened from the link at the foot of the sidebar *@
+<PageTitle>@L["content_recycleBin"]</PageTitle>
+<RecycleBinList/>
+
+@code {
+    [CascadingParameter] protected SectionLayout? Layout { get; set; }
+
+    protected override void OnInitialized() => Layout?.SetSection(Constants.Sections.ContentSection);
+}

@@ -391,6 +391,34 @@
     <value>(no name)</value>
     <comment>A list's row whose item has no name: the text of the control that opens it (GridRowName, Roadmap D432)</comment>
   </data>
+  <data name="shared_pagerNavigation" xml:space="preserve">
+    <value>Pages</value>
+    <comment>A list's pager: the name of the navigation with its page buttons (the recycle bins, R3.22)</comment>
+  </data>
+  <data name="shared_pagerNext" xml:space="preserve">
+    <value>Next page</value>
+    <comment>A list's pager: the next page button's name and tooltip</comment>
+  </data>
+  <data name="shared_pagerPrevious" xml:space="preserve">
+    <value>Previous page</value>
+    <comment>A list's pager: the previous page button's name and tooltip</comment>
+  </data>
+  <data name="shared_pagerRange" xml:space="preserve">
+    <value>{0}–{1} of {2}</value>
+    <comment>A list's pager: the rows shown, "51–58 of 58". {0} = the first row's number, {1} = the last row's, {2} = how many rows there are</comment>
+  </data>
+  <data name="shared_recycleBinEmptyContentHelp" xml:space="preserve">
+    <value>Pages you move to the recycle bin wait here until you restore them or delete them for good.</value>
+    <comment>The empty content recycle bin's line under "The recycle bin is empty" (R3.22, p08-h)</comment>
+  </data>
+  <data name="shared_recycleBinEmptyMediaHelp" xml:space="preserve">
+    <value>Media you move to the recycle bin waits here until you restore it or delete it for good.</value>
+    <comment>The empty media recycle bin's line under "The recycle bin is empty" (R3.22, p08-k)</comment>
+  </data>
+  <data name="shared_recycleBinExpand" xml:space="preserve">
+    <value>Expand {0}</value>
+    <comment>A recycle bin row's toggle that shows what is below the item in the bin, said with whether it is open. {0} = the item's name</comment>
+  </data>
   <data name="shared_recycledItemTitle" xml:space="preserve">
     <value>This item is in the recycle bin</value>
     <comment>The notice at the top of a page or media item's page while the item is in the recycle bin; the page is read-only (ZA-524)</comment>

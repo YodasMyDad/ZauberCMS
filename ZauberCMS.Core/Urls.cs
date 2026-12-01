@@ -22,10 +22,22 @@ public static class Urls
     /// </summary>
     public const string AdminContentPreview = AdminContentBaseUrl + "/preview";
 
+    /// <summary>
+    /// The content recycle bin's page (UI redesign R3.22): what is in the bin, with Restore, Delete and Empty
+    /// recycle bin. Under the Content section's address, so the section's access applies (Roadmap D66).
+    /// </summary>
+    public const string AdminContentRecycleBin = AdminContentBaseUrl + "/recyclebin";
+
     public const string AdminCreateMedia = AdminMediaBaseUrl + "/createmedia";
     public const string AdminUpdateMedia = AdminMediaBaseUrl + "/updatemedia";
     public const string AdminCreateMediaFolder = AdminMediaBaseUrl + "/createfolder";
     public const string AdminMediaFolder = AdminMediaBaseUrl + "/folder";
+
+    /// <summary>
+    /// The media recycle bin's page (UI redesign R3.22), under the Media section's address, so the section's access
+    /// applies (Roadmap D66).
+    /// </summary>
+    public const string AdminMediaRecycleBin = AdminMediaBaseUrl + "/recyclebin";
     
     public const string AdminUsersEditRole = AdminUsersBaseUrl + "/editrole";
     public const string AdminUsersAddRole = AdminUsersBaseUrl + "/addrole";

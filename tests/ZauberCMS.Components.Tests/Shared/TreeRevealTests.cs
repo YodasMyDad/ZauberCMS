@@ -902,6 +902,9 @@ public class TreeRevealTests
     }
 
     // ---- the recycle bins: they match the binned page shown against the items they have loaded ----
+    // The bin trees are obsolete since R3.22 (the bins are pages, RV-205); they still work for a site that places one,
+    // so these keep testing them
+#pragma warning disable CS0618
 
     // ZA-560: the first draw's follow came before the bin's items when the database answered after the first render,
     // so a full page load of a binned page left its node unselected; the bin follows the address again once they are in
@@ -989,6 +992,7 @@ public class TreeRevealTests
 
         Assert.Equal(1, asked);
     }
+#pragma warning restore CS0618
 
     // ---- ZA-472 (open, Radzen; Roadmap D341): what the arrow keys should do, seen failing on Radzen 13.3.0 ----
 

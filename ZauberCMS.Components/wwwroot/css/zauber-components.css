@@ -1193,6 +1193,43 @@ button:not(:disabled):hover > .zauber-swatch {
   margin-inline: auto;
 }
 
+/* A workspace of lists, grids or dashboards (the recycle bins, R3.22): the wide column (zauber-surface.css .wide) */
+.zauber-ws-inner.wide {
+  max-width: var(--zauber-size-content-wide);
+}
+
+/* A workspace with no footer: the canvas ends a step below its last card (zauber-surface.css .no-foot) */
+.zauber-ws-scroll.no-foot {
+  padding-bottom: var(--zauber-space-8);
+}
+
+/* A read-only title in the band, in the name's place (zauber-surface.css .zauber-ws-title; the name's type-display,
+   guide §4: the token wins over the mock-ups' 22px), a long one ending in an ellipsis */
+.zauber-ws-title {
+  min-width: 0;
+}
+
+.zauber-ws-title > .zauber-page-title {
+  margin: 0;
+  font: var(--zauber-type-display) var(--zauber-font-sans);
+  letter-spacing: -0.015em;
+  color: var(--zauber-color-text-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 768px) {
+  .zauber-ws-title > .zauber-page-title {
+    font: var(--zauber-type-title) var(--zauber-font-sans);
+    white-space: normal;
+  }
+
+  .zauber-ws-scroll.no-foot {
+    padding-bottom: var(--zauber-space-6);
+  }
+}
+
 /* The summary with nothing to say is a live region that takes no room, so it adds no step (FormErrorSummary) */
 .zauber-ws-inner > .zauber-form-errors-empty {
   position: absolute;

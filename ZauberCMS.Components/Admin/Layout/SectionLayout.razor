@@ -116,6 +116,8 @@
                             <div class="zauber-sidebar-scroll">
                                 <SectionTrees SectionAlias="@(SectionAlias)"/>
                             </div>
+                            @* Content's and Media's recycle bin, pinned under the trees (R3.22, U5) *@
+                            <RecycleBinLink SectionAlias="@(SectionAlias)"/>
                         </CascadingValue>
                     </AdminErrorBoundary>
                     <div class="zauber-sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"

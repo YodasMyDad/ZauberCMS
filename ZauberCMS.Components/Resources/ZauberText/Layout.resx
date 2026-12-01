@@ -156,6 +156,14 @@
     <value>Reload</value>
     <comment>Admin layout: link in the bar shown when the connection fails with an unhandled error</comment>
   </data>
+  <data name="layout_recycleBinItems_one" xml:space="preserve">
+    <value>one item</value>
+    <comment>Plural form (one item). The recycle bin link at the sidebar's foot, read after "Recycle bin" by screen readers in place of its count badge (R3.22). {0} = the number of items at the top of the bin. English's one is only 1, so it leaves the number out; where your language's one has other numbers too (0 in French, 21 in Russian), write {0}.</comment>
+  </data>
+  <data name="layout_recycleBinItems_other" xml:space="preserve">
+    <value>{0} items</value>
+    <comment>Plural form. {0} = the number of items at the top of the recycle bin</comment>
+  </data>
   <data name="layout_rolesSetByAdmin" xml:space="preserve">
     <value>Your roles, and the sections of the admin you can open, are set by an administrator.</value>
     <comment>Your account panel: at the top</comment>
