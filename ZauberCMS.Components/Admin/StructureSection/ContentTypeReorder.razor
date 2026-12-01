@@ -1,4 +1,4 @@
-@using Microsoft.Extensions.Logging
+﻿@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Shared.Models
 @implements IAsyncDisposable
 @inject IJSRuntime JS
@@ -75,7 +75,7 @@
                         @if (ownTab)
                         {
                             <RadzenNumeric TValue="int" Name="@($"contentTypeReorderTabSortOrder{tabIndex}")" Value="@tab.SortOrder"
-                                           ValueChanged="@((int sortOrder) => SetTabSortOrderAsync(tab, sortOrder))" ShowUpDown="false" Style="width: 5rem;"
+                                           ValueChanged="@((int sortOrder) => SetTabSortOrderAsync(tab, sortOrder))" ShowUpDown="false" class="zauber-reorder-number"
                                            AriaLabel="@L["structure_reorderTabSortOrderOf", tabName]"/>
                             <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                         Label="@L["structure_reorderMoveTabUp", tabName]" Click="@(() => MoveTabAsync(tab, -1))"/>
@@ -84,7 +84,7 @@
                         }
                         else
                         {
-                            <span class="zauber-reorder-fixed-number"><span class="rz-sr-only">@L["structure_tabSortOrder"] </span>@tab.SortOrder</span>
+                            <span class="zauber-reorder-fixed-number"><span class="zauber-visually-hidden">@L["structure_tabSortOrder"] </span>@tab.SortOrder</span>
                         }
                     </div>
                     @if (properties.Count > 0)
@@ -117,7 +117,7 @@
                                     @if (own)
                                     {
                                         <RadzenNumeric TValue="int" Name="@($"contentTypeReorderSortOrder{property.Id:N}")" Value="@property.SortOrder"
-                                                       ValueChanged="@((int sortOrder) => SetPropertySortOrderAsync(property, sortOrder))" ShowUpDown="false" Style="width: 5rem;"
+                                                       ValueChanged="@((int sortOrder) => SetPropertySortOrderAsync(property, sortOrder))" ShowUpDown="false" class="zauber-reorder-number"
                                                        AriaLabel="@L["shared_propertySortOrderOf", name]"/>
                                         <IconButton Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
                                                     Label="@L["shared_moveUpNamed", name]" Click="@(() => MovePropertyAsync(property, -1))"/>
@@ -126,7 +126,7 @@
                                     }
                                     else
                                     {
-                                        <span class="zauber-reorder-fixed-number"><span class="rz-sr-only">@L["shared_propertySortOrder"] </span>@property.SortOrder</span>
+                                        <span class="zauber-reorder-fixed-number"><span class="zauber-visually-hidden">@L["shared_propertySortOrder"] </span>@property.SortOrder</span>
                                     }
                                 </li>
                             }
@@ -142,7 +142,7 @@
     </section>
 
     @* Where a row went, for a screen reader: the focus stays on the control used (D300) *@
-    <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
+    <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
 </div>
 
 @code {

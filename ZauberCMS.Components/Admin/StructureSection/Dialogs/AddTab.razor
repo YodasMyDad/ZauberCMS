@@ -3,14 +3,14 @@
 <form @onsubmit="Save" @onsubmit:preventDefault>
     <FormErrorSummary Validation="@_validation"/>
     <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
-    <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center">
-        <RadzenStack Gap="0" class="w-full">
-        <RadzenTextBox Style="width: 100%;" Name="tabName" Placeholder="@L["structure_tabName"]" @bind-Value="@_tab.Name" Disabled="@(!IsComposition && _tab.IsCompositionTab)" aria-label="@L["structure_tabName"]"
+    <RadzenStack Orientation="Orientation.Vertical" Gap="var(--zauber-space-4)" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center">
+        <RadzenStack Gap="var(--zauber-space-1)" class="zauber-full-width">
+        <RadzenTextBox class="zauber-full-width" Name="tabName" Placeholder="@L["structure_tabName"]" @bind-Value="@_tab.Name" Disabled="@(!IsComposition && _tab.IsCompositionTab)" aria-label="@L["structure_tabName"]"
                        @attributes="@_validation.InputAttributes("tabName", nameof(Tab.Name))"/>
         <FieldMessage Validation="@_validation" For="tabName" Field="@nameof(Tab.Name)"/>
         </RadzenStack>
         @* RadzenNumeric's own AriaLabel names its input; an aria-label attribute would go to its wrapper *@
-        <RadzenNumeric Style="width: 100%;" TValue="int" @bind-Value="@_tab.SortOrder" Disabled="@(!IsComposition && _tab.IsCompositionTab)" AriaLabel="@L["structure_tabSortOrder"]" />
+        <RadzenNumeric class="zauber-full-width" TValue="int" @bind-Value="@_tab.SortOrder" Disabled="@(!IsComposition && _tab.IsCompositionTab)" AriaLabel="@L["structure_tabSortOrder"]" />
     </RadzenStack>
     @* The form's submit button in the footer, Cancel beside it (Docs/AdminUI.md "Typography and page layout", ZP-231):
        Enter in a box saves too *@

@@ -12,7 +12,7 @@
     <UnsavedChangesGuard HasChanges="@(() => !UsersRoles.ToHashSet().SetEquals(_loadedRoles))"/>
     @* The checkboxes are one group named "Roles", described by the caption that explains the disabled ones (Roadmap
        D152): Radzen's list has no attribute per checkbox *@
-    <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Start"
+    <RadzenStack Orientation="Orientation.Vertical" Gap="var(--zauber-space-4)" JustifyContent="JustifyContent.Center" AlignItems="AlignItems.Start"
                  role="group" aria-label="@(L["general_roles"].Value)"
                  aria-describedby="@RolesDescribedBy" data-zauber-invalid="@(_validation.IsInvalid(RolesField) ? "true" : null)">
         @* A role you could not give (D68: one you are not in, or Admin, unless you are an administrator) can be

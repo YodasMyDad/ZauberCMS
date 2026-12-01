@@ -22,7 +22,7 @@
                                       For="globalSettingsSiteName" DescriptionId="globalSettingsSiteNameDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <RadzenTextBox Name="globalSettingsSiteName" @bind-Value="@GlobalSettingsModel.SiteName" MaxLength="200" Style="width: 100%"
+                        <RadzenTextBox Name="globalSettingsSiteName" @bind-Value="@GlobalSettingsModel.SiteName" MaxLength="200" class="zauber-full-width"
                                        aria-describedby="globalSettingsSiteNameDescription"/>
                     </CentreColumn>
                 </EditorRow>
@@ -32,7 +32,7 @@
                                       For="globalSettingsDefaultLanguage" DescriptionId="globalSettingsDefaultLanguageDescription"/>
                     </LeftColumn>
                     <CentreColumn>
-                        <RadzenTextBox Name="globalSettingsDefaultLanguage" @bind-Value="@GlobalSettingsModel.DefaultLanguage" MaxLength="14" Style="width: 100%"
+                        <RadzenTextBox Name="globalSettingsDefaultLanguage" @bind-Value="@GlobalSettingsModel.DefaultLanguage" MaxLength="14" class="zauber-full-width"
                                        @attributes="@_validation.InputAttributes("globalSettingsDefaultLanguage", nameof(GlobalSettingsModel.DefaultLanguage), "globalSettingsDefaultLanguageDescription")"/>
                         <FieldMessage Validation="@_validation" For="globalSettingsDefaultLanguage" Field="@nameof(GlobalSettingsModel.DefaultLanguage)"/>
                     </CentreColumn>
@@ -46,26 +46,26 @@
                         @* Values go one way (ZA-214, Roadmap D73): a saved value is kept on the server and never sent back
                            to the page; an empty box keeps it. The boxes and buttons are one group, named and described by
                            the row (Roadmap D152). *@
-                        <RadzenStack Gap="0.5rem" role="group" aria-labelledby="globalSettingsApiKeysLabel"
+                        <RadzenStack Gap="var(--zauber-space-2)" role="group" aria-labelledby="globalSettingsApiKeysLabel"
                                      aria-describedby="@ApiKeysDescribedBy" data-zauber-invalid="@(_validation.IsInvalid(ApiKeysField) ? "true" : null)">
-                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.3rem">
-                                <RadzenTextBox @bind-Value="@_newApiKeyName" Placeholder="@L["general_name"]" aria-label="@L["settings_newApiKeyName"]" Style="width: 100%"
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
+                                <RadzenTextBox @bind-Value="@_newApiKeyName" Placeholder="@L["general_name"]" aria-label="@L["settings_newApiKeyName"]" class="zauber-full-width"
                                                @attributes="@_validation.InputAttributes("globalSettingsNewApiKeyName", NewApiKeyField)"/>
-                                <RadzenTextBox @bind-Value="@_newApiKeyValue" Placeholder="@L["general_value"]" aria-label="@L["settings_newApiKeyValue"]" autocomplete="off" Style="width: 100%"/>
-                                <IconButton Click="@AddApiKey" Icon="add" Label="@L["settings_addApiKey"]" ButtonStyle="ButtonStyle.Primary"
-                                            Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+                                <RadzenTextBox @bind-Value="@_newApiKeyValue" Placeholder="@L["general_value"]" aria-label="@L["settings_newApiKeyValue"]" autocomplete="off" class="zauber-full-width"/>
+                                <IconButton Click="@AddApiKey" Icon="add" Label="@L["settings_addApiKey"]" ButtonStyle="ButtonStyle.Base"
+                                            Variant="Variant.Outlined" Size="ButtonSize.Small"/>
                             </RadzenStack>
                             <FieldMessage Validation="@_validation" For="globalSettingsNewApiKeyName" Field="@NewApiKeyField"/>
                             @foreach (var row in _apiKeys.Rows)
                             {
-                                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.3rem" @key="row">
-                                    <RadzenTextBox @bind-Value="@row.Name" aria-label="@L["settings_apiKeyName"]" Style="width: 100%"/>
-                                    <RadzenTextBox @bind-Value="@row.NewValue" autocomplete="off" Style="width: 100%"
+                                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)" @key="row">
+                                    <RadzenTextBox @bind-Value="@row.Name" aria-label="@L["settings_apiKeyName"]" class="zauber-full-width"/>
+                                    <RadzenTextBox @bind-Value="@row.NewValue" autocomplete="off" class="zauber-full-width"
                                                    Placeholder="@(row.SavedName != null ? L["settings_apiKeySavedPlaceholder"] : L["general_value"])"
                                                    aria-label="@(L["settings_apiKeyNewValueLabel", row.Name ?? string.Empty].Value)"/>
                                     <IconButton Click="@(() => _apiKeys.Rows.Remove(row))" Icon="remove"
                                                 Label="@(L["settings_removeApiKeyLabel", row.Name ?? string.Empty].Value)"
-                                                ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+                                                ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"/>
                                 </RadzenStack>
                             }
                             @if (_configuredApiKeyNames.Count > 0)

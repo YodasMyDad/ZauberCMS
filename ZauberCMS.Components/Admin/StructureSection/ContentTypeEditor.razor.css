@@ -1,0 +1,16 @@
+/* The type editor (R1.6: was inline, Tailwind and Radzen's spacing and border utilities). Token values only. */
+
+/* The icon's button beside the name, with the hairline of a box (its size is zauber-type-icon's) */
+.zauber-type-icon-button {
+    border: var(--rz-border-width) solid var(--rz-base-300);
+}
+
+/* "Changed elsewhere" and its button, above the box */
+.zauber-type-status ::deep .zauber-type-changed {
+    margin-bottom: var(--zauber-space-4);
+}
+
+/* Add tab, Edit tab, Reorder and Add property, above the tabs */
+.zauber-type-design-tools {
+    margin-bottom: var(--zauber-space-4);
+}

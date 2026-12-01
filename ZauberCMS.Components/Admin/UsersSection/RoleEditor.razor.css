@@ -1,0 +1,24 @@
+/* The role page (R1.6: was inline, Tailwind and Radzen's spacing utilities). Token values only. */
+
+/* The icon's button beside the name: a 40px square with the hairline of a box */
+.zauber-role-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-space-8);
+    height: var(--zauber-space-8);
+    border: var(--rz-border-width) solid var(--rz-base-300);
+}
+
+.zauber-role-sections {
+    margin-bottom: var(--zauber-space-6);
+}
+
+.zauber-role-sections-help {
+    margin-bottom: var(--zauber-space-2);
+}
+
+.zauber-role-sections-limit {
+    margin-top: var(--zauber-space-2);
+}

@@ -21,7 +21,7 @@
             TextProperty="@nameof(CultureInfo.EnglishName)"
             ValueProperty="@nameof(CultureInfo.Name)"
             Data="@Languages"
-            Style="width: 100%;" Name="createLanguageCulture"
+            class="zauber-full-width" Name="createLanguageCulture"
             aria-label="@L["settings_createLanguage"]"
             @bind-Value="@Selected"
             @attributes="@_validation.InputAttributes("createLanguageCulture", nameof(SaveLanguageParameters.CultureInfo))"/>

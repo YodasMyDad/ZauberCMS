@@ -12,7 +12,7 @@
    "Typography and page layout") *@
 <AdminPageHeader Title="@L["settings_languages"]" Icon="language">
     <Actions>
-        <RadzenButton Variant="Variant.Filled" Text="@L["settings_createLanguage"]" Click="@CreateLanguage" data-zauber-list-add="language"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["settings_createLanguage"]" Click="@CreateLanguage" data-zauber-list-add="language"/>
     </Actions>
 </AdminPageHeader>
 
@@ -38,9 +38,9 @@
                     <GridRowName Name="@data.LanguageCultureName" Id="@($"languageOpen-{data.Id}")" OnClick="@(() => OnRowSelect(data))"/>
                 </Template>
             </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="LanguageIsoCode" Title="@L["settings_isoCode"]" Width="150px"/>
+            <RadzenDataGridColumn Property="LanguageIsoCode" Title="@L["settings_isoCode"]" Width="calc(var(--zauber-space-1) * 38)"/>
             @* Which language is the default and what uses each, as Umbraco's language list shows Default (Roadmap D450) *@
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["settings_languageDefault"]" Width="100px" TextAlign="TextAlign.Center">
+            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["settings_languageDefault"]" Width="calc(var(--zauber-space-1) * 25)" TextAlign="TextAlign.Center">
                 <Template Context="data">
                     @if (UsageOf(data)?.IsDefaultLanguage == true)
                     {
@@ -54,18 +54,18 @@
                     <span class="rz-text-wrap">@UsageText(L, UsageOf(data))</span>
                 </Template>
             </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="DateCreated" Title="@L["general_created"]" Width="150px">
+            <RadzenDataGridColumn Property="DateCreated" Title="@L["general_created"]" Width="calc(var(--zauber-space-1) * 38)">
                 <Template Context="data">
                     @data.DateCreated.Humanize()
                 </Template>
             </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="110px">
+            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="calc(var(--zauber-space-1) * 28)">
                 <Template Context="data">
                     @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
                     <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
                         @* Asks first, with what goes with it, and says why when it may not go (ZA-545, ZA-548, Roadmap D430);
                            the id finds the next row's Delete for the focus once the rows are drawn again *@
-                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
                                       aria-label="@L["shared_deleteNamed", data.LanguageCultureName ?? string.Empty]"
                                       id="@($"languageDelete-{data.Id}")" data-zauber-remove="language" Click="@(() => Delete(data))"/>
                     </span>

@@ -14,7 +14,7 @@
                       For="languageDictionaryKey" DescriptionId="languageDictionaryKeyDescription"/>
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox Name="languageDictionaryKey" @bind-Value="@LanguageDictionary.Key" Style="width: 100%;"
+        <RadzenTextBox Name="languageDictionaryKey" @bind-Value="@LanguageDictionary.Key" class="zauber-full-width"
                        @attributes="@_validation.InputAttributes("languageDictionaryKey", nameof(LanguageDictionary.Key), "languageDictionaryKeyDescription")"/>
         <FieldMessage Validation="@_validation" For="languageDictionaryKey" Field="@nameof(LanguageDictionary.Key)"/>
     </CentreColumn>
@@ -22,20 +22,20 @@
 
 <EditorRow>
     <CentreColumn>
-        <p class="zauber-help rz-mb-2">@L["settings_dictionaryValuesCaption"]</p>
+        <p class="zauber-help zauber-dictionary-values-caption">@L["settings_dictionaryValuesCaption"]</p>
         <div class="rz-data-grid rz-datatable rz-datatable-scrollable">
             <div class="rz-data-grid-data" tabindex="-1">
                 <table class="rz-grid-table rz-grid-table-fixed rz-grid-table-striped">
                     <thead>
                     <tr>
-                        <th rowspan="1" colspan="1" class="rz-unselectable-text rz-text-align-left" scope="col" style="">
+                        <th rowspan="1" colspan="1" class="rz-unselectable-text rz-text-align-left" scope="col">
                             <div>
                                 <span class="rz-column-title" title="@L["general_language"]">
                                     <span class="rz-column-title-content">@L["general_language"]</span>
                                 </span>
                             </div>
                         </th>
-                        <th rowspan="1" colspan="1" class="rz-unselectable-text rz-text-align-left" scope="col" style="">
+                        <th rowspan="1" colspan="1" class="rz-unselectable-text rz-text-align-left" scope="col">
                             <div>
                                 <span class="rz-column-title" title="@L["general_value"]">
                                     <span class="rz-column-title-content">@L["general_value"]</span>
@@ -55,7 +55,7 @@
                             </td>
                             <td>
                                 <span class="rz-cell-data">
-                                    <RadzenTextArea oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';" @bind-Value="@lang.Value.Value" Style="width: 100%"
+                                    <RadzenTextArea oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';" @bind-Value="@lang.Value.Value" class="zauber-full-width"
                                                     aria-label="@(L["settings_dictionaryValueFor", lang.Key.LanguageCultureName ?? string.Empty].Value)"
                                                     @attributes="@_validation.InputAttributes($"dictionaryText{lang.Key.Id:N}", ValidationFields.DictionaryText(lang.Key.Id))"/>
                                 </span>

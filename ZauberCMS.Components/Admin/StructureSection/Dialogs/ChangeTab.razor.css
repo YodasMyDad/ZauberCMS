@@ -1,0 +1,9 @@
+/* The list of tabs fills the panel (R1.6: was an inline style) */
+.zauber-change-tab {
+    height: 100%;
+}
+
+.zauber-change-tab ::deep .zauber-change-tab-list {
+    width: 100%;
+    height: 100%;
+}

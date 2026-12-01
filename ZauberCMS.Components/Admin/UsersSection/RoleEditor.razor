@@ -1,4 +1,4 @@
-@using Microsoft.AspNetCore.Components.Authorization
+﻿@using Microsoft.AspNetCore.Components.Authorization
 @using ZauberCMS.Components.Admin.StructureSection.Dialogs
 @using ZauberCMS.Components.Editors.Dialogs
 @using ZauberCMS.Core.Membership.Models
@@ -40,15 +40,14 @@ else if (Access != null && Role != null)
         @* A new role's title says so (ZA-547) *@
         <AdminPageHeader Title="@(Role.Name is { Length: > 0 } headerName ? headerName : RoleId == null ? L["users_createRole"] : L["users_updateRole"])">
             <TitleContent>
-                <RadzenStack Gap="0.5rem" class="w-full">
+                <RadzenStack Gap="var(--zauber-space-2)" class="zauber-full-width">
                     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                                 AlignItems="AlignItems.Center" class="w-full" Gap="2">
-                        <button type="button" class="zauber-plain-button rz-border-base-300"
-                                style="display: flex; justify-content: center; align-items: center; flex-shrink: 0; width: 40px; height: 40px;"
+                                 AlignItems="AlignItems.Center" class="zauber-full-width" Gap="var(--zauber-space-1)">
+                        <button type="button" class="zauber-plain-button zauber-role-icon"
                                 aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
                             <RadzenIcon Icon="@(Role.Icon.IsNullOrWhiteSpace() ? "add" : Role.Icon)" class="zauber-icon-muted"/>
                         </button>
-                        <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" @bind-Value="@Role.Name"
+                        <RadzenTextBox class="zauber-full-width" Name="Name" Placeholder="@L["general_name"]" @bind-Value="@Role.Name"
                                        aria-label="@L["general_name"]" ReadOnly="@IsAdminRole"
                                        @bind-Value:after="@(() => _validation.ClearField(nameof(Role.Name)))"
                                        @attributes="@_validation.InputAttributes("Name", nameof(Role.Name))"/>
@@ -80,42 +79,45 @@ else if (Access != null && Role != null)
                plugins' included. A section the person editing cannot open themselves cannot be given (D68). The box is
                the checkboxes' group (a fieldset named by its legend); its help and the caption that explains the
                disabled ones describe it (Roadmap D152): Radzen's list has no attribute per checkbox. *@
-            <RadzenFieldset class="rz-mb-6" aria-describedby="@SectionsDescribedBy">
-                @* The legend in the box-title role (zauber-components.css): it read as body text, 16px/400 *@
-                <HeaderTemplate>
-                    <span class="zauber-box-title">@L["users_sections"]</span>
-                </HeaderTemplate>
-                <ChildContent>
-                @if (IsAdminRole)
-                {
-                    <p class="zauber-help">
-                        @L["users_adminRoleSections"]
-                    </p>
-                }
-                else if (IsStartingRole)
-                {
-                    @* Everyone who registers gets it (Zauber:NewUserStartingRole), so it opens nothing (D71) *@
-                    <p class="zauber-help">
-                        @L["users_startingRoleSections"]
-                    </p>
-                }
-                else
-                {
-                    <p class="zauber-help rz-mb-2" id="roleSectionsHelp">
-                        @L["users_roleSectionsHelp"]
-                    </p>
-                    <RadzenCheckBoxList TValue="string" Data="@SectionOptions" @bind-Value="@AllowedSections"
-                                        TextProperty="@nameof(SectionOption.Name)"
-                                        ValueProperty="@nameof(SectionOption.Alias)"
-                                        DisabledProperty="@nameof(SectionOption.Disabled)"
-                                        Orientation="Orientation.Horizontal"/>
-                    @if (SectionOptions.Any(x => x.Disabled))
+            @* The space under the box is RoleEditor.razor.css's (R1.6: was Radzen's rz-mb-6) *@
+            <div class="zauber-role-sections">
+                <RadzenFieldset aria-describedby="@SectionsDescribedBy">
+                    @* The legend in the box-title role (zauber-components.css): it read as body text, 16px/400 *@
+                    <HeaderTemplate>
+                        <span class="zauber-box-title">@L["users_sections"]</span>
+                    </HeaderTemplate>
+                    <ChildContent>
+                    @if (IsAdminRole)
                     {
-                        <p class="zauber-help rz-mt-2" id="roleSectionsLimit">@L["users_onlyYourSections"]</p>
+                        <p class="zauber-help">
+                            @L["users_adminRoleSections"]
+                        </p>
                     }
-                }
-                </ChildContent>
-            </RadzenFieldset>
+                    else if (IsStartingRole)
+                    {
+                        @* Everyone who registers gets it (Zauber:NewUserStartingRole), so it opens nothing (D71) *@
+                        <p class="zauber-help">
+                            @L["users_startingRoleSections"]
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="zauber-help zauber-role-sections-help" id="roleSectionsHelp">
+                            @L["users_roleSectionsHelp"]
+                        </p>
+                        <RadzenCheckBoxList TValue="string" Data="@SectionOptions" @bind-Value="@AllowedSections"
+                                            TextProperty="@nameof(SectionOption.Name)"
+                                            ValueProperty="@nameof(SectionOption.Alias)"
+                                            DisabledProperty="@nameof(SectionOption.Disabled)"
+                                            Orientation="Orientation.Horizontal"/>
+                        @if (SectionOptions.Any(x => x.Disabled))
+                        {
+                            <p class="zauber-help zauber-role-sections-limit" id="roleSectionsLimit">@L["users_onlyYourSections"]</p>
+                        }
+                    }
+                    </ChildContent>
+                </RadzenFieldset>
+            </div>
             @if (Role.Tabs.Count > 0)
             {
                 <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))" SelectedIndex="@SelectedTabIndex">
@@ -140,7 +142,7 @@ else if (Access != null && Role != null)
                                         <FieldErrorCount Fields="@PropertyNameFields(tab)"/>
                                     </Template>
                                     <ChildContent>
-                                        <RadzenStack Gap="1rem">
+                                        <RadzenStack Gap="var(--zauber-space-4)">
                                             @{
                                                 var tabProperties = Role.Properties
                                                     .Where(x => x.TabId == tab.Id)
@@ -176,7 +178,7 @@ else if (Access != null && Role != null)
                                             {
                                                 <p class="zauber-help">@L["users_emptyTab"]</p>
                                                 <p class="zauber-help">@L["users_emptyTabHint"]</p>
-                                                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                                                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
                                                     <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add"
                                                                   Text="@L["users_addProperty"]" Click="@AddProperty"/>
                                                     <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
@@ -192,11 +194,12 @@ else if (Access != null && Role != null)
                     </Tabs>
                 </RadzenTabs>
                 @* Where Up/Down put a property, for a screen reader (the focus stays on the button, ZA-458) *@
-                <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
+                <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
             }
-            @* The form's submit button in the footer: a Save given to it would be a plain button *@
+            @* The form's submit button in the footer: a Save given to it would be a plain button. The only save, so the
+               primary role (guide §6.1, R1.4) *@
             <AdminFooterActions>
-                <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
+                <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="save" Text="@L["general_save"]"/>
             </AdminFooterActions>
         </AdminBox>
         </CascadingValue>

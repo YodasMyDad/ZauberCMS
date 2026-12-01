@@ -1,4 +1,4 @@
-@using ZauberCMS.Core.Languages
+﻿@using ZauberCMS.Core.Languages
 @using ZauberCMS.Core.Membership.Interfaces
 @using ZauberCMS.Core.Membership.Models
 @using ZauberCMS.Core.Membership.Parameters
@@ -13,7 +13,7 @@
         @* "Discard changes?" before a language picked and not saved is dropped (ZP-040) *@
         <UnsavedChangesGuard HasChanges="@(() => _picker?.HasChanged == true)"/>
         <AdminHeading Role="AdminHeadingRole.Group" id="current-user-language">@L["users_adminLanguage"]</AdminHeading>
-        <RadzenStack Gap="0.5rem">
+        <RadzenStack Gap="var(--zauber-space-2)">
             <AdminLanguagePicker @ref="_picker" User="@_user" Name="CurrentUserAdminLanguage" ShowLabel="false"
                                  DescribedBy="current-user-language-caption" Disabled="@_busy"
                                  OnChange="@(() => _error = null)"/>
@@ -25,7 +25,7 @@
                 </div>
             }
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
-                <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="translate" Text="@L["users_saveAdminLanguage"]"
+                <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="translate" Text="@L["users_saveAdminLanguage"]"
                               Disabled="@(_busy || _picker?.HasChanged != true)" Click="@SaveAsync"/>
             </RadzenStack>
         </RadzenStack>

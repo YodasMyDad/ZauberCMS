@@ -1,4 +1,4 @@
-@using System.Globalization
+﻿@using System.Globalization
 @using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Languages
 @using ZauberCMS.Core.Languages.Interfaces
@@ -7,7 +7,7 @@
    name, and "Default (…)" for none, which follows Zauber:AdminDefaultLanguage. It reads and sets the choice on the
    User it is given; whoever shows it saves that user and decides who may (D68, D72). *@
 
-<RadzenStack Gap="0.25rem" Style="width: 100%;">
+<RadzenStack Gap="var(--zauber-space-1)" class="zauber-full-width">
     @if (ShowLabel)
     {
         @* A field's name in the label role, as PropertyInfo's (zauber-components.css) *@
@@ -23,7 +23,7 @@
                         ValueProperty="@nameof(LanguageOption.Value)" Value="@_value"
                         ValueChanged="@((string value) => SetLanguageAsync(value))" Name="@Name"
                         aria-label="@L["users_adminLanguage"]" aria-describedby="@DescribedBy" Disabled="@Disabled"
-                        Style="width: 100%;"/>
+                        class="zauber-full-width"/>
     }
 </RadzenStack>
 

@@ -1,0 +1,4 @@
+/* "Move to the top level" above the tree (R1.6: was Tailwind pb-2) */
+.zauber-move-type-root {
+    padding-bottom: var(--zauber-space-2);
+}

@@ -1,4 +1,4 @@
-@using Microsoft.Extensions.DependencyInjection
+﻿@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Identity
 @using ZauberCMS.Components.Admin.UsersSection.Dialogs
@@ -45,8 +45,8 @@ else if (Access != null && User != null)
         <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
         <AdminPageHeader Title="@(User.UserName is { Length: > 0 } headerName ? headerName : L["users_editUser"])">
             <TitleContent>
-                <RadzenStack Gap="0.5rem" class="w-full">
-                    <RadzenTextBox Style="width: 100%;" Name="Name" Placeholder="@L["general_name"]" Value="@User.UserName"
+                <RadzenStack Gap="var(--zauber-space-2)" class="zauber-full-width">
+                    <RadzenTextBox class="zauber-full-width" Name="Name" Placeholder="@L["general_name"]" Value="@User.UserName"
                                    ValueChanged="@((string name) => { User.UserName = name; _validation.ClearField(nameof(User.UserName)); })" aria-label="@L["general_name"]"
                                    @attributes="@_validation.InputAttributes("Name", nameof(User.UserName))"/>
                     <FieldMessage For="Name" Field="@nameof(User.UserName)"/>
@@ -63,10 +63,10 @@ else if (Access != null && User != null)
         </AdminPageHeader>
         <AdminBox>
             <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Center"
-                         AlignItems="AlignItems.Start" Gap="0.5rem">
+                         AlignItems="AlignItems.Start" Gap="var(--zauber-space-2)">
                 @* Your own address and password are changed in "Your account", with your current password and a link to
                    the new address (Roadmap D72), also when you may open Users: as Umbraco asks for your old password *@
-                <RadzenTextBox Style="width: 100%;" Name="Email" Placeholder="@L["general_email"]" Value="@User.Email"
+                <RadzenTextBox class="zauber-full-width" Name="Email" Placeholder="@L["general_email"]" Value="@User.Email"
                                ValueChanged="@((string name) => { User.Email = name; _validation.ClearField(nameof(User.Email)); })" aria-label="@L["general_email"]"
                                Disabled="@IsSelf" @attributes="@_validation.InputAttributes("Email", nameof(User.Email), IsSelf ? "userOwnAccountCaption" : null)"/>
                 <FieldMessage For="Email" Field="@nameof(User.Email)"/>
@@ -78,7 +78,7 @@ else if (Access != null && User != null)
                 }
                 <AdminLanguagePicker @ref="_adminLanguage" User="@User"/>
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                             AlignItems="AlignItems.Center" Gap="0">
+                             AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
                     <RadzenIcon Icon="schedule" class="zauber-icon-sm" IconStyle="IconStyle.Light"/>
                     <span class="zauber-meta">@(L["users_lastUpdatedAgo", User.DateUpdated.Humanize()])</span>
                 </RadzenStack>
@@ -96,7 +96,7 @@ else if (Access != null && User != null)
                                     <FieldErrorCount Fields="@PropertyValueFields(tab)"/>
                                 </Template>
                                 <ChildContent>
-                                    <RadzenStack Gap="1rem">
+                                    <RadzenStack Gap="var(--zauber-space-4)">
                                         @foreach (var property in AllContentProperties
                                                           .Where(x => x.TabId == tab.Id)
                                                           .OrderBy(x => x.SortOrder))
@@ -142,9 +142,10 @@ else if (Access != null && User != null)
                 </RadzenTabs>
             }
 
-            @* The form's submit button in the footer: a Save given to it would be a plain button *@
+            @* The form's submit button in the footer: a Save given to it would be a plain button. The only save, so the
+               primary role (guide §6.1, R1.4) *@
             <AdminFooterActions>
-                <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
+                <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="save" Text="@L["general_save"]"/>
             </AdminFooterActions>
         </AdminBox>
         </CascadingValue>

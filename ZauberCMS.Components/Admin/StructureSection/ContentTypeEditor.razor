@@ -1,4 +1,4 @@
-@attribute [Route(Urls.AdminStructureCreateContentType)]
+﻿@attribute [Route(Urls.AdminStructureCreateContentType)]
 @attribute [Route(Urls.AdminStructureCreateElementType)]
 @attribute [Route(Urls.AdminStructureCreateComposition)]
 @attribute [Route(Urls.AdminStructureCreateFolder)]
@@ -37,11 +37,11 @@
     <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
     <AdminPageHeader Title="@(ContentType.Name is { Length: > 0 } headerName ? headerName : CreateTitle)">
         <TitleContent>
-            <RadzenStack Gap="0.5rem" class="w-full">
+            <RadzenStack Gap="var(--zauber-space-2)" class="zauber-full-width">
                 <div class="zauber-type-name">
                     @if (!ContentType.IsFolder)
                     {
-                        <button type="button" class="zauber-plain-button rz-border-base-300 zauber-type-icon"
+                        <button type="button" class="zauber-plain-button zauber-type-icon zauber-type-icon-button"
                                 aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
                             <RadzenIcon Icon="@(ContentType.Icon.IsNullOrWhiteSpace() ? "add" : ContentType.Icon)" class="zauber-icon-muted"/>
                         </button>
@@ -65,7 +65,7 @@
 
                 @if (!ContentType.IsFolder)
                 {
-                    <RadzenTextBox Style="width: 100%;" Name="Description" Placeholder="@L["structure_optionalDescription"]"
+                    <RadzenTextBox class="zauber-full-width" Name="Description" Placeholder="@L["structure_optionalDescription"]"
                                    @bind-Value="ContentType.Description" aria-label="@L["general_description"]"/>
                 }
                 <FieldMessage For="Name" Fields="@NameFields"/>
@@ -111,10 +111,10 @@
     </AdminPageHeader>
     @* Changed elsewhere (an Actions item, the tree, another person) while this page has unsaved edits: said, with a
        way to show what is stored (ZA-598, Roadmap D472). A polite region, there before the notice, so it is read *@
-    <div role="status">
+    <div role="status" class="zauber-type-status">
         @if (_changedElsewhereBy != null)
         {
-            <RadzenStack Gap="0.5rem" AlignItems="AlignItems.Start" class="rz-mb-4">
+            <RadzenStack Gap="var(--zauber-space-2)" AlignItems="AlignItems.Start" class="zauber-type-changed">
                 <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning"
                                Title="@L["structure_changedElsewhere", ContentType.Name ?? string.Empty, _changedElsewhereBy]"
                                DefaultMessage="@L["structure_changedElsewhereDetail"]"/>
@@ -126,23 +126,27 @@
     <AdminBox>
         @if (CurrentView == WorkspaceView.Design)
         {
-            @* Add tab, Edit tab, Reorder, then Add property. Reorder replaces the tabs; leaving Design leaves it *@
-            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.5rem" Wrap="FlexWrap.Wrap" class="rz-mb-4">
-                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" Wrap="FlexWrap.Wrap">
-                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="add" Text="@L["structure_addTab"]"
-                                  Click="@(() => AddEditTab(null))"/>
-                    @if (CanEditSelectedTab && SelectedDesignTab is { } tabToEdit)
-                    {
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["structure_editTab"]"
-                                      Click="@(() => AddEditTab(tabToEdit))"/>
-                    }
-                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Icon="swap_vert"
-                                  Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])" Click="@ToggleReorder"/>
+            @* Add tab, Edit tab, Reorder, then Add property. Reorder replaces the tabs; leaving Design leaves it. The tab
+               tools are secondary and Add property the primary action, all small as a toolbar's (guide §6.1, R1.4;
+               the approved t01-a). The wrapper holds the space under them (R1.6: was Radzen's rz-mb-4) *@
+            <div class="zauber-type-design-tools">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="var(--zauber-space-2)" Wrap="FlexWrap.Wrap">
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)" Wrap="FlexWrap.Wrap">
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="add"
+                                      Text="@L["structure_addTab"]" Click="@(() => AddEditTab(null))"/>
+                        @if (CanEditSelectedTab && SelectedDesignTab is { } tabToEdit)
+                        {
+                            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                                          Text="@L["structure_editTab"]" Click="@(() => AddEditTab(tabToEdit))"/>
+                        }
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="swap_vert"
+                                      Text="@(_reordering ? L["structure_reorderDone"] : L["structure_reorder"])" Click="@ToggleReorder"/>
+                    </RadzenStack>
+                    @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="add"
+                                  Text="@L["structure_addProperty"]" Click="@(AddProperty)" data-zauber-list-add="property"/>
                 </RadzenStack>
-                @* Gets the focus when the tab's last property is deleted (PropertyEditor, ZA-318) *@
-                <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@L["structure_addProperty"]"
-                              Click="@(AddProperty)" data-zauber-list-add="property"/>
-            </RadzenStack>
+            </div>
             @if (_reordering)
             {
                 @* The sort orders loaded or last saved, which a move undone gives back (ZP-170, D350) *@
@@ -163,7 +167,7 @@
                                 <FieldErrorCount Fields="@PropertyNameFields(tab)"/>
                             </Template>
                             <ChildContent>
-                                <RadzenStack Gap="1rem">
+                                <RadzenStack Gap="var(--zauber-space-4)">
                                     @{
                                         // The type's own and its compositions' together, as the content page shows them (D300)
                                         var tabProperties = TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty);
@@ -199,7 +203,7 @@
                                     {
                                         <p class="zauber-help">@L["structure_emptyTab"]</p>
                                         <p class="zauber-help">@L["structure_emptyTabHint"]</p>
-                                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
                                             <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add"
                                                           Text="@L["structure_addProperty"]" Click="@AddProperty"/>
                                             <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
@@ -250,7 +254,7 @@
                                        SelectAllText="@L["shared_selectAll"]"
                                        AllowClear="true"
                                        Placeholder="@L["structure_selectContentTypes"]"
-                                       Style="width: 100%; height: 250px"
+                                       class="zauber-listbox"
                                        InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectChildTypes"].Value } })"/>
                     </CentreColumn>
                 </EditorRow>
@@ -293,7 +297,7 @@
                                        SelectAllText="@L["shared_selectAll"]"
                                        AllowClear="true"
                                        Placeholder="@L["structure_selectContentViews"]"
-                                       Style="width: 100%; height: 250px"
+                                       class="zauber-listbox"
                                        InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectContentViews"].Value } })"/>
                     </CentreColumn>
                 </EditorRow>
@@ -325,7 +329,7 @@
                                        Change="@(args => CompositionSelected(args))"
                                        AllowClear="true"
                                        Placeholder="@L["structure_selectCompositions"]"
-                                       Style="width: 100%; height: 250px"
+                                       class="zauber-listbox"
                                        InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["structure_selectCompositions"].Value } })"/>
                     </CentreColumn>
                 </EditorRow>
@@ -371,7 +375,7 @@
                     </LeftColumn>
                     <CentreColumn>
                         <RadzenTextBox Name="contentTypeBlockLabel" @bind-Value="@ContentType.BlockLabel" MaxLength="1000"
-                                       Style="width: 100%;"
+                                       class="zauber-full-width"
                                        aria-describedby="contentTypeBlockLabelDescription"/>
                     </CentreColumn>
                 </EditorRow>
@@ -395,11 +399,12 @@
             </EditorRow>
         }
         @* Where Up/Down put a property, for a screen reader (the focus stays on the button, D300) *@
-        <div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
+        <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
 
-        @* The form's submit button in the footer: a Save given to it would be a plain button *@
+        @* The form's submit button in the footer: a Save given to it would be a plain button. The only save, so the
+           primary role (guide §6.1, R1.4) *@
         <AdminFooterActions>
-            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"/>
+            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="save" Text="@L["general_save"]"/>
         </AdminFooterActions>
     </AdminBox>
     </CascadingValue>
