@@ -93,7 +93,11 @@ public partial class ContentService
                 .Include(c => c.Language) // its ISO code goes in the package (it was never loaded, so never there)
                 .ToListAsync(cancellationToken);
 
-            package.RootContents = await BuildContentExportTree(rootContents, dbContext, contentType, cancellationToken);
+            // Each value under its property's alias: the type's own and its compositions' (COMP-7)
+            var properties = ContentTypeCompositions.PropertiesOf(contentType,
+                await ContentTypeCompositions.LoadCompositionsAsync(dbContext, contentType, cancellationToken));
+            package.RootContents = await BuildContentExportTree(rootContents, dbContext, contentType, properties,
+                cancellationToken);
         }
 
         return JsonSerializer.Serialize(package, ExportJsonOptions);
@@ -102,7 +106,8 @@ public partial class ContentService
     private static readonly JsonSerializerOptions ExportJsonOptions = new() { WriteIndented = true };
 
     private static async Task<List<ContentExport>> BuildContentExportTree(List<Models.Content> contents,
-        IZauberDbContext dbContext, ContentType contentType, CancellationToken cancellationToken)
+        IZauberDbContext dbContext, ContentType contentType, IReadOnlyList<PropertyType> properties,
+        CancellationToken cancellationToken)
     {
         var exports = new List<ContentExport>();
 
@@ -126,7 +131,7 @@ public partial class ContentService
 
             foreach (var pd in content.PropertyData)
             {
-                var propType = contentType.ContentProperties.FirstOrDefault(p => p.Id == pd.ContentTypePropertyId);
+                var propType = properties.FirstOrDefault(p => p.Id == pd.ContentTypePropertyId);
                 if (propType != null)
                 {
                     exp.PropertyData[propType.Alias ?? propType.Name ?? string.Empty] = pd.Value;
@@ -140,7 +145,8 @@ public partial class ContentService
                 .Include(c => c.PropertyData)
                 .Include(c => c.Language)
                 .ToListAsync(cancellationToken);
-            exp.Children = await BuildContentExportTree(children, dbContext, contentType, cancellationToken);
+            exp.Children = await BuildContentExportTree(children, dbContext, contentType, properties,
+                cancellationToken);
 
             exports.Add(exp);
         }
@@ -231,17 +237,30 @@ public partial class ContentService
 
         // Map CompositionAliases to Ids
         contentType.CompositionIds = [];
+        var compositions = new List<ContentType>();
         foreach (var compAlias in export.CompositionAliases)
         {
-            var comp = await dbContext.ContentTypes.FirstOrDefaultAsync(x => x.Alias == compAlias, cancellationToken);
+            // Only a composition: a page or element type of that alias is not one (RB.4, COMP-8)
+            var comp = await dbContext.ContentTypes.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Alias == compAlias && x.IsComposition, cancellationToken);
             if (comp != null)
             {
                 contentType.CompositionIds.Add(comp.Id);
+                compositions.Add(comp);
             }
             else
             {
                 handlerResult.AddMessage(text["content_importCompositionNotFound", compAlias], ResultMessageType.Warning);
             }
+        }
+
+        // The package's values of its compositions' properties go to those properties, by alias, as the export wrote
+        // them (COMP-7); the type's own come first
+        foreach (var property in ContentTypeCompositions.CompositionsOf(contentType, compositions)
+                     .SelectMany(c => c.ContentProperties))
+        {
+            var key = property.Alias ?? property.Name ?? string.Empty;
+            propMap.TryAdd(key, property.Id);
         }
 
         // Map AllowedChildContentTypeAliases to Ids

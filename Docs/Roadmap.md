@@ -6360,6 +6360,10 @@ compositions". No migration.
   composition's property in a type's own list is no longer kept. Every place that works out a type's properties
   (validation, block walks, tags, labels, the sitemap, the editors) takes them only from types that are compositions.
   New public type: `ZauberCMS.Core.Content.ContentTypeCompositions`.
+- RB.4: restoring a version brings back a block's values of its compositions' properties (they were left as they
+  were, or lost for a block the restore made again). An export with content now carries the pages' composition
+  values, and an import maps them; a package's composition alias that names a page or element type on the site is
+  skipped with a warning instead of being added as a composition.
 
 ## Open questions for the owner
 

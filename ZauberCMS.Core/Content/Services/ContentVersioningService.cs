@@ -865,11 +865,10 @@ public class ContentVersioningService(
         {
             if (contentTypePropertyIdCache.TryGetValue(contentTypeId, out var cached)) return cached;
 
-            var contentType = await dbContext.ContentTypes
-                .AsNoTracking()
-                .FirstOrDefaultAsync(ct => ct.Id == contentTypeId, cancellationToken);
-
-            var ids = contentType?.ContentProperties.Select(p => p.Id).ToHashSet() ?? new HashSet<Guid>();
+            // The type's own and its compositions' (ContentTypeCompositions): a block's composition values were
+            // dropped as schema drift (COMP-6)
+            var ids = (await ContentTypeCompositions.LoadPropertiesAsync(dbContext, contentTypeId, cancellationToken))
+                .Select(p => p.Id).ToHashSet();
             contentTypePropertyIdCache[contentTypeId] = ids;
             return ids;
         }
