@@ -6,6 +6,7 @@ using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Tests.Infrastructure;
+using static ZauberCMS.Core.Tests.Infrastructure.ContentBuilder;
 
 namespace ZauberCMS.Core.Tests.Content;
 
@@ -140,6 +141,30 @@ public class CompositionRulesTests : IAsyncLifetime
         Assert.False(result.Success);
         Assert.Equal(nameof(ContentType.CompositionIds), Assert.Single(result.Messages).Field);
         Assert.True((await StoredAsync(seo.Id)).IsComposition);
+    }
+
+    // Found in review: turning a type with compositions into a composition dropped them, and RB.5 then deleted the
+    // values its pages had of their properties
+    [Fact]
+    public async Task ZA_TBD_a_type_with_compositions_or_content_cannot_become_a_composition()
+    {
+        var build = new ContentBuilder(_site);
+        var hero = await build.TypeAsync("hero", isComposition: true, properties: [TextBox("heroTitle")]);
+        var withComposition = await build.TypeAsync("article", compositions: [hero]);
+        var withPage = await build.TypeAsync("news", properties: [TextBox("title")]);
+        var page = await build.NewAsync(withComposition, "Home", ("heroTitle", "Hero"));
+        await build.SaveTreeOkAsync(page);
+        await build.SaveTreeOkAsync(await build.NewAsync(withPage, "News", ("title", "Title")));
+
+        var first = await StoredAsync(withComposition.Id);
+        first.IsComposition = true;
+        var second = await StoredAsync(withPage.Id);
+        second.IsComposition = true;
+        var results = new[] { await SaveTypeAsync(first), await SaveTypeAsync(second) };
+
+        Assert.All(results, r => Assert.False(r.Success));
+        Assert.Equal([hero.Id], (await StoredAsync(withComposition.Id)).CompositionIds);
+        Assert.Contains(await build.StoredValuesAsync(page.Id), v => v.Alias == "heroTitle");
     }
 
     // ---- helpers ----

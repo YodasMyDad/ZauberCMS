@@ -307,6 +307,16 @@ public partial class ContentService
             return text["content_compositionInUseStaysOne"];
         }
 
+        // A type becomes a composition only while nothing hangs on it: a composition takes no compositions and has no
+        // pages, so the save would drop its compositions and delete their values on its pages (ZA-TBD)
+        if (stored is { IsComposition: false } && contentType.IsComposition &&
+            (storedIds.Any(id => others.GetValueOrDefault(id) is { IsComposition: true }) ||
+             await dbContext.Contents.AsNoTracking().AnyAsync(c => c.ContentTypeId == contentType.Id,
+                 cancellationToken)))
+        {
+            return text["content_typeInUseCannotBecomeComposition"];
+        }
+
         var kept = new List<Guid>();
         foreach (var id in contentType.CompositionIds.Distinct())
         {
