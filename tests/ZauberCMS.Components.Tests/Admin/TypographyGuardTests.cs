@@ -8,7 +8,7 @@ namespace ZauberCMS.Components.Tests.Admin;
 /// and the theme's colours (Docs/AdminUI.md "Typography and page layout"). Six rules a source scan can check, over
 /// the admin's .razor and .razor.css files (the account pages for the rules that fit them):
 /// <list type="number">
-/// <item>no inline font style (<c>style="font-size: …"</c>): the roles in admin-type.css are the sizes;</item>
+/// <item>no inline font style (<c>style="font-size: …"</c>): the type roles (zauber-components.css) are the sizes;</item>
 /// <item>no raw <c>&lt;h1&gt;</c>–<c>&lt;h6&gt;</c>: <c>AdminHeading</c>, <c>AdminPageHeader</c> and <c>AdminBox</c> give the tag and its look apart;</item>
 /// <item>no Radzen <c>TextStyle.H*</c> or <c>DisplayH*</c>: Material's display sizes, which follow the window's width;</item>
 /// <item>no Tailwind type or colour utility (<c>text-sm</c>, <c>font-bold</c>, <c>text-gray-500</c>);</item>
@@ -18,6 +18,8 @@ namespace ZauberCMS.Components.Tests.Admin;
 /// Phase 10ui-3 (Roadmap D406) makes the guard strict: <c>TypographyKnownOffenders.txt</c> stays empty (comments
 /// only), and any offence fails. It also reads <c>Tailwind/input.css</c>, which is compiled into <c>admin.css</c>
 /// (ZA-525, ZA-534).
+/// UI redesign R1.3 (Roadmap D507): the sizes are the seven type tokens of <c>zauber-theme.css</c>; no stylesheet of
+/// ZauberCMS's sets a font size, a font or a line height outside them (<see cref="No_font_size_outside_type_tokens"/>).
 /// </summary>
 public class TypographyGuardTests
 {
@@ -31,7 +33,7 @@ public class TypographyGuardTests
     private static readonly string[] AdminFolders = ["Admin", "Editors", "Seo", "Shared", "ContextMenus", "Trees", "Modal"];
 
     // The account pages and the site's fallback pages in the account layout (BlankLayout): no inline type, no
-    // Tailwind type or colour, no hard-coded colour, only classes that exist (account.css, admin-type.css, Radzen's)
+    // Tailwind type or colour, no hard-coded colour, only classes that exist (account.css, zauber-components.css, Radzen's)
     private static readonly string[] AccountPaths =
         ["Account", "Pages/BlankLayout.razor", "Pages/NotFound404.razor", "Pages/MissingView.razor", "Pages/NewSite.razor"];
 
@@ -71,7 +73,7 @@ public class TypographyGuardTests
         Assert.True(actual.Count == 0,
             "These break the admin's type scale or theme (Docs/AdminUI.md \"Typography and page layout\"): use " +
             "AdminPageHeader, AdminBox, AdminHeading, AdminFooterActions, PropertyInfo and the zauber-* classes of " +
-            "admin-type.css, the theme's --rz-* colours, and only classes that exist. Do not list them in " +
+            "zauber-components.css, the theme's tokens, and only classes that exist. Do not list them in " +
             "TypographyKnownOffenders.txt: that file stays empty (Roadmap D406).\n" +
             string.Join("\n", actual.Select(o => $"{o.Key}    ({o.Path}:{o.Line})").Distinct()));
     }
@@ -86,27 +88,67 @@ public class TypographyGuardTests
     }
 
     [Fact]
-    public void App_links_admin_type_css_and_the_account_layout_loads_nothing_from_a_cdn()
+    public void App_links_the_theme_files_and_the_account_layout_loads_nothing_from_a_cdn()
     {
         var root = RepositoryRoot();
         var app = File.ReadAllText(Path.Combine(root, "ZauberCMS", "Components", "App.razor"));
-        Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/admin-type.css\"]", app, StringComparison.Ordinal);
+        Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/zauber-theme.css\"]", app, StringComparison.Ordinal);
+        Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/zauber-components.css\"]", app, StringComparison.Ordinal);
+        // admin-type.css is folded into the tokens and zauber-components.css (R1.3, D507)
+        Assert.DoesNotContain("admin-type.css", app, StringComparison.Ordinal);
 
         var layout = File.ReadAllText(Path.Combine(root, ComponentsFolder, "Pages", "BlankLayout.razor"));
         Assert.DoesNotMatch(new Regex(@"(href|src)\s*=\s*""(https?:)?//", RegexOptions.IgnoreCase), layout);
         Assert.DoesNotContain("bootstrap.min.css", layout, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/admin-type.css\"]", layout, StringComparison.Ordinal);
+        Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/zauber-theme.css\"]", layout, StringComparison.Ordinal);
+        Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/zauber-components.css\"]", layout, StringComparison.Ordinal);
         Assert.Contains("Assets[\"_content/ZauberCMS.Components/css/account.css\"]", layout, StringComparison.Ordinal);
+        Assert.DoesNotContain("admin-type.css", layout, StringComparison.Ordinal);
         Assert.Contains("<RadzenTheme Theme=\"@ThemeName\"/>", layout, StringComparison.Ordinal);
         // The page scrolls when it is taller than the window (ZA-517): the layout held it at 100vh with overflow hidden
         Assert.DoesNotContain("overflow: hidden", layout, StringComparison.Ordinal);
         var account = File.ReadAllText(Path.Combine(root, ComponentsFolder, "wwwroot", "css", "account.css"));
         Assert.Contains("min-height: 100vh", account, StringComparison.Ordinal);
 
-        foreach (var sheet in new[] { "admin-type.css", "account.css" })
+        foreach (var sheet in new[] { "zauber-theme.css", "zauber-components.css", "account.css" })
         {
             Assert.True(File.Exists(Path.Combine(root, ComponentsFolder, "wwwroot", "css", sheet)), sheet + " is missing");
         }
+
+        Assert.False(File.Exists(Path.Combine(root, ComponentsFolder, "wwwroot", "css", "admin-type.css")),
+            "admin-type.css is folded into zauber-theme.css and zauber-components.css (R1.3)");
+    }
+
+    /// <summary>
+    /// UI redesign R1.3 (Roadmap D507): the seven type tokens are the only sizes. A stylesheet of ZauberCMS's (the
+    /// admin's and the account pages': wwwroot/css but the compiled admin.css, the Tailwind source, every .razor.css,
+    /// a .razor's &lt;style&gt;) sets <c>font</c> only from a <c>var(--zauber-type-*)</c>, <c>font-size</c> only from a
+    /// <c>var(--zauber-*)</c> token (an icon's glyph: <c>size-icon</c>, <c>size-icon-sm</c>) or <c>inherit</c>, and no
+    /// <c>line-height</c> in a length. The token block itself (custom properties) is where the sizes are.
+    /// </summary>
+    [Fact]
+    public void No_font_size_outside_type_tokens()
+    {
+        var offences = FontSizeSheets().SelectMany(sheet => FontSizeOffences(sheet.Css).Select(o => $"{sheet.Path}: {o}")).ToList();
+        Assert.True(offences.Count == 0,
+            "Use a type role (zauber-components.css: zauber-page-title, zauber-label, zauber-help …) or " +
+            "font: var(--zauber-type-…) var(--zauber-font-sans); an icon's size is var(--zauber-size-icon) or " +
+            "var(--zauber-size-icon-sm) (Docs/AdminUI.md \"Typography and page layout\"):\n" + string.Join("\n", offences));
+    }
+
+    [Fact]
+    public void The_font_size_rule_finds_sizes_outside_the_type_tokens()
+    {
+        const string css = """
+                           .a { font: var(--zauber-type-label) var(--zauber-font-sans); font-size: var(--zauber-size-icon-sm); }
+                           .b { font-size: 0.875rem; line-height: 1.25rem; }
+                           .c { font: 500 14px/20px Inter; font-size: var(--rz-body-font-size); line-height: 1; }
+                           /* .d { font-size: 12px; } a comment */
+                           @media (max-width: 768px) { .e { font: inherit; line-height: var(--zauber-size-icon); font-size: 1em; } }
+                           :root { --rz-body-font-size: 0.875rem; }
+                           """;
+        Assert.Equal(["font-size: 0.875rem", "line-height: 1.25rem", "font: 500 14px/20px Inter",
+            "font-size: var(--rz-body-font-size)", "font-size: 1em"], FontSizeOffences(css));
     }
 
     // ---- The rules can fail: each finds what it is for and passes what it allows ----
@@ -197,7 +239,7 @@ public class TypographyGuardTests
         var defined = DefinedClasses();
         Assert.Contains("rz-p-1", defined);            // Radzen's Standard theme
         Assert.Contains("rz-sr-only", defined);
-        Assert.Contains("zauber-page-title", defined); // admin-type.css
+        Assert.Contains("zauber-page-title", defined); // zauber-components.css
         Assert.Contains("zauber-account-card", defined); // account.css
         Assert.Contains("zauber-field-message", defined); // validation.css
         Assert.Contains("bm-title", defined);           // a .razor.css
@@ -507,6 +549,47 @@ public class TypographyGuardTests
         return File.Exists(sheet)
             ? sheet
             : throw new InvalidOperationException($"Radzen's theme is not at {sheet}: restore the solution first.");
+    }
+
+    private static readonly Regex LengthValue = new(@"(?<![\w-])-?\d*\.?\d+(px|rem|em|pt|%|vh|vw|ch|ex)(?![\w-])", RegexOptions.Compiled);
+
+    // font only from a type token, font-size only from a token (or inherit), line-height never a length
+    internal static List<string> FontSizeOffences(string css)
+    {
+        var text = Regex.Replace(css, @"/\*.*?\*/", " ", RegexOptions.Singleline);
+        return CssDeclarations(text, 0)
+            .Where(d => d.Property switch
+            {
+                "font" => d.Value != "inherit" && !d.Value.Contains("var(--zauber-type-", StringComparison.Ordinal),
+                "font-size" => d.Value != "inherit" && !Regex.IsMatch(d.Value, @"^var\(--zauber-[\w-]+\)$"),
+                "line-height" => LengthValue.IsMatch(d.Value),
+                _ => false
+            })
+            .Select(d => d.ToString())
+            .ToList();
+    }
+
+    // The stylesheets ZauberCMS's admin and account pages load or build, as (repository path, text)
+    private static IEnumerable<(string Path, string Css)> FontSizeSheets()
+    {
+        var root = RepositoryRoot();
+        var components = Path.Combine(root, ComponentsFolder);
+        var sheets = Directory.EnumerateFiles(Path.Combine(components, "wwwroot", "css"), "*.css")
+            .Where(sheet => Path.GetFileName(sheet) != "admin.css") // compiled from Tailwind/input.css, read below
+            .Append(Path.Combine(components, "Tailwind", "input.css"))
+            .Concat(SourceFiles(components, "*.razor.css"));
+        foreach (var sheet in sheets)
+        {
+            yield return (Relative(root, sheet), File.ReadAllText(sheet));
+        }
+
+        foreach (var file in SourceFiles(components, "*.razor").Where(f => !FrontEndFiles.Contains(Relative(root, f))))
+        {
+            foreach (Match block in StyleBlock.Matches(File.ReadAllText(file)))
+            {
+                yield return (Relative(root, file), block.Groups["css"].Value);
+            }
+        }
     }
 
     private sealed record Declaration(string Property, string Value, int Index)

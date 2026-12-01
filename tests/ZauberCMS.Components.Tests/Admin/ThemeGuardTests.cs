@@ -146,10 +146,11 @@ public class ThemeGuardTests
                            .a { padding: 0 0.875rem; gap: var(--zauber-space-2); width: 100%; }
                            .b { color: #fff; box-shadow: inset 1px 0 0 rgba(255,255,255,0.28); transform: rotate(90deg); }
                            .c { border: var(--rz-border-width) solid white; margin: calc(var(--zauber-space-1) * -1); z-index: var(--zauber-z-raised); }
-                           @media (max-width: 768px) { .d { height: 44px; } }
+                           @media (max-width: 768px) { .d { height: 44px; letter-spacing: -0.015em; } }
+                           .e { letter-spacing: 1.25px; }
                            """;
         Assert.Equal(["padding: 0 0.875rem", "color: #fff", "box-shadow: inset 1px 0 0 rgba(255,255,255,0.28)",
-                "border: var(--rz-border-width) solid white", "height: 44px"],
+                "border: var(--rz-border-width) solid white", "height: 44px", "letter-spacing: 1.25px"],
             RawValueOffences(css));
     }
 
@@ -167,6 +168,9 @@ public class ThemeGuardTests
     private static readonly Regex NamedColour =
         new(@"(?<![\w#-])(white|black|red|green|blue|gray|grey|silver|yellow|orange|purple|pink)(?![\w-])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    // Tracking in em is the type role's own (type-display -0.015em, type-caption +0.01em in tokens.md): relative to the size
+    private static readonly Regex Tracking = new(@"^-?\d*\.?\d+em$", RegexOptions.Compiled);
+
     /// <summary>Each declaration with a raw length or colour, as "property: value" (the @font-face block is the font's).</summary>
     internal static IEnumerable<string> RawValueOffences(string css)
     {
@@ -175,7 +179,8 @@ public class ThemeGuardTests
         {
             foreach (var (property, value) in Declarations(block.Groups["body"].Value))
             {
-                if (Length.IsMatch(value) || Hex.IsMatch(value) || ColourFunction.IsMatch(value) || NamedColour.IsMatch(value))
+                var rawLength = Length.IsMatch(value) && !(property == "letter-spacing" && Tracking.IsMatch(value));
+                if (rawLength || Hex.IsMatch(value) || ColourFunction.IsMatch(value) || NamedColour.IsMatch(value))
                 {
                     yield return $"{property}: {value}";
                 }

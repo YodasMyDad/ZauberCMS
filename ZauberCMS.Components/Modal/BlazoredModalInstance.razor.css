@@ -65,7 +65,7 @@
     padding: 0 0 1.5rem 0;
 }
 
-/* The title's look is the page-title role's (zauber-page-title, admin-type.css) */
+/* The title's look is the page-title role's (zauber-page-title, zauber-components.css) */
 .bm-title {
     margin: 0;
 }
@@ -186,7 +186,7 @@
 }
 
 .bm-error-title {
-    font: var(--zauber-type-label);
+    font: var(--zauber-type-label) var(--zauber-font-sans);
     margin-bottom: 0.5rem;
 }
 

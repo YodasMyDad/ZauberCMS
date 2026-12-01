@@ -5,7 +5,7 @@
 /* Kept in the page when empty (not display: none), so a screen reader hears it change */
 .zauber-item-chooser-status {
     margin: 0.5rem 0 0;
-    font-size: 0.875rem;
+    font: var(--zauber-type-small) var(--zauber-font-sans);
 }
 
 .zauber-item-chooser-list {
@@ -34,6 +34,6 @@
 }
 
 .zauber-item-chooser-description {
-    font-size: 0.875rem;
+    font: var(--zauber-type-small) var(--zauber-font-sans);
     color: var(--rz-text-secondary-color);
 }

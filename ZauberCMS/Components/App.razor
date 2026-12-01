@@ -25,10 +25,9 @@
         @* The stylesheets in the UI-UX guide's order (§5.2, D506): Radzen's theme (above), then ZauberCMS's theme
            (the tokens and the selector layer) so its --rz-* values win without !important, its components, the
            scoped bundle, validation.css, and the property editors' (plugins') stylesheets last, so they can use the
-           tokens. admin.css (the Tailwind build) and admin-type.css come first until the redesign removes them, so
-           ZauberCMS's own files win a tie. *@
+           tokens. admin.css (the Tailwind build) comes first until the redesign removes it (R1.6), so ZauberCMS's
+           own files win a tie. The type roles are in zauber-components.css (D507). *@
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin.css"]">
-        <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin-type.css"]">
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-theme.css"]">
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-components.css"]">
         <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]">

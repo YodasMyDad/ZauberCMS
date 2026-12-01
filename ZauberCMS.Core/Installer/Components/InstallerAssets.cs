@@ -9,20 +9,20 @@ namespace ZauberCMS.Core.Installer.Components;
 internal static class InstallerAssets
 {
     /// <summary>
-    /// The admin's font (Radzen's Roboto Flex, which the admin's theme loads from this address), served by the installer
-    /// itself because it runs before the site's static files (Roadmap D365). Once the site is installed the static
-    /// files serve the same address.
+    /// The admin's font (Inter Variable, which Radzen.Blazor ships and the admin's zauber-theme.css loads from this
+    /// address), served by the installer itself because it runs before the site's static files (Roadmap D365, D507).
+    /// Once the site is installed the static files serve the same address.
     /// </summary>
-    public const string FontPath = "/_content/Radzen.Blazor/fonts/RobotoFlex.woff2";
+    public const string FontPath = "/_content/Radzen.Blazor/fonts/InterVariable.woff2";
 
     /// <summary>The <c>@font-face</c> for <see cref="FontPath"/> at <paramref name="fontUrl"/> (the path base and the path, URL-escaped).</summary>
     public static string FontFace(string fontUrl) =>
-        "@font-face { font-family: \"Roboto\"; src: url(\"" + fontUrl + "\") format(\"woff2\"); " +
-        "font-weight: 100 1000; font-display: swap; }\n";
+        "@font-face { font-family: \"Inter\"; src: url(\"" + fontUrl + "\") format(\"woff2\"); " +
+        "font-weight: 100 900; font-display: swap; }\n";
 
-    // The admin's look (Roadmap D365), written out here because the theme's stylesheet is a static file: Radzen
-    // material's colours (the header's and the primary), and admin-type.css's family and roles: the heading one
-    // step above a page's title, labels and help 14px, buttons as Radzen's (500, upper case).
+    // The admin's look (Roadmap D365), written out here because the theme's stylesheet is a static file: the admin's
+    // family (Inter, D507) and its earlier colours and sizes: the heading one step above a page's title, labels and
+    // help 14px. The installer's own redesign (the account card and the tokens) is UI redesign P8.
     public const string Css = """
         :root {
           --ink: #2e2c8f;
@@ -41,7 +41,7 @@ internal static class InstallerAssets
           --bad-wash: #fcecea;
           --good: #17694a;
           --good-wash: #e6f4ed;
-          --font: Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+          --font: Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
         }
         *, *::before, *::after { box-sizing: border-box; }
         html { -webkit-text-size-adjust: 100%; }

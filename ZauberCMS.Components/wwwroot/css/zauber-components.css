@@ -96,3 +96,447 @@
   border-radius: var(--zauber-radius-full);
   flex: none;
 }
+
+/* ---- Type roles (guide §4.3, Roadmap D507). Seven tokens, the only sizes in the admin: the token is the weight,
+   size and line, and the family is added here (a font shorthand needs one). A heading's tag is its place in the
+   outline and its class is how it looks (AdminHeading), so a side panel's h2 can look like a page's title.
+     zauber-display         type-display: a workspace's name
+     zauber-page-title      type-title: a page's title, a side panel's or dialog's
+     zauber-box-title       type-heading: a card's headline (AdminBox), a dashboard part
+     zauber-group-title     type-heading: a group of fields inside a box or a side panel
+     zauber-label           type-label: a field's name (PropertyInfo)
+     zauber-help            type-small, secondary: a field's description, a sentence that explains
+     zauber-meta            type-small, secondary: an alias, the date it was last updated, a count
+     zauber-caption         type-caption, secondary: a group's caption in the sidebar, a column's header
+     zauber-code            the system monospace: code, a GUID, a pattern, a path
+     zauber-tabular-nums    figures that line up: dates, counts, sizes, IDs ---- */
+.zauber-display {
+  font: var(--zauber-type-display) var(--zauber-font-sans);
+  letter-spacing: -0.015em;
+  color: var(--zauber-color-text-title);
+  margin: 0;
+}
+
+.zauber-page-title,
+.zauber-box-title,
+.zauber-group-title {
+  color: var(--zauber-color-text-title);
+  letter-spacing: normal;
+  text-transform: none;
+  margin: 0;
+}
+
+.zauber-page-title {
+  font: var(--zauber-type-title) var(--zauber-font-sans);
+}
+
+.zauber-box-title {
+  font: var(--zauber-type-heading) var(--zauber-font-sans);
+}
+
+.zauber-group-title {
+  font: var(--zauber-type-heading) var(--zauber-font-sans);
+  margin: var(--zauber-space-4) 0 var(--zauber-space-2);
+}
+
+.zauber-group-title:first-child {
+  margin-top: 0;
+}
+
+.zauber-label {
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+  letter-spacing: normal;
+}
+
+.zauber-help,
+.zauber-meta {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  letter-spacing: normal;
+  margin: 0;
+}
+
+.zauber-caption {
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  letter-spacing: 0.01em;
+  color: var(--zauber-color-text-secondary);
+  margin: 0;
+}
+
+.zauber-code {
+  font-family: var(--zauber-font-mono);
+}
+
+.zauber-tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Icons beside text ---- */
+/* A Material icon at the UI size (in place of an inline size on RadzenIcon) */
+.zauber-icon-sm {
+  font-size: var(--zauber-size-icon);
+  width: var(--zauber-size-icon);
+  height: var(--zauber-size-icon);
+  line-height: var(--zauber-size-icon);
+}
+
+/* An icon quieter than its name (TreeButton, the tree's built nodes) */
+.zauber-icon-muted {
+  font-weight: 300;
+  color: var(--zauber-color-text-secondary);
+}
+
+/* ---- The shared parts (Docs/AdminUI.md "Typography and page layout", D361-D363), moved from admin-type.css in R1.3.
+   P2 and P3 rebuild them as the workspace header, cards, property rows and footer of guide §6.14. ---- */
+
+/* AdminPageHeader: a page's icon, title, description and actions in one row (Umbraco's workspace header). An
+   editor's name row keeps its views and Actions at the name field's height, not centred against the status under it. */
+.zauber-page-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--zauber-space-2) var(--zauber-space-4);
+  margin: 0 0 var(--zauber-space-4);
+  min-height: var(--zauber-size-control-md);
+}
+
+.zauber-page-header:has(.zauber-workspace-name),
+.zauber-page-header:has(.zauber-type-name) {
+  align-items: flex-start;
+}
+
+.zauber-page-header-icon {
+  color: var(--zauber-color-text-secondary);
+  flex: none;
+}
+
+.zauber-page-header:has(.zauber-workspace-name) .zauber-page-header-icon {
+  display: inline-flex;
+  align-items: center;
+  height: var(--zauber-size-control-md);
+}
+
+/* The title and description: the actions wrap under them below four 64px steps */
+.zauber-page-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-1);
+  flex: 1 1 calc(var(--zauber-space-10) * 4);
+  min-width: 0;
+}
+
+.zauber-page-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--zauber-space-2);
+  margin-inline-start: auto;
+  min-height: var(--zauber-size-control-md);
+}
+
+/* Content, Info, Actions, and a type's views: the name field's height, one gap, no margin */
+.zauber-page-header-actions .rz-button,
+.zauber-workspace-name .zauber-views .rz-button {
+  margin: 0;
+  height: var(--zauber-size-control-md);
+}
+
+/* AdminBox: a card with a headline (Umbraco's uui-box) */
+.zauber-box + .zauber-box {
+  margin-top: var(--zauber-space-4);
+}
+
+.zauber-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--zauber-space-2) var(--zauber-space-4);
+  margin: 0 0 var(--zauber-space-3);
+}
+
+/* AdminFooterActions: the breadcrumb at the start, Cancel and Save at the end (Umbraco's workspace footer). Sticky,
+   so Save stays at the bottom of the scroll, over the content. */
+.zauber-footer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--zauber-space-2) var(--zauber-space-4);
+  margin-top: var(--zauber-space-4);
+  position: sticky;
+  bottom: 0;
+  z-index: var(--zauber-z-raised);
+  padding-block: var(--zauber-space-3);
+  background: var(--zauber-color-surface);
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* The bar reaches the card's edge, so Save lines up with Actions on the name row */
+.zauber-box > .zauber-footer-actions {
+  margin-inline: calc(var(--rz-card-padding) * -1);
+  margin-bottom: calc(var(--rz-card-padding) * -1);
+  padding-inline: var(--rz-card-padding);
+}
+
+.zauber-footer-actions-start {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.zauber-footer-actions-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: var(--zauber-space-2);
+  margin-inline-start: auto;
+}
+
+.zauber-footer-actions-end > .rz-button,
+.zauber-footer-actions-end > .rz-splitbutton,
+.zauber-footer-actions-end .rz-splitbutton .rz-button {
+  margin: 0;
+}
+
+/* EditorRow: the hairline between a form's fields */
+.zauber-editor-row {
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* TailwindAlert and the account pages' StatusMessage: an in-page notice in the tone's tint, its text colour and a
+   faint edge of the tone (guide §6.13, the mock-ups' .zauber-alert); never a toast */
+.zauber-alert {
+  display: flex;
+  gap: var(--zauber-space-3);
+  padding: var(--zauber-space-3) var(--zauber-space-4);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-surface-alt);
+  color: var(--zauber-color-text);
+}
+
+.zauber-alert-error {
+  background: var(--zauber-color-danger-tint);
+  color: var(--zauber-color-on-danger-tint);
+  border-color: color-mix(in srgb, var(--zauber-color-danger) 30%, transparent);
+}
+
+.zauber-alert-success {
+  background: var(--zauber-color-positive-tint);
+  color: var(--zauber-color-on-positive-tint);
+  border-color: color-mix(in srgb, var(--zauber-color-positive) 30%, transparent);
+}
+
+.zauber-alert-warning {
+  background: var(--zauber-color-warning-tint);
+  color: var(--zauber-color-on-warning-tint);
+  border-color: color-mix(in srgb, var(--zauber-color-warning) 45%, transparent);
+}
+
+.zauber-alert-info {
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-on-accent-tint);
+  border-color: color-mix(in srgb, var(--zauber-color-accent) 30%, transparent);
+}
+
+.zauber-alert-icon {
+  flex: none;
+  width: var(--zauber-size-icon);
+  height: var(--zauber-size-icon);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-alert-error .zauber-alert-icon {
+  color: var(--zauber-color-danger-text);
+}
+
+.zauber-alert-success .zauber-alert-icon {
+  color: var(--zauber-color-positive-text);
+}
+
+.zauber-alert-warning .zauber-alert-icon {
+  color: var(--zauber-color-on-warning-tint);
+}
+
+.zauber-alert-info .zauber-alert-icon {
+  color: var(--zauber-color-accent-text);
+}
+
+.zauber-alert-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.zauber-alert-title {
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  font-weight: 600;
+}
+
+.zauber-alert-text {
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+.zauber-alert-list {
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  margin: var(--zauber-space-2) 0 0;
+  padding-inline-start: var(--zauber-space-5);
+  list-style: disc;
+}
+
+/* PickerItem: a chosen item's box, with the hairline and the row hover */
+.zauber-picker-item-box {
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-md);
+}
+
+.zauber-picker-item-box:hover {
+  background-color: var(--zauber-color-surface-hover);
+}
+
+/* A page's publish state: a dot and the word (never colour alone) */
+.zauber-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-icon-gap);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-status-mark {
+  display: inline-block;
+  flex: none;
+  width: var(--zauber-space-2);
+  height: var(--zauber-space-2);
+  border-radius: var(--zauber-radius-full);
+  background: var(--zauber-color-text-tertiary);
+}
+
+.zauber-status-success .zauber-status-mark {
+  background: var(--zauber-color-positive);
+}
+
+.zauber-status-warning .zauber-status-mark {
+  background: var(--zauber-color-warning);
+}
+
+.zauber-status-neutral .zauber-status-mark {
+  background: var(--zauber-color-text-tertiary);
+}
+
+/* The workspace views (Content, Info): the current one underlined in the accent. A pseudo-element, so Radzen's
+   box-shadow on a text button cannot take it away. */
+.zauber-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.zauber-views .zauber-view-active {
+  position: relative;
+}
+
+.zauber-views .zauber-view-active::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--zauber-size-underline);
+  background: var(--zauber-color-accent);
+}
+
+.zauber-editor-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--zauber-space-1) var(--zauber-space-3);
+}
+
+.zauber-editor-status .zauber-meta,
+.zauber-editor-status .zauber-status {
+  white-space: nowrap;
+}
+
+.zauber-workspace-name,
+.zauber-type-name {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  width: 100%;
+}
+
+.zauber-name-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The alias is inside the name field, at its end, as Umbraco's lock and alias are: the field keeps three 48px steps
+   free for it */
+.zauber-name-with-alias {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.zauber-name-with-alias .zauber-name-field,
+.zauber-name-with-alias input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-inline-end: calc(var(--zauber-space-9) * 3);
+}
+
+.zauber-alias {
+  position: absolute;
+  inset-inline-end: var(--zauber-space-3);
+  top: 0;
+  height: var(--zauber-size-control-md);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-1);
+  max-width: 45%;
+  pointer-events: none;
+}
+
+.zauber-alias .zauber-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zauber-type-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--zauber-space-8);
+  height: var(--zauber-space-8);
+}
+
+/* The current section in the header (SectionLinks; P2 makes them links): a bar in the header's text colour. A
+   pseudo-element, so admin.css's box-shadow: none on .section-nav-active cannot take it away. */
+.rz-header .section-nav-active {
+  position: relative;
+}
+
+.rz-header .section-nav-active::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--zauber-size-indicator);
+  background: var(--rz-on-primary-darker);
+}
+
+/* The tree: a page not yet published, a page with public access set */
+.zauber-tree-pending {
+  font-style: italic;
+}
+
+.zauber-tree-restricted {
+  color: var(--zauber-color-danger-text);
+}

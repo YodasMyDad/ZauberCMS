@@ -184,9 +184,9 @@ public class InstallerMiddlewareTests : IAsyncLifetime
         var (context, body) = await SendAsync("GET", "/install", pathBase: "/site");
 
         Assert.Contains("font-src 'self'", context.Response.Headers.ContentSecurityPolicy.ToString());
-        // Radzen's Roboto Flex, at the address the admin's theme loads it from, below the path base
-        Assert.Contains("@font-face { font-family: \"Roboto\"; src: url(\"/site/_content/Radzen.Blazor/fonts/RobotoFlex.woff2\")", body);
-        Assert.Contains("--font: Roboto,", body);
+        // Inter, from Radzen's fonts folder, at the address the admin's theme loads it from, below the path base (D507)
+        Assert.Contains("@font-face { font-family: \"Inter\"; src: url(\"/site/_content/Radzen.Blazor/fonts/InterVariable.woff2\")", body);
+        Assert.Contains("--font: Inter,", body);
         Assert.DoesNotContain("Palatino", body);
     }
 
@@ -224,7 +224,7 @@ public class InstallerMiddlewareTests : IAsyncLifetime
         try
         {
             var fonts = Directory.CreateDirectory(Path.Combine(webRoot.FullName, "_content", "Radzen.Blazor", "fonts"));
-            await File.WriteAllBytesAsync(Path.Combine(fonts.FullName, "RobotoFlex.woff2"), [1, 2, 3], Ct);
+            await File.WriteAllBytesAsync(Path.Combine(fonts.FullName, "InterVariable.woff2"), [1, 2, 3], Ct);
             using var files = new PhysicalFileProvider(webRoot.FullName);
 
             var (context, body) = await SendFontRequestAsync(method, files);
@@ -260,7 +260,7 @@ public class InstallerMiddlewareTests : IAsyncLifetime
             .BuildServiceProvider();
         var context = new DefaultHttpContext { RequestServices = services };
         context.Request.Method = method;
-        context.Request.Path = "/_content/Radzen.Blazor/fonts/RobotoFlex.woff2";
+        context.Request.Path = "/_content/Radzen.Blazor/fonts/InterVariable.woff2";
         var body = new MemoryStream();
         context.Response.Body = body;
         _nextCalled = false;

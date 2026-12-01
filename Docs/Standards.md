@@ -113,7 +113,7 @@ removed line is a breaking change for the release notes.
 - Don't put logic in markup; keep components thin and push work into services. No EF in components.
 - Admin UI: Radzen components + the shared building blocks (`EditorRow`, `PropertyInfo`, `TreeButton`, `IconButton`,
   `ItemChooser`, `UnsavedChangesGuard`, `OpenSidePanel`, notification extensions; `AdminPageHeader`, `AdminBox`,
-  `AdminHeading`, `AdminFooterActions` and the type roles of `admin-type.css`, never an inline font, a raw heading, a
+  `AdminHeading`, `AdminFooterActions` and the type roles of `zauber-components.css` (D507), never an inline font, a raw heading, a
   Tailwind type or colour utility or a hard-coded colour: `TypographyGuardTests`). See [AdminUI.md](AdminUI.md). The admin, the installer and the account
   pages meet WCAG 2.1 AA (Roadmap D150): every control is named and reached with the keyboard, as
   [AdminUI.md](AdminUI.md) "Accessibility" says; `AccessibilityGuardTests` checks icon buttons and click handlers.

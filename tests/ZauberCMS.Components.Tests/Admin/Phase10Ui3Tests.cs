@@ -13,17 +13,17 @@ public class Phase10Ui3Tests
         var root = RepositoryRoot();
         var app = File.ReadAllText(Path.Combine(root, "ZauberCMS", "Components", "App.razor"));
         var layout = File.ReadAllText(Path.Combine(root, "ZauberCMS.Components", "Pages", "BlankLayout.razor"));
-        var type = File.ReadAllText(Path.Combine(root, "ZauberCMS.Components", "wwwroot", "css", "admin-type.css"));
+        var theme = File.ReadAllText(Path.Combine(root, "ZauberCMS.Components", "wwwroot", "css", "zauber-theme.css"));
 
         // Standard, without Radzen's WCAG file: ZauberCMS's tokens give the contrast (Roadmap D505, replaces D400)
         Assert.Contains("<RadzenTheme Theme=\"@ThemeName\"", app, StringComparison.Ordinal);
         Assert.DoesNotContain("Wcag", app, StringComparison.Ordinal);
         Assert.Contains("<RadzenTheme Theme=\"@ThemeName\"/>", layout, StringComparison.Ordinal);
-        // One link colour (ZP-210, D401), and the two notification severities the WCAG theme still fails (D400)
-        Assert.Contains("--rz-link-color: var(--rz-primary);", type, StringComparison.Ordinal);
-        Assert.Contains("color-mix(in srgb, var(--rz-warning) 30%, var(--rz-text-color))", type, StringComparison.Ordinal);
-        Assert.Contains("color-mix(in srgb, var(--rz-danger) 50%, var(--rz-text-color))", type, StringComparison.Ordinal);
-        Assert.Contains("--rz-input-border:", type, StringComparison.Ordinal);
+        // One link colour (ZP-210), now the accent's text token (D506); the contrast of every pair is the tokens'
+        // (Docs/ui-ux/contrast.md), so the notification and input-border mixes of D400 are gone
+        Assert.Contains("--rz-link-color: var(--zauber-color-accent-text);", theme, StringComparison.Ordinal);
+        Assert.Contains("--rz-input-border: var(--rz-border-width) solid var(--zauber-color-border-control);", theme,
+            StringComparison.Ordinal);
     }
 
     [Fact]

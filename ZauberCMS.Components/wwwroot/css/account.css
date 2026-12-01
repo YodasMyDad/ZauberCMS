@@ -1,14 +1,14 @@
-/* The account pages' layout (Pages/BlankLayout, the default IAccountLayout; Roadmap D364): log in, register,
+/* The account pages' layout (Pages/BlankLayout, the default IAccountLayout; Roadmap D364, D507): log in, register,
    forgot and reset password, confirm email, external login, access denied, and the site's fallback pages. They load
-   Radzen's theme (its tokens, its Roboto Flex font file, its buttons and text boxes) and admin-type.css (the type
-   roles), so they look like the admin, as Umbraco's login screen is built on its back office's UI library. This file
-   is only the layout around them: a card in the middle of the page, the fields one under another. A site's own
-   account layout can link it too. */
+   Radzen's Standard theme (its buttons and text boxes), zauber-theme.css (the tokens, Inter) and
+   zauber-components.css (the type roles), so they look like the admin, as Umbraco's login screen is built on its back
+   office's UI library. This file is only the layout around them: a card in the middle of the page, the fields one
+   under another. A site's own account layout can link it too. */
 body {
     margin: 0;
     background-color: var(--rz-body-background-color);
     color: var(--rz-text-color);
-    font: 400 var(--rz-body-font-size, 1rem)/1.5 var(--zauber-font-family);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
     -webkit-font-smoothing: antialiased;
 }
 
@@ -34,6 +34,7 @@ body {
     padding: 2rem;
     border-radius: var(--rz-card-border-radius, var(--rz-border-radius, 4px));
     background-color: var(--rz-card-background-color, var(--rz-base-background-color));
+    border: var(--rz-card-border);
     box-shadow: var(--rz-card-shadow);
 }
 
@@ -107,7 +108,7 @@ body {
 }
 
 .zauber-account .validation-message {
-    font: var(--zauber-type-help);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
     color: color-mix(in srgb, var(--rz-danger) 50%, var(--rz-text-color));
 }
 

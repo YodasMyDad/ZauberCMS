@@ -43,7 +43,7 @@
     align-items: center;
     gap: 0.5rem;
     margin-bottom: 0.5rem;
-    font: var(--zauber-type-label);
+    font: var(--zauber-type-label) var(--zauber-font-sans);
 }
 
 .block-list-item-name {
@@ -55,8 +55,7 @@
 .block-list-item-unpublished {
     padding: 0 0.4rem;
     border-radius: 0.25rem;
-    font: var(--zauber-type-meta);
-    letter-spacing: 0.4px;
+    font: var(--zauber-type-small) var(--zauber-font-sans);
     background-color: color-mix(in srgb, var(--rz-warning-darker) 75%, var(--rz-black));
     color: var(--rz-white);
 }

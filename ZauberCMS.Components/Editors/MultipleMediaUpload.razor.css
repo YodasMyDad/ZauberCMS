@@ -10,7 +10,7 @@
 }
 
 .file-drop-zone ::deep input[type=file] {
-    font: var(--zauber-type-help);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
     color: var(--rz-text-color);
 }
 
@@ -23,9 +23,9 @@
     background-color: var(--rz-primary);
     color: var(--rz-on-primary);
     box-shadow: var(--rz-button-shadow);
-    font: 500 0.875rem/1.25rem var(--zauber-font-family);
-    letter-spacing: 1.25px;
-    text-transform: uppercase;
+    /* A primary button's type: sentence case, weight 500 (guide §6.1) */
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    font-weight: 500;
     cursor: pointer;
 }
 

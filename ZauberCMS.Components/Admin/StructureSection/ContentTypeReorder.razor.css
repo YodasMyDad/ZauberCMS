@@ -1,5 +1,5 @@
 /* The content type page's Reorder mode (ZP-140): the theme's colours, so both themes read, and the type roles of
-   admin-type.css (the hint, the descriptions and "no properties" are zauber-help; the headings AdminHeadings) */
+   zauber-components.css (the hint, the descriptions and "no properties" are zauber-help; the headings AdminHeadings) */
 .zauber-reorder {
     display: flex;
     flex-direction: column;
@@ -71,7 +71,7 @@
    with ::deep) */
 .zauber-reorder-name {
     margin: 0;
-    font: var(--zauber-type-label);
+    font: var(--zauber-type-label) var(--zauber-font-sans);
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -84,15 +84,14 @@
 /* An alias and "from a composition" in the meta role */
 .zauber-reorder-alias,
 .zauber-reorder-from {
-    font: var(--zauber-type-meta);
-    letter-spacing: 0.4px;
-    color: var(--zauber-help-color);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
 }
 
 .zauber-reorder-fixed-number {
     min-width: 5rem;
     text-align: center;
-    font: var(--zauber-type-help);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
 }
 
 /* SortableJS: the row's place while it is dragged */

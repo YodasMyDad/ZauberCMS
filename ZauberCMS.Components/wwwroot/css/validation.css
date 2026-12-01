@@ -12,16 +12,15 @@
     gap: 0.25rem;
     margin-top: 0.25rem;
     color: var(--zauber-error-text);
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    font: var(--zauber-type-small) var(--zauber-font-sans);
     /* Wraps in a cell that does not (a Radzen grid's td is nowrap, ZA-460) */
     white-space: normal;
     overflow-wrap: anywhere;
 }
 
 .zauber-field-message-icon {
-    font-size: 1.125rem;
-    line-height: 1.25rem;
+    font-size: var(--zauber-size-icon-sm);
+    line-height: var(--zauber-size-icon-sm);
     flex-shrink: 0;
 }
 
@@ -87,8 +86,7 @@ textarea[aria-invalid="true"] {
     border-radius: 9999px;
     background: var(--rz-danger-dark);
     color: var(--rz-on-danger-dark);
-    font-size: 0.75rem;
-    font-weight: 600;
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
     line-height: 1;
 }
 

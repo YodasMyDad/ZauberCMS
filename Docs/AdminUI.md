@@ -784,8 +784,7 @@ ZauberCMS's design tokens (D506; the design system is `Docs/ui-ux/UI-UX-GUIDE.md
 4. The scoped bundle (`*.razor.css`), then `validation.css` (messages under fields).
 5. The property editors' and plugins' stylesheets last, so they can use the tokens.
 
-`admin.css` (the Tailwind build) and `admin-type.css` load before ZauberCMS's files until the redesign removes them
-(R1.3, R1.6). No `!important` and no raw colour or size outside the token block: a value with no token is added to
+`admin.css` (the Tailwind build) loads before ZauberCMS's files until the redesign removes it (R1.6). No `!important` and no raw colour or size outside the token block: a value with no token is added to
 `tokens.json` first (guide §5.5). A `.razor.css` uses `var(--zauber-*)` and `var(--rz-*)` values only.
 
 **Light and dark.** The header's toggle is kept in the cookie `ZauberAdminTheme` (Radzen's `CookieThemeService`, a
@@ -828,30 +827,39 @@ Tailwind purges by scanning `**/*.razor`: after adding classes run `npm run site
 their own stylesheet). Use Tailwind for layout only (flex, grid, spacing, width): type and colour come from the roles
 below and the theme.
 
-## Typography and page layout (Roadmap D360–D366)
+## Typography and page layout (Roadmap D360–D366, D507)
 
 The owner's rule (2026-11-28): consistent fonts and UI through everything, the admin, its side panels, the account
 pages and the installer. Umbraco's back office gets this from one design system (UUI: type tokens, one workspace
 header, boxes with headlines, one sidebar-modal headline, one property layout); ZauberCMS's is a small layer on
 Radzen's theme, so a plugin's page looks like a core page without trying.
 
-**One family, six roles.** `wwwroot/css/admin-type.css` (linked by `App.razor` for the admin, and by the account
-layout) defines them on Radzen's tokens. Nothing else sets a font size, weight or family. The family is Radzen's
-Roboto Flex (`--rz-text-font-family`, `--zauber-font-family`), on `body` too, so a plugin page with a layout of its
-own has it.
+**One family, seven roles** (D507; UI-UX guide §4.3). The family is **Inter Variable**, which Radzen.Blazor ships
+(`_content/Radzen.Blazor/fonts/InterVariable.woff2`, declared by `@font-face` in `zauber-theme.css`;
+`--zauber-font-sans`, which sets `--rz-text-font-family`), on `body` too, so a plugin page with a layout of its own
+has it. The sizes are seven type tokens in `zauber-theme.css`, each a weight, size and line height
+(`--zauber-type-label: 500 14px/20px`): a rule sets `font: var(--zauber-type-label) var(--zauber-font-sans)`, since a
+`font` shorthand needs the family. Nothing else sets a font size or line height (`No_font_size_outside_type_tokens`);
+an icon's glyph is `--zauber-size-icon` (20px) or `--zauber-size-icon-sm` (18px, in buttons, tree rows and menus).
+The role classes are in `zauber-components.css` (`App.razor` and the account layout load it):
 
-| Role | Class (token) | Size / weight | For |
+| Class | Token | Size / weight | For |
 | --- | --- | --- | --- |
-| Page title | `zauber-page-title` (`--zauber-type-page-title`) | 20px / 500, title colour | a page's h1, a side panel's title (Radzen's dialog title) |
-| Box title | `zauber-box-title` (`--zauber-type-box-title`) | 16px / 600 | a section of a page (`AdminBox`), a dashboard part |
-| Group title | `zauber-group-title` (`--zauber-type-group-title`) | 14px / 600 | a group of fields in a box or a side panel |
-| Label | `zauber-label` (`--zauber-type-label`) | 14px / 600 | a field's name (`PropertyInfo`) |
-| Help | `zauber-help` (`--zauber-type-help`) | 14px / 400, secondary colour | a field's description, a sentence that explains |
-| Meta | `zauber-meta` (`--zauber-type-meta`) | 12px / 400, secondary colour | an alias, "Last updated", a count |
+| `zauber-display` | `type-display` | 24px / 600, title colour, -0.015em | a workspace's name |
+| `zauber-page-title` | `type-title` | 18px / 600, title colour | a page's h1, a side panel's or dialog's title |
+| `zauber-box-title` | `type-heading` | 15px / 600, title colour | a card's headline (`AdminBox`), a dashboard part |
+| `zauber-group-title` | `type-heading` | 15px / 600, title colour | a group of fields in a box or a side panel |
+| (the page's body) | `type-body` | 14px / 400 | text, values, tree rows; buttons at 500 |
+| `zauber-label` | `type-label` | 14px / 500, title colour | a field's name (`PropertyInfo`) |
+| `zauber-help` | `type-small` | 13px / 400, secondary colour | a field's description, a sentence that explains |
+| `zauber-meta` | `type-small` | 13px / 400, secondary colour | an alias, "Last updated", a count |
+| `zauber-caption` | `type-caption` | 12px / 600, secondary colour, +0.01em | a group's caption in the sidebar, a column's header |
 
-Also `zauber-code` (the one other family: code, a pattern, a path), `zauber-icon-sm` (a 20px icon beside text, in
-place of an inline size) and `zauber-icon-muted` (an icon quieter than its name). A site retheming the admin sets
-Radzen's `--rz-*` tokens or these `--zauber-*` ones.
+Also `zauber-code` (`--zauber-font-mono`, the system monospace: code, a GUID, a pattern, a path),
+`zauber-tabular-nums` (dates, counts, sizes, IDs), `zauber-icon-sm` (a 20px icon beside text, in place of an inline
+size) and `zauber-icon-muted` (an icon quieter than its name). Sentence case everywhere, no letter-spaced capitals.
+A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` ones) in a stylesheet that loads after
+`zauber-theme.css`.
 
 **The parts** (`ZauberCMS.Components.Shared`, public; Roadmap D361):
 
@@ -943,27 +951,29 @@ Settings is compositions, whether it is an element type, and for an element type
 then created and last updated. A folder has Settings only. The same publish state is a mark on a content-tree row
 and a column on a list view.
 
-**A plugin page** uses the same parts and classes: it references `ZauberCMS.Components`, gets `admin-type.css` with
-the admin's layout, and needs no Tailwind build. A plugin with a layout of its own links
-`_content/ZauberCMS.Components/css/admin-type.css` itself.
+**A plugin page** uses the same parts and classes: it references `ZauberCMS.Components`, gets `zauber-theme.css` and
+`zauber-components.css` with the admin's layout, and needs no Tailwind build. A plugin with a layout of its own links
+`_content/ZauberCMS.Components/css/zauber-theme.css` and `zauber-components.css` itself, after `RadzenTheme`.
 
-**The account pages and the installer** follow the same look (D364, D365): the default account layout
-(`Pages/BlankLayout`) loads Radzen's Standard theme (`RadzenTheme`, D505; light, or dark when the admin was last left dark in that browser),
-`admin-type.css` and `account.css` (a card in the middle of the page, a label above each box, Radzen's text boxes
-and buttons), nothing from a CDN. ZauberCMS's own fallback views (`NotFound404`, `MissingView`, `NewSite`) use the
-same layout. The installer writes the same family, sizes and colours into its inline stylesheet and serves the font
-itself ([Installer.md](Installer.md)).
+**The account pages and the installer** follow the same look (D364, D365, D507): the default account layout
+(`Pages/BlankLayout`) loads Radzen's Standard theme (`RadzenTheme`, D505; light, or dark when the admin was last left
+dark in that browser: `App.razor` writes `data-zauber-theme="dark"` on `<html>` then), `zauber-theme.css`,
+`zauber-components.css` and `account.css` (a card in the middle of the page, a label above each box, Radzen's text
+boxes and buttons), nothing from a CDN. ZauberCMS's own fallback views (`NotFound404`, `MissingView`, `NewSite`) use
+the same layout. The installer writes the same family into its inline stylesheet and serves the font itself
+([Installer.md](Installer.md)); its colours and sizes follow in the redesign's P8.
 
 **A site's own account layout** (`Zauber:Identity:AccountLayout`, an `IAccountLayout`) is its own: the account pages'
 markup has no Bootstrap classes since Phase 10ui-1 (`rz-textbox`, `rz-button rz-primary`, `zauber-label`,
-`zauber-alert`, `zauber-account-*`). To give them the default look, link the three stylesheets and wrap the body as
-`BlankLayout` does; both stylesheets set the page's `body` (font; `account.css` also its margin, background and
-colour), and most of `account.css` applies inside `.zauber-account`:
+`zauber-alert`, `zauber-account-*`). To give them the default look, link the stylesheets and wrap the body as
+`BlankLayout` does; `zauber-theme.css` and `account.css` set the page's `body` (type, colours; `account.css` also its
+margin), and most of `account.css` applies inside `.zauber-account`:
 
 ```razor
 <HeadContent>
     <RadzenTheme Theme="standard"/>
-    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/admin-type.css"]"/>
+    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-theme.css"]"/>
+    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-components.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/account.css"]"/>
 </HeadContent>
 <div class="zauber-account"><main class="zauber-account-card">@Body</main></div>
@@ -977,7 +987,11 @@ its own style, so it stays hidden without Radzen's theme.
 rules that fit them) and `Tailwind/input.css` (D402) for an inline font style, a raw heading, Radzen's
 `TextStyle.H*`/`DisplayH*`, a Tailwind type or colour utility, a hard-coded colour and a class nothing defines (in
 `wwwroot/css`, a `.razor.css`, a `.razor`'s `<style>`, Radzen's theme, or a name a script uses), and checks that
-`App.razor` links `admin-type.css` and the account layout loads nothing from a CDN. `TypographyKnownOffenders.txt`
+`App.razor` links `zauber-theme.css` and `zauber-components.css` and the account layout loads nothing from a CDN.
+`No_font_size_outside_type_tokens` (D507) reads every stylesheet of ZauberCMS's (`wwwroot/css` but the compiled
+`admin.css`, `Tailwind/input.css`, every `.razor.css`, a `.razor`'s `<style>`): a `font` only from a
+`var(--zauber-type-*)`, a `font-size` only from a `var(--zauber-*)` token or `inherit`, no `line-height` in a length.
+`ThemeGuardTests` (D506) keeps `zauber-theme.css` and `zauber-components.css` free of `!important` and raw values. `TypographyKnownOffenders.txt`
 beside it stays empty (comments only): any offence fails, and so does an offence line in that file. A class that
 styles nothing on purpose (a hook a script, a test or a site's stylesheet uses) goes in the test's short
 `HookClasses` list with its reason. Set `ZAUBER_TYPOGRAPHY_ACTUAL` to a file's path to have the test write what it
