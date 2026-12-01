@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Shared.Models;
 using ZauberCMS.Core.Tags.Interfaces;
 using ZauberCMS.Core.Tags.Parameters;
 using ZauberCMS.Core.Tests.Infrastructure;
@@ -129,6 +130,60 @@ public class CompositionRemovalTests : IAsyncLifetime
         foreach (var block in new[] { first, second, third, child })
         {
             Assert.False(await _build.ExistsAsync(block.Id));
+        }
+    }
+
+    // RB.5: a tab taken off with its properties (R5.17 asks first) is a removal like any other. The dry run counts the
+    // values of the type's own properties on it, and the save deletes them; a composition's property shown on a tab of
+    // the same name is the composition's, so it is not counted and keeps its values.
+    [Fact]
+    public async Task Removal_impact_counts_a_tabs_own_properties()
+    {
+        var hero = await _build.TypeAsync("hero", isComposition: true, properties: [TextBox("heroTitle")]);
+        var heroType = await _build.StoredTypeAsync(hero.Id);
+        var heroTab = new Tab { Name = "Extra", SortOrder = 1 };
+        heroType.Tabs.Add(heroTab);
+        heroType.ContentProperties.Single().TabId = heroTab.Id;
+        heroType.ContentProperties.Single().TabAlias = heroTab.Alias;
+        Assert.True((await _build.SaveTypeAsync(heroType)).Success);
+
+        var pageType = await _build.TypeAsync("page", compositions: [hero], properties: [TextBox("title")]);
+        var stored = await _build.StoredTypeAsync(pageType.Id);
+        var extra = new Tab { Name = "Extra", SortOrder = 1 };
+        stored.Tabs.Add(extra);
+        foreach (var property in new[] { TextBox("summary"), TextBox("author") })
+        {
+            property.TabId = extra.Id;
+            property.TabAlias = extra.Alias;
+            stored.ContentProperties.Add(property);
+        }
+
+        Assert.True((await _build.SaveTypeAsync(stored)).Success);
+        var pages = new List<Guid>();
+        foreach (var name in new[] { "One", "Two" })
+        {
+            var page = await _build.NewAsync(pageType, name, ("title", name), ("heroTitle", "Hero " + name),
+                ("summary", "Summary " + name), ("author", "Author " + name));
+            await _build.SaveTreeOkAsync(page);
+            pages.Add(page.Id);
+        }
+
+        var withoutTab = await _build.StoredTypeAsync(pageType.Id);
+        var tabId = withoutTab.Tabs.Single(t => t.Name == "Extra").Id;
+        withoutTab.Tabs.RemoveAll(t => t.Id == tabId);
+        withoutTab.ContentProperties.RemoveAll(p => p.TabId == tabId);
+        var dryRun = new SaveContentTypeParameters { ContentType = withoutTab, ImpactOnly = true };
+        Assert.True((await _build.SaveTypeAsync(dryRun)).Success);
+        Assert.Equal((2, 4), (dryRun.RemovalImpact!.Pages, dryRun.RemovalImpact.Values));
+
+        var save = new SaveContentTypeParameters { ContentType = await _build.StoredTypeAsync(pageType.Id) };
+        save.ContentType.Tabs.RemoveAll(t => t.Id == tabId);
+        save.ContentType.ContentProperties.RemoveAll(p => p.TabId == tabId);
+        Assert.True((await _build.SaveTypeAsync(save)).Success);
+        foreach (var page in pages)
+        {
+            Assert.Equal(["heroTitle", "title"],
+                (await _build.StoredValuesAsync(page)).Select(v => v.Alias).Order(StringComparer.Ordinal));
         }
     }
 
