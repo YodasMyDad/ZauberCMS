@@ -57,9 +57,11 @@
             <AdminLoadRegion Name="@BinName" Loading="@_loading" Failed="@_failed" OnRetry="@(() => LoadAsync())" Rows="4">
                 @if (_rows.Count == 0)
                 {
-                    <AdminBox aria-label="@BinName">
-                        <AdminEmptyState Icon="delete" Title="@L["contextMenus_recycleBinIsEmpty"]"
-                                         Text="@(IsMedia ? L["shared_recycleBinEmptyMediaHelp"] : L["shared_recycleBinEmptyContentHelp"])"/>
+                    <AdminBox class="zauber-tabcard" aria-label="@BinName">
+                        <div class="zauber-box-body">
+                            <AdminEmptyState Icon="delete" Title="@L["contextMenus_recycleBinIsEmpty"]"
+                                             Text="@(IsMedia ? L["shared_recycleBinEmptyMediaHelp"] : L["shared_recycleBinEmptyContentHelp"])"/>
+                        </div>
                     </AdminBox>
                 }
                 else
@@ -149,6 +151,11 @@
 
     /// <summary>How many items at the top of the bin a page shows (Umbraco's collection default, RV-28).</summary>
     internal const int PageSize = 50;
+
+    // The row's "…" (a small icon button, size-control-sm) and the action menu's least width (.zauber-action-menu:
+    // --rz-splitbutton-menu-min-width, 15rem), in CSS pixels: the menu opens with its end under the button's end
+    private const int RowButtonWidth = 32;
+    private const int MenuMinWidth = 240;
 
     [CascadingParameter] public IModalService ModalService { get; set; } = null!;
 
@@ -502,7 +509,10 @@
             return;
         }
 
-        var args = TreeContextMenuSource.ArgsFor(row.Item, row.Name, at?.X ?? click.ClientX, at?.Y ?? click.ClientY);
+        // Its end under the button's end, as the bin pages draw a row's menu (p08-c, p08-l): the button is a small
+        // icon button (size-control-sm, 32px) and the menu at least --rz-splitbutton-menu-min-width (15rem) wide
+        var x = at is { } below ? below.X + RowButtonWidth - MenuMinWidth : click.ClientX;
+        var args = TreeContextMenuSource.ArgsFor(row.Item, row.Name, Math.Max(0, x), at?.Y ?? click.ClientY);
         List<ActionMenuItem> items;
         try
         {

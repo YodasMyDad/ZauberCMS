@@ -9,22 +9,24 @@
 <form @onsubmit="Save" @onsubmit:preventDefault>
 <p class="zauber-restore-lede">@Lede</p>
 
-<AdminBox aria-label="@L["shared_restorePlaces"]">
-    @if (AllowTopLevel)
-    {
-        <div class="zauber-tree-top">
-            <TreeButton Icon="start" Name="@L["shared_restoreToTopLevel"]" OnClick="ChooseTopLevel"/>
+<AdminBox class="zauber-tabcard" aria-label="@L["shared_restorePlaces"]">
+    <div class="zauber-box-body">
+        @if (AllowTopLevel)
+        {
+            <div class="zauber-tree-top">
+                <TreeButton Icon="start" Name="@L["shared_restoreToTopLevel"]" OnClick="ChooseTopLevel"/>
+            </div>
+        }
+        <div class="@(AllowTopLevel ? "zauber-restore-pick" : null)">
+            @if (IsMedia)
+            {
+                <MediaTree ValueChanged="Choose" DisableContextMenu="@(true)" MediaTypes="@_folders"/>
+            }
+            else
+            {
+                <ContentTree ValueChanged="Choose" DisableContextMenu="@(true)"/>
+            }
         </div>
-    }
-    <div class="@(AllowTopLevel ? "zauber-restore-pick" : null)">
-        @if (IsMedia)
-        {
-            <MediaTree ValueChanged="Choose" DisableContextMenu="@(true)" MediaTypes="@_folders"/>
-        }
-        else
-        {
-            <ContentTree ValueChanged="Choose" DisableContextMenu="@(true)"/>
-        }
     </div>
 </AdminBox>
 <p class="zauber-help zauber-restore-status" role="status">@ChosenText</p>

@@ -1,13 +1,9 @@
 /* An item in the recycle bin (ZA-524, Roadmap D421; C14, mock-ups admin/p08-a, p08-f, media/k07-a and zauber-b5.css
-   .z5-alert): the notice's icon and text at the top, Restore centred at its end; a step below it on a page that does
-   not space its parts itself (the workspace's column does) */
+   .z5-alert): the notice's icon and text at the top, Restore centred at its end; a step below it, over the column's
+   own (p08-a draws the cards 40px under it) */
 .zauber-recycled-notice {
     align-items: flex-start;
     margin-bottom: var(--zauber-space-5);
-}
-
-.zauber-ws-inner > .zauber-recycled-notice {
-    margin-bottom: 0;
 }
 
 .zauber-recycled-notice ::deep .zauber-alert-icon {
@@ -24,7 +20,8 @@
     align-self: center;
 }
 
-/* At 768px and below Restore takes its own line under the text, a 44px target (guide §10; p08-f) */
+/* At 768px and below Restore stays beside the text while it fits (p08-f), else takes its own line under it; a 44px
+   target (guide §10) */
 @media (max-width: 768px) {
     .zauber-recycled-notice {
         flex-wrap: wrap;
