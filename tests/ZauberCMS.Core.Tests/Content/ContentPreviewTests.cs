@@ -60,10 +60,13 @@ public class ContentPreviewTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("/admin/content/preview", true)]
     [InlineData("/admin/content/preview/0193b2c4-5e6f-7a81-9b2c-3d4e5f6a7b8c", true)]
+    [InlineData("/admin/content/preview/0193b2c4-5e6f-7a81-9b2c-3d4e5f6a7b8c/", true)]
     [InlineData("/ADMIN/Content/Preview/0193b2c4-5e6f-7a81-9b2c-3d4e5f6a7b8c/page", true)]
     [InlineData("https://example.test/admin/content/preview/0193b2c4-5e6f-7a81-9b2c-3d4e5f6a7b8c?x=1", true)]
+    [InlineData("/admin/content/preview", false)]
+    [InlineData("/admin/content/preview/not-a-page", false)]
+    [InlineData("/admin/content/preview/0193b2c4-5e6f-7a81-9b2c-3d4e5f6a7b8c/other", false)]
     [InlineData("/admin/content/previews", false)]
     [InlineData("/admin/content", false)]
     [InlineData("/admin/content/updatecontent/0193b2c4-5e6f-7a81-9b2c-3d4e5f6a7b8c", false)]
@@ -81,7 +84,6 @@ public class ContentPreviewTests : IAsyncLifetime
     [InlineData("/admin/content/preview/0193b2c4-5e6f-7a81-9b2c-3d4e5f6a7b8c/other", false)]
     [InlineData("/admin/content/preview/0193b2c4-5e6f-7a81-9b2c-3d4e5f6a7b8c/page/more", false)]
     [InlineData("/admin/content/preview/not-a-page/page", false)]
-    [InlineData("/admin/content/preview/00000000-0000-0000-0000-000000000000/page", false)]
     [InlineData("/about/0193b2c4-5e6f-7a81-9b2c-3d4e5f6a7b8c/page", false)]
     public void Only_the_frame_address_names_a_page(string path, bool expected)
     {

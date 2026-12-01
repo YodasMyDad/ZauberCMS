@@ -70,10 +70,11 @@
             entryModel ??= await ContentService.GetContentPreviewAsync(
                 new GetContentPreviewParameters { ContentId = previewId }, HttpContext?.RequestAborted ?? CancellationToken.None);
         }
-        else if (entryModel == null)
+        else if (entryModel == null || entryModel.Content?.IsPreview == true)
         {
-            // Fallback: query if middleware didn't process this route (e.g., admin pages). The address without the
-            // path base, as CultureMiddleware gives it, so both match the same domain (ZA-190)
+            // Fallback: query if middleware didn't process this route (e.g., admin pages), and never a preview's model
+            // through the live path: only the preview's frame shows a draft. The address without the path base, as
+            // CultureMiddleware gives it, so both match the same domain (ZA-190)
             entryModel = await ContentService.GetContentFromRequestAsync(new GetContentFromRequestParameters { Slug = Slug, IsRootContent = Slug == null, Url = NavigationManager.GetContentRequestUrl() },
                 HttpContext?.RequestAborted ?? CancellationToken.None);
         }

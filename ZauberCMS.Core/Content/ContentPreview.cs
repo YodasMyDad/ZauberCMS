@@ -40,11 +40,11 @@ public static class ContentPreview
         string.Create(CultureInfo.InvariantCulture, $"zauberpreview-{contentId:N}");
 
     /// <summary>
-    /// True for the preview's addresses, <c>/admin/content/preview</c> and below (any letter case), relative to the
-    /// path base. They render static, outside the admin's interactive mode, like the site's pages.
+    /// True for the preview's two addresses, <see cref="Url"/> and <see cref="PageUrl"/> (any letter case, with or
+    /// without a closing slash), relative to the path base. They render static, outside the admin's interactive mode,
+    /// like the site's pages; any other address under <c>/admin/content/preview</c> stays the admin's.
     /// </summary>
-    public static bool IsPreviewPath(PathString path) =>
-        path.StartsWithSegments(Urls.AdminContentPreview, StringComparison.OrdinalIgnoreCase);
+    public static bool IsPreviewPath(PathString path) => TryParse(path, out _, out _);
 
     /// <summary>True for the preview's addresses, given as a path or a full address (<see cref="IsPreviewPath(PathString)"/>).</summary>
     public static bool IsPreviewPath(string? pathOrUrl)
@@ -65,18 +65,37 @@ public static class ContentPreview
     /// </summary>
     public static bool TryGetPageContentId(PathString path, out Guid contentId)
     {
+        if (TryParse(path, out contentId, out var isPage) && isPage)
+        {
+            return true;
+        }
+
         contentId = Guid.Empty;
+        return false;
+    }
+
+    // "/admin/content/preview/{id}" or "/admin/content/preview/{id}/page": the id as the routes' guid constraint
+    // reads it (Guid.TryParse), so a path is a preview's exactly when one of the two routes matches it
+    private static bool TryParse(PathString path, out Guid contentId, out bool isPage)
+    {
+        contentId = Guid.Empty;
+        isPage = false;
         if (!path.StartsWithSegments(Urls.AdminContentPreview, StringComparison.OrdinalIgnoreCase, out var rest) ||
             !rest.HasValue)
         {
             return false;
         }
 
-        // "/{id}/page", with or without a closing slash
         var segments = rest.Value!.Trim('/').Split('/');
-        return segments.Length == 2 &&
-               string.Equals(segments[1], PageSegment, StringComparison.OrdinalIgnoreCase) &&
-               Guid.TryParse(segments[0], CultureInfo.InvariantCulture, out contentId) &&
-               contentId != Guid.Empty;
+        if (segments.Length > 2 ||
+            segments.Length == 2 && !string.Equals(segments[1], PageSegment, StringComparison.OrdinalIgnoreCase) ||
+            !Guid.TryParse(segments[0], CultureInfo.InvariantCulture, out contentId))
+        {
+            contentId = Guid.Empty;
+            return false;
+        }
+
+        isPage = segments.Length == 2;
+        return true;
     }
 }

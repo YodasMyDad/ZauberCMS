@@ -162,9 +162,14 @@ public static class ContentExtensions
         var blocks = new Dictionary<Guid, Content.Models.Content>();
         foreach (var stored in result.Items)
         {
-            var block = stored.UnpublishedContent == null
-                ? stored
-                : stored.UnpublishedContent.JsonContent.MapBlockDraftTo(stored.MapToNew());
+            var block = stored;
+            if (stored.UnpublishedContent != null)
+            {
+                // The draft on a copy, with the row's type, as a live block has it for its view
+                block = stored.UnpublishedContent.JsonContent.MapBlockDraftTo(stored.MapToNew());
+                block.ContentType = stored.ContentType;
+            }
+
             if (block.Published)
             {
                 block.IsPreview = true;
