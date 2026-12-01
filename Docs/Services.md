@@ -394,6 +394,13 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   (`content_elementTypeInUseOn`, the first five, then how many more). Blocks no page reaches (a value of a property or
   composition taken off the page's type held them, or a block inside such a block) are deleted with the type, with
   everything below them, their drafts and tag links, in its transaction.
+- **What uses a type** (RB.7, Umbraco's `GetComposedOf` and content counts), through `QueryContentTypesAsync`, not a
+  new `IContentService` member: `QueryContentTypesParameters.UsingCompositionId` lists the types that use a
+  composition (page and element types alike, by name), and `IncludeUsage` fills each type's `ContentType.Usage`
+  (`ContentTypeUsage`, not stored or serialised): its pages (drafts and the recycle bin included, the recycled
+  counted apart) and, for an element type, its blocks as live, draft only, recycled and unreached, by the walk above
+  (for a screen that says what uses a type, not a hot path). The composition delete's in-use check is an existence
+  query.
 
 ## Audit
 

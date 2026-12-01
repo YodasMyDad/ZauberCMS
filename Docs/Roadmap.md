@@ -6376,6 +6376,9 @@ compositions". No migration.
   composition) are deleted with the type instead of refusing it for ever. The text key `content_elementTypeInUse` is
   replaced by `content_elementTypeInUseOn` (plural forms) and `content_usage*`: a language pack that translated it
   needs the new keys.
+- RB.7: new `QueryContentTypesParameters.UsingCompositionId` (the types that use a composition, by name) and
+  `IncludeUsage`, which fills the new `ContentType.Usage` (not stored, not serialised) with the new public type
+  `ContentTypeUsage`. Deleting a composition checks its use with an existence query instead of loading every type.
 
 ## Open questions for the owner
 

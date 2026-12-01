@@ -180,4 +180,43 @@ public partial class ContentService
 
         return text.Plural("content_elementTypeInUseOn", pages.Count, elementType.Name ?? string.Empty, names).Value;
     }
+
+    /// <summary>
+    /// Fills <see cref="ContentType.Usage"/> of <paramref name="types"/> (<see cref="Parameters.QueryContentTypesParameters.IncludeUsage"/>):
+    /// one grouped count of the pages of all of them, and for each element type the walk of
+    /// <see cref="FindBlockOwnersAsync"/>.
+    /// </summary>
+    private async Task FillUsageAsync(IZauberDbContext dbContext, List<ContentType> types,
+        CancellationToken cancellationToken)
+    {
+        if (types.Count == 0)
+        {
+            return;
+        }
+
+        var ids = types.Select(t => t.Id).Distinct().ToList();
+        var counts = await dbContext.Contents.AsNoTracking()
+            .Where(c => !c.IsNestedContent && ids.Contains(c.ContentTypeId))
+            .GroupBy(c => c.ContentTypeId)
+            .Select(g => new { TypeId = g.Key, Pages = g.Count(), Recycled = g.Count(c => c.Deleted) })
+            .ToListAsync(cancellationToken);
+        var byType = counts.ToDictionary(c => c.TypeId);
+
+        var tree = new NestedContentTree(dbContext, extensionManager, logger);
+        foreach (var type in types)
+        {
+            var count = byType.GetValueOrDefault(type.Id);
+            var usage = new ContentTypeUsage { Pages = count?.Pages ?? 0, RecycledPages = count?.Recycled ?? 0 };
+            if (type.IsElementType)
+            {
+                var (reached, unreached) = await FindBlockOwnersAsync(dbContext, tree, type.Id, cancellationToken);
+                usage.LiveBlocks = reached.Values.Count(o => o.Reach == BlockReach.Live);
+                usage.DraftBlocks = reached.Values.Count(o => o.Reach == BlockReach.Draft);
+                usage.RecycledBlocks = reached.Values.Count(o => o.Reach == BlockReach.RecycleBin);
+                usage.UnreachedBlocks = unreached.Count;
+            }
+
+            type.Usage = usage;
+        }
+    }
 }

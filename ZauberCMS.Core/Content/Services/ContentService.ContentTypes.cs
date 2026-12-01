@@ -398,7 +398,12 @@ public partial class ContentService
         }
         else
         {
-            query = dbContext.ContentTypes.AsQueryable();
+            var usingComposition = parameters.UsingCompositionId;
+            query = usingComposition is { } compositionId
+                // A composition's "Used by" (RB.7): a composition takes none, so only another kind uses one
+                ? dbContext.ContentTypes.WhereHasCompositionsUsing(compositionId)
+                    .Where(x => !x.IsComposition && x.Id != compositionId)
+                : dbContext.ContentTypes.AsQueryable();
 
             if (parameters.AsNoTracking)
             {
@@ -420,36 +425,39 @@ public partial class ContentService
 #pragma warning restore CA1304, CA1311, CA1862
             }
 
-            if (parameters.OnlyElementTypes)
+            if (usingComposition == null)
             {
-                query = query.Where(x => x.IsElementType == true);
-            }
-            else if (!parameters.IncludeElementTypes)
-            {
-                query = query.Where(x => x.IsElementType == false);
-            }
+                if (parameters.OnlyElementTypes)
+                {
+                    query = query.Where(x => x.IsElementType == true);
+                }
+                else if (!parameters.IncludeElementTypes)
+                {
+                    query = query.Where(x => x.IsElementType == false);
+                }
 
-            if (parameters.OnlyCompositions)
-            {
-                query = query.Where(x => x.IsComposition == true);
-            }
-            else if (!parameters.IncludeCompositions)
-            {
-                query = query.Where(x => x.IsComposition == false);
+                if (parameters.OnlyCompositions)
+                {
+                    query = query.Where(x => x.IsComposition == true);
+                }
+                else if (!parameters.IncludeCompositions)
+                {
+                    query = query.Where(x => x.IsComposition == false);
+                }
+
+                if (parameters.OnlyFolders)
+                {
+                    query = query.Where(x => x.IsFolder == true);
+                }
+                else if (!parameters.IncludeFolders)
+                {
+                    query = query.Where(x => x.IsFolder == false);
+                }
             }
 
             if (parameters.RootOnly)
             {
                 query = query.Where(x => x.AllowAtRoot);
-            }
-
-            if (parameters.OnlyFolders)
-            {
-                query = query.Where(x => x.IsFolder == true);
-            }
-            else if (!parameters.IncludeFolders)
-            {
-                query = query.Where(x => x.IsFolder == false);
             }
 
             if (parameters.ParentId != null)
@@ -462,18 +470,27 @@ public partial class ContentService
                 query = query.Where(parameters.WhereClause);
             }
 
-            query = parameters.OrderBy switch
-            {
-                GetContentTypesOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated),
-                GetContentTypesOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated),
-                GetContentTypesOrderBy.DateCreated => query.OrderBy(p => p.DateCreated),
-                GetContentTypesOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated),
-                GetContentTypesOrderBy.Name => query.OrderBy(p => p.Name),
-                _ => query.OrderByDescending(p => p.DateUpdated)
-            };
+            query = usingComposition != null
+                ? query.OrderBy(p => p.Name).ThenBy(p => p.Id)
+                : parameters.OrderBy switch
+                {
+                    GetContentTypesOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated),
+                    GetContentTypesOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated),
+                    GetContentTypesOrderBy.DateCreated => query.OrderBy(p => p.DateCreated),
+                    GetContentTypesOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated),
+                    GetContentTypesOrderBy.Name => query.OrderBy(p => p.Name),
+                    _ => query.OrderByDescending(p => p.DateUpdated)
+                };
         }
 
-        return await query.ToPaginatedListAsync(parameters.PageIndex, parameters.AmountPerPage, cancellationToken);
+        var types = await query.ToPaginatedListAsync(parameters.PageIndex, parameters.AmountPerPage,
+            cancellationToken);
+        if (parameters.IncludeUsage)
+        {
+            await FillUsageAsync(dbContext, types.Items.ToList(), cancellationToken);
+        }
+
+        return types;
     }
 
     /// <summary>
@@ -548,8 +565,9 @@ public partial class ContentService
         {
             if (contentType.IsComposition)
             {
-                var anyUsingThisComposition = await QueryContentTypesForCompositionAsync(dbContext, parameters.ContentTypeId, cancellationToken);
-                if (anyUsingThisComposition.Items.Any())
+                // Whether any type uses it, not every one of them loaded (RB.7, COMP-12)
+                if (await dbContext.ContentTypes.WhereHasCompositionsUsing(parameters.ContentTypeId)
+                        .AnyAsync(x => !x.IsComposition && x.Id != parameters.ContentTypeId, cancellationToken))
                 {
                     handlerResult.Success = false;
                     handlerResult.AddMessage(text["content_compositionInUse"], ResultMessageType.Warning);
@@ -703,12 +721,5 @@ public partial class ContentService
 
         return await dbContext.ContentTypes.AsNoTracking()
             .AnyAsync(c => c.ParentId == parameters.ParentId, cancellationToken: cancellationToken);
-    }
-
-    private static async Task<PaginatedList<ContentType>> QueryContentTypesForCompositionAsync(
-        IZauberDbContext dbContext, Guid compositionId, CancellationToken cancellationToken)
-    {
-        var query = dbContext.ContentTypes.WhereHasCompositionsUsing(compositionId);
-        return await query.ToPaginatedListAsync(1, int.MaxValue, cancellationToken);
     }
 }

@@ -128,9 +128,17 @@ public class ContentType : ITreeItem
     /// Gets or sets the list of compositions associated with the content type.
     /// </summary>
     public List<Guid> CompositionIds { get; set; } = [];
-    
+
     /// <summary>
-    /// Optional Image 
+    /// What uses the type: filled by <c>QueryContentTypesAsync</c> when the query sets
+    /// <see cref="Parameters.QueryContentTypesParameters.IncludeUsage"/>, otherwise null. Not stored (Roadmap RB.7).
+    /// </summary>
+    [NotMapped]
+    [JsonIgnore]
+    public ContentTypeUsage? Usage { get; set; }
+
+    /// <summary>
+    /// Optional Image
     /// </summary>
     public Guid? MediaId { get; set; }
     
