@@ -21,6 +21,7 @@ namespace ZauberCMS.Admin.E2E.Snapshots;
 /// <item><c>manifest.json</c>: the run (when, widths, themes, screens) and every file it wrote.</item>
 /// </list>
 /// </summary>
+[Collection(SnapshotCollection.Name)]
 public class BaselineSnapshotTests(AdminSite site, BaselineRun run) : IClassFixture<BaselineRun>
 {
     /// <summary>The widths (and the window height used with each): phone, tablet and the three desktop widths.</summary>

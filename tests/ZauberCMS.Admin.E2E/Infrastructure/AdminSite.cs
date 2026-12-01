@@ -92,9 +92,11 @@ public sealed class AdminSite : IAsyncLifetime
     };
 
     /// <summary>
-    /// A new browser context at <paramref name="width"/>×<paramref name="height"/>: signed in as the administrator
-    /// unless <paramref name="signedIn"/> is false, in the dark theme when <paramref name="dark"/>. Requests to other
-    /// hosts (the user menu's Gravatar picture) get a blank image, so nothing leaves the machine.
+    /// A new browser context (its own cookies and storage) at <paramref name="width"/>×<paramref name="height"/>:
+    /// every test makes its own and disposes it, never sharing one, so a cookie a test sets (the theme) cannot reach
+    /// another test. Signed in as the administrator unless <paramref name="signedIn"/> is false, in the dark theme
+    /// when <paramref name="dark"/>. Requests to other hosts (the user menu's Gravatar picture) get a blank image, so
+    /// nothing leaves the machine.
     /// </summary>
     public async Task<IBrowserContext> NewContextAsync(int width = 1280, int height = 800, bool signedIn = true,
         bool dark = false)
