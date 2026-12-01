@@ -1484,15 +1484,18 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   editable text, a code or rich-text editor) keeps it, so typing is never dropped by one key (most panels have no
   unsaved-changes guard to ask first, D201); a panel that hides its close button is not closed by Escape. Closing a
   panel whose editor has an `UnsavedChangesGuard` with changes asks "Discard unsaved changes?" first ("Unsaved changes"
-  above). A panel needs nothing for this; one that wants the focus on its
-  first field calls `FocusAsync()` on it in `OnAfterRenderAsync(firstRender)`. When the panel's content changes under
-  the focus (a chooser answered and replaced by the editor in the same panel) the focus goes to the panel itself
-  rather than falling to the page (ZA-360, D263; `BlazoredModal.razor.js`), and the content may move it on: the content
-  editor puts it on its name once a type is chosen, on the page and in a block panel. `RemovalFocus` and a tree
-  rebuilt in a panel take the panel's own focus as lost, so they still move it to their next control. With panels
-  stacked (R3.1) the ones under the top panel are `inert`, so nothing in them takes the focus or a click; the top
-  panel's breadcrumb and Back are the keyboard's way down a level, and the peeks (`tabindex="-1"`) are the
-  pointer's. Checked by `tests/ZauberCMS.Admin.E2E/SidePanelTests` (`Stacked_panels_trap_and_return_focus`).
+  above). This works from the moment the panel is drawn (ZA-740): the script takes the panel as it appears (its id and
+  keys are on its dialog), keeps the focus a closing menu gives back to its button meanwhile, closes it on an Escape
+  pressed before the server has handed it over once it has, and gives a panel opened before the script had loaded all
+  of it once it has. A panel needs nothing for this; one that wants the focus on its first field calls `FocusAsync()`
+  on it in `OnAfterRenderAsync(firstRender)`. When the panel's content changes under the focus (a chooser answered and
+  replaced by the editor in the same panel) the focus goes to the panel itself rather than falling to the page (ZA-360,
+  D263; `BlazoredModal.razor.js`), and the content may move it on: the content editor puts it on its name once a type is
+  chosen, on the page and in a block panel. `RemovalFocus` and a tree rebuilt in a panel take the panel's own focus as
+  lost, so they still move it to their next control. With panels stacked (R3.1) the ones under the top panel are
+  `inert`, so nothing in them takes the focus or a click; the top panel's breadcrumb and Back are the keyboard's way
+  down a level, and the peeks (`tabindex="-1"`) are the pointer's. Checked by `tests/ZauberCMS.Admin.E2E/SidePanelTests`
+  (`Stacked_panels_trap_and_return_focus`, and the `ZA740_*` tests there, in `AccountMenuTests` and `TreeActionsTests`).
 - **Trees (D155).** Each tree is named (`BaseTree`'s `AriaLabel`; the built-in trees name themselves, and a tree in a
   nav group that has no name of its own takes the group's heading, which `SectionTrees` cascades). Radzen moves
   through a tree with the arrow keys, Enter or Space chooses a node; the **Menu key or Shift+F10** opens the focused

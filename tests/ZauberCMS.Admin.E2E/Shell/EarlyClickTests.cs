@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
@@ -22,7 +21,7 @@ public partial class EarlyClickTests(AdminSite site)
 
         // The window made as long as the test needs: the circuit's messages from the router's
         // enableNavigationInterception call on are held, in order, until released
-        var held = new HeldFrames();
+        var held = new HeldFrames("enableNavigationInterception");
         await page.RouteWebSocketAsync(BlazorHub(), held.Route);
 
         // A page fetched by enhanced navigation comes back only once the later navigation is done, as on a slow server
@@ -96,80 +95,4 @@ public partial class EarlyClickTests(AdminSite site)
 
     [GeneratedRegex("/_blazor")]
     private static partial Regex BlazorHub();
-
-    /// <summary>The circuit's messages to the page, from the one that enables navigation interception on, held in order.</summary>
-    private sealed class HeldFrames
-    {
-        private readonly Lock _lock = new();
-        private readonly List<(IWebSocketRoute Page, IWebSocketFrame Frame)> _queue = [];
-        private TaskCompletionSource _holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private bool _armed;
-        private bool _isHolding;
-
-        public Task Holding => _holding.Task;
-
-        public void Reset()
-        {
-            lock (_lock)
-            {
-                _armed = true;
-                _isHolding = false;
-                _queue.Clear();
-                _holding = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            }
-        }
-
-        public void Route(IWebSocketRoute page)
-        {
-            var server = page.ConnectToServer();
-            server.OnMessage(frame =>
-            {
-                lock (_lock)
-                {
-                    if (_armed && !_isHolding && Text(frame).Contains("enableNavigationInterception", StringComparison.Ordinal))
-                    {
-                        _isHolding = true;
-                        _holding.TrySetResult();
-                    }
-
-                    if (_isHolding)
-                    {
-                        _queue.Add((page, frame));
-                        return;
-                    }
-                }
-
-                Send(page, frame);
-            });
-        }
-
-        public void Release()
-        {
-            lock (_lock)
-            {
-                foreach (var (page, frame) in _queue)
-                {
-                    Send(page, frame);
-                }
-
-                _queue.Clear();
-                _isHolding = false;
-                _armed = false;
-            }
-        }
-
-        private static string Text(IWebSocketFrame frame) => frame.Text ?? Encoding.UTF8.GetString(frame.Binary ?? []);
-
-        private static void Send(IWebSocketRoute page, IWebSocketFrame frame)
-        {
-            if (frame.Binary != null)
-            {
-                page.Send(frame.Binary);
-            }
-            else
-            {
-                page.Send(frame.Text ?? "");
-            }
-        }
-    }
 }

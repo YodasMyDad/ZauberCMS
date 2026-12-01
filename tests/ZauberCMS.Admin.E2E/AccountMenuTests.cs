@@ -119,6 +119,36 @@ public class AccountMenuTests(AdminSite site)
         await Assertions.Expect(page.Locator(Avatar)).ToBeFocusedAsync();
     }
 
+    // ZA-740: the menu gives the focus back to the avatar as it closes (Radzen's restoreContextMenuFocus), a moment
+    // after Your account's panel is drawn and has taken it, and the panel is handed over a round trip later (held here
+    // until after the Escape): the Escape went to the avatar and the panel stayed open
+    [Fact]
+    public async Task ZA740_Escape_as_soon_as_Your_account_is_drawn_closes_it()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        var held = new HeldFrames("panelOpened");
+        await page.RouteWebSocketAsync(new System.Text.RegularExpressions.Regex("/_blazor"), held.Route);
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await AdminPage.WaitForLoadedAsync(page);
+        await page.Locator(Avatar).ClickAsync();
+        await MenuOpenedAsync(page);
+
+        held.Reset();
+        await page.Locator(MenuItems).Filter(new() { HasText = "Your account" }).ClickAsync();
+        await held.Holding.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        await page.Locator(Panel).WaitForAsync();
+        // Radzen's call that gives the focus back comes just after the panel is drawn: past it, the focus is the panel's
+        await page.EvaluateAsync("() => new Promise(r => setTimeout(r, 300))");
+        Assert.True(await page.EvaluateAsync<bool>("() => !!document.activeElement?.closest('[data-zauber-panel]')"),
+            "The focus is not in the panel");
+
+        await page.Keyboard.PressAsync("Escape");
+        held.Release();
+        await Assertions.Expect(page.Locator(Panel)).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator(Avatar)).ToBeFocusedAsync();
+    }
+
     [Fact]
     public async Task At_390_the_appearance_toggle_is_the_menu_s_first_item()
     {

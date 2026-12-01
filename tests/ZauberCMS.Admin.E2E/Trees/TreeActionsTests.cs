@@ -237,6 +237,35 @@ public class TreeActionsTests(AdminSite site)
         await AdminPage.AssertNoErrorAsync(page);
     }
 
+    // ZA-740: a panel chosen from a row's menu, Escape pressed as soon as it is drawn. The menu gives the focus back to
+    // its "…" as it closes (Radzen), after the panel has taken it, and the panel is handed over a round trip later
+    // (held here until after the Escape): the Escape went to the tree and the panel stayed open
+    [Fact]
+    public async Task ZA740_Escape_as_soon_as_a_menu_s_panel_is_drawn_closes_it()
+    {
+        await using var context = await site.NewContextAsync(width: 1440, height: 900);
+        var page = await context.NewPageAsync();
+        var held = new HeldFrames("panelOpened");
+        await page.RouteWebSocketAsync(new System.Text.RegularExpressions.Regex("/_blazor"), held.Route);
+        await AdminPage.GotoAsync(page, "/admin/media");
+        await AdminPage.WaitForLoadedAsync(page);
+        var images = SidebarTree.Row(page, site.Data.ImagesFolderId);
+        await (await SidebarTree.ActionAsync(images, "more")).ClickAsync();
+        await SidebarTree.MenuItemsAsync(page);
+
+        held.Reset();
+        await SidebarTree.ChooseAsync(page, "Sort children…");
+        await held.Holding.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        await SidebarTree.PanelAsync(page);
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')", null,
+            new() { Timeout = 5_000 });
+        await page.Keyboard.PressAsync("Escape");
+        held.Release();
+        await page.Locator("[data-zauber-panel]").WaitForAsync(new() { State = WaitForSelectorState.Detached });
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('.rz-sidebar')");
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
     // The panels' module, under its fingerprinted name (BlazoredModal.<hash>.razor.js)
     private static bool IsPanelsScript(string url) =>
         url.Contains("/Modal/BlazoredModal.", StringComparison.Ordinal) &&

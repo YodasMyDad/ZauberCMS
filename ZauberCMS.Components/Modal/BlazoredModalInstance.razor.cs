@@ -124,10 +124,12 @@ public partial class BlazoredModalInstance : IDisposable
         if (firstRender && !UseCustomLayout)
         {
             _selfReference = DotNetObjectReference.Create(this);
-            await Parent.PanelOpenedAsync(Id, _dialogReference, _selfReference,
-                closeOnEscape: !HideHeader && !HideCloseButton, trapFocus: ActivateFocusTrap);
+            await Parent.PanelOpenedAsync(Id, _dialogReference, _selfReference);
         }
     }
+
+    // Escape closes the panel as its close button does, so only one that shows it (D154)
+    private bool CloseOnEscape => !HideHeader && !HideCloseButton;
 
     // The title shown, so one given later (SetTitle) to a panel opened without one names it too
     private bool HasTitle => !string.IsNullOrWhiteSpace(DisplayTitle);

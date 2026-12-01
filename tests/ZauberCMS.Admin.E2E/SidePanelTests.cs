@@ -78,6 +78,70 @@ public class SidePanelTests(AdminSite site)
         Assert.True(logged.Count == 0, "The site logged errors:\n" + string.Join("\n", logged));
     }
 
+    // ZA-740: the panel's keys and focus came with a call the server sends a round trip after the panel is drawn
+    // (panelOpened): an Escape in between was lost, so the panel stayed open, and the focus stayed on the page. The
+    // round trip is held here until after the Escape.
+    [Fact]
+    public async Task ZA740_Escape_as_soon_as_the_panel_is_drawn_closes_it()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        var held = new HeldFrames("panelOpened");
+        await page.RouteWebSocketAsync(new System.Text.RegularExpressions.Regex("/_blazor"), held.Route);
+        await HomeAsync(page);
+
+        var welcome = PageEditButton(page);
+        var welcomeLabel = await welcome.GetAttributeAsync("aria-label");
+        await welcome.FocusAsync();
+        held.Reset();
+        await page.Keyboard.PressAsync("Enter");
+        await held.Holding.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+
+        // Drawn, and not handed over yet: the focus is in it, and Escape closes it once the server hears
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(1);
+        await page.WaitForFunctionAsync($"() => ({FocusedPanel})() === 0", null, new() { Timeout = 5_000 });
+        await page.Keyboard.PressAsync("Escape");
+        held.Release();
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(0);
+        await page.WaitForFunctionAsync("label => document.activeElement?.getAttribute('aria-label') === label", welcomeLabel);
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    // ZA-740: a panel opened before the server had the panels' script (a page used as it loads, on a slow connection)
+    // never took the focus or Escape, and its close left the focus on the page: the calls made without it were
+    // dropped. The script is held here until the panel is drawn.
+    [Fact]
+    public async Task ZA740_a_panel_opened_before_its_script_came_still_takes_the_focus_and_Escape()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync(url => IsPanelsScript(url), async route =>
+        {
+            await release.Task;
+            await route.ContinueAsync();
+        });
+        await HomeAsync(page);
+
+        var welcome = PageEditButton(page);
+        var welcomeLabel = await welcome.GetAttributeAsync("aria-label");
+        await welcome.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await PanelOpenedAsync(page, level: 1);
+
+        release.SetResult();
+        await page.WaitForFunctionAsync($"() => ({FocusedPanel})() === 0", null, new() { Timeout = 5_000 });
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(page.Locator(Dialogs)).ToHaveCountAsync(0);
+        await page.WaitForFunctionAsync("label => document.activeElement?.getAttribute('aria-label') === label", welcomeLabel);
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    // The panels' module, under its fingerprinted name (BlazoredModal.<hash>.razor.js)
+    private static bool IsPanelsScript(string url) =>
+        url.Contains("/Modal/BlazoredModal.", StringComparison.Ordinal) &&
+        url.Split('?')[0].EndsWith(".razor.js", StringComparison.Ordinal);
+
     [Theory]
     [InlineData(1920, 1080, 1200)]
     [InlineData(1440, 900, 1200)]
@@ -279,13 +343,18 @@ public class SidePanelTests(AdminSite site)
     private async Task<IPage> HomeAsync(IBrowserContext context)
     {
         var page = await context.NewPageAsync();
+        await HomeAsync(page);
+        return page;
+    }
+
+    private async Task HomeAsync(IPage page)
+    {
         // A page left with unsaved changes asks before it unloads: leave
         page.Dialog += (_, dialog) => _ = dialog.AcceptAsync();
         await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{site.Data.HomeId}");
         await page.Locator("input.zauber-name-field").First.WaitForAsync();
         await page.Locator(".block-list-editor").First.WaitForAsync();
         await AdminPage.WaitForLoadedAsync(page);
-        return page;
     }
 
     // The page's first block's Edit (Welcome), and the first nested block's Edit in a panel

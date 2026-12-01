@@ -34,7 +34,10 @@
     // Side panels on their way out (sliding away): no longer part of the stack, so the one below moves back at once
     private readonly HashSet<Guid> _closing = [];
     private readonly ModalOptions _globalModalOptions = new();
-    private IJSObjectReference? _styleFunctions;
+    // The panels' script (BlazoredModal.razor.js) once it has loaded, null when it could not. A call made before it came
+    // waits for it: one dropped left a panel opened as the page loaded (a slow connection) without its focus, Escape
+    // and focus return (ZA-740)
+    private readonly TaskCompletionSource<IJSObjectReference?> _module = new();
     private bool _haveActiveModals;
     private bool _disposed;
 
@@ -71,21 +74,25 @@
             return;
         }
 
+        IJSObjectReference? module = null;
         try
         {
-            var styleFunctions = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/ZauberCMS.Components/Modal/BlazoredModal.razor.js");
+            module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/ZauberCMS.Components/Modal/BlazoredModal.razor.js");
             if (_disposed)
             {
                 // Removed while the module loaded: nothing would dispose it later
-                await DisposeQuietlyAsync(styleFunctions);
-                return;
+                await DisposeQuietlyAsync(module);
+                module = null;
             }
-
-            _styleFunctions = styleFunctions;
         }
         catch (JSDisconnectedException)
         {
             // The circuit went away during the first render (BL0016).
+        }
+        finally
+        {
+            // In order: the calls that waited for it, then the ones made from now on
+            _module.TrySetResult(module);
         }
     }
 
@@ -119,11 +126,10 @@
             modal.Dismiss(result);
             _modals.Remove(modal);
             _closing.Remove(modal.Id);
-            if (!_modals.Any())
-            {
-                await ClearBodyStyles();
-            }
+            // Sent before the render and awaited after it: the panel goes without waiting for the script (ZA-740)
+            var bodyCleared = _modals.Any() ? Task.CompletedTask : ClearBodyStyles();
             await InvokeAsync(StateHasChanged);
+            await bodyCleared;
             // Back to what opened it, now that the panel is gone (Roadmap D154)
             await InvokePanelScriptAsync("panelClosed", modal.Id.ToString());
         }
@@ -147,12 +153,15 @@
 
             _modals.Clear();
             _closing.Clear();
-            await ClearBodyStyles();
-            await InvokePanelScriptAsync("forgetPanels");
+            var bodyCleared = ClearBodyStyles();
+            var forgotten = InvokePanelScriptAsync("forgetPanels");
             if (!_disposed)
             {
                 await InvokeAsync(StateHasChanged);
             }
+
+            await bodyCleared;
+            await forgotten;
         }
         catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException)
         {
@@ -167,44 +176,37 @@
         var remembered = InvokePanelScriptAsync("rememberOpener", modalReference.Id.ToString());
         _modals.Add(modalReference);
 
+        var bodyStyled = Task.CompletedTask;
         if (!_haveActiveModals)
         {
             _haveActiveModals = true;
-            if (_styleFunctions is not null)
-            {
-                try
-                {
-                    await _styleFunctions.InvokeVoidAsync("setBodyStyle");
-                }
-                catch (JSDisconnectedException)
-                {
-                    // The circuit went away while the panel opened (BL0016).
-                }
-            }
+            bodyStyled = InvokePanelScriptAsync("setBodyStyle");
         }
-        
+
         await InvokeAsync(StateHasChanged);
         await remembered;
+        await bodyStyled;
     }
 
     /// <summary>
-    /// The panel has rendered: the focus moves into it, Tab stays in it while it is the top panel, and Escape closes
-    /// it when <paramref name="closeOnEscape"/> (Roadmap D154).
+    /// The panel has rendered: the script, which took it as it was drawn (the focus in it, Tab kept in it while it is
+    /// the top panel, Escape closing it when it has a close button: Roadmap D154, ZA-740), is handed what closes it.
     /// </summary>
-    internal Task PanelOpenedAsync(Guid id, ElementReference dialog, DotNetObjectReference<BlazoredModalInstance> instance,
-        bool closeOnEscape, bool trapFocus) =>
-        InvokePanelScriptAsync("panelOpened", id.ToString(), dialog, instance, closeOnEscape, trapFocus);
+    internal Task PanelOpenedAsync(Guid id, ElementReference dialog, DotNetObjectReference<BlazoredModalInstance> instance) =>
+        InvokePanelScriptAsync("panelOpened", id.ToString(), dialog, instance);
 
     private async Task InvokePanelScriptAsync(string identifier, params object?[] args)
     {
-        if (_styleFunctions is null || _disposed)
+        // Sent at once when the script is there, so in order with the renders around it
+        var module = await _module.Task;
+        if (module is null || _disposed)
         {
             return;
         }
 
         try
         {
-            await _styleFunctions.InvokeVoidAsync(identifier, args);
+            await module.InvokeVoidAsync(identifier, args);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or ObjectDisposedException)
         {
@@ -266,20 +268,10 @@
     internal Task CloseTopSidePanelFromBackgroundAsync() =>
         SidePanels.LastOrDefault()?.CloseFromBackgroundAsync() ?? Task.CompletedTask;
 
-    private async Task ClearBodyStyles()
+    private Task ClearBodyStyles()
     {
         _haveActiveModals = false;
-        if (_styleFunctions is not null && !_disposed)
-        {
-            try
-            {
-                await _styleFunctions.InvokeVoidAsync("removeBodyStyle");
-            }
-            catch (JSDisconnectedException)
-            {
-                // The circuit went away while the last panel closed (BL0016).
-            }
-        }
+        return InvokePanelScriptAsync("removeBodyStyle");
     }
 
     async ValueTask IAsyncDisposable.DisposeAsync()
@@ -299,13 +291,15 @@
         }
 
         _modals.Clear();
-        if (_styleFunctions is not null)
+        // Calls still waiting for the script return; a script that comes later is disposed as it comes
+        _module.TrySetResult(null);
+        if (await _module.Task is { } module)
         {
             if (_haveActiveModals)
             {
                 try
                 {
-                    await _styleFunctions.InvokeVoidAsync("removeBodyStyle");
+                    await module.InvokeVoidAsync("removeBodyStyle");
                 }
                 catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
                 {
@@ -316,15 +310,14 @@
             try
             {
                 // The script's panels go with this host: a host made again starts with none (Roadmap D154)
-                await _styleFunctions.InvokeVoidAsync("forgetPanels");
+                await module.InvokeVoidAsync("forgetPanels");
             }
             catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
             {
                 // The browser is gone, or the page with it
             }
 
-            await DisposeQuietlyAsync(_styleFunctions);
-            _styleFunctions = null;
+            await DisposeQuietlyAsync(module);
         }
     }
 

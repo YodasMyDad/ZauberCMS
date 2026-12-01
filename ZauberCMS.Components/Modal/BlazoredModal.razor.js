@@ -36,6 +36,9 @@ export function removeBodyStyle() {
 // does; when it closes, the focus goes back to what opened it (or to the panel below when that is gone).
 const openers = new Map();
 const panels = new Map();
+// The panels .NET has said are opening that are not drawn yet, and what watches the page for them (ZA-740)
+const arriving = new Set();
+let arrivals = null;
 const focusableSelector = 'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), ' +
     'select:not([disabled]), textarea:not([disabled]), iframe, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
@@ -83,14 +86,21 @@ function escapeIsTheControls(target) {
         .some(popup => !popup.classList.contains('rz-close') && isVisible(popup));
 }
 
+function letGo(panel) {
+    panel.dialog.removeEventListener('keydown', panel.onKeyDown);
+    panel.stopKeepingFocus();
+    panel.stopHoldingFocus?.();
+}
+
 export function forgetPanels() {
     for (const panel of panels.values()) {
-        panel.dialog.removeEventListener('keydown', panel.onKeyDown);
-        panel.stopKeepingFocus();
+        letGo(panel);
     }
 
     panels.clear();
     openers.clear();
+    arriving.clear();
+    stopWatching();
 }
 
 // A panel opened from a menu (a tree's context menu, a nav group's "…" menu) belongs to what opened the menu: the
@@ -124,6 +134,57 @@ export function rememberOpener(id) {
     }
 
     openers.set(id, active && active !== document.body ? active : null);
+    takeWhenDrawn(id);
+}
+
+// The panel's keys and focus work from the moment it is in the page (ZA-740). .NET says a panel is opening
+// (rememberOpener) before it draws it, but hands the panel over (panelOpened) only a round trip after it is drawn: an
+// Escape in between was lost and the focus stayed on the page. The panel is taken as soon as it is drawn, with what
+// it says of itself (data-zauber-panel-escape, data-zauber-panel-trap); an Escape before .NET has handed it over
+// closes it once it has.
+function dialogOf(id) {
+    return document.querySelector(`[data-zauber-panel="${CSS.escape(id)}"]`);
+}
+
+function takeWhenDrawn(id) {
+    const dialog = dialogOf(id);
+    if (dialog) {
+        take(id, dialog);
+        return;
+    }
+
+    arriving.add(id);
+    if (!arrivals) {
+        arrivals = new MutationObserver(() => {
+            for (const waiting of Array.from(arriving)) {
+                const drawn = dialogOf(waiting);
+                if (drawn) {
+                    take(waiting, drawn);
+                }
+            }
+        });
+        arrivals.observe(document.body, { childList: true, subtree: true });
+    }
+}
+
+function stopWatching(id) {
+    if (id !== undefined) {
+        arriving.delete(id);
+    }
+
+    if (arriving.size === 0 && arrivals) {
+        arrivals.disconnect();
+        arrivals = null;
+    }
+}
+
+function closeFromEscape(panel) {
+    if (panel.instance) {
+        panel.instance.invokeMethodAsync('CloseFromEscapeAsync').catch(() => { });
+    } else {
+        // Not handed over yet: it closes once it is
+        panel.closeWhenHandedOver = true;
+    }
 }
 
 // The panel's content changes under the focus (a chooser answered and replaced by the editor in the same panel, a
@@ -156,12 +217,17 @@ function keepFocusIn(dialog) {
     };
 }
 
-export function panelOpened(id, dialog, instance, closeOnEscape, trapFocus) {
-    if (!dialog || panels.has(id)) {
-        return;
+function take(id, dialog) {
+    stopWatching(id);
+    const taken = panels.get(id);
+    if (taken) {
+        return taken;
     }
 
-    const onKeyDown = e => {
+    const closeOnEscape = dialog.hasAttribute('data-zauber-panel-escape');
+    const trapFocus = dialog.hasAttribute('data-zauber-panel-trap');
+    const panel = { dialog, trapFocus, instance: null, closeWhenHandedOver: false, stopHoldingFocus: null };
+    panel.onKeyDown = e => {
         if (!isTopPanel(dialog)) {
             return;
         }
@@ -173,7 +239,7 @@ export function panelOpened(id, dialog, instance, closeOnEscape, trapFocus) {
 
             e.preventDefault();
             e.stopPropagation();
-            instance.invokeMethodAsync('CloseFromEscapeAsync').catch(() => { });
+            closeFromEscape(panel);
         } else if (e.key === 'Tab' && trapFocus) {
             const items = focusables(dialog);
             if (items.length === 0) {
@@ -195,18 +261,62 @@ export function panelOpened(id, dialog, instance, closeOnEscape, trapFocus) {
         }
     };
 
-    dialog.addEventListener('keydown', onKeyDown);
-    panels.set(id, { dialog, onKeyDown, stopKeepingFocus: keepFocusIn(dialog) });
-    if (trapFocus && !dialog.contains(document.activeElement)) {
+    dialog.addEventListener('keydown', panel.onKeyDown);
+    panel.stopKeepingFocus = keepFocusIn(dialog);
+    panels.set(id, panel);
+    if (trapFocus) {
+        panel.stopHoldingFocus = holdFocusUntilHandedOver(dialog);
+        if (!dialog.contains(document.activeElement)) {
+            dialog.focus({ preventScroll: true });
+        }
+    }
+
+    return panel;
+}
+
+// The menu the panel was chosen from gives the focus back to its button as it closes (Radzen's
+// restoreContextMenuFocus), after the panel has taken it. Until the panel is handed over, focus moved from it to the
+// page comes back to it, so Escape and Tab are the panel's from the start (ZA-740)
+function holdFocusUntilHandedOver(dialog) {
+    const onFocusIn = e => {
+        if (dialog.isConnected && isTopPanel(dialog) && e.target instanceof Element &&
+            !e.target.closest('[data-zauber-panel], .rz-dialog-wrapper, .rz-popup, .rz-context-menu, .rz-notification')) {
+            dialog.focus({ preventScroll: true });
+        }
+    };
+    document.addEventListener('focusin', onFocusIn, true);
+    return () => document.removeEventListener('focusin', onFocusIn, true);
+}
+
+// The panel has rendered and .NET hands it over, with what closes it (taken already as it was drawn, ZA-740)
+export function panelOpened(id, dialog, instance) {
+    if (!dialog) {
+        return;
+    }
+
+    const panel = take(id, dialog);
+    if (panel.instance) {
+        return;
+    }
+
+    panel.instance = instance;
+    panel.stopHoldingFocus?.();
+    panel.stopHoldingFocus = null;
+    if (panel.trapFocus && !dialog.contains(document.activeElement)) {
         dialog.focus({ preventScroll: true });
+    }
+
+    if (panel.closeWhenHandedOver) {
+        panel.closeWhenHandedOver = false;
+        closeFromEscape(panel);
     }
 }
 
 export function panelClosed(id) {
+    stopWatching(id);
     const panel = panels.get(id);
     if (panel) {
-        panel.dialog.removeEventListener('keydown', panel.onKeyDown);
-        panel.stopKeepingFocus();
+        letGo(panel);
         panels.delete(id);
     }
 
