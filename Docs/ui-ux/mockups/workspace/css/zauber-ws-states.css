@@ -1,0 +1,69 @@
+/* zauber-ws-states.css: content workspace states (M3.1, M3.2): the Info view's content, the loading skeleton, the
+   not-found state and the long-name tooltip. Loads after zauber-surface.css. Styles only content inside cards, rows,
+   menus and the canvas; never the surface classes themselves (mockups/src/README.md), except the two rules marked
+   PROPOSED SHARED below, which draw what guide 6.14 and 10 already state. Tokens only. */
+
+/* ----- PROPOSED SHARED (zauber-surface.css): guide 10, "names truncate". The footer breadcrumb's last item has
+   text-overflow: ellipsis, but as a flex item it never shrinks below its text, so a long name is cut without the
+   ellipsis. ----- */
+.zauber-ws-foot .rz-breadcrumb-item:last-child { min-width: 0; }
+.zauber-ws-foot .rz-breadcrumb-item:last-child > .rz-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ----- PROPOSED SHARED (zauber-surface.css): guide 6.14 / RV-19, "a row narrower than 700px stacks the label above
+   the control". The shared surface only stacks at <=768px; in the app EditorRow does it with a container query. The
+   Info view's "Page" card sits in the 360px column, so its rows stack. ----- */
+.zws-rows { container-type: inline-size; }
+@container (max-width: 699px) {
+  .zws-rows > .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
+  .zws-rows > .zauber-prop .zauber-prop-label { padding-top: 0; }
+}
+
+/* ----- Info view: content inside the cards ----- */
+.zws-ico { font-size: 18px; color: var(--zauber-color-text-secondary); }
+.zws-path { color: var(--zauber-color-text); }
+.zws-muted { color: var(--zauber-color-text-secondary); }
+.zws-dd { width: 100%; }
+.zauber-dl dt.zws-dt-field { padding-top: 8px; }
+.zws-id { display: flex; align-items: flex-start; gap: var(--zauber-space-1); }
+/* The empty content picker's add button (Internal redirect) as a real button inside its row */
+.zws-rows button.zauber-add { width: 100%; margin-top: 0; background: none; font: inherit; cursor: pointer; }
+/* History row: who, badge and "Current" on line 1; version and the stored comment on line 2; date and "…" at the end */
+.zws-hist-end { display: grid; grid-template-columns: auto 32px; align-items: center; column-gap: var(--zauber-space-1); }
+.zws-hist-end .rz-button { justify-self: end; }
+.zauber-history .note .ver { font-weight: 500; color: var(--zauber-color-text); font-variant-numeric: tabular-nums; }
+.zauber-history .note .sep { margin-inline: 6px; color: var(--zauber-color-text-tertiary); }
+/* A "…" button whose menu is drawn open */
+.rz-button.rz-variant-text.zws-open, .rz-button.rz-variant-text.zws-open:hover { background: var(--zauber-color-surface-hover); box-shadow: inset 0 0 0 1px var(--zauber-color-border-control); }
+.zauber-menu.zws-menu { min-width: 200px; }
+/* Pager under a card's list (RadzenDataGrid / RadzenPager restyled, as s09-c draws it) */
+.zws-pager { display: flex; align-items: center; justify-content: space-between; gap: var(--zauber-space-3); padding: 10px var(--zauber-space-6); border-top: 1px solid var(--zauber-color-divider); font-size: 13px; color: var(--zauber-color-text-secondary); font-variant-numeric: tabular-nums; }
+.zws-pager .pages { display: flex; align-items: center; gap: 2px; }
+.zws-pager .pg { min-width: 32px; height: 32px; border-radius: var(--zauber-radius-md); display: inline-flex; align-items: center; justify-content: center; color: var(--zauber-color-text); border: 0; background: none; font: inherit; }
+.zws-pager .pg[aria-current="page"] { background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); font-weight: 600; }
+
+/* ----- Loading (R3.3): RadzenSkeleton bars on color-surface-hover, radius-sm, no shimmer (guide 6.12, 9) ----- */
+.zws-skel { display: block; height: 12px; border-radius: var(--zauber-radius-sm); background: var(--zauber-color-surface-hover); }
+.zws-skel.tile { width: 36px; height: 36px; flex: 0 0 36px; border-radius: var(--zauber-radius-md); }
+.zws-skel.name { width: 46%; max-width: 420px; height: 22px; }
+.zws-skel.badge { width: 88px; height: 22px; border-radius: var(--zauber-radius-full); }
+.zws-skel.tab { width: 56px; height: 12px; }
+.zws-skel.label { width: 38%; height: 12px; }
+.zws-skel.help { width: 72%; height: 10px; margin-top: 10px; }
+.zws-skel.field { width: 100%; height: 36px; border-radius: var(--zauber-radius-md); }
+.zws-skel.area { width: 100%; height: 84px; border-radius: var(--zauber-radius-md); }
+.zws-skel.crumb { width: 64px; height: 10px; }
+.zws-skel.crumb.long { width: 180px; }
+.zws-skel-tabs { display: flex; align-items: center; gap: var(--zauber-space-6); height: 48px; }
+.zws-skel-crumbs { display: flex; align-items: center; gap: var(--zauber-space-4); }
+
+/* ----- Not found (R3.3 state kit, in the workspace area; Umbraco's entity-detail-not-found) ----- */
+.zws-state { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--zauber-space-3); min-height: 100%; padding: var(--zauber-space-8) var(--zauber-space-6); }
+.zws-state .tile { width: 56px; height: 56px; border-radius: var(--zauber-radius-xl); background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-secondary); display: flex; align-items: center; justify-content: center; }
+.zws-state .tile .rzi { font-size: 28px; }
+.zws-state h1 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--zauber-color-text-title); }
+.zws-state p { margin: 0; max-width: 440px; font-size: 14px; line-height: 21px; color: var(--zauber-color-text-secondary); }
+.zws-state .act { display: inline-flex; align-items: center; margin-top: var(--zauber-space-1); text-decoration: none; }
+
+/* ----- Long name: the Radzen tooltip with the full name (guide 10), placed by the page's script ----- */
+.rz-tooltip.zws-tip { z-index: 1000; }
+.rz-tooltip.zws-tip .rz-tooltip-content { max-width: 560px; }

@@ -1,0 +1,85 @@
+/* Batch 3 states: the unsaved-changes prompt (M3.3), busy and success buttons, the inline error with Retry and the
+   skeleton timing (M3.7, R3.2, R3.3), and fixes to the s09/s10/s12 sheets. 1 Dec 2026.
+   Loaded last, only by the pages that use it. It styles content inside cells, cards, rows and dialogs, never the
+   shared surface classes (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar). Values are tokens. */
+
+/* ---------- Fixes to batch 3 parts, for the pages that load this file ---------- */
+
+/* Empty state on the guide's type roles (§4.3): the title is type-heading, the line type-body. In a sheet cell the
+   cell's own h3 rule (13px) won over the empty state's (17px); one size now, wherever the empty state sits. */
+.zs-empty h3, .zs-cell .zs-empty h3 { margin: 0; font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zs-empty p { font: var(--zauber-type-body) var(--zauber-font-sans); }
+
+/* Confirm dialog */
+/* The body lines up under the title when the title has a lead icon: 24px padding + 36px icon + 12px gap.
+   (At <=768 the batch rule puts it back to 24px.) */
+.zs-dlg .rz-dialog-content.zst-indent { padding-inline-start: calc(var(--zauber-space-6) + var(--zauber-size-control-md) + var(--zauber-space-3)); }
+/* Buttons never shrink into their padding: the row wraps instead */
+.zs-dlg .btns { flex-wrap: wrap; }
+.zs-dlg .btns .rz-button { flex: 0 0 auto; white-space: nowrap; }
+
+/* Drawn keyboard focus on a button (guide §4.8): 2px ring at a 2px offset */
+.rz-button.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+
+/* ---------- Busy and success on a button (guide §6.1, R3.3) ---------- */
+/* Every label the button can show sits in the same grid cell; only one is visible. The button is as wide as its
+   longest label in every state, so it never changes width (guide §6.1 "keeps its width"). */
+.zst-btn .rz-button-box { display: inline-grid; justify-items: center; align-items: center; }
+.zst-btn .zst-face { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.zst-btn .zst-face.is-off { visibility: hidden; }
+.zst-btn .zst-face > .rzi { font-size: 18px; }
+.zst-btn .zst-face .zs-spin { margin-inline-end: 0; }
+.zst-btn.rz-variant-outlined .zst-face.is-ok > .rzi { color: var(--zauber-color-positive-text); }
+/* Busy: the pressed button is inert (aria-disabled, never `disabled`, so focus stays on it) at full strength */
+.zst-btn.is-busy { cursor: progress; }
+/* The states table: a row per pressed button, a column per state */
+.zst-states { display: grid; grid-template-columns: 168px repeat(3, minmax(0, 1fr)); border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); overflow: hidden; }
+.zst-states > * { padding: var(--zauber-space-4); border-bottom: 1px solid var(--zauber-color-divider); min-width: 0; }
+.zst-states > .last { border-bottom: 0; }
+.zst-states .hd { padding-block: var(--zauber-space-2); font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); background: var(--zauber-color-surface-alt); }
+.zst-states .lbl { font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zst-states .lbl small { display: block; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zst-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zauber-space-2); }
+.zst-cap { display: block; margin-top: var(--zauber-space-2); font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); text-align: end; }
+
+/* A footer drawn inside a cell (a side panel or Global settings, and the 390 workspace footer) */
+.zst-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--zauber-space-2); padding: var(--zauber-space-3) var(--zauber-space-4); border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); }
+.zst-foot + .zst-foot { margin-top: var(--zauber-space-3); }
+.zst-foot .when { flex: 1; min-width: 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zst-phone { width: 358px; max-width: 100%; }
+.zst-phone .zst-foot .rz-button { min-height: 44px; }
+.zst-phone .zst-foot .grow { flex: 1; }
+.zst-phone .zst-foot .zauber-publish.grow { display: flex; }
+.zst-phone .zst-foot .zauber-publish.grow > .rz-button:first-child { flex: 1; }
+
+/* ---------- Inline error with Retry (guide §7.9, R3.3) ---------- */
+/* The shared danger alert (.zauber-alert, M0.6) with a line under the title and the Retry button */
+.zst-err p { margin: 2px 0 var(--zauber-space-3); font: var(--zauber-type-small) var(--zauber-font-sans); }
+.zst-err .rz-button { margin: 0; }
+.zs-grid td.zst-errcell { height: auto; padding: var(--zauber-space-4); white-space: normal; }
+
+/* ---------- Skeleton timing (guide §6.12) ---------- */
+.zst-timeline { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--zauber-space-2); }
+.zst-timeline .zs-grid + .zst-when { margin-top: var(--zauber-space-4); }
+.zst-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--zauber-space-1) var(--zauber-space-3); font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zst-when small { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zst-when .zst-tick { display: inline-block; min-width: 88px; padding: 2px var(--zauber-space-2); border-radius: var(--zauber-radius-sm); font: var(--zauber-type-caption) var(--zauber-font-sans); font-variant-numeric: tabular-nums; background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-secondary); text-align: center; }
+.zst-skel-row { display: flex; align-items: center; gap: 10px; }
+.zst-skel-row .zs-skel.sq { width: 18px; height: 18px; }
+.zs-skel.w40 { width: 40%; } .zs-skel.w50 { width: 50%; } .zs-skel.w55 { width: 55%; } .zs-skel.w60 { width: 60%; } .zs-skel.w62 { width: 62%; } .zs-skel.w70 { width: 70%; }
+/* 0-300 ms: the region keeps its frame and row heights, nothing drawn in the rows */
+.zst-blank .zs-skel { visibility: hidden; }
+/* The three frames share fixed columns, so they line up as the real list does from one state to the next */
+.zst-timeline .zs-grid table { table-layout: fixed; }
+.zst-timeline .zs-grid th:nth-child(1) { width: 40%; }
+.zst-timeline .zs-grid th:nth-child(2) { width: 20%; }
+.zst-timeline .zs-grid th:nth-child(3) { width: 16%; }
+.zst-timeline .zs-grid th:nth-child(4) { width: 18%; }
+.zst-timeline .zs-grid th:nth-child(5) { width: 56px; }
+
+/* Text-only reference table in a sheet cell */
+.zst-table { width: 100%; border-collapse: collapse; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text); background: var(--zauber-color-surface); border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); }
+.zst-table th { padding: var(--zauber-space-2) var(--zauber-space-3); text-align: start; font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); background: var(--zauber-color-surface-alt); border-bottom: 1px solid var(--zauber-color-divider); }
+.zst-table td { padding: var(--zauber-space-2) var(--zauber-space-3); vertical-align: top; border-bottom: 1px solid var(--zauber-color-divider); }
+.zst-table tr:last-child td { border-bottom: 0; }
+.zst-table td:first-child { font-weight: 500; color: var(--zauber-color-text-title); }

@@ -1,0 +1,327 @@
+/* zauber-editors-b.css: batch M3.6 (E08-E14), the property editors' states and their panels.
+   Loaded last, after zauber-theme.css, zauber-components.css, zauber-surface.css and blocklist/css/zauber-blocks.css.
+   Styles only content inside a property row's editor column, a panel body or a sheet cell: never the surface classes
+   (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar). Prefix zeb-.
+   The sheet layout and the three state helpers are the same as zauber-editors-a.css (E01-E07), so the two halves of
+   the batch read as one: focus = accent border + the 2px ring; error = a 2px danger edge + .zauber-field-error under
+   it; read-only = the value as text on color-surface-alt with no border (guide 6.2). */
+
+/* ===== Reference sheet (layout of html/02b-tree-states: two cells a line so each row keeps its 240px label column;
+   .one for editors that need the width) ===== */
+body.zeb-page { background: var(--zauber-color-canvas); height: auto; }
+.zeb-sheet { padding: var(--zauber-space-9) 56px var(--zauber-space-10); max-width: 1440px; }
+.zeb-sheet h1 { margin: 0 0 var(--zauber-space-1); font: var(--zauber-type-display) var(--zauber-font-sans); letter-spacing: -0.015em; color: var(--zauber-color-text-title); }
+.zeb-sheet h1 span { font-weight: 400; color: var(--zauber-color-text-secondary); }
+.zeb-sheet .zeb-lede { margin: 0 0 var(--zauber-space-7); color: var(--zauber-color-text-secondary); max-width: 920px; }
+.zeb-sheet h2.zeb-ed { margin: var(--zauber-space-8) 0 var(--zauber-space-4); font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zeb-sheet h2.zeb-ed small { font-weight: 400; color: var(--zauber-color-text-secondary); margin-left: var(--zauber-space-2); font-size: 13px; }
+.zeb-sheet h2.zeb-ed code, .zeb-note code, .zeb-na code { font: 400 12px/16px ui-monospace, "Cascadia Mono", Menlo, monospace; color: var(--zauber-color-text-secondary); }
+.zeb-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zauber-space-6) var(--zauber-space-7); align-items: start; }
+.zeb-cells.one { grid-template-columns: minmax(0, 1fr); }
+.zeb-cap { font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); margin-bottom: var(--zauber-space-2); letter-spacing: .01em; }
+.zeb-cap span { font-weight: 400; color: var(--zauber-color-text-tertiary); }
+.zeb-note { margin: var(--zauber-space-2) 0 0; font-size: 12px; line-height: 16px; color: var(--zauber-color-text-secondary); }
+.zeb-note code { font-size: 11.5px; }
+/* A state the editor does not have: said in the cell, nothing drawn */
+.zeb-na { display: flex; align-items: center; gap: var(--zauber-space-2); min-height: 72px; padding: var(--zauber-space-4) var(--zauber-space-5); border: 1px dashed var(--zauber-color-border-control); border-radius: var(--zauber-radius-lg);
+  font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zeb-na .rzi { font-size: 18px; color: var(--zauber-color-text-tertiary); }
+
+/* ===== States ===== */
+.zeb-focus.zeb-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+.zeb-focus:not(.zeb-invalid) { border-color: var(--zauber-color-focus); }
+.zeb-invalid.zeb-invalid { border-color: var(--zauber-color-danger); box-shadow: 0 0 0 1px var(--zauber-color-danger); }
+/* An outlined button draws its edge as an inset shadow (theme layer), so its error edge is one too */
+.rz-button.rz-variant-outlined.rz-base.zeb-invalid { box-shadow: inset 0 0 0 2px var(--zauber-color-danger); }
+.zeb-ro { display: flex; align-items: center; gap: var(--zauber-space-2); width: 100%; min-height: var(--zauber-size-control-md); padding: var(--zauber-space-2) var(--zauber-space-3);
+  border: 0; border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); color: var(--zauber-color-text); font: var(--zauber-type-body) var(--zauber-font-sans); }
+.zeb-ro.multi { display: block; }
+.zeb-ro .zeb-muted, .zeb-muted { color: var(--zauber-color-text-secondary); }
+.zeb-mono { font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace; font-size: 13px; }
+.zeb-hint { margin: var(--zauber-space-2) 0 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zeb-above { margin: 0 0 var(--zauber-space-2); font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); font-variant-numeric: tabular-nums; }
+.zeb-alert-sm.zauber-alert { padding: 10px 12px; gap: 10px; font-size: 13px; line-height: 18px; margin-top: var(--zauber-space-2); }
+.zeb-alert-sm.zauber-alert > .rzi { font-size: 18px; }
+.zeb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zauber-space-2); margin-top: var(--zauber-space-2); }
+.zeb-bar .grow { flex: 1; }
+
+/* ===== Closed drop-down (shared .zauber-dd) fills the column, as the editors' Style="width: 100%" does; clear (AllowClear) ===== */
+.zauber-dd.zeb-full { width: 100%; }
+.zauber-dd.zeb-focus:not(.zeb-invalid) { border-color: var(--zauber-color-focus); }
+.zauber-dd .rz-dropdown-label.zeb-placeholder { color: var(--zauber-color-text-tertiary); }
+.zeb-dd-clear { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--zauber-radius-sm); background: none; color: var(--zauber-color-text-secondary); }
+.zeb-dd-clear .rzi { font-size: 16px; }
+/* An open list under its drop-down (RadzenDropDown's popup), drawn in the flow so it covers nothing */
+.zeb-pop { margin-top: var(--zauber-space-1); padding: var(--zauber-space-1); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface-raised); box-shadow: var(--zauber-elevation-2); border: 1px solid var(--zauber-color-divider); }
+.zeb-pop ul { list-style: none; margin: 0; padding: 0; }
+.zeb-opt { display: flex; align-items: center; gap: var(--zauber-space-2); min-height: var(--zauber-size-control-md); padding: 0 10px; border-radius: var(--zauber-radius-md); color: var(--zauber-color-text); }
+.zeb-opt.is-hover { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }
+.zeb-opt[aria-selected="true"] { background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); font-weight: 500; }
+.zeb-opt .tick { margin-inline-start: auto; font-size: 18px; color: var(--zauber-color-accent-text); }
+.zeb-opt.head { border-bottom: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md) var(--zauber-radius-md) 0 0; margin-bottom: var(--zauber-space-1); font-weight: 500; }
+/* Radzen's multi-select box, drawn (RadzenDropDown Multiple's item checkbox) */
+.zeb-check { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex: 0 0 18px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-sm); background: var(--zauber-color-surface); }
+.zeb-check.on { background: var(--zauber-color-accent); border-color: var(--zauber-color-accent); color: var(--zauber-color-on-accent); }
+.zeb-check .rzi { font-size: 14px; font-weight: 700; }
+/* Multi-select drop-down with chips (CustomComponentPicker: Multiple, Chips) — same look as zauber-editors-a's .zea-chips */
+.rz-dropdown.zeb-chips { display: flex; flex-direction: row; align-items: center; gap: var(--zauber-space-2); width: 100%; height: auto; min-height: var(--zauber-size-control-md); padding: 3px var(--zauber-space-1) 3px var(--zauber-space-2);
+  border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); box-shadow: none; }
+.zeb-chips .zeb-chipwrap { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.zeb-chips .rz-chip { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 2px 0 10px; border-radius: 999px; background: var(--zauber-color-surface-hover); color: var(--zauber-color-text); font-size: 13px; font-weight: 500; }
+.zeb-chips .rz-chip .rz-button { width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; border-radius: 999px; }
+.zeb-chips .rz-chip .rz-button .rzi { font-size: 16px; }
+.zeb-chips .zeb-placeholder { flex: 1; color: var(--zauber-color-text-tertiary); padding-inline-start: var(--zauber-space-1); }
+.zeb-chips .rz-dropdown-trigger { display: inline-flex; align-items: center; justify-content: center; position: static; width: 28px; height: 28px; border: 0; background: none; color: var(--zauber-color-text-secondary); }
+.zeb-chips.zeb-focus:not(.zeb-invalid) { border-color: var(--zauber-color-focus); }
+
+/* ===== E08 TinyMCE (its own editor in an iframe; skin oxide / oxide-dark, drawn with our tokens) ===== */
+.zeb-tox { border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); overflow: hidden; }
+.zeb-tox-menubar { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 6px 0; }
+.zeb-tox-menubar span { display: inline-flex; align-items: center; height: 30px; padding: 0 8px; border-radius: var(--zauber-radius-sm); font-size: 14px; color: var(--zauber-color-text); }
+.zeb-tox-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--zauber-color-divider); }
+.zeb-tox-btn { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 32px; height: 32px; padding: 0 2px; border-radius: var(--zauber-radius-sm); color: var(--zauber-color-text-secondary); }
+.zeb-tox-btn .rzi { font-size: 20px; }
+.zeb-tox-btn .rzi.chev { font-size: 16px; margin-inline-start: -4px; }
+.zeb-tox-btn.on { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }
+.zeb-tox-sel { display: inline-flex; align-items: center; justify-content: space-between; gap: 4px; height: 32px; min-width: 104px; padding: 0 2px 0 8px; border-radius: var(--zauber-radius-sm); font-size: 14px; color: var(--zauber-color-text); }
+.zeb-tox-sel .rzi { font-size: 18px; color: var(--zauber-color-text-secondary); }
+.zeb-tox-body { min-height: 168px; padding: 12px 16px; font-size: 15px; line-height: 24px; color: var(--zauber-color-text); }
+.zeb-tox-body p { margin: 0 0 12px; max-width: 68ch; }
+.zeb-tox-body p:last-child { margin-bottom: 0; }
+.zeb-tox-body .caret { display: inline-block; width: 1px; height: 18px; margin-inline-start: 1px; vertical-align: -3px; background: var(--zauber-color-text-title); }
+.zeb-tox-status { display: flex; align-items: center; gap: var(--zauber-space-3); height: 28px; padding: 0 4px 0 12px; border-top: 1px solid var(--zauber-color-divider); font-size: 12px; color: var(--zauber-color-text-secondary); }
+.zeb-tox-status .grow { flex: 1; }
+.zeb-tox-status .rzi { font-size: 16px; color: var(--zauber-color-text-tertiary); }
+.zeb-tox.zeb-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+.zeb-tox.zeb-focus:not(.zeb-invalid) { border-color: var(--zauber-color-focus); }
+.zeb-tox-body.is-empty { color: var(--zauber-color-text-tertiary); }
+
+/* ===== E08 ZauberCMS editor (ZauberCMS.RTE) on the shared .zauber-rte look: the CMS toolbar wraps ===== */
+.zauber-rte-toolbar.zeb-wrap { flex-wrap: wrap; row-gap: 2px; }
+.zauber-rte-toolbar .zeb-grp { display: inline-flex; align-items: center; gap: 2px; }
+.zauber-rte-toolbar .fmt.zeb-fmt { border: 1px solid var(--zauber-color-divider); background: var(--zauber-color-surface); min-width: 112px; justify-content: space-between; height: 30px; }
+.zauber-rte.zeb-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+.zauber-rte.zeb-focus:not(.zeb-invalid) { border-color: var(--zauber-color-focus); }
+.zauber-rte-body.is-empty { min-height: 120px; }
+.zauber-rte-body a { color: var(--zauber-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.zauber-rte-body .caret { display: inline-block; width: 1px; height: 18px; margin-inline-start: 1px; vertical-align: -3px; background: var(--zauber-color-text-title); }
+/* Read-only rich text: the stored HTML as text (sanitised), no toolbar (guide 6.2) */
+.zeb-ro.rte { display: block; padding: 14px 16px; font-size: 15px; line-height: 24px; }
+.zeb-ro.rte p { margin: 0 0 12px; max-width: 68ch; }
+.zeb-ro.rte a { color: var(--zauber-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.zeb-ro.rte > :last-child { margin-bottom: 0; }
+
+/* ===== E08 Code editor (Monaco, BlazorMonaco). Monaco paints its own theme: these literals are Monaco's "vs" and
+   "vs-dark" colours, not ours (the theme follows the admin's, guide 7.6). ===== */
+.zeb-mc { --mc-bg: #FFFFFE; --mc-fg: #000000; --mc-ln: #237893; --mc-ln-on: #0B216F; --mc-line: #EEEEEE; --mc-tag: #800000; --mc-attr: #E50000; --mc-val: #0000FF; --mc-mini: rgba(0,0,0,.18); --mc-caret: #000000;
+  display: grid; grid-template-columns: 18px 44px minmax(0, 1fr) 72px; height: 200px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); overflow: hidden;
+  background: var(--mc-bg); color: var(--mc-fg); font: 400 14px/19px Consolas, "Courier New", monospace; }
+:root[data-zauber-theme="dark"] .zeb-mc { --mc-bg: #1E1E1E; --mc-fg: #D4D4D4; --mc-ln: #858585; --mc-ln-on: #C6C6C6; --mc-line: #282828; --mc-tag: #569CD6; --mc-attr: #9CDCFE; --mc-val: #CE9178; --mc-mini: rgba(255,255,255,.22); --mc-caret: #AEAFAD; }
+.zeb-mc .gl, .zeb-mc .ln, .zeb-mc .cd { padding-top: 0; }
+.zeb-mc .ln { text-align: right; padding-inline-end: 10px; color: var(--mc-ln); font-variant-numeric: tabular-nums; }
+.zeb-mc .ln div, .zeb-mc .cd div { height: 19px; white-space: pre; }
+.zeb-mc .ln .on { color: var(--mc-ln-on); }
+.zeb-mc .cd { overflow: hidden; padding-inline-start: 4px; }
+.zeb-mc .cd .on { box-shadow: inset 0 0 0 2px var(--mc-line); margin-inline-start: -4px; padding-inline-start: 4px; }
+.zeb-mc .t { color: var(--mc-tag); } .zeb-mc .a { color: var(--mc-attr); } .zeb-mc .v { color: var(--mc-val); }
+.zeb-mc .caret { display: inline-block; width: 2px; height: 17px; vertical-align: -3px; background: var(--mc-caret); }
+.zeb-mc .mini { position: relative; padding: 2px 6px 0 8px; box-shadow: inset 1px 0 0 var(--mc-line); }
+.zeb-mc .mini i { display: block; height: 2px; margin-bottom: 2px; border-radius: 1px; background: var(--mc-mini); }
+.zeb-mc.zeb-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+.zeb-mc.zeb-focus:not(.zeb-invalid) { border-color: var(--zauber-color-focus); }
+/* Read-only code: the text in the monospace font, its lines kept (guide 6.2) */
+.zeb-ro.code { display: block; margin: 0; padding: 10px 14px; font: 400 13px/19px ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; white-space: pre; overflow-x: auto; }
+
+/* ===== E09 Navigation editor (BaseTree in the field) ===== */
+.zeb-navtree { position: relative; padding: 4px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.zeb-navtree.is-ro { border-color: transparent; background: var(--zauber-color-surface-alt); }
+.zeb-navtree .rz-treenode-content .zauber-node .rzi.node-icon { font-size: 18px; }
+.zeb-navtree .zauber-node .url { margin-inline-start: var(--zauber-space-2); font-size: 12.5px; color: var(--zauber-color-text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; }
+.zeb-navtree .zauber-node .name { flex: 0 0 auto; max-width: 70%; }
+/* The row's "…" menu (R2.6 / RV-23 menus, shared .zauber-menu), opened under its button */
+.zeb-menu-at { position: absolute; z-index: 20; top: 72px; right: 8px; }
+/* Umbraco's placeholder "Add" (input-multi-url #renderAddButton, look="placeholder"); same as zauber-editors-a's .zea-add */
+.zeb-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: var(--zauber-size-control-md); padding: 0 var(--zauber-space-3);
+  border: 1px dashed var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: transparent; color: var(--zauber-color-accent-text); font: var(--zauber-type-label) var(--zauber-font-sans); cursor: pointer; }
+.zeb-add .rzi { font-size: 18px; }
+.zeb-add.zeb-invalid { border-style: solid; }
+.zeb-bar .zeb-add { flex: 1; width: auto; }
+
+/* ===== E09 panels: item editor URL row, linked-page line; Sort panel rows ===== */
+.zeb-urlrow { display: flex; align-items: center; gap: var(--zauber-space-2); }
+.zeb-urlrow > .rz-textbox, .zeb-urlrow > .zeb-ro { flex: 1; min-width: 0; }
+.zeb-meta { display: flex; align-items: flex-start; gap: 6px; margin: var(--zauber-space-2) 0 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zeb-meta .rzi { font-size: 16px; margin-top: 1px; color: var(--zauber-color-text-tertiary); }
+.zauber-num.zeb-num { width: 120px; }
+.zeb-sortby { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zauber-space-2); margin: 0 0 var(--zauber-space-4); }
+.zeb-sortby .lbl { font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); margin-inline-end: var(--zauber-space-1); }
+.zeb-sortrows { list-style: none; margin: 0; padding: 0; }
+.zeb-sortrow { display: flex; align-items: center; gap: var(--zauber-space-2); min-height: 52px; padding: 6px var(--zauber-space-3) 6px var(--zauber-space-2); }
+.zeb-sortrow + .zeb-sortrow { border-top: 1px solid var(--zauber-color-divider); }
+.zeb-sortrow .nm { flex: 1; min-width: 0; font-weight: 500; color: var(--zauber-color-text-title); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.zeb-sortrow .ico { font-size: 18px; color: var(--zauber-color-text-secondary); }
+.zeb-sortrow.is-moved { background: var(--zauber-color-accent-tint); }
+.zeb-handle { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 40px; flex: 0 0 24px; color: var(--zauber-color-text-tertiary); cursor: grab; }
+.zeb-handle .rzi { font-size: 20px; }
+.zeb-sortrow .rz-button.zeb-focus { outline-offset: 0; }
+
+/* ===== E10 link panel: tree box, chosen page ===== */
+.zeb-treebox { padding: 6px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.zeb-chosen { margin-top: var(--zauber-space-3); }
+.zeb-chosen-h { margin: 0 0 var(--zauber-space-2); font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zeb-linktype { display: inline-flex; }
+
+/* ===== E11 List manager and Dictionary manager (ListEditor, DictionaryEditor) ===== */
+.zeb-list { display: flex; flex-direction: column; gap: var(--zauber-space-2); margin: 0; padding: 0; list-style: none; }
+.zeb-lrow { display: flex; align-items: center; gap: var(--zauber-space-2); }
+.zeb-lrow > .rz-textbox { flex: 1; min-width: 0; }
+.zeb-lrow > .rz-button { flex: 0 0 auto; }
+.zeb-ladd { display: flex; align-items: center; gap: var(--zauber-space-2); margin-top: var(--zauber-space-3); }
+.zeb-ladd > .rz-textbox { flex: 1; min-width: 0; }
+.zeb-list + .zeb-ladd { padding-top: var(--zauber-space-3); border-top: 1px solid var(--zauber-color-divider); }
+.zeb-ro-list { margin: 0; padding: var(--zauber-space-1) 0; list-style: none; }
+.zeb-ro-list li { padding: 6px var(--zauber-space-3); }
+.zeb-ro-list li + li { border-top: 1px solid var(--zauber-color-divider); }
+.zeb-ro-list.zeb-ro { display: block; padding: var(--zauber-space-1) 0; }
+/* Key and value side by side; a caption row names the two columns (the boxes' own names, general_key / general_value) */
+/* One grid for every pair (rows are display: contents), so the columns line up with the Add button's */
+.zeb-kvgrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: var(--zauber-space-2); align-items: center; }
+.zeb-kv { display: contents; }
+.zeb-kv-head > span { font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); letter-spacing: .01em; }
+.zeb-kv-lab { display: none; }
+.zeb-kv .x { display: inline-flex; }
+.zeb-kv.add > .k, .zeb-kv.add > .v, .zeb-kv.add > .x { margin-top: var(--zauber-space-2); }
+.zeb-kv.add.first > .k, .zeb-kv.add.first > .v, .zeb-kv.add.first > .x { margin-top: 0; }
+.zeb-ro-kv { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); margin: 0; padding: var(--zauber-space-1) 0; border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); }
+.zeb-ro-kv dt, .zeb-ro-kv dd { margin: 0; padding: 6px var(--zauber-space-3); }
+.zeb-ro-kv dt { color: var(--zauber-color-text-secondary); }
+.zeb-ro-kv dd { color: var(--zauber-color-text); }
+.zeb-ro-kv dt:not(:first-of-type), .zeb-ro-kv dt:not(:first-of-type) + dd { border-top: 1px solid var(--zauber-color-divider); }
+
+/* ===== E12 Icon picker (one button that shows the icon, Umbraco's icon picker) and the icon panel ===== */
+.zeb-icon { display: flex; align-items: center; gap: var(--zauber-space-3); }
+.zeb-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--zauber-space-9); height: var(--zauber-space-9); flex: 0 0 auto; padding: 0;
+  border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); color: var(--zauber-color-text-title); cursor: pointer; }
+.zeb-icon-btn .rzi { font-size: 28px; }
+.zeb-icon-name { font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace; font-size: 13px; color: var(--zauber-color-text-secondary); }
+.zeb-icon-ro { display: inline-flex; align-items: center; justify-content: center; width: var(--zauber-space-9); height: var(--zauber-space-9); flex: 0 0 auto; color: var(--zauber-color-text-title); }
+.zeb-icon-ro .rzi { font-size: 28px; }
+.zeb-ro.icon { padding-block: var(--zauber-space-1); width: auto; display: inline-flex; padding-inline-end: var(--zauber-space-4); }
+/* Search box: same as zauber-editors-a's .zea-search */
+.zeb-search { position: relative; display: block; margin-bottom: var(--zauber-space-4); }
+.zeb-search .rzi { position: absolute; left: 10px; top: 8px; font-size: 20px; color: var(--zauber-color-text-secondary); pointer-events: none; }
+.zeb-search .rz-textbox { width: 100%; padding-inline-start: 38px; }
+/* The icons, as many columns as fit (Umbraco's icon picker modal: an auto-fit grid, outline on hover and focus) */
+.zeb-icongrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--zauber-space-2); }
+.zeb-iconcell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 96px; padding: var(--zauber-space-2); border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface); color: var(--zauber-color-text-title); font: inherit; cursor: pointer; }
+.zeb-iconcell .rzi { font-size: 32px; }
+.zeb-iconcell .nm { max-width: 100%; font-size: 12px; line-height: 16px; color: var(--zauber-color-text-secondary); text-align: center; overflow-wrap: anywhere; }
+.zeb-iconcell.is-hover { background: var(--zauber-color-surface-hover); border-color: var(--zauber-color-border-control); }
+.zeb-iconcell.zeb-focus { border-color: var(--zauber-color-focus); }
+
+/* ===== E13 Google Maps (RadzenGoogleMap; Google's map and controls, drawn as a stand-in) ===== */
+.zeb-map { position: relative; height: 400px; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); overflow: hidden; background: var(--zauber-color-surface-alt); }
+.zeb-map svg { display: block; width: 100%; height: 100%; }
+.zeb-map .land { fill: var(--zauber-color-surface-alt); }
+.zeb-map .blk { fill: var(--zauber-color-surface-hover); }
+.zeb-map .park { fill: var(--zauber-color-positive-tint); }
+.zeb-map .water { fill: var(--zauber-color-accent-tint); }
+.zeb-map .road { stroke: var(--zauber-color-surface); fill: none; stroke-linecap: round; }
+.zeb-map .road.main { stroke: var(--zauber-color-warning-tint); }
+.zeb-map .canal { stroke: var(--zauber-color-accent-tint); fill: none; stroke-width: 14; stroke-linecap: round; }
+.zeb-map .lbl { fill: var(--zauber-color-text-secondary); font: 500 12px var(--zauber-font-sans); }
+.zeb-map .pin { fill: var(--zauber-color-danger); stroke: var(--zauber-color-surface); stroke-width: 1.5; }
+.zeb-map .pin-dot { fill: var(--zauber-color-surface); }
+.zeb-map-ctl { position: absolute; display: flex; flex-direction: column; background: var(--zauber-color-surface); border-radius: var(--zauber-radius-sm); box-shadow: var(--zauber-elevation-1); }
+.zeb-map-ctl.zoom { right: 10px; bottom: 28px; }
+.zeb-map-ctl.full { right: 10px; top: 10px; }
+.zeb-map-ctl.type { left: 10px; top: 10px; flex-direction: row; }
+.zeb-map-ctl span { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 12px; color: var(--zauber-color-text-secondary); font-size: 14px; }
+.zeb-map-ctl span .rzi { font-size: 22px; }
+.zeb-map-ctl.zoom span + span { box-shadow: inset 0 1px 0 var(--zauber-color-divider); }
+.zeb-map-ctl.type span.on { color: var(--zauber-color-text-title); font-weight: 500; }
+.zeb-map-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; height: 18px; padding: 0 6px; font-size: 10px; color: var(--zauber-color-text-secondary); }
+.zeb-map-foot b { font: 600 13px var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zeb-map.zeb-focus { border-color: var(--zauber-color-focus); }
+.zeb-map-nokey { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--zauber-space-6); background: var(--zauber-color-surface-hover); }
+.zeb-map-nokey div { max-width: 360px; padding: var(--zauber-space-4) var(--zauber-space-5); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); box-shadow: var(--zauber-elevation-1); font-size: 13px; line-height: 18px; color: var(--zauber-color-text); }
+.zeb-map-nokey b { display: block; margin-bottom: 4px; font-size: 14px; color: var(--zauber-color-text-title); }
+
+/* ===== E13 SEO property (full-width row: no label column; its own tabs and rows inside) ===== */
+.zeb-fullrow { padding-block: var(--zauber-space-5); }
+.zeb-fullrow + .zeb-fullrow { border-top: 1px solid var(--zauber-color-divider); }
+.zeb-seo .rz-tabview-nav { margin: 0; padding: 0; list-style: none; display: flex; }
+.zeb-seo .rz-tabview-nav li button { display: inline-flex; align-items: center; height: 40px; padding: 0; border: 0; background: none; font: var(--zauber-type-label) var(--zauber-font-sans); color: inherit; cursor: pointer; }
+.zeb-seo .rz-tabview-selected button { color: var(--zauber-color-text-title); }
+.zeb-seo-group { margin-bottom: var(--zauber-space-2); font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); letter-spacing: .01em; }
+.zeb-seo .zauber-picked .thumb { width: 96px; height: 50px; flex-basis: 96px; }
+.zauber-picked.zeb-card-ro { background: var(--zauber-color-surface-alt); border-color: transparent; }
+.zauber-num.zeb-full { width: 100%; }
+
+/* ===== E14 Editor notes (inline box, or a button that opens the note in a panel) ===== */
+.zeb-notebox { padding: var(--zauber-space-3) var(--zauber-space-4); border-radius: var(--zauber-radius-md); background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); font-size: 14px; line-height: 20px; }
+.zeb-notebox .hd { display: flex; align-items: center; gap: var(--zauber-space-2); margin: 0 0 6px; font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-on-accent-tint); }
+.zeb-notebox .hd .rzi { font-size: 18px; }
+.zeb-notebox p, .zeb-notebox ul { margin: 0 0 6px; }
+.zeb-notebox ul { padding-inline-start: 20px; }
+.zeb-notebox > :last-child { margin-bottom: 0; }
+button.zeb-notebtn { display: flex; align-items: center; gap: var(--zauber-space-2); width: 100%; min-height: var(--zauber-size-control-md); padding: var(--zauber-space-2) var(--zauber-space-4); border: 0; border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); font: var(--zauber-type-label) var(--zauber-font-sans); text-align: start; cursor: pointer; }
+button.zeb-notebtn .rzi { font-size: 18px; }
+button.zeb-notebtn .grow { flex: 1; }
+button.zeb-notebtn.zeb-focus { outline-offset: var(--zauber-focus-offset); }
+/* The note in its panel: the sanitised HTML at reading width */
+.zeb-notetext { max-width: 68ch; font-size: 15px; line-height: 24px; color: var(--zauber-color-text); }
+.zeb-notetext p, .zeb-notetext ul { margin: 0 0 12px; }
+.zeb-notetext ul { padding-inline-start: 22px; }
+.zeb-notetext > :last-child { margin-bottom: 0; }
+.zeb-notetext a { color: var(--zauber-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ===== Mobile (<=768): 44px targets; key and value stack, each box with its own label ===== */
+@media (max-width: 768px) {
+  .zeb-sheet { padding: var(--zauber-space-6) var(--zauber-space-4); }
+  .zeb-cells { grid-template-columns: minmax(0, 1fr); }
+  .zeb-lrow > .rz-button, .zeb-ladd > .rz-button, .zeb-kv .rz-button, .zeb-sortrow .rz-button, .zeb-sortby .rz-button { min-height: 44px; }
+  .zeb-lrow > .rz-button.rz-button-icon-only, .zeb-kv .rz-button.rz-button-icon-only, .zeb-sortrow .rz-button.rz-button-icon-only { width: 44px; min-width: 44px; }
+  .zeb-handle { width: 44px; height: 44px; flex-basis: 44px; margin-inline-end: -8px; }
+  .zeb-add { height: 44px; }
+  .zeb-navtree .rz-treenode-content { min-height: 44px; }
+  .zeb-navtree .zauber-node-actions { display: flex; opacity: 1; }
+  .zeb-navtree .zauber-node-actions .rz-button + .rz-button { display: none; }
+  .zeb-navtree .zauber-node-actions .rz-button.rz-button-sm.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .zeb-kvgrid { display: block; }
+  .zeb-kv { display: grid; grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "kl kl" "k x" "vl vl" "v v"; row-gap: 4px; column-gap: var(--zauber-space-2);
+    margin-top: var(--zauber-space-3); padding-top: var(--zauber-space-3); border-top: 1px solid var(--zauber-color-divider); }
+  .zeb-kv.first { margin-top: 0; padding-top: 0; border-top: 0; }
+  .zeb-kv.add { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kl kl" "k k" "vl vl" "v x"; }
+  .zeb-kv.add > .k, .zeb-kv.add > .v, .zeb-kv.add > .x { margin-top: 0; }
+  .zeb-kv-head { display: none; }
+  .zeb-kv-lab { display: block; font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+  .zeb-kv > .kl { grid-area: kl; } .zeb-kv > .k { grid-area: k; } .zeb-kv > .vl { grid-area: vl; } .zeb-kv > .v { grid-area: v; } .zeb-kv > .x { grid-area: x; }
+  .zeb-ro-kv { grid-template-columns: minmax(0, 1fr); }
+  .zeb-ro-kv dt { padding-bottom: 0; font: var(--zauber-type-caption) var(--zauber-font-sans); }
+  .zeb-ro-kv dd { padding-top: 2px; }
+  .zeb-ro-kv dt:not(:first-of-type) + dd { border-top: 0; }
+  .zeb-urlrow { flex-wrap: wrap; }
+  .zeb-urlrow > .rz-textbox, .zeb-urlrow > .zeb-ro { flex: 1 1 100%; }
+  .zeb-urlrow > .rz-button { min-height: 44px; }
+  .zeb-icon-btn { width: 48px; height: 48px; }
+}
+
+/* ===== Panel bodies: a form's parts (summary, cards, sort bar) a step apart ===== */
+.zp-body form > * + * { margin-top: var(--zauber-space-5); }
+.zp-body form > .zeb-sortby + * { margin-top: 0; }
+
+/* ===== A confirm over a panel (Radzen DialogService.Confirm, guide 6.6), the look of screens-05-12's s12-a confirm ===== */
+.zeb-dlg-wrap { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: var(--zauber-color-scrim); }
+.zeb-dlg { width: 460px; max-width: calc(100vw - 32px); border-radius: var(--zauber-radius-xl); background: var(--zauber-color-surface-raised); box-shadow: var(--zauber-elevation-3); overflow: hidden; }
+.zeb-dlg .tb { display: flex; align-items: flex-start; gap: var(--zauber-space-3); padding: var(--zauber-space-5) var(--zauber-space-5) 0 var(--zauber-space-6); }
+.zeb-dlg h2 { flex: 1; margin: 0; padding-top: 6px; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--zauber-color-text-title); }
+.zeb-dlg .lead { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--zauber-color-accent-tint); color: var(--zauber-color-accent-text); }
+.zeb-dlg .lead .rzi { font-size: 20px; }
+.zeb-dlg .ct { padding: var(--zauber-space-2) var(--zauber-space-6) 0 72px; font-size: 14px; line-height: 21px; color: var(--zauber-color-text); }
+.zeb-dlg .ct p { margin: 0; }
+.zeb-dlg .btns { display: flex; justify-content: flex-end; gap: var(--zauber-space-2); padding: var(--zauber-space-4) var(--zauber-space-5) var(--zauber-space-5) var(--zauber-space-6); }
+/* Something set above the control it belongs to (the map's warning, its read-only place) */
+.zeb-alert-sm.zauber-alert.before, .zeb-ro.before { margin: 0 0 var(--zauber-space-2); }

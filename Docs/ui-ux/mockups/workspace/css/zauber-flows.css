@@ -1,0 +1,114 @@
+/* Workspace batch, M3.4: the content flows. C07 version comparison, C08 create (choose a content type), C10 Copy,
+   Move and Sort children, C11 Public access, C12 Culture and hostnames, C15 delete permanently.
+   Loaded last. It styles content inside cards, rows, panels and sheet cells only: never the shared surface
+   (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar) and never the panel shell (.zp*, zauber-blocks.css).
+   Toasts, confirms and the empty state are the shared ones in screens-05-12/css/zauber-screens.css (.zs-toast,
+   .zs-dlg, .zs-empty). Tokens only. */
+
+/* ---- Panel text: the instruction above a picker, and the polite line that says what was chosen ---- */
+.zf-lede { margin: 0 0 var(--zauber-space-4); font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); }
+.zf-lede b { font-weight: 600; color: var(--zauber-color-text-title); }
+.zf-status { margin: var(--zauber-space-3) 0 var(--zauber-space-5); font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zf-status b { font-weight: 600; color: var(--zauber-color-text); }
+
+/* ---- Place picker (Copy, Move): "The top level" above the content tree, a hairline between ---- */
+.zf-top { display: flex; align-items: center; gap: var(--zauber-space-2); width: 100%; min-height: var(--zauber-size-tree-row);
+  padding: 0 var(--zauber-space-2) 0 var(--zauber-space-3); border: 0; border-radius: var(--zauber-radius-md); background: none;
+  font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); text-align: start; cursor: pointer; }
+.zf-top .rzi { font-size: var(--zauber-size-icon); color: var(--zauber-color-text-secondary); }
+.zf-top:hover { background: var(--zauber-color-surface-hover); }
+.zf-top + .zf-pick { margin-top: var(--zauber-space-1); padding-top: var(--zauber-space-1); border-top: 1px solid var(--zauber-color-divider); }
+.zf-places { padding-block: var(--zauber-space-3); }
+
+/* ---- Content type chooser (C08): Umbraco's create options, as rows in auto-fill columns (guide §6.6) ---- */
+/* Column minimum: the label column + a peek + 16 = 320px, so 1200px panels show three columns */
+.zf-choices { list-style: none; margin: 0; padding: var(--zauber-space-3) 0; display: grid; gap: var(--zauber-space-1);
+  grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--zauber-size-label-column) + var(--zauber-space-10) + var(--zauber-space-4)), 100%), 1fr)); }
+.zf-choice { display: flex; align-items: flex-start; gap: var(--zauber-space-3); width: 100%; min-height: var(--zauber-space-10);
+  padding: var(--zauber-space-3); border: 0; border-radius: var(--zauber-radius-md); background: none; text-align: start; cursor: pointer; font: inherit; color: inherit; }
+.zf-choice:hover, .zf-choice.is-hover { background: var(--zauber-color-surface-hover); }
+.zf-choice.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: calc(-1 * var(--zauber-focus-width)); }
+.zf-choice .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.zf-choice .tx b { font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zf-choice .tx small { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+
+/* ---- Version comparison (C07) ---- */
+.zf-versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zauber-space-5); margin-bottom: var(--zauber-space-5); }
+.zf-versions h3 .zauber-badge { margin-inline-start: var(--zauber-space-1); vertical-align: top; }
+.zf-versions .zauber-dl { grid-template-columns: calc(var(--zauber-space-10) + var(--zauber-space-8)) 1fr; }
+/* A changed field's name is its row's heading (h4, as VersionComparison.razor has), in the row label's look */
+.zf-cmp .zauber-prop-label h4 { margin: 0; font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); overflow-wrap: anywhere; }
+.zf-diff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zauber-space-3); }
+.zf-val { --zf-tone: var(--zauber-color-danger); --zf-tint: var(--zauber-color-danger-tint);
+  padding: var(--zauber-space-2) var(--zauber-space-3); border-inline-start: var(--zauber-space-1) solid var(--zf-tone);
+  border-radius: var(--zauber-radius-sm); background: var(--zf-tint);
+  font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); overflow-wrap: anywhere; }
+.zf-val.new { --zf-tone: var(--zauber-color-positive); --zf-tint: var(--zauber-color-positive-tint); }
+.zf-val .v { display: block; margin-bottom: 2px; font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zf-val .zauber-mono { color: var(--zauber-color-text); }
+.zf-changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--zauber-space-2); }
+.zf-change { padding: var(--zauber-space-3); border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.zf-change-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--zauber-space-2); }
+.zf-change-head .nm { font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zf-change-head .al { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zf-change .zauber-badge.error .zauber-dot { background: var(--zauber-color-danger); }
+.zf-change-props { margin: var(--zauber-space-3) 0 0; display: flex; flex-direction: column; gap: var(--zauber-space-2); }
+.zf-change-props .al { margin: 0; font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text); }
+
+/* ---- Sort children (C10): rows with a drag handle, the name, the date created, Move up and Move down ---- */
+.zf-sortby { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zauber-space-2); }
+.zf-sortby .lbl { font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text); margin-inline-end: var(--zauber-space-1); }
+.zf-sort { list-style: none; margin: 0; padding: 0; }
+.zf-sort-cols, .zf-sort-row { display: grid; grid-template-columns: var(--zauber-space-5) minmax(0, 1fr) calc(var(--zauber-space-10) + var(--zauber-space-8)) auto;
+  align-items: center; column-gap: var(--zauber-space-3); padding: 0 var(--zauber-space-4) 0 var(--zauber-space-5); }
+.zf-sort-cols { min-height: var(--zauber-space-8); border-bottom: 1px solid var(--zauber-color-divider);
+  font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zf-sort-cols .acts { width: calc(2 * var(--zauber-size-control-sm) + var(--zauber-space-1)); }
+.zf-sort-row { min-height: var(--zauber-space-9); background: var(--zauber-color-surface); }
+.zf-sort-row + .zf-sort-row { border-top: 1px solid var(--zauber-color-divider); }
+.zf-sort-row .grip { font-size: var(--zauber-size-icon); color: var(--zauber-color-text-tertiary); cursor: grab; }
+.zf-sort-row .nm { font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zf-sort-row .dt { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); font-variant-numeric: tabular-nums; }
+.zf-sort-row .acts { display: inline-flex; gap: var(--zauber-space-1); }
+.zf-sort-row .rz-button.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+
+/* ---- Public access (C11): the roles as a checkbox list (RadzenCheckBoxList) ---- */
+.zf-checks { display: flex; flex-direction: column; gap: var(--zauber-space-1); margin: 0; padding: 0; border: 0; }
+.zf-check { display: flex; align-items: center; gap: var(--zauber-space-3); min-height: var(--zauber-size-control-md); }
+.zf-check .rz-chkbox-label { display: inline-flex; align-items: center; gap: var(--zauber-space-2); margin: 0;
+  font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); }
+.zf-check .rz-chkbox-label .rzi { font-size: var(--zauber-size-icon); color: var(--zauber-color-text-secondary); }
+.zf-help { margin: var(--zauber-space-3) 0 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+
+/* ---- Culture and hostnames (C12): one row per domain, as the grid's columns ---- */
+.zf-domains { display: flex; flex-direction: column; }
+.zf-dom-cols, .zf-dom-row { display: grid; align-items: start; column-gap: var(--zauber-space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--zauber-size-label-column) + var(--zauber-space-10))) calc(var(--zauber-space-10) + var(--zauber-space-8)) calc(var(--zauber-space-10) + var(--zauber-space-2)); }
+.zf-dom-cols { padding-bottom: var(--zauber-space-2); font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zf-dom-row { padding-block: var(--zauber-space-2); }
+.zf-dom-row .rz-textbox, .zf-dom-row .zauber-dd { width: 100%; }
+.zf-dom-row > .rz-button { justify-self: end; margin-top: 2px; }
+.zf-dom-row .dt { padding-top: var(--zauber-space-2); font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zf-dom-row .rz-textbox[aria-invalid="true"] { border-color: var(--zauber-color-danger); box-shadow: 0 0 0 1px var(--zauber-color-danger); }
+.zf-dom-row .rz-textbox[aria-invalid="true"].is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+.zf-dom-add { margin-top: var(--zauber-space-3); }
+.zf-domhelp { margin: 0 0 var(--zauber-space-4); font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zf-domhelp q { quotes: "\201C" "\201D"; color: var(--zauber-color-text); }
+.zf-domhelp q::before, .zf-domhelp q::after { color: var(--zauber-color-text-secondary); }
+
+/* ---- Refused saves: the panel's error summary above its cards ---- */
+.zp-body > .zauber-alert { margin-bottom: var(--zauber-space-5); }
+
+/* ---- ≤768: 44px targets in panels (guide §10) ---- */
+@media (max-width: 768px) {
+  .zf-top { min-height: 44px; }
+  .zf-places .rz-tree .rz-treenode-content { min-height: 44px; }
+  .zf-choice { min-height: 44px; }
+  .zf-versions, .zf-diff { grid-template-columns: minmax(0, 1fr); }
+  .zf-sort-cols, .zf-sort-row { grid-template-columns: var(--zauber-space-5) minmax(0, 1fr) auto; padding-inline: var(--zauber-space-3); }
+  .zf-sort-cols .dc, .zf-sort-row .dt { display: none; }
+  .zf-sort-row .rz-button.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .zf-dom-cols { display: none; }
+  .zf-dom-row { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
+  .zf-check { min-height: 44px; }
+}

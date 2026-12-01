@@ -212,11 +212,11 @@
   --rz-danger-darker: var(--zauber-color-danger-hover);
   --rz-danger-light: var(--zauber-color-danger);
   --rz-danger-lighter: var(--zauber-color-danger-tint);
-  --rz-dialog-background-color: var(--zauber-color-surface);
+  --rz-dialog-background-color: var(--zauber-color-surface-raised);
   --rz-dialog-border-radius: var(--zauber-radius-xl);
   --rz-dialog-content-padding: 1.5rem;
   --rz-dialog-shadow: var(--zauber-elevation-3);
-  --rz-dialog-title-background-color: var(--zauber-color-surface);
+  --rz-dialog-title-background-color: var(--zauber-color-surface-raised);
   --rz-dialog-title-font-size: 1.125rem;
   --rz-dialog-title-font-weight: 600;
   --rz-dialog-title-letter-spacing: -0.01em;

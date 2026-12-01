@@ -1,0 +1,37 @@
+/* Recycle bin pages (M3.8: C21, G08, C14, K07). Loaded last by the p08-* pages. Styles ONLY content inside the
+   bin list (rows, cells), its row menu, the confirm dialog's body and the empty state. The header, tabs, view bar,
+   canvas, cards and property rows come from ../../css/zauber-surface.css, untouched. Token values only. */
+
+/* Name cell: the expand toggle (Radzen DataGrid's self-referencing hierarchy, LoadChildData), the type icon, the
+   name. A row with nothing below it keeps the toggle's width, so the icons line up as they do in the tree. */
+.zb-bin .rz-cell-toggle { gap: var(--zauber-space-1); min-width: 0; }
+.zb-bin .zb-tog.rz-button { flex: 0 0 auto; }
+.zb-bin .zb-tog .rzi { color: var(--zauber-color-text-secondary); }
+.zb-tog-space { display: inline-block; flex: 0 0 var(--zauber-size-control-sm); inline-size: var(--zauber-size-control-sm); }
+.zb-bin .zb-lvl-1 { padding-inline-start: var(--zauber-space-7); }
+/* An image shows a small copy of itself, a file its type's icon, as in the Media tree (b05-a) */
+.zb-bin td .name .thumb { inline-size: var(--zauber-size-icon); block-size: var(--zauber-size-icon); flex-basis: var(--zauber-size-icon); border-radius: var(--zauber-radius-sm); }
+
+/* The date column: the order the bin is listed in (most recently binned first), never sorted by the user */
+.zb-bin th.zb-when, .zb-bin td.zb-when { inline-size: 28%; }
+
+/* A row whose "..." menu is open: the button stays pressed, as a tree row's does */
+.zb-bin td.act .rz-button.is-open { background: var(--zauber-color-surface); box-shadow: inset 0 0 0 1px var(--zauber-color-border-control); }
+
+/* Row menus, anchored to the row's "..." (a static picture: the position is the anchor's) */
+.zb-menu-row1 { inset-inline-end: 53px; inset-block-start: 232px; }
+.zb-menu-child1 { inset-inline-end: 53px; inset-block-start: 284px; }
+
+/* Confirm dialog body, in line with the title after the lead icon (24 + 36 + 12) */
+.zb-dlg .rz-dialog-content { padding-inline-start: calc(var(--zauber-space-6) + var(--zauber-size-control-md) + var(--zauber-space-3)); }
+
+/* Empty state title: an h2 under the page's h1 (guide §9), in the empty state's title look */
+.zb-empty-title { margin: 0; font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+
+/* Read-only fields of a binned page (K07): the date box keeps the date picker's width */
+.zb-date { max-inline-size: var(--zauber-size-label-column); }
+
+@media (max-width: 768px) {
+  .zb-tog-space { flex-basis: 44px; inline-size: 44px; }
+  .z5-binlist li { gap: var(--zauber-space-2); padding-inline-start: var(--zauber-space-2); }
+}

@@ -7,9 +7,9 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Group | Token (`--zauber-*`) | Light | Dark | Radzen variables it drives | Use |
 |---|---|---|---|---|---|
 | Colour | `color-canvas` | `#F4F5F7` | `#09090B` | `--rz-body-background-color` | Page background behind cards (RadzenBody). |
-| Colour | `color-surface` | `#FFFFFF` | `#18181B` | `--rz-base-background-color`, `--rz-card-background-color`, `--rz-input-background-color`, `--rz-input-hover-background-color`, `--rz-input-focus-background-color`, `--rz-tabs-background-color`, `--rz-tabs-tab-selected-background-color`, `--rz-dialog-background-color`, `--rz-dialog-title-background-color`, `--rz-panel-background-color` | Cards, workspace header band, footer, inputs, dialogs. |
+| Colour | `color-surface` | `#FFFFFF` | `#18181B` | `--rz-base-background-color`, `--rz-card-background-color`, `--rz-input-background-color`, `--rz-input-hover-background-color`, `--rz-input-focus-background-color`, `--rz-tabs-background-color`, `--rz-tabs-tab-selected-background-color`, `--rz-panel-background-color` | Cards, workspace header band, footer, inputs. |
 | Colour | `color-surface-alt` | `#F9FAFB` | `#1C1C1F` | `--rz-sidebar-background-color`, `--rz-tree-background-color`, `--rz-card-flat-background-color`, `--rz-input-disabled-background-color` | Tree sidebar, flat cards, disabled inputs. |
-| Colour | `color-surface-raised` | `#FFFFFF` | `#1C1C1F` | `--rz-dropdown-open-background-color`, `--rz-menu-background-color` | Menus, popovers, split-button menu (with elevation-2). |
+| Colour | `color-surface-raised` | `#FFFFFF` | `#1C1C1F` | `--rz-dropdown-open-background-color`, `--rz-menu-background-color`, `--rz-dialog-background-color`, `--rz-dialog-title-background-color` | Menus, popovers, split-button menu (with elevation-2), dialogs (with elevation-3; one surface for the title bar and the body, so dark shows no seam). |
 | Colour | `color-surface-hover` | `#EEF0F3` | `#27272A` | `--rz-tree-node-hover-background-color`, `--rz-menu-item-hover-background-color`, `--rz-dropdown-item-hover-background-color`, `--rz-button-base-background-color` | Hover fill for rows, menu items, text buttons. |
 | Colour | `color-divider` | `#E4E6EB` | `rgba(255,255,255,0.1)` | `--rz-base-200` | Hairlines: card borders, header/footer rules, table rows. Decorative, not a control boundary. Dark: translucent white, shadcn's `--border`, so it reads the same on every layer. |
 | Colour | `color-border-control` | `#848A9A` | `#71717A` | — (used by the component layer / composed components) | Input, checkbox and outlined-button borders (WCAG 1.4.11 ≥3:1). |
@@ -105,9 +105,9 @@ that mark a state (focus ring, selected bar, tab underline, checkbox, switch, li
 |---|---|---|
 | Header | `color-header-bg` `#09090B`, a `color-divider` hairline under it | `--background`, site header `border-b` |
 | Page canvas (behind cards, side-panel body) | `color-canvas` `#09090B` | `--background` |
-| Cards, workspace header and footer bands, inputs, dialogs | `color-surface` `#18181B` | `--card` |
+| Cards, workspace header and footer bands, inputs | `color-surface` `#18181B` | `--card` |
 | Sidebar and tree, quiet fills (table header, read-only, toolbars) | `color-surface-alt` `#1C1C1F` | `--sidebar` (a hair above the card, as light's alt is a hair off white) |
-| Menus, popovers, toasts | `color-surface-raised` `#1C1C1F` + `elevation-2` (1px white/10% ring + shadow-md) | `--popover` + `border` + `shadow-md` |
+| Menus, popovers, toasts, dialogs | `color-surface-raised` `#1C1C1F` + `elevation-2` (1px white/10% ring + shadow-md) | `--popover` + `border` + `shadow-md` |
 | Side panels, dialogs | `elevation-3` (1px white/10% ring + soft shadow) | sheet `border-l` + `shadow-lg` |
 | Hover, selected row | `color-surface-hover` = `color-accent-tint` `#27272A` | `--accent` / `--sidebar-accent` |
 | Hairlines | `color-divider` `rgba(255,255,255,0.1)` | `--border` |

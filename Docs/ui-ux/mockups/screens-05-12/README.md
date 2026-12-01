@@ -4,10 +4,34 @@
 
 Design Manager, 30 Nov 2026. **Specs only.** Nothing here is built, uploaded, pushed or posted.
 This batch uses the Stage 1 system unchanged: Radzen.Blazor 13.4.0 Standard theme, `../../tokens/overrides.css`, `../css/zauber-components.css`, and the block list panel shell `../blocklist/css/zauber-blocks.css`. The new CSS for this batch is in `css/zauber-screens.css`.
-There are 31 pages, each in light and dark. That makes 62 HTML files and 62 PNGs (`png/<page>-<theme>@1x.png`; @2x renders are made on demand and not committed); the parked `s07-e` (2 HTML, 2 PNGs) is in `html-deferred/` and `png-deferred/`, the other 30 in `html/` and `png/`. `png-before/` (moved from `png/before/` in the 30 Nov review) holds 29 files: the 8 s06 first-redo before copies (`*-round1-before-*`, renamed so they no longer share names with the current pages), one comparison image, the 8 s06 second-round before copies (`*-round2-before-*`), the 4 s11-a copies from before the Default language fix (`s11-a-global-settings-dlang-before-{light,dark}@{1x,2x}.png`), the 4 s11-a copies from before the API keys fix (`s11-a-global-settings-apikeys-before-*`), and 4 s12-f copies (`s12-f-save-error-toast-s11-before-*`).
+There are 32 pages, each in light and dark. That makes 64 HTML files and 64 PNGs (`png/<page>-<theme>@1x.png`; @2x renders are made on demand and not committed); the parked `s07-e` (2 HTML, 2 PNGs) is in `html-deferred/` and `png-deferred/`, the other 31 in `html/` and `png/` (`s12-g` added in M3.7). `png-before/` (moved from `png/before/` in the 30 Nov review) holds 29 files: the 8 s06 first-redo before copies (`*-round1-before-*`, renamed so they no longer share names with the current pages), one comparison image, the 8 s06 second-round before copies (`*-round2-before-*`), the 4 s11-a copies from before the Default language fix (`s11-a-global-settings-dlang-before-{light,dark}@{1x,2x}.png`), the 4 s11-a copies from before the API keys fix (`s11-a-global-settings-apikeys-before-*`), and 4 s12-f copies (`s12-f-save-error-toast-s11-before-*`).
 - Desktop pages render at 1440×900.
 - Pages with `mobile-390` in the name render at 390×844.
 - Pages with `sheet` in the name render at full page height.
+
+## M3.3 and M3.7: feedback and states (1 Dec 2026)
+Redrawn for P3 (ROADMAP M3.3, M3.7; decision RV-32); awaiting Lee's review. Build notes and strings are in
+[`../workspace/README.md`](../workspace/README.md) (R3.2, R3.3, R3.9).
+- **New `s12-g-states-kit-sheet`** (K02, R3.3; `css/zauber-states.css`): the content footer's Save and Save and publish idle,
+  busy and success; the one Save of `AdminFooterActions` (Cancel disabled while it saves); the footer at 390; the inline
+  error with Retry; which message for which failure; skeleton timing (nothing for 300 ms, then the skeleton, then the rows
+  at the same heights).
+- **`s12-a`:** four real toasts (a page saved; Actions on an item that has none; the open page changed elsewhere; an action
+  that failed); the move-to-bin confirm "Move '…' to the recycle bin?" with "You can restore it from the recycle bin.";
+  the unsaved prompt "Discard unsaved changes?" with Keep editing focused and a red Discard; the error boundary and the
+  error bar in the code's words. The buttons sit inside the dialog; the dialog title is `type-title`; the 72px body inset is
+  a class, not an inline style.
+- **List view:** `s09-a` and `s12-b` show 20 rows and "1–20 of 23"; `s12-d` "Show 3 more", `s12-e` the bottom-centre toast
+  "Moved to the recycle bin" over 22 articles. The header keeps only Filter by name (`s09-a`, `s09-d`, `s12-b`, `s12-d`,
+  `s12-e`): no "List view · N articles" meta line and no "Sorted by…" caption (R3.16).
+- **`s09-c`:** a new "Could not load" cell (the pages under Journal could not be loaded, Retry), the pager cell "21–23 of 23".
+  **`s10-a`:** the Upload note follows R6.2. Empty-state titles are `type-heading` (`s09-c`, `s10-a`, `s10-b`).
+- **`s12-f`:** "Not saved" bottom right, above the footer: the toast for a save that fails, not for a validation refusal.
+- **Dark:** the seam between a dialog's title bar and body is gone; dialogs now sit on `color-surface-raised` (a token
+  change, `tokens.md`).
+- **Toast rules (RV-32, guide §6.7):** bottom right, bottom centre at 390, stacking upward with the newest nearest the
+  corner; success and info close after 6 s and hold while hovered or focused; warning and error stay until closed; a title
+  and at most one sentence; Close only. No toast for a validation refusal.
 
 ## Media regeneration (30 Nov, 17:35)
 - **B7 bulk selection is PARKED** (Lee, 30 Nov).
@@ -67,7 +91,7 @@ The rule is in `../../UI-UX-GUIDE.md`: hard rule 9 and §6.14.
 | 9 | List views: content children, users per role, states sheet (loading, empty, no matches, empty role, pager), mobile | `s09-a-list-view-content`, `s09-b-list-view-users`, `s09-c-list-states-sheet`, `s09-d-mobile-390-list-view` | C09, I02, K02 (partly) |
 | 10 | Empty states: no content, no content types, empty folder, empty bin, no results, no activity, empty Structure, plus the new-site page | `s10-a-empty-states-sheet`, `s10-b-empty-new-site` | K01 |
 | 11 | Global settings (General tab), sign-in (desktop, and mobile with an error) | `s11-a-global-settings`, `s11-b-sign-in`, `s11-c-mobile-390-sign-in-error` | H02 (partly), J01 |
-| 12 | Toasts, confirms, unsaved-changes prompt, error boundary, unhandled-error bar | `s12-a-feedback-sheet`, `s12-b-confirm-list-view`, `s12-c-error-boundary`, `s12-d-mobile-390-confirm`, `s12-e-mobile-390-toast`, `s12-f-save-error-toast` | K03, A11, A12, C05, C15 (partly) |
+| 12 | Toasts, confirms, unsaved-changes prompt, error boundary, unhandled-error bar; the states kit (busy, success, inline error, skeleton timing) | `s12-a-feedback-sheet`, `s12-b-confirm-list-view`, `s12-c-error-boundary`, `s12-d-mobile-390-confirm`, `s12-e-mobile-390-toast`, `s12-f-save-error-toast`, `s12-g-states-kit-sheet` | K03, K02, A11, A12, C05, C15 (partly) |
 
 Mobile pages are drawn only where the screen has a real phone use. The type editor (6), Global settings (11a) and the media table (7b) have no 390 version. Structure and settings work is a desktop task. At 390 they reflow with the same rules as the Stage 1 workspace, and Lee can ask for 390 versions.
 
@@ -145,12 +169,12 @@ These are flags 20–27 in `../../RADZEN-FLAGS.md`:
 - **The grid view is new UI.** It is cheap, but Dev should confirm that thumbnails come from `GetResizeUrl` at about 352px, so the media grid doesn't load full-size images.
 - **The 20 MB limit** and the file types shown are example values. The real values come from Global settings (`MaxUploadFileSizeInBytes`, Allowed file types).
 - **Stretched-link rows** on mobile lists and dashboards make the whole row the target, which is 60px or taller. Their ⋮ buttons sit above the link (z-index).
-- **The skeleton** shows only after 300 ms, as Stage 1 set out. The timing isn't something a still image can show.
+- **The skeleton** shows only after 300 ms, as Stage 1 set out. `s12-g` draws the timing as three stills (M3.7).
 - **The panel** for "Edit Journal" from a list view (`s05-b`, file name kept) uses today's `ContentEditor` in a side panel. Its form is just the parent page's own fields.
 
 ## Decisions for the Development Manager
-1. **Confirm buttons say what happens** ("Move to recycle bin", "Empty recycle bin", "Leave without saving") rather than Yes/No. Focus starts on Cancel. Red is only for permanent actions. This uses `ConfirmOptions.OkButtonText` and `CancelButtonText`.
-2. **Toasts have no Undo or action button.** Success and info toasts close after 5 s. Warnings and errors stay until dismissed.
+1. **Confirm buttons say what happens** ("Move to recycle bin", "Empty recycle bin", "Discard") rather than Yes/No. Focus starts on Cancel. Red is only for permanent actions. (1 Dec: Radzen's `Confirm` can't make OK red or set the first focus, so R3.9 builds our own confirm component; RV-32.)
+2. **Toasts have no Undo or action button.** Success and info toasts close after 6 s and hold while hovered or focused (RV-32, 1 Dec; was 5 s). Warnings and errors stay until dismissed.
 3. **Media grid view:** add a Grid/Table switch, Grid by default, remembered per user in local storage. The table stays the existing DataGrid.
 4. **Drag-over on the Media tab:** dropping files anywhere on the folder uploads them through the existing component. Upload keeps its own tab.
 5. **B7 bulk actions:** approve or park (Lee scopes first).
