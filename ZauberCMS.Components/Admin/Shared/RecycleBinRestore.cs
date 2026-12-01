@@ -140,7 +140,9 @@ internal static class RecycleBinRestore
             parameters.Add(nameof(RestoreToPlace.ParentName), parentName);
         }
 
-        var panel = modalService.OpenSidePanel<RestoreToPlace>(text["shared_restoreTitle", itemName ?? string.Empty], parameters);
+        // The panel's title with Restore's icon (p08-b)
+        var panel = modalService.OpenSidePanel<RestoreToPlace>(text["shared_restoreTitle", itemName ?? string.Empty],
+            subtitle: null, icon: "settings_backup_restore", parameters);
         var result = await panel.Result;
         return result is { Confirmed: true, Data: Guid chosen }
             ? new RestorePlace(true, chosen == Guid.Empty ? null : chosen)

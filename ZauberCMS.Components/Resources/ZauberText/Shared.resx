@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -414,6 +414,10 @@
   <data name="shared_restoreParentInBin" xml:space="preserve">
     <value>{0} was in {1}, which is in the recycle bin. Choose where to restore it.</value>
     <comment>Restore to another place: the instruction; {0} = the item's name, {1} = the name of the page or folder it was in</comment>
+  </data>
+  <data name="shared_restorePlaces" xml:space="preserve">
+    <value>Places</value>
+    <comment>Restore to a chosen place: the name of the box with the top level and the tree to choose from (C14, p08-b)</comment>
   </data>
   <data name="shared_restoreParentGone" xml:space="preserve">
     <value>The place {0} was in no longer exists. Choose where to restore it.</value>

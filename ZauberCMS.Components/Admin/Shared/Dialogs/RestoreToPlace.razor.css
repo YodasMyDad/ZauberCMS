@@ -1,0 +1,17 @@
+/* Restore to a chosen place (C14; mock-up admin/p08-b, zauber-b5.css .z5-lede, .z5-pick, .z5-status): where the item
+   was, a step above the box of places; the tree under the top level, a hairline between them; the choice under the box */
+.zauber-restore-lede {
+    margin: 0 0 var(--zauber-space-4);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    color: var(--zauber-color-text);
+}
+
+.zauber-restore-pick {
+    margin-top: var(--zauber-space-1);
+    padding-top: var(--zauber-space-1);
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-restore-status {
+    margin: var(--zauber-space-3) 0 0;
+}

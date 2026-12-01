@@ -1,12 +1,16 @@
-@using ZauberCMS.Core.Shared.Models
 @* The notice at the top of an item's page while the item is in the recycle bin (ZA-524, Roadmap D421; Umbraco's
    workspace shows a trashed item read-only, says it is in the recycle bin and offers Restore), with Restore when the
-   page gives it. The page puts its fields in a ReadOnlyFields and shows no Save. Nothing is drawn for a live item. *@
+   page gives it. The page puts its fields in a ReadOnlyFields and shows no Save. Nothing is drawn for a live item.
+   As UI redesign C14 draws it (R3.16, guide §7.5; mock-ups admin/p08-a, p08-f, media/k07-a): the warning tone's
+   inline notice, the bin's icon, the title and its line, and an outlined Restore inside it; a polite status. *@
 @if (Binned)
 {
-    <div class="zauber-recycled-notice">
-        <TailwindAlert Type="AlertType.Warning" Title="@L["shared_recycledItemTitle"]"
-                       DefaultMessage="@(Restore.HasDelegate ? L["shared_recycledItemRestoreText"] : L["shared_recycledItemText"])"/>
+    <div class="zauber-alert zauber-alert-warning zauber-recycled-notice" role="status">
+        <RadzenIcon Icon="delete" class="zauber-alert-icon" aria-hidden="true"/>
+        <div class="zauber-alert-body">
+            <div class="zauber-alert-title">@L["shared_recycledItemTitle"]</div>
+            <div class="zauber-alert-text">@(Restore.HasDelegate ? L["shared_recycledItemRestoreText"] : L["shared_recycledItemText"])</div>
+        </div>
         @if (Restore.HasDelegate)
         {
             <RadzenButton Icon="settings_backup_restore" Text="@L["general_restore"]" ButtonStyle="ButtonStyle.Base"

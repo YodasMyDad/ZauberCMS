@@ -1,12 +1,37 @@
-/* An item in the recycle bin (ZA-524, Roadmap D421): the notice, with Restore beside it */
+/* An item in the recycle bin (ZA-524, Roadmap D421; C14, mock-ups admin/p08-a, p08-f, media/k07-a and zauber-b5.css
+   .z5-alert): the notice's icon and text at the top, Restore centred at its end; a step below it on a page that does
+   not space its parts itself (the workspace's column does) */
 .zauber-recycled-notice {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--zauber-space-2) var(--zauber-space-4);
-    margin-bottom: var(--zauber-space-4);
+    align-items: flex-start;
+    margin-bottom: var(--zauber-space-5);
 }
 
-.zauber-recycled-notice ::deep .zauber-alert {
-    flex: 1 1 calc(var(--zauber-space-10) * 5);
+.zauber-ws-inner > .zauber-recycled-notice {
+    margin-bottom: 0;
+}
+
+.zauber-recycled-notice ::deep .zauber-alert-icon {
+    font-size: var(--zauber-size-icon);
+    color: var(--zauber-color-on-warning-tint);
+}
+
+.zauber-recycled-notice .zauber-alert-body {
+    flex: 1;
+}
+
+.zauber-recycled-notice ::deep .rz-button {
+    flex: none;
+    align-self: center;
+}
+
+/* At 768px and below Restore takes its own line under the text, a 44px target (guide §10; p08-f) */
+@media (max-width: 768px) {
+    .zauber-recycled-notice {
+        flex-wrap: wrap;
+    }
+
+    .zauber-recycled-notice ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+        margin-inline-start: calc(var(--zauber-size-icon) + var(--zauber-space-3));
+    }
 }

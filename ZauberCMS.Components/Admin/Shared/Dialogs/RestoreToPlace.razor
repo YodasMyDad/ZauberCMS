@@ -1,22 +1,22 @@
+@using System.Text.RegularExpressions
 @using ZauberCMS.Core.Media.Models
 @* Restore to another place (ZP-262, Roadmap D470; Umbraco's Restore offers another location when the original one is
-   in the recycle bin or gone): the live tree (the pages, or the media folders) and the top level, one of them chosen
-   and said in a polite status, then Save. A form, so Enter saves as Save does; Cancel beside it (ZP-231, D443). The
-   result is the chosen parent's id, Guid.Empty for the top level, as the Move panels give it. *@
+   in the recycle bin or gone; UI redesign R3.16's C14, mock-up admin/p08-b): where the item was, with the names in
+   bold, then a box of the places, the top level (when allowed) above the live tree (the pages, or the media folders),
+   the one chosen said in a polite status, and Cancel and Restore, Restore only once a place is chosen. A form, so Enter
+   restores as Restore does (ZP-231, D443). The result is the chosen parent's id, Guid.Empty for the top level, as the
+   Move panels give it. *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
-@* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362) *@
-<p class="zauber-help">@(ParentName is { Length: > 0 } parent
-                             ? L["shared_restoreParentInBin", ItemName, parent]
-                             : L["shared_restoreParentGone", ItemName])</p>
+<p class="zauber-restore-lede">@Lede</p>
 
-<EditorRow>
-    <CentreColumn>
-        @if (AllowTopLevel)
-        {
-            <div class="zauber-tree-top">
-                <TreeButton Icon="start" Name="@L["shared_restoreToTopLevel"]" OnClick="ChooseTopLevel"/>
-            </div>
-        }
+<AdminBox aria-label="@L["shared_restorePlaces"]">
+    @if (AllowTopLevel)
+    {
+        <div class="zauber-tree-top">
+            <TreeButton Icon="start" Name="@L["shared_restoreToTopLevel"]" OnClick="ChooseTopLevel"/>
+        </div>
+    }
+    <div class="@(AllowTopLevel ? "zauber-restore-pick" : null)">
         @if (IsMedia)
         {
             <MediaTree ValueChanged="Choose" DisableContextMenu="@(true)" MediaTypes="@_folders"/>
@@ -25,11 +25,12 @@
         {
             <ContentTree ValueChanged="Choose" DisableContextMenu="@(true)"/>
         }
-        <p class="zauber-help" role="status">@ChosenText</p>
-    </CentreColumn>
-</EditorRow>
+    </div>
+</AdminBox>
+<p class="zauber-help zauber-restore-status" role="status">@ChosenText</p>
 
-<AdminFooterActions SaveSubmitsForm="true" SaveDisabled="@(_chosen == null)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+<AdminFooterActions SaveSubmitsForm="true" SaveDisabled="@(_chosen == null)" SaveText="@L["general_restore"]"
+                    Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 
 @code {
@@ -59,6 +60,36 @@
         { } id when id == Guid.Empty => L["shared_restorePlaceTopLevel", ItemName],
         _ => L["shared_restorePlaceChosen", ItemName, _chosenName ?? string.Empty]
     };
+
+    // Where it was, the names in bold (p08-b): one sentence for a translation, its names never read as markup. The
+    // places are found by stand-ins given as the arguments, so a translation may put them in any order
+    private RenderFragment Lede => builder =>
+    {
+        var text = ParentName is { Length: > 0 } parent
+            ? L["shared_restoreParentInBin", Stand(0), Stand(1)].Value
+            : L["shared_restoreParentGone", Stand(0)].Value;
+        string[] names = [ItemName, ParentName ?? string.Empty];
+        // Split keeps the captured index: the parts are text, index, text, index, … text
+        var parts = StandIn().Split(text);
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (i % 2 == 1)
+            {
+                builder.OpenElement(0, "strong");
+                builder.AddContent(1, names[parts[i][0] - '0']);
+                builder.CloseElement();
+            }
+            else
+            {
+                builder.AddContent(2, parts[i]);
+            }
+        }
+    };
+
+    private static string Stand(int index) => $"{index}";
+
+    [GeneratedRegex("([01])")]
+    private static partial Regex StandIn();
 
     private void ChooseTopLevel()
     {
