@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using System.Linq.Dynamic.Core;
-using ZauberCMS.Core.Audit.Interfaces;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Languages.Interfaces;
@@ -125,10 +124,9 @@ public class LanguageService(
                 language.DateUpdated = DateTime.UtcNow;
             }
 
-            var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-            await user.AddAudit(language, $"Language ({language.LanguageCultureName})",
-                isUpdate ? AuditExtensions.AuditAction.Update : AuditExtensions.AuditAction.Create, auditService,
-                cancellationToken);
+            // The audit row goes in the change's own save, so a vetoed or failed save leaves none (ZA-801, rule 5)
+            user.StageAudit(language, $"Language ({language.LanguageCultureName})",
+                isUpdate ? AuditExtensions.AuditAction.Update : AuditExtensions.AuditAction.Create, dbContext);
             var saved = await dbContext.SaveChangesAndLog(language, handlerResult, cacheService, extensionManager, cancellationToken);
             if (saved.Success)
             {
@@ -567,11 +565,10 @@ public class LanguageService(
                 parameters.LanguageDictionary.MapTo(langDictionary);
             }
 
-            var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
-            await user.AddAudit(langDictionary, $"Language Dictionary ({langDictionary.Key})",
-                AuditExtensions.AuditAction.Update, auditService,
-                cancellationToken);
-            handlerResult = await dbContext.SaveChangesAndLog(langDictionary, handlerResult, cacheService, extensionManager, cancellationToken);
+            // With the item's save (ZA-801)
+            user.StageAudit(langDictionary, $"Language Dictionary ({langDictionary.Key})",
+                AuditExtensions.AuditAction.Update, dbContext);
+            handlerResult =await dbContext.SaveChangesAndLog(langDictionary, handlerResult, cacheService, extensionManager, cancellationToken);
             if (handlerResult.Success)
             {
                 var langTextResult = new HandlerResult<LanguageText>();
@@ -621,7 +618,6 @@ public class LanguageService(
     {
         using var scope = serviceScopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
-        var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
         var user = await currentUserAccessor.GetUserAsync(cancellationToken);
         var handlerResult = new HandlerResult<LanguageDictionary>();
 
@@ -632,9 +628,9 @@ public class LanguageService(
                 cancellationToken: cancellationToken);
             if (langDict != null)
             {
-                await user.AddAudit(langDict, $"Language Dictionary ({langDict.Key})",
-                    AuditExtensions.AuditAction.Delete, auditService,
-                    cancellationToken);
+                // In the delete's own save (ZA-801)
+                user.StageAudit(langDict, $"Language Dictionary ({langDict.Key})",
+                    AuditExtensions.AuditAction.Delete, dbContext);
                 dbContext.LanguageDictionaries.Remove(langDict);
             }
         }

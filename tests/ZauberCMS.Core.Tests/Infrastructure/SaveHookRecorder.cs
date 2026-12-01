@@ -121,6 +121,14 @@ public class RecordingUserSaveHook : RecordingSaveHook<ZauberCMS.Core.Membership
 
 public class RecordingLanguageTextSaveHook : RecordingSaveHook<ZauberCMS.Core.Languages.Models.LanguageText>;
 
+public class RecordingLanguageSaveHook : RecordingSaveHook<ZauberCMS.Core.Languages.Models.Language>;
+
+public class RecordingLanguageDictionarySaveHook : RecordingSaveHook<ZauberCMS.Core.Languages.Models.LanguageDictionary>;
+
+public class RecordingTagSaveHook : RecordingSaveHook<Tag>;
+
+public class RecordingAuditSaveHook : RecordingSaveHook<ZauberCMS.Core.Audit.Models.Audit>;
+
 /// <summary>An after-commit hook that runs before the recording one and throws when the test asks it to.</summary>
 public class ThrowingMediaCommitHook : IAfterEntityCommit<MediaItem>
 {
