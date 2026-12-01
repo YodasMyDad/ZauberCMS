@@ -100,4 +100,88 @@ public class HeaderTests(AdminSite site)
         Assert.True(violations.Count == 0, string.Join("\n", violations.Select(v =>
             $"{v.Rule}: {string.Join(" | ", v.Nodes.Select(n => n.Html))}")));
     }
+
+    /// <summary>
+    /// ZA-710: the header's focus rings were the page's focus colour on the header's ink, about 1.5:1 in light and
+    /// 2.0:1 in dark (WCAG 2.4.11, 1.4.11 need 3:1). Every Tab stop in the header (the skip link over it, the menu
+    /// button at 390, the logo, the section links, the appearance toggle, the account menu) draws a solid ring of at
+    /// least 2px in color-focus-on-dark, at least 3:1 against the header's background, in both themes.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 1440, 900)]
+    [InlineData(true, 1440, 900)]
+    [InlineData(false, 390, 844)]
+    [InlineData(true, 390, 844)]
+    public async Task ZA710_the_header_s_focus_rings_are_3_to_1_against_the_header(bool dark, int width, int height)
+    {
+        await using var context = await site.NewContextAsync(width, height, dark: dark);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{site.Data.AboutId}");
+        await page.Locator("input.zauber-name-field").WaitForAsync();
+        await AdminPage.WaitForLoadedAsync(page);
+        var background = Rgb(await page.Locator(".rz-header").EvaluateAsync<string>("h => getComputedStyle(h).backgroundColor"));
+
+        var seen = new List<string>();
+        var failures = new List<string>();
+        for (var i = 0; i < 20; i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            var stop = await page.EvaluateAsync<FocusRing?>(
+                """
+                () => {
+                  const el = document.activeElement;
+                  if (!el || !(el.closest('.rz-header') || el.matches('.zauber-skip'))) return null;
+                  const s = getComputedStyle(el);
+                  const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+                  return { name, color: s.outlineColor, style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
+                }
+                """);
+            if (stop == null)
+            {
+                break;
+            }
+
+            seen.Add(stop.Name);
+            var contrast = Contrast(Rgb(stop.Color), background);
+            if (stop.Style != "solid" || stop.Width < 2 || contrast < 3)
+            {
+                failures.Add($"\"{stop.Name}\": {stop.Style} {stop.Width}px {stop.Color}, {contrast:0.00}:1");
+            }
+        }
+
+        // The skip link, the logo, the sections (at 390 the menu button instead), the toggle and the account menu
+        Assert.True(seen.Count >= (width > 768 ? 9 : 5), "Tab stops in the header: " + string.Join(", ", seen));
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    // Read by Playwright from the page's object: a type it can make and fill
+    private sealed class FocusRing
+    {
+        public string Name { get; set; } = "";
+        public string Color { get; set; } = "";
+        public string Style { get; set; } = "";
+        public double Width { get; set; }
+    }
+
+    private static (double R, double G, double B) Rgb(string css)
+    {
+        var parts = css[(css.IndexOf('(') + 1)..css.IndexOf(')')].Split(',', ' ', '/')
+            .Where(p => p.Length > 0).Select(p => double.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        return (parts[0], parts[1], parts[2]);
+    }
+
+    private static double Contrast((double R, double G, double B) a, (double R, double G, double B) b)
+    {
+        static double Channel(double c)
+        {
+            c /= 255;
+            return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+
+        static double Luminance((double R, double G, double B) c) =>
+            0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+
+        var (high, low) = (Math.Max(Luminance(a), Luminance(b)), Math.Min(Luminance(a), Luminance(b)));
+        return (high + 0.05) / (low + 0.05);
+    }
 }
