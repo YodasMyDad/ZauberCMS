@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Data;
@@ -21,25 +22,30 @@ public partial class ContentService
     private sealed record BlockOwner(Guid PageId, string? PageName, BlockReach Reach);
 
     /// <summary>
-    /// Where the blocks of the element type <paramref name="elementTypeId"/> are, decided by reachability, as a
+    /// Where the blocks of the element types <paramref name="elementTypeIds"/> are, decided by reachability, as a
     /// permanent delete decides which blocks go with a page: each block's page is found up its
     /// <c>RelatedContentId</c> chain, and that page's values are walked through <see cref="NestedContentTree"/>, live
     /// and through drafts (its own and its blocks'). A block the walk does not reach is looked for once more in the
     /// stored values that name it, up to their pages (data an older editor saved with another parent). A block no
     /// page reaches is <c>Unreached</c>: a removed property's or composition's value, or a block inside one, holds it
-    /// (COMP-1). Recycled pages count; a block reached by a live value of one page counts as live.
+    /// (COMP-1). Recycled pages count; a block reached by a live value of one page counts as live. The pages are
+    /// walked a hundred at a time, a level of all of them in one load, and the values naming the rest are found a
+    /// chunk of blocks at a time (ZA-TBD: one scan per block and one load per level per page before).
     /// </summary>
-    private static async Task<(Dictionary<Guid, BlockOwner> Reached, List<Guid> Unreached)> FindBlockOwnersAsync(
-        IZauberDbContext dbContext, NestedContentTree tree, Guid elementTypeId, CancellationToken cancellationToken)
+    private static async Task<(Dictionary<Guid, BlockOwner> Reached, List<Guid> Unreached, Dictionary<Guid, Guid> TypeOf)>
+        FindBlockOwnersAsync(IZauberDbContext dbContext, NestedContentTree tree,
+            IReadOnlyCollection<Guid> elementTypeIds, CancellationToken cancellationToken)
     {
+        var typeIds = elementTypeIds.Distinct().ToList();
         var blocks = await dbContext.Contents.AsNoTracking()
-            .Where(x => x.ContentTypeId == elementTypeId && x.IsNestedContent)
-            .Select(x => new { x.Id, x.RelatedContentId })
+            .Where(x => typeIds.Contains(x.ContentTypeId) && x.IsNestedContent)
+            .Select(x => new { x.Id, x.RelatedContentId, x.ContentTypeId })
             .ToListAsync(cancellationToken);
         var reached = new Dictionary<Guid, BlockOwner>();
+        var typeOf = blocks.ToDictionary(b => b.Id, b => b.ContentTypeId);
         if (blocks.Count == 0)
         {
-            return (reached, []);
+            return (reached, [], typeOf);
         }
 
         var blockIds = blocks.Select(b => b.Id).ToHashSet();
@@ -53,29 +59,30 @@ public partial class ContentService
         {
             foreach (var chunk in pageIds.Where(id => !walkedPages.Contains(id)).Distinct().Chunk(100))
             {
-                foreach (var page in (await tree.LoadAsync([.. chunk], cancellationToken)).Values
-                             .Where(p => !p.IsNestedContent && walkedPages.Add(p.Id)))
+                var pages = (await tree.LoadAsync([.. chunk], cancellationToken)).Values
+                    .Where(p => !p.IsNestedContent && walkedPages.Add(p.Id)).ToList();
+                if (pages.Count == 0) continue;
+                var liveWalks = await tree.WalkManyAsync(pages, useStoredDrafts: false, cancellationToken);
+                var draftWalks = await tree.WalkManyAsync(pages.Select(NestedContentTree.WithStoredDraft).ToList(),
+                    useStoredDrafts: true, cancellationToken);
+                foreach (var page in pages)
                 {
-                    var liveWalk = await tree.WalkAsync(page, null, useStoredDrafts: false, cancellationToken);
-                    var draftWalk = await tree.WalkAsync(NestedContentTree.WithStoredDraft(page), null,
-                        useStoredDrafts: true, cancellationToken);
-                    var live = liveWalk.Ids;
+                    var liveReach = page.Deleted ? BlockReach.RecycleBin : BlockReach.Live;
+                    var draftReach = page.Deleted ? BlockReach.RecycleBin : BlockReach.Draft;
+                    var live = liveWalks[page.Id].Ids;
                     foreach (var id in live.Where(blockIds.Contains))
                     {
-                        reached[id] = new BlockOwner(page.Id, page.Name,
-                            page.Deleted ? BlockReach.RecycleBin : BlockReach.Live);
+                        reached[id] = new BlockOwner(page.Id, page.Name, liveReach);
                     }
 
-                    foreach (var id in draftWalk.Ids.Where(id => blockIds.Contains(id) && !live.Contains(id)))
+                    foreach (var id in draftWalks[page.Id].Ids.Where(id => blockIds.Contains(id) && !live.Contains(id)))
                     {
-                        reached.TryAdd(id, new BlockOwner(page.Id, page.Name,
-                            page.Deleted ? BlockReach.RecycleBin : BlockReach.Draft));
+                        reached.TryAdd(id, new BlockOwner(page.Id, page.Name, draftReach));
                     }
 
-                    if (liveWalk.Truncated || draftWalk.Truncated)
+                    if (liveWalks[page.Id].Truncated || draftWalks[page.Id].Truncated)
                     {
-                        truncatedPages[page.Id] = new BlockOwner(page.Id, page.Name,
-                            page.Deleted ? BlockReach.RecycleBin : BlockReach.Live);
+                        truncatedPages[page.Id] = new BlockOwner(page.Id, page.Name, liveReach);
                     }
                 }
             }
@@ -103,17 +110,7 @@ public partial class ContentService
         var rest = blockIds.Where(id => !reached.ContainsKey(id)).ToList();
         if (rest.Count > 0)
         {
-            var holdersOf = new Dictionary<Guid, List<Guid>>();
-            foreach (var id in rest)
-            {
-                var idText = id.ToString();
-                holdersOf[id] = await dbContext.ContentPropertyValues.AsNoTracking()
-                    .Where(v => v.Value.Contains(idText))
-                    .Select(v => v.ContentId)
-                    .Distinct()
-                    .ToListAsync(cancellationToken);
-            }
-
+            var holdersOf = await FindHoldersAsync(dbContext, rest, cancellationToken);
             var holders = holdersOf.Values.SelectMany(h => h).ToHashSet();
             holders.ExceptWith(blockIds.Where(reached.ContainsKey));
             if (holders.Count > 0)
@@ -131,7 +128,43 @@ public partial class ContentService
             }
         }
 
-        return (reached, blockIds.Where(id => !reached.ContainsKey(id)).ToList());
+        return (reached, blockIds.Where(id => !reached.ContainsKey(id)).ToList(), typeOf);
+    }
+
+    /// <summary>
+    /// The items whose stored values name each of <paramref name="blockIds"/>: one query per chunk of blocks (a value
+    /// holding any of them), matched to each block in memory.
+    /// </summary>
+    private static async Task<Dictionary<Guid, List<Guid>>> FindHoldersAsync(IZauberDbContext dbContext,
+        List<Guid> blockIds, CancellationToken cancellationToken)
+    {
+        var holdersOf = blockIds.ToDictionary(id => id, _ => new List<Guid>());
+        var value = Expression.Parameter(typeof(ContentPropertyValue), "v");
+        var valueText = Expression.Property(value, nameof(ContentPropertyValue.Value));
+        var contains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
+        foreach (var chunk in blockIds.Chunk(50))
+        {
+            var texts = chunk.Select(id => id.ToString()).ToList();
+            Expression? any = null;
+            foreach (var text in texts)
+            {
+                Expression test = Expression.Call(valueText, contains, Expression.Constant(text));
+                any = any == null ? test : Expression.OrElse(any, test);
+            }
+
+            var rows = await dbContext.ContentPropertyValues.AsNoTracking()
+                .Where(Expression.Lambda<Func<ContentPropertyValue, bool>>(any!, value))
+                .Select(v => new { v.ContentId, v.Value })
+                .ToListAsync(cancellationToken);
+            for (var i = 0; i < chunk.Length; i++)
+            {
+                holdersOf[chunk[i]].AddRange(rows
+                    .Where(r => r.Value.Contains(texts[i], StringComparison.Ordinal))
+                    .Select(r => r.ContentId).Distinct());
+            }
+        }
+
+        return holdersOf;
     }
 
     /// <summary>
@@ -236,18 +269,26 @@ public partial class ContentService
             .ToListAsync(cancellationToken);
         var byType = counts.ToDictionary(c => c.TypeId);
 
-        var tree = new NestedContentTree(dbContext, extensionManager, logger);
+        // Every element type's blocks in one walk, not one per type (ZA-TBD)
+        var elementTypeIds = types.Where(t => t.IsElementType).Select(t => t.Id).ToList();
+        var (reached, unreached, typeOf) = elementTypeIds.Count == 0
+            ? ([], [], [])
+            : await FindBlockOwnersAsync(dbContext, new NestedContentTree(dbContext, extensionManager, logger),
+                elementTypeIds, cancellationToken);
+        var reachByType = reached.GroupBy(r => typeOf[r.Key])
+            .ToDictionary(g => g.Key, g => g.Select(r => r.Value.Reach).ToList());
+        var unreachedByType = unreached.GroupBy(id => typeOf[id]).ToDictionary(g => g.Key, g => g.Count());
         foreach (var type in types)
         {
             var count = byType.GetValueOrDefault(type.Id);
             var usage = new ContentTypeUsage { Pages = count?.Pages ?? 0, RecycledPages = count?.Recycled ?? 0 };
             if (type.IsElementType)
             {
-                var (reached, unreached) = await FindBlockOwnersAsync(dbContext, tree, type.Id, cancellationToken);
-                usage.LiveBlocks = reached.Values.Count(o => o.Reach == BlockReach.Live);
-                usage.DraftBlocks = reached.Values.Count(o => o.Reach == BlockReach.Draft);
-                usage.RecycledBlocks = reached.Values.Count(o => o.Reach == BlockReach.RecycleBin);
-                usage.UnreachedBlocks = unreached.Count;
+                var reaches = reachByType.GetValueOrDefault(type.Id) ?? [];
+                usage.LiveBlocks = reaches.Count(r => r == BlockReach.Live);
+                usage.DraftBlocks = reaches.Count(r => r == BlockReach.Draft);
+                usage.RecycledBlocks = reaches.Count(r => r == BlockReach.RecycleBin);
+                usage.UnreachedBlocks = unreachedByType.GetValueOrDefault(type.Id);
             }
 
             type.Usage = usage;

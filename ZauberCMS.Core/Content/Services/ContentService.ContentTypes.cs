@@ -582,8 +582,8 @@ public partial class ContentService
         // off the page's type held them): they go with the type, with everything below them and their tag links. The
         // database cascade would take the rows without their values.
         var tree = new NestedContentTree(dbContext, extensionManager, logger);
-        var (reachedBlocks, unreachedBlocks) =
-            await FindBlockOwnersAsync(dbContext, tree, parameters.ContentTypeId, cancellationToken);
+        var (reachedBlocks, unreachedBlocks, _) =
+            await FindBlockOwnersAsync(dbContext, tree, [parameters.ContentTypeId], cancellationToken);
         if (reachedBlocks.Count > 0)
         {
             var elementType = await dbContext.ContentTypes.AsNoTracking()

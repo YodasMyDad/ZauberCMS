@@ -197,6 +197,64 @@ internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionMan
         return walk;
     }
 
+    /// <summary>
+    /// <see cref="WalkAsync"/> of many stored roots at once, with no caller drafts: each level of all of them is read in
+    /// one load, not one per root (for what uses an element type, which walks every page holding its blocks). The
+    /// same limits per root; a block reached a second time within a root is walked once.
+    /// </summary>
+    public async Task<Dictionary<Guid, Walk>> WalkManyAsync(IReadOnlyCollection<Models.Content> roots,
+        bool useStoredDrafts, CancellationToken cancellationToken)
+    {
+        var walks = roots.ToDictionary(r => r.Id, _ => new Walk());
+        var seen = roots.ToDictionary(r => r.Id, r => new HashSet<Guid> { r.Id });
+        var level = roots.Select(r => (RootId: r.Id, ParentId: r.Id, Values: r)).ToList();
+
+        for (var depth = 0; level.Count > 0; depth++)
+        {
+            var references = new List<(Guid RootId, Guid ParentId, Guid Id)>();
+            foreach (var (rootId, parentId, values) in level)
+            {
+                if (walks[rootId].Truncated) continue;
+                foreach (var (_, _, ids) in await GetReferencesAsync(values, cancellationToken))
+                {
+                    references.AddRange(ids.Where(seen[rootId].Add).Select(id => (rootId, parentId, id)));
+                }
+            }
+
+            if (references.Count == 0) break;
+
+            if (depth >= MaxDepth)
+            {
+                foreach (var rootId in references.Select(r => r.RootId).Distinct())
+                {
+                    walks[rootId].Truncated = true;
+                }
+
+                break;
+            }
+
+            var stored = await LoadAsync(references.Select(r => r.Id).Distinct().ToList(), cancellationToken);
+            level = [];
+            foreach (var (rootId, parentId, id) in references)
+            {
+                var walk = walks[rootId];
+                if (walk.Truncated || !stored.TryGetValue(id, out var row) || !row.IsNestedContent) continue;
+                if (walk.Ids.Count >= MaxBlocks)
+                {
+                    walk.Truncated = true;
+                    continue;
+                }
+
+                var values = useStoredDrafts ? WithStoredDraft(row) : row;
+                walk.Nodes.Add(new Node(id, parentId, values, row, false, depth));
+                walk.Ids.Add(id);
+                level.Add((rootId, id, values));
+            }
+        }
+
+        return walks;
+    }
+
     /// <summary>Stored rows by id, not tracked, with property data and the stored draft.</summary>
     public async Task<Dictionary<Guid, Models.Content>> LoadAsync(List<Guid> ids, CancellationToken cancellationToken)
     {
