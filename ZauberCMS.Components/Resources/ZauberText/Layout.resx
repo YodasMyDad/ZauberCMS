@@ -38,7 +38,7 @@
   </data>
   <data name="layout_currentPassword" xml:space="preserve">
     <value>Current password</value>
-    <comment>Your account panel: placeholder and label of the current password, to change the password</comment>
+    <comment>Your account panel: the label of the current password, to change the password</comment>
   </data>
   <data name="layout_currentPasswordForEmail" xml:space="preserve">
     <value>Your current password, to change the email address</value>
@@ -94,15 +94,15 @@
   </data>
   <data name="layout_newEmailAddress" xml:space="preserve">
     <value>New email address</value>
-    <comment>Your account panel: placeholder and label</comment>
+    <comment>Your account panel: a field's label</comment>
   </data>
   <data name="layout_newPassword" xml:space="preserve">
     <value>New password</value>
-    <comment>Your account panel: placeholder and label</comment>
+    <comment>Your account panel: a field's label</comment>
   </data>
   <data name="layout_newPasswordAgain" xml:space="preserve">
     <value>New password again</value>
-    <comment>Your account panel: placeholder and label of the password confirmation</comment>
+    <comment>Your account panel: the label of the password confirmation</comment>
   </data>
   <data name="layout_noPasswordCaption" xml:space="preserve">
     <value>Your account has no password: you sign in with an external login. "Forgot your password" on the sign-in page sets one.</value>
@@ -214,6 +214,6 @@
   </data>
   <data name="layout_yourCurrentPassword" xml:space="preserve">
     <value>Your current password</value>
-    <comment>Your account panel: placeholder of the password field next to the new email address</comment>
+    <comment>Your account panel: the label of the password field next to the new email address</comment>
   </data>
 </root>

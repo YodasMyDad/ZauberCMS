@@ -219,8 +219,8 @@
                 ThemeService.SetTheme(IsDark ? AdminTheme.Light : AdminTheme.Dark);
                 break;
             case YourAccount:
-                // The one side-panel shell (R3.1), its sub line the signed-in user's name (a08-b)
-                ModalService?.OpenSidePanel<CurrentUserPanel>(L["layout_yourAccount"], _userName, "person");
+                // The one side-panel shell (R3.1); its sub line, the name saved, is the panel's own (a08-b, ZA-736)
+                ModalService?.OpenSidePanel<CurrentUserPanel>(L["layout_yourAccount"], subtitle: null, icon: "person");
                 break;
             case LogOut:
                 NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.ApiLogout), true);

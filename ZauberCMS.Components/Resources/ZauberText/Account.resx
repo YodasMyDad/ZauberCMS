@@ -214,7 +214,7 @@
   </data>
   <data name="account_signOut" xml:space="preserve">
     <value>Sign out</value>
-    <comment>Sign-out page: title and button</comment>
+    <comment>Sign-out page: title and button; the admin header's account menu: its last item</comment>
   </data>
   <data name="account_signOutConfirm" xml:space="preserve">
     <value>Do you want to sign out?</value>

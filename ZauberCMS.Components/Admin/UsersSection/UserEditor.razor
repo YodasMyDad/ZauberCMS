@@ -327,8 +327,9 @@ else
         if (IsSelf)
         {
             // Your own password needs your current one (D72): the panel asks for it
+            // Its sub line is the name saved, which the panel reads, not this page's box being typed in (ZA-736)
             ModalService.OpenSidePanel<ZauberCMS.Components.Admin.Layout.CurrentUserPanel>(L["users_yourAccount"],
-                User?.UserName, "person");
+                subtitle: null, icon: "person");
             return;
         }
 

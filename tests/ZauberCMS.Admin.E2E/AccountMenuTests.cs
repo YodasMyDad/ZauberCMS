@@ -255,10 +255,11 @@ public class AccountMenuTests(AdminSite site)
         await Assertions.Expect(page.Locator(Panel).GetByRole(AriaRole.Button, new() { Name = "Save language" })).ToBeDisabledAsync();
         await page.Locator(Panel + " .bm-close").ClickAsync();
 
-        // Sign out: the sign-in cookie is gone, so the admin asks for it again
+        // Sign out: the sign-in cookie is gone, so the admin asks for it again. The sign-out page posts its form as it
+        // loads: wait for where the post lands, or going on cancels it before its cookie is deleted (ZA-733)
         await page.Locator(Avatar).ClickAsync();
         await page.Locator(MenuItems).Last.ClickAsync();
-        await page.WaitForURLAsync(url => !new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
+        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/");
         await page.GotoAsync("/admin/content");
         await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/Account/Login", StringComparison.OrdinalIgnoreCase));
     }
@@ -291,6 +292,57 @@ public class AccountMenuTests(AdminSite site)
             "const b = document.querySelector('.rz-header [data-zauber-profile]'); " +
             "return Math.abs(parseFloat(p.style.left) + p.offsetWidth - b.getBoundingClientRect().right) <= 1.5; }",
             null, new() { Timeout = 5000 });
+    }
+
+    [Fact]
+    public async Task ZA736_the_panel_s_sub_line_is_the_saved_name_not_one_being_typed()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var user = await site.Data.CreateUserAsync("Uma Unsaved", "uma@example.test", Constants.Roles.AdminRoleName, ct);
+        await using var context = await site.NewContextAsync(1440, 900, signedIn: false);
+        var page = await context.NewPageAsync();
+        await AdminPage.SignInAsync(page, "uma@example.test", SampleSite.Password);
+        await AdminPage.GotoAsync(page, $"/admin/users/edit/{user.Id}");
+
+        // A new name typed on your own page in Users, not saved, then Change password (your account's panel)
+        var name = page.Locator("input[name=Name]");
+        await name.WaitForAsync();
+        await name.FillAsync("Uma Typed");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Change password", Exact = true }).ClickAsync();
+        await page.Locator(Panel + " input[name=CurrentUserName]").WaitForAsync();
+
+        // The sub line is the name saved, as the panel's Name box is
+        await Assertions.Expect(page.Locator(Panel + " .zauber-panel-subtitle")).ToHaveTextAsync("Uma Unsaved");
+        await Assertions.Expect(page.Locator(Panel + " input[name=CurrentUserName]")).ToHaveValueAsync("Uma Unsaved");
+    }
+
+    [Fact]
+    public async Task ZA737_each_form_s_status_region_is_there_before_what_it_says()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await site.Data.CreateUserAsync("Sol Status", "sol@example.test", Constants.Roles.EditorRoleName, ct);
+        await using var context = await site.NewContextAsync(1440, 900, signedIn: false);
+        var page = await context.NewPageAsync();
+        await AdminPage.SignInAsync(page, "sol@example.test", SampleSite.Password);
+        await OpenYourAccountAsync(page, keyboard: false);
+        var panel = page.Locator(Panel);
+
+        // A live region that arrives holding its text is often not read out: each form's is there, empty, from the start
+        var regions = panel.Locator(".zauber-current-user-card form [role=status]");
+        await Assertions.Expect(regions).ToHaveCountAsync(3);
+        foreach (var region in await regions.AllAsync())
+        {
+            await Assertions.Expect(region).ToBeEmptyAsync();
+        }
+
+        // Saved: the name's region says so, the same element filled
+        var nameRegion = panel.Locator("section[aria-labelledby=current-user-name] [role=status]");
+        var before = await nameRegion.ElementHandleAsync();
+        await panel.Locator("input[name=CurrentUserName]").FillAsync("Sol Stated");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Save name" }).ClickAsync();
+        await Assertions.Expect(nameRegion).ToContainTextAsync("Your name was changed.");
+        Assert.True(await before.EvaluateAsync<bool>("e => e.isConnected && e.textContent.includes('Your name was changed.')"),
+            "The status region was replaced, not filled");
     }
 
     [Theory]

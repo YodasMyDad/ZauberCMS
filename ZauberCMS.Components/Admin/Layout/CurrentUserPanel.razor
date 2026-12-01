@@ -50,7 +50,8 @@ else
                         <FieldMessage Validation="@_nameValidation" For="CurrentUserName" Field="@UserNameField"/>
                     </div>
                 </div>
-                @ShowMessage(_nameMessage)
+                @Status(Success(_nameMessage))
+                @Refusal(_nameMessage)
                 <div class="zauber-current-user-actions">
                     <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
                                   Text="@L["layout_saveName"]" Disabled="@_busy"/>
@@ -91,11 +92,8 @@ else
                             <FieldMessage Validation="@_emailValidation" For="EmailCurrentPassword" Field="@CurrentPasswordField"/>
                         </div>
                     </div>
-                    @if (_emailSentTo != null)
-                    {
-                        @Note(Bold(L["layout_emailLinkSent"].Value, _emailSentTo))
-                    }
-                    @ShowMessage(_emailMessage)
+                    @Status(_emailSentTo != null ? Bold(L["layout_emailLinkSent"].Value, _emailSentTo) : Success(_emailMessage))
+                    @Refusal(_emailMessage)
                     <div class="zauber-current-user-actions">
                         <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
                                       Text="@L["layout_sendLink"]" Disabled="@_busy"/>
@@ -151,7 +149,8 @@ else
                             <FieldMessage Validation="@_passwordValidation" For="ConfirmPassword" Field="@ConfirmPasswordField"/>
                         </div>
                     </div>
-                    @ShowMessage(_passwordMessage)
+                    @Status(Success(_passwordMessage))
+                    @Refusal(_passwordMessage)
                     <div class="zauber-current-user-actions">
                         <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
                                       Text="@L["layout_changePassword"]" Disabled="@_busy"/>
@@ -230,6 +229,9 @@ else
         }
 
         _name = _user.UserName;
+        // The panel's sub line is the name saved (a08-b): one source, whoever opened the panel (ZA-736: a page in
+        // Users gave the name being typed in its box)
+        ModalInstance?.SetSubtitle(_user.UserName);
         _hasPassword = !string.IsNullOrEmpty(_user.PasswordHash);
         // The user's own page in Users is for those who may open Users (D70)
         _mayOpenUsers = await BackOfficeAccess.CanOpenSectionAsync(await CurrentUser.GetPrincipalAsync(),
@@ -432,12 +434,20 @@ else
 
     private static RenderFragment Plain(string text) => builder => builder.AddContent(0, text);
 
-    // What a form did, under its fields, read out when it appears (a08-c; the panel says it in its own lines, D273)
+    // What a form did, under its fields (a08-c; the panel says it in its own lines, D273)
     private static RenderFragment Note(RenderFragment text) =>
-        @<p class="zauber-current-user-note" role="status">
+        @<p class="zauber-current-user-note">
             <RadzenIcon Icon="check_circle" aria-hidden="true"/>
             <span>@text</span>
         </p>;
+
+    // Each form's live region, in its card from the first render and empty until the form has done something: a
+    // region that arrives holding its text is often not read out (ZA-737). What it did goes in it as its note
+    private static RenderFragment Status(RenderFragment? note) =>
+        @<div role="status">@if (note != null)
+            {
+                @Note(note)
+            }</div>;
 
     // A refusal's reasons about a box under it, the focus on the first; the others in the part's message, as before
     private static (AlertType Type, string Text)? ShowOthers(FormValidation validation, List<ResultMessage> messages)
@@ -447,13 +457,13 @@ else
         return others.Count == 0 ? null : (AlertType.Error, others.MessagesAsString());
     }
 
-    // A success as the form's note, a refusal the field messages do not hold as an alert (read out when it appears)
-    private static RenderFragment ShowMessage((AlertType Type, string Text)? message) =>
-        @<text>@if (message is { Type: AlertType.Success } done)
-        {
-            @Note(Plain(done.Text))
-        }
-        else if (message is { } shown)
+    // A success, for the form's status region
+    private static RenderFragment? Success((AlertType Type, string Text)? message) =>
+        message is { Type: AlertType.Success } done ? Plain(done.Text) : null;
+
+    // A refusal the field messages do not hold, as an alert (read out when it appears)
+    private static RenderFragment Refusal((AlertType Type, string Text)? message) =>
+        @<text>@if (message is { Type: not AlertType.Success } shown)
         {
             <div role="alert" class="zauber-current-user-message">
                 <TailwindAlert Type="@shown.Type" Title="@shown.Text"/>

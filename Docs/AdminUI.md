@@ -52,15 +52,16 @@ registered by `Startup/AdminUiStartup.cs`. A plugin with admin UI references `Za
   `wwwroot/js/admin-sidebar.js`) sets Radzen's `--rz-sidebar-width` on `<html>`, from 240 to 480px (and at most 60% of
   the window; 296px by default), and keeps it per browser in `localStorage` (`zauber.admin.sidebarWidth`). Keyboard:
   focus the divider, arrow keys (Shift for bigger steps), Home, End; Enter or a double-click goes back to 296px.
-  **Ctrl+[** anywhere (a control that handles the keys itself, such as a code editor's outdent, keeps them), or
-  letting go of the divider near the window's edge, collapses the navigation to a 48px rail whose **Show navigation**
+  **Ctrl+[** anywhere (a control that handles the keys itself, such as a code editor's outdent, keeps them; not while
+  a side panel, a dialog or a menu is open, ZA-718), or letting go of the divider near the window's edge, collapses the navigation to a 48px rail whose **Show navigation**
   opens it again; that is kept per browser too (`zauber.admin.sidebarRail`, `data-zauber-sidebar="rail"` on `<html>`,
   set before the first paint). The trees scroll inside `.zauber-sidebar-scroll`.
 - **768px and below** (R2.4): the header is the menu button, the logo's star, the section's name and the tools (44px
   targets), and the sidebar is a drawer over the page (`#zauber-drawer`, `min(336px, 88%)` wide, a scrim behind it)
   with the sections as icon-and-label tiles at its top (`SectionLinks Tiles="true"`; each tile shows its section's
   `ISection.Icon`). The menu button, the scrim, Escape and Ctrl+[ close it, and so does going to another page. The
-  page under it is `inert` while it is open. Until a page has set its section (`SetSection`), the drawer holds the
+  page under it is `inert` while it is open, and Tab goes round the drawer: on its last stop to its first, Shift+Tab on
+  its first to its last (the dialog pattern, ZA-727). Until a page has set its section (`SetSection`), the drawer holds the
   sections only and there is no sidebar beside the page.
 - Access: per section and role, see "Access" below. The admin IP allow-list (`GlobalSettings.AllowedAdminIpAddress`)
   is enforced by `AdminAccessMiddleware` for every `/admin` request: 403.
@@ -119,9 +120,11 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   action menus are, `zauber-action-menu`, under the header with its end under the button's) has "Your account", then
   "Sign out" (R2.10). "Your account" opens `Admin/Layout/CurrentUserPanel.razor` for every back-office user, in the
   one side-panel shell with their name as its
-  sub line (it follows a saved name, `BlazoredModalInstance.SetSubtitle`): one card per form, each field a row with its
-  label and help in the label column (stacked when the card is under 700px), the form's button at its end, what it did
-  in a note under its fields, and Close in the footer. Its parts are: their name (changed at once, no session ends),
+  sub line (the name saved, which the panel sets itself, `BlazoredModalInstance.SetSubtitle`, and follows when it is
+  changed: ZA-736): a first card that says who sets the roles and sections (with the way to the user's page in Users),
+  then one card per form, each field a row with its label and help in the label column (stacked when the card is under
+  700px), the form's button at its end, what it did in a note under its fields (in the form's live region, there from
+  the start, so it is read out: ZA-737), and Close in the footer. Its parts are: their name (changed at once, no session ends),
   their email address (a link goes to the new address and the account moves when it is opened; needs the current
   password) and their password (the current one, then the new one twice; the other sessions end and this page
   reloads through the sign-in refresh). Nothing else: roles, sections and profile properties stay on the user's page
@@ -858,7 +861,9 @@ above it restored): it reloads and is editable again, the focus on its name.
 A plugin's editor uses the guard the same way. When the page is changed elsewhere while it has unsaved changes (a tree action such as Move, another person's
 save), the editor shows what is stored now with the unsaved changes kept on top and says so when something stored
 changed: a save then keeps the rest (the move) and replaces the fields you changed (ZA-372, D202); with no changes it
-reloads quietly. Clear changes and restoring a version ask "Discard unsaved changes?" first (`ContentVersions`'
+reloads quietly, and so it does for the user's own change from the page's Actions menu or its tree row in the same
+browser tab (Publish or Unpublish of the stored page, D222: the unsaved edits stay on top, nothing is said; ZA-725,
+`ContentActionsInProgress`). Clear changes and restoring a version ask "Discard unsaved changes?" first (`ContentVersions`'
 `ConfirmRestoreAsync`). The content type page follows its stored type too (ZA-598, Roadmap D472, as Umbraco's workspace
 reloads an entity an action changed): on `AppState.OnContentTypeChanged` for its type, with no unsaved edits it reads the
 type again (on the tab that was open); with them it keeps them and says above its box, in a polite region, who changed
