@@ -89,6 +89,19 @@ public class ResnapRegressionTests
         Assert.Contains("align-self: flex-start;", alias, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// ZA-TBD: a draft page's name in the tree is italic in a box that cuts it with an ellipsis (overflow hidden), so
+    /// Inter's slanted last letter lost its top right ("Upcoming event" ended in a cut "t") at every width.
+    /// </summary>
+    [Fact]
+    public void ZATBD_an_italic_tree_name_keeps_its_last_letter()
+    {
+        var css = Css("zauber-components.css");
+        Assert.Matches(@"\.zauber-tree-name\.zauber-tree-pending\s*\{\s*padding-inline-end: var\(--zauber-space-1\);", css);
+        var trees = File.ReadAllText(Path.Combine(Components, "Core", "Extensions", "TreeExtensions.cs"));
+        Assert.Contains("\"zauber-tree-name zauber-tree-pending\"", trees, StringComparison.Ordinal);
+    }
+
     private static string Css(string file) =>
         File.ReadAllText(Path.Combine(Components, "wwwroot", "css", file));
 

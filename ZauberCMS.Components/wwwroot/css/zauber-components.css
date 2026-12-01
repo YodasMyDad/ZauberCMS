@@ -865,12 +865,17 @@ button:not(:disabled):hover > .zauber-swatch {
   color: var(--zauber-color-danger-text);
 }
 
-/* The tree's names (TreeExtensions): one line, cut with an ellipsis */
+/* The tree's names (TreeExtensions): one line, cut with an ellipsis. An italic name (a draft) keeps a space-1 step at
+   its end, so the box that cuts it does not cut its last letter's slant too. */
 .zauber-tree-name {
   display: inline-block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.zauber-tree-name.zauber-tree-pending {
+  padding-inline-end: var(--zauber-space-1);
 }
 
 /* An image's thumbnail in the media tree, the size of a tree icon's box, a step before its name */
