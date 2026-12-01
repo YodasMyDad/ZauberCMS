@@ -51,6 +51,43 @@ public class PropertyValueIdCheckTests : IAsyncLifetime
         Assert.Equal(Guid.Empty, Assert.Single(await _build.StoredValuesAsync(page.Id)).ContentTypePropertyId);
     }
 
+    // ZA-687: the step worked in one load and one save; it now goes in batches by value id, with the last id done in its
+    // row, so a run stopped part-way carries on where it was
+    [Fact]
+    public async Task ZA687_a_run_stopped_part_way_carries_on_after_the_last_value_done()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
+        var pages = new[] { await _build.NewAsync(article, "One", ("title", "1")), await _build.NewAsync(article, "Two", ("title", "2")) };
+        foreach (var page in pages)
+        {
+            await _build.SaveTreeOkAsync(page);
+            await ClearPropertyIdAsync(page.Id);
+        }
+
+        // The first value in the database's order was done by a run that stopped
+        var ordered = await _site.QueryDatabaseAsync(db => db.ContentPropertyValues.AsNoTracking()
+            .Where(v => v.ContentTypePropertyId == Guid.Empty).OrderBy(v => v.Id).Select(v => v.Id).ToListAsync(Ct));
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            db.GlobalDatas.Add(new Core.Data.Models.GlobalData
+            {
+                Alias = PropertyValueIdCheck.FlagAlias,
+                Data = System.Text.Json.JsonSerializer.Serialize(new PropertyValueIdCheck.Progress { ValuesUpTo = ordered[0] })
+            });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        await RunAsync();
+
+        var stored = await _site.QueryDatabaseAsync(db => db.ContentPropertyValues.AsNoTracking()
+            .Where(v => ordered.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.ContentTypePropertyId, Ct));
+        Assert.Equal(Guid.Empty, stored[ordered[0]]);
+        Assert.NotEqual(Guid.Empty, stored[ordered[1]]);
+        var row = await _site.QueryDatabaseAsync(db => db.GlobalDatas.AsNoTracking()
+            .SingleAsync(x => x.Alias == PropertyValueIdCheck.FlagAlias, Ct));
+        Assert.NotNull(System.Text.Json.JsonSerializer.Deserialize<PropertyValueIdCheck.Progress>(row.Data!)!.CompletedOn);
+    }
+
     private async Task RunAsync() =>
         await ActivatorUtilities.CreateInstance<PropertyValueIdCheck>(_site.Services).RunAsync(Ct);
 

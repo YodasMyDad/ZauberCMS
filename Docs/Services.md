@@ -480,9 +480,10 @@ per site; a run stopped by a shutdown carries on at the next one. Today there ar
 
 - **Property ids of stored values (`PropertyValueIdCheck`, ZA-683).** A value code stored by its alias only (no
   `ContentTypePropertyId`) gets the id of the property with that alias on its item's type, so a rename or removal of
-  the property reaches it (Roadmap PB). Once per site, recorded by the `GlobalData` row `ZauberPropertyValueIdsFilled`
-  (what it filled and what it left), saved with the values in one `SaveChangesAndLog`; a failed save leaves no row and
-  the next run tries again. A value whose alias its type does not have is left.
+  the property reaches it (Roadmap PB). In batches of 500 values by id (ZA-687), each saved through `SaveChangesAndLog`
+  with the progress (the last id done, what it filled and left) in the `GlobalData` row `ZauberPropertyValueIdsFilled`,
+  so no save is long and a run stopped part-way carries on at the next one; the row says when it is done, once per
+  site. A value whose alias its type does not have is left.
 
 - **Image sizes (`MediaSizeCheck`, ZA-405).** Images uploaded before D250 recorded the size they are stored at, so a
   photo stored on its side (EXIF orientation 5 to 8) has its width and height the wrong way round. Each JPEG, PNG and

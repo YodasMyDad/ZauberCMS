@@ -13,79 +13,193 @@ namespace ZauberCMS.Core.Content;
 
 /// <summary>
 /// A one-off data step after the update to PB (ZA-683): a property value stored with no property id (code that set it
-/// by its alias only) gets the id of the property with that alias on its item's type, so a later rename or removal of
-/// the property (RB.2, RB.5, which go by id) reaches it. A page saved since already did this for its own values.
+/// by its alias only) gets the id of the property with that alias on its item's type (its own first, then its
+/// compositions', as a page save does), so a later rename or removal of the property (RB.2, RB.5, which go by id)
+/// reaches it. A page saved since already did this for its own values.
 /// <list type="bullet">
 /// <item>Run by the daily clean-up (<c>DailyJob</c>, on the one server of a web farm that runs it, D61), never in the
 /// start, as <see cref="Media.MediaSizeCheck"/> is (D290).</item>
-/// <item>Once per site: the <c>GlobalData</c> row <see cref="FlagAlias"/> records that it ran and what it did, saved
-/// with the values in one <c>SaveChangesAndLog</c>; a failed save leaves no row, so the next run tries again.
-/// Deleting the row runs it again.</item>
+/// <item>In batches of <see cref="BatchSize"/> values by id, each saved through <c>SaveChangesAndLog</c> with the
+/// progress (the last id done) in the <c>GlobalData</c> row <see cref="FlagAlias"/>, so no save is long and a run stopped
+/// part-way carries on at the next one (ZA-687). The row says when it is done; deleting it runs the step again.</item>
 /// <item>A value whose alias the type does not have is left as it is.</item>
 /// </list>
 /// </summary>
 internal sealed class PropertyValueIdCheck(IServiceScopeFactory scopeFactory, ILogger<PropertyValueIdCheck> logger)
 {
-    /// <summary>The <c>GlobalData.Alias</c> of the row that records the step ran.</summary>
+    /// <summary>The <c>GlobalData.Alias</c> of the row with the step's progress (<see cref="Progress"/>).</summary>
     internal const string FlagAlias = "ZauberPropertyValueIdsFilled";
 
+    /// <summary>Values read and saved at a time.</summary>
+    internal const int BatchSize = 500;
+
     /// <summary>What the <see cref="FlagAlias"/> row holds, as JSON.</summary>
-    internal sealed record Outcome(DateTime CompletedOn, int Filled, int Left);
+    internal sealed record Progress
+    {
+        /// <summary>The last value id done; the next batch starts after it.</summary>
+        public Guid? ValuesUpTo { get; set; }
+
+        /// <summary>When the step finished; null while it is under way.</summary>
+        public DateTime? CompletedOn { get; set; }
+
+        public int Filled { get; set; }
+
+        public int Left { get; set; }
+    }
 
     public async Task RunAsync(CancellationToken cancellationToken = default)
+    {
+        var progress = await ReadProgressAsync(cancellationToken) ?? new Progress();
+        if (progress.CompletedOn != null)
+        {
+            return;
+        }
+
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var (done, saved) = await RunBatchAsync(progress, cancellationToken);
+            if (!saved)
+            {
+                return;
+            }
+
+            if (done)
+            {
+                break;
+            }
+        }
+
+        if (progress.Filled > 0)
+        {
+            logger.LogInformation("Gave {Filled} stored value(s) with no property id the id of their property ({Left} left)",
+                progress.Filled, progress.Left);
+        }
+    }
+
+    /// <summary>
+    /// One batch: the next <see cref="BatchSize"/> values with no property id after the cursor, filled and saved with
+    /// the progress; with none left, the completion. Returns whether the step is done and whether the save went.
+    /// </summary>
+    private async Task<(bool Done, bool Saved)> RunBatchAsync(Progress progress, CancellationToken cancellationToken)
     {
         using var scope = scopeFactory.CreateScope();
         var services = scope.ServiceProvider;
         var dbContext = services.GetRequiredService<IZauberDbContext>();
-        if (await dbContext.GlobalDatas.AsNoTracking().AnyAsync(x => x.Alias == FlagAlias, cancellationToken))
+
+        var query = from value in dbContext.ContentPropertyValues.AsNoTracking()
+            join content in dbContext.Contents on value.ContentId equals content.Id
+            where value.ContentTypePropertyId == Guid.Empty
+            select new { value.Id, value.Alias, content.ContentTypeId };
+        if (progress.ValuesUpTo is { } after)
         {
-            return;
+            query = query.Where(x => x.Id > after);
         }
 
-        var rows = await (from value in dbContext.ContentPropertyValues.AsTracking()
-                join content in dbContext.Contents on value.ContentId equals content.Id
-                where value.ContentTypePropertyId == Guid.Empty
-                select new { Value = value, content.ContentTypeId })
-            .ToListAsync(cancellationToken);
-
-        var filled = 0;
-        foreach (var byType in rows.GroupBy(r => r.ContentTypeId))
+        var page = await query.OrderBy(x => x.Id).Take(BatchSize).ToListAsync(cancellationToken);
+        var next = progress with { };
+        if (page.Count > 0)
         {
-            var ids = (await ContentTypeCompositions.LoadPropertiesAsync(dbContext, byType.Key, cancellationToken))
-                .Where(p => !string.IsNullOrWhiteSpace(p.Alias))
-                .GroupBy(p => p.Alias!, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
-            foreach (var row in byType)
+            var ids = page.Select(x => x.Id).ToList();
+            var tracked = await dbContext.ContentPropertyValues.AsTracking().Where(v => ids.Contains(v.Id))
+                .ToDictionaryAsync(v => v.Id, cancellationToken);
+            foreach (var byType in page.GroupBy(x => x.ContentTypeId))
             {
-                if (row.Value.Alias.Length > 0 && ids.TryGetValue(row.Value.Alias, out var id))
+                var aliases = await AliasesAsync(dbContext, byType.Key, cancellationToken);
+                foreach (var row in byType)
                 {
-                    row.Value.ContentTypePropertyId = id;
-                    filled++;
+                    if (tracked.TryGetValue(row.Id, out var value) && row.Alias.Length > 0 &&
+                        aliases.TryGetValue(row.Alias, out var id))
+                    {
+                        value.ContentTypePropertyId = id;
+                        next.Filled++;
+                    }
+                    else
+                    {
+                        next.Left++;
+                    }
                 }
             }
+
+            next.ValuesUpTo = page[^1].Id;
+        }
+        else
+        {
+            next.CompletedOn = DateTime.UtcNow;
         }
 
-        var flag = new GlobalData
+        if (!await SaveAsync(dbContext, services, next, cancellationToken))
         {
-            Alias = FlagAlias,
-            Data = JsonSerializer.Serialize(new Outcome(DateTime.UtcNow, filled, rows.Count - filled))
-        };
-        dbContext.GlobalDatas.Add(flag);
-        var saved = await dbContext.SaveChangesAndLog(flag, new HandlerResult<GlobalData>(),
-            services.GetRequiredService<ICacheService>(), services.GetRequiredService<ExtensionManager>(),
-            cancellationToken);
+            return (false, false);
+        }
+
+        progress.ValuesUpTo = next.ValuesUpTo;
+        progress.CompletedOn = next.CompletedOn;
+        progress.Filled = next.Filled;
+        progress.Left = next.Left;
+        return (next.CompletedOn != null, true);
+    }
+
+    /// <summary>The type's properties by alias (ignoring case), its own first, then its compositions'.</summary>
+    private static async Task<Dictionary<string, Guid>> AliasesAsync(IZauberDbContext dbContext, Guid contentTypeId,
+        CancellationToken cancellationToken) =>
+        (await ContentTypeCompositions.LoadPropertiesAsync(dbContext, contentTypeId, cancellationToken))
+        .Where(p => !string.IsNullOrWhiteSpace(p.Alias))
+        .GroupBy(p => p.Alias!, StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Saves the batch's changes with the progress row in one <c>SaveChangesAndLog</c>.</summary>
+    private async Task<bool> SaveAsync(IZauberDbContext dbContext, IServiceProvider services, Progress progress,
+        CancellationToken cancellationToken)
+    {
+        var flag = await dbContext.GlobalDatas.Where(x => x.Alias == FlagAlias).OrderBy(x => x.DateCreated)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (flag == null)
+        {
+            flag = new GlobalData { Alias = FlagAlias };
+            dbContext.GlobalDatas.Add(flag);
+        }
+
+        flag.Data = JsonSerializer.Serialize(progress);
+        flag.DateUpdated = DateTime.UtcNow;
+        var cacheService = services.GetRequiredService<ICacheService>();
+        var saved = await dbContext.SaveChangesAndLog(flag, new HandlerResult<GlobalData>(), cacheService,
+            services.GetRequiredService<ExtensionManager>(), cancellationToken);
         if (!saved.Success)
         {
-            logger.LogWarning("Values with no property id were not given one; the next daily run tries again: {Messages}",
+            logger.LogWarning("Values with no property id were not given one; the next daily run carries on: {Messages}",
                 string.Join("; ", saved.Messages.Select(m => m.Message)));
-            return;
+            return false;
         }
 
-        services.GetRequiredService<ICacheService>().ClearCachedItemsWithPrefix(nameof(Models.Content));
-        if (filled > 0)
+        cacheService.ClearCachedItemsWithPrefix(nameof(Models.Content));
+        return true;
+    }
+
+    private async Task<Progress?> ReadProgressAsync(CancellationToken cancellationToken)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+        var rows = await dbContext.GlobalDatas.AsNoTracking().Where(x => x.Alias == FlagAlias)
+            .OrderBy(x => x.DateCreated).Select(x => x.Data).ToListAsync(cancellationToken);
+        var read = rows.Select(Parse).ToList();
+        return read.FirstOrDefault(x => x?.CompletedOn != null) ?? read.FirstOrDefault();
+    }
+
+    private static Progress? Parse(string? data)
+    {
+        if (string.IsNullOrWhiteSpace(data))
         {
-            logger.LogInformation("Gave {Filled} stored value(s) with no property id the id of their property ({Left} left)",
-                filled, rows.Count - filled);
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<Progress>(data);
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 }

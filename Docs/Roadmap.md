@@ -6413,6 +6413,8 @@ compositions". No migration.
   values naming a block ignores case on every provider (ZA-681); the climb and many-page walks hold less (ZA-682);
   values stored with no property id get theirs from the daily clean-up, once per site (ZA-683, new `GlobalData` row
   `ZauberPropertyValueIdsFilled`).
+- Follow-ups (ZA-687): the daily step that fills stored values' property ids works in batches of 500 by value id,
+  keeping its progress in its row, so a site with many such values gets short saves and a stopped run carries on.
 
 ### UI redesign P1 — theme foundation (R1.1–R1.3, `Docs/ui-ux/ROADMAP.md`)
 
