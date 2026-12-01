@@ -1441,7 +1441,12 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   `data-zauber-list-add="kind"`, and calls `RemovalFocus` round the question and the delete: the focus goes to the
   next row's Delete once the rows are drawn again, else the previous one's, else Create; the script
   stops looking as soon as the person presses a key or the pointer. A grid's own Tab stop (its
-  header cells) comes first, then each row's name and Delete in turn.
+  header cells) comes first, then each row's name and Delete in turn. Tab and Shift+Tab leave a grid (ZA-652): Radzen's
+  grid prevents a key's default before the server sees it (a flag that starts set, and is set again by the arrows,
+  Page, Home, End, Enter and Space), so a Tab on the grid or on a control in its cells did nothing; the admin's script
+  moves the focus to the next Tab stop (Shift: the previous) when a Tab in a grid was prevented and nothing else moved
+  it. While the grid has the keyboard's focus, Radzen's theme rings its table (`--rz-grid-focus-outline`: the focus
+  ring's width and colour tokens). `Keyboard/DataGridKeyboardTests` (E2E) tabs into and out of each admin grid.
 - **Checking**: keyboard only (Tab, Shift+Tab, Enter, Space, the arrows, Escape) and the browser's accessibility tree
   (Playwright's snapshot); axe-core finds most of the rest.
 

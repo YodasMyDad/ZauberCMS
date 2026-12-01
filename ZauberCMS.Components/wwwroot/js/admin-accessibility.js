@@ -277,6 +277,49 @@
         }
     }, true);
 
+    // 7. Tab leaves a Radzen DataGrid (ZA-652, WCAG 2.1.2). The grid (div.rz-data-grid-data, a Tab stop) has
+    //    @onkeydown:preventDefault on a flag that starts true and is set again by an arrow, Page, Home, End, Enter or
+    //    Space key (Radzen.Blazor 13.4, RadzenDataGrid.razor.cs): the browser applies it before the server sees the
+    //    key, so a Tab on the grid, or on a link in one of its cells, did nothing. When a Tab in a grid was prevented
+    //    and nothing moved the focus, it goes to the next Tab stop (Shift: the previous), as the browser would have
+    //    taken it. The key still reaches Radzen and Blazor (nothing is stopped), and a filter popup's own focus trap,
+    //    which moves the focus itself, is left alone.
+    const gridSelector = '.rz-data-grid-data';
+    let tabFrom = null;
+    document.addEventListener('keydown', e => {
+        tabFrom = e.key === 'Tab' ? document.activeElement : null;
+    }, true);
+
+    function tabStop(from, step) {
+        // Within the dialog or side panel the grid is in, whose own trap keeps the focus there
+        const scope = from.closest('[role="dialog"], [aria-modal="true"]') ?? document;
+        const stops = Array.from(scope.querySelectorAll(focusableSelector))
+            .filter(candidate => candidate.tabIndex >= 0 && usable(candidate));
+        const at = stops.indexOf(from);
+        if (at >= 0) {
+            return stops[at + step] ?? null;
+        }
+
+        // A part of the grid that is not a Tab stop itself (a cell Radzen focused): the stops either side of it
+        const after = stops.findIndex(candidate =>
+            from.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING && !from.contains(candidate));
+        return step > 0 ? (after >= 0 ? stops[after] : null) : (after > 0 ? stops[after - 1] : after < 0 ? stops.at(-1) : null);
+    }
+
+    // On the window, after the document's listeners (Blazor's among them) have had the key
+    window.addEventListener('keydown', e => {
+        if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || !e.defaultPrevented) {
+            return;
+        }
+
+        const from = document.activeElement;
+        if (from !== tabFrom || !(from instanceof HTMLElement) || !from.closest(gridSelector)) {
+            return;
+        }
+
+        tabStop(from, e.shiftKey ? -1 : 1)?.focus();
+    });
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {
