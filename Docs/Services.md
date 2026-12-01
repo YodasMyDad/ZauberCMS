@@ -405,7 +405,7 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   (`content_elementTypeInUseOn`, the first five, then how many more). Blocks no page reaches (a value of a property or
   composition taken off the page's type held them, or a block inside such a block) are deleted with the type, with
   everything below them, their drafts and tag links, in its transaction. The climb from a block to its page goes as
-  deep as the stored chain does, and a page whose stored tree is over the walk's limits (data saved before they were
+  deep as the stored chain does (a chain that loops ends by a cycle check per start, ZA-689), and a page whose stored tree is over the walk's limits (data saved before they were
   enforced) counts every block below it that the walk did not reach as reached, at any depth (ZA-664, ZA-672). Pages are
   walked a hundred at a time, a level of all of them in one load, and the values naming unreached blocks are found
   fifty blocks per query.

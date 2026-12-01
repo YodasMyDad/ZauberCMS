@@ -181,19 +181,21 @@ public partial class ContentService
     /// <summary>
     /// For each start, the page found by following <c>RelatedContentId</c> from the given item (the item itself when
     /// it is a page), however deep: stored data can nest deeper than a save allows (ZA-672). A start whose chain ends
-    /// (no parent, a missing row) or comes back to an item it passed has none.
+    /// (no parent, a missing row) or comes back to an item it passed has none. Internal for its test (ZA-689).
     /// </summary>
-    private static async Task<Dictionary<Guid, Guid>> ClimbToPagesAsync(IZauberDbContext dbContext,
-        Dictionary<Guid, Guid?> starts, CancellationToken cancellationToken)
+    internal static async Task<Dictionary<Guid, Guid>> ClimbToPagesAsync(IZauberDbContext dbContext,
+        Dictionary<Guid, Guid?> starts, CancellationToken cancellationToken, Action<int>? rounds = null)
     {
         var pages = new Dictionary<Guid, Guid>();
         var at = starts.Where(s => s.Value != null).ToDictionary(s => s.Key, s => s.Value!.Value);
-        // Steps per start, not the items each passed (one set per block on a large site, ZA-682): a chain longer than
-        // the rows read so far has come back to an item it passed
-        var steps = at.ToDictionary(s => s.Key, _ => 0);
+        // A cycle check per start (Brent's): a few values each, not the items each passed (ZA-682), and a looped start
+        // ends within about twice its loop's length, not after as many steps as rows read (ZA-689)
+        var cycle = at.ToDictionary(s => s.Key, s => (Tortoise: s.Value, Power: 1, Lam: 0));
         var rows = new Dictionary<Guid, (bool IsNestedContent, Guid? RelatedContentId)>();
+        var round = 0;
         while (at.Count > 0)
         {
+            round++;
             var unknown = at.Values.Where(id => !rows.ContainsKey(id)).Distinct().ToList();
             foreach (var chunk in unknown.Chunk(500))
             {
@@ -217,8 +219,24 @@ public partial class ContentService
                 if (!row.IsNestedContent)
                 {
                     pages[start] = id;
+                    continue;
                 }
-                else if (row.RelatedContentId is { } parent && ++steps[start] <= rows.Count)
+
+                if (row.RelatedContentId is not { } parent)
+                {
+                    continue;
+                }
+
+                var (tortoise, power, lam) = cycle[start];
+                if (power == lam)
+                {
+                    tortoise = id;
+                    power *= 2;
+                    lam = 0;
+                }
+
+                cycle[start] = (tortoise, power, lam + 1);
+                if (parent != tortoise)
                 {
                     next[start] = parent;
                 }
@@ -227,6 +245,7 @@ public partial class ContentService
             at = next;
         }
 
+        rounds?.Invoke(round);
         return pages;
     }
 

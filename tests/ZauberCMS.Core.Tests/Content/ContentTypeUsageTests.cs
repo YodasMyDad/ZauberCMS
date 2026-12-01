@@ -138,6 +138,39 @@ public class ContentTypeUsageTests : IAsyncLifetime
         Assert.Empty(walk.Nodes);
     }
 
+    // ZA-689: a start whose parents loop ended only after more steps than rows read, so the climb's cost was the rows
+    // times the looped starts; a cycle check per start ends it within about twice its loop's length
+    [Fact]
+    public async Task ZA689_a_looped_chain_ends_in_a_few_rounds_however_many_rows_were_read()
+    {
+        var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+        var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+        var page = await _build.NewAsync(pageType, "Home", ("blocks", "[]"));
+        await _build.SaveTreeOkAsync(page);
+        var blocks = Enumerable.Range(0, 150).Select(i => new Core.Content.Models.Content
+        {
+            Name = $"Card {i}", ContentTypeId = card.Id, IsNestedContent = true, RelatedContentId = page.Id
+        }).ToList();
+        var first = new Core.Content.Models.Content { Name = "Loop A", ContentTypeId = card.Id, IsNestedContent = true };
+        var second = new Core.Content.Models.Content
+        {
+            Name = "Loop B", ContentTypeId = card.Id, IsNestedContent = true, RelatedContentId = first.Id
+        };
+        first.RelatedContentId = second.Id;
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            db.Contents.AddRange([.. blocks, first, second]);
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var rounds = 0;
+        var pages = await _site.QueryDatabaseAsync(db => ContentService.ClimbToPagesAsync(db,
+            blocks.Append(first).Append(second).ToDictionary(b => b.Id, b => b.RelatedContentId), Ct, r => rounds = r));
+
+        Assert.Equal(150, pages.Count);
+        Assert.InRange(rounds, 1, 6);
+    }
+
     /// <summary>Counts the database commands the site's DbContexts run while it is alive.</summary>
     private sealed class CommandCounter : IObserver<System.Diagnostics.DiagnosticListener>,
         IObserver<KeyValuePair<string, object?>>, IDisposable

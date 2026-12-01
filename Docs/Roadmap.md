@@ -6417,6 +6417,8 @@ compositions". No migration.
   keeping its progress in its row, so a site with many such values gets short saves and a stopped run carries on.
 - ZA-688: the same step fills the values in pending drafts too, so a draft saved before ZA-676 no longer brings a
   value back past a rename or removal when it is published.
+- ZA-689: the climb from blocks to their pages ends a looped chain by a cycle check per start, not after as many
+  steps as rows read (an element-type delete or usage on a large site with looped data no longer slows down).
 
 ### UI redesign P1 — theme foundation (R1.1–R1.3, `Docs/ui-ux/ROADMAP.md`)
 
