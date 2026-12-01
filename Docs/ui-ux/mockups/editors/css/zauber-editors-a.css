@@ -216,3 +216,18 @@ body.zea-page { background: var(--zauber-color-canvas); height: auto; }
   .zea-result { min-height: 56px; padding-inline: var(--zauber-space-3); }
   .zea-treebox .rz-tree .rz-treenode-content { min-height: 44px; } /* as the drawer's tree rows (zauber-components.css) */
 }
+
+/* ===== M3.9 ===== */
+/* E04: the types the property doesn't allow, greyed out, not hidden (RV-33; Umbraco's pickableFilter disables the tree
+   item, core/tree/tree-item/tree-item-base/tree-item-element-base.ts:231). The caret still opens it. M0.9 shares the
+   disabled row with workspace/css/zauber-flows.css. */
+.zea-treebox .rz-treenode-content[aria-disabled="true"] { cursor: not-allowed; }
+.zea-treebox .rz-treenode-content[aria-disabled="true"] .zauber-node .name,
+.zea-treebox .rz-treenode-content[aria-disabled="true"] .zauber-node .node-icon { color: var(--zauber-color-text-disabled); }
+/* E06: the image is missing. The small alert is zauber-editors-b.css's .zeb-alert-sm (M0.9 shares it); a tile stands
+   where the image was */
+.zea-alert-sm.zauber-alert { padding: 10px 12px; gap: 10px; font-size: 13px; line-height: 18px; margin-bottom: var(--zauber-space-2); }
+.zea-alert-sm.zauber-alert > .rzi { font-size: 18px; }
+.zea-missing { display: flex; align-items: center; justify-content: center; width: calc(var(--zauber-size-label-column) - var(--zauber-space-10)); aspect-ratio: 3 / 2;
+  border: 1px dashed var(--zauber-color-border-control); border-radius: var(--zauber-radius-sm); background: var(--zauber-color-surface-alt); color: var(--zauber-color-text-tertiary); }
+.zea-missing .rzi { font-size: 32px; }

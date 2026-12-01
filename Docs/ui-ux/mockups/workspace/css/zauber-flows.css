@@ -112,3 +112,29 @@
   .zf-dom-row { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
   .zf-check { min-height: 44px; }
 }
+
+/* ---- M3.9: Copy and Move, places that can't take the page (RV-29). Greyed out, not hidden, as Umbraco's tree picker
+   disables what its pickableFilter refuses (core/tree/tree-item/tree-item-base/tree-item-element-base.ts:231); the caret
+   still opens the place. One line above the tree says why (guide 2, rule 1). M0.9 shares the disabled row. ---- */
+.zf-offhelp { margin: calc(-1 * var(--zauber-space-2)) 0 var(--zauber-space-4); font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zf-pick .rz-treenode-content[aria-disabled="true"] { cursor: not-allowed; }
+.zf-pick .rz-treenode-content[aria-disabled="true"] .zauber-node .name,
+.zf-pick .rz-treenode-content[aria-disabled="true"] .zauber-node .node-icon { color: var(--zauber-color-text-disabled); }
+
+/* ---- M3.9: Public access set on a page above (C11): the roles as text on surface-alt, no border (guide 6.2) ---- */
+.zf-ro { margin: 0; padding: var(--zauber-space-1) 0; list-style: none; border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); }
+.zf-ro li { display: flex; align-items: center; gap: var(--zauber-space-2); min-height: var(--zauber-size-control-md); padding: 0 var(--zauber-space-3);
+  font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); }
+.zf-ro li .rzi { font-size: var(--zauber-size-icon); color: var(--zauber-color-text-secondary); }
+.zf-ro li + li { border-top: 1px solid var(--zauber-color-divider); }
+
+/* ---- M3.9: Version comparison loading (C07): the cards as skeletons (.zws-skel, workspace/css/zauber-ws-states.css) ---- */
+.zf-skel-head { display: flex; flex-direction: column; gap: var(--zauber-space-2); }
+.zf-skel-dl { display: grid; grid-template-columns: calc(var(--zauber-space-10) + var(--zauber-space-8)) 1fr; gap: var(--zauber-space-4); align-items: center; }
+.zws-skel.zf-skh { width: 96px; height: 16px; }
+.zws-skel.zf-skh.wide { width: 160px; }
+.zws-skel.zf-skd { width: 128px; height: 10px; }
+.zws-skel.zf-skt { width: 64px; }
+.zws-skel.zf-skv { width: 50%; }
+.zws-skel.zf-skv.short { width: 30%; }
+.zws-skel.zf-skval { width: 100%; height: 56px; }

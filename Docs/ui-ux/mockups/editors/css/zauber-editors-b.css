@@ -325,3 +325,8 @@ button.zeb-notebtn.zeb-focus { outline-offset: var(--zauber-focus-offset); }
 .zeb-dlg .btns { display: flex; justify-content: flex-end; gap: var(--zauber-space-2); padding: var(--zauber-space-4) var(--zauber-space-5) var(--zauber-space-5) var(--zauber-space-6); }
 /* Something set above the control it belongs to (the map's warning, its read-only place) */
 .zeb-alert-sm.zauber-alert.before, .zeb-ro.before { margin: 0 0 var(--zauber-space-2); }
+
+/* ===== M3.9: E11, a refused entry: its message under the pair, across the key, value and Remove columns ===== */
+.zeb-kv-msg { grid-column: 1 / -1; }
+.zeb-kv-msg .zauber-field-error { margin-top: 0; }
+.zeb-ladd + .zauber-field-error { margin-top: var(--zauber-space-2); }

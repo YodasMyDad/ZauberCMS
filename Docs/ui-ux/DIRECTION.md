@@ -61,7 +61,7 @@ It replaces stock Material 2: no purple/pink, no UPPERCASE letter-spaced buttons
 - **Picked items** (media, content, members) share one card with a thumbnail or icon, name, meta and inline actions.
 - **Footer action bar (64px, full width, sticky).**
   - Left: the breadcrumb.
-  - Right: a "Ctrl S to save" hint, then **Save** (secondary) and **Save and publish ▾** (positive split). Its menu opens upward with ZauberCMS's real actions only: Clear changes, a separator, then Unpublish in red. (Save and preview, Schedule publish and Publish with descendants were removed on 30 Nov: they're not ZauberCMS features yet; SCREENS.md C17/C18.)
+  - Right: a "Ctrl S to save" hint, then **Save and preview** (tertiary), **Save** (secondary) and **Save and publish ▾** (positive split). Its menu opens upward: Publish with descendants…, Clear changes (only with a saved draft), then Unpublish last (only when the page is published), neutral, with no separator, as Umbraco's publish menu (ROADMAP RV-24, 1 Dec). Save and preview and Publish with descendants came back as R3.12 and R3.13 (RV-30, RV-31); Schedule publish is not in this programme (SCREENS.md C18).
   - `scroll-padding-bottom` keeps focused fields clear of the bar (SC 2.4.11).
 - **Validation.** There's an error summary at the top with links to each field, an inline message under the field, a red 2px edge, and count badges on the tabs.
 - **Info view.** Two columns. On the left are Links (URL, culture, redirects) and a History timeline (avatar, who, action badge, note, time, version menu, Roll back). On the right are General (status, dates with "by", content-type and template links, ID with copy) and Referenced by. It's read-only: Created is no longer an editable date picker.
