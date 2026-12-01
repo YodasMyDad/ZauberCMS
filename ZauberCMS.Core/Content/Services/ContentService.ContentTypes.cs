@@ -128,6 +128,16 @@ public partial class ContentService
             await StageAliasRenamesAsync(dbContext, contentType, parameters.ContentType, others, cancellationToken);
             parameters.RemovalImpact = await StageRemovalsAsync(dbContext, contentType, parameters.ContentType, others,
                 cancellationToken);
+            // A copy opened before someone else's save would take off what that save added (a property, its values
+            // filled in since): it may not delete content (ZA-TBD). Types have no concurrency token; their stamp is
+            // compared here, and a save gives the caller's copy the new one
+            if (parameters.RemovalImpact.DeletesContent && parameters.ContentType.DateUpdated < contentType.DateUpdated)
+            {
+                handlerResult.AddMessage(text["content_contentTypeChangedSinceOpened", contentType.Name ?? string.Empty],
+                    ResultMessageType.Error);
+                return handlerResult;
+            }
+
             if (parameters.ImpactOnly)
             {
                 return ImpactOnlyResult(parameters, handlerResult);
@@ -153,6 +163,8 @@ public partial class ContentService
                 // Cached front-end pages hold their content type (IncludeChildren, the view) and their values; again
                 // after the commit, as SaveChangesAndLog cleared before it
                 cacheService.ClearCachedItemsWithPrefix(nameof(Models.Content));
+                // The caller's copy is now the stored one: its next save is not taken for an outdated copy
+                parameters.ContentType.DateUpdated = contentType.DateUpdated;
             }
             else
             {

@@ -414,7 +414,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   sets it too. Before this, the values stayed (the site still served them) until each page's next save dropped them
   without a word, and their blocks were never deleted. A version restore leaves out a removed property's value (RB.2),
   and so does a page saved from a copy opened before the removal (a value with no property id, set by code by its
-  alias, is kept).
+  alias, is kept). A save from a copy of the type older than the stored one (its `DateUpdated`) is refused when it
+  would delete anything (ZA-TBD); a save gives the caller's copy the stored stamp.
 
 ## Audit
 

@@ -42,6 +42,10 @@
     <value>Content types use this composition, so it has to stay a composition. Take it off those types first.</value>
     <comment>Saving a composition with "composition" turned off while types use it (it would delete their values of its properties): refused, nothing is saved</comment>
   </data>
+  <data name="content_contentTypeChangedSinceOpened" xml:space="preserve">
+    <value>{0} was changed after you opened it, and this save would delete content. Open it again and make your change there.</value>
+    <comment>Saving a content type from a copy older than the stored one when the save would delete values or blocks (a property or composition taken off): refused, nothing is saved. {0} = the content type's name</comment>
+  </data>
   <data name="content_contentIsNull" xml:space="preserve">
     <value>Content is null</value>
   </data>

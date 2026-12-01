@@ -160,6 +160,34 @@ public class CompositionRemovalTests : IAsyncLifetime
             (await _build.StoredValuesAsync(page.Id)).Select(v => (v.Alias, v.Value)));
     }
 
+    // Found in the PB review: a type page opened before someone else added a property, saved after editors filled it
+    // in, took the property off and, with RB.5, deleted every value of it
+    [Fact]
+    public async Task ZA_TBD_an_outdated_copy_of_a_type_does_not_delete_content()
+    {
+        var pageType = await _build.TypeAsync("page", properties: [TextBox("title")]);
+        var openedBefore = await _build.StoredTypeAsync(pageType.Id);
+        var withSubtitle = await _build.StoredTypeAsync(pageType.Id);
+        withSubtitle.ContentProperties.Add(TextBox("subtitle"));
+        Assert.True((await _build.SaveTypeAsync(withSubtitle)).Success);
+        var page = await _build.NewAsync(pageType, "Home", ("title", "Title"), ("subtitle", "Filled in"));
+        await _build.SaveTreeOkAsync(page);
+
+        openedBefore.Name = "Page";
+        var outdated = await _build.SaveTypeAsync(openedBefore);
+
+        Assert.False(outdated.Success);
+        Assert.Contains(await _build.StoredValuesAsync(page.Id), v => v.Alias == "subtitle");
+
+        // The page that saved goes on saving: its copy has the stored stamp after each save
+        withSubtitle.ContentProperties.RemoveAll(p => p.Alias == "subtitle");
+        Assert.True((await _build.SaveTypeAsync(withSubtitle)).Success);
+        withSubtitle.ContentProperties.RemoveAll(p => p.Alias == "title");
+        var again = await _build.SaveTypeAsync(withSubtitle);
+        Assert.True(again.Success, TestSite.Describe(again.Messages));
+        Assert.Empty(await _build.StoredValuesAsync(page.Id));
+    }
+
     private async Task<ContentType> WithoutAsync(Guid typeId, string alias)
     {
         var type = await _build.StoredTypeAsync(typeId);
