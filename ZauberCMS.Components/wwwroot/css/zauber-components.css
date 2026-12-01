@@ -428,7 +428,12 @@ button:not(:disabled):hover > .zauber-swatch {
   height: var(--zauber-size-control-md);
 }
 
-/* AdminBox: a card with a headline (Umbraco's uui-box) */
+/* AdminBox: a card with a headline (Umbraco's uui-box), its 1px divider edge (guide §6.13, the mock-ups'
+   .rz-card.zauber-box). Radzen 13.4 draws --rz-card-border on an outlined card only, so a card (filled) had none (ZA-870) */
+.rz-card.zauber-box {
+  border: var(--rz-card-border);
+}
+
 .zauber-box + .zauber-box {
   margin-top: var(--zauber-space-4);
 }

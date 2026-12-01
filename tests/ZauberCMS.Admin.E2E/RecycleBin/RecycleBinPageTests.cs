@@ -102,6 +102,9 @@ public class RecycleBinPageTests(AdminSite site)
             await Assertions.Expect(emptyState.Locator(".zauber-empty-text")).ToHaveTextAsync(
                 "Pages you move to the recycle bin wait here until you restore them or delete them for good.");
             await Assertions.Expect(emptyState.Locator("button")).ToHaveCountAsync(0);
+            // In a card with its 1px divider edge (guide §6.13; ZA-870: Radzen drew none on a filled card)
+            Assert.Equal("1px", await page.Locator(".zauber-ws .rz-card.zauber-box").EvaluateAsync<string>(
+                "e => getComputedStyle(e).borderTopWidth"));
             await Assertions.Expect(page.Locator(".zauber-ws-actions")).ToHaveCountAsync(0);
             await Assertions.Expect(link.Locator(".zauber-count")).ToHaveCountAsync(0);
             Assert.Null(await BinPage.StoredAsync(site, party.Id));
