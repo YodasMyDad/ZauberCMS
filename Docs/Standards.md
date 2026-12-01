@@ -220,7 +220,12 @@ Run: `dotnet test --solution ZauberCMS.sln -c Release` (repo root). CI runs it o
   `TestText.Localizer`, Core's English (Docs/AdminUI.md "Localisation").
 - `tests/ZauberCMS.Components.Tests` — plain unit tests of component-side models (`BlockListState`) and the
   snapshot of shipped property-editor type names (`Discovery/Snapshots/PropertyEditors.txt`: adding an editor means
-  adding a line; a line may never be removed or renamed — the names are stored in site databases).
+  adding a line; a line may never be removed or renamed — the names are stored in site databases). Source guards:
+  `TypographyGuardTests` (no known offenders, D406) and, for the UI redesign, `DesignSystemGuardTests`: inline
+  styles, Tailwind utilities, `!important`, raw hex colours and buttons outside the vocabulary
+  (Docs/ui-ux/UI-UX-GUIDE.md §2, §6.1), counted per admin file in `Admin/DesignSystemBaseline.txt`, which may only
+  shrink (a count over it fails, and so does one the tree has gone under; `ZAUBER_DESIGN_SYSTEM_ACTUAL=<file>`
+  writes the current counts).
 - `tests/ZauberCMS.Admin.E2E` — the admin end to end, in a browser (Playwright for .NET, headless Chromium).
   `Infrastructure/AdminSite` is an assembly fixture: one site per run, built as a site's `Program.cs` builds it and
   served by Kestrel on a free local port, Development environment, configuration only from the fixture (a new
