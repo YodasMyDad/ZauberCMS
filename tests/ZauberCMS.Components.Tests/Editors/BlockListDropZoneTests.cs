@@ -32,6 +32,28 @@ public class BlockListDropZoneTests
         Assert.Contains("<span class=\"drop-zone-icon\" style=\"@IconPosition(IconLeftPosition)\">", markup);
     }
 
+    /// <summary>
+    /// ZA-669: the place between two blocks is a button 12px high, under WCAG 2.5.8's 24px (axe target-size failed on
+    /// the block list at 390), and guide §9 asks 44px at 768px and below.
+    /// </summary>
+    [Fact]
+    public void ZA669_the_insert_point_is_a_24px_target_and_44px_at_768_and_below()
+    {
+        var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Editors", "Components",
+            "BlockListDropZone.razor.css"));
+        var zone = System.Text.RegularExpressions.Regex.Match(css, @"(?m)^\.block-drop-zone\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+
+        // 24px high, its negative margin only the rows' own margin (it covers no row)
+        Assert.Contains("height: var(--zauber-space-6);", zone, StringComparison.Ordinal);
+        Assert.Contains("margin: calc(var(--zauber-space-1) * -1) 0;", zone, StringComparison.Ordinal);
+
+        // At 768px and below a touch target (44px), hovered or not
+        var narrow = System.Text.RegularExpressions.Regex.Match(css,
+            @"@media \(max-width: 768px\)\s*\{(?<body>(?:[^{}]*\{[^}]*\})*)\s*\}").Groups["body"].Value;
+        Assert.Contains(".block-drop-zone.insert-mode:hover", narrow, StringComparison.Ordinal);
+        Assert.Contains("height: var(--zauber-size-touch-target);", narrow, StringComparison.Ordinal);
+    }
+
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

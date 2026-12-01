@@ -1,10 +1,13 @@
 /* The place between two blocks: a thin line that opens to an add button where the pointer is (its position the custom
-   property --zc-drop-zone-x, set on the icon), and the place a dragged block is dropped on. Token values only */
+   property --zc-drop-zone-x, set on the icon), and the place a dragged block is dropped on. Token values only.
+   A target 24px high (WCAG 2.5.8; 44px at 768px and below, guide §9, below), so the blocks are 24px apart: it was
+   12px, and axe's target-size failed at 390 (ZA-669). Its negative margin takes back the rows' own margin, so it
+   covers no part of a row and no row's button. */
 .block-drop-zone {
     position: relative;
     display: block;
     width: 100%;
-    height: var(--zauber-space-3);
+    height: var(--zauber-space-6);
     margin: calc(var(--zauber-space-1) * -1) 0;
     padding: 0;
     border: 0;
@@ -69,11 +72,22 @@
                 0 var(--zauber-space-2) var(--zauber-space-6) color-mix(in srgb, var(--rz-primary) 60%, transparent);
 }
 
-/* Expand drop zone when hovering in insert mode, or when the keyboard is on it */
+/* Expand drop zone when hovering in insert mode, or when the keyboard is on it: room for the 32px add button, the
+   blocks no further apart (the extra 4px each side is the rows' margin) */
 .block-drop-zone.insert-mode:hover,
 .block-drop-zone.insert-mode:focus-visible {
     height: var(--zauber-space-7);
     margin: calc(var(--zauber-space-2) * -1) 0;
+}
+
+/* A touch target at 768px and below, hovered or not (guide §9, §10) */
+@media (max-width: 768px) {
+    .block-drop-zone,
+    .block-drop-zone.insert-mode:hover,
+    .block-drop-zone.insert-mode:focus-visible {
+        height: var(--zauber-size-touch-target);
+        margin: calc(var(--zauber-space-1) * -1) 0;
+    }
 }
 
 .block-drop-zone:focus-visible {
