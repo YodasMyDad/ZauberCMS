@@ -1412,11 +1412,14 @@ a.zauber-skip:focus-visible {
   background: var(--zauber-color-warning);
 }
 
-/* An image's thumbnail in the media tree, the size of a tree icon's box, a step before its name */
+/* An image's thumbnail in the media tree: a small copy of itself the size of a UI icon, in the icons' column (b05-a) */
 .zauber-tree-thumb {
-  width: var(--zauber-space-6);
-  height: var(--zauber-space-6);
-  margin-inline-end: var(--zauber-space-1);
+  flex: 0 0 var(--zauber-size-icon);
+  width: var(--zauber-size-icon);
+  height: var(--zauber-size-icon);
+  margin-inline: calc(var(--zauber-space-1) / -4);
+  border-radius: var(--zauber-radius-sm);
+  object-fit: cover;
 }
 
 /* "Show N more" at the end of a tree level: accent text (the link colour; the accent fill was 3.6:1 on the dark

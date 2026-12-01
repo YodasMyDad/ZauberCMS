@@ -138,8 +138,8 @@ don't reorder without a reason written in the commit.
 | `IContentProperty` (+ `IContentPropertySettings<T>`) | Property editor (+ its settings UI) |
 | `INestedContentReferenceProvider` | Which blocks an editor's value owns (by editor alias), so they are saved, deleted, versioned and copied with the page |
 | `IBlockLabelValueFormatter` | An editor's value as plain text in a block's label (`{{alias}}` in the element type's `BlockLabel`), by editor alias; a site's own wins |
-| `ISection`, `ISectionNavGroup`, `ISectionNav`, `ISectionNavGroupAction`, `ISectionDashboard` | Admin sections, nav groups, nav items, group "…" actions, dashboard tabs; which roles may open a section is set on the role (D66); a nav item, group action, dashboard or tree context menu with `[Authorize]` shows only to users who pass it |
-| `ITreeContextMenu` | Admin tree right-click menu items, also in the item page's "Actions" menu (`ShowInActionsMenu`) |
+| `ISection`, `ISectionNavGroup`, `ISectionNav`, `ISectionNavGroupAction`, `ISectionDashboard` | Admin sections, nav groups, nav items, group "…" and "+" actions (on the caption, or the section's header when it has one group), dashboard tabs; which roles may open a section is set on the role (D66); a nav item, group action, dashboard or tree context menu with `[Authorize]` shows only to users who pass it |
+| `ITreeContextMenu` | Admin tree node "…" menu items (right-click, Menu key), also in the item page's "Actions" menu (`ShowInActionsMenu`); `Group` (`ContextMenuGroup`, default General) places an item, and a Create one is also the node's "+" ([Docs/AdminUI.md](Docs/AdminUI.md) "Tree and sidebar menus") |
 | `ICustomContentComponent`, `IDataListSource`, `ISeoCheck`, `IAccountLayout` | Components an editor picks for a page (given its `ContentId`, not the page), list-editor data sources, SEO checks, account-page layout |
 | `IStorageProvider`, `IEmailProvider` | Media storage / email backend (selected by `Zauber:Plugins:*`) |
 | `ICaptchaProvider` | CAPTCHA on the registration page (none shipped; `Zauber:Plugins:CaptchaProvider` when there are several) |
