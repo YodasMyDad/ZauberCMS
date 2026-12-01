@@ -2,25 +2,48 @@
 @using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Sections.Interfaces
 @using ZauberCMS.Core.Shared
-@* Only the sections the signed-in user may open (Roadmap D38, D67); their pages refuse everyone else as well *@
-@if (_failed)
-{
-    @* The check reads the roles on a cache miss. When that fails the header says so in its place and the rest of the
-       page carries on (ZA-215, D32), instead of the circuit ending; the exception is in the log. *@
-    <span role="alert">
-        <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Light" Icon="refresh"
-                      Text="@L["layout_sectionsFailed"]" Click="@LoadAsync"/>
-    </span>
-}
-else
-{
-    @foreach (var section in Sections)
+@* The sections the signed-in user may open (Roadmap D38, D67), as links (UI-UX guide §6.9, §7.1): the header's row, or
+   with Tiles the navigation drawer's icon-and-label tiles at 768px and below (§10). Their pages refuse everyone else
+   as well. A link is a real link, so Ctrl+click and middle-click open a section in a new tab. *@
+<nav class="@(Tiles ? "zauber-drawer-sections" : "zauber-nav")" aria-label="@L["layout_sections"]">
+    @if (_failed)
     {
-        <RadzenButton Variant="Variant.Text" Text="@(section.Name)" class="@(section.Alias == CurrentSection ? "section-nav-active" : "")"
-                      aria-current="@(section.Alias == CurrentSection ? "page" : null)"
-                      ButtonStyle="ButtonStyle.Light" Click=@(args => NavigateTo(section.IndexUrl))/>
+        @* The check reads the roles on a cache miss. When that fails the error shows in the links' place and the rest
+           of the page carries on (ZA-215, D32), instead of the circuit ending; the exception is in the log. Try again
+           runs the check again (A10, R2.13). *@
+        <div class="zauber-sections-failed" role="alert">
+            <span class="zauber-sections-failed-box">
+                <RadzenIcon Icon="error" aria-hidden="true"/>
+                <span>@L["layout_sectionsFailed"]</span>
+                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                              Icon="refresh" Text="@L["general_tryAgain"]" Click="@RetryAsync"/>
+            </span>
+        </div>
     }
-}
+    else
+    {
+        <ul class="@(Tiles ? "zauber-section-tiles" : "zauber-sections")">
+            @foreach (var section in Sections)
+            {
+                var alias = section.Alias;
+                <li>
+                    <a @ref="_links[alias]" href="@NavigationManager.ToSiteUrl(section.IndexUrl)"
+                       aria-current="@(alias == CurrentSection ? "page" : null)" @onclick="ClearTreeSelection">
+                        @if (Tiles)
+                        {
+                            <RadzenIcon Icon="@section.Icon" aria-hidden="true"/>
+                            <span>@section.Name</span>
+                        }
+                        else
+                        {
+                            @section.Name
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</nav>
 
 @code {
 
@@ -30,14 +53,25 @@ else
     [Inject] public ILogger<SectionLinks> Logger { get; set; } = null!;
 
     private IReadOnlyList<ISection> Sections { get; set; } = [];
+    private readonly Dictionary<string, ElementReference> _links = new(StringComparer.Ordinal);
     private bool _failed;
+    private bool _loading;
+    private bool _focusAfterRetry;
 
+    /// <summary>The alias of the section shown: its link is the current page (<c>aria-current="page"</c>).</summary>
     [Parameter] public string? CurrentSection { get; set; }
+
+    /// <summary>
+    /// The sections as icon-and-label tiles (<see cref="ISection.Icon"/> above the name), as the navigation drawer shows
+    /// them at 768px and below; otherwise the header's row of names.
+    /// </summary>
+    [Parameter] public bool Tiles { get; set; }
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
     private async Task LoadAsync()
     {
+        _loading = true;
         try
         {
             var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
@@ -50,13 +84,53 @@ else
             Sections = [];
             _failed = true;
         }
+        finally
+        {
+            _loading = false;
+        }
     }
 
-    private void NavigateTo(string url)
+    private async Task RetryAsync()
     {
-        // If we click the top nav items we need to clear the tree state value
-        TreeState.TreeValue = null;
-        StateHasChanged();
-        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(url));
+        if (_loading)
+        {
+            return;
+        }
+
+        await LoadAsync();
+        // Try again is gone with the error: the focus goes to the links that took its place
+        _focusAfterRetry = !_failed;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusAfterRetry)
+        {
+            return;
+        }
+
+        _focusAfterRetry = false;
+        var target = Sections.FirstOrDefault(s => s.Alias == CurrentSection) ?? Sections.FirstOrDefault();
+        if (target != null && _links.TryGetValue(target.Alias, out var link))
+        {
+            try
+            {
+                await link.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+            {
+                // The links are not on the page any more, or the circuit is gone: there is nothing to focus
+            }
+        }
+    }
+
+    // A section's page starts with nothing selected in its tree. A click that opens the link in a new tab or window
+    // (a modifier or another button) leaves this page's tree as it is.
+    private void ClearTreeSelection(MouseEventArgs e)
+    {
+        if (e.Button == 0 && !e.CtrlKey && !e.MetaKey && !e.ShiftKey && !e.AltKey)
+        {
+            TreeState.TreeValue = null;
+        }
     }
 }

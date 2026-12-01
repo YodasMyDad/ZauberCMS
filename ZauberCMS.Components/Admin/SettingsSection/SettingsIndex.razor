@@ -38,7 +38,10 @@ else
     public string Name => _text["sections_settings"];
     public string Alias => Constants.Sections.SettingsSection;
     public string IndexUrl => Url;
-    public int SortOrder => 2;
+    // After Structure, as the header draws them (UI-UX guide §7.1): Content, Media, Structure, Settings, Users
+    public int SortOrder => 3;
+    // Its tile in the navigation drawer at 768px and below
+    public string Icon => "settings";
 
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 

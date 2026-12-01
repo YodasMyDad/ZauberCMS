@@ -11,12 +11,22 @@ public static class AxeReport
 
     public static async Task<List<AxeViolation>> RunAsync(IPage page)
     {
-        var result = await page.RunAxe(new AxeRunOptions
-        {
-            RunOnly = new RunOnlyOptions { Type = "tag", Values = [.. Tags] },
-            ResultTypes = [ResultType.Violations]
-        });
+        var result = await page.RunAxe(Options());
+        return Violations(result);
+    }
 
+    /// <summary>The violations inside one part of the page (the header, the sidebar): the rules that need the whole
+    /// page, such as one main landmark, are the page run's.</summary>
+    public static async Task<List<AxeViolation>> RunAsync(ILocator part) => Violations(await part.RunAxe(Options()));
+
+    private static AxeRunOptions Options() => new()
+    {
+        RunOnly = new RunOnlyOptions { Type = "tag", Values = [.. Tags] },
+        ResultTypes = [ResultType.Violations]
+    };
+
+    private static List<AxeViolation> Violations(AxeResult result)
+    {
         return result.Violations
             .Select(v => new AxeViolation(v.Id, v.Impact, v.Help, v.HelpUrl,
                 v.Nodes.Select(n => new AxeNode(n.Target?.ToString() ?? "", Shorten(n.Html))).ToList()))

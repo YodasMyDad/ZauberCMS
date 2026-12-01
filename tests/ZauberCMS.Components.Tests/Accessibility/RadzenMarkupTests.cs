@@ -67,8 +67,8 @@ public partial class RadzenMarkupTests
         Assert.Contains("aria-expanded=\"false\"", button, StringComparison.Ordinal);
         Assert.Matches("aria-label=\"[^\"]+\"", button);
         Assert.DoesNotContain("role=\"presentation\"", html, StringComparison.Ordinal);
-        // The picture is the button's, which its label names
-        Assert.Contains("alt=\"\"", html, StringComparison.Ordinal);
+        // The avatar (the user's initials, R2.1) is the button's, which its label names
+        Assert.Matches("<span class=\"zauber-avatar\" aria-hidden=\"true\">", html);
     }
 
     [GeneratedRegex("<button[^>]*>")]

@@ -31,8 +31,8 @@ public class ResnapRegressionTests
 
     /// <summary>
     /// ZA-694: at 390 the header's two groups both shrank (zauber-row's min-width: 0), so the appearance toggle and the
-    /// account menu were squeezed off the window's edge: half the avatar showed and its menu arrow was gone. The right
-    /// group keeps its width; the sections wrap in what is left.
+    /// account menu were squeezed off the window's edge: half the avatar showed and its menu arrow was gone. The tools
+    /// at the header's end keep their width (since R2.1 one box, zauber-header-tools); the sections take what is left.
     /// </summary>
     [Fact]
     public void ZA694_the_header_s_account_menu_keeps_its_width_on_a_phone()
@@ -40,7 +40,11 @@ public class ResnapRegressionTests
         var layout = File.ReadAllText(Path.Combine(Components, "Admin", "Layout", "SectionLayout.razor"));
         var right = layout.IndexOf("<RadzenAppearanceToggle", StringComparison.Ordinal);
         var group = layout.LastIndexOf("<div class=", right, StringComparison.Ordinal);
-        Assert.StartsWith("<div class=\"zauber-row zauber-header-group zauber-no-shrink\">", layout[group..]);
+        Assert.StartsWith("<div class=\"zauber-header-tools\">", layout[group..]);
+        Assert.Contains("<UserProfile", layout[group..layout.IndexOf("</div>", group, StringComparison.Ordinal)], StringComparison.Ordinal);
+
+        var tools = Regex.Match(Css("zauber-components.css"), @"\.zauber-header-tools\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.Contains("flex: none;", tools, StringComparison.Ordinal);
     }
 
     /// <summary>

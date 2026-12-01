@@ -805,55 +805,200 @@ button:not(:disabled):hover > .zauber-swatch {
   padding: var(--zauber-space-4);
 }
 
-/* The section's sidebar (SectionLayout): its trees scroll inside it (zauber-sidebar-scroll), so the resize divider
-   on its edge (zauber-sidebar-resizer, SectionLayout.razor.css) stays put. P2 builds the drawer on it. */
+/* ---- The shell (SectionLayout; UI-UX guide §6.9, §7.1, §10; mock-ups 02-shell-tree, 02c-shell-mobile-390-drawer,
+   shell/a10). Radzen 13.4: RadzenHeader, RadzenSidebar and RadzenBody are styled by their classes here. ---- */
+
+/* The section's sidebar: its trees scroll inside it (zauber-sidebar-scroll), so the resize divider on its edge
+   (zauber-sidebar-resizer, SectionLayout.razor.css) stays put */
 .rz-sidebar.zauber-sidebar {
   position: relative;
   display: flex;
   overflow: hidden;
 }
 
-/* The current section in the header (SectionLinks; P2 makes them links): a faint fill and a bar in the header's text
-   colour. The bar is a pseudo-element, so no box-shadow takes it away; the fill wins over Radzen's transparent text
-   button (.rz-button.rz-variant-text.rz-light) by one more class (the Tailwind build forced it). */
-.rz-header .rz-button.rz-variant-text.section-nav-active {
-  background-color: color-mix(in srgb, var(--rz-on-primary-darker) 12%, transparent);
-  background-image: none;
+/* The header: 56px of the header's ink (in dark the page background, with the hairline zauber-theme.css draws),
+   then the logo, the section links, and at the end the appearance toggle and the account menu */
+.rz-header.zauber-header {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  height: var(--zauber-size-header);
+  padding-inline: var(--zauber-space-4) var(--zauber-space-3);
+}
+
+/* The logo and the product's name: a link to the admin's start, in the header's active text colour */
+.rz-header .zauber-brand,
+.rz-header .zauber-brand:hover {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  height: var(--zauber-space-8);
+  padding-inline: var(--zauber-space-1) var(--zauber-space-3);
+  margin-inline-end: var(--zauber-space-4);
+  border-radius: var(--zauber-radius-md);
+  color: var(--zauber-color-header-text-active);
+  text-decoration: none;
+}
+
+/* The logo's star in the spark colour, its one use (guide §4.1), 22px high */
+.zauber-brand-logo {
+  width: auto;
+  height: calc(var(--zauber-space-6) - var(--zauber-space-1) / 2);
+  fill: var(--zauber-color-spark);
+}
+
+.zauber-brand-name {
+  font: var(--zauber-type-heading) var(--zauber-font-sans);
+  letter-spacing: -0.01em;
+}
+
+/* The section links (SectionLinks): the header's full height, the current one in the active text colour over a 3px
+   bar. A row that does not fit scrolls sideways inside its own box, as a tab row does (guide §9 "Reflow") */
+.zauber-nav {
+  align-self: stretch;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.zauber-sections {
+  display: flex;
+  align-items: stretch;
+  gap: calc(var(--zauber-space-1) / 2);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rz-header .zauber-sections a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-inline: var(--zauber-space-3);
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-header-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.rz-header .zauber-sections a:hover {
+  background: var(--zauber-color-header-hover);
+  color: var(--zauber-color-header-text-active);
+}
+
+.rz-header .zauber-sections a[aria-current="page"] {
+  color: var(--zauber-color-header-text-active);
+}
+
+.rz-header .zauber-sections a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--zauber-space-3);
+  bottom: 0;
+  height: var(--zauber-size-indicator);
+  border-radius: var(--zauber-size-indicator) var(--zauber-size-indicator) 0 0;
+  background: var(--zauber-color-header-indicator);
+}
+
+/* The appearance toggle and the account menu, at the end: they keep their width (ZA-694) */
+.zauber-header-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--zauber-space-1);
+  margin-inline-start: auto;
+}
+
+/* The header's icon buttons (the appearance toggle, the account menu; tertiary: guide §6.1): 36px, the header's
+   text colour, the header's hover fill. More specific than the theme's text button (zauber-theme.css) */
+.rz-header.zauber-header .rz-button.rz-variant-text.rz-base {
+  min-width: var(--zauber-size-control-md);
+  height: var(--zauber-size-control-md);
+  color: var(--zauber-color-header-text);
+}
+
+.rz-header.zauber-header .rz-button.rz-variant-text.rz-base .rzi {
+  color: inherit;
+}
+
+.rz-header.zauber-header .rz-button.rz-variant-text.rz-base:not(.rz-state-disabled):hover {
+  background-color: var(--zauber-color-header-hover);
+  color: var(--zauber-color-header-text-active);
+}
+
+/* Keyboard focus in the header: the ring made for its ink (color-focus-on-dark), inset so the header does not clip
+   it (guide §4.8) */
+.rz-header .zauber-brand:focus-visible,
+.rz-header .zauber-sections a:focus-visible,
+.rz-header.zauber-header .rz-button.rz-variant-text:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus-on-dark);
+  outline-offset: calc(var(--zauber-focus-width) * -1);
   box-shadow: none;
 }
 
-.rz-header .section-nav-active {
-  position: relative;
+/* The account menu's button holds the avatar: 44px wide, as drawn */
+.rz-header.zauber-header .rz-button.zauber-account-button {
+  width: var(--zauber-size-touch-target);
+  padding: 0;
 }
 
-.rz-header .section-nav-active::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: var(--zauber-size-indicator);
-  background: var(--rz-on-primary-darker);
+/* A person's initials in a round avatar (the account menu's button) */
+.zauber-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-size-control-sm);
+  height: var(--zauber-size-control-sm);
+  border-radius: var(--zauber-radius-full);
+  background: color-mix(in srgb, var(--zauber-color-header-indicator) 25%, var(--zauber-color-header-bg));
+  color: var(--zauber-color-header-text-active);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  letter-spacing: 0.02em;
 }
 
-/* The header until P2 rebuilds it on the header tokens: SectionLayout gives RadzenHeader Radzen's primary-darker fill
-   (an accent), so its text buttons, their icons and the sidebar toggle take the colour made for that fill
-   (--rz-on-primary-darker), not the page's text colours: those were 1.3:1 in light (the icons) and 4:1 in dark (the
-   current section's name) on it (ZA-667). Scoped to that fill, so it stops when P2 takes the class away. */
-.rz-header.rz-background-color-primary-darker .rz-button.rz-variant-text,
-.rz-header.rz-background-color-primary-darker .rz-button.rz-variant-text .rzi,
-.rz-header.rz-background-color-primary-darker .rz-sidebar-toggle,
-.rz-header.rz-background-color-primary-darker .rz-sidebar-toggle .rzi {
-  color: var(--rz-on-primary-darker);
+.zauber-avatar .rzi {
+  font-size: var(--zauber-size-icon-sm);
 }
 
-.rz-header.rz-background-color-primary-darker .rz-sidebar-toggle {
-  background-color: transparent;
+/* Dark: a neutral avatar, shadcn's muted fallback (mock-up 02, dark) */
+:root[data-zauber-theme="dark"] .zauber-avatar {
+  background: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text-title);
 }
 
-.rz-header.rz-background-color-primary-darker .rz-button.rz-variant-text:not(.rz-state-disabled):hover,
-.rz-header.rz-background-color-primary-darker .rz-sidebar-toggle:hover {
-  background-color: color-mix(in srgb, var(--rz-on-primary-darker) 12%, transparent);
-  color: var(--rz-on-primary-darker);
+/* The sections could not be read (A10, R2.13): in the links' place, the inline error of guide §7.9 (the danger tint,
+   an icon, what failed) with Try again on the surface */
+.zauber-sections-failed {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.zauber-sections-failed-box {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  padding: var(--zauber-space-1);
+  padding-inline-start: var(--zauber-space-3);
+  border: var(--rz-border-width) solid color-mix(in srgb, var(--zauber-color-danger) 30%, transparent);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-danger-tint);
+  color: var(--zauber-color-on-danger-tint);
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  white-space: nowrap;
+}
+
+.zauber-sections-failed-box > .rzi {
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-danger-text);
+}
+
+.zauber-sections-failed-box .rz-button.rz-variant-outlined {
+  margin-inline-start: var(--zauber-space-1);
+  background-color: var(--zauber-color-surface);
 }
 
 /* The tree: a page not yet published, a page with public access set */

@@ -58,10 +58,7 @@ public partial class TypographyGuardTests
         new(InstallerFolder + "/InstallerAssets.cs", RawColour, "",
             "The installer's own stylesheet: it runs before the theme's static files exist, so it holds its colours."),
         new(ComponentsFolder + "/Shared/IconButton.razor", OffVocabularyButton, "ButtonStyle=\"@ButtonStyle\"",
-            "IconButton passes on the role it is given: every IconButton is checked where it is used."),
-        new(ComponentsFolder + "/Admin/Layout/SectionLinks.razor", OffVocabularyButton, "ButtonStyle.Light",
-            "The dark header's section links (and their Try again) are buttons on the header's ink until R2.1 makes " +
-            "them links (guide §6.9); Light is their colour there, nowhere else.")
+            "IconButton passes on the role it is given: every IconButton is checked where it is used.")
     ];
 
     // ---- The rules ----

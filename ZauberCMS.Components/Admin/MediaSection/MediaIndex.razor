@@ -22,6 +22,8 @@
     public string Alias => Constants.Sections.MediaSection;
     public string IndexUrl => Url;
     public int SortOrder => 1;
+    // Its tile in the navigation drawer at 768px and below
+    public string Icon => "photo_library";
     
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 

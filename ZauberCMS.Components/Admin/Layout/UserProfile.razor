@@ -8,14 +8,23 @@
    presentation-role-conflict, ZA-350), which no parameter reaches. Every back-office user changes their own name,
    email address and password here (D72); the panel offers their page in Users to those who may open Users. Nothing
    here reads the database, so the header cannot fail on it (ZA-215). *@
-<span class="zauber-profile">
-    <RadzenButton @ref="_button" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="@OpenAsync"
-                  aria-haspopup="menu" aria-expanded="@(_expanded ? "true" : "false")" aria-label="@L["layout_profileMenu"]" title="@L["layout_profileMenu"]"
-                  data-zauber-profile="">
-        <RadzenGravatar Email="@AuthState?.User.GetUserEmail()" AlternateText=""/>
-        <RadzenIcon Icon="@(_expanded ? "keyboard_arrow_up" : "keyboard_arrow_down")" aria-hidden="true"/>
-    </RadzenButton>
-</span>
+@* In the header it is the user's initials in a round avatar (UI-UX guide §7.1, A02), drawn here: no picture is
+   fetched from a third party (it was a Gravatar). The button's label names it; the initials are decoration. *@
+<RadzenButton @ref="_button" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="@OpenAsync"
+              class="zauber-account-button"
+              aria-haspopup="menu" aria-expanded="@(_expanded ? "true" : "false")" aria-label="@L["layout_profileMenu"]" title="@L["layout_profileMenu"]"
+              data-zauber-profile="">
+    <span class="zauber-avatar" aria-hidden="true">
+        @if (_initials.Length > 0)
+        {
+            @_initials
+        }
+        else
+        {
+            <RadzenIcon Icon="person"/>
+        }
+    </span>
+</RadzenButton>
 
 @code {
 
@@ -39,6 +48,7 @@
     private bool _expanded;
     private long _closedAt;
     private bool _disposed;
+    private string _initials = "";
 
     // A click on the button while its menu is open closes the menu (Radzen closes it at the press, before the click)
     private const int ClickThatClosedMs = 300;
@@ -51,6 +61,25 @@
         // Radzen closes the menu on a navigation without raising OnClose
         ContextMenuService.OnNavigate += HandleMenuClosed;
         AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        _initials = Initials(AuthState.User.GetUserName());
+    }
+
+    /// <summary>
+    /// The avatar's initials, as Umbraco's avatar draws them: the first letters of the name's first and last words,
+    /// upper case ("Ada Admin": "AA"; "ada": "A"). Empty for a name without a word, which shows the person icon.
+    /// </summary>
+    internal static string Initials(string? name)
+    {
+        var words = (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0)
+        {
+            return "";
+        }
+
+        // A letter is a text element: an accented letter or an emoji made of several chars stays whole
+        static string First(string word) => System.Globalization.StringInfo.GetNextTextElement(word, 0);
+        var initials = words.Length == 1 ? First(words[0]) : First(words[0]) + First(words[^1]);
+        return initials.ToUpper(System.Globalization.CultureInfo.CurrentCulture);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

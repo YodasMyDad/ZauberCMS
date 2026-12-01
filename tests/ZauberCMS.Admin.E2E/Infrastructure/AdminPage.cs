@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 
 namespace ZauberCMS.Admin.E2E.Infrastructure;
 
@@ -8,8 +8,14 @@ namespace ZauberCMS.Admin.E2E.Infrastructure;
 /// </summary>
 public static class AdminPage
 {
-    /// <summary>The header's section links (today Radzen buttons in a nav named "Sections").</summary>
-    public const string SectionLinks = "nav[aria-label=\"Sections\"] button";
+    /// <summary>
+    /// The header's section links: links in the header's nav named "Sections" (R2.1). At 768px and below the header
+    /// hides them and the navigation drawer shows them as tiles (<see cref="DrawerSectionLinks"/>).
+    /// </summary>
+    public const string SectionLinks = ".rz-header nav[aria-label=\"Sections\"] a";
+
+    /// <summary>The navigation drawer's section tiles (R2.4), shown at 768px and below while the drawer is open.</summary>
+    public const string DrawerSectionLinks = ".rz-sidebar nav[aria-label=\"Sections\"] a";
 
     public static async Task SignInAsync(IPage page, string email, string password)
     {
@@ -33,7 +39,8 @@ public static class AdminPage
         try
         {
             await page.Locator(".rz-header").WaitForAsync();
-            await page.Locator(SectionLinks).First.WaitForAsync();
+            // In the page, not necessarily shown: at 768px and below the header's links are in the drawer
+            await page.Locator(SectionLinks).First.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Attached });
         }
         catch (TimeoutException ex)
         {

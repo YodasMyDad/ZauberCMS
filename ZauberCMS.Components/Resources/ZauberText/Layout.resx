@@ -20,6 +20,14 @@
     <value>Admin</value>
     <comment>The page title of /admin, while it opens the user's first section</comment>
   </data>
+  <data name="layout_brandLink" xml:space="preserve">
+    <value>{0}, dashboard</value>
+    <comment>Admin header: accessible name of the logo link to the admin's start; {0} is the product's name (layout_brandName)</comment>
+  </data>
+  <data name="layout_brandName" xml:space="preserve">
+    <value>Zauber</value>
+    <comment>Admin header: the product's name beside its logo, a link to the admin's start</comment>
+  </data>
   <data name="layout_changePassword" xml:space="preserve">
     <value>Change password</value>
     <comment>Your account panel: button</comment>
@@ -149,8 +157,8 @@
     <comment>Accessible name of the row of section links at the top of the admin</comment>
   </data>
   <data name="layout_sectionsFailed" xml:space="preserve">
-    <value>The sections could not be shown: try again</value>
-    <comment>Admin header: button shown instead of the section links when they could not be read</comment>
+    <value>The sections could not be shown</value>
+    <comment>Admin header: shown in place of the section links when they could not be read, beside a Try again button</comment>
   </data>
   <data name="layout_sendLink" xml:space="preserve">
     <value>Send the link</value>

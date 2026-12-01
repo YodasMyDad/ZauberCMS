@@ -32,7 +32,8 @@ public class SectionChecksInBoundaryTests
             services.AddSingleton<TreeState>();
         });
 
-        Assert.Contains("The sections could not be shown: try again", html);
+        Assert.Contains("The sections could not be shown", html);
+        Assert.Contains("Try again", html);
         Assert.Contains("role=\"alert\"", html);
         Assert.DoesNotContain("Database is down", html);
         Assert.Contains(log.Entries, e => e.Level == LogLevel.Error && e.Exception?.Message == "Database is down");

@@ -38,19 +38,19 @@
         @* IsFixed: consumers only call SetSection. Without it every layout re-render (sidebar toggle,
            SetSection) sets the parameters of every consumer again, which made editors reload (ZA-058). *@
         <CascadingValue Value="@this" IsFixed="true">
-            <RadzenHeader class="rz-background-color-primary-darker zauber-row zauber-row-between">
-                <div class="zauber-row zauber-header-group">
-                    <RadzenSidebarToggle Click="@(() => ToggleSideBar())" ToggleAriaLabel="@L["layout_toggleNavigation"]"/>
-                    @*<RadzenIcon Icon="automation"/>*@
-                    @* The header's own text colour (the theme's on-primary-darker), as the section links and the menu *@
-                    <ZauberCMS.Components.Shared.ZauberLogo CssClasses="zauber-header-logo" />
-                    <nav aria-label="@L["layout_sections"]">
-                        <SectionLinks CurrentSection="@(SectionAlias)"/>
-                    </nav>
-                </div>
-                @* The appearance toggle and the account menu keep their width: a narrow header wraps the sections instead
-                   (at 390 the account menu was squeezed off the window's edge) *@
-                <div class="zauber-row zauber-header-group zauber-no-shrink">
+            @* The header (UI-UX guide §6.9, §7.1; A02): 56px of the header's ink (in dark the page background with a
+               hairline), the logo, the sections as links, then the appearance toggle and the account menu only *@
+            <RadzenHeader class="zauber-header">
+                <IconButton Icon="menu" Label="@L["layout_toggleNavigation"]" Click="@ToggleSideBar"/>
+                <a class="zauber-brand" href="@NavigationManager.ToSiteUrl(Urls.AdminBaseUrl)"
+                   aria-label="@L["layout_brandLink", L["layout_brandName"]]">
+                    <ZauberCMS.Components.Shared.ZauberLogo CssClasses="zauber-brand-logo"/>
+                    <span class="zauber-brand-name">@L["layout_brandName"]</span>
+                </a>
+                <SectionLinks CurrentSection="@(SectionAlias)"/>
+                @* The tools keep their width: a narrow header gives the room to the sections, never the account menu
+                   (ZA-694) *@
+                <div class="zauber-header-tools">
                     <RadzenAppearanceToggle LightTheme="@AdminTheme.Light" DarkTheme="@AdminTheme.Dark" />
                     <UserProfile/>
                 </div>

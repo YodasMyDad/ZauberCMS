@@ -23,6 +23,8 @@
     public string Alias => Constants.Sections.StructureSection;
     public string IndexUrl => Url;
     public int SortOrder => 2;
+    // Its tile in the navigation drawer at 768px and below
+    public string Icon => "account_tree";
     
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 

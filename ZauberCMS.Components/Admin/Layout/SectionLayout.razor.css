@@ -87,16 +87,3 @@
 .zauber-dialog-error ::deep .zauber-dialog-error-close {
     margin-top: var(--zauber-space-2);
 }
-
-/* The header's two groups (the toggle, logo and sections; the appearance and the profile): its full height, a
-   space-1 step apart */
-.zauber-header-group {
-    height: 100%;
-    gap: var(--zauber-space-1);
-}
-
-/* The logo in the header's own text colour (ZauberLogo's svg) */
-.zauber-header-group ::deep .zauber-header-logo {
-    height: var(--zauber-space-6);
-    fill: var(--rz-on-primary-darker);
-}

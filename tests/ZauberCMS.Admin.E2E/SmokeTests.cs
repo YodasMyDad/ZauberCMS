@@ -13,14 +13,15 @@ namespace ZauberCMS.Admin.E2E;
 /// <summary>The harness itself (UI redesign R0.1): the sample site starts, the administrator signs in, every section opens.</summary>
 public class SmokeTests(AdminSite site)
 {
-    // The built-in sections in the header's order, where each lands (Settings goes on to Global settings) and the
-    // text key of the title of the page it lands on, read through the site's own text so a copy change can't break it
+    // The built-in sections in the header's order (guide §7.1: Content, Media, Structure, Settings, Users), where each
+    // lands (Settings goes on to Global settings) and the text key of the title of the page it lands on, read through
+    // the site's own text so a copy change can't break it
     private static readonly (string Name, string Path, string TitleKey)[] Sections =
     [
         ("Content", "/admin/content", "sections_content"),
         ("Media", "/admin/media", "sections_media"),
-        ("Settings", "/admin/settings/globalsettings", "settings_globalSettings"),
         ("Structure", "/admin/structure", "sections_structure"),
+        ("Settings", "/admin/settings/globalsettings", "settings_globalSettings"),
         ("Users", "/admin/users", "sections_users")
     ];
 
@@ -43,7 +44,7 @@ public class SmokeTests(AdminSite site)
         foreach (var (name, path, titleKey) in Sections)
         {
             var title = text[titleKey].Value;
-            var link = page.Locator("nav[aria-label=\"Sections\"]").GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+            var link = page.Locator(".rz-header nav[aria-label=\"Sections\"]").GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
             await link.ClickAsync();
             await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == path);
             await Assertions.Expect(link).ToHaveAttributeAsync("aria-current", "page");
