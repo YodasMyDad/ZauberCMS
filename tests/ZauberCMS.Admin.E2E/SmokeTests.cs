@@ -1,9 +1,11 @@
 ﻿using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Localization;
 using ContentItem = ZauberCMS.Core.Content.Models.Content;
 
 namespace ZauberCMS.Admin.E2E;
@@ -11,15 +13,15 @@ namespace ZauberCMS.Admin.E2E;
 /// <summary>The harness itself (UI redesign R0.1): the sample site starts, the administrator signs in, every section opens.</summary>
 public class SmokeTests(AdminSite site)
 {
-    // The built-in sections in the header's order, where each lands (Settings goes on to Global Settings) and the
-    // title of the page it lands on
-    private static readonly (string Name, string Path, string Title)[] Sections =
+    // The built-in sections in the header's order, where each lands (Settings goes on to Global settings) and the
+    // text key of the title of the page it lands on, read through the site's own text so a copy change can't break it
+    private static readonly (string Name, string Path, string TitleKey)[] Sections =
     [
-        ("Content", "/admin/content", "Content"),
-        ("Media", "/admin/media", "Media"),
-        ("Settings", "/admin/settings/globalsettings", "Global Settings"),
-        ("Structure", "/admin/structure", "Structure"),
-        ("Users", "/admin/users", "Users")
+        ("Content", "/admin/content", "sections_content"),
+        ("Media", "/admin/media", "sections_media"),
+        ("Settings", "/admin/settings/globalsettings", "settings_globalSettings"),
+        ("Structure", "/admin/structure", "sections_structure"),
+        ("Users", "/admin/users", "sections_users")
     ];
 
     [Fact]
@@ -37,8 +39,10 @@ public class SmokeTests(AdminSite site)
         var links = page.Locator(AdminPage.SectionLinks);
         Assert.Equal(Sections.Select(s => s.Name), (await links.AllTextContentsAsync()).Select(t => t.Trim()));
 
-        foreach (var (name, path, title) in Sections)
+        var text = site.Services.GetRequiredService<IStringLocalizer<ZauberText>>();
+        foreach (var (name, path, titleKey) in Sections)
         {
+            var title = text[titleKey].Value;
             var link = page.Locator("nav[aria-label=\"Sections\"]").GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
             await link.ClickAsync();
             await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == path);
