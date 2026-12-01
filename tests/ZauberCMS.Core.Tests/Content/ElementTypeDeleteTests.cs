@@ -266,6 +266,28 @@ public class ElementTypeDeleteTests : IAsyncLifetime
         Assert.False(await _build.ExistsAsync(second.Id));
     }
 
+    // ZA-691: the lookup of the values naming an unreached block wrapped the value in LOWER() in each of its chunk's
+    // terms; it looks for the id as written lower and upper case instead
+    [Fact]
+    public async Task ZA691_the_lookup_of_values_naming_a_block_runs_no_lower()
+    {
+        var (page, block) = await PageWithCardAsync("Home");
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            (await db.ContentPropertyValues.SingleAsync(v => v.ContentId == page.Id, Ct)).Value =
+                $"[\"{block.Id.ToString().ToUpperInvariant()}\"]";
+            (await db.Contents.SingleAsync(c => c.Id == block.Id, Ct)).RelatedContentId = null;
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        using var lowered = new CommandCounter(_site, command =>
+            command.CommandText.Contains("lower(", StringComparison.OrdinalIgnoreCase));
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.False(deleted.Success);
+        Assert.Equal(0, lowered.Count);
+    }
+
     private const int NestedContentTreeMaxDepth = 20;
 
     private async Task<(ContentItem Page, ContentItem Block)> PageWithCardAsync(string name)

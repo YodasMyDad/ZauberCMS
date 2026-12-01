@@ -133,23 +133,23 @@ public partial class ContentService
 
     /// <summary>
     /// The items whose stored values name each of <paramref name="blockIds"/>: one query per chunk of blocks (a value
-    /// holding any of them), matched to each block in memory. Ignoring case on every provider (the value lowered in
-    /// SQL, the id written lower case; SQL Server's LIKE ignores case anyway, PostgreSQL's and SQLite's don't), and with
-    /// the ids as parameters, so a chunk of one size has one plan (ZA-681).
+    /// holding any of them), matched to each block in memory ignoring case. An id is looked for as written lower case
+    /// and upper case, so every provider finds both (SQL Server's LIKE ignores case, PostgreSQL's and SQLite's don't)
+    /// with no LOWER() on the value in each of the chunk's terms (ZA-681, ZA-691); the ids go as parameters, so a chunk
+    /// of one size has one plan.
     /// </summary>
     private static async Task<Dictionary<Guid, List<Guid>>> FindHoldersAsync(IZauberDbContext dbContext,
         List<Guid> blockIds, CancellationToken cancellationToken)
     {
         var holdersOf = blockIds.ToDictionary(id => id, _ => new List<Guid>());
         var value = Expression.Parameter(typeof(ContentPropertyValue), "v");
-        var valueText = Expression.Call(Expression.Property(value, nameof(ContentPropertyValue.Value)),
-            typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!);
+        var valueText = Expression.Property(value, nameof(ContentPropertyValue.Value));
         var contains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
         foreach (var chunk in blockIds.Chunk(50))
         {
             var texts = chunk.Select(id => id.ToString()).ToList();
             Expression? any = null;
-            foreach (var text in texts)
+            foreach (var text in texts.SelectMany(t => new[] { t, t.ToUpperInvariant() }))
             {
                 // A member of an object, as a closure is: EF sends it as a parameter, not as a literal in the SQL
                 var parameter = Expression.Property(Expression.Constant(new QueryValue(text)), nameof(QueryValue.Text));

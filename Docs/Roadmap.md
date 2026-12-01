@@ -6421,6 +6421,8 @@ compositions". No migration.
   steps as rows read (an element-type delete or usage on a large site with looped data no longer slows down).
 - ZA-690: a content type save opens its transaction before it reads what it renames or removes, so an import's
   refusal and every removal read the content as close to the write as Read Committed allows.
+- ZA-691: the lookup of the values naming an unreached block looks for each id written lower and upper case instead
+  of lowering every value in every term (cheaper on large sites, the same on every provider).
 
 ### UI redesign P1 — theme foundation (R1.1–R1.3, `Docs/ui-ux/ROADMAP.md`)
 

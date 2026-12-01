@@ -408,7 +408,7 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   deep as the stored chain does (a chain that loops ends by a cycle check per start, ZA-689), and a page whose stored tree is over the walk's limits (data saved before they were
   enforced) counts every block below it that the walk did not reach as reached, at any depth (ZA-664, ZA-672). Pages are
   walked a hundred at a time, a level of all of them in one load, and the values naming unreached blocks are found
-  fifty blocks per query.
+  fifty blocks per query (each id as written lower and upper case, no LOWER(), matched ignoring case: ZA-681, ZA-691).
 - **What uses a type** (RB.7, Umbraco's `GetComposedOf` and content counts), through `QueryContentTypesAsync`, not a
   new `IContentService` member: `QueryContentTypesParameters.UsingCompositionId` lists the types that use a
   composition (page and element types alike, by name), and `IncludeUsage` fills each type's `ContentType.Usage`
