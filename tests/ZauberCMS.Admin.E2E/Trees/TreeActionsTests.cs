@@ -435,6 +435,37 @@ public class TreeActionsTests(AdminSite site)
         await SidebarTree.CloseMenuAsync(page);
     }
 
+    /// <summary>
+    /// ZA-750: a menu's row is 10px in from its sides, as the mock-ups' <c>.zauber-menu .item</c>; it was the theme's
+    /// <c>--rz-menu-item-padding-inline</c>, 12px. A node's "…" and the section's "…".
+    /// </summary>
+    [Fact]
+    public async Task ZA750_a_menu_s_rows_are_10px_in_from_their_sides()
+    {
+        await using var context = await site.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+
+        var row = SidebarTree.Row(page, site.Data.HomeId);
+        await row.WaitForAsync();
+        await (await SidebarTree.ActionAsync(row, "more")).ClickAsync();
+        Assert.All(await MenuRowPaddingsAsync(page), padding => Assert.Equal("10px 10px", padding));
+        await SidebarTree.CloseMenuAsync(page);
+
+        await page.Locator(".rz-sidebar button[aria-label=\"Actions for Content\"]").ClickAsync();
+        Assert.All(await MenuRowPaddingsAsync(page), padding => Assert.Equal("10px 10px", padding));
+        await SidebarTree.CloseMenuAsync(page);
+    }
+
+    // The open menu's rows' padding at their start and end
+    private static async Task<string[]> MenuRowPaddingsAsync(IPage page)
+    {
+        Assert.NotEmpty(await SidebarTree.MenuItemsAsync(page));
+        return await SidebarTree.Menu(page).EvaluateAsync<string[]>(
+            "m => [...m.querySelectorAll('.rz-navigation-item-link')].map(e => " +
+            "`${getComputedStyle(e).paddingInlineStart} ${getComputedStyle(e).paddingInlineEnd}`)");
+    }
+
     // The heights of the open menu's rows, as laid out (Radzen grows the popup in: its box is scaled until it is done)
     private static async Task<int[]> MenuRowHeightsAsync(IPage page)
     {

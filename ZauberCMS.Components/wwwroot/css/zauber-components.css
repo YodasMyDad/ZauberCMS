@@ -1709,6 +1709,8 @@ button.zauber-tree-load-more {
      .rz-navigation-item-wrapper .rz-navigation-item-link) that outranks a rule on the row: set here, 6px over and
      under the 20px line make the 32px row (it was the theme's 8px, a 36px row) */
   --rz-menu-item-padding-block: calc(var(--zauber-space-1) + var(--zauber-space-1) / 2);
+  /* ZA-750: and 10px in from the sides, as the mock-ups' .zauber-menu .item (it was the theme's 12px) */
+  --rz-menu-item-padding-inline: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
   min-width: var(--rz-splitbutton-menu-min-width);
   padding: var(--zauber-space-1);
   border-radius: var(--zauber-radius-lg);
