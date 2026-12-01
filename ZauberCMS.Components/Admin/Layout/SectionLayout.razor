@@ -69,12 +69,13 @@
                 @* The tools keep their width: a narrow header gives the room to the sections, never the account menu
                    (ZA-694) *@
                 <div class="zauber-header-tools">
-                    @* Named by the theme it switches to (RV-22, R2.10); at 768px and below it is the account menu's
-                       first item instead, and hidden here (zauber-components.css) *@
-                    <RadzenAppearanceToggle LightTheme="@AdminTheme.Light" DarkTheme="@AdminTheme.Dark"
-                                            AriaLabel="@ThemeSwitchText" title="@ThemeSwitchText"
-                                            class="zauber-appearance-toggle"/>
-                    <UserProfile/>
+                    @* The appearance: an icon button showing and named by the theme it switches to (RV-22, R2.10), a
+                       plain choice as Umbraco's is, not a pressed toggle (ZA-730: Radzen's toggle was "pressed" in
+                       dark). At 768px and below it is the account menu's first item instead, and hidden here
+                       (zauber-components.css) *@
+                    <IconButton Icon="@(AdminTheme.IsDark(ThemeService.Theme) ? "light_mode" : "dark_mode")"
+                                Label="@ThemeSwitchText" class="zauber-appearance-toggle" Click="@SwitchTheme"/>
+                    <UserProfile Narrow="@_narrow"/>
                 </div>
             </RadzenHeader>
             @* The sidebar's frame (guide §6.9, R2.3; wwwroot/js/admin-sidebar.js, loaded by App.razor): its width is
@@ -182,10 +183,15 @@
         _ = InvokeAsync(StateHasChanged);
     }
 
-    // The appearance toggle's name and tooltip: the theme it switches to (RV-22)
+    // The appearance button's name and tooltip: the theme it switches to (RV-22)
     private string ThemeSwitchText => AdminTheme.IsDark(ThemeService.Theme)
         ? L["layout_switchToLightTheme"]
         : L["layout_switchToDarkTheme"];
+
+    // Radzen's theme, which CookieThemeService keeps for the next page load; the tokens follow (OnThemeChanged), as
+    // the account menu's appearance item does
+    private void SwitchTheme() =>
+        ThemeService.SetTheme(AdminTheme.IsDark(ThemeService.Theme) ? AdminTheme.Light : AdminTheme.Dark);
 
     private async Task SetTokenModeAsync(string mode)
     {

@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
@@ -261,6 +261,36 @@ public class AccountMenuTests(AdminSite site)
         await page.WaitForURLAsync(url => !new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
         await page.GotoAsync("/admin/content");
         await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/Account/Login", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task ZA734_the_menu_stays_under_the_button_however_late_radzen_places_it()
+    {
+        await using var context = await site.NewContextAsync(390, 844);
+        // The page's clock, so the test can be late without waiting; it runs as the real one meanwhile
+        await context.Clock.InstallAsync();
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await AdminPage.WaitForLoadedAsync(page);
+        await page.Locator(Avatar).ClickAsync();
+        await MenuOpenedAsync(page);
+        const string offBy =
+            "() => { const p = document.querySelector('.zauber-account-menu')?.closest('.rz-popup'); " +
+            "const b = document.querySelector('.rz-header [data-zauber-profile]'); " +
+            "return Math.abs(p.getBoundingClientRect().right - b.getBoundingClientRect().right); }";
+        await page.WaitForFunctionAsync($"() => ({offBy})() <= 1.5");
+
+        // Seconds later Radzen places the open popup again (a slow circuit's round trip), at the button's start, as
+        // it does: its end goes back under the button's end
+        await page.Clock.FastForwardAsync(3000);
+        await page.EvaluateAsync("() => { const p = document.querySelector('.zauber-account-menu').closest('.rz-popup'); " +
+                                 "p.style.left = '0px'; }");
+        // (The popup's place is read from its style: it moves there with a transition)
+        await page.WaitForFunctionAsync(
+            "() => { const p = document.querySelector('.zauber-account-menu').closest('.rz-popup'); " +
+            "const b = document.querySelector('.rz-header [data-zauber-profile]'); " +
+            "return Math.abs(parseFloat(p.style.left) + p.offsetWidth - b.getBoundingClientRect().right) <= 1.5; }",
+            null, new() { Timeout = 5000 });
     }
 
     [Theory]

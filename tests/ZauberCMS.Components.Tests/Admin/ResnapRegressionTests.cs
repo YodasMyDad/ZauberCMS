@@ -38,7 +38,7 @@ public class ResnapRegressionTests
     public void ZA694_the_header_s_account_menu_keeps_its_width_on_a_phone()
     {
         var layout = File.ReadAllText(Path.Combine(Components, "Admin", "Layout", "SectionLayout.razor"));
-        var right = layout.IndexOf("<RadzenAppearanceToggle", StringComparison.Ordinal);
+        var right = layout.IndexOf("class=\"zauber-appearance-toggle\"", StringComparison.Ordinal);
         var group = layout.LastIndexOf("<div class=", right, StringComparison.Ordinal);
         Assert.StartsWith("<div class=\"zauber-header-tools\">", layout[group..]);
         Assert.Contains("<UserProfile", layout[group..layout.IndexOf("</div>", group, StringComparison.Ordinal)], StringComparison.Ordinal);

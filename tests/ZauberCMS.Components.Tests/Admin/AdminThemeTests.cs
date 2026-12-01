@@ -55,8 +55,10 @@ public class AdminThemeTests
 
         var layout = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Admin", "Layout",
             "SectionLayout.razor"));
-        Assert.Contains("<RadzenAppearanceToggle LightTheme=\"@AdminTheme.Light\" DarkTheme=\"@AdminTheme.Dark\"", layout,
-            StringComparison.Ordinal);
+        // The header's appearance button switches between the two (ZA-730: our icon button, not Radzen's toggle)
+        Assert.Contains("ThemeService.SetTheme(AdminTheme.IsDark(ThemeService.Theme) ? AdminTheme.Light : AdminTheme.Dark)",
+            layout, StringComparison.Ordinal);
+        Assert.DoesNotContain("<RadzenAppearanceToggle", layout, StringComparison.Ordinal);
     }
 
     private static string RepositoryRoot()

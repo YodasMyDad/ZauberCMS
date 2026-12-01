@@ -37,9 +37,11 @@ registered by `Startup/AdminUiStartup.cs`. A plugin with admin UI references `Za
 - **The header** (UI redesign R2.1): 56px of the header's ink (in dark the page background with a hairline), the logo
   and the product's name (a link to `/admin`, the user's first section), the sections as links (`SectionLinks`: real
   `<a href>`s through `ToSiteUrl`, `aria-current="page"` and a 3px bar on the current one, so Ctrl+click opens a
-  section in a new tab), then the appearance toggle and the account menu, whose button shows the user's initials.
-  The toggle is named by the theme it switches to ("Switch to dark theme", "Switch to light theme"; RV-22). At 768px
-  and below the header hides it and it is the account menu's first item instead (R2.10).
+  section in a new tab), then the appearance button and the account menu, whose button shows the user's initials.
+  The appearance button is an icon button (`IconButton`, `ThemeService.SetTheme`) showing, named and tooltipped by the
+  theme it switches to ("Switch to dark theme", "Switch to light theme"; RV-22): a plain choice, as Umbraco's is, not a
+  pressed toggle (ZA-730; Radzen's `RadzenAppearanceToggle` was read as "pressed" in dark). At 768px and below the
+  header hides it and it is the account menu's first item instead (R2.10), as the layout's own breakpoint says (ZA-735).
   When the sections cannot be read, "The sections could not be shown" shows in their place with **Try again**, which
   reads them again (R2.13).
 - **Landmarks and the skip link** (R2.2): the header is the `banner`, the sidebar a `navigation` named "*Section*

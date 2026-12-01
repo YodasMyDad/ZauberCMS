@@ -32,6 +32,13 @@
 </RadzenButton>
 
 @code {
+    /// <summary>
+    /// Whether the window is at the navigation drawer's breakpoint (768px and below), as <see cref="SectionLayout"/>'s
+    /// own media query says: the menu then starts with the appearance item, which the header hides there. From the
+    /// layout, so the theme can always be changed (ZA-735: read from the button's script, it was false when the script
+    /// had not loaded).
+    /// </summary>
+    [Parameter] public bool Narrow { get; set; }
 
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
@@ -59,7 +66,6 @@
     private bool _disposed;
     private string _initials = "";
     private string _userName = "";
-    private bool _narrow;
 
     // A click on the button while its menu is open closes the menu (Radzen closes it at the press, before the click)
     private const int ClickThatClosedMs = 300;
@@ -153,7 +159,12 @@
         }
 
         var at = await AnchorAsync();
-        _narrow = at?.Narrow == true;
+        if (_disposed)
+        {
+            // Gone while the place was read: no menu for a button that is not there
+            return;
+        }
+
         var args = new MouseEventArgs { ClientX = at?.X ?? click.ClientX, ClientY = at?.Y ?? click.ClientY };
         _openedWith = args;
         ContextMenuService.Open(args, _ => AccountMenu);
@@ -174,7 +185,7 @@
     private RenderFragment AccountMenu => @<div class="zauber-action-menu">
         <RadzenMenu IsContextMenu="true" Responsive="false" Click="@OnItemClick" Close="@CloseFromMenu"
                     AriaLabel="@L["layout_profileMenu"]" class="zauber-account-menu">
-            @if (_narrow)
+            @if (Narrow)
             {
                 @* The appearance toggle names the theme it switches to (RV-22), as the header's does *@
                 <RadzenMenuItem Text="@ThemeSwitchText" Value="@SwitchTheme" Icon="@(IsDark ? "light_mode" : "dark_mode")"/>
@@ -235,7 +246,7 @@
         }
     }
 
-    private async Task<(int X, int Y, bool Narrow)?> AnchorAsync()
+    private async Task<(int X, int Y)?> AnchorAsync()
     {
         if (_keys == null || _button == null)
         {
@@ -245,7 +256,7 @@
         try
         {
             var at = await _keys.InvokeAsync<Anchor?>("anchor", _button.Element);
-            return at == null ? null : (at.X, at.Y, at.Narrow);
+            return at == null ? null : (at.X, at.Y);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
         {
@@ -306,5 +317,5 @@
         }
     }
 
-    private sealed record Anchor(int X, int Y, bool Narrow);
+    private sealed record Anchor(int X, int Y);
 }

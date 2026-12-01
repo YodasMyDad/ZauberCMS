@@ -173,6 +173,23 @@ public class P2ReviewFixesTests
         });
     }
 
+    [Fact]
+    public async Task ZA735_at_768_and_below_the_account_menu_has_the_appearance_item_by_the_layout_s_breakpoint()
+    {
+        using var scan = new ScanTestAssembly();
+        using var context = LayoutContext();
+        var layout = RenderLayout(context, TwoGroupShop.SectionAlias);
+
+        // The layout's media query says the window is narrow; the button's own script says nothing (not loaded yet,
+        // or failed): the header hides its appearance button there, so the menu must have it
+        var query = layout.FindComponent<Radzen.Blazor.RadzenMediaQuery>();
+        await layout.InvokeAsync(() => query.Instance.Change.InvokeAsync(true));
+        layout.Find(".rz-header [data-zauber-profile]").Click();
+
+        layout.WaitForAssertion(() => Assert.Equal(["Switch to dark theme", "Your account", "Sign out"],
+            layout.FindAll(".zauber-account-menu .rz-navigation-item-text").Select(e => e.TextContent.Trim())));
+    }
+
     private static AdminTestContext LayoutContext(Func<Task<IReadOnlyList<ISection>>?>? readSections = null)
     {
         var context = new AdminTestContext();

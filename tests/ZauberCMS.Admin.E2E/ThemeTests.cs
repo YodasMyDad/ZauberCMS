@@ -146,6 +146,34 @@ public class ThemeTests(AdminSite site)
         }
     }
 
+    [Fact]
+    public async Task ZA730_the_appearance_button_is_named_by_the_theme_it_switches_to_and_is_not_a_pressed_toggle()
+    {
+        // Radzen's toggle said "Switch to light theme, toggle button, pressed" in dark. Umbraco's theme is a plain
+        // choice: an icon button named and tooltipped by the theme it switches to, nothing pressed
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        var button = page.Locator(".rz-header .zauber-appearance-toggle");
+        await Assertions.Expect(button).ToHaveAttributeAsync("aria-label", "Switch to dark theme");
+        await Assertions.Expect(button).ToHaveAttributeAsync("title", "Switch to dark theme");
+        Assert.Null(await button.GetAttributeAsync("aria-pressed"));
+        await Assertions.Expect(button).ToContainTextAsync("dark_mode");
+
+        await button.ClickAsync();
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "dark");
+        await Assertions.Expect(button).ToHaveAttributeAsync("aria-label", "Switch to light theme");
+        await Assertions.Expect(button).ToHaveAttributeAsync("title", "Switch to light theme");
+        await Assertions.Expect(button).ToContainTextAsync("light_mode");
+        Assert.Null(await button.GetAttributeAsync("aria-pressed"));
+
+        // The choice is kept for the next page load
+        await page.WaitForFunctionAsync($"() => document.cookie.includes('{AdminThemes.CookieName}={AdminThemes.DarkThemeName}')");
+        await button.ClickAsync();
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "light");
+        await Assertions.Expect(button).ToHaveAttributeAsync("aria-label", "Switch to dark theme");
+    }
+
     // The appearance toggle in the header, by the icon it shows: dark_mode in light, light_mode in dark
     private static ILocator Toggle(IPage page, string icon) =>
         page.Locator(".rz-header .rz-button").Filter(new LocatorFilterOptions { HasText = icon });
