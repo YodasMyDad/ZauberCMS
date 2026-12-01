@@ -38,9 +38,10 @@
         <RadzenSwitch @bind-Value="@IsRegex" Name="redirectIsRegex" />
         @if (IsRegex)
         {
-            @* The link in the theme's primary colour (ZA-542: the browser's blue on the dark theme's panel) *@
+            @* The link in the theme's link colour, rz-link (ZA-542: the browser's blue on the dark theme's panel; ZA-708: the
+               accent fill, rz-color-primary, was 3.4:1 there) *@
             <p class="zauber-help zauber-redirect-regex-help">
-                @L["seo_regexCaseIgnored"] <a href="https://regex101.com/" target="_blank" rel="noopener noreferrer" class="rz-color-primary">@L["seo_regexTestFirst"]</a>
+                @L["seo_regexCaseIgnored"] <a href="https://regex101.com/" target="_blank" rel="noopener noreferrer" class="rz-link">@L["seo_regexTestFirst"]</a>
             </p>
         }
     </CentreColumn>

@@ -13,13 +13,14 @@
          id="@(_validation != null ? _groupId : null)" aria-describedby="@ValidationMessageId" data-zauber-invalid="@(IsInvalid ? "true" : null)">
         <CascadingValue Value="this">
             @* An editor written before ReadOnly has nothing that keeps its boxes read-only once the page stops disabling
-               the whole tab (D491): its own disabled fieldset does. One that declares ReadOnly is not in it, so its
-               text stays selectable. *@
+               the whole tab (D491): its own disabled ReadOnlyFields does, whose rules also keep Radzen's switches, drop-downs
+               and check boxes from the pointer (ZA-711: a bare fieldset here had the class but not those scoped rules).
+               One that declares ReadOnly is not in it, so its text stays selectable. *@
             @if (LockNativeControls)
             {
-                <fieldset class="zauber-read-only-fields" disabled>
+                <ReadOnlyFields ReadOnly="true">
                     <DynamicComponent Type="@ComponentType" Parameters="@GetParameters()"/>
-                </fieldset>
+                </ReadOnlyFields>
             }
             else
             {

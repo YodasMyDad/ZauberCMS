@@ -24,7 +24,7 @@
                     <AdminHeading Role="AdminHeadingRole.Group">@(L["content_versionNumber", Comparison.Version1.VersionNumber])</AdminHeading>
                     <p class="zauber-meta zauber-comparison-date">@Comparison.Version1.DateCreated.ToString("g")</p>
                     <RadzenStack Gap="var(--zauber-space-2)">
-                        <div><span class="zauber-label">@L["content_statusLabel"]</span> <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@StatusText(Comparison.Version1.Status)"/></div>
+                        <div><span class="zauber-label">@L["content_statusLabel"]</span> <RadzenBadge BadgeStyle="BadgeStyle.Info" Shade="Shade.Lighter" Text="@StatusText(Comparison.Version1.Status)"/></div>
                         <div><span class="zauber-label">@L["content_createdByLabel"]</span> @Comparison.Version1.CreatedBy?.Name</div>
                         @if (!string.IsNullOrWhiteSpace(Comparison.Version1.VersionName))
                         {
@@ -42,7 +42,7 @@
                     <AdminHeading Role="AdminHeadingRole.Group">@(L["content_versionNumber", Comparison.Version2.VersionNumber])</AdminHeading>
                     <p class="zauber-meta zauber-comparison-date">@Comparison.Version2.DateCreated.ToString("g")</p>
                     <RadzenStack Gap="var(--zauber-space-2)">
-                        <div><span class="zauber-label">@L["content_statusLabel"]</span> <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@StatusText(Comparison.Version2.Status)"/></div>
+                        <div><span class="zauber-label">@L["content_statusLabel"]</span> <RadzenBadge BadgeStyle="BadgeStyle.Info" Shade="Shade.Lighter" Text="@StatusText(Comparison.Version2.Status)"/></div>
                         <div><span class="zauber-label">@L["content_createdByLabel"]</span> @Comparison.Version2.CreatedBy?.Name</div>
                         @if (!string.IsNullOrWhiteSpace(Comparison.Version2.VersionName))
                         {
@@ -143,7 +143,7 @@
                                                 BlockListContentChangeType.Modified => BadgeStyle.Warning,
                                                 _ => BadgeStyle.Info
                                             })"
-                                            Text="@ChangeTypeText(contentChange.ChangeType)"/>
+                                            Shade="Shade.Lighter" Text="@ChangeTypeText(contentChange.ChangeType)"/>
                                         <span class="zauber-label">@contentChange.ContentName</span>
                                         <span class="zauber-meta">(@contentChange.ContentTypeAlias)</span>
                                     </div>

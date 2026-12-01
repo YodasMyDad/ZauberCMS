@@ -57,8 +57,9 @@ public class AdminScreensLayoutTests
         var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Seo", "Dialogs", "AddEditRedirect.razor"));
         var link = Regex.Match(source, "<a [^>]*regex101[^>]*>").Value;
 
-        // A plain <a> was the browser's blue, unreadable on the dark theme's panel (axe color-contrast)
-        Assert.Contains("class=\"rz-color-primary\"", link, StringComparison.Ordinal);
+        // A plain <a> was the browser's blue, unreadable on the dark theme's panel (axe color-contrast); the accent fill
+        // after it was too (ZA-708, StatusColourContrastTests): Radzen's link, in the link colour
+        Assert.Contains("class=\"rz-link\"", link, StringComparison.Ordinal);
     }
 
     [Theory]

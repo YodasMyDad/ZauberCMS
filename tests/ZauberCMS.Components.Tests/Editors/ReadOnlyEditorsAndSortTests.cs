@@ -496,6 +496,24 @@ public class ReadOnlyEditorsAndSortTests
         Assert.Contains("id=\"old-value\"", old, StringComparison.Ordinal);
     }
 
+    // ZA-711: the host put an editor that takes no ReadOnly in a bare fieldset with ReadOnlyFields' class, but the rules
+    // for that class are ReadOnlyFields' scoped CSS, so they never reached it: Radzen's switches, drop-downs and check
+    // boxes (drawn without a native box) still took the pointer. It is a ReadOnlyFields now, its scope with it.
+    [Fact]
+    public async Task ZA711_an_editor_without_read_only_is_in_a_read_only_fields_with_its_scoped_rules()
+    {
+        var html = await RenderInFieldsAsync(typeof(OldInputEditor));
+        var fieldsets = Regex.Matches(html, "<fieldset[^>]*>").Select(m => m.Value).ToList();
+        Assert.Equal(2, fieldsets.Count);
+
+        // The page's fields (enabled, D491) and the host's round the old editor (disabled) carry the same scope
+        var scope = Regex.Match(fieldsets[0], @"\sb-[a-z0-9]{10}\b").Value.Trim();
+        Assert.NotEmpty(scope);
+        Assert.DoesNotContain(" disabled", fieldsets[0], StringComparison.Ordinal);
+        Assert.Contains(" disabled", fieldsets[1], StringComparison.Ordinal);
+        Assert.Contains(scope, fieldsets[1], StringComparison.Ordinal);
+    }
+
     private static Task<string> RenderInFieldsAsync(Type editor)
     {
         RenderFragment fields = builder =>

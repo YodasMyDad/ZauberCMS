@@ -101,13 +101,14 @@
     max-width: 100%;
 }
 
-/* The theme's warning, darkened for white text at 4.5:1 (its darker shade alone is 4.2:1) */
+/* A status badge (UI-UX guide §6.11): the warning tint with its on-tint text, AA in both themes (ZA-707: the
+   warning darkened under white text was 3.2:1 in the dark theme) */
 .block-list-item-unpublished {
     padding: 0 var(--zauber-space-2);
     border-radius: var(--zauber-radius-sm);
     font: var(--zauber-type-small) var(--zauber-font-sans);
-    background-color: color-mix(in srgb, var(--rz-warning-darker) 75%, var(--rz-black));
-    color: var(--rz-white);
+    background-color: var(--zauber-color-warning-tint);
+    color: var(--zauber-color-on-warning-tint);
 }
 
 /* Move up / move down: small buttons in a column, a focus ring for the keyboard */

@@ -306,11 +306,17 @@
   --rz-notification-error-background-color: var(--zauber-color-surface-raised);
   --rz-notification-error-color: var(--zauber-color-on-danger-tint);
   --rz-notification-error-icon-color: var(--zauber-color-danger-text);
+  --rz-notification-info-background-color: var(--zauber-color-surface-raised);
+  --rz-notification-info-color: var(--zauber-color-on-accent-tint);
+  --rz-notification-info-icon-color: var(--zauber-color-accent-text);
   --rz-notification-padding: 0.875rem 1rem;
   --rz-notification-shadow: var(--zauber-elevation-2);
   --rz-notification-success-background-color: var(--zauber-color-surface-raised);
   --rz-notification-success-color: var(--zauber-color-on-positive-tint);
   --rz-notification-success-icon-color: var(--zauber-color-positive-text);
+  --rz-notification-warning-background-color: var(--zauber-color-surface-raised);
+  --rz-notification-warning-color: var(--zauber-color-on-warning-tint);
+  --rz-notification-warning-icon-color: var(--zauber-color-warning);
   --rz-on-danger: #FFFFFF;
   --rz-on-danger-dark: #FFFFFF;
   --rz-on-danger-darker: #FFFFFF;

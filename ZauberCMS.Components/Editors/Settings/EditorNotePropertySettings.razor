@@ -49,8 +49,9 @@
         <PropertyInfo Name="@L["general_icon"]" Description="@L["editors_noteIconInfo"]"/>
     </LeftColumn>
     <CentreColumn>
-        @* A button that opens the icon list, showing the icon chosen (Docs/AdminUI.md "Accessibility") *@
-        <button type="button" class="zauber-plain-button zauber-center zauber-note-icon-choice"
+        @* A button that opens the icon list, showing the icon chosen (Docs/AdminUI.md "Accessibility"): the one icon
+           chooser, as a type's and a role's, with a control's boundary (ZA-709) *@
+        <button type="button" class="zauber-plain-button zauber-type-icon zauber-icon-chooser"
                 title="@L["general_chooseIcon"]" aria-label="@L["general_chooseIcon"]" aria-haspopup="dialog" @onclick="@(SelectIcon)">
             <RadzenIcon Icon="@(Settings.Icon)" class="zauber-icon-muted"/>
         </button>
