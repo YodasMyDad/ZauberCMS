@@ -438,6 +438,25 @@
         }
     });
 
+    // 8e. The Image Cropper (D244): its keys are the component's own (.NET moves the focal point or a crop's area);
+    //     their defaults go here (ZA-751). The arrow and +/- keys on the focal point or a crop's area do not scroll the
+    //     page or the side panel, and Escape on a crop's area ends its editing without closing the panel the editor is
+    //     in (the panel leaves an Escape that was handled alone, D154). In the capture phase: the panel's listener is on
+    //     its dialog, which a key in it reaches before the document.
+    const cropperKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '_'];
+    document.addEventListener('keydown', e => {
+        const target = e.target instanceof Element && e.target.closest('.zauber-cropper') ? e.target : null;
+        if (!target) {
+            return;
+        }
+
+        const escapeOnArea = e.key === 'Escape' && target.closest('.zauber-cropper-move');
+        const moveOrResize = cropperKeys.includes(e.key) && target.closest('[data-cropper-keys]');
+        if (escapeOnArea || moveOrResize) {
+            e.preventDefault();
+        }
+    }, true);
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {

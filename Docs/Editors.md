@@ -270,8 +270,9 @@ the value and settings types are in Core (`ZauberCMS.Core.Media.Models`), so a v
   (a `role="status"` region); the focus goes to the area when a crop opens and back to its card when it closes, to
   the focal point when an image is chosen and to "Choose image" when it is removed. The
   image shown is the media item's through the crop step at 1600 px wide (written by the site's `IImageUrlGenerator`),
-  so it is turned as its EXIF orientation says (the fractions are of the image as shown, as the site cuts it). The script only follows the pointer and keeps the
-  arrow and `+`/`-` keys from scrolling the page; the keys are handled in the component.
+  so it is turned as its EXIF orientation says (the fractions are of the image as shown, as the site cuts it). The script only follows the pointer; the keys are
+  handled in the component, and `admin-accessibility.js` keeps the arrow and `+`/`-` keys from scrolling the page and
+  Escape on a crop's area from closing the side panel the editor is in, from the first render (ZA-751).
 - The editor needs no `Scripts`/`Styles` entry: its module is imported from `_content/ZauberCMS.Components/` and its
   CSS is in the package's scoped stylesheet.
 - Three parameters let other screens use it on an image they give (D252, D253): `FixedImage` (no choosing, changing or

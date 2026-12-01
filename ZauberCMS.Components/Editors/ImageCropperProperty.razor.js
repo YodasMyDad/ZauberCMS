@@ -1,9 +1,7 @@
-// The Image Cropper's pointer handling (Roadmap D244). The keys are handled in ImageCropperProperty.razor; this only
-// keeps the arrow and +/- keys from scrolling the page while the focal point or a crop area has the focus (and Escape
-// on a crop area from closing a side panel), follows a drag on screen, and reports where it ended. Positions are
-// fractions of the image (0 to 1).
+// The Image Cropper's pointer handling (Roadmap D244). The keys are handled in ImageCropperProperty.razor, and
+// admin-accessibility.js keeps them from scrolling the page or closing a side panel from the first render (ZA-751);
+// this follows a drag on screen and reports where it ended. Positions are fractions of the image (0 to 1).
 const states = new WeakMap();
-const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '_'];
 const minWidth = 0.02;
 
 export function init(root, component) {
@@ -12,24 +10,10 @@ export function init(root, component) {
     }
 
     const state = { component, drag: null };
-    state.keydown = event => {
-        if (!event.target.closest) {
-            return;
-        }
-
-        // Escape on a crop's area ends its editing (the component handles it), and must not close a side panel the
-        // editor is in (the panel leaves an Escape that was handled alone, D154)
-        if (event.key === 'Escape' && event.target.closest('.zauber-cropper-move')) {
-            event.preventDefault();
-        } else if (keys.includes(event.key) && event.target.closest('[data-cropper-keys]')) {
-            event.preventDefault();
-        }
-    };
     state.down = event => start(state, root, event);
     state.move = event => follow(state, event);
     state.up = event => end(state, event);
 
-    root.addEventListener('keydown', state.keydown);
     root.addEventListener('pointerdown', state.down);
     root.addEventListener('pointermove', state.move);
     root.addEventListener('pointerup', state.up);
@@ -43,7 +27,6 @@ export function dispose(root) {
         return;
     }
 
-    root.removeEventListener('keydown', state.keydown);
     root.removeEventListener('pointerdown', state.down);
     root.removeEventListener('pointermove', state.move);
     root.removeEventListener('pointerup', state.up);
