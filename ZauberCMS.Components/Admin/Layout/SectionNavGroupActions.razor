@@ -48,8 +48,6 @@
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
 
-    private const string AnchorScript = "./_content/ZauberCMS.Components/Admin/Shared/EntityActionsMenu.razor.js";
-
     // The group's actions in menu order (by part, then SortOrder)
     private List<ISectionNavGroupAction> _actions = [];
     private int _createCount;
@@ -58,7 +56,7 @@
     private bool _open;
     private bool _openIsCreate;
     private MouseEventArgs? _openedWith;
-    private IJSObjectReference? _anchor;
+    private NavGroupActions? _menus;
     private bool _disposed;
 
     protected override async Task OnInitializedAsync()
@@ -70,18 +68,8 @@
 
         // An action that carries [Authorize] only for users who pass it (Roadmap D67)
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        var usable = new List<ISectionNavGroupAction>();
-        foreach (var action in ExtensionManager.GetInstances<ISectionNavGroupAction>(true).Values
-                     .Where(a => a.SectionNavGroupAlias == GroupAlias).OrderBy(a => a.SortOrder))
-        {
-            if (await AdminExtensionAccess.MayUseAsync(action.GetType(), user, AuthorizationService, AuthorizationPolicyProvider))
-            {
-                usable.Add(action);
-            }
-        }
-
-        // A stable sort: each part keeps the SortOrder
-        _actions = usable.OrderBy(a => a.Group).ToList();
+        _actions = await NavGroupActions.UsableAsync(ExtensionManager, GroupAlias, user, AuthorizationService,
+            AuthorizationPolicyProvider);
         _createCount = _actions.Count(a => a.Group == ContextMenuGroup.Create);
     }
 
@@ -105,17 +93,24 @@
         var shown = createOnly ? _actions.Where(a => a.Group == ContextMenuGroup.Create).ToList() : _actions;
         var items = ActionMenu.Ordered(shown.Select((a, i) => new ActionMenuItem(a.Text, a.Icon, a.IconColor, a.Group,
             _actions.IndexOf(a))));
-        if (items.Count == 0)
+        if (items.Count == 0 || _disposed)
         {
             return;
         }
 
         // Below the button, whether it was clicked or pressed with a key (a key's click has no position)
         var args = new MouseEventArgs { ClientX = click.ClientX, ClientY = click.ClientY };
-        if (await AnchorAsync(button) is { } at)
+        _menus ??= new NavGroupActions(JsRuntime, Logger);
+        var at = await _menus.BelowAsync(button?.Element);
+        if (_disposed)
         {
-            args.ClientX = at.X;
-            args.ClientY = at.Y;
+            // Gone while the place was read: no menu for buttons that are not there (ZA-728)
+            return;
+        }
+
+        if (at != null)
+        {
+            (args.ClientX, args.ClientY) = at.Value;
         }
 
         _open = true;
@@ -130,42 +125,10 @@
         }));
     }
 
-    private async Task RunAsync(ISectionNavGroupAction action, MenuItemEventArgs e)
-    {
-        // The menu is opened with a callback that cannot be awaited, so a failure is logged and shown here (ZA-081)
-        try
-        {
-            await action.ContextMenuAction(e, NavigationManager, ContextMenuService, ModalService);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Context menu action {ContextMenu} failed", action.GetType().FullName);
-            ContextMenuService.Close();
-            NotificationService.ShowErrorNotification(L["general_actionFailed"], L["trees_actionFailedDetail"]);
-        }
-    }
-
-    private async Task<(int X, int Y)?> AnchorAsync(RadzenButton? button)
-    {
-        if (button == null || _disposed)
-        {
-            return null;
-        }
-
-        try
-        {
-            _anchor ??= await JsRuntime.InvokeAsync<IJSObjectReference>("import", AnchorScript);
-            var at = await _anchor.InvokeAsync<Anchor?>("anchor", button.Element);
-            return at == null ? null : (at.X, at.Y);
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
-        {
-            Logger.LogDebug(ex, "The button's position was not read");
-            return null;
-        }
-    }
-
-    private sealed record Anchor(int X, int Y);
+    // The menu is opened with a callback that cannot be awaited, so a failure is logged and shown there (ZA-081)
+    private Task RunAsync(ISectionNavGroupAction action, MenuItemEventArgs e) =>
+        NavGroupActions.RunAsync(action, e, NavigationManager, ContextMenuService, ModalService, NotificationService,
+            Logger, L);
 
     private void HandleMenuOpened(MouseEventArgs args, ContextMenuOptions options)
     {
@@ -193,16 +156,9 @@
         ContextMenuService.OnOpen -= HandleMenuOpened;
         ContextMenuService.OnClose -= HandleMenuClosed;
         ContextMenuService.OnNavigate -= HandleMenuClosed;
-        if (_anchor != null)
+        if (_menus != null)
         {
-            try
-            {
-                await _anchor.DisposeAsync();
-            }
-            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
-            {
-                // The browser is gone with the page
-            }
+            await _menus.DisposeAsync();
         }
     }
 }
