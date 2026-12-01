@@ -80,8 +80,7 @@ public static class TestContainers
         await using (var connection = new Microsoft.Data.SqlClient.SqlConnection(server))
         {
             await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = $"CREATE DATABASE [{databaseName}]";
+            await using var command = SqlServerAdminCommand(connection, $"CREATE DATABASE [{databaseName}]");
             await command.ExecuteNonQueryAsync();
         }
 
@@ -102,15 +101,31 @@ public static class TestContainers
         builder.InitialCatalog = "master";
         await using var connection = new Microsoft.Data.SqlClient.SqlConnection(builder.ConnectionString);
         await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = $"""
-                               IF DB_ID(N'{databaseName}') IS NOT NULL
-                               BEGIN
-                                   ALTER DATABASE [{databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-                                   DROP DATABASE [{databaseName}];
-                               END
-                               """;
+        await using var command = SqlServerAdminCommand(connection, $"""
+                                                                     IF DB_ID(N'{databaseName}') IS NOT NULL
+                                                                     BEGIN
+                                                                         ALTER DATABASE [{databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+                                                                         DROP DATABASE [{databaseName}];
+                                                                     END
+                                                                     """);
         await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>
+    /// How long creating or dropping a SQL Server test database may take. ZA-665: CREATE DATABASE copies the model
+    /// database and sizes the files, which on a busy machine running many test sites at once took longer than ADO.NET's
+    /// default 30 seconds, and a test failed with a timeout before it started.
+    /// </summary>
+    internal static readonly TimeSpan SqlServerAdminTimeout = TimeSpan.FromMinutes(3);
+
+    /// <summary>A command on the server's master database (create, drop) that waits <see cref="SqlServerAdminTimeout"/>.</summary>
+    internal static Microsoft.Data.SqlClient.SqlCommand SqlServerAdminCommand(Microsoft.Data.SqlClient.SqlConnection connection,
+        string sql)
+    {
+        var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.CommandTimeout = (int)SqlServerAdminTimeout.TotalSeconds;
+        return command;
     }
 
     /// <summary>The connection string of the shared Redis container.</summary>
