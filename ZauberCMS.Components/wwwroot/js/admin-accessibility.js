@@ -309,6 +309,31 @@
         tabStop(from, e.shiftKey ? -1 : 1)?.focus();
     });
 
+    // 6b. The navigation drawer at 768px and below is modal: the page behind it is inert (SectionLayout), so Tab on its
+    //     last stop went nowhere. It goes round, the dialog pattern: Tab on the last to the first, Shift+Tab on the
+    //     first to the last (ZA-727). From the key's own target, so a Tab section 6 has already moved is not moved
+    //     twice; a tree's Tab that Radzen prevented (section 6) included.
+    const narrowWindow = window.matchMedia('(max-width: 768px)');
+    window.addEventListener('keydown', e => {
+        if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || !narrowWindow.matches) {
+            return;
+        }
+
+        const drawer = document.querySelector('#zauber-drawer.zauber-drawer-open');
+        const from = e.target;
+        if (!drawer || !(from instanceof Element) || !drawer.contains(from)) {
+            return;
+        }
+
+        const stops = Array.from(drawer.querySelectorAll(focusableSelector))
+            .filter(candidate => candidate.tabIndex >= 0 && usable(candidate));
+        const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+        if (stops.length > 0 && edge === from) {
+            e.preventDefault();
+            (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+        }
+    });
+
     // 7. The skip link (SectionLayout, guide §9, R2.2): "Skip to content" moves the focus to the page's main region
     //    (role="main", tabindex="-1"), so the next Tab is the page's first control. Blazor's router would take the
     //    link's #fragment as a navigation (it changes the address and only scrolls), so the click is taken here first,

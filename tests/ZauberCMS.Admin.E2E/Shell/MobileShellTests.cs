@@ -132,6 +132,77 @@ public class MobileShellTests(AdminSite site)
         Assert.True(await AdminPage.IsSidebarOpenAsync(page));
     }
 
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(1440, 900)]
+    public async Task ZA718_ctrl_bracket_leaves_the_navigation_alone_while_a_side_panel_is_open(int width, int height)
+    {
+        await using var context = await site.NewContextAsync(width, height);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await AdminPage.WaitForLoadedAsync(page);
+
+        // Your account, a side panel over the page, the focus in it
+        await page.Locator(".rz-header [data-zauber-profile]").ClickAsync();
+        await page.Locator(".rz-context-menu .zauber-account-menu .rz-navigation-item-text")
+            .Filter(new() { HasText = "Your account" }).ClickAsync();
+        var panel = page.Locator("[data-zauber-panel]");
+        await panel.Locator("input[name=CurrentUserName]").WaitForAsync();
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('[data-zauber-panel]')");
+        var menuClicks = "window.zauberMenuClicks";
+        await page.EvaluateAsync($"() => {{ {menuClicks} = 0; document.querySelector('.rz-header .zauber-menu-btn')" +
+                                 $".addEventListener('click', () => {menuClicks}++, true); }}");
+
+        await page.Keyboard.PressAsync("Control+BracketLeft");
+
+        // The drawer's menu button was not pressed (at 390 it opened the drawer under the panel), the rail is as it
+        // was (wider), and the focus is still in the panel
+        Assert.Equal(0, await page.EvaluateAsync<int>($"() => {menuClicks}"));
+        Assert.Null(await page.EvaluateAsync<string?>("() => document.documentElement.getAttribute('data-zauber-sidebar')"));
+        Assert.True(await page.EvaluateAsync<bool>("() => !!document.activeElement?.closest('[data-zauber-panel]')"),
+            "The focus left the panel");
+        await Assertions.Expect(page.Locator(".rz-header .zauber-menu-btn")).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(page.Locator(".zauber-scrim")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task ZA727_tab_goes_round_the_open_drawer()
+    {
+        await using var context = await site.NewContextAsync(390, 844);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await AdminPage.WaitForLoadedAsync(page);
+        await page.Locator(".rz-header .zauber-menu-btn").ClickAsync();
+        await WaitForDrawerAsync(page, open: true);
+
+        // The drawer's Tab stops, in order: the page behind it is inert, so it is a dialog's trap
+        const string stops =
+            "() => [...document.querySelectorAll('#zauber-drawer a[href], #zauber-drawer button:not([disabled]), " +
+            "#zauber-drawer input:not([disabled]), #zauber-drawer [tabindex]:not([tabindex=\"-1\"])')]" +
+            ".filter(e => e.tabIndex >= 0 && e.getClientRects().length > 0 && !e.closest('[inert], [aria-hidden=\"true\"]'))";
+        Assert.True(await page.EvaluateAsync<int>($"() => ({stops})().length") > 1);
+        const string isStop = "i => { const s = (" + stops + ")(); const e = s.at(i); return document.activeElement === e; }";
+
+        // Tab on the last goes to the first
+        await page.EvaluateAsync($"() => ({stops})().at(-1).focus()");
+        await page.Keyboard.PressAsync("Tab");
+        await page.WaitForFunctionAsync(isStop, 0, new() { Timeout = 5000 });
+
+        // Shift+Tab on the first goes to the last
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await page.WaitForFunctionAsync(isStop, -1, new() { Timeout = 5000 });
+
+        // The last is the tree: after its arrow keys (which Radzen keeps from the browser) Tab still goes round
+        if (await page.EvaluateAsync<bool>($"() => ({stops})().at(-1).matches('[role=tree]')"))
+        {
+            await page.Keyboard.PressAsync("ArrowDown");
+            await page.Keyboard.PressAsync("Tab");
+            await page.WaitForFunctionAsync(isStop, 0, new() { Timeout = 5000 });
+        }
+
+        await Assertions.Expect(page.Locator(Drawer)).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("zauber-drawer-open"));
+    }
+
     private static async Task WaitForDrawerAsync(IPage page, bool open)
     {
         await page.WaitForFunctionAsync(

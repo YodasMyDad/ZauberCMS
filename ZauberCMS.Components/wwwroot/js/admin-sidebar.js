@@ -140,9 +140,18 @@
 
     const menuButton = () => document.querySelector('.rz-header .zauber-menu-btn');
 
+    // A side panel, a dialog or a popup is over the page (ZA-718): Ctrl+[ would open the drawer under it (or collapse
+    // the navigation behind it) and move the focus out of it
+    const somethingIsOver = () =>
+        !!document.querySelector('[aria-modal="true"], .rz-dialog-wrapper') ||
+        [...document.querySelectorAll('.rz-popup')].some(popup => popup.getClientRects().length > 0 &&
+            getComputedStyle(popup).visibility !== 'hidden') ||
+        !!document.activeElement?.closest('[role="dialog"]');
+
     // Ctrl+[ anywhere (guide §9). On the window, after the document's listeners (Blazor's among them): a control that
     // uses the keys itself (a code editor's outdent, a component's @onkeydown:preventDefault) has them first, and a
-    // key it has handled is left to it. Ctrl+Alt is AltGr on many keyboards, which types "[": never taken.
+    // key it has handled is left to it. Ctrl+Alt is AltGr on many keyboards, which types "[": never taken. Not while a
+    // side panel, a dialog or a menu is open (somethingIsOver, ZA-718).
     // Escape closes the open drawer (guide §9), from inside it or on its menu button; a popup's own Escape (a menu
     // opened from a tree row is rendered outside the drawer) comes first.
     window.addEventListener('keydown', event => {
@@ -163,7 +172,7 @@
         }
 
         if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
-            (event.code !== 'BracketLeft' && event.key !== '[')) {
+            (event.code !== 'BracketLeft' && event.key !== '[') || somethingIsOver()) {
             return;
         }
 
