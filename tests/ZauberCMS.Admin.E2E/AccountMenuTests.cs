@@ -149,6 +149,42 @@ public class AccountMenuTests(AdminSite site)
         await Assertions.Expect(page.Locator(Avatar)).ToBeFocusedAsync();
     }
 
+    // ZA-747: the avatar's arrow keys were its script's, which comes an import and a round trip after the header is
+    // drawn: pressed before it came, they were lost, and Enter or Space opened the menu in the window's corner (where
+    // it goes is read by that script). The script is held here until after the key
+    [Theory]
+    [InlineData("ArrowDown")]
+    [InlineData("Enter")]
+    [InlineData("Space")]
+    public async Task ZA747_the_avatar_s_keys_work_before_its_script_came(string key)
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        var script = await HeldScript.HoldAsync(page, "/Admin/Layout/UserProfile.");
+        try
+        {
+            await AdminPage.GotoAsync(page, "/admin/content");
+            var avatar = page.Locator(Avatar);
+            await avatar.FocusAsync();
+            await page.Keyboard.PressAsync(key);
+            await page.EvaluateAsync("() => new Promise(r => setTimeout(r, 300))");
+            script.Release();
+
+            // Open, under the header, its end under the button's end
+            await MenuOpenedAsync(page);
+            await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-expanded", "true");
+            var menu = await Box(page.Locator(".zauber-action-menu").Filter(new() { Has = page.Locator(".zauber-account-menu") }));
+            var button = await Box(avatar);
+            var header = await Box(page.Locator(".rz-header"));
+            Assert.True(menu.Y >= header.Y + header.Height, $"The menu ({menu.Y}) is over the header ({header.Y + header.Height})");
+            Assert.Equal(button.X + button.Width, menu.X + menu.Width, 1.5);
+        }
+        finally
+        {
+            script.Release();
+        }
+    }
+
     [Fact]
     public async Task At_390_the_appearance_toggle_is_the_menu_s_first_item()
     {

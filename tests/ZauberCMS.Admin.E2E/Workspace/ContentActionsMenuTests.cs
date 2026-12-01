@@ -59,6 +59,43 @@ public class ContentActionsMenuTests(AdminSite site)
         await page.Locator(".rz-context-menu .rz-navigation-item-text").GetByText(item, new() { Exact = true }).ClickAsync();
     }
 
+    // ZA-747: the Actions button's arrow keys were its script's, which comes an import and a round trip after the
+    // page is drawn: pressed before it came, they were lost, and Enter opened the menu in the window's corner (where
+    // it goes is read by that script). The script is held here until after the key
+    [Theory]
+    [InlineData("ArrowDown")]
+    [InlineData("Enter")]
+    public async Task ZA747_the_Actions_button_s_keys_work_before_its_script_came(string key)
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        var script = await HeldScript.HoldAsync(page, "/Admin/Shared/EntityActionsMenu.");
+        try
+        {
+            await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{site.Data.AboutId}");
+            var actions = page.Locator("[data-zauber-actions]");
+            await actions.FocusAsync();
+            await page.Keyboard.PressAsync(key);
+            await page.EvaluateAsync("() => new Promise(r => setTimeout(r, 300))");
+            script.Release();
+
+            // Open, below the button (Radzen moves it left as far as the window needs)
+            var menu = page.Locator(".rz-context-menu .rz-menu").First;
+            await menu.Locator(".rz-navigation-item-text").First.WaitForAsync();
+            await Assertions.Expect(actions).ToHaveAttributeAsync("aria-expanded", "true");
+            var box = (await menu.BoundingBoxAsync())!;
+            var button = (await actions.BoundingBoxAsync())!;
+            Assert.True(Math.Abs(box.Y - (button.Y + button.Height)) <= 16 && box.X <= button.X + button.Width &&
+                        box.X + box.Width >= button.X,
+                $"The menu is at ({box.X}, {box.Y}), not below the button at ({button.X}, {button.Y + button.Height})");
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            script.Release();
+        }
+    }
+
     private static ILocator Toast(IPage page, string text) =>
         page.Locator(".rz-notification-item").Filter(new LocatorFilterOptions { HasText = text }).First;
 

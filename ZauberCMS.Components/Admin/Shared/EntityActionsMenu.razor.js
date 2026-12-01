@@ -1,22 +1,7 @@
-// ZauberCMS (Roadmap D224): the keys and the focus of a page's "Actions" menu button. Enter and Space press the
-// button; the arrow keys down and up open the menu too, as a menu button's do (WAI-ARIA's menu button pattern).
+// ZauberCMS (Roadmap D224): where a page's "Actions" menu opens, and the focus after an action. Enter and Space press
+// the button; the arrow keys down and up open the menu too, as a menu button's do (WAI-ARIA's menu button pattern),
+// which admin-accessibility.js does from the first render (ZA-747: added here, they were lost until this script came).
 // Radzen opens the menu where it is told, focuses its first item, and Escape gives the focus back to the button.
-const attached = new WeakSet();
-
-export function attach(button) {
-    if (!button || attached.has(button)) {
-        return;
-    }
-
-    // The listener goes with the button's element
-    button.addEventListener('keydown', e => {
-        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.altKey && !e.ctrlKey && !e.metaKey) {
-            e.preventDefault();
-            button.click();
-        }
-    });
-    attached.add(button);
-}
 
 // Where the menu opens: below the button, whether it was clicked or pressed with a key (a key's click has no
 // position, and Radzen would open the menu in the window's corner)

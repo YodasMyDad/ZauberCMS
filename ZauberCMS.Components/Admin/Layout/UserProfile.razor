@@ -58,8 +58,8 @@
     private const string ScriptPath = "./_content/ZauberCMS.Components/Admin/Layout/UserProfile.razor.js";
 
     private RadzenButton? _button;
+    private Task<IJSObjectReference>? _keysImport;
     private IJSObjectReference? _keys;
-    private string? _attachedTo;
     private MouseEventArgs? _openedWith;
     private bool _expanded;
     private long _closedAt;
@@ -121,29 +121,43 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // Once per button element, and again at a later render when the script could not load
-        if (_button is not { } button || button.Element.Id == null || button.Element.Id == _attachedTo)
+        // The script loads with the page: where the menu opens. The button's arrow keys are admin-accessibility.js's,
+        // in the page from the first render (ZA-747)
+        if (firstRender)
         {
-            return;
+            await KeysAsync();
+        }
+    }
+
+    // The script, imported once, however many callers ask while it loads; null when it could not load or the button
+    // is gone. A menu opened before it came waits for it, so it opens under the header with its end under the
+    // button's, not in the window's corner (ZA-747)
+    private async Task<IJSObjectReference?> KeysAsync()
+    {
+        if (_keys != null)
+        {
+            return _keys;
         }
 
         try
         {
-            var keys = _keys ?? await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            _keysImport ??= JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath).AsTask();
+            var keys = await _keysImport;
             if (_disposed)
             {
                 await DisposeModuleAsync(keys);
-                return;
+                return null;
             }
 
             _keys = keys;
-            await keys.InvokeVoidAsync("attach", button.Element);
-            _attachedTo = button.Element.Id;
+            return keys;
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
         {
-            // The button still opens the menu with Enter, Space and the mouse
-            Logger.LogDebug(ex, "The account menu's keys were not attached");
+            // The browser is gone, or the script could not load: the menu opens at the click
+            _keysImport = null;
+            Logger.LogDebug(ex, "The account menu's script did not load");
+            return null;
         }
     }
 
@@ -248,14 +262,15 @@
 
     private async Task<(int X, int Y)?> AnchorAsync()
     {
-        if (_keys == null || _button == null)
+        var keys = await KeysAsync();
+        if (keys == null || _button == null)
         {
             return null;
         }
 
         try
         {
-            var at = await _keys.InvokeAsync<Anchor?>("anchor", _button.Element);
+            var at = await keys.InvokeAsync<Anchor?>("anchor", _button.Element);
             return at == null ? null : (at.X, at.Y);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)

@@ -1468,7 +1468,9 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   position, so the button's is read); the arrows, Enter and Escape run the menu, and Escape gives the focus back to
   the button. A side panel an item opens gives it back there when it closes (D154); after an action whose confirm or
   reload left the focus on the page, `EntityActionsMenu` puts it on the button again (the page's new one when the
-  action reloaded the part of the page that held it).
+  action reloaded the part of the page that held it). The keys work from the first render (ZA-747): the arrow keys
+  are `admin-accessibility.js`'s, which is in the page before any of the admin is drawn, and a menu opened before the
+  button's own script (where the menu goes) has loaded waits for it rather than opening in the window's corner.
 - **Pages and images**: every routable page has a `<PageTitle>`; a page that edits an item names it, "{name} -
   {section}" ("Home - Content", "red.png - Media", "Blog Post - Structure", "Editors - Users"; ZP-024, D208), with
   the page's own title while it loads or creates one; an image says what it shows (`alt`), and one next to the same

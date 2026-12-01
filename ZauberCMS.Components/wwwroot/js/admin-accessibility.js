@@ -353,6 +353,21 @@
     //    drawn: a key pressed before that was lost (ZA-747). This script is in the page before any of the admin is
     //    drawn (it is not prerendered), so they are taken here, for the whole document, from the first render.
     //
+    // 8a. A menu button, the page's "Actions" and the header's account button (Roadmap D224, D283): the arrow keys
+    //     down and up open its menu, as Enter and Space do (WAI-ARIA's menu button pattern). The button is pressed;
+    //     where the menu opens is the component's (it waits for its script for that).
+    document.addEventListener('keydown', e => {
+        if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) {
+            return;
+        }
+
+        const button = e.target instanceof Element ? e.target.closest('[data-zauber-actions], [data-zauber-profile]') : null;
+        if (button instanceof HTMLButtonElement && !button.disabled) {
+            e.preventDefault();
+            button.click();
+        }
+    });
+
     // 8b. A tree (BaseTree, Roadmap D155): the Menu key or Shift+F10 opens the focused node's context menu, as a
     //     right-click does. Radzen keeps the focus on the tree and points aria-activedescendant at the focused node;
     //     the node's own contextmenu handler (Radzen's ItemContextMenu, which opens ZauberCMS's menus) is reached by

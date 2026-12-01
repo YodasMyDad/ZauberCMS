@@ -1,8 +1,7 @@
 // ZauberCMS (UI redesign R2.10; UI guide §6.9, §7.1, mock-ups shell/a08-a, a08-g): the account menu's button. Its keys
-// are the Actions menu's (Enter, Space and the arrow keys open it, Roadmap D224). The menu opens under the header,
-// its end lined up with the button's. Whether it starts with the appearance item (768px and below) is the layout's
-// own breakpoint, not read here (ZA-735).
-export { attach } from '../Shared/EntityActionsMenu.razor.js';
+// are the Actions menu's (Enter, Space and the arrow keys open it, Roadmap D224), admin-accessibility.js's from the
+// first render (ZA-747). The menu opens under the header, its end lined up with the button's. Whether it starts with
+// the appearance item (768px and below) is the layout's own breakpoint, not read here (ZA-735).
 
 // Where the menu opens. A key's click has no position, and Radzen would open the menu in the window's corner: under
 // the header (4px below it, as drawn), at the button's start for now (alignEnd moves it once it is drawn and has its
