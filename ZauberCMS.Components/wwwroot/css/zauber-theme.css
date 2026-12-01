@@ -612,6 +612,10 @@ textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid v
   .rz-notification .rz-notification-item-wrapper { width: min(var(--zauber-size-toast), 100%); margin-inline-start: auto; }
 }
 
+/* ---- RadzenCheckBoxList / RadzenRadioButtonList, horizontal (.rz-*-list-horizontal): a space-2 step between the rows
+   a narrow window wraps them into; Standard sets the list's --rz-gap to 0, so the boxes of two rows touched ---- */
+.rz-checkbox-list-horizontal, .rz-radio-button-list-horizontal { --rz-gap: var(--zauber-space-2) 0; }
+
 /* ---- Reduced motion: every transition 0ms (guide §9) ---- */
 @media (prefers-reduced-motion: reduce) {
   :root { --zauber-motion-fast: 0ms linear; --zauber-motion-base: 0ms linear; --zauber-motion-panel: 0ms linear; --rz-transition: 0ms linear; }

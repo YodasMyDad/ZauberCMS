@@ -102,6 +102,18 @@ public class ResnapRegressionTests
         Assert.Contains("\"zauber-tree-name zauber-tree-pending\"", trees, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// ZA-TBD: a horizontal check box list that a narrow window wraps (the role editor's sections at 390) had no gap
+    /// between its rows: Radzen Standard sets the list's --rz-gap to 0 (Material's boxes had a margin), so the boxes of
+    /// two rows touched, cramped targets. The list keeps a space-2 step between rows, the radio list too.
+    /// </summary>
+    [Fact]
+    public void ZATBD_a_wrapped_check_box_list_keeps_a_step_between_its_rows()
+    {
+        Assert.Contains(".rz-checkbox-list-horizontal, .rz-radio-button-list-horizontal { --rz-gap: var(--zauber-space-2) 0; }",
+            Css("zauber-theme.css"), StringComparison.Ordinal);
+    }
+
     private static string Css(string file) =>
         File.ReadAllText(Path.Combine(Components, "wwwroot", "css", file));
 
