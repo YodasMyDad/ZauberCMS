@@ -52,14 +52,20 @@ snapshotted or cloned.
 | Open B2 inside B1 | same again, one level down |
 | Save in B2 | `EditScope.SetDraft(WorkingCopy)`, close Ok; B1's list `Commit()`s the child scope (B2's values move into B1's scope) and updates its value if B2 is new |
 | Cancel (or close) | the list `Rollback()`s the child scope: everything done inside, deeper blocks included, is gone |
+| Back, a peek or a crumb (the side-panel shell, R3.1) | closes the panels over that level, the top one first, each as its close button does: asked first when it has unsaved changes, then rolled back, innermost first (R4.4 makes these commit instead) |
 | Save the page | `SaveContentAsync` with `Content = WorkingCopy`, `Blocks = RootScope.Drafts`, `SaveUnpublishedOnly`; on success one `NotifyContentSaved(page)`, and the editor reloads from the database with a fresh scope |
 
 The scope only holds edited blocks. Which blocks a list holds, and their order, is the list's value on the item that
 owns it, so removing a block is just removing its id: the save deletes it (and everything below it) once nothing
 reaches it. A draft left behind by a cancelled or removed edit is not reached and is ignored.
 
-`ContentEditor` loads once per (`ContentId`, `ParentId`, `Content`, `EditScope`): stacked side panels hand their
-parameters in again on every render, and reloading would drop the panel's edits.
+`ContentEditor` loads once per (`ContentId`, `ParentId`, `Content`, `EditScope`): reloading would drop the panel's
+edits. The side-panel shell hands a panel's content its parameters once (`ShieldedContent`, R3.1), even as panels open
+and close over it; the rule stays for any host that renders the editor again.
+
+Each block level is its own side panel at the one width, stacked (Docs/AdminUI.md "Dialogs, confirms,
+notifications"): the panel under the top one moves 64px left a level and shows its peek, and from level 2 the
+header has the breadcrumb of the panels under it (their titles, "Edit block: …") and Back.
 
 ## 4. Saving: `IContentService.SaveContentAsync`
 

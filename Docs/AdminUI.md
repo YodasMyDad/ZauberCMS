@@ -519,7 +519,33 @@ caught; work started without awaiting it (`async void`, `Task.Run`) is not.
 var modal = ModalService.OpenSidePanel<MyDialog>("Title", new Dictionary<string, object> { ["Id"] = id });
 var result = await modal.Result;
 if (result is { Confirmed: true, Data: MyType value }) { … }
+
+// With a sub line under the title and an icon tile before it (the panel header of UI guide §6.6)
+ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "drive_file_move", parameters);
 ```
+
+- **One side-panel shell** (UI redesign R3.1, UI guide §6.6, mock-ups K04): every panel `OpenSidePanel` opens has the
+  one width, `min(size-panel, window − space-10)` (1200px, a 64px gap on a smaller window; a full-screen sheet at
+  768px and below). There is no size to choose (Lee, L-6): `OpenSidePanel` sets none, and a `ModalSize` given to a
+  side panel some other way is ignored. The header (on `color-surface`) has the title (`<h2>`), the sub line and icon
+  when given (`ModalOptions.Subtitle`, `ModalOptions.Icon`, which the overload above sets), and Close; the body
+  scrolls on `color-canvas`, laid out as the workspace at the panel's width; the panel's `AdminFooterActions` (its
+  own, or its form's: a direct child of the panel's content or of its one `<form>`) is the footer, a 64px bar on
+  `color-surface` across the bottom, sticky while the body scrolls. The vendored modal's dialog surface
+  (`--rz-dialog-background-color`, `color-surface-raised`) is not a side panel's.
+- **Stacked panels.** A panel opened from a panel stacks over it at the same width; each panel under the top one
+  moves 64px left a level (Umbraco's `uui-modal-container`), and its visible edge is its **peek**: its level and title,
+  and a click there goes back to it. At most three peeks, and only those that fit the window (a panel whose edge
+  would not fit is drawn off the window); none at 768px and below. From level 2 the top panel's header has a
+  **breadcrumb** (the panels under it, then itself; at 768px and below the one under it and itself) and **Back**.
+  Back, a peek and a crumb close the panels over that level, the top one first, each as its close button does (so
+  one with unsaved changes asks first, and a block panel's edits are rolled back, as a Cancel's are). One scrim,
+  the first panel's: a click on it closes the top panel. Panels under the top one are `inert`. The panels sit at
+  `z-panel`, over the drawer and under Radzen's dialogs, so a confirm opened from a panel shows over it.
+- **The content is drawn once.** The shell draws again as the stack changes; a panel's content is not handed its
+  parameters again then (`ShieldedContent`), so a panel that sets itself up in `OnParametersSet` keeps what was typed
+  in it when a picker opens over it. `BlazoredModalInstance.SetTitle` changes the title the panel and the panels over
+  it show.
 
 - Dialog: `[CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = default!;` close with
   `BlazoredModal.CloseAsync(ModalResult.Ok(value))` / `BlazoredModal.CloseAsync(ModalResult.Cancel())`. Put dialogs in a `Dialogs/` folder.
@@ -913,8 +939,8 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   window's width), a Tailwind `text-2xl font-bold` or a bold `div`.
 - **A side panel's** title is the title it is opened with (`OpenSidePanel("…")`): the dialog's `<h2 class="bm-title
   zauber-page-title">` (D362), under the page's h1. Its groups are `AdminHeading Role="Group"` (h3). Never a heading of
-  page or box size inside a panel. The panel is in the theme's dialog colours (`--rz-dialog-background-color`), in
-  both themes.
+  page or box size inside a panel. The panel has its own surfaces (R3.1): the header and footer `color-surface`, the
+  body `color-canvas`, in both themes (not the dialogs' `color-surface-raised`).
 - **A field** is an `EditorRow` with a `PropertyInfo` (label, alias, description: the label, meta and help roles).
 - **A property editor** is drawn inside that field, so it uses the same roles: a hint under its input in the help
   role, a fact in the meta role, its own dialogs with the panel title and `AdminFooterActions`; its settings panel
@@ -1354,7 +1380,10 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   the focus (a chooser answered and replaced by the editor in the same panel) the focus goes to the panel itself
   rather than falling to the page (ZA-360, D263; `BlazoredModal.razor.js`), and the content may move it on: the content
   editor puts it on its name once a type is chosen, on the page and in a block panel. `RemovalFocus` and a tree
-  rebuilt in a panel take the panel's own focus as lost, so they still move it to their next control.
+  rebuilt in a panel take the panel's own focus as lost, so they still move it to their next control. With panels
+  stacked (R3.1) the ones under the top panel are `inert`, so nothing in them takes the focus or a click; the top
+  panel's breadcrumb and Back are the keyboard's way down a level, and the peeks (`tabindex="-1"`) are the
+  pointer's. Checked by `tests/ZauberCMS.Admin.E2E/SidePanelTests` (`Stacked_panels_trap_and_return_focus`).
 - **Trees (D155).** Each tree is named (`BaseTree`'s `AriaLabel`; the built-in trees name themselves, and a tree in a
   nav group that has no name of its own takes the group's heading, which `SectionTrees` cascades). Radzen moves
   through a tree with the arrow keys, Enter or Space chooses a node; the **Menu key or Shift+F10** opens the focused
