@@ -30,6 +30,8 @@ public class SectionNavActionsTests(AdminSite site)
         await AdminPage.AssertNoErrorAsync(page);
     }
 
+    // ZA-715: Create language from the Settings tree opened its panel in place, so an open Languages list did not show
+    // the new language; it opens the Languages page with its own Create panel
     [Fact]
     public async Task Settings_plus_opens_create_language()
     {

@@ -34,7 +34,7 @@ public class CreateLanguageContextMenu(IStringLocalizer<ZauberText> text) : ITre
     }
 
     // The Languages page opens its own Create panel (?create=true), so its list shows the new language once saved:
-    // made from here in place, the open list was not reloaded (ZA-TBD, R2.15)
+    // made from here in place, the open list was not reloaded (ZA-715, R2.15)
     public Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager,
         ContextMenuService contextMenuService, IModalService modalService)
     {

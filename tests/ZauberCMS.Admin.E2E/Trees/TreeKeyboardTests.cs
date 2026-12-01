@@ -66,6 +66,7 @@ public class TreeKeyboardTests(AdminSite site)
         await AdminPage.AssertNoErrorAsync(page);
     }
 
+    // ZA-716: Shift+F10 or a right-click on a node with no menu items opened an empty menu (BaseTree)
     [Fact]
     public async Task The_menu_key_on_a_node_without_items_opens_nothing()
     {
