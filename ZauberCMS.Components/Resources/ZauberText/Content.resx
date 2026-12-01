@@ -23,6 +23,10 @@
     <value>Author</value>
     <comment>Version history column: who made the version</comment>
   </data>
+  <data name="content_backTo" xml:space="preserve">
+    <value>Back to {0}</value>
+    <comment>Content workspace header: the Back button's name and tooltip; {0} = the parent page's name, or the Content section's name for a page at the top level</comment>
+  </data>
   <data name="content_beforeValue" xml:space="preserve">
     <value>Before: {0}</value>
     <comment>{0} = the property value in the first version; a block property change in a version comparison</comment>
@@ -329,6 +333,10 @@
     <value>System</value>
     <comment>Version history: the author of a version that no user made</comment>
   </data>
+  <data name="content_typeTabs" xml:space="preserve">
+    <value>Content type tabs</value>
+    <comment>Content workspace header: the name of the row of the page's content type tabs (Content, SEO, …), read by screen readers</comment>
+  </data>
   <data name="content_unableToFindContentType" xml:space="preserve">
     <value>Unable to find content type for this content</value>
   </data>
@@ -338,6 +346,10 @@
   <data name="content_unpublish" xml:space="preserve">
     <value>Unpublish</value>
     <comment>Content editor button</comment>
+  </data>
+  <data name="content_unsavedChanges" xml:space="preserve">
+    <value>Unsaved changes</value>
+    <comment>Content workspace header: the status beside the name while the page has edits that are not saved</comment>
   </data>
   <data name="content_urlDescription" xml:space="preserve">
     <value>The URL in the browser bar to show this page</value>
@@ -397,8 +409,8 @@
     <comment>Content editor: the workspace view of the URL, template, dates and history</comment>
   </data>
   <data name="content_workspaceViews" xml:space="preserve">
-    <value>Workspace</value>
-    <comment>Content editor: the name screen readers say for the Content and Info switch</comment>
+    <value>Workspace view</value>
+    <comment>Content workspace header: the name of the Content | Info select bar, read by screen readers</comment>
   </data>
   <data name="content_pageBinnedBy" xml:space="preserve">
     <value>{0} was moved to the recycle bin by {1}</value>

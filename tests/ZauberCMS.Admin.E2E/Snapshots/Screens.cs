@@ -129,7 +129,7 @@ public static class Screens
         new("C06", "info-view", site => $"/admin/content/updatecontent/{site.AboutId}", async (page, _) =>
         {
             await ContentEditor(page);
-            await page.Locator(".zauber-views").GetByRole(AriaRole.Tab, new() { Name = "Info" }).ClickAsync();
+            await page.Locator(".zauber-viewbar").GetByRole(AriaRole.Radio, new() { Name = "Info" }).ClickAsync();
             await Visible(page, ".zauber-group-title");
             await AdminPage.WaitForLoadedAsync(page);
         }),

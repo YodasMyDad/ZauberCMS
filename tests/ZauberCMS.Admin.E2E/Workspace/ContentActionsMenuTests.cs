@@ -12,7 +12,7 @@ namespace ZauberCMS.Admin.E2E.Workspace;
 [Collection(TreeDataChangesCollection.Name)]
 public class ContentActionsMenuTests(AdminSite site)
 {
-    private const string Status = ".zauber-editor-status .zauber-status";
+    private const string Status = ".zauber-ws-name .zauber-status-badge";
 
     [Fact]
     public async Task ZA725_publish_and_unpublish_from_the_page_s_actions_are_not_changes_made_elsewhere()
@@ -27,19 +27,19 @@ public class ContentActionsMenuTests(AdminSite site)
             var nameBox = page.Locator("input.zauber-name-field");
             await nameBox.WaitForAsync();
             await AdminPage.WaitForLoadedAsync(page);
-            await Assertions.Expect(page.Locator(Status)).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("zauber-status-success"));
+            await Assertions.Expect(page.Locator(Status)).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("rz-badge-success"));
 
             // Unpublish, nothing edited: the editor shows the page as stored now, and says nothing more
             await ChooseAsync(page, "Unpublish");
             await Toast(page, $"'{name}' unpublished").WaitForAsync();
-            await Assertions.Expect(page.Locator(Status)).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("zauber-status-neutral"));
+            await Assertions.Expect(page.Locator(Status)).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("zauber-badge-neutral"));
             await NothingSaidElsewhereAsync(page);
 
             // Publish with an edit not saved (D222: the menu publishes the stored page): the edit stays, unsaved
             await nameBox.FillAsync(name + " edited");
             await ChooseAsync(page, "Publish");
             await Toast(page, $"'{name}' published").WaitForAsync();
-            await Assertions.Expect(page.Locator(Status)).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("zauber-status-success"));
+            await Assertions.Expect(page.Locator(Status)).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("rz-badge-success"));
             await NothingSaidElsewhereAsync(page);
             await Assertions.Expect(nameBox).ToHaveValueAsync(name + " edited");
             var stored = await site.Data.GetPageAsync(created.Id);

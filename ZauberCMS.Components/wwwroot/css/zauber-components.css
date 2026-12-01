@@ -888,11 +888,377 @@ button:not(:disabled):hover > .zauber-swatch {
 }
 
 /* The page's inset (SectionLayout's RadzenBody) until P3's workspace gives the page its own (guide §6.14,
-   .zauber-ws-scroll): the token map sets Radzen's --rz-layout-body-padding to 0 for that, which left every page flush
+   .zauber-ws-scroll; a workspace's page has none, below): the token map sets Radzen's --rz-layout-body-padding to 0 for that, which left every page flush
    against the header, the sidebar and the window's edge (P1 re-snap). Radzen's own 1rem, on the space scale. */
 .rz-body.zauber-body {
   padding: var(--zauber-space-4);
 }
+
+/* ---- The workspace (R3.4, R3.5; guide §6.14, §7.3; mock-ups 03-workspace-content, 02d-shell-mobile-390-workspace,
+   workspace/c02): the header band, the canvas that scrolls under it, the group cards and the footer under them. The
+   mock-ups' zauber-surface.css is the spec (RV-47), on tokens. The content workspace (ContentEditor) is the first. ---- */
+
+/* A workspace fills the body, which then neither pads nor scrolls: the canvas scrolls (RV-59's inset stays for the
+   pages that are not a workspace yet) */
+.rz-body.zauber-body:has(.zauber-ws) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.zauber-ws {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  timeline-scope: --zc-ws-scroll;
+}
+
+/* The header band: white with a hairline under it, raised (elevation-1) once the canvas has scrolled under it (a
+   scroll-driven animation: a browser without one keeps the hairline only) */
+.zauber-ws-head {
+  flex: none;
+  position: relative;
+  z-index: var(--zauber-z-sticky);
+  background: var(--zauber-color-surface);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+  animation: zauber-ws-raise linear both;
+  animation-timeline: --zc-ws-scroll;
+  animation-range: 0 var(--zauber-space-2);
+}
+
+@keyframes zauber-ws-raise {
+  from {
+    box-shadow: var(--zauber-elevation-0);
+  }
+
+  to {
+    box-shadow: var(--zauber-elevation-1);
+  }
+}
+
+/* Back, the type's icon, the name with its status, the views, Actions: one 64px row */
+.zauber-ws-row {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  min-height: var(--zauber-size-workspace-header);
+  padding-inline: var(--zauber-space-4) 0;
+}
+
+/* With no Actions the row keeps the Actions slot's right-hand gap by itself (M0.9) */
+.zauber-ws-row:not(:has(> .zauber-ws-actions)) {
+  padding-inline-end: calc(var(--zauber-space-3) + var(--zauber-space-2) + var(--zauber-space-6));
+}
+
+/* The type's icon on its tile */
+.zauber-ws-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--zauber-size-control-md);
+  height: var(--zauber-size-control-md);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-on-accent-tint);
+}
+
+.zauber-ws-icon .rzi {
+  font-size: var(--zauber-size-icon);
+}
+
+.zauber-ws-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+}
+
+/* The name's box, which carries its tooltip: the room the status leaves, up to ten 64px steps */
+.zauber-ws-name-box {
+  display: flex;
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: calc(var(--zauber-space-10) * 10);
+  min-width: 0;
+}
+
+/* The name: borderless in type-display until it is hovered or focused (guide §6.2), a long one ending in an ellipsis
+   (c02-d) */
+.rz-textbox.zauber-name-input {
+  width: 100%;
+  height: var(--zauber-space-8);
+  padding-inline: var(--zauber-space-2);
+  margin-inline-start: calc(var(--zauber-space-2) * -1);
+  font: var(--zauber-type-display) var(--zauber-font-sans);
+  letter-spacing: -0.015em;
+  color: var(--zauber-color-text-title);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  text-overflow: ellipsis;
+}
+
+.rz-textbox.zauber-name-input:not([readonly]):hover {
+  border-color: var(--zauber-color-border-control);
+}
+
+.rz-textbox.zauber-name-input:focus {
+  border-color: var(--zauber-color-focus);
+  box-shadow: var(--rz-input-focus-shadow);
+  background: var(--zauber-color-surface);
+}
+
+.rz-textbox.zauber-name-input[aria-invalid="true"] {
+  border-color: var(--zauber-color-danger);
+}
+
+/* The status (guide §6.11): a badge, the tint and the word, with a dot where the mock-up draws one; then Unsaved
+   changes, the warning dot and the word */
+.rz-badge.zauber-status-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--zauber-space-icon-gap);
+  white-space: nowrap;
+}
+
+.rz-badge.zauber-badge-neutral {
+  background-color: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-dot {
+  display: inline-block;
+  flex: none;
+  width: var(--zauber-space-icon-gap);
+  height: var(--zauber-space-icon-gap);
+  border-radius: var(--zauber-radius-full);
+  background: var(--zauber-color-text-tertiary);
+}
+
+.rz-badge-success .zauber-dot {
+  background: var(--zauber-color-positive);
+}
+
+.rz-badge-warning .zauber-dot {
+  background: var(--zauber-color-warning);
+}
+
+.zauber-unsaved-status {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Content | Info, a select bar (guide §6.4), then Actions at the end of the row */
+.zauber-ws-row > .zauber-viewbar {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.zauber-ws-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--zauber-space-2);
+  padding-inline: var(--zauber-space-2) var(--zauber-space-6);
+}
+
+/* The name's message, under the name (only when there is one) */
+.zauber-ws-message {
+  padding: 0 var(--zauber-space-6) var(--zauber-space-3)
+    calc(var(--zauber-space-4) + var(--zauber-size-control-md) * 2 + var(--zauber-space-3) * 2);
+}
+
+.zauber-ws-message:not(:has(.zauber-field-message)) {
+  display: none;
+}
+
+/* The content type's tabs, inside the band (guide §6.4, §6.14): the band's hairline is their line. They hold no
+   content of their own; each tab's card is on the canvas, its tab panel (role tabpanel) */
+.zauber-ws-tabs {
+  padding-inline: var(--zauber-space-8);
+}
+
+.zauber-ws-tabs .rz-tabview-nav {
+  border-bottom: 0;
+}
+
+.zauber-ws-tabview > .rz-tabview-panels {
+  display: none;
+}
+
+/* In a side panel the cards follow the tabs */
+.zauber-ws-panels {
+  margin-top: var(--zauber-space-4);
+}
+
+/* The canvas, the one centred column on it (size-content-max), its parts a space-5 step apart */
+.zauber-ws-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--zauber-space-6) var(--zauber-space-8);
+  scroll-padding-block: var(--zauber-space-4);
+  scroll-timeline: --zc-ws-scroll block;
+}
+
+.zauber-ws-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-5);
+  max-width: var(--zauber-size-content-max);
+  margin-inline: auto;
+}
+
+/* The summary with nothing to say is a live region that takes no room, so it adds no step (FormErrorSummary) */
+.zauber-ws-inner > .zauber-form-errors-empty {
+  position: absolute;
+}
+
+.zauber-ws-inner > .zauber-form-errors {
+  margin: 0;
+}
+
+/* A tab's card (R3.5; L-2, groups are visual only): one white card per content type tab, its rows on hairlines. Its
+   body insets the rows */
+.rz-card.zauber-tabcard {
+  padding: 0;
+}
+
+.zauber-tabcard .zauber-box-body {
+  padding: var(--zauber-space-2) var(--zauber-space-6);
+}
+
+.zauber-tabcard .zauber-prop {
+  padding-block: var(--zauber-space-5);
+}
+
+.zauber-tabcard .zauber-box-body > .zauber-prop-row:last-child > .zauber-prop {
+  padding-bottom: var(--zauber-space-6);
+}
+
+/* The footer under the canvas, the band's width (R3.6 rebuilds it) */
+.zauber-ws > .zauber-footer-actions {
+  flex: none;
+  margin: 0;
+  padding-inline: var(--zauber-space-8) var(--zauber-space-6);
+}
+
+/* 768px and below (A06, 02d): the row wraps (Back and the name, then the status, then the views and Actions), the icon
+   hides, the tabs scroll inside their own box with the underline in it, the canvas inset drops to space-3, every
+   target is 44px */
+@media (max-width: 768px) {
+  .zauber-ws-row {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding: var(--zauber-space-2) var(--zauber-space-3) var(--zauber-space-3);
+    row-gap: var(--zauber-space-2);
+    column-gap: var(--zauber-space-1);
+  }
+
+  .zauber-ws-row:not(:has(> .zauber-ws-actions)) {
+    padding-inline-end: var(--zauber-space-3);
+  }
+
+  .zauber-ws-icon {
+    display: none;
+  }
+
+  .zauber-ws-row > .rz-button:first-child {
+    align-self: flex-start;
+    min-width: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-ws-name {
+    flex: 1 1 calc(100% - var(--zauber-size-touch-target) - var(--zauber-space-2));
+    flex-wrap: wrap;
+    column-gap: var(--zauber-space-3);
+    row-gap: calc(var(--zauber-space-1) / 2);
+  }
+
+  .zauber-ws-name-box {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .rz-textbox.zauber-name-input {
+    height: auto;
+    min-height: var(--zauber-size-touch-target);
+    font: var(--zauber-type-title) var(--zauber-font-sans);
+  }
+
+  .zauber-ws-row > .zauber-viewbar {
+    display: flex;
+    flex: 1 1 auto;
+    margin-inline-start: 0;
+  }
+
+  .zauber-ws-row > .zauber-viewbar .rz-button {
+    flex: 1;
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-ws-actions {
+    padding: 0;
+  }
+
+  .zauber-ws-actions .rz-button {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-ws-message {
+    padding-inline: var(--zauber-space-3);
+  }
+
+  .zauber-ws-tabs {
+    padding-inline: var(--zauber-space-3);
+  }
+
+  .zauber-ws-tabs .rz-tabview-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .zauber-ws-tabs .rz-tabview-nav li {
+    flex: none;
+  }
+
+  .zauber-ws-tabs .rz-tabview-nav li.rz-tabview-selected::after {
+    bottom: 0;
+  }
+
+  .zauber-ws-tabs .rz-tabview-nav button {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-ws-tabs .rz-tabview-nav li button:focus-visible {
+    outline-offset: calc(var(--zauber-focus-width) * -1);
+  }
+
+  .zauber-ws-scroll {
+    padding: var(--zauber-space-3);
+  }
+
+  .zauber-tabcard .zauber-box-body {
+    padding-inline: var(--zauber-space-4);
+  }
+
+  .zauber-tabcard .zauber-prop {
+    padding-block: var(--zauber-space-4);
+  }
+
+  .zauber-ws > .zauber-footer-actions {
+    padding-inline: var(--zauber-space-3);
+  }
+}
+
 
 /* ---- The shell (SectionLayout; UI-UX guide §6.9, §7.1, §10; mock-ups 02-shell-tree, 02c-shell-mobile-390-drawer,
    shell/a10). Radzen 13.4: RadzenHeader, RadzenSidebar and RadzenBody are styled by their classes here. ---- */
