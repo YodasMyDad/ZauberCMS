@@ -141,6 +141,11 @@ public partial class ContentService
             return handlerResult;
         }
 
+        // One transaction from the read of the stored type on: what the save stages (renamed and removed values, drafts,
+        // blocks) is read in it, as close to the write as Read Committed allows (ZA-690). A refusal on the way disposes it
+        // without a commit; the type and the values it changes commit together, with a second save an after-save hook
+        // asks for
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         var contentType = await dbContext.ContentTypes.FirstOrDefaultAsync(x => x.Id == parameters.ContentType.Id, cancellationToken);
         if (contentType == null)
         {
@@ -205,8 +210,6 @@ public partial class ContentService
         var actionText = isUpdate ? "Updated" : "Created";
         AddAuditIfUser(dbContext, user, contentType.Name, actionText);
 
-        // The type and the values it changes commit together, with a second save an after-save hook asks for
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             var savedType = await dbContext.SaveChangesAndLog(contentType, handlerResult, cacheService,

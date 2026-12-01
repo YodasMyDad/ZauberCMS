@@ -422,7 +422,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   and in the same transaction deletes, on every page and block of those types (the recycle bin included): the values
   of the properties they no longer have, the same values in their pending drafts, the blocks those values held (walked
   with the old definition) with everything below them, except blocks the item's other values still reach (walked
-  with the new one, ZA-677), and the tag links the removed values gave. The save hooks see every row.
+  with the new one, ZA-677), and the tag links the removed values gave. The save hooks see every row;
+  what it removes is read inside the save's transaction (ZA-690).
   `SaveContentTypeParameters.ImpactOnly` is a dry run: the save checks the type and sets
   `SaveContentTypeParameters.RemovalImpact` (`ContentTypeRemovalImpact`: pages, changed blocks, values, deleted
   blocks) without storing anything or changing the type it is given (it works on a copy), for a warning that asks

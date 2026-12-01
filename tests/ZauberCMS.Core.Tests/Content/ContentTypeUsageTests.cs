@@ -1,6 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Content.Services;
@@ -169,58 +167,5 @@ public class ContentTypeUsageTests : IAsyncLifetime
 
         Assert.Equal(150, pages.Count);
         Assert.InRange(rounds, 1, 6);
-    }
-
-    /// <summary>Counts the database commands the site's DbContexts run while it is alive.</summary>
-    private sealed class CommandCounter : IObserver<System.Diagnostics.DiagnosticListener>,
-        IObserver<KeyValuePair<string, object?>>, IDisposable
-    {
-        private readonly string? _connectionString;
-        private readonly List<IDisposable> _subscriptions = [];
-        private int _count;
-
-        public CommandCounter(TestSite site)
-        {
-            _connectionString = site.Services.GetRequiredService<IConfiguration>()["Zauber:ConnectionString"];
-            _subscriptions.Add(System.Diagnostics.DiagnosticListener.AllListeners.Subscribe(this));
-        }
-
-        public int Count => _count;
-
-        public void OnNext(System.Diagnostics.DiagnosticListener value)
-        {
-            if (value.Name == DbLoggerCategory.Name)
-            {
-                lock (_subscriptions)
-                {
-                    _subscriptions.Add(value.Subscribe(this));
-                }
-            }
-        }
-
-        public void OnNext(KeyValuePair<string, object?> value)
-        {
-            if (value.Key == RelationalEventId.CommandExecuting.Name && value.Value is CommandEventData data &&
-                data.Context?.Database.GetConnectionString() == _connectionString)
-            {
-                Interlocked.Increment(ref _count);
-            }
-        }
-
-        public void OnError(Exception error)
-        {
-        }
-
-        public void OnCompleted()
-        {
-        }
-
-        public void Dispose()
-        {
-            lock (_subscriptions)
-            {
-                _subscriptions.ForEach(s => s.Dispose());
-            }
-        }
     }
 }

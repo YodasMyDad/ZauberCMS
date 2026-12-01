@@ -294,6 +294,21 @@ public class CompositionRemovalTests : IAsyncLifetime
         Assert.True(edited.ContentProperties[0].IsFromComposition);
     }
 
+    // ZA-690: the type save staged the removals (read the values, drafts and blocks) before it opened its transaction,
+    // so the read and the write were further apart than they need be
+    [Fact]
+    public async Task ZA690_a_type_save_reads_what_it_removes_inside_its_transaction()
+    {
+        var pageType = await _build.TypeAsync("page", properties: [TextBox("title"), TextBox("subtitle")]);
+        await _build.SaveTreeOkAsync(await _build.NewAsync(pageType, "Home", ("title", "T"), ("subtitle", "S")));
+
+        using var outside = new CommandCounter(_site, command =>
+            command.CommandText.Contains("PropertyValues", StringComparison.OrdinalIgnoreCase) && command.Transaction == null);
+        Assert.True((await _build.SaveTypeAsync(await WithoutAsync(pageType.Id, "subtitle"))).Success);
+
+        Assert.Equal(0, outside.Count);
+    }
+
     private async Task<ContentType> WithoutAsync(Guid typeId, string alias)
     {
         var type = await _build.StoredTypeAsync(typeId);
