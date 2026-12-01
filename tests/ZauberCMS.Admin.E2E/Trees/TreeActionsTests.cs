@@ -16,6 +16,9 @@ namespace ZauberCMS.Admin.E2E.Trees;
 [Collection(TreeDataChangesCollection.Name)]
 public class TreeActionsTests(AdminSite site)
 {
+    // An in-page navigation changes the address without a load
+    private static readonly PageWaitForURLOptions Commit = new() { WaitUntil = WaitUntilState.Commit };
+
     // A page with every content action: published, with a view (Public access and the SEO checker need one) and two
     // children (Sort children has something to sort)
     private async Task<Guid> ActionsPageAsync(string name)
@@ -96,7 +99,7 @@ public class TreeActionsTests(AdminSite site)
             switch (action)
             {
                 case "Create…":
-                    await page.WaitForURLAsync(url => url.Contains($"/admin/content/createcontent/{id}", StringComparison.OrdinalIgnoreCase));
+                    await page.WaitForURLAsync(url => url.Contains($"/admin/content/createcontent/{id}", StringComparison.OrdinalIgnoreCase), Commit);
                     break;
                 case "Move to recycle bin":
                     // Asked first; No leaves the page where it is
@@ -198,7 +201,7 @@ public class TreeActionsTests(AdminSite site)
         switch (action)
         {
             case "Copy…":
-                await page.WaitForURLAsync(url => url.Contains("/admin/structure/copycontentype/", StringComparison.OrdinalIgnoreCase));
+                await page.WaitForURLAsync(url => url.Contains("/admin/structure/copycontentype/", StringComparison.OrdinalIgnoreCase), Commit);
                 break;
             case "Delete":
                 await SidebarTree.CancelConfirmAsync(page);
@@ -228,11 +231,11 @@ public class TreeActionsTests(AdminSite site)
         Assert.Equal(["Create dictionary item…"], await SidebarTree.MenuItemsAsync(page));
         await SidebarTree.CloseMenuAsync(page);
         await (await SidebarTree.ActionAsync(dictionary, "create")).ClickAsync();
-        await page.WaitForURLAsync(url => url.Contains("/admin/settings/languagedictionaries", StringComparison.OrdinalIgnoreCase));
+        await page.WaitForURLAsync(url => url.Contains("/admin/settings/languagedictionaries", StringComparison.OrdinalIgnoreCase), Commit);
         await SidebarTree.PanelAsync(page);
         await SidebarTree.ClosePanelAsync(page);
         // Once the panel is closed the question leaves the address, so Back and a reload don't open it again
-        await page.WaitForURLAsync(url => !url.Contains("create=", StringComparison.OrdinalIgnoreCase));
+        await page.WaitForURLAsync(url => !url.Contains("create=", StringComparison.OrdinalIgnoreCase), Commit);
         await AdminPage.AssertNoErrorAsync(page);
     }
 

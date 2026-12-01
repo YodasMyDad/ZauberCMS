@@ -38,7 +38,9 @@ public class UsersTreeTests(AdminSite site)
 
         // A role opens its users list, and is selected there
         await editor.ClickAsync();
-        await page.WaitForURLAsync(url => url.Contains($"/admin/users/list/{site.Data.EditorRoleId}", StringComparison.OrdinalIgnoreCase));
+        // An in-page navigation: the address changes without a load
+        await page.WaitForFunctionAsync("id => location.pathname.toLowerCase().endsWith('/admin/users/list/' + id)",
+            site.Data.EditorRoleId.ToString("D"));
         await page.WaitForFunctionAsync("() => document.querySelector('.rz-sidebar [aria-selected=\"true\"] .zauber-tree-name')?.title === 'Editor'");
 
         // The role's own page selects it too; a user's page selects none
