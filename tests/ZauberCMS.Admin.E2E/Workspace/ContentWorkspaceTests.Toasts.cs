@@ -8,10 +8,10 @@ namespace ZauberCMS.Admin.E2E.Workspace;
 /// The content workspace (UI redesign P3). This part: the toast a save shows (R3.2, guide §6.7; mock-ups
 /// screens-05-12 s12-a, s12-f): AdminToastHost's, bottom right above the footer, said politely, with Close only, gone
 /// by itself after six seconds. It adds a page of its own (under Legal), so it runs with the tree tests that do
-/// (TreeDataChangesCollection), never beside a test that counts the sample site's pages.
+/// (TreeDataChangesCollection, declared with the primary constructor in ContentWorkspaceHeaderTests.cs), never beside a
+/// test that counts the sample site's pages.
 /// </summary>
-[Collection(TreeDataChangesCollection.Name)]
-public partial class ContentWorkspaceTests(AdminSite site)
+public partial class ContentWorkspaceTests
 {
     [Fact]
     public async Task Save_shows_success_toast()
