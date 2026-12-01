@@ -242,8 +242,10 @@ Run: `dotnet test --solution ZauberCMS.sln -c Release` (repo root). CI runs it o
   screen in `Snapshots/Screens.cs` at 390, 768, 1280, 1440 and 1920 px in the light and dark theme (the window, moving
   data masked), with an axe-core WCAG 2.2 AA report at 390 and 1440 and a keyboard (Tab order) baseline at 1440. It
   compares nothing: it writes artefacts for before/after pairs, never committed. Gated like the SQL Server tests:
-  it skips unless `ZAUBER_E2E_SNAPSHOTS=1`; `ZAUBER_E2E_ARTIFACTS` is the folder (default `artifacts/e2e`,
-  gitignored). Only this suite: add `-- --filter-class "*BaselineSnapshotTests"`.
+  it skips unless `ZAUBER_E2E_SNAPSHOTS=1`. `ZAUBER_E2E_ARTIFACTS` is the folder (relative: from the repository
+  root); it must be new or empty, so a run never writes over another set, unless `ZAUBER_E2E_ARTIFACTS_OVERWRITE=1`
+  (the suite's own output there is deleted first). Unset: a new `artifacts/e2e/<yyyyMMdd-HHmmss>-<commit>` per run
+  (gitignored). Only this suite: add `-- --filter-class "*BaselineSnapshotTests"`.
 - Settings shared by every test project live in `tests/Directory.Build.props`, which imports the root one (warnings
   are errors in every project).
 - **Every bug fix has a regression test.** A test that describes the correct behaviour of a bug that is still open

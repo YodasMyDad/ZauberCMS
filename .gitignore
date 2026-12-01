@@ -47,5 +47,5 @@ riderModule.iml
 /Docs/ui-ux/**/*@2x.png
 *.csproj.user
 /ZauberCMS.Core/app.db*
-# The admin E2E snapshot suite's screenshots and reports when ZAUBER_E2E_ARTIFACTS is not set (never committed)
+# The admin E2E snapshot suite's screenshots and reports, a folder per run when ZAUBER_E2E_ARTIFACTS is not set (never committed)
 /artifacts/
