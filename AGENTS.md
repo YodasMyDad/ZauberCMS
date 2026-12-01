@@ -26,7 +26,7 @@ from this source ([ReadMe.md](ReadMe.md)).
 | Surface | Render mode | UI |
 | --- | --- | --- |
 | Front-end site (`IContentView`) | static SSR; per-component `@rendermode` opt-in | consumer's choice — **never Radzen** (only ZauberCMS's own fallback views, `NotFound404`, `MissingView`, `NewSite`, are in the account layout and its look) |
-| Admin `/admin` | `InteractiveServer`, not prerendered, always a full page load | Radzen.Blazor (free Standard theme, `standard`/`standard-dark`, no WCAG file, under ZauberCMS's design tokens in `zauber-theme.css` + `zauber-components.css`; D505, D506) + Blazored.Modal (vendored source in `ZauberCMS.Components/Modal/`, not a package; nested side panels) (+ Tailwind for admin CSS) |
+| Admin `/admin` | `InteractiveServer`, not prerendered, always a full page load | Radzen.Blazor (free Standard theme, `standard`/`standard-dark`, no WCAG file, under ZauberCMS's design tokens in `zauber-theme.css` + `zauber-components.css`; D505, D506) + Blazored.Modal (vendored source in `ZauberCMS.Components/Modal/`, not a package; nested side panels); no Tailwind (R1.6) |
 | Account pages (`/Account/*`, in Components) | static SSR | layout via `IAccountLayout`; the default (`BlankLayout`) is the admin's look: Radzen's Standard theme + `zauber-theme.css` + `zauber-components.css` + `account.css`, no Bootstrap |
 
 `ZauberCMS/Components/App.razor` picks the render mode: `/admin` (or no `HttpContext`) → InteractiveServer without

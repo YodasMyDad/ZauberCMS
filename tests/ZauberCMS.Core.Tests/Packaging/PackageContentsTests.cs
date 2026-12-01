@@ -24,14 +24,11 @@ public class PackageContentsTests
     [Fact]
     public void ZA087_the_npm_manifests_are_not_content_of_the_components_package()
     {
-        var project = Load("ZauberCMS.Components/ZauberCMS.Components.csproj");
-
-        // Content items are packed as contentFiles and land in every site that installs the package
-        var removed = project.Descendants("Content")
-            .SelectMany(c => ((string?)c.Attribute("Remove") ?? string.Empty).Split(';'))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("package.json", removed);
-        Assert.Contains("package-lock.json", removed);
+        // Content items are packed as contentFiles and land in every site that installs the package. The manifests
+        // built the admin's Tailwind CSS; the admin has none since R1.6, so there is nothing left to pack.
+        var components = Path.Combine(RepositoryRoot(), "ZauberCMS.Components");
+        Assert.False(File.Exists(Path.Combine(components, "package.json")), "ZauberCMS.Components has no package.json");
+        Assert.False(File.Exists(Path.Combine(components, "package-lock.json")), "ZauberCMS.Components has no package-lock.json");
 
         // No machine-specific path is left in any package project
         foreach (var path in PackageProjects)

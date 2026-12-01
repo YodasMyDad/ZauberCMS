@@ -1,6 +1,6 @@
 /* The block list: its blocks, the places between them and Add block under them. While a block is dragged the list is
    tinted in the theme's primary. A preview that is not in a shadow root (no stylesheets set) is kept inside the list.
-   Token values only; these rules win over the old ones for .block-list-editor in Tailwind/input.css */
+   Token values only */
 .block-list-editor {
     max-width: 100%;
     transition: all var(--zauber-motion-base);

@@ -27,14 +27,30 @@ public class Phase10Ui3Tests
     }
 
     [Fact]
-    public void ZA525_the_tailwind_source_uses_theme_tokens()
+    public void ZA525_the_rules_that_were_tailwind_s_use_theme_tokens()
     {
-        var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Tailwind", "input.css"));
-        Assert.DoesNotContain("rgba(", css, StringComparison.Ordinal);
-        Assert.DoesNotContain("color: red", css, StringComparison.Ordinal);
-        Assert.Contains("color-mix(in srgb, var(--rz-text-color) 35%, transparent)", css, StringComparison.Ordinal);
-        Assert.Contains("color-mix(in srgb, var(--rz-danger) 50%, var(--rz-text-color))", css, StringComparison.Ordinal);
-        Assert.Contains("color-mix(in srgb, var(--rz-primary) 2%, transparent)", css, StringComparison.Ordinal);
+        var components = Path.Combine(RepositoryRoot(), "ZauberCMS.Components");
+
+        // R1.6: the admin has no Tailwind build; what it still drew moved to the tokens and ZauberCMS's own files
+        Assert.False(Directory.Exists(Path.Combine(components, "Tailwind")), "the Tailwind source is gone");
+        Assert.False(File.Exists(Path.Combine(components, "wwwroot", "css", "admin.css")), "the Tailwind build is gone");
+
+        // The drop zones' dotted line, the dragging tint and the side panel: theme values, never a fixed colour
+        var upload = File.ReadAllText(Path.Combine(components, "Editors", "MultipleMediaUpload.razor.css"));
+        var media = File.ReadAllText(Path.Combine(components, "Admin", "MediaSection", "Dialogs", "UpdateMediaForm.razor.css"));
+        var blocks = File.ReadAllText(Path.Combine(components, "Editors", "BlockListEditorProperty.razor.css"));
+        var modal = File.ReadAllText(Path.Combine(components, "Modal", "BlazoredModalInstance.razor.css"));
+        foreach (var css in new[] { upload, media, blocks, modal })
+        {
+            Assert.DoesNotContain("rgba(", css, StringComparison.Ordinal);
+            Assert.DoesNotContain("color: red", css, StringComparison.Ordinal);
+            Assert.DoesNotContain("!important", css, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("color-mix(in srgb, var(--rz-text-color) 35%, transparent)", upload, StringComparison.Ordinal);
+        Assert.Contains("color-mix(in srgb, var(--rz-text-color) 35%, transparent)", media, StringComparison.Ordinal);
+        Assert.Contains("color-mix(in srgb, var(--rz-primary) 2%, transparent)", blocks, StringComparison.Ordinal);
+        Assert.Contains(".side-panel .blazored-modal {", modal, StringComparison.Ordinal);
     }
 
     [Fact]

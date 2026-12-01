@@ -1,4 +1,0 @@
-/* "Sort by" and its buttons, a step above the rows */
-::deep .zauber-sort-by {
-    margin-bottom: var(--zauber-space-4);
-}

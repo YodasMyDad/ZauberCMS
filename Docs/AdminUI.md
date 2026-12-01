@@ -784,7 +784,7 @@ ZauberCMS's design tokens (D506; the design system is `Docs/ui-ux/UI-UX-GUIDE.md
 4. The scoped bundle (`*.razor.css`), then `validation.css` (messages under fields).
 5. The property editors' and plugins' stylesheets last, so they can use the tokens.
 
-`admin.css` (the Tailwind build) loads before ZauberCMS's files until the redesign removes it (R1.6). No `!important` and no raw colour or size outside the token block: a value with no token is added to
+There is no Tailwind build: it left the admin in R1.6. No `!important` and no raw colour or size outside the token block: a value with no token is added to
 `tokens.json` first (guide §5.5). A `.razor.css` uses `var(--zauber-*)` and `var(--rz-*)` values only.
 
 **Light and dark.** The header's toggle is kept in the cookie `ZauberAdminTheme` (Radzen's `CookieThemeService`, a
@@ -831,8 +831,9 @@ fit; a one-off layout goes in the component's `.razor.css`, and a `RadzenStack` 
 | `zauber-list-rows` | a list editor's rows under the boxes that add one |
 | `zauber-picker-actions` | Add (Replace, Sort) under a list or a picker: a wrapping row, `space-3` under the list |
 | `zauber-show-more` | "Show N more" under a list |
+| `zauber-sort-by` | "Sort by" and its buttons above the rows (`space-4`) |
 
-The step classes (`zauber-intro` to `zauber-show-more`) come after the type roles in the file, so they win over a
+The step classes (`zauber-intro` to `zauber-sort-by`) come after the type roles in the file, so they win over a
 role's `margin: 0` on the same element (`zauber-help zauber-lead`). A value set from code on one element (a swatch's
 colour, a crop's position) is a component property, `--zc-<component>-<name>`, never a `--zauber-*` name: those
 are the design tokens, and each one is in `tokens.json`.
@@ -842,10 +843,11 @@ link of its own) loads after ZauberCMS's, so it can use `var(--zauber-*)` and it
 with a layout of its own links `_content/ZauberCMS.Components/css/zauber-theme.css` and `zauber-components.css`
 after `RadzenTheme`.
 
-Tailwind purges by scanning `**/*.razor`: after adding classes run `npm run site-css` in `ZauberCMS.Components`
-(until R1.6 removes it from the admin). Plugin assemblies can only use classes already in the compiled CSS (or ship
-their own stylesheet). Use Tailwind for layout only (flex, grid, spacing, width): type and colour come from the roles
-below and the theme.
+**No Tailwind, no build step.** The admin has no utility-class CSS (R1.6: `admin.css`, `Tailwind/input.css`, the
+`npm run site-css` script and the npm manifests are gone). Layout comes from the shared classes above, a component's
+own `.razor.css` (token values only) and a `RadzenStack`'s `Gap`; type and colour from the roles below and the theme.
+A plugin page that used Tailwind's utilities from `admin.css` (`flex`, `p-4`, `grid-cols-2` …) uses these instead,
+or ships its own stylesheet.
 
 ## Typography and page layout (Roadmap D360–D366, D507)
 
@@ -946,7 +948,7 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   `var(--rz-…, #fallback)` is allowed. Links are the accent's text colour (`--rz-link-color` from
   `--zauber-color-accent-text` in `zauber-theme.css`, D506): one accent. The admin and the account pages load Radzen's Standard theme, without its WCAG file (D505).
 - **Only class names that exist:** Radzen's utilities (`standard-base.css`: `rz-p-2`, `rz-color-success`,
-  `rz-text-align-center`), the compiled Tailwind layout utilities, or `zauber-*`. Bootstrap names (`text-muted`,
+  `rz-text-align-center`) or `zauber-*`; Tailwind's utilities are gone (R1.6). Bootstrap names (`text-muted`,
   `d-flex`) and invented `rz-*` ones do nothing here.
 - **Buttons** (D372): Save and Cancel as above. On a content page, Save (a draft, outlined, Base) sits beside
   Save and publish (Success); Unpublish is that button's menu, not a button of its own. A page's main action (Create)

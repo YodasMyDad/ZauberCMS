@@ -1,5 +1,0 @@
-/* "Sort by" and its four buttons, a space-4 step above the rows (token values only, guide §5.1). ::deep reaches
-   Radzen's stack. */
-::deep .zauber-sort-by {
-    margin-bottom: var(--zauber-space-4);
-}

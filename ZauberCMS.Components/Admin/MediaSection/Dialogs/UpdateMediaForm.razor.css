@@ -23,7 +23,7 @@
     gap: var(--zauber-space-2);
 }
 
-/* Where a file is chosen: a dotted box in a tint of the text colour (admin.css's .file-drop-zone before) */
+/* Where a file is chosen: a dotted box in a tint of the text colour (the upload panel's drop zone's line) */
 .zauber-file-drop {
     display: flex;
     align-items: center;

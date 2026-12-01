@@ -31,7 +31,8 @@
      zauber-tree-top        "The top level" above a tree in a panel, space-2 above the tree
      zauber-list-rows       a list editor's rows under the boxes that add one, space-3 below them
      zauber-picker-actions  Add (Replace, Sort) under a list or a picker: a wrapping row, space-3 under the list
-     zauber-show-more       "Show N more" under a list, space-2 below it */
+     zauber-show-more       "Show N more" under a list, space-2 below it
+     zauber-sort-by         "Sort by" and its buttons, space-4 above the rows */
 
 /* ---- Shared layout ---- */
 .zauber-full-width {
@@ -349,6 +350,11 @@ button:not(:disabled):hover > .zauber-swatch {
 /* "Show N more" under a list */
 .zauber-show-more {
   margin-top: var(--zauber-space-2);
+}
+
+/* "Sort by" and its buttons above the rows (Sort children, the navigation editor's Sort) */
+.zauber-sort-by {
+  margin-bottom: var(--zauber-space-4);
 }
 
 /* ---- Icons beside text ---- */
@@ -713,7 +719,7 @@ button:not(:disabled):hover > .zauber-swatch {
 
 /* The current section in the header (SectionLinks; P2 makes them links): a faint fill and a bar in the header's text
    colour. The bar is a pseudo-element, so no box-shadow takes it away; the fill wins over Radzen's transparent text
-   button (.rz-button.rz-variant-text.rz-light) by one more class, not !important (it was in the Tailwind build). */
+   button (.rz-button.rz-variant-text.rz-light) by one more class (the Tailwind build forced it). */
 .rz-header .rz-button.rz-variant-text.section-nav-active {
   background-color: color-mix(in srgb, var(--rz-on-primary-darker) 12%, transparent);
   background-image: none;

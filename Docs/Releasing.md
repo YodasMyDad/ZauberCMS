@@ -26,8 +26,8 @@
   build-machine paths and a local build's still point at the local files.
 - `ZauberCMS.csproj` also packs `appsettings.json` → `build/settings.json` and `ZauberCMS.targets` (copies it to the
   consumer's `appsettings.json` **only if missing**).
-- The Components package's `package.json` / `package-lock.json` (the Tailwind build of the admin CSS) are `None`
-  items, so they are not packed into sites (ZA-087).
+- The Components package has no npm manifests: they built the admin's Tailwind CSS, which R1.6 removed. None may
+  come back as content, or they would be packed into every site (ZA-087).
 - Versions: never hard-code in docs. Source of truth is `<Version>` in `Directory.Build.props` / the latest
   `vX.Y.Z` tag.
 

@@ -6424,6 +6424,12 @@ The admin redesign has its own plan, `Docs/ui-ux/ROADMAP.md` (tasks, status, own
   Radzen's theme; `data-zauber-theme` on `<html>` from the cookie, and from the toggle without a reload.
 - **R1.3** (D507): Inter from Radzen's fonts folder and the seven type tokens; `admin-type.css` folded into the two
   files and removed; the installer's font is Inter.
+- **R1.6**: no Tailwind in the admin. The rules the admin still used from the Tailwind build (`admin.css`, compiled
+  from `Tailwind/input.css`) are on the tokens in `zauber-components.css` (the plain and tree buttons, the current
+  section's fill), `zauber-theme.css` (the toast's width) and the vendored modal's own CSS (the side panel's place);
+  `App.razor` no longer links `admin.css`, and `admin.css`, `Tailwind/`, `tailwind.config.js`, `package.json` and
+  `package-lock.json` are gone, with the `npm run site-css` step. The shared classes three or more screens repeated
+  are one `zauber-*` class each (AdminUI.md "Styling").
 - **Release notes (D18):**
   - The admin and the default account pages are on Radzen's free Standard theme (`standard`, `standard-dark`) in place
     of material with its WCAG file. A user's light or dark choice is kept: the `ZauberAdminTheme` cookie's old values
@@ -6449,6 +6455,12 @@ The admin redesign has its own plan, `Docs/ui-ux/ROADMAP.md` (tasks, status, own
     `--zauber-color-text-secondary`. The type tokens no longer hold the family: write
     `font: var(--zauber-type-label) var(--zauber-font-sans)` (a `font` with `var(--zauber-type-label)` alone is
     invalid and falls back to the inherited font).
+  - **Breaking (R1.6):** the admin no longer loads Tailwind (`_content/ZauberCMS.Components/css/admin.css` is gone).
+    A plugin's admin page or editor that used Tailwind's utility classes from it (`flex`, `items-center`, `gap-2`,
+    `p-4`, `mb-2`, `grid-cols-2`, `w-full`, `rounded`, `text-sm` …) loses that layout: use the tokens
+    (`var(--zauber-space-*)`, `var(--zauber-radius-*)` …) in its own stylesheet, the shared `zauber-*` classes
+    (`zauber-row`, `zauber-stack`, `zauber-full-width` …; AdminUI.md "Styling") and a `RadzenStack`'s `Gap`, or ship
+    its own stylesheet. A plugin layout that linked `admin.css` drops the link.
 
 ## Open questions for the owner
 

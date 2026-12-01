@@ -1,7 +1,6 @@
 /* The upload panel: the folder the files go to, the files chosen, the drop zone and what went wrong. The drop zone's
    dotted line is a tint of the theme's text, and the browser's file chooser button is in the look of a secondary
-   button (guide §6.1: the panel's Save is its one primary). Token values only; these rules win over the old ones
-   for .file-drop-zone in Tailwind/input.css, which UpdateMediaForm still uses */
+   button (guide §6.1: the panel's Save is its one primary). Token values only */
 .zauber-upload-folder {
     display: flex;
     align-items: center;

@@ -6,8 +6,8 @@
     width: 100%;
     height: 100%;
     z-index: 100;
-    overflow-x: hidden;
-    overflow-y: auto;
+    /* ZauberCMS: the panel scrolls inside itself, not the overlay (the Tailwind build forced this) */
+    overflow: hidden;
     outline: 0;
     /* ZauberCMS: the theme's dialog mask (Radzen's), half see-through, in the light and the dark theme */
     background-color: color-mix(in srgb, var(--rz-dialog-mask-background-color, black) 50%, transparent);
@@ -25,6 +25,34 @@
     padding: 1.5rem;
     box-shadow: var(--rz-dialog-shadow);
     margin: 1.75rem;
+}
+
+/* ZauberCMS's side panel (DialogExtensions.OpenSidePanel: PositionCustomClass "side-panel" on the overlay): docked to
+   the window's right edge at its full height, at least 80% of the window wide (60% from 1400px), a 64px gap at its
+   left, scrolling inside. Moved from the Tailwind build (R1.6), where it had to be forced over the rules here: in
+   this file the scope attribute and one more class make it win. R3.1 replaces it with the one panel width of
+   guide §6.6, min(size-panel, 100% - space-10). */
+.side-panel .blazored-modal {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    height: 100%;
+    min-width: 80%;
+    margin: 0 0 0 var(--zauber-space-10);
+    border-radius: 0;
+    overflow: auto;
+    padding-bottom: var(--zauber-space-2);
+}
+
+.side-panel .bm-content {
+    padding-bottom: var(--zauber-space-8);
+}
+
+@media (min-width: 1400px) {
+    .side-panel .blazored-modal {
+        min-width: 60%;
+    }
 }
 
 .size-small {

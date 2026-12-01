@@ -32,11 +32,4 @@
         <InternalsVisibleTo Include="ZauberCMS.Core.Tests" />
     </ItemGroup>
 
-    <ItemGroup>
-        <!-- The npm manifests build the admin's Tailwind CSS in this repository (package.json "site-css"); a site has
-             no use for them (ZA-087). As None items they stay visible in the IDE and are neither packed nor copied. -->
-        <Content Remove="package.json;package-lock.json" />
-        <None Include="package.json;package-lock.json" />
-    </ItemGroup>
-
 </Project>
