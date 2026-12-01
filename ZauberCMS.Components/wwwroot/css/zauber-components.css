@@ -1220,11 +1220,152 @@ button:not(:disabled):hover > .zauber-swatch {
   padding-bottom: var(--zauber-space-6);
 }
 
-/* The footer under the canvas, the band's width (R3.6 rebuilds it) */
+/* The footer (R3.6; 03, 02d, c02-a): a 64px bar across the workspace under the canvas, outside its scroll (RADZEN-FLAGS
+   flag 6), so a focused field is never under it. The breadcrumb at the start (the page's name ends in an ellipsis),
+   then the hint, Save and Save and publish with its ▾ */
 .zauber-ws > .zauber-footer-actions {
   flex: none;
+  min-height: var(--zauber-size-workspace-footer);
   margin: 0;
+  padding-block: 0;
   padding-inline: var(--zauber-space-8) var(--zauber-space-6);
+}
+
+/* The breadcrumb (RadzenBreadCrumb, type-small): the Content section, the ancestors, then the page; one line, the
+   last name shrinks and ends in an ellipsis (RV-27, c02-d) */
+.zauber-ws > .zauber-footer-actions .rz-breadcrumb,
+.zauber-ws > .zauber-footer-actions .rz-breadcrumb-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.zauber-ws > .zauber-footer-actions .rz-breadcrumb-item {
+  flex: none;
+  white-space: nowrap;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+}
+
+.zauber-ws > .zauber-footer-actions .rz-breadcrumb-item:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.zauber-ws > .zauber-footer-actions .rz-breadcrumb-item:last-child > .rz-label {
+  display: block;
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: var(--rz-border-width);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--zauber-color-text);
+}
+
+/* "Ctrl S to save" (R3.7; the mock-ups' .zauber-hint): the key cap and the words, before the buttons; not at 768 and
+   below, where the footer is its buttons */
+.zauber-footer-hint {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--zauber-space-icon-gap);
+  margin-inline-end: var(--zauber-space-2);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--zauber-color-text-tertiary);
+  white-space: nowrap;
+}
+
+.zauber-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: var(--zauber-space-5);
+  padding-inline: var(--zauber-space-icon-gap);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-sm);
+  background: var(--zauber-color-surface-alt);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--zauber-color-text-secondary);
+}
+
+/* Save and publish and its ▾ (guide §6.8): one control of two parts, a hairline between them, as Radzen's split
+   button draws it; the menu opens upward from it, at its end (Umbraco's placement top-end; RV-162) */
+.zauber-publish {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+}
+
+.zauber-publish > .rz-button.zauber-publish-main:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.zauber-publish > .rz-button.zauber-publish-toggle {
+  width: var(--zauber-size-control-md);
+  padding: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  box-shadow: inset var(--rz-border-width) 0 0 color-mix(in srgb, var(--zauber-color-on-accent) 28%, transparent);
+}
+
+.zauber-publish-menu {
+  position: absolute;
+  inset-block-end: calc(100% + var(--zauber-space-2));
+  inset-inline-end: 0;
+  z-index: var(--zauber-z-menu);
+  min-width: var(--rz-splitbutton-menu-min-width);
+  margin: 0;
+  padding: var(--zauber-space-1);
+  list-style: none;
+  border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-surface-raised);
+  box-shadow: var(--zauber-elevation-2);
+}
+
+.zauber-publish-item {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  width: 100%;
+  min-height: var(--zauber-size-control-md);
+  padding: var(--zauber-space-2) var(--zauber-space-3);
+  border: 0;
+  border-radius: var(--zauber-radius-md);
+  background: transparent;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.zauber-publish-item:hover,
+.zauber-publish-item:focus-visible {
+  background: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-publish-item:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: calc(var(--zauber-focus-width) * -1);
+}
+
+.zauber-publish-item .rzi {
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-publish-item:hover .rzi,
+.zauber-publish-item:focus-visible .rzi {
+  color: var(--zauber-color-text-title);
 }
 
 /* 768px and below (A06, 02d): the row wraps (Back and the name, then the status, then the views and Actions), the icon
@@ -1335,6 +1476,31 @@ button:not(:disabled):hover > .zauber-swatch {
 
   .zauber-ws > .zauber-footer-actions {
     padding-inline: var(--zauber-space-3);
+  }
+
+  /* 02d: the hint goes, Save keeps its width, Save and publish takes the rest (its ▾ a 44px target) */
+  .zauber-footer-hint {
+    display: none;
+  }
+
+  .zauber-ws > .zauber-footer-actions > .zauber-footer-actions-end {
+    flex: 1 1 auto;
+  }
+
+  .zauber-ws .zauber-publish {
+    flex: 1 1 auto;
+  }
+
+  .zauber-ws .zauber-publish > .rz-button.zauber-publish-main {
+    flex: 1 1 auto;
+  }
+
+  .zauber-publish > .rz-button.zauber-publish-toggle {
+    width: var(--zauber-size-touch-target);
+  }
+
+  .zauber-publish-item {
+    min-height: var(--zauber-size-touch-target);
   }
 }
 
@@ -1459,6 +1625,9 @@ button:not(:disabled):hover > .zauber-swatch {
 /* The link drawn as the primary button: no underline, as a button has none */
 .rz-button.zauber-page-state-action,
 .rz-button.zauber-page-state-action:hover {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-top: var(--zauber-space-1);
   text-decoration: none;
 }

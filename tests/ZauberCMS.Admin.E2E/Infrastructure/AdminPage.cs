@@ -143,10 +143,13 @@ public static class AdminPage
         }
     }
 
-    /// <summary>Waits until no loading indicator (Radzen's circular progress, a grid's loading row) is left.</summary>
+    /// <summary>
+    /// Waits until no loading indicator (Radzen's circular progress, a grid's loading row, a load region that is busy:
+    /// the states kit's skeleton, R3.3) is left.
+    /// </summary>
     public static async Task WaitForLoadedAsync(IPage page)
     {
-        await page.Locator(".rz-progressbar-circular:visible, .rz-datatable-loading:visible").First
+        await page.Locator(".rz-progressbar-circular:visible, .rz-datatable-loading:visible, .zauber-load-region[aria-busy=\"true\"]").First
             .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 20_000 });
         await page.EvaluateAsync("() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))");
     }

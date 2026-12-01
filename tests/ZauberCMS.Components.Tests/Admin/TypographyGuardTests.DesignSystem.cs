@@ -314,6 +314,15 @@ public partial class TypographyGuardTests
         Assert.NotEmpty(ButtonOffences(new SourceFile(ComponentsFolder + "/Admin/Other.razor", publish, SourceKind.Razor)));
         Assert.NotEmpty(ButtonOffences(new SourceFile(PublishFiles[0],
             "<RadzenButton ButtonStyle=\"ButtonStyle.Success\" Text=\"@L[\"general_save\"]\"/>", SourceKind.Razor)));
+
+        // The ▾ of Save and publish (R3.6), named by its aria-label: there only
+        const string toggle = "<RadzenButton ButtonStyle=\"ButtonStyle.Success\" Variant=\"Variant.Filled\" Icon=\"expand_more\" " +
+                              "aria-label=\"@L[\"content_publishOptions\"]\"/>";
+        Assert.Empty(ButtonOffences(new SourceFile(PublishFiles[0], toggle, SourceKind.Razor)));
+        Assert.NotEmpty(ButtonOffences(new SourceFile(ComponentsFolder + "/Admin/Other.razor", toggle, SourceKind.Razor)));
+        Assert.NotEmpty(ButtonOffences(new SourceFile(PublishFiles[0],
+            "<RadzenButton ButtonStyle=\"ButtonStyle.Success\" Variant=\"Variant.Filled\" Icon=\"add\" aria-label=\"@L[\"general_add\"]\"/>",
+            SourceKind.Razor)));
     }
 
     [Fact]
@@ -849,8 +858,10 @@ public partial class TypographyGuardTests
             return $"{outside} is not a role";
         }
 
+        // Save and publish, or the ▾ that opens its menu (named by its aria-label, R3.6)
         if (styles.Contains("Success") &&
-            (!PublishFiles.Contains(path) || !Regex.IsMatch(AttributeText(tag.Text, "Text") ?? "", "saveAndPublish|publish", RegexOptions.IgnoreCase)))
+            (!PublishFiles.Contains(path) || !Regex.IsMatch(AttributeText(tag.Text, "Text") ?? AttributeText(tag.Text, "aria-label") ?? "",
+                "saveAndPublish|publish", RegexOptions.IgnoreCase)))
         {
             return "Success is only Save and publish";
         }

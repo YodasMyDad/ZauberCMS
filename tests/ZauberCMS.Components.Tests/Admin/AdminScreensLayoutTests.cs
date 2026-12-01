@@ -79,7 +79,8 @@ public class AdminScreensLayoutTests
         Assert.True(form >= 0 && summary > form && header > summary && nameBox > header && formEnd > nameBox,
             $"{page}: the header with the name box is not inside the EditForm after its summary");
         Assert.Contains("<TitleContent>", source, StringComparison.Ordinal);
-        Assert.Contains("<AdminFooterActions>", source, StringComparison.Ordinal);
+        // The footer's Save is the form's submit button (R3.7: so Ctrl S presses it)
+        Assert.Contains("<AdminFooterActions SaveSubmitsForm=\"true\"/>", source, StringComparison.Ordinal);
     }
 
     private static string RepositoryRoot()

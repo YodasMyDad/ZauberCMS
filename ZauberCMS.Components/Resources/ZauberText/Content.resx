@@ -325,9 +325,9 @@
     <value>Save and publish</value>
     <comment>Content editor button</comment>
   </data>
-  <data name="content_saveOptions" xml:space="preserve">
-    <value>More save options</value>
-    <comment>Content editor: the name screen readers say for the arrow of the Save and publish button, which opens Unpublish</comment>
+  <data name="content_publishOptions" xml:space="preserve">
+    <value>More publishing options</value>
+    <comment>Content editor: the name of the arrow by Save and publish, which opens its menu (Clear changes, Unpublish)</comment>
   </data>
   <data name="content_selectedRolesLabel" xml:space="preserve">
     <value>Selected roles:</value>
@@ -471,5 +471,9 @@
   <data name="content_goToContent" xml:space="preserve">
     <value>Go to Content</value>
     <comment>The link from Content not found to the Content section's start (c02-c)</comment>
+  </data>
+  <data name="content_publishing" xml:space="preserve">
+    <value>Publishing…</value>
+    <comment>Save and publish while it runs (guide §6.1, s12-g)</comment>
   </data>
 </root>

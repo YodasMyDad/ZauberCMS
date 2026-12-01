@@ -1,14 +1,21 @@
+@using Blazored.Modal
+@using Microsoft.Extensions.Logging
+@implements IAsyncDisposable
 @* The bottom row of an admin page, a box or a side panel (Docs/AdminUI.md "Typography and page layout", Roadmap D361;
    Umbraco's workspace footer): the breadcrumb at the start, the actions at the end. Given Save or SaveAsync, it shows
    the one Save button (the primary role: Primary, filled, "Save"; guide §6.1, R1.4); given Cancel, a Cancel before it
    (the secondary role: Base, outlined). Save shows its own work (AdminStateButton, R3.3, mock-up s12-g): busy at once
    ("Saving…", aria-busy and aria-disabled, so the focus stays on it), and with SaveAsync "Saved" for 2 s when it
    saved; Cancel is disabled while it runs. Other buttons go in ChildContent, before them. In a form whose Save is its
-   submit button (an EditForm's OnValidSubmit), put that button in ChildContent instead of giving Save: a Save here is
-   a plain button, so the form is not sent twice. A side panel that is a form (Enter in a box saves) sets
-   SaveSubmitsForm: its Save is the form's submit button, Cancel before it (ZP-231, Roadmap D443); the form's handler
-   shows its busy state through IsBusy. *@
-<div class="zauber-footer-actions">
+   submit button (an EditForm's OnValidSubmit), give SaveSubmitsForm instead of putting a button in ChildContent: a
+   Save here is a plain button, so the form is not sent twice. A side panel that is a form (Enter in a box saves) sets
+   SaveSubmitsForm too: its Save is the form's submit button, Cancel before it (ZP-231, Roadmap D443); the form's
+   handler shows its busy state through IsBusy.
+   A page's footer (not a side panel's) with a Save is its workspace's (R3.7; guide §7.3, §9): Ctrl S (⌘ S) presses
+   that Save, as Umbraco's workspaces do, and "Ctrl S to save" shows before the buttons (the mock-ups' .zauber-hint).
+   A footer whose Save is in ChildContent (the content workspace's, beside Save and publish) marks that button
+   data-zauber-save and sets SaveShortcut. *@
+<div @ref="_footer" class="zauber-footer-actions">
     @if (Breadcrumb != null)
     {
         <div class="zauber-footer-actions-start">
@@ -16,6 +23,10 @@
         </div>
     }
     <div class="zauber-footer-actions-end">
+        @if (HasShortcut)
+        {
+            <span class="zauber-footer-hint"><kbd class="zauber-kbd">@L["shared_saveShortcutKeys"]</kbd> @L["shared_saveShortcutHint"]</span>
+        }
         @ChildContent
         @if (Cancel.HasDelegate)
         {
@@ -27,13 +38,14 @@
             @* The form's submit: the form's own submit handler saves, so Save is not called here too *@
             <AdminStateButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled"
                               Text="@(SaveText ?? L["general_save"])" BusyText="@SaveBusyText" IsBusy="@IsBusy"
-                              Disabled="@SaveDisabled"/>
+                              Disabled="@SaveDisabled" data-zauber-save="@ShortcutMark" aria-keyshortcuts="@ShortcutKeys"/>
         }
         else if (SaveAsync is not null || Save.HasDelegate)
         {
             <AdminStateButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@(SaveText ?? L["general_save"])"
                               BusyText="@SaveBusyText" Run="@SaveAsync" Click="@Save" IsBusy="@IsBusy"
-                              BusyChanged="@OnSaveBusyChanged" Disabled="@SaveDisabled"/>
+                              BusyChanged="@OnSaveBusyChanged" Disabled="@SaveDisabled" data-zauber-save="@ShortcutMark"
+                              aria-keyshortcuts="@ShortcutKeys"/>
         }
     </div>
 </div>
@@ -57,11 +69,18 @@
     [Parameter] public Func<Task<bool>>? SaveAsync { get; set; }
 
     /// <summary>
-    /// True when the footer is inside a form whose submit saves (a side panel's <c>&lt;form @onsubmit&gt;</c>): Save is
-    /// then the form's submit button, so Enter in a box saves as the button does, after Cancel. <see cref="Save"/> is not
-    /// called by it: the form's submit handler is the save.
+    /// True when the footer is inside a form whose submit saves (a side panel's <c>&lt;form @onsubmit&gt;</c>, or a page's
+    /// EditForm): Save is then the form's submit button, so Enter in a box saves as the button does, after Cancel.
+    /// <see cref="Save"/> is not called by it: the form's submit handler is the save.
     /// </summary>
     [Parameter] public bool SaveSubmitsForm { get; set; }
+
+    /// <summary>
+    /// True when the page's Save is a button in <see cref="ChildContent"/> marked <c>data-zauber-save</c> (the content
+    /// workspace's, beside Save and publish): Ctrl S presses it and the hint shows, as for the footer's own Save. Only a
+    /// page's footer has Ctrl S; a side panel's never does.
+    /// </summary>
+    [Parameter] public bool SaveShortcut { get; set; }
 
     /// <summary>When set, the Cancel button is shown and runs it (a side panel's <c>RequestCloseAsync</c>).</summary>
     [Parameter] public EventCallback<MouseEventArgs> Cancel { get; set; }
@@ -84,9 +103,102 @@
     /// <summary>The Save button's busy text for that verb ("Copying…"). Null for "Saving…".</summary>
     [Parameter] public string? SaveBusyText { get; set; }
 
+    // The side panel the footer is in, if any: a panel's footer has no Ctrl S (RV-163)
+    [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
+
+    [Inject] private IJSRuntime JsRuntime { get; set; } = null!;
+
+    [Inject] private ILogger<AdminFooterActions> Logger { get; set; } = null!;
+
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Shared/AdminFooterActions.razor.js";
+
+    private ElementReference _footer;
+    private IJSObjectReference? _script;
+    private string? _registered;
+    private bool _disposed;
     private bool _saving;
 
     private bool Busy => IsBusy || _saving;
 
     private void OnSaveBusyChanged(bool busy) => _saving = busy;
+
+    // A page's footer with a Save: Ctrl S presses it
+    private bool HasShortcut => Panel == null && (SaveShortcut || SaveSubmitsForm || SaveAsync is not null || Save.HasDelegate);
+
+    private string? ShortcutMark => HasShortcut ? string.Empty : null;
+
+    private string? ShortcutKeys => HasShortcut ? "Control+S" : null;
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The footer's element is the one Ctrl S looks in for its Save; a footer drawn again is registered again
+        var wanted = HasShortcut && !string.IsNullOrEmpty(_footer.Id) ? _footer.Id : null;
+        if (_disposed || wanted == _registered)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_script == null)
+            {
+                var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+                if (script is null)
+                {
+                    return;
+                }
+
+                if (_disposed)
+                {
+                    await script.DisposeAsync();
+                    return;
+                }
+
+                _script = script;
+            }
+
+            if (wanted != null)
+            {
+                await _script.InvokeVoidAsync("register", _footer);
+            }
+            else
+            {
+                await _script.InvokeVoidAsync("unregister", _footer);
+            }
+
+            _registered = wanted;
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or ObjectDisposedException)
+        {
+            // The browser is gone, or the script could not load: the Save button still saves
+            Logger.LogDebug(ex, "The Ctrl S script did not load");
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        var script = _script;
+        _script = null;
+        if (script == null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_registered != null)
+            {
+                await script.InvokeVoidAsync("unregister", _footer);
+            }
+
+            await script.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone with the page: nothing is left to undo there
+        }
+    }
 }

@@ -401,11 +401,8 @@
         @* Where Up/Down put a property, for a screen reader (the focus stays on the button, D300) *@
         <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_moveAnnouncement</div>
 
-        @* The form's submit button in the footer: a Save given to it would be a plain button. The only save, so the
-           primary role (guide §6.1, R1.4) *@
-        <AdminFooterActions>
-            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="save" Text="@L["general_save"]"/>
-        </AdminFooterActions>
+        @* The form's submit button is the footer's Save (the primary role, guide §6.1): Ctrl S presses it (R3.7) *@
+        <AdminFooterActions SaveSubmitsForm="true"/>
     </AdminBox>
     </CascadingValue>
 </EditForm>

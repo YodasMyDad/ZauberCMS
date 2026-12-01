@@ -116,8 +116,8 @@ public static class Screens
         new("C04", "save-and-publish-menu", site => $"/admin/content/updatecontent/{site.AboutId}", async (page, _) =>
         {
             await ContentEditor(page);
-            await page.GetByRole(AriaRole.Button, new() { Name = "More save options" }).ClickAsync();
-            await Visible(page, ".rz-splitbutton-menu");
+            await page.GetByRole(AriaRole.Button, new() { Name = "More publishing options" }).ClickAsync();
+            await Visible(page, ".zauber-publish-menu");
         }),
         new("C05", "unsaved-changes-prompt", site => $"/admin/content/updatecontent/{site.AboutId}", async (page, _) =>
         {

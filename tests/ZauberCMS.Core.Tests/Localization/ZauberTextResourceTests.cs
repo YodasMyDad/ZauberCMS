@@ -176,6 +176,17 @@ public partial class ZauberTextResourceTests
     // Text in a converted folder that is not for a reader to read, "file: text" (the file relative to the repository).
     private static readonly HashSet<string> NotText =
     [
+        // ZA-822: the content workspace's markup is in RenderFragments in its @code (P3a, R3.6), where the C# scan reads
+        // its Razor attributes: inputs' names and values read from the page, not text
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: Name",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: Url",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: HideFromNavigation",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: ContentDateCreated",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: contentEditorView",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @property.Name",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @property.Description",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @ancestor.Name",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @LoadRegionName",
         // 10h-1
 
         // 10h-2

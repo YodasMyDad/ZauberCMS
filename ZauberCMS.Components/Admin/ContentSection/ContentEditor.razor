@@ -125,9 +125,9 @@ else if (!Loading)
     private readonly string _nameMessageFor = $"contentName{Guid.NewGuid():N}";
     private readonly string _urlMessageFor = $"contentUrl{Guid.NewGuid():N}";
 
-    // A non-null item is Save: it does not publish. Save and publish passes null; its menu item unpublishes
-    private const string UnpublishValue = "unpublish";
-    private static readonly RadzenSplitButtonItem SaveDraftItem = new();
+    // What a page's save does: Save keeps a draft over a published page (or saves an unpublished one), Save and
+    // publish publishes, Unpublish takes the page off the site
+    private enum SaveKind { Draft, Publish, Unpublish }
 
     [Parameter] public Guid? ContentId { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
@@ -596,8 +596,8 @@ else if (!Loading)
                          ReadOnly="@WorkingCopy!.Deleted"/>
     </text>;
 
-    // The footer (R3.6 rebuilds it): a read-only block's Close; a block's Published, Cancel and Save; a page's
-    // breadcrumb and its save buttons. A page in the recycle bin has none (D421)
+    // The footer: a read-only block's Close; a block's Published, Cancel and Save; a page's breadcrumb and its save
+    // buttons (R3.6). A page in the recycle bin has none (D421)
     private RenderFragment Footer => @<text>
         @if (IsReadOnly && IsBlockList == true)
         {
@@ -611,7 +611,7 @@ else if (!Loading)
             @* The workspace's footer (Roadmap D370): where the page is at the start, Save at the end *@
             @if (IsBlockList == true)
             {
-                <AdminFooterActions Save="@(() => Save(null, false))" Cancel="@Cancel">
+                <AdminFooterActions Save="@(() => SaveBlockAsync())" Cancel="@Cancel">
                     <Breadcrumb>
                         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)">
                             <span class="zauber-label">@L["content_published"]</span>
@@ -625,50 +625,114 @@ else if (!Loading)
             }
             else
             {
-                <AdminFooterActions>
-                    <Breadcrumb>
-                        <RadzenBreadCrumb>
-                            <RadzenBreadCrumbItem Text=" " />
-                            @foreach (var content in Breadcrumb.SkipLast(1))
-                            {
-                                <RadzenBreadCrumbItem
-                                    Path="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{content.Id}")"
-                                    Text="@(content.Name?.Length > 30 ? content.Name[..30] + "..." : content.Name)"/>
-                            }
-                        </RadzenBreadCrumb>
-                    </Breadcrumb>
-                    <ChildContent>
-                        @* Clear changes, then Save (a draft), then Save and publish. Unpublish is that button's menu *@
-                        @if (WorkingCopy!.UnpublishedContentId != null)
-                        {
-                            <RadzenButton Click="@(args => ClearUnpublishedChanges())" Variant="Variant.Text"
-                                          ButtonStyle="ButtonStyle.Base" Text="@L["content_clearChanges"]"/>
-                        }
-                        <RadzenButton Click="@(() => Save(SaveDraftItem, false))" Icon="save" Variant="Variant.Outlined"
-                                      ButtonStyle="ButtonStyle.Base" Text="@L["general_save"]"/>
-                        @if (WorkingCopy!.Published)
-                        {
-                            @* Radzen names the main part "Button" and the arrow "Open" unless told (D151).
-                               The main part publishes; the only item unpublishes. No menu when it is not published *@
-                            <RadzenSplitButton Click="@(item => Save(item, string.Equals(item?.Value, UnpublishValue, StringComparison.Ordinal)))" Icon="save"
-                                               ButtonStyle="ButtonStyle.Success" Variant="Variant.Filled" Text="@L["content_saveAndPublish"]"
-                                               ButtonAriaLabel="@L["content_saveAndPublish"]"
-                                               OpenAriaLabel="@L["content_saveOptions"]">
-                                <ChildContent>
-                                    <RadzenSplitButtonItem Text="@L["content_unpublish"]" Value="@UnpublishValue"/>
-                                </ChildContent>
-                            </RadzenSplitButton>
-                        }
-                        else
-                        {
-                            <RadzenButton Click="@(() => Save(null, false))" Icon="save"
-                                          ButtonStyle="ButtonStyle.Success" Variant="Variant.Filled" Text="@L["content_saveAndPublish"]"/>
-                        }
-                    </ChildContent>
-                </AdminFooterActions>
+                @PageFooter
             }
         }
     </text>;
+
+    // The page's footer (R3.6, RV-24, RV-27; mock-ups 03-workspace-content, 02d, workspace/c02-a): the breadcrumb (the
+    // Content section, the ancestors, then the page's name, which ends in an ellipsis), the "Ctrl S to save" hint, then
+    // Save (secondary; Ctrl S presses it, R3.7) and Save and publish with its ▾ menu (the publish role, guide §6.1).
+    // Save and preview (R3.12) goes before Save. Each shows its own work (AdminStateButton); while one runs, the
+    // others wait
+    private RenderFragment PageFooter => @<AdminFooterActions SaveShortcut="true">
+        <Breadcrumb>
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl(Urls.AdminContentBaseUrl)" Text="@L["sections_content"]"/>
+                @foreach (var ancestor in Breadcrumb)
+                {
+                    <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{ancestor.Id}")"
+                                          Text="@ancestor.Name"/>
+                }
+                @* The page's name as it is typed (Umbraco's breadcrumb follows the name too) *@
+                <RadzenBreadCrumbItem>
+                    <span class="rz-label" title="@WorkingCopy!.Name">@WorkingCopy!.Name</span>
+                </RadzenBreadCrumbItem>
+            </RadzenBreadCrumb>
+        </Breadcrumb>
+        <ChildContent>
+            <AdminStateButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_save"]"
+                              Run="@(() => SaveAsync(SaveKind.Draft))" BusyChanged="@OnSavingChanged"
+                              Disabled="@_saving" data-zauber-save="" aria-keyshortcuts="Control+S"/>
+            <div class="zauber-publish" @ref="_publishGroup">
+                <AdminStateButton ButtonStyle="ButtonStyle.Success" Variant="Variant.Filled" Text="@L["content_saveAndPublish"]"
+                                  BusyText="@L["content_publishing"]" SuccessText="@L["content_published"]"
+                                  Run="@(() => SaveAsync(SaveKind.Publish))" BusyChanged="@OnSavingChanged"
+                                  Disabled="@_saving" class="zauber-publish-main"
+                                  aria-keyshortcuts="@(PublishMenuItems.Count > 0 ? "Alt+ArrowDown" : null)"/>
+                @if (PublishMenuItems is { Count: > 0 } items)
+                {
+                    @* The ▾ menu (guide §6.8): only its real items, opening upward from the footer, at the end of the
+                       button (Umbraco's workspace action menu, placement top-end; RV-162) *@
+                    <RadzenButton ButtonStyle="ButtonStyle.Success" Variant="Variant.Filled"
+                                  Icon="@(_publishMenuOpen ? "expand_less" : "expand_more")" class="zauber-publish-toggle"
+                                  Disabled="@_saving" Click="@TogglePublishMenu" title="@L["content_publishOptions"]"
+                                  aria-label="@L["content_publishOptions"]" aria-haspopup="menu"
+                                  aria-expanded="@(_publishMenuOpen ? "true" : "false")" aria-controls="@_publishMenuId"/>
+                    @if (_publishMenuOpen)
+                    {
+                        <ul id="@_publishMenuId" class="zauber-publish-menu" role="menu" aria-label="@L["content_publishOptions"]">
+                            @foreach (var item in items)
+                            {
+                                <li role="none">
+                                    <button type="button" role="menuitem" tabindex="-1" class="zauber-publish-item"
+                                            @onclick="@(() => RunPublishMenuItemAsync(item))">
+                                        <RadzenIcon Icon="@item.Icon" aria-hidden="true"/>
+                                        <span>@item.Text</span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                }
+            </div>
+        </ChildContent>
+    </AdminFooterActions>;
+
+    /// <summary>An item of the ▾ menu by Save and publish: its text, its icon and what it does.</summary>
+    private sealed record PublishMenuItem(string Text, string Icon, Func<Task> Run);
+
+    // The ▾ menu's items, only the real ones (RV-24): Publish with descendants… (R3.13) goes first; then Clear changes
+    // when a saved draft sits over the published page (R3.21, c02-a), and Unpublish last, when the page is published.
+    // None on a new page; with none, there is no ▾
+    private List<PublishMenuItem> PublishMenuItems
+    {
+        get
+        {
+            var items = new List<PublishMenuItem>();
+            if (ContentId == null || WorkingCopy == null)
+            {
+                return items;
+            }
+
+            if (WorkingCopy.UnpublishedContentId != null)
+            {
+                items.Add(new PublishMenuItem(L["content_clearChanges"], "undo", ClearUnpublishedChanges));
+            }
+
+            if (WorkingCopy.Published)
+            {
+                items.Add(new PublishMenuItem(L["content_unpublish"], "public_off", () => SaveAsync(SaveKind.Unpublish)));
+            }
+
+            return items;
+        }
+    }
+
+    private readonly string _publishMenuId = $"publishMenu{Guid.NewGuid():N}";
+    private ElementReference _publishGroup;
+    private bool _publishMenuOpen;
+    private bool _focusPublishMenu;
+    private bool _focusPublishMenuLast;
+    private IJSObjectReference? _footerScript;
+    private DotNetObjectReference<ContentEditor>? _self;
+    private bool _disposed;
+
+    // A save is running (Save's, Save and publish's or a ▾ item's): the other buttons wait (guide §2.1: disabled only
+    // while it runs; the pressed one shows that it is busy)
+    private bool _saving;
+
+    private void OnSavingChanged(bool busy) => _saving = busy;
 
     private AuthenticationState AuthState { get; set; } = null!;
     private List<Tab> OrderedTabs { get; set; } = [];
@@ -982,16 +1046,25 @@ else if (!Loading)
             content.ViewComponent = contentType.AvailableContentViews.FirstOrDefault()!;
         }
         
-        // Breadcrumb
-        if (content.Path.Count > 1)
+        // The footer's breadcrumb (R3.6, RV-27): the page's ancestors from the top, not the page itself (the footer
+        // adds its name as it is typed); a new page's are the page it is created under and that page's ancestors
+        Breadcrumb = [];
+        var ancestors = content.Path.Where(id => id != content.Id).ToList();
+        if (content.Path.Count == 0 && IsBlockList != true && (content.ParentId ?? ParentId) is { } newParentId)
         {
-            var breadcrumb = await ContentService.QueryContentAsync(new QueryContentParameters { Ids = content.Path });
-            if (breadcrumb.Items.Any())
+            var parent = await ContentService.GetContentAsync(new GetContentParameters { Id = newParentId, IncludeUnpublished = true });
+            if (parent is { Deleted: false })
             {
-                Breadcrumb = breadcrumb.Items
-                    .OrderBy(item => content.Path.IndexOf(item.Id))
-                    .ToList();
-            }   
+                ancestors = parent.Path.Count > 0 ? [..parent.Path] : [parent.Id];
+            }
+        }
+
+        if (ancestors.Count > 0)
+        {
+            var breadcrumb = await ContentService.QueryContentAsync(new QueryContentParameters { Ids = ancestors });
+            Breadcrumb = breadcrumb.Items
+                .OrderBy(item => ancestors.IndexOf(item.Id))
+                .ToList();
         }
 
         await ResolveBackAsync(content);
@@ -1121,9 +1194,10 @@ else if (!Loading)
         }
     });
 
-    private async Task Save(RadzenSplitButtonItem? item, bool unpublish)
+    // A block's Save (its Done until P4): the block's values go into its scope, and the page's save writes them
+    private async Task SaveBlockAsync()
     {
-        // Nothing is saved from a read-only page or block (D421, D460): it shows no Save
+        // Nothing is saved from a read-only block (D460): it shows no Save
         if (IsReadOnly)
         {
             return;
@@ -1135,37 +1209,53 @@ else if (!Loading)
             return;
         }
 
-        if (IsBlockList == true)
+        // Its Published switch is part of the values
+        if (EditScope == null)
         {
-            // Nothing is stored yet: the block's values go into its scope, and the page's save writes them.
-            // Its Published switch is part of the values.
-            if (EditScope == null)
-            {
-                // Opened the old way (without a scope): nothing would ever save these edits
-                Logger.LogWarning("Block editor for {BlockId} was opened without an EditScope; its changes are not kept",
-                    WorkingCopy!.Id);
-                NotificationService.ShowErrorNotification(L["content_blockEditorWithoutEditScope"]);
-                return;
-            }
-
-            EditScope.SetDraft(WorkingCopy!);
-            await ContentEditorModal.CloseAsync(ModalResult.Ok(WorkingCopy));
+            // Opened the old way (without a scope): nothing would ever save these edits
+            Logger.LogWarning("Block editor for {BlockId} was opened without an EditScope; its changes are not kept",
+                WorkingCopy!.Id);
+            NotificationService.ShowErrorNotification(L["content_blockEditorWithoutEditScope"]);
             return;
         }
 
+        EditScope.SetDraft(WorkingCopy!);
+        await ContentEditorModal.CloseAsync(ModalResult.Ok(WorkingCopy));
+    }
+
+    // A page's save (R3.6): true when it saved, so the pressed button shows "Saved" or "Published" for 2 s (RV-112);
+    // false when it was refused (the fields and the summary say why)
+    private async Task<bool> SaveAsync(SaveKind kind)
+    {
+        // Nothing is saved from a read-only page (D421): it shows no Save
+        if (IsReadOnly || WorkingCopy == null)
+        {
+            return false;
+        }
+
+        _publishMenuOpen = false;
+        if (!await ValidateService.CanSave(WorkingCopy, _validation))
+        {
+            SelectFirstInvalidTab();
+            return false;
+        }
+
+        // Published is what the save asks for; a refused save puts it back, so the status and the ▾ menu say what is
+        // stored (ZA-820)
+        var wasPublished = WorkingCopy.Published;
         var saveOnly = false;
-        if (unpublish)
+        switch (kind)
         {
-            WorkingCopy!.Published = false;
-        }
-        else if (item == null)
-        {
-            WorkingCopy!.Published = true;
-        }
-        else if (ContentId != null && WorkingCopy!.Published)
-        {
-            // Content exists and is already published, so need to save the unpublished changes only
-            saveOnly = true;
+            case SaveKind.Unpublish:
+                WorkingCopy.Published = false;
+                break;
+            case SaveKind.Publish:
+                WorkingCopy.Published = true;
+                break;
+            default:
+                // A published page keeps its published version: the changes are a draft over it
+                saveOnly = ContentId != null && WorkingCopy.Published;
+                break;
         }
 
         // The page and every block edited below it, in one save
@@ -1178,18 +1268,19 @@ else if (!Loading)
 
         if (!result.Success)
         {
+            WorkingCopy.Published = wasPublished;
             // A reason about a field (the URL) under it, on Info or its property tab; the others in the one notification (D232, D273)
             var others = _validation.Add(result.Messages).ToList();
             SelectFirstInvalidTab();
             _validation.FocusFirstError();
             NotificationService.ShowSaveRefused(_validation, L, others);
-            return;
+            return false;
         }
 
         NotificationService.Notify(new NotificationMessage
         {
             Severity = NotificationSeverity.Success,
-            Summary = L["content_itemSaved", WorkingCopy!.Name ?? string.Empty],
+            Summary = L["content_itemSaved", WorkingCopy.Name ?? string.Empty],
             Detail = "",
             Duration = 4000
         });
@@ -1216,7 +1307,7 @@ else if (!Loading)
         // Once, for the page; this editor reloads from it, so its state matches what is stored (ZA-039)
         await AppState.NotifyContentSaved(WorkingCopy, AuthState.User.GetUserName()!);
 
-        // If opened as a dialog, close it instead of navigating
+        // Opened in a side panel (the list view's Edit): it closes instead of navigating
         if (ContentEditorModal != null)
         {
             await ContentEditorModal.CloseAsync(ModalResult.Ok(WorkingCopy));
@@ -1226,6 +1317,81 @@ else if (!Loading)
             // A new page: to its own address, in place of the create form's (Back goes to where it was created from),
             // as Umbraco's workspace replaces its "create" route. A saved page stays: no history entry per save (ZA-369)
             NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{WorkingCopy.Id}"), replace: true);
+        }
+
+        return true;
+    }
+
+    // ---- The ▾ menu (guide §6.8, §9: a menu button; ContentEditor.razor.js has its keys) ----
+
+    private void TogglePublishMenu()
+    {
+        _publishMenuOpen = !_publishMenuOpen;
+        _focusPublishMenu = _publishMenuOpen;
+        _focusPublishMenuLast = false;
+    }
+
+    /// <summary>The script's: the ▾ menu opens from the keyboard, its first item (Alt+Down, Down) or its last (Up) focused.</summary>
+    [JSInvokable]
+    public void OpenPublishMenu(bool last)
+    {
+        if (_saving || PublishMenuItems.Count == 0)
+        {
+            return;
+        }
+
+        _publishMenuOpen = true;
+        _focusPublishMenu = true;
+        _focusPublishMenuLast = last;
+        StateHasChanged();
+    }
+
+    /// <summary>The script's: the ▾ menu closes (Escape, Tab, a click outside it).</summary>
+    [JSInvokable]
+    public void ClosePublishMenu()
+    {
+        if (!_publishMenuOpen)
+        {
+            return;
+        }
+
+        _publishMenuOpen = false;
+        StateHasChanged();
+    }
+
+    private async Task RunPublishMenuItemAsync(PublishMenuItem item)
+    {
+        _publishMenuOpen = false;
+        _saving = true;
+        // The focus goes back to the ▾, as a menu's does when it closes (to Save and publish if the item takes the ▾ away)
+        await InvokeFooterScriptAsync("focusToggle", _publishGroup);
+        try
+        {
+            await item.Run();
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        StateHasChanged();
+        await InvokeFooterScriptAsync("focusToggle", _publishGroup);
+    }
+
+    private async Task InvokeFooterScriptAsync(string identifier, params object?[] args)
+    {
+        if (_footerScript == null || _disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await _footerScript.InvokeVoidAsync(identifier, args);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or ObjectDisposedException)
+        {
+            // The browser is gone, or the page with it
         }
     }
 
@@ -1415,6 +1581,7 @@ else if (!Loading)
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         TellUnsavedState();
+        await WirePublishMenuAsync();
         if (!_focusName || _nameBox == null)
         {
             return;
@@ -1431,14 +1598,88 @@ else if (!Loading)
         }
     }
 
+    [Inject] private IJSRuntime JsRuntime { get; set; } = null!;
+
+    private const string FooterScriptPath = "./_content/ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor.js";
+
+    // The footer's ▾ menu whose keys the script has: its element's id
+    private string? _wiredPublishGroup;
+
+    // The page footer's ▾ menu: its keys once the footer is drawn (again), and the focus into it once it opens
+    private async Task WirePublishMenuAsync()
+    {
+        if (_disposed || IsBlockList == true || !ShowsLoaded || IsReadOnly || string.IsNullOrEmpty(_publishGroup.Id))
+        {
+            return;
+        }
+
+        try
+        {
+            if (_footerScript == null)
+            {
+                var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", FooterScriptPath);
+                if (script is null)
+                {
+                    return;
+                }
+
+                if (_disposed)
+                {
+                    await script.DisposeAsync();
+                    return;
+                }
+
+                _footerScript = script;
+            }
+
+            if (_wiredPublishGroup != _publishGroup.Id)
+            {
+                _self ??= DotNetObjectReference.Create(this);
+                await _footerScript.InvokeVoidAsync("init", _publishGroup, _self);
+                _wiredPublishGroup = _publishGroup.Id;
+            }
+
+            if (_focusPublishMenu)
+            {
+                _focusPublishMenu = false;
+                await _footerScript.InvokeVoidAsync("focusMenu", _publishGroup, _focusPublishMenuLast);
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or ObjectDisposedException)
+        {
+            // The browser is gone, or the script could not load: the menu still opens and runs by its buttons
+            Logger.LogDebug(ex, "The publish menu's script did not load");
+        }
+    }
+
     public void Dispose()
     {
+        _disposed = true;
         // Unsubscribe from events
         AppState.OnContentChanged -= HandleContentChanged;
+        _self?.Dispose();
+        if (_footerScript is { } script)
+        {
+            _footerScript = null;
+            _ = DisposeScriptAsync(script);
+        }
+
         // Its changes go with it: the tree's dot too
         if (_unsavedFor is { } id)
         {
             _unsavedState?.Clear(id);
+        }
+    }
+
+    private static async Task DisposeScriptAsync(IJSObjectReference script)
+    {
+        try
+        {
+            await script.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone with the page: nothing is left to dispose there
         }
     }
 }

@@ -463,6 +463,14 @@
     <value>Rows sorted: {0}</value>
     <comment>Sort panels: read by screen readers after a shared_sortBy button; {0} = the button's words (shared_sortByNameAscending and the others)</comment>
   </data>
+  <data name="shared_saveShortcutKeys" xml:space="preserve">
+    <value>Ctrl S</value>
+    <comment>The key cap in a workspace footer's hint, before shared_saveShortcutHint (03, R3.7)</comment>
+  </data>
+  <data name="shared_saveShortcutHint" xml:space="preserve">
+    <value>to save</value>
+    <comment>After the key cap Ctrl S in a workspace footer's hint: Ctrl S to save (03, R3.7)</comment>
+  </data>
   <data name="shared_keepEditing" xml:space="preserve">
     <value>Keep editing</value>
     <comment>The unsaved-changes prompt's button that stays, first and focused (s12-a, R3.9)</comment>
