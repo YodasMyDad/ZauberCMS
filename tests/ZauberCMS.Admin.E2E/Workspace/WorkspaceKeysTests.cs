@@ -3,6 +3,9 @@ using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
 using ZauberCMS.Core;
+using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data.Interfaces;
 using ZauberCMS.Core.Data.Parameters;
 using ZauberCMS.Core.Extensions;
@@ -15,10 +18,10 @@ namespace ZauberCMS.Admin.E2E.Workspace;
 
 /// <summary>
 /// Ctrl S in the workspaces outside Content (R3.7; UI-UX guide §7.3, §9): the page footer's Save (AdminFooterActions)
-/// in the user editor and the role editor (the EditForm's submit) and in Global settings (a Save callback). A value typed
-/// and not left yet is saved, and each footer shows "Ctrl S to save" with its Save's aria-keyshortcuts. It changes a
-/// user, a role of its own and the site's name, and puts them back, so it runs with the tests that change shared data
-/// (TreeDataChangesCollection).
+/// in the user, role and content type editors (the EditForm's submit) and in Global settings (a Save callback). A value
+/// typed and not left yet is saved, and each footer shows "Ctrl S to save" with its Save's aria-keyshortcuts. It changes
+/// a user, a role and a content type of its own and the site's name, and puts them back, so it runs with the tests that
+/// change shared data (TreeDataChangesCollection).
 /// </summary>
 [Collection(TreeDataChangesCollection.Name)]
 public class WorkspaceKeysTests(AdminSite site)
@@ -97,6 +100,27 @@ public class WorkspaceKeysTests(AdminSite site)
                     "The site's name was not put back");
             }
         }
+
+        // The content type editor: a type of its own (its name sets its alias), deleted when done
+        var type = await site.Data.AsAdministratorAsync(async sp =>
+            (await sp.GetRequiredService<IContentService>().SaveContentTypeAsync(new SaveContentTypeParameters
+                { ContentType = new ContentType { Name = "Keys type", Alias = "keysType", Icon = "description" } })).Entity);
+        Assert.NotNull(type);
+        try
+        {
+            await AdminPage.GotoAsync(page, $"/admin/structure/updatecontentype/{type.Id}");
+            await SaveByKeysAsync(page, page.Locator("input[name=Name]"), "Keys type", "Keys type renamed");
+            await WaitForStoredAsync(async () => (await TypeAsync(type.Id))?.Name, "Keys type renamed");
+        }
+        finally
+        {
+            await site.Data.AsAdministratorAsync(async sp =>
+            {
+                Assert.True((await sp.GetRequiredService<IContentService>().DeleteContentTypeAsync(
+                    new DeleteContentTypeParameters { ContentTypeId = type.Id })).Success, "The test's content type was not deleted");
+                return true;
+            });
+        }
     }
 
     // The page drawn with the stored value; its footer's hint and Save's keys; a new value typed, the focus left in
@@ -143,6 +167,10 @@ public class WorkspaceKeysTests(AdminSite site)
     private Task<Role?> RoleAsync(Guid id) =>
         site.Data.AsAdministratorAsync(sp => sp.GetRequiredService<IMembershipService>()
             .GetRoleAsync(new GetRoleParameters { Id = id }));
+
+    private Task<ContentType?> TypeAsync(Guid id) =>
+        site.Data.AsAdministratorAsync(sp => sp.GetRequiredService<IContentService>()
+            .GetContentTypeAsync(new GetContentTypeParameters { Id = id }));
 
     // As stored, past the cache
     private Task<SettingsModel> SettingsAsync() =>
