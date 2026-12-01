@@ -340,6 +340,26 @@ public class SidePanelTests(AdminSite site)
         Assert.True(two.Count == 0, "Two panels:\n" + Describe(two));
     }
 
+    /// <summary>
+    /// ZA-742: at 768px and below a panel's footer buttons are 44px targets, as <c>s05-d</c> draws them (guide §10);
+    /// they were the desktop's 36px. A desktop keeps 36px (md, guide §6.1).
+    /// </summary>
+    [Theory]
+    [InlineData(390, 44)]
+    [InlineData(768, 44)]
+    [InlineData(1440, 36)]
+    public async Task ZA742_a_panel_s_footer_buttons_are_44px_targets_at_768_and_below(int width, int height)
+    {
+        await using var context = await site.NewContextAsync(width, width > 768 ? 900 : 844);
+        var page = await HomeAsync(context);
+        await OpenAsync(page, PageEditButton(page), level: 1);
+
+        var heights = await TopDialog(page).Locator(".zauber-footer-actions").EvaluateAsync<double[]>(
+            "f => [...f.querySelectorAll('.rz-button')].map(b => b.getBoundingClientRect().height)");
+        Assert.NotEmpty(heights);
+        Assert.All(heights, h => Assert.Equal(height, h, 0.5));
+    }
+
     private async Task<IPage> HomeAsync(IBrowserContext context)
     {
         var page = await context.NewPageAsync();

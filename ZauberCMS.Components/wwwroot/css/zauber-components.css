@@ -479,6 +479,17 @@ button:not(:disabled):hover > .zauber-swatch {
   .zauber-footer-actions-start:has(.rz-breadcrumb) {
     display: none;
   }
+
+  /* ZA-742: every button in the footer is a 44px target there (guide §10), a side panel's (the mock-ups' .zp-foot,
+     s05-d, a08-e) and a page's (.zauber-foot-btns); an icon-only one and the split button's arrow 44px wide too */
+  .zauber-footer-actions .rz-button {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-footer-actions .rz-button.rz-button-icon-only,
+  .zauber-footer-actions .rz-splitbutton-menubutton {
+    min-width: var(--zauber-size-touch-target);
+  }
 }
 
 .zauber-footer-actions-end {

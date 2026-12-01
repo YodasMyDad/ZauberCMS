@@ -398,6 +398,23 @@ public class AccountMenuTests(AdminSite site)
         Assert.True(panel.Count == 0, "Your account:\n" + Describe(panel));
     }
 
+    /// <summary>
+    /// ZA-742: at 768px and below the panel's footer buttons are 44px targets (guide §10; <c>shell/a08-e</c>,
+    /// <c>a08-f</c>); they were the desktop's 36px. On a desktop they stay 36px (md).
+    /// </summary>
+    [Theory]
+    [InlineData(390, 44)]
+    [InlineData(1440, 36)]
+    public async Task ZA742_the_panel_s_footer_Close_is_a_44px_target_at_390(int width, int height)
+    {
+        await using var context = await site.NewContextAsync(width, width == 390 ? 844 : 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await OpenYourAccountAsync(page, keyboard: false);
+        var close = page.Locator(Panel + " .zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true });
+        Assert.Equal(height, (await Box(close)).Height, 0.5);
+    }
+
     private static async Task OpenYourAccountAsync(IPage page, bool keyboard)
     {
         var avatar = page.Locator(Avatar);
