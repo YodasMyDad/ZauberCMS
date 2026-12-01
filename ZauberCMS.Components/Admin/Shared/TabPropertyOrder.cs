@@ -96,7 +96,9 @@ internal static class TabPropertyOrder
     /// Puts every property a page of <paramref name="contentType"/> has into the type's own list (which the content
     /// and content type pages edit): its own, then its <paramref name="compositions"/>' (in the type's order), each
     /// once, by <see cref="ContentTypeCompositions.PropertiesOf"/>. A copy of a composition's property that an older
-    /// save left in the type's own list gives way to the composition's (COMP-10).
+    /// save left in the type's own list gives way to the composition's (COMP-10). Each is marked
+    /// <see cref="PropertyType.IsFromComposition"/> by where it is, not by the flag stored with it: a composition
+    /// saved before the server set the flag would have its properties taken for the type's own (ZA-TBD).
     /// </summary>
     public static void TakeEffectiveProperties(ContentType contentType, IReadOnlyList<ContentType> compositions)
     {
@@ -104,6 +106,13 @@ internal static class TabPropertyOrder
         ArgumentNullException.ThrowIfNull(compositions);
 
         var effective = ContentTypeCompositions.PropertiesOf(contentType, compositions);
+        var compositionPropertyIds = ContentTypeCompositions.CompositionsOf(contentType, compositions)
+            .SelectMany(c => c.ContentProperties).Select(p => p.Id).ToHashSet();
+        foreach (var property in effective)
+        {
+            property.IsFromComposition = compositionPropertyIds.Contains(property.Id);
+        }
+
         contentType.ContentProperties.Clear();
         contentType.ContentProperties.AddRange(effective);
     }
@@ -296,6 +305,12 @@ internal static class TabPropertyOrder
         properties.RemoveAll(p => !isOwn(p));
         foreach (var composition in compositions)
         {
+            // The composition's, whatever flag was stored with them (ZA-TBD)
+            foreach (var property in composition.ContentProperties)
+            {
+                property.IsFromComposition = true;
+            }
+
             properties.AddRange(composition.ContentProperties);
         }
     }

@@ -372,8 +372,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   longer are compositions gave it no properties and are dropped. Two properties with one alias are refused on the type
   itself, between the type and a composition, between two of its compositions (COMP-5, under `CompositionIds`) and,
   for a composition, on every type that uses it. The server sets `PropertyType.IsFromComposition`: every property of a
-  composition has it, a type's own never do, and a copy of a composition's property sent in a type's own list is left
-  out (COMP-10). A composition that types use cannot stop being one, and a type with compositions, pages or blocks
+  composition has it, a type's own never do, and a copy of any composition's property sent in a type's own list is left
+  out (COMP-10; ownership is by membership, whatever flag was stored with it: ZA-TBD). The type page marks the flag
+  the same way when it loads, so a composition saved before PB without it behaves. A composition that types use cannot stop being one, and a type with compositions, pages or blocks
   cannot become one (ZA-TBD): either save would delete values.
 - **Versions, export and import see compositions** (RB.4): a version restore writes back a block's compositions' values
   too (they were dropped as schema drift, COMP-6); an export with content writes each page's compositions' values

@@ -244,6 +244,29 @@ public class TabPropertyOrderTests
         Assert.Equal((0, 1), (body.SortOrder, title.SortOrder));
     }
 
+    // Found in review: the type page decided which properties are a composition's by the flag stored with them, so a
+    // composition saved before PB without it had its properties taken for the type's own
+    [Fact]
+    public void ZA_TBD_properties_are_a_compositions_by_where_they_are_not_by_the_stored_flag()
+    {
+        var unflagged = new PropertyType { Name = "Hero title", Alias = "heroTitle", IsFromComposition = false };
+        var hero = new ContentType { Name = "Hero", IsComposition = true, ContentProperties = [unflagged] };
+        var own = new PropertyType { Name = "Title", Alias = "title", IsFromComposition = true };
+        var type = new ContentType { Name = "Page", CompositionIds = [hero.Id], ContentProperties = [own] };
+
+        TabPropertyOrder.TakeEffectiveProperties(type, [hero]);
+
+        Assert.True(unflagged.IsFromComposition);
+        Assert.False(own.IsFromComposition);
+
+        var added = new PropertyType { Name = "Seo", Alias = "seo", IsFromComposition = false };
+        var seo = new ContentType { Name = "SEO", IsComposition = true, ContentProperties = [added] };
+        TabPropertyOrder.TakeCompositions(type.ContentProperties, [hero, seo], p => !p.IsFromComposition);
+
+        Assert.True(added.IsFromComposition);
+        Assert.Equal(["title", "heroTitle", "seo"], type.ContentProperties.Select(p => p.Alias));
+    }
+
     [Fact]
     public void Compositions_are_taken_in_the_order_the_type_lists_them_not_the_querys()
     {

@@ -188,6 +188,41 @@ public class CompositionRemovalTests : IAsyncLifetime
         Assert.Empty(await _build.StoredValuesAsync(page.Id));
     }
 
+    // Found in review: a composition stored before PB without IsFromComposition. The type page took its properties
+    // for the type's own, so unticking it sent them as own properties: the save kept them as copies with their values,
+    // and the dry run counted nothing
+    [Fact]
+    public async Task ZA_TBD_unticking_a_composition_saved_without_the_flag_deletes_its_values()
+    {
+        var hero = await _build.TypeAsync("hero", isComposition: true, properties: [TextBox("heroTitle")]);
+        var pageType = await _build.TypeAsync("page", compositions: [hero], properties: [TextBox("title")]);
+        var page = await _build.NewAsync(pageType, "Home", ("title", "Title"), ("heroTitle", "Hero"));
+        await _build.SaveTreeOkAsync(page);
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var stored = await db.ContentTypes.SingleAsync(x => x.Id == hero.Id, Ct);
+            stored.ContentProperties = [.. stored.ContentProperties.Select(p =>
+            {
+                p.IsFromComposition = false;
+                return p;
+            })];
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        // What the type page sends: the composition unticked, its property (flag not set) still among the "own" ones
+        var unticked = await _build.StoredTypeAsync(pageType.Id);
+        unticked.CompositionIds = [];
+        unticked.ContentProperties.AddRange((await _build.StoredTypeAsync(hero.Id)).ContentProperties);
+        var dryRun = new SaveContentTypeParameters { ContentType = unticked, ImpactOnly = true };
+        Assert.True((await _build.SaveTypeAsync(dryRun)).Success);
+        var save = new SaveContentTypeParameters { ContentType = unticked };
+        Assert.True((await _build.SaveTypeAsync(save)).Success);
+
+        Assert.Equal(1, dryRun.RemovalImpact!.Values);
+        Assert.Equal(["title"], (await _build.StoredTypeAsync(pageType.Id)).ContentProperties.Select(p => p.Alias));
+        Assert.Equal(["title"], (await _build.StoredValuesAsync(page.Id)).Select(v => v.Alias));
+    }
+
     private async Task<ContentType> WithoutAsync(Guid typeId, string alias)
     {
         var type = await _build.StoredTypeAsync(typeId);
