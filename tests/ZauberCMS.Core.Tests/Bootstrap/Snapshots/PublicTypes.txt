@@ -296,6 +296,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.AdminLoadError
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminLoadRegion
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminPageHeader
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminStateButton
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminToastHost
 ZauberCMS.Components: ZauberCMS.Components.Shared.BootstrapPagination
 ZauberCMS.Components: ZauberCMS.Components.Shared.DictionaryEditor`1
 ZauberCMS.Components: ZauberCMS.Components.Shared.EditorRow
@@ -339,6 +340,7 @@ ZauberCMS.Components: ZauberCMS.Components.Trees.TreeNodeActions
 ZauberCMS.Components: ZauberCMS.Components.Trees.UsersTree
 ZauberCMS.Components: ZauberCMS.Components._Imports
 ZauberCMS.Components: ZauberCMS.Core.Content.Interfaces.IContentProperty
+ZauberCMS.Components: ZauberCMS.Core.Extensions.AdminToast
 ZauberCMS.Components: ZauberCMS.Core.Extensions.ContentPropertyExtensions
 ZauberCMS.Components: ZauberCMS.Core.Extensions.DialogExtensions
 ZauberCMS.Components: ZauberCMS.Core.Extensions.NotificationServiceExtensions
