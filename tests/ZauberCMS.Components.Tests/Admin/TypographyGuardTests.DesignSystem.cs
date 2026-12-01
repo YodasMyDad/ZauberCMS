@@ -199,6 +199,9 @@ public partial class TypographyGuardTests
     [InlineData(TailwindUtility, "a.js", "node.className = 'zauber-x font-bold';")]
     [InlineData(TailwindUtility, "a.js", "el.setAttribute('class', 'inline-flex');")]
     [InlineData(TailwindUtility, "a.js", "list.innerHTML = `<li class=\"px-2\">${name}</li>`;")]
+    [InlineData(TailwindUtility, "a.css", ".zauber-a { @apply flex items-center; }")]
+    [InlineData(TailwindUtility, "a.css", "@tailwind utilities;")]
+    [InlineData(TailwindUtility, "a.css", ".zauber-a { color: theme('colors.gray.500'); }")]
     // Radzen's spacing utilities
     [InlineData(RadzenSpacing, "A.razor", "<RadzenStack class=\"rz-p-4\"/>")]
     [InlineData(RadzenSpacing, "A.razor", "<RadzenText Class=\"rz-mb-0 zauber-label\"/>")]
@@ -270,6 +273,7 @@ public partial class TypographyGuardTests
     [InlineData(TailwindUtility, "A.razor", "<RadzenButton ButtonStyle=\"ButtonStyle.Base\" Class=\"zauber-section-link\" Text=\"Hidden\"/>")]
     [InlineData(TailwindUtility, "A.cs", "builder.AddAttribute(2, \"class\", \"zauber-tree-pending\"); var text = \"flex\";")]
     [InlineData(TailwindUtility, "a.js", "row.classList.add('is-dragging'); const hidden = 'hidden';")]
+    [InlineData(TailwindUtility, "a.css", "/* @tailwind utilities; */ .flex-row-reverse-x { display: flex; } .zauber-a { color: var(--zauber-color-text); }")]
     [InlineData(RadzenSpacing, "A.razor", "<div class=\"rz-panel rz-menu rz-pager rz-mega zauber-p\"></div>")]
     [InlineData(StackGap, "A.razor", "<RadzenStack Gap=\"var(--zauber-space-4)\"/>")]
     [InlineData(StackGap, "A.razor", "<RadzenStack Gap=\"0\"/><RadzenRow Gap=\"var(--zc-grid-gap)\"/><RadzenDataGrid PageSize=\"8\"/>")]
@@ -629,6 +633,15 @@ public partial class TypographyGuardTests
 
     internal static IEnumerable<Offence> TailwindOffences(SourceFile file)
     {
+        // A stylesheet Tailwind builds: its directives are Tailwind's (R1.6 removes the build from the admin)
+        if (file.Kind == SourceKind.Css)
+        {
+            foreach (Match directive in Regex.Matches(file.Text, @"@tailwind\s+[\w-]+|\btheme\(\s*['""]?[\w.-]+"))
+            {
+                yield return new Offence(file.Path, LineOf(file.Text, directive.Index), TailwindUtility, directive.Value);
+            }
+        }
+
         var ours = OwnClasses.Value;
         foreach (var (name, line) in ClassNames(file))
         {

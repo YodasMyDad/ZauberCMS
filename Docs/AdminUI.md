@@ -1027,7 +1027,8 @@ UI-UX guide §2 rule 6, §5.4, §6.1), over the admin's `.razor`, `.cs`, `.razor
 (`style`, `Style`, a builder's or an attribute dictionary's `"style"`, a dialog's or notification's `Style`, a
 `<style>` element) but one that only sets component custom properties, written out in the attribute
 (`style="--zc-code-editor-height: @(Height)px"`); no Tailwind utility and no `rz-p-*`/`rz-m-*` in a class (markup,
-a C# class string, a script's `classList`/`className`, a stylesheet's `@apply`); a `RadzenStack`'s or `RadzenRow`'s
+a C# class string, a script's `classList`/`className`, a stylesheet's `@apply`, and no `@tailwind` or `theme()`
+in a stylesheet); a `RadzenStack`'s or `RadzenRow`'s
 `Gap` a space token; no raw hex or `rgb()`/`hsl()` colour, a `var()` fallback included, outside `zauber-theme.css`'s
 token block; every button a role of the vocabulary (Primary+Filled; Success+Filled for Save and publish only;
 Base+Outlined; Base+Text; Danger+Filled or Danger+Flat+Lighter), Medium or Small, written with enum values the

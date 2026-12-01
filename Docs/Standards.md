@@ -225,7 +225,7 @@ Run: `dotnet test --solution ZauberCMS.sln -c Release` (repo root). CI runs it o
   in `TypographyGuardTests.DesignSystem.cs` the design system's (Docs/ui-ux/UI-UX-GUIDE.md §2, §5.4, §6.1), each its
   own test that fails naming the file and line: no `!important`, no inline style (an inline style may only set
   component custom properties, `style="--zc-<component>-<name>: @value"`), no Tailwind utility (in any class
-  attribute, a C# class string, a script's or an `@apply`), no `rz-p-*`/`rz-m-*`, a `RadzenStack`/`RadzenRow`
+  attribute, a C# class string, a script's or an `@apply`; no `@tailwind`), no `rz-p-*`/`rz-m-*`, a `RadzenStack`/`RadzenRow`
   `Gap` only a space token, no raw hex or `rgb()` colour, buttons in the vocabulary (`Buttons_use_the_vocabulary`),
   every `--zauber-*` a token of `Docs/ui-ux/tokens/tokens.json` and every `var(--zc-*)` set by its own component.
   It reads the admin's `.razor`, `.cs`, `.razor.css`, `.razor.js`, `wwwroot/css` and `wwwroot/js`, the account
