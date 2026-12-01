@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace ZauberCMS.Components.Tests.Admin;
 
 /// <summary>
@@ -38,6 +40,19 @@ public class ResnapRegressionTests
         var right = layout.IndexOf("<RadzenAppearanceToggle", StringComparison.Ordinal);
         var group = layout.LastIndexOf("<div class=", right, StringComparison.Ordinal);
         Assert.StartsWith("<div class=\"zauber-row zauber-header-group zauber-no-shrink\">", layout[group..]);
+    }
+
+    /// <summary>
+    /// ZA-TBD: at 390 the content footer's breadcrumb was squeezed to a letter beside Save and Save and publish ("/ H"),
+    /// a link far under 24px (axe target-size on C02 to C06). Guide §7.3: at 768 and below the footer is its buttons.
+    /// </summary>
+    [Fact]
+    public void ZATBD_the_footer_s_breadcrumb_is_left_out_at_768_and_below()
+    {
+        var css = Css("zauber-components.css");
+        var narrow = Regex.Matches(css, @"@media \(max-width: 768px\)\s*\{(?<body>(?:[^{}]*\{[^}]*\})*)\s*\}")
+            .Select(m => m.Groups["body"].Value);
+        Assert.Contains(narrow, body => Regex.IsMatch(body, @"\.zauber-footer-actions-start\s*\{\s*display: none;"));
     }
 
     private static string Css(string file) =>

@@ -471,6 +471,14 @@ button:not(:disabled):hover > .zauber-swatch {
   overflow: hidden;
 }
 
+/* At 768px and below the footer is its buttons (guide §7.3): beside them the breadcrumb was squeezed to a letter, a
+   link too small to tap (axe target-size at 390) */
+@media (max-width: 768px) {
+  .zauber-footer-actions-start {
+    display: none;
+  }
+}
+
 .zauber-footer-actions-end {
   display: flex;
   align-items: center;
