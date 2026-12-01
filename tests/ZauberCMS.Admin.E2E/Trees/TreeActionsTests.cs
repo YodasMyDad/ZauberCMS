@@ -407,6 +407,42 @@ public class TreeActionsTests(AdminSite site)
         }
     }
 
+    /// <summary>
+    /// ZA-743: a menu's rows are 32px, as the mock-ups draw them (<c>02</c>, <c>shell/b03-a</c>; guide §6.13), and 44px
+    /// targets at 768px and below (guide §10). Radzen's context-menu rule (five classes) padded each row by
+    /// <c>--rz-menu-item-padding-block</c> (8px) over ours, so a row was 36px at every width. A node's "…" and the
+    /// section's "…" at the sidebar's head (the same menu, <c>ActionMenu</c>).
+    /// </summary>
+    [Theory]
+    [InlineData(1440, 32)]
+    [InlineData(768, 44)]
+    [InlineData(390, 44)]
+    public async Task ZA743_a_menu_s_rows_are_32px_and_44px_at_768_and_below(int width, int rowHeight)
+    {
+        await using var context = await site.NewContextAsync(width, width > 768 ? 900 : 844);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await AdminPage.OpenSidebarAsync(page);
+
+        var row = SidebarTree.Row(page, site.Data.HomeId);
+        await row.WaitForAsync();
+        await (await SidebarTree.ActionAsync(row, "more")).ClickAsync();
+        Assert.All(await MenuRowHeightsAsync(page), height => Assert.Equal(rowHeight, height));
+        await SidebarTree.CloseMenuAsync(page);
+
+        await page.Locator(".rz-sidebar button[aria-label=\"Actions for Content\"]").ClickAsync();
+        Assert.All(await MenuRowHeightsAsync(page), height => Assert.Equal(rowHeight, height));
+        await SidebarTree.CloseMenuAsync(page);
+    }
+
+    // The heights of the open menu's rows, as laid out (Radzen grows the popup in: its box is scaled until it is done)
+    private static async Task<int[]> MenuRowHeightsAsync(IPage page)
+    {
+        Assert.NotEmpty(await SidebarTree.MenuItemsAsync(page));
+        return await SidebarTree.Menu(page).EvaluateAsync<int[]>(
+            "m => [...m.querySelectorAll('.rz-navigation-item-link')].map(e => e.offsetHeight)");
+    }
+
     // The audit rows the content save writes for a page: "{user} Updated {name}", by the signed-in administrator
     private Task<int> AuditCountAsync(string pageName) =>
         site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<IAuditService>().QueryAuditsAsync(

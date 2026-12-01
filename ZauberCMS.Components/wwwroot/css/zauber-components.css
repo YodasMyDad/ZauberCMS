@@ -1038,15 +1038,11 @@ button:not(:disabled):hover > .zauber-swatch {
 
 /* ---- The account menu (UserProfile; UI redesign R2.10, guide §7.1, mock-ups shell/a08-a, a08-g): the action menu's
    box and hairlines (zauber-action-menu, zauber-menu-sep), Your account then Sign out with a hairline between them.
-   At 768px and below the appearance toggle is its first item and the header's is hidden, and every item is a 44px
-   target (guide §10). ---- */
+   At 768px and below the appearance toggle is its first item and the header's is hidden; every item is a 44px target
+   there, as in every action menu (guide §10; .zauber-action-menu below). ---- */
 @media (max-width: 768px) {
   .rz-header .zauber-appearance-toggle {
     display: none;
-  }
-
-  .zauber-action-menu .zauber-account-menu .rz-navigation-item-link {
-    min-height: var(--zauber-size-touch-target);
   }
 }
 
@@ -1703,8 +1699,13 @@ button.zauber-tree-load-more {
 
 /* A tree's, header's or caption's menu (ActionMenu, in Radzen's context menu): the item's name as its title row,
    separators between its parts, the destructive item last in the danger colour (guide §6.13, RV-23). The box is the
-   title's and the menu's together; Radzen's menu (ul.rz-menu) draws nothing of its own in it. Rows are 32px. */
+   title's and the menu's together; Radzen's menu (ul.rz-menu) draws nothing of its own in it. Rows are 32px (02,
+   b03-a, a08-a), 44px at 768px and below (guide §6.13, §10). */
 .zauber-action-menu {
+  /* ZA-743: Radzen pads a context menu's row by this variable in a five-class rule (.rz-context-menu .rz-menu
+     .rz-navigation-item-wrapper .rz-navigation-item-link) that outranks a rule on the row: set here, 6px over and
+     under the 20px line make the 32px row (it was the theme's 8px, a 36px row) */
+  --rz-menu-item-padding-block: calc(var(--zauber-space-1) + var(--zauber-space-1) / 2);
   min-width: var(--rz-splitbutton-menu-min-width);
   padding: var(--zauber-space-1);
   border-radius: var(--zauber-radius-lg);
@@ -1721,7 +1722,12 @@ button.zauber-tree-load-more {
 
 .zauber-action-menu .rz-navigation-item-link {
   min-height: var(--zauber-size-tree-row);
-  padding-block: calc(var(--zauber-space-1) + var(--zauber-space-1) / 2);
+}
+
+@media (max-width: 768px) {
+  .zauber-action-menu .rz-navigation-item-link {
+    min-height: var(--zauber-size-touch-target);
+  }
 }
 
 .zauber-menu-title {

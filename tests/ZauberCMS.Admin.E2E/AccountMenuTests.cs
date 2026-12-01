@@ -399,6 +399,23 @@ public class AccountMenuTests(AdminSite site)
     }
 
     /// <summary>
+    /// ZA-743: the desktop menu's rows are 32px, as <c>shell/a08-a</c> draws them (guide §6.13); 44px at 768px and
+    /// below stays (R2.10). Radzen's context-menu padding made them 36px.
+    /// </summary>
+    [Fact]
+    public async Task ZA743_the_menu_s_rows_are_32px_on_a_desktop()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/content");
+        await page.Locator(Avatar).ClickAsync();
+        await MenuOpenedAsync(page);
+        var heights = await OpenMenu(page).EvaluateAsync<int[]>(
+            "m => [...m.querySelectorAll('.rz-navigation-item-link')].map(e => e.offsetHeight)");
+        Assert.Equal([32, 32], heights);
+    }
+
+    /// <summary>
     /// ZA-742: at 768px and below the panel's footer buttons are 44px targets (guide §10; <c>shell/a08-e</c>,
     /// <c>a08-f</c>); they were the desktop's 36px. On a desktop they stay 36px (md).
     /// </summary>
