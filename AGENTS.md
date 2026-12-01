@@ -71,6 +71,7 @@ in every phase of the rework, against this:
 | `ZauberCMS.Template` | `dotnet new zaubercms` template (non-compiling csproj); ships the starter kit and its views | NuGet (template) |
 | `ZauberCMS.Web` | **Local dev runner + sample site only** (SQLite `app.db`, tracked: sample content, **no accounts** — a clone runs the installer to create its administrator; don't commit dev changes to it) | no |
 | `tests/ZauberCMS.Core.Tests`, `tests/ZauberCMS.Components.Tests` | xUnit tests (services on in-memory SQLite through the real bootstrap; component models) | no |
+| `tests/ZauberCMS.Admin.E2E` | Admin end-to-end tests: Playwright (Chromium) + xUnit against a site started on Kestrel with a scratch SQLite database, installed and filled with fixed sample data through the services (`Infrastructure/AdminSite`, `SampleSite`) | no |
 
 Shared build settings and the four packages' one `<Version>` are in `Directory.Build.props`; every package version
 is in `Directory.Packages.props` (a csproj `PackageReference` has no `Version`). `ZauberCMS.Template/` is outside
@@ -260,11 +261,13 @@ and how it was verified: [.audit/history.md](.audit/history.md).
 1. `dotnet build ZauberCMS.sln -c Release` succeeds with **0 warnings** (warnings are errors, analysers included;
    [Docs/Standards.md](Docs/Standards.md) §10 says how to handle a rule that doesn't fit).
 2. Schema touched → three migrations via `migrations.ps1`. Public API touched → no unannounced break (rule 2).
-3. `dotnet test --solution ZauberCMS.sln -c Release` passes. Tests added/updated for changed behaviour: a bug fix
-   comes with a regression test (or un-skips the one waiting for it); UI behaviour with no test yet → state how it
-   was verified. → [Docs/Standards.md](Docs/Standards.md) §9. A csproj, packaging, the template or start-up touched →
-   `./tests/template-smoke.ps1` passes too (a site made from the template, run through the installer; CI runs it).
-   CI's stamp or commit-back step touched → `bash tests/commit-back-test.sh` passes (CI runs it).
+3. `dotnet test --solution ZauberCMS.sln -c Release` passes (the admin E2E tests need Playwright's Chromium once:
+   the `playwright.ps1` in `tests/ZauberCMS.Admin.E2E/bin/Release/<tfm>/`, `install chromium`). Tests added/updated
+   for changed behaviour: a bug fix comes with a regression test (or un-skips the one waiting for it); UI behaviour
+   with no test yet → state how it was verified. → [Docs/Standards.md](Docs/Standards.md) §9. A csproj, packaging,
+   the template or start-up touched → `./tests/template-smoke.ps1` passes too (a site made from the template, run
+   through the installer; CI runs it). CI's stamp or commit-back step touched → `bash tests/commit-back-test.sh`
+   passes (CI runs it).
 4. **Docs updated in the same change** when behaviour, an extension point, a convention or a fact in this file changes.
    A doc that disagrees with code is a bug. Never write versions into docs — point at the csproj.
 5. Self-review with the `doublecheck` skill; larger changes or before a release run the `audit` skill.

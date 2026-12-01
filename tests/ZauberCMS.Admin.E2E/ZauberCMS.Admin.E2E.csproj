@@ -1,0 +1,22 @@
+<!-- The Web SDK: the build writes this project's static web assets manifests (Radzen's, ZauberCMS.Components',
+     _framework/blazor.web.js), which the site the tests start serves, as ZauberCMS.Web's build does for it. -->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <PreserveCompilationContext>true</PreserveCompilationContext>
+        <!-- _framework/blazor.web.js comes from the ASP.NET Core assets pack, which the Web SDK adds only to a project
+             with .razor files of its own; this one has none -->
+        <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The umbrella package's project: App.razor and Routes.razor, with Components, Routing and Core -->
+        <ProjectReference Include="..\..\ZauberCMS\ZauberCMS.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Deque.AxeCore.Playwright" />
+        <PackageReference Include="Microsoft.Playwright" />
+    </ItemGroup>
+
+</Project>

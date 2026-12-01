@@ -53,6 +53,13 @@ jobs:
       - name: Build solution
         run: dotnet build ZauberCMS.sln -c Release --no-restore
 
+      # The admin end-to-end tests (tests/ZauberCMS.Admin.E2E) drive a headless Chromium through Playwright. The build
+      # writes playwright.ps1 next to the test assembly: it downloads the Chromium build that the Playwright package
+      # expects, and --with-deps adds the system libraries it needs. The path names the target framework.
+      - name: Install Playwright's Chromium
+        shell: pwsh
+        run: ./tests/ZauberCMS.Admin.E2E/bin/Release/net11.0/playwright.ps1 install --with-deps chromium
+
       # The PostgreSQL and Redis tests start Docker containers (Testcontainers; Docker is on the runner). CI is
       # set by GitHub, so a container that can't start fails the run instead of skipping those tests.
       - name: Run tests

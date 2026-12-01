@@ -35,6 +35,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZauberCMS.Core.Tests", "tes
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZauberCMS.Components.Tests", "tests\ZauberCMS.Components.Tests\ZauberCMS.Components.Tests.csproj", "{09C58D23-E5C9-4AE8-A50A-F8560DA99B10}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZauberCMS.Admin.E2E", "tests\ZauberCMS.Admin.E2E\ZauberCMS.Admin.E2E.csproj", "{EAD8A005-CCB3-438C-A097-432027395A22}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -141,6 +143,18 @@ Global
 		{09C58D23-E5C9-4AE8-A50A-F8560DA99B10}.Release|x64.Build.0 = Release|Any CPU
 		{09C58D23-E5C9-4AE8-A50A-F8560DA99B10}.Release|x86.ActiveCfg = Release|Any CPU
 		{09C58D23-E5C9-4AE8-A50A-F8560DA99B10}.Release|x86.Build.0 = Release|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Debug|x64.Build.0 = Debug|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Debug|x86.Build.0 = Debug|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Release|x64.ActiveCfg = Release|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Release|x64.Build.0 = Release|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Release|x86.ActiveCfg = Release|Any CPU
+		{EAD8A005-CCB3-438C-A097-432027395A22}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -148,5 +162,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{BD3E56D0-BEBD-4509-A7AB-23FA047B8CEB} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{09C58D23-E5C9-4AE8-A50A-F8560DA99B10} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{EAD8A005-CCB3-438C-A097-432027395A22} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

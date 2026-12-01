@@ -221,8 +221,20 @@ Run: `dotnet test --solution ZauberCMS.sln -c Release` (repo root). CI runs it o
 - `tests/ZauberCMS.Components.Tests` — plain unit tests of component-side models (`BlockListState`) and the
   snapshot of shipped property-editor type names (`Discovery/Snapshots/PropertyEditors.txt`: adding an editor means
   adding a line; a line may never be removed or renamed — the names are stored in site databases).
-- Settings shared by both projects live in `tests/Directory.Build.props`, which imports the root one (warnings are
-  errors in every project).
+- `tests/ZauberCMS.Admin.E2E` — the admin end to end, in a browser (Playwright for .NET, headless Chromium).
+  `Infrastructure/AdminSite` is an assembly fixture: one site per run, built as a site's `Program.cs` builds it and
+  served by Kestrel on a free local port, Development environment, configuration only from the fixture (a new
+  SQLite file in a temp folder, the fake `FakeEmailProvider`, background jobs off). `SampleSite` installs it with
+  `IInstallService.InstallAsync` and fills it through the services: about 40 pages (blocks nested three deep, a block
+  with a property from a composition, a draft, unpublished changes, a protected branch, two in the recycle bin),
+  media folders with images and files, two languages and dictionary items, users in the Admin, Editor and Member
+  roles, redirects and a sitemap. `AdminSite.NewContextAsync` gives a browser signed in as the administrator (one
+  sign-in through the form per run), at a width and in the light or dark theme. Once per machine, and after a
+  Playwright update, install its Chromium: `pwsh tests/ZauberCMS.Admin.E2E/bin/Release/<tfm>/playwright.ps1 install
+  chromium` (Windows PowerShell: `powershell -File …`). Run only these: `dotnet test --project
+  tests/ZauberCMS.Admin.E2E -c Release`.
+- Settings shared by every test project live in `tests/Directory.Build.props`, which imports the root one (warnings
+  are errors in every project).
 - **Every bug fix has a regression test.** A test that describes the correct behaviour of a bug that is still open
   is committed with `Skip = "ZA-NNN (open): …"` after it has been seen to fail; the fix removes the skip. Never
   write a test that asserts the buggy behaviour.

@@ -41,6 +41,11 @@
     </ItemGroup>
 
     <ItemGroup Label="Tests only">
+        <!-- The admin end-to-end tests (tests/ZauberCMS.Admin.E2E). Playwright's version fixes the Chromium build it
+             drives: after changing it, run the playwright.ps1 the build writes to that project's bin folder
+             (`install chromium`). -->
+        <PackageVersion Include="Deque.AxeCore.Playwright" Version="4.14.0" />
+        <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
         <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />

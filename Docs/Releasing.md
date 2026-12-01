@@ -33,8 +33,10 @@
 
 ## CI — `.github/workflows/ci.yml` (primary path)
 
-- Every push (any branch) and PRs to `main-static`: build, the tests (including the PostgreSQL and Redis tests:
-  Docker containers on the runner; they fail rather than skip on CI), a scan that fails on any package with a
+- Every push (any branch) and PRs to `main-static`: build, Playwright's Chromium for the admin end-to-end tests
+  (the `playwright.ps1` the build writes to `tests/ZauberCMS.Admin.E2E/bin/Release/<tfm>/`, `install --with-deps
+  chromium`), the tests (including the PostgreSQL and Redis tests: Docker containers on the runner; they fail rather
+  than skip on CI), a scan that fails on any package with a
   known vulnerability, direct or transitive, then the template smoke test (`tests/template-smoke.ps1`, below) and
   the commit-back step test (`tests/commit-back-test.sh`, below). The
   SDK comes from `global.json`. A push or PR that changes only documentation (Markdown, `Docs/`, `.audit/`,

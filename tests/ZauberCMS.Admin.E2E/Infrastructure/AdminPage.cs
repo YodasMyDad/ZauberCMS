@@ -1,0 +1,115 @@
+using Microsoft.Playwright;
+
+namespace ZauberCMS.Admin.E2E.Infrastructure;
+
+/// <summary>
+/// What every admin test does with a page: sign in, wait until the admin has drawn (it is not prerendered, so the
+/// shell exists only once the circuit has rendered), and the sidebar's open and closed states.
+/// </summary>
+public static class AdminPage
+{
+    /// <summary>The header's section links (today Radzen buttons in a nav named "Sections").</summary>
+    public const string SectionLinks = "nav[aria-label=\"Sections\"] button";
+
+    public static async Task SignInAsync(IPage page, string email, string password)
+    {
+        await page.GotoAsync("/Account/Login");
+        await page.Locator("#email").FillAsync(email);
+        await page.Locator("#password").FillAsync(password);
+        await page.Locator("button[type=submit]").ClickAsync();
+        await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/admin", StringComparison.Ordinal));
+        await WaitForShellAsync(page);
+    }
+
+    /// <summary>Goes to <paramref name="path"/> and waits for the admin shell (header and section links).</summary>
+    public static async Task GotoAsync(IPage page, string path)
+    {
+        await page.GotoAsync(path);
+        await WaitForShellAsync(page);
+    }
+
+    public static async Task WaitForShellAsync(IPage page)
+    {
+        try
+        {
+            await page.Locator(".rz-header").WaitForAsync();
+            await page.Locator(SectionLinks).First.WaitForAsync();
+        }
+        catch (TimeoutException ex)
+        {
+            var body = await page.EvaluateAsync<string>("() => document.body ? document.body.innerText : ''");
+            // A script or stylesheet that did not load is the usual reason (the static web assets manifest)
+            var assets = await page.EvaluateAsync<string>(
+                """
+                async () => {
+                  const urls = [...document.querySelectorAll('script[src], link[rel=stylesheet]')].map(e => e.src || e.href);
+                  const failed = [];
+                  for (const u of urls) { try { const r = await fetch(u); if (!r.ok) failed.push(r.status + ' ' + u); } catch (e) { failed.push('error ' + u); } }
+                  return failed.join('; ');
+                }
+                """);
+            throw new TimeoutException(
+                $"The admin shell did not appear on {page.Url}. Assets that failed: [{assets}]. " +
+                $"The page shows: {body[..Math.Min(body.Length, 600)]}", ex);
+        }
+
+        await AssertNoErrorAsync(page);
+    }
+
+    /// <summary>Fails when Blazor shows its error bar or a part of the admin shows its error boundary.</summary>
+    public static async Task AssertNoErrorAsync(IPage page)
+    {
+        if (await page.Locator("#blazor-error-ui").IsVisibleAsync())
+        {
+            throw new InvalidOperationException($"Blazor's error bar is showing on {page.Url}.");
+        }
+
+        if (await page.Locator(".zauber-error-boundary").CountAsync() > 0)
+        {
+            throw new InvalidOperationException($"An admin error boundary is showing on {page.Url}: " +
+                                                await page.Locator(".zauber-error-boundary").First.InnerTextAsync());
+        }
+    }
+
+    /// <summary>Waits until no loading indicator (Radzen's circular progress, a grid's loading row) is left.</summary>
+    public static async Task WaitForLoadedAsync(IPage page)
+    {
+        await page.Locator(".rz-progressbar-circular:visible, .rz-datatable-loading:visible").First
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 20_000 });
+        await page.EvaluateAsync("() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))");
+    }
+
+    // Open: the sidebar is wider than a sliver (collapsed, Radzen gives it no width)
+    private const string SidebarIsOpen =
+        "open => { const s = document.querySelector('.rz-sidebar'); const w = s ? s.getBoundingClientRect().width : 0; return open ? w > 40 : w <= 40; }";
+
+    public static Task<bool> IsSidebarOpenAsync(IPage page) => page.EvaluateAsync<bool>(SidebarIsOpen, true);
+
+    /// <summary>Opens the navigation (the drawer at 768px and below) when it is not open.</summary>
+    public static async Task OpenSidebarAsync(IPage page)
+    {
+        if (!await IsSidebarOpenAsync(page))
+        {
+            await page.Locator(".rz-sidebar-toggle").First.ClickAsync();
+            await WaitForSidebarAsync(page, open: true);
+        }
+    }
+
+    /// <summary>Closes the navigation (collapsed at desktop widths) when it is open.</summary>
+    public static async Task CloseSidebarAsync(IPage page)
+    {
+        if (await IsSidebarOpenAsync(page))
+        {
+            await page.Locator(".rz-sidebar-toggle").First.ClickAsync();
+            await WaitForSidebarAsync(page, open: false);
+        }
+    }
+
+    private static async Task WaitForSidebarAsync(IPage page, bool open)
+    {
+        // The sidebar animates its width: wait for the end state, then for its transitions to finish
+        await page.WaitForFunctionAsync(SidebarIsOpen, open);
+        await page.WaitForFunctionAsync(
+            "() => !document.querySelector('.rz-sidebar')?.getAnimations?.().some(a => a.playState === 'running')");
+    }
+}
