@@ -1,4 +1,4 @@
-# Admin UI
+﻿# Admin UI
 
 `/admin` is `InteractiveServer` + Radzen + Blazored.Modal. Code lives in `ZauberCMS.Components/` (paths below are
 relative to it unless prefixed). Everything is discovered by interface (see AGENTS.md → Extension points); public
@@ -31,14 +31,32 @@ registered by `Startup/AdminUiStartup.cs`. A plugin with admin UI references `Za
 - Admin scripts are served with fingerprinted names (`@Assets[...]`): Radzen, `block-preview.js`, Sortable.js
   (shipped in the Components package under `wwwroot/lib/sortablejs`, MIT; no CDN), and each editor's `Scripts` and
   `Styles` (a path that is not a static web asset, such as a CDN address, is used as it is).
-- `Admin/Layout/SectionLayout.razor`: top nav (`SectionLinks`), sidebar trees (`SectionTrees`), the cascading modal,
-  and the single `<RadzenComponents />` host (a second one doubles every dialog and notification).
-- The sidebar's width can be dragged (owner request, Phase 10d): the divider on its edge
-  (`.zauber-sidebar-resizer`, `wwwroot/js/admin-sidebar.js`) sets Radzen's `--rz-sidebar-width` on `<html>`, between
-  200px and 60% of the window (at most 720px), and keeps it per browser in `localStorage`
-  (`zauber.admin.sidebarWidth`). Keyboard: focus the divider, arrow keys (Shift for bigger steps), Home, End; Enter or
-  a double-click goes back to the theme's 300px. Hidden on narrow screens and when the sidebar is collapsed. The
-  trees scroll inside `.zauber-sidebar-scroll`.
+- `Admin/Layout/SectionLayout.razor`: the header, the sidebar trees (`SectionTrees`), the cascading modal, and the
+  single `<RadzenComponents />` host (a second one doubles every dialog and notification). The shell's look is in
+  `zauber-components.css` ("The shell"), as the UI guide §6.9, §7.1 and §10 draw it.
+- **The header** (UI redesign R2.1): 56px of the header's ink (in dark the page background with a hairline), the logo
+  and the product's name (a link to `/admin`, the user's first section), the sections as links (`SectionLinks`: real
+  `<a href>`s through `ToSiteUrl`, `aria-current="page"` and a 3px bar on the current one, so Ctrl+click opens a
+  section in a new tab), then the appearance toggle and the account menu, whose button shows the user's initials.
+  When the sections cannot be read, "The sections could not be shown" shows in their place with **Try again**, which
+  reads them again (R2.13).
+- **Landmarks and the skip link** (R2.2): the header is the `banner`, the sidebar a `navigation` named "*Section*
+  tree" (the section links are a second one, "Sections"), the body the `main` region (`#zauber-main`). "Skip to
+  content" is the first Tab stop on every admin page and moves the focus to `main` (`admin-accessibility.js` takes
+  its click, so the router does not treat the `#fragment` as a navigation).
+- **The sidebar's frame** (R2.3; owner request, Phase 10d): the divider on its edge (`.zauber-sidebar-resizer`,
+  `wwwroot/js/admin-sidebar.js`) sets Radzen's `--rz-sidebar-width` on `<html>`, from 240 to 480px (and at most 60% of
+  the window; 296px by default), and keeps it per browser in `localStorage` (`zauber.admin.sidebarWidth`). Keyboard:
+  focus the divider, arrow keys (Shift for bigger steps), Home, End; Enter or a double-click goes back to 296px.
+  **Ctrl+[** anywhere (a control that handles the keys itself, such as a code editor's outdent, keeps them), or
+  letting go of the divider near the window's edge, collapses the navigation to a 48px rail whose **Show navigation**
+  opens it again; that is kept per browser too (`zauber.admin.sidebarRail`, `data-zauber-sidebar="rail"` on `<html>`,
+  set before the first paint). The trees scroll inside `.zauber-sidebar-scroll`.
+- **768px and below** (R2.4): the header is the menu button, the logo's star, the section's name and the tools (44px
+  targets), and the sidebar is a drawer over the page (`#zauber-drawer`, `min(336px, 88%)` wide, a scrim behind it)
+  with the sections as icon-and-label tiles at its top (`SectionLinks Tiles="true"`; each tile shows its section's
+  `ISection.Icon`). The menu button, the scrim, Escape and Ctrl+[ close it, and so does going to another page. The
+  page under it is `inert` while it is open. A page outside a section has the drawer for its sections only.
 - Access: per section and role, see "Access" below. The admin IP allow-list (`GlobalSettings.AllowedAdminIpAddress`)
   is enforced by `AdminAccessMiddleware` for every `/admin` request: 403.
   The layout is cascaded with `IsFixed="true"`: use it to call `SetSection`, don't read changing state from it.
@@ -91,7 +109,7 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   hidden): a plugin keeps an administrators-only tool in a section other roles open with
   `[Authorize(Roles = Constants.Roles.AdminRoleName)]` on its type.
 - **Your account (D72, Umbraco's current-user panel).** The header's account menu (a menu button with the user's
-  picture, `Admin/Layout/UserProfile.razor`, keyed as the Actions menu is, D283) has "Your account", which opens
+  initials, `Admin/Layout/UserProfile.razor`, keyed as the Actions menu is, D283) has "Your account", which opens
   `Admin/Layout/CurrentUserPanel.razor` for every back-office user: their name (changed at once, no session ends),
   their email address (a link goes to the new address and the account moves when it is opened; needs the current
   password) and their password (the current one, then the new one twice; the other sessions end and this page
@@ -146,7 +164,7 @@ Umbraco's user groups, first step: which roles may open each section. Start node
 
 | Need | Implement | Copy |
 | --- | --- | --- |
-| Top-level section (nav button + index page) | routable page `@implements ISection` (Name, Alias, IndexUrl, SortOrder); roles are given it on the role page, pages under `IndexUrl` follow it ("Access") | `Admin/ContentSection/ContentIndex.razor` |
+| Top-level section (header link + index page) | routable page `@implements ISection` (Name, Alias, IndexUrl, SortOrder, and `Icon`, a Material Symbols name for its tile in the drawer at 768px and below; `apps` when not set); roles are given it on the role page, pages under `IndexUrl` follow it ("Access") | `Admin/ContentSection/ContentIndex.razor` |
 | Sidebar group | `ISectionNavGroup` (Heading, Alias, SortOrder, SectionAlias) | `ContentNavGroup.cs` (its `Actions` is obsolete and never read: group actions are `ISectionNavGroupAction`s) |
 | Sidebar item/tree | component `@implements ISectionNav` (SortOrder, SectionNavGroupAlias, **Dispose**) | `Admin/SettingsSection/Navigation/SettingsTree.razor` |
 | Group "…" menu action | `ISectionNavGroupAction` (`ContextMenuAction(...)`; call `contextMenuService.Close()` first) | `ContextMenus/SectionNavGroups/CreateContentNavMenu.cs` |
@@ -501,7 +519,7 @@ of the page, its unsaved changes included, carries on. Boundaries sit round each
 (`DynamicContentProperty`), each dashboard tab, the sidebar navigation and the page body (`SectionLayout`; cleared
 on navigation), and the vendored modal puts one round each side panel's content (with **Close**). The access
 checks that read the roles on a cache miss are covered too (ZA-215): the header's `SectionLinks` shows "The
-sections could not be shown: try again" in its place, and `Routes.razor` puts a boundary ("This page") round the
+sections could not be shown" with **Try again** in its place, and `Routes.razor` puts a boundary ("This page") round the
 admin's route and its `AuthorizeView`/`AuthorizeRouteView`, cleared by the next navigation, for a check that fails
 before the layout is there. Radzen's own
 dialogs and side panels (`DialogService`) are inside one round `<RadzenComponents />`: an error there closes the
@@ -1067,7 +1085,7 @@ guard can read, and an icon-only one named (`aria-label`, or `IconButton`'s `Lab
 part a site renders (`Shared/BootstrapPagination.razor`) is not read. The few exceptions are the test's `Exemptions`,
 each with its reason (the anti-spam field's and the status message's own hidden styles, which must work without a
 stylesheet; the installer's stylesheet, written into its page before any static file exists; `IconButton`, which
-passes on the role it is given; the dark header's section links until R2.1; `ZauberLogo`'s public `Styles`), and
+passes on the role it is given; `ZauberLogo`'s public `Styles`), and
 each must still allow something. `TypographyKnownOffenders.txt`
 beside it stays empty (comments only): any offence fails, and so does an offence line in that file. A class that
 styles nothing on purpose (a hook a script, a test or a site's stylesheet uses) goes in the test's short

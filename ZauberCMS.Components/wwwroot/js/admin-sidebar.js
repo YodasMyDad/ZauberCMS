@@ -115,6 +115,17 @@
         target?.focus();
     };
 
+    // The drawer has just opened (SectionLayout's menu button, R2.4): the focus goes to the current section's tile, or
+    // else to the drawer's first control
+    window.zauberAdminSidebar = {
+        focusDrawer() {
+            const drawer = document.getElementById('zauber-drawer');
+            const target = drawer?.querySelector('.zauber-drawer-sections a[aria-current="page"]') ??
+                [...(drawer?.querySelectorAll(focusable) ?? [])].find(shown);
+            target?.focus();
+        }
+    };
+
     // Before the admin renders: the saved width and rail show at once
     apply(readSaved());
     applyRail(read(railKey) === '1');
@@ -152,10 +163,17 @@
         }
     });
 
-    // The rail's Show navigation
+    // The rail's Show navigation; the drawer's scrim (behind it, over the page), which closes the drawer as its menu
+    // button does, the focus going back to the button
     document.addEventListener('click', event => {
-        if (event.target instanceof Element && event.target.closest('.zauber-sidebar-rail [data-zauber-sidebar-open]')) {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        if (event.target.closest('.zauber-sidebar-rail [data-zauber-sidebar-open]')) {
             setRail(false);
+        } else if (event.target.closest('.zauber-scrim')) {
+            document.querySelector('.rz-header .zauber-menu-btn')?.click();
         }
     });
 

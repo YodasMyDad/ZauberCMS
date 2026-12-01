@@ -8,6 +8,7 @@
 @using Microsoft.Extensions.Options
 @inherits LayoutComponentBase
 @implements IDisposable
+@using Microsoft.AspNetCore.Components.Routing
 @* Started here, in the circuit: it writes the appearance toggle's choice to its cookie (AdminTheme, ZA-319) *@
 @inject CookieThemeService CookieThemeService
 @inject ThemeService ThemeService
@@ -49,14 +50,19 @@
             @* The landmarks (guide §9, R2.2): the header is the banner, the sidebar a navigation named after its
                section (the section links are a second, named "Sections"), the body the main region *@
             <RadzenHeader class="zauber-header" role="banner">
-                @* At 768px and below the navigation is a drawer this button opens and closes *@
-                <IconButton Icon="menu" Label="@L["layout_toggleNavigation"]" class="zauber-menu-btn" Click="@ToggleSideBar"/>
+                @* At 768px and below the navigation is a drawer this button opens and closes (R2.4, A05) *@
+                <IconButton @ref="_menuButton" Icon="@(_drawerOpen ? "close" : "menu")"
+                            Label="@(_drawerOpen ? L["layout_closeNavigation"] : L["layout_openNavigation"])"
+                            class="zauber-menu-btn" aria-expanded="@(_drawerOpen ? "true" : "false")"
+                            aria-controls="zauber-drawer" Click="@ToggleDrawer"/>
                 <a class="zauber-brand" href="@NavigationManager.ToSiteUrl(Urls.AdminBaseUrl)"
                    aria-label="@L["layout_brandLink", L["layout_brandName"]]">
                     <ZauberCMS.Components.Shared.ZauberLogo CssClasses="zauber-brand-logo"/>
                     <span class="zauber-brand-name">@L["layout_brandName"]</span>
                 </a>
                 <SectionLinks CurrentSection="@(SectionAlias)"/>
+                @* At 768px and below, in the sections' place: the current section's name (its link is in the drawer) *@
+                <span class="zauber-mobile-section" aria-hidden="true">@_sectionName</span>
                 @* The tools keep their width: a narrow header gives the room to the sections, never the account menu
                    (ZA-694) *@
                 <div class="zauber-header-tools">
@@ -64,14 +70,22 @@
                     <UserProfile/>
                 </div>
             </RadzenHeader>
-            @if (!SectionAlias.IsNullOrWhiteSpace())
-            {
-                @* The sidebar's frame (guide §6.9, R2.3; wwwroot/js/admin-sidebar.js, loaded by App.razor): its width
-                   is dragged on the divider at its edge, 240 to 480px, and kept per browser; Ctrl+[, or the divider
-                   dragged to the edge, collapses it to a 48px rail whose Show navigation opens it again. The trees
-                   scroll inside it, so the divider stays in place. *@
-                <RadzenSidebar @bind-Expanded="@Expanded" class="zauber-sidebar" role="navigation"
-                               aria-label="@L["layout_sidebarLabel", _sectionName]">
+            @* The sidebar's frame (guide §6.9, R2.3; wwwroot/js/admin-sidebar.js, loaded by App.razor): its width is
+               dragged on the divider at its edge, 240 to 480px, and kept per browser; Ctrl+[, or the divider dragged to
+               the edge, collapses it to a 48px rail whose Show navigation opens it again. The trees scroll inside it,
+               so the divider stays in place.
+               At 768px and below it is the navigation drawer (§10, R2.4, A05): over the page under the header, a scrim
+               behind it, the sections as tiles at its top. The menu button, the scrim, Escape and Ctrl+[ close it, and
+               so does going to another page. Radzen's own responsive sidebar is off: zauber-components.css draws the
+               drawer from zauber-drawer-open. A page outside a section has the drawer for its sections only, and no
+               sidebar beside the page. *@
+            <RadzenSidebar Responsive="false" id="zauber-drawer" class="@SidebarClass"
+                           role="@(HasSection ? "navigation" : null)"
+                           aria-label="@(HasSection ? L["layout_sidebarLabel", _sectionName].Value : null)"
+                           @onkeydown="@OnDrawerKeyDown">
+                <SectionLinks CurrentSection="@(SectionAlias)" Tiles="true"/>
+                @if (HasSection)
+                {
                     <div class="zauber-sidebar-rail">
                         <IconButton Icon="dock_to_right" Label="@L["layout_showNavigation"]" data-zauber-sidebar-open=""
                                     aria-keyshortcuts="Control+["/>
@@ -85,9 +99,11 @@
                     <div class="zauber-sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"
                          aria-label="@L["layout_navigationWidth"]"
                          title="@L["layout_navigationWidthHint"]"></div>
-                </RadzenSidebar>
-            }
-            <RadzenBody class="zauber-body" role="main" id="zauber-main" tabindex="-1">
+                }
+            </RadzenSidebar>
+            @* Out of reach while the drawer is over it (the scrim covers it) *@
+            <RadzenBody @ref="_body" class="zauber-body" role="main" id="zauber-main" tabindex="-1"
+                        inert="@(_drawerOpen && _narrow)">
                 @* The last line of defence for the page (ZA-097, D32): an error the page's own boundaries don't
                    catch shows here, and the header and navigation stay, so the user can move on. Going to
                    another page clears it. *@
@@ -97,6 +113,14 @@
             </RadzenBody>
         </CascadingValue>
     </RadzenLayout>
+    @if (_drawerOpen)
+    {
+        @* Behind the drawer, over the page (z-scrim), at 768px and below only. A click on it closes the drawer, as the
+           menu button does (admin-sidebar.js: a pointer's way; the keyboard's are the button and Escape). *@
+        <div class="zauber-scrim" aria-hidden="true"></div>
+    }
+    @* The drawer's breakpoint (the one Radzen's responsive sidebar used) *@
+    <RadzenMediaQuery Query="(max-width: 768px)" Change="@OnNarrowChanged"/>
 </CascadingBlazoredModal>
 
 
@@ -127,6 +151,7 @@
         // The appearance toggle: the design tokens follow Radzen's stylesheet without a reload (data-zauber-theme on
         // <html>, wwwroot/js/admin-theme.js; D506). The page was drawn with the cookie's mode already.
         ThemeService.ThemeChanged += OnThemeChanged;
+        NavigationManager.LocationChanged += OnLocationChanged;
     }
 
     private void OnThemeChanged() => _ = SetTokenModeAsync(AdminTheme.TokenMode(ThemeService.Theme));
@@ -143,7 +168,11 @@
         }
     }
 
-    public void Dispose() => ThemeService.ThemeChanged -= OnThemeChanged;
+    public void Dispose()
+    {
+        ThemeService.ThemeChanged -= OnThemeChanged;
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
 
     protected override void OnParametersSet()
     {
@@ -168,11 +197,109 @@
         StateHasChanged();
     }
 
-    private bool Expanded { get; set; } = true;
+    private bool HasSection => !SectionAlias.IsNullOrWhiteSpace();
 
-    private void ToggleSideBar()
+    // ---- The navigation drawer (R2.4) ----
+    private IconButton? _menuButton;
+    private RadzenBody? _body;
+    private bool _drawerOpen;
+    private bool _narrow;
+    private Func<Task>? _afterRender;
+
+    private string SidebarClass => "zauber-sidebar" +
+        (_drawerOpen ? " zauber-drawer-open" : "") +
+        (HasSection ? "" : " zauber-sidebar-nosection");
+
+    private void OnNarrowChanged(bool narrow)
     {
-        Expanded = !Expanded;
+        _narrow = narrow;
+        if (!narrow)
+        {
+            // Wider than the drawer's breakpoint the navigation is beside the page
+            _drawerOpen = false;
+        }
+    }
+
+    // The menu button: opened, the focus goes to the drawer's current section; closed, it stays on the button
+    private void ToggleDrawer()
+    {
+        _drawerOpen = !_drawerOpen;
+        _afterRender = _drawerOpen ? FocusDrawerAsync : FocusMenuButtonAsync;
+    }
+
+    // Escape: the focus goes back to the menu button
+    private void CloseDrawer()
+    {
+        if (!_drawerOpen)
+        {
+            return;
+        }
+
+        _drawerOpen = false;
+        _afterRender = FocusMenuButtonAsync;
+    }
+
+    private void OnDrawerKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            CloseDrawer();
+        }
+    }
+
+    // Going to another page (a tree item, a section) closes the drawer, and the focus goes to the new page's main
+    // region rather than stay on a link the drawer has hidden
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (!_drawerOpen)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            _drawerOpen = false;
+            _afterRender = FocusMainAsync;
+            StateHasChanged();
+        });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_afterRender is { } next)
+        {
+            _afterRender = null;
+            await next();
+        }
+    }
+
+    private Task FocusMenuButtonAsync() => _menuButton?.FocusAsync() ?? Task.CompletedTask;
+
+    private async Task FocusDrawerAsync()
+    {
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("zauberAdminSidebar.focusDrawer");
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The circuit is going, or the script is not there: the focus stays on the menu button
+        }
+    }
+
+    private async Task FocusMainAsync()
+    {
+        try
+        {
+            if (_body != null)
+            {
+                await _body.Element.FocusAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The circuit is going: there is nothing to focus
+        }
     }
 
     internal static class Sections

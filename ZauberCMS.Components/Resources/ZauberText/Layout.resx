@@ -32,6 +32,10 @@
     <value>Change password</value>
     <comment>Your account panel: button</comment>
   </data>
+  <data name="layout_closeNavigation" xml:space="preserve">
+    <value>Close navigation</value>
+    <comment>Admin header at 768px and below: the menu button while the navigation drawer is open</comment>
+  </data>
   <data name="layout_currentPassword" xml:space="preserve">
     <value>Current password</value>
     <comment>Your account panel: placeholder and label of the current password, to change the password</comment>
@@ -120,6 +124,10 @@
     <value>Open your page in Users</value>
     <comment>Your account panel: button, for users who may open the Users section</comment>
   </data>
+  <data name="layout_openNavigation" xml:space="preserve">
+    <value>Open navigation</value>
+    <comment>Admin header at 768px and below: the menu button that opens the navigation drawer</comment>
+  </data>
   <data name="layout_passwordChangeCaption" xml:space="preserve">
     <value>Your other sessions are signed out, and this page reloads to keep you signed in here: save your work first.</value>
     <comment>Your account panel: under the new password</comment>
@@ -187,10 +195,6 @@
   <data name="layout_thisPage" xml:space="preserve">
     <value>This page</value>
     <comment>Error boundary name of the admin's page, shown as "This page could not be shown"</comment>
-  </data>
-  <data name="layout_toggleNavigation" xml:space="preserve">
-    <value>Show or hide the navigation</value>
-    <comment>Accessible name of the menu button at the top left of the admin</comment>
   </data>
   <data name="layout_unhandledError" xml:space="preserve">
     <value>An unhandled error has occurred.</value>

@@ -88,7 +88,7 @@ public static class Screens
         {
             await ContentEditor(page);
             await page.Locator("input.zauber-name-field").FillAsync("About us, edited");
-            await page.Locator(AdminPage.SectionLinks).Nth(1).ClickAsync();
+            await AdminPage.ClickSectionAsync(page, 1);
             await Visible(page, ".rz-dialog-confirm");
         }),
         new("C06", "info-view", site => $"/admin/content/updatecontent/{site.AboutId}", async (page, _) =>

@@ -813,7 +813,22 @@ button:not(:disabled):hover > .zauber-swatch {
 .rz-sidebar.zauber-sidebar {
   position: relative;
   display: flex;
+  flex-direction: column;
   overflow: hidden;
+}
+
+/* The drawer's section tiles, the page's name in the header and the scrim are the drawer's: 768px and below only */
+.zauber-drawer-sections,
+.zauber-mobile-section,
+.zauber-scrim {
+  display: none;
+}
+
+/* A page outside a section has the drawer for its sections only: beside the page there is no sidebar */
+@media (min-width: 769px) {
+  .rz-sidebar.zauber-sidebar.zauber-sidebar-nosection {
+    display: none;
+  }
 }
 
 /* The rail (R2.3; mock-up 02b, "Sidebar collapsed"): at 769px and wider, Ctrl+[ or the divider dragged to the edge
@@ -1068,6 +1083,154 @@ a.zauber-skip:focus-visible {
 .zauber-sections-failed-box .rz-button.rz-variant-outlined {
   margin-inline-start: var(--zauber-space-1);
   background-color: var(--zauber-color-surface);
+}
+
+/* 768px and below (guide §10, R2.4; mock-ups 02c, 02d, shell/a10-b): the header is the menu button, the logo's star,
+   the section's name and the tools, every target 44px, and the sections move into the navigation drawer. The query
+   is Radzen's own breakpoint (RADZEN-FLAGS L5). */
+@media (max-width: 768px) {
+  .rz-header.zauber-header {
+    gap: 0;
+    padding-inline: var(--zauber-space-1) var(--zauber-space-2);
+  }
+
+  .rz-header .zauber-brand,
+  .rz-header .zauber-brand:hover {
+    margin-inline-end: 0;
+    padding-inline: calc(var(--zauber-space-1) / 2) var(--zauber-space-2);
+  }
+
+  .zauber-brand-name,
+  .zauber-nav {
+    display: none;
+  }
+
+  /* The section's name where the links were: one line, cut with an ellipsis */
+  .zauber-mobile-section {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--zauber-type-heading) var(--zauber-font-sans);
+    color: var(--zauber-color-header-text-active);
+  }
+
+  .rz-header.zauber-header .rz-button.rz-variant-text.rz-base {
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+
+  /* The drawer: over the page under the header, min(336px, 88% of the window, which a fixed box's % is) wide, on the
+     surface with the floating elevation. Closed, it is slid out and hidden (out of the Tab order and from screen
+     readers); it slides in. */
+  .rz-sidebar.zauber-sidebar {
+    position: fixed;
+    top: var(--zauber-size-header);
+    bottom: 0;
+    inset-inline-start: 0;
+    z-index: var(--zauber-z-drawer);
+    width: min(calc(var(--zauber-size-sidebar) + var(--zauber-space-8)), 88%);
+    border-inline-end: 0;
+    background-color: var(--zauber-color-surface);
+    box-shadow: var(--zauber-elevation-3);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform var(--zauber-motion-base), visibility 0s linear var(--zauber-motion-base);
+  }
+
+  .rz-sidebar.zauber-sidebar.zauber-drawer-open {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--zauber-motion-base);
+  }
+
+  /* Behind the drawer and over the page, below the header */
+  .zauber-scrim {
+    display: block;
+    position: fixed;
+    inset: var(--zauber-size-header) 0 0 0;
+    z-index: var(--zauber-z-scrim);
+    background: var(--zauber-color-scrim);
+  }
+
+  /* The sections as icon-and-label tiles at the drawer's top (SectionLinks Tiles), the current one on the accent's
+     tint */
+  .zauber-drawer-sections {
+    display: block;
+    flex: none;
+    padding: var(--zauber-space-2) var(--zauber-space-3);
+    border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+  }
+
+  .zauber-section-tiles {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: calc(var(--zauber-space-1) / 2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rz-sidebar .zauber-section-tiles a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--zauber-space-1) / 2);
+    min-height: var(--zauber-size-touch-target);
+    padding: var(--zauber-space-2) 0 calc(var(--zauber-space-1) * 1.5);
+    border-radius: var(--zauber-radius-md);
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    font-weight: 500;
+    color: var(--zauber-color-text-secondary);
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .rz-sidebar .zauber-section-tiles a:hover {
+    background: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-title);
+  }
+
+  .rz-sidebar .zauber-section-tiles a[aria-current="page"] {
+    background: var(--zauber-color-accent-tint);
+    color: var(--zauber-color-on-accent-tint);
+  }
+
+  .rz-sidebar .zauber-section-tiles a:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: calc(var(--zauber-focus-width) * -1);
+  }
+
+  .zauber-section-tiles .rzi {
+    font-size: var(--zauber-size-icon);
+  }
+
+  /* The sections could not be read: the error takes the tiles' row, its text wraps, Try again is 44px (a10-b) */
+  .zauber-drawer-sections .zauber-sections-failed {
+    height: auto;
+  }
+
+  .zauber-drawer-sections .zauber-sections-failed-box {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    padding: var(--zauber-space-2);
+    padding-inline-start: var(--zauber-space-3);
+    white-space: normal;
+  }
+
+  .zauber-drawer-sections .zauber-sections-failed-box > span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .zauber-drawer-sections .zauber-sections-failed-box .rz-button {
+    min-height: var(--zauber-size-touch-target);
+  }
 }
 
 /* The tree: a page not yet published, a page with public access set */

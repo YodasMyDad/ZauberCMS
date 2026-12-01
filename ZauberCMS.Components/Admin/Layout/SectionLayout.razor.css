@@ -1,4 +1,4 @@
-/* Blazor's unhandled-error bar: the theme's warning over its background and its text, so the dark theme reads. Over
+﻿/* Blazor's unhandled-error bar: the theme's warning over its background and its text, so the dark theme reads. Over
    everything, Radzen's dialogs and popups too (z-error, guide §4.11) */
 #blazor-error-ui {
     background: color-mix(in srgb, var(--rz-warning) 20%, var(--rz-base-background-color));
@@ -27,11 +27,12 @@
 }
 
 
-/* The navigation scrolls inside the sidebar (.rz-sidebar.zauber-sidebar, zauber-components.css), so the resize
-   divider on its edge stays put */
+/* The navigation scrolls inside the sidebar (.rz-sidebar.zauber-sidebar, zauber-components.css, a column), so the
+   resize divider on its edge stays put */
 .zauber-sidebar-scroll {
     flex: 1 1 auto;
     min-width: 0;
+    min-height: 0;
     overflow: auto;
 }
 
@@ -58,16 +59,11 @@
     outline-offset: calc(var(--zauber-focus-width) * -1);
 }
 
-/* Below Radzen's responsive width the sidebar is shown over the page or hidden: no divider */
+/* At 768px and below the sidebar is the navigation drawer, as wide as it is drawn: no divider */
 @media (max-width: 768px) {
     .zauber-sidebar-resizer {
         display: none;
     }
-}
-
-/* A collapsed sidebar has no width: its divider is out of reach and out of the tab order */
-.rz-sidebar-collapsed .zauber-sidebar-resizer {
-    display: none;
 }
 
 /* The error shown when a Radzen dialog throws: over the page and any side panel (z-error), so the layout keeps its

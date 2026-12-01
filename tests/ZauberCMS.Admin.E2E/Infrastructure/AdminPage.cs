@@ -95,8 +95,26 @@ public static class AdminPage
 
     public static Task<bool> IsSidebarOpenAsync(IPage page) => page.EvaluateAsync<bool>(SidebarIsOpen, true);
 
-    private static Task<bool> IsNarrowAsync(IPage page) =>
+    /// <summary>768px and below: the navigation is a drawer and the header's section links are its tiles (R2.4).</summary>
+    public static Task<bool> IsNarrowAsync(IPage page) =>
         page.EvaluateAsync<bool>("() => matchMedia('(max-width: 768px)').matches");
+
+    /// <summary>
+    /// Clicks the section link at <paramref name="index"/>: the header's, or at 768px and below the drawer's tile, the
+    /// drawer opened first.
+    /// </summary>
+    public static async Task ClickSectionAsync(IPage page, int index)
+    {
+        if (await IsNarrowAsync(page))
+        {
+            await OpenSidebarAsync(page);
+            await page.Locator(DrawerSectionLinks).Nth(index).ClickAsync();
+        }
+        else
+        {
+            await page.Locator(SectionLinks).Nth(index).ClickAsync();
+        }
+    }
 
     /// <summary>
     /// Opens the navigation when it is not open: the drawer (its menu button) at 768px and below, else the rail's
