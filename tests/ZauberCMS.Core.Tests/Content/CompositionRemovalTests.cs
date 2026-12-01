@@ -16,6 +16,9 @@ namespace ZauberCMS.Core.Tests.Content;
 /// </summary>
 public class CompositionRemovalTests : IAsyncLifetime
 {
+    /// <summary>Overridden by the PostgreSQL and SQL Server copies of this class at the end of the file.</summary>
+    protected virtual string DatabaseProvider => TestSite.SqliteProvider;
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private TestSite _site = null!;
@@ -24,7 +27,7 @@ public class CompositionRemovalTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _site = await TestSite.CreateAsync();
+        _site = await TestSite.CreateAsync(databaseProvider: DatabaseProvider);
         _build = new ContentBuilder(_site);
         _card = await _build.TypeAsync("card", isElementType: true,
             properties: [TextBox("title"), BlockList("children")]);
@@ -247,6 +250,28 @@ public class CompositionRemovalTests : IAsyncLifetime
         Assert.True(await _build.ExistsAsync(kept.Id));
     }
 
+    // Found in review: a Move from the tree saves the whole type and moved its stamp, so a type page left open through
+    // it (which keeps the moved place, ZA-590) was refused as an outdated copy on its next removal
+    [Fact]
+    public async Task ZA_TBD_a_move_does_not_make_an_open_copy_outdated()
+    {
+        var folder = (await _build.SaveTypeAsync(new ContentType { Name = "Folder", Alias = "folder", IsFolder = true })).Entity!;
+        var pageType = await _build.TypeAsync("page", properties: [TextBox("title"), TextBox("subtitle")]);
+        var page = await _build.NewAsync(pageType, "Home", ("title", "Title"), ("subtitle", "Subtitle"));
+        await _build.SaveTreeOkAsync(page);
+        var openBefore = await _build.StoredTypeAsync(pageType.Id);
+
+        var moved = await _build.StoredTypeAsync(pageType.Id);
+        moved.ParentId = folder.Id;
+        Assert.True((await _build.SaveTypeAsync(moved)).Success);
+        openBefore.ParentId = folder.Id;
+        openBefore.ContentProperties.RemoveAll(p => p.Alias == "subtitle");
+        var save = await _build.SaveTypeAsync(openBefore);
+
+        Assert.True(save.Success, TestSite.Describe(save.Messages));
+        Assert.Equal(["title"], (await _build.StoredValuesAsync(page.Id)).Select(v => v.Alias));
+    }
+
     private async Task<ContentType> WithoutAsync(Guid typeId, string alias)
     {
         var type = await _build.StoredTypeAsync(typeId);
@@ -266,4 +291,16 @@ public class CompositionRemovalTests : IAsyncLifetime
     private Task<List<Guid>> TagLinksAsync(Guid itemId) =>
         _site.QueryDatabaseAsync(db => db.TagItems.AsNoTracking().Where(t => t.ItemId == itemId)
             .Select(t => t.TagId).ToListAsync(Ct));
+}
+
+/// <summary>The same tests on a real PostgreSQL (Roadmap D15); skipped without Docker.</summary>
+public class CompositionRemovalTestsOnPostgreSql : CompositionRemovalTests
+{
+    protected override string DatabaseProvider => TestSite.PostgreSqlProvider;
+}
+
+/// <summary>The same tests on SQL Server; skipped without <c>ZAUBER_TEST_SQLSERVER</c>.</summary>
+public class CompositionRemovalTestsOnSqlServer : CompositionRemovalTests
+{
+    protected override string DatabaseProvider => TestSite.SqlServerProvider;
 }

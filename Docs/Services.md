@@ -422,7 +422,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   and so does a page saved from a copy opened before the removal. A value with no property id (set by code by its
   alias) gets the id of the property with that alias when the page is saved, so a rename or removal reaches it
   (ZA-TBD). A save from a copy of the type older than the stored one (its `DateUpdated`) is refused when it
-  would delete anything (ZA-TBD); a save gives the caller's copy the stored stamp.
+  would delete anything (ZA-TBD); a save gives the caller's copy the stored stamp, and a save that changes only the
+  type's parent (the tree's Move) keeps it, so a type page open through a Move is not an outdated copy.
 
 ## Audit
 

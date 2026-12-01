@@ -143,9 +143,12 @@ public partial class ContentService
                 return ImpactOnlyResult(parameters, handlerResult);
             }
 
+            var storedDateUpdated = contentType.DateUpdated;
             parameters.ContentType.MapTo(contentType);
             contentType.LastUpdatedById = user?.Id;
-            contentType.DateUpdated = DateTime.UtcNow;
+            // A move (only the parent changes, as the tree's Move saves it) keeps the stamp: it is no new definition,
+            // and a type page open through it (which keeps the moved place, ZA-590) is not an outdated copy (ZA-TBD)
+            contentType.DateUpdated = IsMoveOnly(dbContext, contentType) ? storedDateUpdated : DateTime.UtcNow;
         }
 
         var actionText = isUpdate ? "Updated" : "Created";
@@ -178,6 +181,22 @@ public partial class ContentService
             await transaction.RollbackAsync(cancellationToken);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Whether the tracked <paramref name="contentType"/>, with the caller's values mapped onto it, changes only its
+    /// parent: the stamps and who saved it aside, nothing of its definition.
+    /// </summary>
+    private static bool IsMoveOnly(IZauberDbContext dbContext, ContentType contentType)
+    {
+        var entry = dbContext.Entry(contentType);
+        string[] notDefinition =
+        [
+            nameof(ContentType.ParentId), nameof(ContentType.DateUpdated), nameof(ContentType.DateCreated),
+            nameof(ContentType.LastUpdatedById)
+        ];
+        return entry.Property(nameof(ContentType.ParentId)).IsModified &&
+               !entry.Properties.Any(p => p.IsModified && !notDefinition.Contains(p.Metadata.Name));
     }
 
     /// <summary>The result of a dry run (<see cref="SaveContentTypeParameters.ImpactOnly"/>): the type would be saved.</summary>
