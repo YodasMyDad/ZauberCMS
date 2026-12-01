@@ -1,0 +1,55 @@
+/* zauber-dash.css: dashboards and landings, P8 (M8.1 H01 Settings landing, M8.2 C13 unpublished content panel,
+   M8.5 C01 content dashboard; R8.2, R8.3). 1 Dec 2026.
+   Loaded last by screens-05-12 s08-a and s08-c, admin p40-*, workspace c13-*, after zauber-screens.css (and
+   zauber-states.css where a page has an empty state or an inline error). It styles content inside the canvas, cards,
+   rows, panels and the sidebar's group captions, never the shared surface classes (.zauber-ws-*, .zauber-box*,
+   .zauber-prop*, .zauber-viewbar). Values are tokens. */
+
+/* ---------- 1. Content dashboard (C01, R8.2) ---------- */
+/* The dashboard's parts in one column with one gap: welcome, Unpublished content, the two activity cards (replaces
+   the inline margins the first s08 drawing had) */
+.zd-dash { display: flex; flex-direction: column; gap: var(--zauber-space-5); }
+
+/* Unpublished content: the count in a sentence and a button that opens C13. Not a stat tile (SC-13, RV-6): no big
+   number. Shown only when there is at least one (MainContentDashboard.razor:12) */
+.zd-pending { display: flex; align-items: center; gap: var(--zauber-space-4); }
+.zd-pending .grow { flex: 1; min-width: 0; }
+.zd-pending h2 { margin: 0; letter-spacing: -0.02em; font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zd-pending p { margin: 2px 0 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zd-tile { display: inline-flex; align-items: center; justify-content: center; width: var(--zauber-size-control-md); height: var(--zauber-size-control-md); flex: 0 0 var(--zauber-size-control-md); border-radius: var(--zauber-radius-md); background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); }
+.zd-tile .rzi { font-size: var(--zauber-size-icon); }
+
+/* Activity rows: who and when in the row's own type (were inline styles) */
+.zd-dash .zs-list .who { min-width: calc(2 * var(--zauber-space-10)); font: var(--zauber-type-small) var(--zauber-font-sans); }
+.zd-dash .zs-list time { min-width: calc(var(--zauber-space-10) + var(--zauber-space-5)); text-align: end; }
+
+/* ---------- 2. Unpublished content panel (C13, R8.2) ---------- */
+.zd-lede { margin: 0 0 var(--zauber-space-4); font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); }
+/* Name cell: the type icon, the name (the link) and its parent under it. The cell takes the spare width and the
+   name truncates (its full text is the link's title) */
+.zs-grid td.zd-namecell { width: 100%; max-width: 0; }
+.zd-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.zd-name > .rzi { flex: 0 0 auto; font-size: 18px; color: var(--zauber-color-text-secondary); }
+.zd-name .txt { display: flex; flex-direction: column; min-width: 0; }
+.zd-name a { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); text-decoration: none; }
+.zd-name a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.zd-name .parent { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zs-grid td.zd-cell { height: auto; padding: 0; white-space: normal; }
+/* The 390 sheet: the stacked list in a card (guide §10, "a stacked card layout") */
+.zd-sheetlist .zs-list li { padding-inline: var(--zauber-space-4); }
+
+/* ---------- 3. The landing's empty state (the shared .zauber-empty) a step taller ---------- */
+.zd-landing .zauber-empty { padding-block: var(--zauber-space-9); }
+
+/* ---------- 4. Mobile (≤768) ---------- */
+@media (max-width: 768px) {
+  .zd-pending { flex-wrap: wrap; }
+  .zd-pending .grow { flex-basis: calc(100% - var(--zauber-size-control-md) - var(--zauber-space-4)); }
+  .zd-pending .rz-button { width: 100%; min-height: 44px; }
+  .zd-dash .zs-list time { min-width: 0; }
+  /* Recent activity at 390: the updater's picture only, so the page name keeps its room; the name stays for
+     screen readers (as .zauber-sr-only) */
+  .zd-dash .zs-list .who { min-width: 0; }
+  .zd-dash .zs-list .who .nm { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .zd-landing .zauber-empty { padding-block: var(--zauber-space-7); }
+}

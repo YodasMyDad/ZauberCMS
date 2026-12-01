@@ -1,0 +1,46 @@
+/* zauber-f10b.css: the block list settings pages f10-b-* (ROADMAP M4.1, R4.10c; agent BL-B, 1 Dec 2026).
+   Loaded last, after zauber-b6.css, ../../editors/css/zauber-editors-a.css (.zea-add, the picker's .zea-*) and
+   ../../editors/css/zauber-editors-b.css (the list editor .zeb-list, .zeb-lrow, .zeb-ladd; .zeb-dd-clear).
+   Styles only content inside a property row's editor column, a panel body, a dialog and the sidebar's group captions.
+   Never the surface classes (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar). Tokens only. Prefix zf10-. */
+
+/* ---- Blocks: one row per block type (element type, settings type, Remove), Add block type last (R4.10c) ---- */
+.zf10-types { display: flex; flex-direction: column; gap: var(--zauber-space-2); }
+.zf10-cap, .zf10-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px) var(--zauber-size-control-md); gap: var(--zauber-space-2); align-items: center; }
+.zf10-cap { font: var(--zauber-type-small) var(--zauber-font-sans); font-weight: 500; color: var(--zauber-color-text-secondary); }
+.zf10-list { display: flex; flex-direction: column; gap: var(--zauber-space-2); margin: 0; padding: 0; list-style: none; }
+.zf10-type { display: flex; align-items: center; gap: var(--zauber-space-2); min-width: 0; height: var(--zauber-size-control-md); padding-inline: var(--zauber-space-1) var(--zauber-space-3);
+  border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); }
+.zf10-type .zbl-icon { width: 28px; height: 28px; flex: 0 0 28px; border-radius: var(--zauber-radius-sm); }
+.zf10-type .zbl-icon .rzi { font-size: 18px; }
+.zf10-type .nm { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; color: var(--zauber-color-text-title); }
+.zf10-dd.zauber-dd { width: 100%; }
+.zf10-types .zea-add { margin-top: 0; }
+
+/* ---- Number of blocks: Minimum – Maximum (Umbraco's number range) ---- */
+.zf10-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--zauber-space-2) var(--zauber-space-3); }
+.zf10-num { display: flex; flex-direction: column; gap: var(--zauber-space-1); }
+.zf10-num label { font: var(--zauber-type-small) var(--zauber-font-sans); font-weight: 500; color: var(--zauber-color-text-secondary); }
+.zf10-numw.zauber-num { width: 120px; }
+.zf10-dash { height: var(--zauber-size-control-md); display: inline-flex; align-items: center; color: var(--zauber-color-text-secondary); }
+
+/* ---- Drawn states: focus and error are the shared .is-focus / .is-invalid (css/zauber-components.css) ---- */
+/* The form's error summary sits above the info line, as in the other panel forms (c12-b) */
+.zauber-alert.zf10-alert { margin-bottom: var(--zauber-space-4); }
+
+/* ---- ≤768: each block type on two lines (name, then settings type and Remove); the numbers stack ---- */
+@media (max-width: 768px) {
+  .zf10-cap { display: none; }
+  .zf10-row { grid-template-columns: minmax(0, 1fr) 44px; row-gap: var(--zauber-space-2); padding-bottom: var(--zauber-space-2); border-bottom: 1px solid var(--zauber-color-divider); }
+  .zf10-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .zf10-type { grid-column: 1 / -1; height: 44px; }
+  .zf10-row > .rz-button.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  /* guide 6.2: at ≤768 a numeric is at least 200px wide, so Minimum and Maximum stack */
+  .zf10-range { flex-direction: column; align-items: stretch; }
+  .zf10-dash { display: none; }
+  .zf10-numw.zauber-num { width: 100%; }
+}
+/* The dropdown's Clear is a 44px target at ≤768, inside the 44px-high box */
+@media (max-width: 768px) {
+  .zf10-dd .zeb-dd-clear { width: 44px; height: 44px; margin-inline-end: -8px; }
+}

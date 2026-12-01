@@ -1,0 +1,152 @@
+/* ZauberCMS mock-ups, batch "account" (M8.3, M8.4): sign-in states, account pages, installer, system pages.
+   Loaded last, after zauber-theme.css, zauber-components.css, zauber-surface.css and screens-05-12/css/zauber-screens.css
+   (whose .zs-auth, .zs-field, .zs-pw, .zs-check, .zs-or, .zs-ext and .zs-formerr these pages reuse unchanged).
+   Tokens only. Styles content inside the account card and the installer sheet; .zj-nosection is the one shell rule
+   (a shared-CSS candidate, see the notes). */
+
+/* ---------- Account card: content ---------- */
+.zs-auth .side > .zs-formerr, .zs-auth form > .zs-formerr { margin: 0; }
+.zs-auth .side > .zs-formerr { max-width: 400px; margin-bottom: var(--zauber-space-6); }
+.zs-formerr > div { min-width: 0; }
+.zs-formerr p { margin: 0; }
+.zs-formerr ul { margin: var(--zauber-space-1) 0 0; padding-left: 18px; }
+.zs-formerr a { color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+/* The kinds StatusMessage shows besides an error: success and info as role="status", a warning as an alert */
+.zs-formerr.zj-ok { background: var(--zauber-color-positive-tint); color: var(--zauber-color-on-positive-tint); border-color: color-mix(in srgb, var(--zauber-color-positive) 30%, transparent); }
+.zs-formerr.zj-ok .rzi { color: var(--zauber-color-positive-text); }
+.zs-formerr.zj-warn { background: var(--zauber-color-warning-tint); color: var(--zauber-color-on-warning-tint); border-color: color-mix(in srgb, var(--zauber-color-warning) 45%, transparent); }
+.zs-formerr.zj-warn .rzi { color: var(--zauber-color-on-warning-tint); }
+
+/* A field's own message under the box (FieldMessage, guide 6.2) */
+.zj-fieldmsg { display: flex; gap: 6px; align-items: flex-start; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-danger-text); }
+.zj-fieldmsg .rzi { font-size: 16px; line-height: 18px; }
+/* Help under a label (guide 6.2) */
+.zj-hint { margin: 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zj-hint code, .zj-sheet code, .zs-formerr code { font: 12.5px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 1px 4px; border-radius: var(--zauber-radius-sm); background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-title); }
+
+/* Show password: the icon button in the box; drawn focused, with its tooltip */
+.zs-pw .rz-textbox { padding-inline-end: 44px; }
+.zs-pw .rz-button.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: -2px; }
+.zj-tipwrap { position: relative; }
+.rz-tooltip.zj-tip { position: absolute; top: auto; left: auto; right: 0; bottom: calc(100% + var(--zauber-space-2)); z-index: 5; transition: none; }
+.rz-tooltip.zj-tip .rz-tooltip-content { white-space: nowrap; font: var(--zauber-type-small) var(--zauber-font-sans); padding: 6px 10px; }
+
+/* Links under a form: back to log in, on to log in */
+.zj-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: var(--zauber-space-4); font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-accent-text); text-decoration: underline; text-underline-offset: 2px; align-self: flex-start; }
+.zj-back .rzi { font-size: 18px; text-decoration: none; }
+/* The access-denied links, as workspace/c17-c draws them (.zpub-links) */
+.zj-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font: var(--zauber-type-body) var(--zauber-font-sans); }
+.zj-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--zauber-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.zs-auth .side > p.zj-text { max-width: 400px; margin: 0 0 var(--zauber-space-4); font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); }
+.zs-auth .side > p.zj-text a { color: var(--zauber-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.zj-addr { display: inline-flex; align-items: center; gap: var(--zauber-space-2); max-width: 400px; margin: 0 0 var(--zauber-space-6); padding: var(--zauber-space-2) var(--zauber-space-3); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); border: 1px solid var(--zauber-color-divider); font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zj-addr b { font: 500 13px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--zauber-color-text-title); }
+.zs-auth .side > .zj-actions { display: flex; flex-direction: column; gap: var(--zauber-space-2); max-width: 400px; }
+.zs-auth .side > .zj-actions .rz-button { height: 44px; justify-content: center; text-decoration: none; }
+.zj-ext-link { display: inline-flex; align-items: center; gap: 4px; }
+.zj-ext-link .rzi { font-size: 16px; }
+/* The ExternalLogin page: the provider's name in the heading */
+.zs-auth .side > .zs-formerr + .zj-back { margin-top: 0; }
+
+/* ---------- Installer (J05): the rail and the sheet ---------- */
+.zs-auth.zj-inst { grid-template-columns: 336px minmax(0, 1fr); background: var(--zauber-color-surface); }
+.zj-inst .side { align-items: center; justify-content: flex-start; padding: var(--zauber-space-10) var(--zauber-space-8); }
+.zj-sheet { width: 100%; max-width: 560px; }
+.zj-inst form { max-width: none; gap: var(--zauber-space-5); }
+.zj-rail { display: flex; flex-direction: column; padding: var(--zauber-space-8) var(--zauber-space-7) var(--zauber-space-7); background: var(--zauber-color-header-bg); color: var(--zauber-color-header-text); }
+:root[data-zauber-theme="dark"] .zj-rail { border-inline-end: 1px solid var(--zauber-color-divider); }
+.zj-rail .zj-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; color: var(--zauber-color-header-text-active); }
+.zj-rail .zj-brand svg { width: 36px; height: 24px; fill: var(--zauber-color-spark); }
+.zj-steps { list-style: none; margin: var(--zauber-space-9) 0 0; padding: 0; }
+.zj-steps li { position: relative; padding: 0 0 28px 32px; font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-header-text); }
+.zj-steps li::before { content: ""; position: absolute; left: 4px; top: 5px; width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: var(--zauber-radius-full); }
+.zj-steps li::after { content: ""; position: absolute; left: 8.5px; top: 21px; bottom: 5px; width: 1px; background: var(--zauber-color-header-hover); }
+.zj-steps li:last-child { padding-bottom: 0; }
+.zj-steps li:last-child::after { display: none; }
+.zj-steps li.done { color: var(--zauber-color-header-text-active); }
+.zj-steps li.done::before { background: var(--zauber-color-header-text-active); border-color: var(--zauber-color-header-text-active); }
+.zj-steps li.current { color: var(--zauber-color-header-text-active); font-weight: 600; }
+/* The star from the tip of the wand marks the step you are on (today's installer) */
+.zj-steps li.current::before { left: -1px; top: 0; width: 20px; height: 20px; border: 0; border-radius: 0; background: var(--zauber-color-spark); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.zj-steps small { display: block; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-header-text); }
+.zj-rail .zj-note { margin-top: auto; padding-top: var(--zauber-space-8); font: var(--zauber-type-small) var(--zauber-font-sans); }
+.zj-rail .zj-note p { margin: 0 0 var(--zauber-space-2); }
+.zj-sheet h1 { margin: 0 0 6px; }
+.zj-sheet .lede { margin-bottom: var(--zauber-space-7); max-width: 520px; line-height: 21px; }
+.zj-sheet > .zs-formerr { margin-bottom: var(--zauber-space-6); }
+.zj-sheet p.zj-text { margin: 0 0 var(--zauber-space-4); font: var(--zauber-type-body) var(--zauber-font-sans); line-height: 21px; color: var(--zauber-color-text); }
+
+/* Choices as cards: the database and the starter content */
+.zj-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.zj-fieldset legend { padding: 0; margin: 0 0 6px; font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zj-choices { display: grid; gap: var(--zauber-space-3); }
+.zj-choices.across { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.zj-choice { position: relative; display: block; padding: 14px 14px 14px 42px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); cursor: pointer; }
+.zj-choice input { position: absolute; left: 14px; top: 15px; width: 18px; height: 18px; margin: 0; accent-color: var(--zauber-color-accent); }
+.zj-choice b { display: block; margin-bottom: 2px; font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zj-choice span { display: block; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zj-choice.is-checked { border-color: var(--zauber-color-accent); box-shadow: inset 0 0 0 1px var(--zauber-color-accent); background: var(--zauber-color-accent-tint); }
+.zj-choice.is-checked span { color: var(--zauber-color-on-accent-tint); }
+
+/* A checkbox with a label and help beside it */
+.zj-check { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 2px var(--zauber-space-3); align-items: start; }
+.zj-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--zauber-color-accent); }
+.zj-check label { font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zj-check .zj-hint { grid-column: 2; }
+.zj-pair { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: var(--zauber-space-4); }
+.zj-inst .zs-field .zauber-dd.rz-dropdown { height: 44px; width: 100%; }
+.zj-inst textarea.rz-textarea { width: 100%; min-height: 88px; font: 13px/19px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* The buttons: Back left; the secondary and the primary at the right (Umbraco's installer) */
+.zj-actions-row { display: flex; align-items: center; gap: var(--zauber-space-3); margin-top: var(--zauber-space-3); }
+.zj-actions-row .zj-grow { flex: 1; }
+.zj-actions-row .rz-button { height: 44px; text-decoration: none; }
+
+/* The values to copy (manual step) */
+.zj-code { margin: 0 0 var(--zauber-space-4); padding: var(--zauber-space-3) var(--zauber-space-4); overflow-x: auto; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); font: 13px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--zauber-color-text-title); white-space: pre; }
+
+/* Review */
+.zj-review { margin: 0 0 var(--zauber-space-2); border-top: 1px solid var(--zauber-color-divider); }
+.zj-review > div { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: var(--zauber-space-4); padding: var(--zauber-space-3) 0; border-bottom: 1px solid var(--zauber-color-divider); }
+.zj-review dt { font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zj-review dd { margin: 0; font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); overflow-wrap: anywhere; }
+.zj-review dd .zj-hint { margin-top: 2px; font-weight: 400; }
+
+/* ---------- Admin shell with no section open (J06 403) ---------- */
+.rz-layout.zauber-shell.zj-nosection { grid-template-columns: minmax(0, 1fr); grid-template-areas: "rz-header" "rz-body"; }
+.zws-state p b { font-weight: 600; color: var(--zauber-color-text-title); }
+
+/* ---------- Mobile (≤768) ---------- */
+@media (max-width: 768px) {
+  .zs-auth.zj-inst { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .zj-rail { padding: var(--zauber-space-4) var(--zauber-space-5) var(--zauber-space-4); }
+  .zj-rail .zj-note { display: none; }
+  .zj-steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zauber-space-4); margin-top: var(--zauber-space-4); }
+  .zj-steps li { padding: 0 0 0 26px; min-height: 20px; }
+  .zj-steps li::after { display: none; }
+  .zj-steps small { display: none; }
+  .zj-inst .side { padding: var(--zauber-space-7) var(--zauber-space-5) var(--zauber-space-8); }
+  .zj-choices.across { grid-template-columns: minmax(0, 1fr); }
+  .zj-pair { grid-template-columns: minmax(0, 1fr); }
+  .zj-review > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .zj-actions-row { flex-wrap: wrap; }
+  .zj-actions-row .rz-button { min-height: 44px; }
+  .zj-check input { width: 24px; height: 24px; margin: -2px 0 0; }
+  .zj-check { grid-template-columns: 24px minmax(0, 1fr); }
+}
+
+/* Spacing between the parts of the account card and the installer sheet */
+.zj-fields { display: flex; flex-direction: column; gap: var(--zauber-space-5); }
+.zs-auth .side > .zj-actions + p.zj-text { margin-top: var(--zauber-space-6); }
+.zj-back + .zj-back { margin-top: 0; }
+/* A heading with no lede under it keeps the lede's gap */
+.zs-auth .side > h1 + form, .zs-auth .side > h1 + .zs-formerr { margin-top: var(--zauber-space-5); }
+/* A link drawn as a button (a.rz-button): centred like the button element */
+.zj-actions-row a.rz-button, .zs-auth .side > .zj-actions a.rz-button { display: inline-flex; align-items: center; justify-content: center; }
+.zj-addr { align-self: flex-start; }
+@media (max-width: 768px) {
+  /* The buttons stack, the primary first and full width (as a confirm at 390, screens-05-12 s12-d) */
+  .zj-actions-row { flex-direction: column-reverse; align-items: stretch; }
+  .zj-actions-row .zj-grow { display: none; }
+  .zj-actions-row .rz-button { width: 100%; justify-content: center; }
+}

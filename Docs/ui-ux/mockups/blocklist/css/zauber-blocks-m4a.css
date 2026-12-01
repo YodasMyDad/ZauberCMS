@@ -1,0 +1,23 @@
+/* M4.7, M4.3, M4.4 (block list redraws, catalogue states, Close-all confirm). Loaded last, after zauber-blocks.css.
+   Tokens only. Styles content inside rows, panels and dialogs; never the shared surface classes. */
+
+/* Limit text in place of Add (guide §8.8: at the maximum and at the depth limit Add is left out, not disabled) */
+p.zbl-limit { margin: var(--zauber-space-3) 0 0; }
+
+/* Catalogue card of a type with no cover image (ContentType.MediaId empty): its icon fills the cover area, as
+   Umbraco's uui-card-block-type shows the icon when there is no thumbnail (R4.3). <span> so the button stays valid. */
+.zcat-card .thumb.is-icon { display: flex; }
+.zcat-card .thumb.is-icon .rzi { font-size: 40px; color: var(--zauber-color-text-secondary); }
+
+/* At ≤768 the catalogue is a full-screen sheet; cards use Umbraco's 160px card minimum
+   (--umb-card-medium-min-width, block-catalogue-modal.element.ts:306), which gives two columns at 390. */
+@media (max-width: 768px) {
+  .zcat-grid { grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: var(--zauber-space-2); }
+  .zcat-card .thumb { height: 88px; }
+  .zcat-card .cap { align-items: flex-start; padding: 8px 10px; }
+  .zcat-card .cap .rzi { margin-top: 1px; }
+  .zcat-tools .rz-textbox { height: 44px; }
+  .zcat-search .rzi { top: 12px; }
+  /* the panel's sub-line wraps rather than clip at 390 (guide §10: never clip text) */
+  .zp-title .sub { white-space: normal; }
+}

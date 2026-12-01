@@ -14,7 +14,6 @@
 .rz-body.zauber-body { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--zauber-color-canvas); padding: 0; }
 .zauber-ws-head { background: var(--zauber-color-surface); border-bottom: 1px solid var(--zauber-color-divider); }
 .zauber-ws-row { display: flex; align-items: center; gap: var(--zauber-space-3); height: var(--zauber-size-workspace-header); padding-inline: var(--zauber-space-4) 0; }
-.zauber-ws-head.no-tabs .zauber-ws-row { height: 72px; }
 .zauber-ws-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: 0 0 36px; border-radius: var(--zauber-radius-md); background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); }
 .zauber-ws-icon .rzi { font-size: 20px; }
 .zauber-ws-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--zauber-space-3); }
@@ -41,7 +40,7 @@
 /* AdminBox v2 (group card) on RadzenCard */
 .rz-card.zauber-box { padding: 0; border: 1px solid var(--zauber-color-divider); box-shadow: none; border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); }
 .zauber-box-head { display: flex; align-items: center; gap: var(--zauber-space-3); padding: 14px var(--zauber-space-6); border-bottom: 1px solid var(--zauber-color-divider); min-height: 52px; }
-.zauber-box-head h3 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--zauber-color-text-title); letter-spacing: -0.005em; }
+.zauber-box-head h2, .zauber-box-head h3 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--zauber-color-text-title); letter-spacing: -0.005em; }
 .zauber-box-head p { margin: 0; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); }
 .zauber-box-head .grow { flex: 1; min-width: 0; }
 .zauber-box-body { padding: var(--zauber-space-2) var(--zauber-space-6); }
@@ -112,7 +111,7 @@ button.zauber-ws-icon:hover, button.zauber-ws-icon.is-hover { box-shadow: inset 
 .zauber-prop-actions { display: flex; align-items: flex-start; justify-content: flex-end; gap: 0; padding-top: 4px; }
 .zauber-prop.is-inherited .zauber-prop-label label, .zauber-prop.is-inherited .zauber-prop-label .help { color: var(--zauber-color-text-secondary); }
 .zauber-prop.is-hover { background: var(--zauber-color-surface-alt); margin-inline: calc(-1 * var(--zauber-space-6)); padding-inline: var(--zauber-space-6); }
-/* Property rows in side panels (RV-19): a row narrower than 700px stacks, so in the one panel width rows keep the label column, and at ≤768 they stack through the media rule below. */
+/* Property rows in side panels (RV-19): a row narrower than 700px stacks, so in the one panel width rows keep the label column, and at ≤768 they stack through the media rule below (and .zauber-rows' container query). */
 
 @media (max-width: 768px) {
   .zauber-ws-tabs .rz-tabview-nav button { padding-inline: 8px; }
@@ -175,4 +174,26 @@ button.zauber-ws-icon:hover, button.zauber-ws-icon.is-hover { box-shadow: inset 
   .zauber-prop-add .rz-button { min-height: 44px; }
   .zp-head .zauber-ws-tabs { padding-inline: var(--zauber-space-3); }
   .zauber-ws-actions .rz-button.rz-button-icon-only { min-width: 44px; }
+}
+
+/* --- M0.9 --- */
+/* A header with no Actions keeps the right-hand gap the Actions slot leaves (the row's gap and the slot's padding),
+   so the name or the view bar ends where it does beside an empty slot; the markup needs no empty slot */
+.zauber-ws-row:not(:has(> .zauber-ws-actions)) { padding-inline-end: calc(var(--zauber-space-3) + var(--zauber-space-2) + var(--zauber-space-6)); }
+/* Full-width property row (a property set to Full width; SEO by default): the label above, the editor across the card */
+.zauber-prop.is-full { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
+.zauber-prop.is-full .zauber-prop-label { padding-top: 0; }
+/* Rows narrower than 700px stack the label above the control (RV-19; EditorRow's container query). .zauber-rows is
+   the rows' container, e.g. a card in the Info view's 360px column */
+.zauber-rows { container-type: inline-size; }
+@container (max-width: 699px) {
+  .zauber-rows > .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
+  .zauber-rows > .zauber-prop .zauber-prop-label { padding-top: 0; }
+}
+/* The footer breadcrumb's last item (the current name) shrinks and ends in an ellipsis (guide 10; RV-27). The label is
+   the flex item that must shrink; clip (not hidden) with a 1px margin keeps the last letter's edge when it fits */
+.zauber-ws-foot .rz-breadcrumb-item:last-child { min-width: 0; }
+.zauber-ws-foot .rz-breadcrumb-item:last-child > .rz-label { display: block; min-width: 0; overflow: clip; overflow-clip-margin: 1px; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 768px) {
+  .zauber-ws-row:not(:has(> .zauber-ws-actions)) { padding-inline-end: var(--zauber-space-3); }
 }

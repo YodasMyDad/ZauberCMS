@@ -1,0 +1,78 @@
+/* M6.6 (R6.6): the media picker panel's Media tab, Umbraco's grid (media/media/modals/media-picker/
+   media-picker-modal.element.ts): search by name, the folder path, a grid of thumbnails, choose several up to the
+   editor's maximum. It styles only content inside the panel body and the states sheet's cells, never the surface or
+   panel classes. Prefix zm6-. Tokens only. Loaded last, after zauber-editors-a.css (.zea-search, .zea-status,
+   .zea-count, .zauber-sheet). The card is drawn as the folder view's (screens-05-12 .zs-mcard), so R6.1 and R6.6 share one. */
+
+/* ===== Folder path (RadzenBreadcrumb; Umbraco's umb-media-picker-folder-path) ===== */
+.zm6-path { display: flex; align-items: center; min-height: 20px; }
+
+/* ===== Grid of cards: a list; a folder's card opens it, a file's card is a toggle button (aria-pressed) ===== */
+.zm6-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--zauber-space-4); margin: 0; padding: 0; list-style: none; }
+.zm6-grid > li { position: relative; display: flex; min-width: 0; }
+.zm6-card { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; margin: 0; padding: 0; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-surface); overflow: hidden; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.zm6-card .img { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: var(--zauber-color-surface-alt); }
+.zm6-card .img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.zm6-card .img > .rzi { font-size: 40px; color: var(--zauber-color-text-tertiary); }
+.zm6-card.folder .img > .rzi { color: var(--zauber-color-accent-text); }
+.zm6-card .cap { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px var(--zauber-space-3) var(--zauber-space-3); }
+.zm6-card .t1 { font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zm6-card .t1 mark { background: none; color: inherit; font-weight: 700; }
+.zm6-card .t2 { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.zm6-card .badge { position: absolute; right: var(--zauber-space-2); bottom: var(--zauber-space-2); padding: 1px 6px; border-radius: var(--zauber-radius-sm); background: var(--zauber-color-text-title); color: var(--zauber-color-surface); font: var(--zauber-type-caption) var(--zauber-font-sans); }
+.zm6-card.is-hover { border-color: var(--zauber-color-border-control-hover); box-shadow: var(--zauber-elevation-1); }
+.zm6-card.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+.zm6-card[aria-pressed="true"] { border-color: var(--zauber-color-accent); box-shadow: 0 0 0 1px var(--zauber-color-accent); }
+
+/* The choose mark: top left, as Umbraco's uui-card-media; empty on hover and focus (always on touch), filled when chosen */
+.zm6-tick { position: absolute; top: var(--zauber-space-2); left: var(--zauber-space-2); z-index: 1; display: none; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border-radius: var(--zauber-radius-full); background: var(--zauber-color-surface); box-shadow: inset 0 0 0 2px var(--zauber-color-border-control); color: transparent; }
+.zm6-tick .rzi { font-size: 18px; }
+.zm6-card[aria-pressed="true"] .zm6-tick, .zm6-card.is-hover .zm6-tick, .zm6-card.is-focus .zm6-tick { display: inline-flex; }
+.zm6-card[aria-pressed="true"] .zm6-tick { background: var(--zauber-color-accent); box-shadow: none; color: var(--zauber-color-on-accent); }
+@media (hover: none) { .zm6-card[aria-pressed] .zm6-tick { display: inline-flex; } }
+
+/* Not choosable: at the editor's maximum, or of a type the editor doesn't allow (Umbraco's pickableFilter, .not-allowed).
+   Greyed at the guide's disabled opacity, with the reason in the status line above the grid (aria-describedby) */
+.zm6-card[aria-disabled="true"] { cursor: not-allowed; opacity: .45; box-shadow: none; }
+
+/* A folder that can be chosen (the editor's types include Folder): the card opens it, the corner checkbox chooses it */
+.zm6-choose { position: absolute; top: var(--zauber-space-2); left: var(--zauber-space-2); z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); box-shadow: var(--zauber-elevation-1); }
+.zm6-choose .rz-chkbox { margin: 0; }
+.zm6-grid > li.is-chosen > .zm6-card { border-color: var(--zauber-color-accent); box-shadow: 0 0 0 1px var(--zauber-color-accent); }
+
+/* Skeleton card (after 300 ms) */
+.zm6-skel { display: flex; flex-direction: column; flex: 1; min-width: 0; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); overflow: hidden; }
+.zm6-skel .rz-skeleton.img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; }
+.zm6-skel .cap { display: flex; flex-direction: column; gap: var(--zauber-space-2); padding: var(--zauber-space-3) var(--zauber-space-3) 14px; }
+.zm6-skel .cap .rz-skeleton { display: block; height: 10px; width: 72%; }
+.zm6-skel .cap .rz-skeleton.short { width: 48%; }
+
+/* Empty folder and no matches: one line in place of the grid, no action (the Upload tab is the way to add) */
+.zm6-empty { display: flex; flex-direction: column; align-items: center; gap: var(--zauber-space-2); padding: var(--zauber-space-8) var(--zauber-space-6); border: 1px dashed var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-lg); text-align: center; color: var(--zauber-color-text-secondary); }
+.zm6-empty > .rzi { font-size: 32px; color: var(--zauber-color-text-tertiary); }
+.zm6-empty strong { font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zm6-empty p { margin: 0; font: var(--zauber-type-body) var(--zauber-font-sans); }
+
+/* ===== States sheet (e05-h): each cell is a panel body with its footer under it ===== */
+.zm6-frame { display: flex; flex-direction: column; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-canvas); overflow: hidden; }
+.zm6-frame .body { display: flex; flex-direction: column; gap: var(--zauber-space-3); padding: var(--zauber-space-5) var(--zauber-space-6) var(--zauber-space-6); }
+.zm6-frame .foot { display: flex; align-items: center; gap: var(--zauber-space-3); min-height: 64px; padding-inline: var(--zauber-space-6); border-top: 1px solid var(--zauber-color-divider); background: var(--zauber-color-surface); }
+.zm6-frame .foot .grow { flex: 1; }
+.zm6-frame .zm6-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+/* ===== Mobile (≤768): the panel is a sheet; two cards a row, 44px targets ===== */
+@media (max-width: 768px) {
+  .zm6-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zauber-space-3); }
+  .zp-body .zea-search .rz-textbox { min-height: 44px; }
+  .zp-body .zea-search .rzi { top: 12px; }
+  .zm6-path .rz-breadcrumb-item .rz-link { min-height: 44px; }
+  .zm6-path .rz-breadcrumb-item { min-height: 44px; }
+}
+
+/* The inline load error (R3.3, s12-g's .zst-err): the log line, then Retry */
+.zm6-err p { margin: 2px 0 var(--zauber-space-3); }
+

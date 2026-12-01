@@ -1,12 +1,16 @@
-# Batch 9: content workspace flows (M3.1, M3.2, M3.4, M3.5, M3.9)
+# Batch 9: content workspace flows (M3.1, M3.2, M3.4, M3.5, M3.9, M8.2)
 
 The mock-ups that P3 builds the content workspace from, beside the stage 1 pages redrawn in M3 (`../html/03-*`, `04-*`,
 `02d-*`), the feedback and states sheets (`../screens-05-12/`, M3.3 and M3.7) and the recycle bin pages (`../admin/p08-*`,
-M3.8). Drawn 1 Dec 2026, with the M3.9 states the same day; awaiting Lee's review.
+M3.8). The C13 pages (the content dashboard's unpublished list panel) are R8.2's, beside the dashboard in
+`../screens-05-12/s08-*`. Drawn 1 Dec 2026, with the M3.9 states and C13 (M8.2) the same day. All approved by Lee under
+L-8 on 1 Dec (M3.1, M3.2, M3.4, M3.5, M3.9, M8.2).
 
-Every page is light and dark: 36 pages here, 72 HTML and 72 PNG (@1x). Render with `../src/render.py`
-(`../src/README.md`). The HTML pages are the source. `c02-d` renders at 1280×800 (its name has `1280`); `mobile-390` pages
-at 390×844.
+Every page is light and dark: 41 pages here, 82 HTML and 82 PNG (@1x). Render with `../src/render.py`
+(`../src/README.md`). **Frozen (Lee, 1 Dec; RV-47):** after the design-track commit these pages are the frozen record of
+the approved design. A later change to `mockups/css`, `tokens/` or the app's CSS never means re-rendering the PNGs. Only
+a screen whose design changes gets its own pages redrawn and rendered (`../src/README.md`).
+The HTML pages are the source. `c02-d` renders at 1280×800 (its name has `1280`); `mobile-390` pages at 390×844.
 
 ## Pages
 
@@ -47,6 +51,11 @@ In this folder:
 | `c11-b-public-access-inherited` | C11 | M3.9 → R3.16 | Highbury Fields, under Client area: the notice "Access is set on Client area" on opening, the roles as text; Cancel only |
 | `c12-a-culture-hostnames` | C12 | M3.4 → R3.16 | Home: Language, Domains (three rows), Add domain; Cancel, Save |
 | `c12-b-domain-refused` | C12 | M3.4 | A domain already used: the summary and the field message, no toast |
+| `c13-a-unpublished-content` | C13 | M8.2 → R8.2 | Over the content dashboard (`../screens-05-12/s08-a`): "Unpublished content" with the sub "6 pages" and the lede; Name (type icon, the name as a link, the parent under it), Status (dot and text), Last updated, Updated by; Close |
+| `c13-b-unpublished-content-paged` | C13 | M8.2 | 57 pages, page 2: rows 51–57, the pager "51–57 of 57" |
+| `c13-c-unpublished-content-load-failed` | C13 | M8.2 | The load fails: the header row stays, and in place of the rows "Unpublished content could not be loaded", "The details are in the site's log." and Retry |
+| `c13-d-mobile-390-unpublished-content` | C13 | M8.2 | The full-screen sheet at 390 (over `s08-c`): a stacked list of icon, name, "parent · status" and time; no Updated by |
+| `c13-e-unpublished-content-empty` | C13 | M8.2 | Everything was published after the panel opened: "Nothing is waiting to be published", "Pages saved but not published appear here.", no action |
 | `c15-a-delete-permanently-confirm` | C15 | M3.4 → R3.16, R3.22 | "Delete 'Materials'?" over the bin page, with the with-children text; Cancel, Delete (red). The same confirm as `../admin/p08-o` |
 | `c17-a-save-and-preview` | C17 | M3.5 → R3.12 | Save and preview focused: its tooltip "Save, then open the draft in a new tab" and Ctrl Shift P |
 | `c17-b-preview-tab` | C17 | M3.5 | The preview tab (`/admin/content/preview/{id}`): the page, with the bar "Preview mode" and Exit preview (a button that closes the tab) |
@@ -64,9 +73,17 @@ Stylesheets: every page loads `zauber-theme.css`, `../css/zauber-components.css`
 `../blocklist/css/zauber-blocks.css`; `c07-d`, `c08-c`, `c10-e`, `c10-g`, `c12-b` and `c15-a` add `../screens-05-12/css/zauber-screens.css`, `c07-c` adds `css/zauber-ws-states.css`
 for its skeleton,
 and `c15-a` adds `../admin/css/zauber-b5.css` and `zauber-bin.css` for the bin page behind it) and `css/zauber-publish.css`
-(C17, C19; `c17-c` and `c17-d` add `zauber-screens.css` for the account card). They style only content inside panels,
-dialogs, sheets and cells. M0.9 moves the rules several batches copy (dialogs, toasts, empty states, the states kit, the
-place picker and its greyed-out rows, chooser rows) into the shared files.
+(C17, C19; `c17-c` and `c17-d` add `zauber-screens.css` for the account card). The C13 pages load
+`../blocklist/css/zauber-blocks.css`, `../screens-05-12/css/zauber-screens.css` and `zauber-dash.css` (the dashboard
+behind them and the panel's grid), and `c13-c` and `c13-e` also `zauber-states.css`. They style only content inside
+panels, dialogs, sheets and cells. M0.9 (1 Dec) moved the confirm (`.zauber-dlg`), toasts, the empty state
+(`.zauber-empty`), drawn focus and error, the busy button, the rows that stack under 700px (`.zws-rows` →
+`.zauber-rows`) and the footer breadcrumb's ellipsis into `../css/`. The states kit (`.zws-*`), the place picker
+(`.zf-top`/`.zf-pick`), chooser rows (`.zf-choice`), the history row's open "…" (`.zws-open`) and the publish dialog
+(`.zpub-*`) stay here; RV-47 says which look the build uses where another batch draws them differently. Pictures that
+changed in M0.9: `c07-d`, `c08-c` and `c10-g` (the empty-state title in `type-heading`, its line in `type-body`) and
+`c19-d` (the footer breadcrumb's long last name ends in "…"). Card titles under the page's `h1` are `h2` (`04-*`,
+`c06-*`, `c13-*`), with no change to the picture.
 
 ## Decisions (Umbraco basis; ROADMAP decision register)
 - **RV-24, footer and menu:** Save and preview, Save, Save and publish ▾. The menu shows on every saved page: Publish with
@@ -105,6 +122,12 @@ place picker and its greyed-out rows, chooser rows) into the shared files.
   if the top page can't be published; the dialog stays open for progress and the summary; Cancel, not Close; primary, not
   green.
 - **RV-32, feedback:** the dialogs here keep focus on Cancel and follow the toast rules (`../screens-05-12/README.md`).
+- **RV-45, C13 unpublished content:** Umbraco's collection table: Name, then Status (Published; "Published, with
+  changes"; Not published), Last updated and Updated by; newest first; no sorting, filter or row actions; 50 a page, the
+  pager only above 50. The panel opens from the content dashboard's "Show the list"; a name opens the page and closes
+  the panel.
+- **RV-47, shared CSS and frozen pages:** the classes in `../css/` are the spec; where two batches still draw one thing
+  two ways (the states kit, the open "…", the place picker, chooser rows), RV-47 names the look the build uses.
 
 ## Build notes (what the code must change to match)
 - **R3.4:** not found replaces today's toast and redirect (`ContentEditor.razor:634-645`); loading replaces today's
@@ -134,8 +157,17 @@ place picker and its greyed-out rows, chooser rows) into the shared files.
   (`ContentService.Access.cs:31-38`) and shows `c11-b` instead of refusing the save. The label "Culture and hostnames" on every page
   (`CultureDomainsContentContextMenu.cs:30`). `FinalDeleteContentContextMenu.cs` and the list view's move confirm
   (`ContentListView.razor:108`) say the verb instead of Yes/No. Panel verbs through a new `SaveText` parameter on
-  `AdminFooterActions`.
+  `AdminFooterActions`. The list view (`../screens-05-12/s09-*`, `s05-b`/`c`/`d`, `s12-b`, `s12-g`; RV-46): Move to
+  recycle bin moves into the row's "…" menu (`general_actionsFor`), the grid's column filter pop-ups go
+  (`AllowFiltering`, `ContentListView.razor:23`) and only the toolbar's Filter by name stays; dates stay `Humanize()`.
 - **R3.20:** the label is "Template"; Hide from navigation is a switch (a stored true/false, guide §6.2).
+- **R8.2, C13** (`UnpublishedContentList`, today a list of up to 100 links, `UnpublishedContentList.razor:3-9, 16`): the
+  title, the `unpublished` icon, the sub "{0} pages" (`TotalItems`, plural) and the lede; the table as `c13-a`; 50 a
+  page, the pager only above 50. The query needs `Parent` and `LastUpdatedBy`, not `PropertyData` (`IncludeParent` and
+  `IncludeLastUpdatedBy` on `QueryContentParameters`, or `OnlyUnpublished` on `DataGridContentParameters` through
+  `GetDataGridContentAsync`). The status comes from the one helper R8.2 shares with the list view. States: the skeleton
+  (`s12-g` timing), could not load (`c13-c`) and empty (`c13-e`); at ≤768 the stacked list without Updated by (`c13-d`).
+  Footer Close (the side panel's, guide §6.6).
 
 ## Not drawn or left out
 - **Left out (no data behind them):** "Last published by" (not stored); a version's name (`VersionName` is never set, so
@@ -192,7 +224,9 @@ sentence-case and wording changes; new keys come with their task. Where a key is
   hostnames" (replaces `contextMenus_cultureAndDomains` and `contextMenus_culture`), `content_domains` "Domains",
   `contextMenus_deletePermanentlyTitle` "Delete '{0}'?", `contextMenus_deletePermanentlyConfirm` and
   `contextMenus_deletePermanentlyConfirmWithChildren` "Permanently delete this page and the pages below it? This can't be
-  undone."; and the list view's "Filter by name".
+  undone."; and the list view's "Filter by name" (`shared_filterByName`, with the label `shared_filterNamed` "Filter {0}
+  by name"; both in `../screens-05-12/README.md`, R6.1) and its row "…" (the existing `general_actionsFor` "Actions for
+  {0}").
 - **R3.16, M3.9:** new `content_placesGreyedOut` "{0} can't go inside itself, or under a page whose type doesn't allow it:
   those places are greyed out." (Copy and Move, `c10-f`); new `contextMenus_noChildren` "There are no children"; reword
   `contextMenus_contentHasNoChildrenToSort` to "When {0} has pages under it, you can sort them here." and
@@ -209,3 +243,13 @@ sentence-case and wording changes; new keys come with their task. Where a key is
   help lines for the empty bins, "Pages you move to the recycle bin wait here until you restore them or delete them for
   good." (`p08-h`) and "Media you move to the recycle bin waits here until you restore it or delete it for good."
   (`p08-k`). R1.8: "Recycle Bin" and "Last Updated" in sentence case.
+- **R8.2, C13** (`c13-a`–`c13-e`): `dashboards_unpublishedContent` "Unpublished Content" → "Unpublished content" (the
+  panel's title); new `dashboards_unpublishedContentLede` "Pages with saved changes that aren't published yet, newest
+  first.", `dashboards_unpublishedContentPages_one` "{0} page" / `_other` "{0} pages" (the sub line, read with
+  `L.Plural`), `dashboards_unpublishedContentEmpty` "Nothing is waiting to be published",
+  `dashboards_unpublishedContentEmptyHelp` "Pages saved but not published appear here.". Reused: `general_name`,
+  `general_status`, `general_lastUpdated` "Last updated", `general_updatedBy` "Updated by", `general_close`; the status
+  `content_statusPublished`, `content_containsUnpublishedChanges` ("Published, with changes", R3.21),
+  `content_statusNotPublished`; could not load `shared_loadFailed` with the panel's title, `shared_errorDetailsInLog` and
+  `general_retry` (R3.3); the pager's "{0}–{1} of {2}" (R3.10). The dashboard's own keys are in
+  [`../screens-05-12/README.md`](../screens-05-12/README.md).

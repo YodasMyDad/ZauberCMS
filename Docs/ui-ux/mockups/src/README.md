@@ -1,5 +1,18 @@
 # Mock-up sources: how to edit and render
 
+## The mock-ups are frozen (Lee, 1 Dec 2026)
+
+Lee: "I do not want these constantly redone with every CSS change … I can't have an AI agent change something then
+you say I need to rerender 1500+ images!" So, from the design-track commit on:
+
+- **`mockups/` is the frozen record of the approved design.** M0.9 (1 Dec) was the last shared-CSS pass.
+- **A later change to `mockups/css`, `tokens/` or the app's CSS never means re-rendering the PNGs.** They stay as
+  approved, even where a page would now render a pixel differently.
+- **Only a screen whose design changes gets its own pages redrawn and rendered:** edit those pages, then run
+  `render.py` with a glob of just those pages (below). Never render every page.
+- **CSS drift is caught in the real app,** by the Playwright snapshot tests (guide §14, `RADZEN-FLAGS.md`), not by
+  the mock-ups.
+
 The HTML pages are the source of every mock-up. There is no generator: edit the page, then render it to PNG with
 `render.py`. Anyone with Python can redraw a screen.
 
@@ -14,7 +27,7 @@ committed here since. Otherwise a rebuild would undo them.
 pip install playwright
 python -m playwright install chromium
 
-python Docs/ui-ux/mockups/src/render.py                          # every current page, @1x
+python Docs/ui-ux/mockups/src/render.py                          # every current page, @1x (not after the freeze)
 python Docs/ui-ux/mockups/src/render.py "admin/html/p08-a*"      # some pages (globs, relative to mockups/)
 python Docs/ui-ux/mockups/src/render.py --2x "html/03-*"         # also @2x, for a close look (never committed)
 python Docs/ui-ux/mockups/src/render.py --out C:/temp/before ... # render somewhere else, e.g. a "before" set
@@ -38,8 +51,10 @@ python Docs/ui-ux/mockups/src/render.py --out C:/temp/before ... # render somewh
 - **Stylesheets, in load order:**
   1. Radzen's free Standard theme, unchanged (`vendor/`).
   2. `zauber-theme.css`, which is generated: see `tokens/src/README.md`.
-  3. `css/zauber-components.css`: the shell, tree, menus, numeric stepper, closed dropdown (`.zauber-dd`), alert tones, the drawn focus state
-     (`.is-focus`) and other composed components.
+  3. `css/zauber-components.css`: the shell, tree, sidebar group captions, menus, numeric stepper, closed dropdown
+     (`.zauber-dd`), alert tones, the confirm, toasts, empty state, read-only value, the drawn focus and error states
+     (`.is-focus`, `.is-invalid`), spinner, busy button, progress bar, chips and other composed components (guide §6
+     names each one; M0.6, M0.9).
   4. `css/zauber-surface.css`: the one editor surface (guide §6.14).
   5. The batch's own CSS, which may style only content inside a card or a row.
 - **Never restyle surface classes in batch CSS** (`.zauber-ws-*`, `.zauber-box*`, `.zauber-prop*`,

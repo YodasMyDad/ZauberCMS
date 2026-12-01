@@ -30,7 +30,7 @@ nav.zauber-nav { height: 100%; }
   border: 1px solid currentColor; opacity: .9; }
 .zauber-header-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--zauber-radius-md); color: var(--zauber-color-header-text); background: none; border: 0; }
 .zauber-header-icon:hover, .zauber-header-icon.is-hover { background: var(--zauber-color-header-hover); color: var(--zauber-color-header-text-active); }
-.zauber-header-icon.is-focus, .zauber-sections a.is-focus { outline: 2px solid var(--zauber-color-focus-on-dark); outline-offset: -2px; }
+.zauber-header-icon.is-focus.is-focus, .zauber-sections a.is-focus { outline: 2px solid var(--zauber-color-focus-on-dark); outline-offset: -2px; }
 .zauber-avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; background: #2B3153; color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 .zauber-avatar.sm { width: 28px; height: 28px; font-size: 11px; }
 .zauber-avatar.c1 { background: #E6E9FB; color: #2236B0; } .zauber-avatar.c2 { background: #E7F4EC; color: #0B5E36; } .zauber-avatar.c3 { background: #FFF1E0; color: #7A4800; }
@@ -69,7 +69,6 @@ nav.zauber-nav { height: 100%; }
 .rz-treenode-content:hover .zauber-node-actions, .rz-treenode-content:focus-within .zauber-node-actions, .rz-treenode-content.zauber-is-hover .zauber-node-actions, .rz-treenode-content.zauber-is-focus .zauber-node-actions, .zauber-node-actions.is-open { display: flex; }
 .zauber-node-actions .rz-button.rz-button-sm.rz-button-icon-only { width: 24px; min-height: 24px; height: 24px; min-width: 24px; border-radius: var(--zauber-radius-sm); }
 .zauber-node-actions .rz-button .rzi { font-size: 18px; }
-.zauber-node-actions .rz-button.is-open { background: var(--zauber-color-surface); box-shadow: inset 0 0 0 1px var(--zauber-color-border-control); }
 .zauber-tree-more { display: flex; align-items: center; height: 32px; padding-inline-start: 60px; font-size: 13px; color: var(--zauber-color-accent-text); font-weight: 500; }
 .zauber-tree-skeleton { display: flex; align-items: center; gap: 8px; height: 32px; }
 .zauber-tree-skeleton .rz-skeleton { height: 10px; }
@@ -95,8 +94,6 @@ nav.zauber-nav { height: 100%; }
 .zauber-menu .sep { height: 1px; margin: 4px 6px; background: var(--zauber-color-divider); }
 .zauber-menu .menu-title { padding: 8px 10px 6px; font-size: 12px; font-weight: 600; color: var(--zauber-color-text-secondary); }
 
-
-
 /* Picked item card (content / media / blocks) */
 .zauber-picked { display: flex; align-items: center; gap: var(--zauber-space-3); min-height: 56px; padding: 8px 8px 8px 8px; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
 .zauber-picked + .zauber-picked { margin-top: 8px; }
@@ -121,12 +118,11 @@ nav.zauber-nav { height: 100%; }
 
 .rz-splitbutton-menu .rz-menu-list { list-style: none; margin: 0; padding: 0; }
 .zauber-menu-sep { height: 1px; margin: 4px 6px; background: var(--zauber-color-divider); list-style: none; }
-.rz-menuitem.zauber-danger .rz-menuitem-text, .rz-menuitem.zauber-danger .rz-menuitem-icon { color: var(--zauber-color-danger-text) !important; }
 .rz-menuitem.is-hover { background: var(--zauber-color-surface-hover); }
-.rz-splitbutton-menu .rz-menuitem-link { min-height: 36px; padding-block: 0 !important; }
+.rz-splitbutton-menu .rz-menuitem-link { min-height: 36px; padding-block: 0; }
 .rz-menuitem .zauber-menu-hint { margin-inline-start: auto; font-size: 12px; color: var(--zauber-color-text-tertiary); }
 
-/* Validation summary */
+/* Inline notice (.zauber-alert): danger by default, the validation summary (FormErrorSummary) */
 .zauber-alert { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--zauber-radius-lg); background: var(--zauber-color-danger-tint); color: var(--zauber-color-on-danger-tint); border: 1px solid color-mix(in srgb, var(--zauber-color-danger) 30%, transparent); }
 .zauber-alert > .rzi { font-size: 20px; color: var(--zauber-color-danger-text); }
 .zauber-alert strong { display: block; font-weight: 600; color: var(--zauber-color-on-danger-tint); }
@@ -146,11 +142,6 @@ nav.zauber-nav { height: 100%; }
 .zauber-dd .rz-dropdown-label.rz-inputtext { display: block; height: auto; min-height: 0; font: var(--zauber-type-body) var(--zauber-font-sans); }
 .zauber-dd .rz-dropdown-trigger { display: inline-flex; align-items: center; position: static; width: auto; border: 0; background: none; color: var(--zauber-color-text-secondary); }
 @media (max-width: 768px) { .zauber-dd.rz-dropdown { height: 44px; } }
-
-/* A text box drawn focused (M0.6; guide 4.8 and 6.2): the 2px ring shows, and the border turns accent unless the
-   field is in error, where the danger edge stays */
-.rz-textbox.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
-.rz-textbox.is-focus:not([aria-invalid="true"]) { border-color: var(--zauber-color-focus); }
 
 /* Info view */
 .zauber-info-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--zauber-space-5); align-items: start; max-width: var(--zauber-size-content-max); margin: 0 auto; }
@@ -209,7 +200,6 @@ nav.zauber-nav { height: 100%; }
 .spec-note { position: absolute; z-index: 40; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: #FF3D7F; color: #fff; font: 600 11px/16px Inter, sans-serif; letter-spacing: .01em; box-shadow: 0 2px 6px rgba(0,0,0,.2); white-space: nowrap; }
 .spec-note b { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 999px; background: #fff; color: #FF3D7F; font-size: 10px; }
 
-
 /* ===== Mobile shell (≤768px, same query as Radzen's .rz-sidebar-responsive; Radzen's fixed breakpoint, see RADZEN-FLAGS L5) ===== */
 .zauber-menu-btn, .zauber-mobile-section, .zauber-drawer-sections, .zauber-scrim { display: none; }
 @media (max-width: 768px) {
@@ -245,3 +235,177 @@ nav.zauber-nav { height: 100%; }
   .zauber-picked .txt { min-width: 0; }
   .zauber-picked .t1, .zauber-picked .t2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* ===== Sidebar group captions (M0.9; b06-a, b07-a; RV-23) =====
+   A nav group's caption with that group's own "…" and "+" (sections with more than one nav group: Structure,
+   Settings). Always shown, like the section header's; 44px targets at <=768. */
+.zauber-group-title.zauber-group-head { gap: var(--zauber-space-1); padding-inline-end: var(--zauber-space-1); }
+.zauber-group-head .lbl { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.zauber-group-actions { display: flex; gap: 2px; }
+.zauber-group-actions .rz-button.rz-button-sm.rz-button-icon-only { width: 24px; min-width: 24px; height: 24px; min-height: 24px; border-radius: var(--zauber-radius-sm); }
+.zauber-group-actions .rz-button .rzi { font-size: 18px; }
+/* An image in the Media tree shows a small copy of itself in the icon's place (TreeExtensions.MediaTreeTemplate) */
+.zauber-node .node-thumb { width: var(--zauber-size-icon); height: var(--zauber-size-icon); flex: 0 0 var(--zauber-size-icon); margin-inline: -1px; border-radius: var(--zauber-radius-sm); object-fit: cover; background: var(--zauber-color-surface-hover); }
+/* TreeButton (Global settings): a link drawn as a tree row */
+a.rz-treenode-content.zauber-tree-button { text-decoration: none; color: inherit; }
+/* "Show previous" / "Show more" and skeleton rows at the other levels (02b draws level 2) */
+.zauber-tree-more.lvl1 { padding-inline-start: 44px; }
+.zauber-tree-more.lvl3 { padding-inline-start: 76px; }
+.zauber-tree-more.is-first { margin-top: 0; }
+/* A paging row too long for the sidebar's width wraps under itself rather than running out of the sidebar */
+.zauber-tree-more.is-wrap { height: auto; min-height: var(--zauber-size-tree-row); padding-block: 6px; line-height: 16px; }
+.zauber-tree-skeleton.lvl2 { padding-inline-start: 44px; }
+.zauber-tree-skeleton.lvl3 { padding-inline-start: 60px; }
+@media (max-width: 768px) {
+  .zauber-group-actions .rz-button.rz-button-sm.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+}
+
+/* ===== A "…" (or "+") whose menu is open stays pressed (M0.9): tree rows, the sidebar head and captions, list rows ===== */
+.rz-button.rz-button-icon-only.is-open { background: var(--zauber-color-surface); box-shadow: inset 0 0 0 1px var(--zauber-color-border-control); }
+
+/* ===== Confirm dialog (R3.9; guide 6.6, M0.9) =====
+   Radzen DialogService through our confirm component. Centred over the scrim, radius-xl, elevation-3, surface-raised.
+   The title (type-title) says what will happen and ends with "?"; a lead icon may come first (.lead: danger, the
+   default; .warn; .info). .zauber-dlg-inset on the body lines it up under the title after a lead icon. The buttons
+   wrap rather than shrink. At <=768 the confirm docks to the bottom and the buttons stack full width, the action on
+   top. .zauber-dlg-wrap is the drawn overlay (.static: drawn inside a sheet cell). */
+.zauber-dlg-wrap { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: var(--zauber-color-scrim); }
+.zauber-dlg-wrap.static { position: relative; inset: auto; background: none; padding: 0; justify-content: flex-start; }
+.zauber-dlg.rz-dialog { width: 460px; max-width: calc(100vw - 32px); border-radius: var(--zauber-radius-xl); background: var(--zauber-color-surface-raised); box-shadow: var(--zauber-elevation-3); overflow: hidden; }
+/* Drawn in its overlay's flow: Radzen places .rz-dialog absolutely (and pins a non-confirm one to the top at <=768) */
+.zauber-dlg.zauber-dlg.rz-dialog { position: relative; inset: auto; transform: none; margin: 0; }
+.zauber-dlg .rz-dialog-titlebar { display: flex; align-items: flex-start; gap: var(--zauber-space-3); padding: var(--zauber-space-5) var(--zauber-space-5) 0 var(--zauber-space-6); }
+.zauber-dlg .rz-dialog-title { flex: 1; margin: 0; font: var(--zauber-type-title) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zauber-dlg .rz-dialog-content { padding: var(--zauber-space-2) var(--zauber-space-6) 0; font-size: 14px; line-height: 21px; color: var(--zauber-color-text); }
+.zauber-dlg .rz-dialog-content p { margin: 0 0 var(--zauber-space-2); }
+.zauber-dlg .rz-dialog-content.zauber-dlg-inset { padding-inline-start: calc(var(--zauber-space-6) + var(--zauber-size-control-md) + var(--zauber-space-3)); }
+.zauber-dlg .btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--zauber-space-2); padding: var(--zauber-space-4) var(--zauber-space-5) var(--zauber-space-5) var(--zauber-space-6); }
+.zauber-dlg .btns .rz-button { flex: 0 0 auto; white-space: nowrap; }
+.zauber-dlg .lead { width: var(--zauber-size-control-md); height: var(--zauber-size-control-md); flex: 0 0 var(--zauber-size-control-md); border-radius: var(--zauber-radius-full); display: inline-flex; align-items: center; justify-content: center; background: var(--zauber-color-danger-tint); color: var(--zauber-color-danger-text); }
+.zauber-dlg .lead.warn { background: var(--zauber-color-warning-tint); color: var(--zauber-color-on-warning-tint); }
+.zauber-dlg .lead.info { background: var(--zauber-color-accent-tint); color: var(--zauber-color-accent-text); }
+.zauber-dlg .lead .rzi { font-size: var(--zauber-size-icon); }
+@media (max-width: 768px) {
+  .zauber-dlg-wrap:not(.static) { align-items: flex-end; padding: 0 0 var(--zauber-space-3); }
+  .zauber-dlg.rz-dialog { max-width: calc(100vw - 24px); }
+  .zauber-dlg .rz-dialog-content.zauber-dlg-inset { padding-inline-start: var(--zauber-space-6); }
+  .zauber-dlg .btns { flex-direction: column-reverse; }
+  .zauber-dlg .btns .rz-button { width: 100%; min-height: 44px; justify-content: center; }
+}
+
+/* ===== Toasts (AdminToast, R3.2; guide 6.7, M0.9) =====
+   Bottom right, bottom centre at <=768, newest nearest the corner; above a workspace footer (.over-foot). Tones:
+   .ok, .info, .warn, .err (the edge and the icon). Close only. .static: drawn inside a sheet cell. */
+.zauber-toasts { position: fixed; bottom: var(--zauber-space-4); right: var(--zauber-space-4); z-index: 90; display: flex; flex-direction: column; gap: var(--zauber-space-2); width: 380px; }
+.zauber-toasts.over-foot { bottom: calc(var(--zauber-size-workspace-footer) + var(--zauber-space-3)); }
+.zauber-toasts.static { position: static; width: auto; }
+.zauber-toast.rz-notification-item { display: flex; align-items: flex-start; gap: var(--zauber-space-3); padding: var(--zauber-space-3) var(--zauber-space-2) var(--zauber-space-3) 14px; border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface-raised); box-shadow: var(--zauber-elevation-2); border: 1px solid var(--zauber-color-divider); border-inline-start: 4px solid var(--zauber-toast-tone); color: var(--zauber-color-text); }
+.zauber-toast > .rzi { font-size: var(--zauber-size-icon); color: var(--zauber-toast-text); margin-top: 1px; }
+.zauber-toast .tx { flex: 1; min-width: 0; font-size: 13.5px; line-height: 19px; }
+.zauber-toast .tx b { display: block; font-size: 14px; font-weight: 600; color: var(--zauber-color-text-title); }
+.zauber-toast.ok { --zauber-toast-tone: var(--zauber-color-positive); --zauber-toast-text: var(--zauber-color-positive-text); }
+.zauber-toast.info { --zauber-toast-tone: var(--zauber-color-accent); --zauber-toast-text: var(--zauber-color-accent-text); }
+.zauber-toast.warn { --zauber-toast-tone: var(--zauber-color-warning); --zauber-toast-text: var(--zauber-color-on-warning-tint); }
+.zauber-toast.err { --zauber-toast-tone: var(--zauber-color-danger); --zauber-toast-text: var(--zauber-color-danger-text); }
+@media (max-width: 768px) {
+  .zauber-toasts { left: var(--zauber-space-3); right: var(--zauber-space-3); width: auto; bottom: var(--zauber-space-3); }
+  .zauber-toast .rz-button.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: -6px -2px -6px 0; }
+}
+
+/* ===== Empty state (AdminEmptyState; guide 7.9, M0.9) =====
+   A tile (.neutral: no accent), the title in type-heading (an h2 or h3, by where it sits under the page's headings),
+   one line in type-body, then the real actions (.row). Inside a list's grid it fills the grid's body. */
+.zauber-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--zauber-space-3); padding: var(--zauber-space-8) var(--zauber-space-6); }
+.zauber-empty .tile { width: 56px; height: 56px; border-radius: 16px; background: var(--zauber-color-accent-tint); color: var(--zauber-color-accent-text); display: flex; align-items: center; justify-content: center; }
+.zauber-empty .tile .rzi { font-size: 28px; }
+.zauber-empty .tile.neutral { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-secondary); }
+.zauber-empty h2, .zauber-empty h3 { margin: 0; font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zauber-empty p { margin: 0; max-width: 440px; font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zauber-empty .row { display: flex; gap: var(--zauber-space-2); flex-wrap: wrap; justify-content: center; margin-top: var(--zauber-space-1); }
+
+/* ===== Read-only value (guide 6.2, M0.9) =====
+   The value as text on surface-alt with no border (recycle bin items, locked fields, an editor's read-only state); an
+   input keeps its label and stays selectable. .multi: several lines; .rte: rich text. A picked item read-only:
+   .zauber-picked.zauber-card-ro. */
+.zauber-ro, .rz-textbox.zauber-ro, .rz-textarea.zauber-ro { display: flex; align-items: center; gap: var(--zauber-space-2); width: 100%; min-height: var(--zauber-size-control-md); padding: var(--zauber-space-2) var(--zauber-space-3);
+  border: 0; border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); box-shadow: none; color: var(--zauber-color-text); font: var(--zauber-type-body) var(--zauber-font-sans); resize: none; }
+.rz-textarea.zauber-ro { display: block; }
+.zauber-ro.multi { display: block; white-space: normal; }
+.zauber-ro.rte { display: block; padding: 14px var(--zauber-space-4); font-size: 15px; line-height: 24px; }
+.zauber-ro.rte p { margin: 0 0 var(--zauber-space-3); max-width: 68ch; }
+.zauber-ro.rte h3 { margin: var(--zauber-space-1) 0 var(--zauber-space-2); font-size: 17px; line-height: 24px; color: var(--zauber-color-text-title); }
+.zauber-ro.rte a { color: var(--zauber-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.zauber-ro.rte > :last-child { margin-bottom: 0; }
+.zauber-picked.zauber-card-ro { background: var(--zauber-color-surface-alt); border-color: transparent; padding-inline-start: var(--zauber-space-2); }
+
+/* ===== Busy (guide 6.1, 6.12, M0.9) =====
+   .zauber-spin: the spinner, never a % (.is-wait: queued; .on-primary: on a filled button). A button with busy and
+   success faces (.zauber-btn-state): every label it can show sits in one grid cell and one is visible, so it keeps
+   the width of its longest label. Busy is aria-disabled, never disabled, so it stays at full strength. */
+.zauber-spin { display: inline-block; width: 14px; height: 14px; margin-inline-end: 6px; vertical-align: -2px; border-radius: 50%; border: 2px solid var(--zauber-color-divider); border-top-color: var(--zauber-color-accent); }
+.zauber-spin.is-wait { border-top-color: var(--zauber-color-divider); }
+.zauber-spin.on-primary { border-color: color-mix(in srgb, var(--zauber-color-on-accent) 40%, transparent); border-top-color: var(--zauber-color-on-accent); }
+.zauber-btn-state .rz-button-box { display: inline-grid; justify-items: center; align-items: center; }
+.zauber-btn-state .zauber-btn-face { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.zauber-btn-state .zauber-btn-face.is-off { visibility: hidden; }
+.zauber-btn-state .zauber-btn-face > .rzi { font-size: 18px; }
+.zauber-btn-state .zauber-btn-face .zauber-spin { margin-inline-end: 0; }
+.zauber-btn-state.rz-variant-outlined .zauber-btn-face.is-ok > .rzi { color: var(--zauber-color-positive-text); }
+.rz-button.is-busy, .rz-button.rz-busy, .rz-button[aria-busy="true"] { cursor: progress; }
+.rz-button.is-busy.rz-state-disabled { opacity: 1; }
+/* Real progress (RadzenProgressBar with a value and a text percentage): the track and the value on tokens */
+.rz-progressbar { --rz-progressbar-height: var(--zauber-space-2); --rz-progressbar-border-radius: var(--zauber-radius-full); background-color: var(--zauber-color-surface-hover); }
+.rz-progressbar .rz-progressbar-value { background-color: var(--zauber-color-accent); }
+
+/* ===== Side panel body (AdminSidePanel, R3.1; the panel shell itself is blocklist/css/zauber-blocks.css .zp*) =====
+   The error summary (FormErrorSummary) sits a step above the panel's first card. */
+.zp-body > .zauber-alert { margin-bottom: var(--zauber-space-5); }
+
+/* ===== Multi-select drop-down with chips (RadzenDropDown Multiple + Chips: Dropdown list, Tags, the component
+   picker; guide 6.2, M0.9). .zauber-chips-ph: the placeholder when nothing is chosen. 44px targets at <=768. ===== */
+.rz-dropdown.zauber-chips { display: flex; flex-direction: row; justify-content: flex-start; text-align: left; align-items: center; gap: var(--zauber-space-2); width: 100%; height: auto; min-height: var(--zauber-size-control-md); padding: 3px var(--zauber-space-1) 3px var(--zauber-space-2);
+  border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); box-shadow: none; }
+.zauber-chips .rz-dropdown-chips-wrapper { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+.zauber-chips .rz-chip { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 2px 0 10px; border-radius: var(--zauber-radius-full); background: var(--zauber-color-surface-hover); color: var(--zauber-color-text); font-size: 13px; font-weight: 500; }
+.zauber-chips .rz-chip .rz-button { width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; border-radius: var(--zauber-radius-full); }
+.zauber-chips .rz-chip .rz-button .rzi { font-size: 16px; }
+.zauber-chips .zauber-chips-ph { flex: 1; color: var(--zauber-color-text-tertiary); padding-inline-start: var(--zauber-space-1); }
+.zauber-chips .rz-dropdown-trigger { display: inline-flex; align-items: center; justify-content: center; position: static; width: 28px; height: 28px; border: 0; background: none; color: var(--zauber-color-text-secondary); }
+@media (max-width: 768px) {
+  .rz-dropdown.zauber-chips { min-height: 44px; }
+  .zauber-chips .rz-chip { height: 32px; }
+  .zauber-chips .rz-chip .rz-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: -6px -6px -6px -8px; } /* 44px target round the 32px chip */
+  .zauber-chips .rz-dropdown-trigger { width: 44px; height: 44px; }
+}
+
+/* ===== Spec boards (mock-up only, not product UI): the states sheets' layout, two cells a line so each row keeps its
+   240px label column (.one: one cell a line). M0.9 folds the editors' two copies. ===== */
+body.zauber-sheet-page { background: var(--zauber-color-canvas); height: auto; }
+.zauber-sheet { padding: var(--zauber-space-9) 56px var(--zauber-space-10); max-width: 1440px; }
+.zauber-sheet h1 { margin: 0 0 var(--zauber-space-1); font: var(--zauber-type-display) var(--zauber-font-sans); letter-spacing: -0.015em; color: var(--zauber-color-text-title); }
+.zauber-sheet h1 span { font-weight: 400; color: var(--zauber-color-text-secondary); }
+.zauber-sheet .zauber-sheet-lede { margin: 0 0 var(--zauber-space-7); color: var(--zauber-color-text-secondary); max-width: 920px; }
+.zauber-sheet h2.zauber-sheet-ed { margin: var(--zauber-space-8) 0 var(--zauber-space-4); font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zauber-sheet h2.zauber-sheet-ed small { font-weight: 400; color: var(--zauber-color-text-secondary); margin-left: var(--zauber-space-2); font-size: 13px; }
+.zauber-sheet h2.zauber-sheet-ed code { font: 400 12px/16px ui-monospace, "Cascadia Mono", Menlo, monospace; color: var(--zauber-color-text-secondary); }
+.zauber-sheet-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zauber-space-6) var(--zauber-space-7); align-items: start; }
+.zauber-sheet-cells.one { grid-template-columns: minmax(0, 1fr); }
+.zauber-sheet-cap { font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); margin-bottom: var(--zauber-space-2); letter-spacing: .01em; }
+.zauber-sheet-cap span { font-weight: 400; color: var(--zauber-color-text-tertiary); }
+.zauber-sheet-note { margin: var(--zauber-space-2) 0 0; font-size: 12px; line-height: 16px; color: var(--zauber-color-text-secondary); }
+.zauber-sheet-note code { font: 400 11.5px/16px ui-monospace, "Cascadia Mono", Menlo, monospace; }
+@media (max-width: 768px) {
+  .zauber-sheet { padding: var(--zauber-space-6) var(--zauber-space-4); }
+  .zauber-sheet-cells { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ===== Drawn states on any control (guide 4.8, 6.2, M0.9) =====
+   Mock-up classes for :focus-visible and aria-invalid; last in the file so they win over a control's own border.
+   .is-focus: the 2px ring at a 2px offset, and a form control's border turns accent unless it is in error.
+   .is-invalid (or aria-invalid="true" on a text box): the 2px danger edge, a 1px border plus a 1px ring; an outlined
+   button draws its edge as an inset shadow, so its error edge is one too. Doubled classes (0,2,0) beat Radzen's own
+   (.rz-dropdown:not(.invalid)). A part that draws its focus another way keeps its own rule (header icons, cards). */
+.is-focus.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
+.is-focus.is-focus:is(.rz-textbox, .rz-textarea, .rz-dropdown, .rz-numeric, .rz-datepicker, .rz-colorpicker, .zauber-rte):not(.is-invalid):not([aria-invalid="true"]) { border-color: var(--zauber-color-focus); }
+.is-invalid.is-invalid, .is-invalid.is-invalid:is(.rz-dropdown, .rz-listbox), .rz-textbox[aria-invalid="true"] { border-color: var(--zauber-color-danger); box-shadow: 0 0 0 1px var(--zauber-color-danger); }
+.rz-button.rz-variant-outlined.rz-base.is-invalid { box-shadow: inset 0 0 0 2px var(--zauber-color-danger); }

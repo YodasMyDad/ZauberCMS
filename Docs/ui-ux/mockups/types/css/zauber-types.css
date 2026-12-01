@@ -14,7 +14,8 @@
 .zt-chips.rz-dropdown { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 40px; height: auto; width: 100%; padding: 4px 4px 4px 6px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
 .zt-chips-in { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
 .zt-c { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding-inline: 10px 2px; border-radius: 999px; background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); font-size: 13px; font-weight: 500; }
-.zt-c .rz-button { width: 24px; min-width: 24px; height: 24px; min-height: 24px; color: var(--zauber-color-on-accent-tint) !important; }
+.zt-c .rz-button { width: 24px; min-width: 24px; height: 24px; min-height: 24px; }
+.zt-c .rz-button.rz-variant-text.rz-base { color: var(--zauber-color-on-accent-tint); }
 .zt-chips .ph { padding-inline: 6px; font-size: 13.5px; color: var(--zauber-color-text-secondary); }
 .zt-add { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--zauber-color-accent-text); white-space: nowrap; }
 .zt-add .rzi { font-size: 18px; }
@@ -51,11 +52,11 @@
 .zt-labelprev small { font-size: 12.5px; color: var(--zauber-color-text-secondary); }
 .zt-usedby { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .zt-usedby .rzi { font-size: 15px; }
-.zauber-box-head h3 .zscope { margin-inline-start: 8px; vertical-align: 2px; }
+.zauber-box-head :is(h2, h3) .zscope { margin-inline-start: 8px; vertical-align: 2px; }
 
 @media (max-width: 768px) {
   .zt-pname.rz-textbox, .zt-pdesc.rz-textarea { min-height: 44px; }
-  .zt-palias { min-height: 44px; display: inline-flex; align-items: center; }
+  .zt-palias { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; } /* a short alias ("phone") is a 44 x 44 target too (ADM-A) */
   .zt-flags label { min-height: 44px; }
   .zt-val .rz-button { min-height: 44px; }
   .zt-opt { min-height: 56px; }

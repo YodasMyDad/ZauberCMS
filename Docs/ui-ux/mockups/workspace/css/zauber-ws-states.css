@@ -1,22 +1,7 @@
 /* zauber-ws-states.css: content workspace states (M3.1, M3.2): the Info view's content, the loading skeleton, the
    not-found state and the long-name tooltip. Loads after zauber-surface.css. Styles only content inside cards, rows,
-   menus and the canvas; never the surface classes themselves (mockups/src/README.md), except the two rules marked
-   PROPOSED SHARED below, which draw what guide 6.14 and 10 already state. Tokens only. */
-
-/* ----- PROPOSED SHARED (zauber-surface.css): guide 10, "names truncate". The footer breadcrumb's last item has
-   text-overflow: ellipsis, but as a flex item it never shrinks below its text, so a long name is cut without the
-   ellipsis. ----- */
-.zauber-ws-foot .rz-breadcrumb-item:last-child { min-width: 0; }
-.zauber-ws-foot .rz-breadcrumb-item:last-child > .rz-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* ----- PROPOSED SHARED (zauber-surface.css): guide 6.14 / RV-19, "a row narrower than 700px stacks the label above
-   the control". The shared surface only stacks at <=768px; in the app EditorRow does it with a container query. The
-   Info view's "Page" card sits in the 360px column, so its rows stack. ----- */
-.zws-rows { container-type: inline-size; }
-@container (max-width: 699px) {
-  .zws-rows > .zauber-prop { grid-template-columns: minmax(0, 1fr); row-gap: var(--zauber-space-2); }
-  .zws-rows > .zauber-prop .zauber-prop-label { padding-top: 0; }
-}
+   menus and the canvas; never the surface classes themselves (mockups/src/README.md). The footer breadcrumb's ellipsis
+   and the rows' container query moved to zauber-surface.css in M0.9. Tokens only. */
 
 /* ----- Info view: content inside the cards ----- */
 .zws-ico { font-size: 18px; color: var(--zauber-color-text-secondary); }
@@ -26,7 +11,7 @@
 .zauber-dl dt.zws-dt-field { padding-top: 8px; }
 .zws-id { display: flex; align-items: flex-start; gap: var(--zauber-space-1); }
 /* The empty content picker's add button (Internal redirect) as a real button inside its row */
-.zws-rows button.zauber-add { width: 100%; margin-top: 0; background: none; font: inherit; cursor: pointer; }
+.zauber-rows button.zauber-add { width: 100%; margin-top: 0; background: none; font: inherit; cursor: pointer; }
 /* History row: who, badge and "Current" on line 1; version and the stored comment on line 2; date and "…" at the end */
 .zws-hist-end { display: grid; grid-template-columns: auto 32px; align-items: center; column-gap: var(--zauber-space-1); }
 .zws-hist-end .rz-button { justify-self: end; }

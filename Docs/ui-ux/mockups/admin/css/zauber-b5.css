@@ -41,9 +41,6 @@
 .z5-alert > .rz-button { flex: 0 0 auto; align-self: center; }
 .zauber-ws-inner > .zauber-alert.info { margin-bottom: var(--zauber-space-5); }
 
-/* Read-only page in the recycle bin: fields read, no Save */
-.z5-ro .rz-textbox, .z5-ro .rz-textarea { background: var(--zauber-color-surface-alt); border-color: var(--zauber-color-divider); color: var(--zauber-color-text); resize: none; }
-.z5-ro .zauber-picked { background: var(--zauber-color-surface-alt); }
 .z5-pi { font-size: 20px !important; width: 36px; height: 36px; border-radius: var(--zauber-radius-md); display: inline-flex !important; align-items: center; justify-content: center; background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); flex: 0 0 36px; }
 .z5-pt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .z5-pt b { font-size: 14px; font-weight: 500; color: var(--zauber-color-text-title); }

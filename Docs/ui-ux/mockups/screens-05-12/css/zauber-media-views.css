@@ -1,0 +1,78 @@
+/* M6.4 (R6.1, R6.2): the media folder view (s07-*) on the one editor surface. It styles only content on the canvas,
+   in its cards and in the upload queue, never the surface classes (.zauber-ws-*, .zauber-box*, .zauber-prop*,
+   .zauber-viewbar). Prefix zmv-. Tokens only. Loaded last, after ../css/zauber-screens.css, whose .zs-toolbar,
+   .zs-search, .zs-mcard, .zs-drop, .zauber-spin, .zs-sheet and .zs-cell it reuses, and ../css/zauber-states.css (.zst-err). */
+
+/* ===== Toolbar: filter by name, sort, Grid | Table, Upload (the keyboard path for the drop, guide §9) ===== */
+.zmv-toolbar .zauber-dd { width: 248px; flex: 0 0 auto; }
+.zmv-toolbar .zauber-viewbar { margin-inline-start: 0; }
+.zmv-toolbar .zs-search input.rz-textbox { width: 320px; }
+
+/* ===== Grid view (RadzenDataList): a list of card links; folders show their type, never a count (SC-5) ===== */
+.zmv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--zauber-space-4); margin: 0; padding: 0; list-style: none; }
+.zmv-grid > li { display: flex; min-width: 0; }
+.zmv-grid > li > .zs-mcard { flex: 1; min-width: 0; }
+.zmv-grid .zs-mcard .badge { background: var(--zauber-color-text-title); color: var(--zauber-color-surface); }
+.zmv-more { display: flex; justify-content: center; }
+
+/* Grid skeleton: the card's shape at its final size, shown after 300 ms (guide §6.12) */
+.zmv-skel { display: flex; flex-direction: column; flex: 1; min-width: 0; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); overflow: hidden; }
+.zmv-skel .rz-skeleton.img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; }
+.zmv-skel .cap { display: flex; flex-direction: column; gap: var(--zauber-space-2); padding: var(--zauber-space-3) var(--zauber-space-3) 14px; }
+.zmv-skel .cap .rz-skeleton { display: block; height: 10px; width: 72%; }
+.zmv-skel .cap .rz-skeleton.short { width: 48%; }
+
+/* ===== The upload queue, inline on the Media view (no Upload tab, RV-5): files upload as soon as they are dropped or
+   chosen, one at a time; each row shows its state (Uploaded, Uploading…, Waiting), never a % ===== */
+.zmv-h { margin: 0; font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zmv-qlist { margin: 0; padding: 0; list-style: none; }
+.zmv-qlist > li { display: flex; align-items: center; gap: var(--zauber-space-3); min-height: 56px; padding: var(--zauber-space-2) var(--zauber-space-4) var(--zauber-space-2) var(--zauber-space-6); }
+.zmv-qlist > li + li { border-top: 1px solid var(--zauber-color-divider); }
+.zmv-qlist .ico { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-secondary); }
+.zmv-qlist .ico .rzi { font-size: 22px; }
+.zmv-qlist .txt { flex: 1; min-width: 0; }
+.zmv-qlist .t1 { font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zmv-qlist .t2 { display: flex; align-items: center; gap: 6px; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); font-variant-numeric: tabular-nums; }
+.zmv-qlist .t2 .zauber-spin { margin-inline-end: 0; }
+.zmv-qlist .t2 > .rzi { font-size: 16px; }
+.zmv-qlist .t2.done { color: var(--zauber-color-positive-text); }
+.zmv-qlist .t2.done > .rzi { color: var(--zauber-color-positive-text); }
+.zmv-qlist .t2 .zmv-wait { display: inline-block; width: 14px; height: 14px; border-radius: var(--zauber-radius-full); border: 2px solid var(--zauber-color-divider); }
+
+/* "These files weren't added": files refused at pick time (type, size), each with its reason (SC-11) */
+.zmv-rejected.zauber-alert > div { flex: 1; min-width: 0; }
+.zmv-rejected ul { margin: var(--zauber-space-1) 0 0; padding: 0; list-style: none; }
+.zmv-rejected li { margin: 2px 0 0; }
+.zmv-rejected li b { font-weight: 600; }
+.zmv-rejected .zmv-close { align-self: flex-start; margin: -6px -6px 0 0; }
+.zmv-rejected .zmv-close .rzi { color: var(--zauber-color-on-danger-tint); }
+
+/* Drag-over: the drop target covers the canvas (.zs-drop); the page behind it stays as it was */
+.zmv-drop.zs-drop strong { font: var(--zauber-type-title) var(--zauber-font-sans); }
+.zmv-drop.zs-drop p { font: var(--zauber-type-body) var(--zauber-font-sans); }
+
+/* ===== States sheet (s07-h) ===== */
+.zmv-sheet-page { margin: 0; background: var(--zauber-color-canvas); }
+.zmv-sheet .zs-cell .demo { padding: var(--zauber-space-5); display: flex; flex-direction: column; gap: var(--zauber-space-4); }
+.zmv-sheet .zs-cell .demo.tall { min-height: 340px; }
+.zmv-ddpanel.zauber-menu { position: static; width: 264px; }
+.zmv-ddpanel [role="option"] { cursor: pointer; }
+.zmv-ddpanel [role="option"][aria-selected="true"] { color: var(--zauber-color-text-title); font-weight: 500; }
+.zmv-ddpanel [role="option"] .tick { margin-inline-start: auto; font-size: 18px; color: var(--zauber-color-accent-text); }
+.zmv-ddwrap { display: flex; flex-direction: column; align-items: flex-end; gap: var(--zauber-space-1); }
+.zmv-ddwrap .zauber-dd { width: 264px; }
+.zmv-ddwrap .zauber-dd.is-open { border-color: var(--zauber-color-focus); box-shadow: 0 0 0 1px var(--zauber-color-focus); }
+
+/* ===== Mobile (≤768): the toolbar wraps, Upload stays a labelled 44px button, two cards a row ===== */
+@media (max-width: 768px) {
+  .zmv-toolbar { row-gap: var(--zauber-space-2); }
+  .zmv-toolbar .zs-search { flex: 1 1 100%; }
+  .zmv-toolbar .zs-search input.rz-textbox { width: 100%; }
+  .zmv-toolbar .grow { display: none; }
+  .zmv-toolbar .zauber-dd { flex: 1 1 0; width: auto; min-width: 0; }
+  .zmv-toolbar .zauber-viewbar { flex: 0 0 auto; }
+  .zmv-toolbar .zauber-viewbar .rz-button { flex: 0 0 44px; min-width: 44px; padding-inline: 0; justify-content: center; }
+  .zmv-toolbar .zauber-viewbar .rz-button .rz-button-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .zmv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zauber-space-3); }
+  .zmv-qlist > li { padding-inline: var(--zauber-space-4) var(--zauber-space-2); }
+}

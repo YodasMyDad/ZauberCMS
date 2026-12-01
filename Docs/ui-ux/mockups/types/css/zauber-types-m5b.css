@@ -1,0 +1,75 @@
+/* zauber-types-m5b.css: batch "types", M5.2-M5.5, M5.8 and M5.9 (pages t30-t39; T-B, 1 Dec 2026).
+   Create, copy, folder, move, delete refusals, export and import, the type editor's validation, the removal warnings
+   and reorder at 390. Loaded last, after ../../screens-05-12/css/zauber-screens.css, ./zauber-types.css and
+   ./zauber-b7.css (and ../../workspace/css/zauber-flows.css, ../../editors/css/zauber-editors-a.css where a page uses
+   their classes). It styles content inside cards, rows, panels, menus and dialogs only: never the shared surface
+   (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar) and never the panel shell (.zp*). Tokens only.
+   The editor-settings pages f10-j-* load it too. */
+
+/* ---- 1. (The sidebar's group captions are css/zauber-components.css since M0.9) ---- */
+
+/* ---- 2. Confirms and refusals (the shared .zauber-dlg; its body inset is .zauber-dlg-inset): the type names in
+   the body, and the note under it ---- */
+.ztb-dlg .rz-dialog-content b { font-weight: 600; color: var(--zauber-color-text-title); }
+.ztb-dlg .ztb-note { margin: var(--zauber-space-2) 0 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+
+/* What a removal deletes (RB.5's dry run): one line per count, its icon in the text colour */
+.ztb-impact { list-style: none; margin: var(--zauber-space-3) 0 var(--zauber-space-3); padding: var(--zauber-space-1) var(--zauber-space-3);
+  border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
+.ztb-impact li { display: flex; align-items: center; gap: var(--zauber-space-3); min-height: var(--zauber-space-8); }
+.ztb-impact li + li { border-top: 1px solid var(--zauber-color-divider); }
+.ztb-impact .rzi { font-size: var(--zauber-size-icon); color: var(--zauber-color-text-secondary); }
+.ztb-impact b { font-variant-numeric: tabular-nums; }
+
+/* Pages a refusal names (RB.1): the page as a link, its path, and where the block is as a status badge */
+.ztb-pages { list-style: none; margin: var(--zauber-space-3) 0 var(--zauber-space-2); padding: 0 var(--zauber-space-3);
+  border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); }
+.ztb-pages li { display: flex; align-items: center; gap: var(--zauber-space-3); min-height: var(--zauber-space-9); padding-block: var(--zauber-space-2); }
+.ztb-pages li + li { border-top: 1px solid var(--zauber-color-divider); }
+.ztb-pages li > .rzi { font-size: var(--zauber-size-icon); color: var(--zauber-color-text-secondary); }
+.ztb-pages .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ztb-pages .tx .rz-link { font: var(--zauber-type-label) var(--zauber-font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ztb-pages .zauber-badge.error .zauber-dot { background: var(--zauber-color-danger); }
+.ztb-pages .tx small { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- 3. The type editor: a field in error (M0.9's shared .is-invalid will replace it) ---- */
+.zt-prow .rz-textbox.is-invalid, .zauber-ws-sub .rz-textbox.is-invalid { border-color: var(--zauber-color-danger); box-shadow: 0 0 0 1px var(--zauber-color-danger); }
+.zt-prow .zauber-field-error { margin-top: 0; }
+.zauber-ws-sub .ztb-head-err { margin-top: var(--zauber-space-1); }
+/* A composition's sort order box (PropertyEditor.razor:82-86), as t08-a draws it, without its inline width */
+.ztb-sortnum.zauber-num { width: calc(var(--zauber-space-10) + var(--zauber-space-6)); }
+/* Today's 250px RadzenListBox (Compositions), without the inline height */
+.z7-lb.ztb-lb { height: calc(4 * var(--zauber-space-10)); }
+.z7-lbi.is-hover:not(.on) { background: var(--zauber-color-surface-hover); }
+/* The help under a locked value says why it is locked (linked by aria-describedby) */
+.ztb-why { margin: var(--zauber-space-2) 0 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+
+/* ---- 4. Panels: the import file card and the result ---- */
+.ztb-lede { margin: 0 0 var(--zauber-space-4); font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); max-width: 720px; }
+.ztb-lede b { font-weight: 600; color: var(--zauber-color-text-title); }
+.ztb-file .t1 { font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.ztb-file .t2 { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.ztb-file .t2 code { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 12px; }
+.ztb-file .ico { background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); }
+@media (max-width: 768px) { .ztb-file .t2 { white-space: normal; overflow-wrap: anywhere; } }
+.ztb-stack { display: flex; flex-direction: column; gap: var(--zauber-space-3); }
+.ztb-stack .zauber-alert ul { margin-top: var(--zauber-space-1); }
+.ztb-stack .zauber-alert code { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 12.5px; }
+.ztb-drophelp { margin: 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+
+/* ---- 5. Reorder at 390 (F06, TY-17): handle, name and alias, sort order and Up/Down on one 44px line ---- */
+@media (max-width: 768px) {
+  .ztb-ro .r { gap: var(--zauber-space-1); min-height: 52px; padding: var(--zauber-space-1) var(--zauber-space-1) var(--zauber-space-1) 0; }
+  .ztb-ro .r.prop { padding-inline-start: var(--zauber-space-3); }
+  .ztb-ro .h { width: 44px; height: 44px; flex: 0 0 44px; }
+  .ztb-ro .nm { flex-direction: column; align-items: flex-start; gap: 0; }
+  .ztb-ro .nm .rzi { display: none; }
+  .ztb-ro .nm .t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ztb-ro .nm .al { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ztb-ro input.rz-textbox { width: 52px; min-height: 44px; flex: 0 0 52px; padding-inline: var(--zauber-space-1); }
+  .ztb-ro .fixed { width: 52px; flex: 0 0 52px; }
+  .ztb-ro .r > .rz-button.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; flex: 0 0 44px; }
+  .ztb-ro .r > .ztb-gap { width: 88px; flex: 0 0 88px; }
+}
+.ztb-ro .nm .t { min-width: 0; }
+.ztb-ro .r > .ztb-gap { display: inline-block; width: calc(2 * var(--zauber-size-control-sm)); flex: 0 0 auto; }

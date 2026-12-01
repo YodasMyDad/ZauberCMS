@@ -2,7 +2,7 @@
 
 > **Mandatory for any work on the ZauberCMS admin/backoffice UI.** Any agent (Claude Code, Cursor, Codex and so on) or person must read this guide in full before changing an admin screen, and follow it end to end. It's written so you need no other context. Where it points to another file, that file lives in this folder (`Docs/ui-ux/`).
 
-- **Status:** design stage 1 approved by Lee on 30 Nov 2026 (16:02). **The build is not yet approved.** No app code until Lee says go (see §15 and the Progress log, §17). Reviewed on 30 Nov: the findings are in [`REVIEW.md`](REVIEW.md), and the fixes are tasks in `ROADMAP.md`.
+- **Status:** the design track finished on 1 Dec 2026: every mock-up is approved (stage 1 by Lee on 30 Nov, 16:02; the rest by Lee on 1 Dec, the last ones under his pre-approval L-8 in `ROADMAP.md`). The build starts from `ROADMAP.md` P0, with PB beside it (OL-1, settled by L-8; §13, §17). Reviewed on 30 Nov: the findings are in [`REVIEW.md`](REVIEW.md), and the fixes are tasks in `ROADMAP.md`.
 - **Baseline:** `rework-2026` at `fee5f1f021b5e96336cd7a00e9aa40879a64e51f` (30 Nov 2026).
 - **Companion files:**
   - [`ROADMAP.md`](ROADMAP.md): every task, phase by phase, with its status. Update it as you work.
@@ -14,7 +14,8 @@
   - [`tokens/`](tokens/): the source of every value.
   - [`contrast.md`](contrast.md): the contrast measurements.
   - [`RADZEN-FLAGS.md`](RADZEN-FLAGS.md): what the design needs from Radzen.
-  - [`mockups/`](mockups/): the mock-ups. Stage 1 is approved; batches 2–7 await Lee's review. Superseded and deferred pages sit in each batch's `*-superseded/` and `*-deferred/` folders. Never build from those.
+  - [`mockups/`](mockups/): the mock-ups, every batch approved (1 Dec). Superseded and deferred pages sit in each batch's `*-superseded/` and `*-deferred/` folders. Never build from those.
+  - **The mock-ups are frozen (Lee, 1 Dec).** After the design-track commit, `mockups/` is the record of the approved design; M0.9 was the last shared-CSS pass. A later change to `mockups/css`, `tokens/` or the app's CSS never means re-rendering the PNGs. Only a screen whose design changes gets its own pages redrawn (`mockups/src/render.py` with a glob of those pages). CSS drift is caught in the real app by the Playwright snapshot tests (§14), not by the mock-ups. See [`mockups/src/README.md`](mockups/src/README.md).
   - [`reference/`](reference/): the Umbraco captures.
 
 ## Contents
@@ -429,10 +430,12 @@ One ring for everything: 2px wide at a 2px offset, using `color-focus` (in the d
 ## 6. Component rules (per Radzen component)
 Where a rule names a size, colour or space, it's a token from §4. "Composed" means our own markup and classes around Radzen parts, styled in `zauber-components.css`.
 
+**Mock-up classes are the spec for the product's CSS** (RV-47). The shared ones live in `mockups/css/zauber-components.css` and `zauber-surface.css` (M0.6, M0.9) and are named in the rule they belong to below. Where two batches still draw one thing two ways, build one component in the look RV-47 names. `.zauber-sheet*` (the states-sheet layout) and `.spec-note` are mock-up only, never product CSS.
+
 ### 6.1 Buttons (`RadzenButton`)
 | Role | Radzen | Use it for |
 |---|---|---|
-| **Primary** | `ButtonStyle.Primary`, `Variant.Filled` | The one main action in a view or panel: Create, Submit, Choose, Restore in the version comparison, and Save where it is the only save (`AdminFooterActions`: settings, users, side panels; today `ButtonStyle.Success`). **One per view** |
+| **Primary** | `ButtonStyle.Primary`, `Variant.Filled` | The one main action in a view or panel: Create, Submit, Choose, Restore in the version comparison, Done in a block panel (§8.6), and Save where it is the only save (`AdminFooterActions`: settings, users, side panels; today `ButtonStyle.Success`). **One per view**, except that an empty state's one action (§7.9) stays primary beside a header or footer primary (`types/t01-b`, `s10-a`) |
 | **Publish** | `ButtonStyle.Success`, `Variant.Filled` (split button in the footer) | **Save and publish only** |
 | **Secondary** | `ButtonStyle.Base`, `Variant.Outlined` | Save beside Save and publish (the content footer, as the approved `03` draws it), Cancel, Close |
 | **Tertiary** | `ButtonStyle.Base`, `Variant.Text` | Save and preview, toolbar actions, icon buttons |
@@ -442,21 +445,21 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 - **Labels:** sentence case, weight 500, no letter-spacing, and a verb first ("Save and publish", "Move to recycle bin"). Never use UPPERCASE.
 - **Icons:** 18px with a 6px gap.
 - **Icon-only buttons** must have an `aria-label` and a matching tooltip, with a target of at least 24px (44px on mobile).
-- **Busy:** only the pressed button: an inline spinner plus "Saving…" (or the verb + "…"), `aria-busy`, and `aria-disabled`, never `disabled`, so focus stays on it (Radzen's `IsBusy` sets `disabled`; R3.3). The button keeps the width of its longest label. Mock-up: `screens-05-12/s12-g`.
+- **Busy:** only the pressed button: an inline spinner plus "Saving…" (or the verb + "…"), `aria-busy`, and `aria-disabled`, never `disabled`, so focus stays on it (Radzen's `IsBusy` sets `disabled`; R3.3). The button keeps the width of its longest label: every face it can show sits in one grid cell (mock-up classes `.zauber-btn-state` and `.zauber-btn-face`; the spinner is `.zauber-spin`, `.on-primary` on a filled button). Mock-up: `screens-05-12/s12-g`.
 - **Success:** a check and "Saved" (or "Published") for 2 s, then it returns to normal (RV-32). Never disable a button just to show success. A refused or failed save goes straight back to normal.
 - **Disabled:** 45% opacity, and only for a real reason that's explained (§2.1).
-- **Order:** in footers and panels, the tertiary actions go left of the secondary ones, and the primary or publish action is rightmost. In confirms, Cancel comes first and the action last.
+- **Order:** in footers and panels, the tertiary actions go left of the secondary ones, and the primary or publish action is rightmost. A panel's own destructive action (Delete tab, a danger text button) sits at the start of the footer, apart from Cancel and Save (`types/t04-c`; R5.2). In confirms, Cancel comes first and the action last.
 
 ### 6.2 Inputs (`RadzenTextBox`, `TextArea`, `Numeric`, `DropDown`, `DatePicker`, `CheckBox`, `RadioButtonList`, `Switch`, `ColorPicker`)
 - **Height:** 36px (md), with 12px inline padding.
-- **Border:** `color-border-control`, changing to `color-border-control-hover` on hover. On focus the border turns accent and the 2px focus ring shows; a field in error keeps its danger edge inside the ring. Mock-ups draw focus with `.is-focus` (e.g. `.rz-textbox.is-focus`).
-- **Labels** are real `<label for>` (or `aria-labelledby`), never just placeholder text. Placeholders are examples, not instructions.
+- **Border:** `color-border-control`, changing to `color-border-control-hover` on hover. On focus the border turns accent and the 2px focus ring shows; a field in error keeps its danger edge inside the ring. Mock-ups draw keyboard focus on any control with `.is-focus` (e.g. `.rz-textbox.is-focus`, `.rz-button.is-focus`) and the error edge with `.is-invalid` or `aria-invalid="true"` (inset on an outlined button): mock-up classes for `:focus-visible` and `aria-invalid` (M0.9).
+- **Labels** are real `<label for>` (or `aria-labelledby`), never just placeholder text. Placeholders are examples, not instructions (the account pages lose theirs, R8.4). One exception: an empty value may say what being empty does, as the dictionary item's "No text yet: pages in this language show nothing" (`admin/p03-e`, M7.4).
 - **Help text:** `type-small`, `color-text-secondary`, under the label. Link it with `aria-describedby`.
 - **Errors:** a 2px `color-danger` edge on the control, a `FieldMessage` underneath with an icon and text (`aria-describedby`), and `aria-invalid="true"` where the control's role supports it (a text box, combo box or spin button). Pickers, colour pickers, swatch groups and checkbox groups get `aria-describedby` only.
-- **Read-only:** the value as text on `color-surface-alt`, with no border. Use this in the recycle bin and for locked fields; don't just disable the input.
+- **Read-only:** the value as text on `color-surface-alt`, with no border (mock-up class `.zauber-ro`; `.multi` for several lines, `.rte` for rich text); a picked item is a read-only card (`.zauber-picked.zauber-card-ro`). Use this in the recycle bin, for locked fields and for an editor's read-only state; don't just disable the input. The bin pages follow it (`p08-a`, `p08-f`, `media/k07-a`; RV-46).
 - **Workspace name field:** a borderless `RadzenTextBox` in `type-display` that shows its border on hover and focus. It must have a label (visually hidden "Name").
 - **Numeric** (`RadzenNumeric`): a compact stepper, with the two arrows stacked at the right behind a 1px divider. At ≤768px the arrows sit side by side as two 44×44 buttons (the same two actions) and the control is at least 200px wide. Mock-up class `.zauber-num` in `mockups/css/zauber-components.css` (S3).
-- **Dropdown** (`RadzenDropDown`, closed): the input box above, the selected text truncating, the arrow in `color-text-secondary`; 44px high at ≤768. Its width comes from where it sits, never from the component. Mock-up class `.zauber-dd` (M0.6).
+- **Dropdown** (`RadzenDropDown`, closed): the input box above, the selected text truncating, the arrow in `color-text-secondary`; 44px high at ≤768. Its width comes from where it sits, never from the component. Mock-up class `.zauber-dd` (M0.6). A multi-select drop-down with chips (Dropdown list, Tags, the component picker, Allowed child content types) is `.zauber-chips`, with `.zauber-chips-ph` as its placeholder (M0.9).
 - **Checkboxes and switches** are themed only through `--rz-checkbox-*` / switch variables. **A stored true/false value uses the switch:** a property's value (`SwitchProperty`, Umbraco's toggle editor) and page fields such as Hide from navigation (`04`). **An option in a form or dialog that takes effect on Save or confirm uses a checkbox:** Include descendants (`c10-a`), Include unpublished pages (`c19-a`), the roles in Public access (`c11-a`).
 
 ### 6.3 Tree (`RadzenTree`, `RadzenTreeLevel`)
@@ -466,6 +469,7 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
   - Both are `RadzenButton` tertiary icon buttons at 24px, shown on `:hover` and `:focus-within`, and **always** on touch (where "+" moves into the "…" menu).
   - They're `tabindex="-1"`. The keyboard route is **Shift+F10 or the Menu key** on the focused node.
   - Their click handlers must call `stopPropagation`, so they don't also select the node.
+  - While its menu is open, a "…" or "+" stays pressed (mock-up class `.rz-button.rz-button-icon-only.is-open`): on tree rows, the sidebar head and group captions, list rows and the panel breadcrumb.
 - **States:** see §7.2 (14 states, drawn in `mockups/png/02b-tree-states-*`).
 - **Menus** show **only actions ZauberCMS really has** (§12). The mock-up shows Umbraco's full set, so don't copy it.
 - **Paging:** keep the "Show N more" row (`TreeLevelPages`).
@@ -477,25 +481,27 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 - **Error count badge:** each tab shows a danger badge when it holds invalid fields (`FieldErrorCount`).
 - **Workspace views (Content | Info)** are a **`RadzenSelectBar`** (segmented control), **not** tabs, so two underline indicators never stack (DIRECTION self-critique).
 - **Overflow:** at 390px the tab row scrolls horizontally, and the indicator must sit inside the scroll box.
+- **Section dashboards:** tabs only when a section has two or more dashboards (Structure, Users); one dashboard (Content, Media) shows straight under the header, with no tab strip (RV-45, R8.2).
 
 ### 6.5 DataGrid (`RadzenDataGrid`) and lists
 - **One shared default** for every admin list. It's a composed wrapper or shared parameters, so each page doesn't set its own.
-  - **Rows:** the height comes from the stage 2 list mock-up (until then, Radzen Standard's default), with a `color-divider` hairline.
+  - **Rows:** the height the list mock-ups draw (`s09-a`, `p07-a`), with a `color-divider` hairline.
   - **Header:** `type-caption` in sentence case, on `color-surface`.
   - **Hover:** `color-surface-hover`.
-  - **Row actions:** at the end, as tertiary icon buttons or a "…" menu.
+  - **Row actions:** at the end, in a row "…" menu (Umbraco's entity-actions column; its label "Actions for {0}", `general_actionsFor`), never inline buttons: the content list view, languages, dictionary, redirects, sitemaps and the bins (RV-46). Form rows in a panel (domains) and type-designer rows keep their inline actions.
 - **Paging:** Radzen's pager with our tokens, or "Show more" for long lists.
-- **Empty:** the shared empty state (§7.9) **inside** the grid's area, with a real action. Never show a bare "No records to display".
+- **Empty:** the shared empty state (§7.9) **inside** the grid's area, filling the grid body, with a real action. Never show a bare "No records to display".
 - **Loading:** skeleton rows after 300ms, not a spinner over the grid.
 - **Bulk selection** only if Lee approves B7 (parked; SB8, `ROADMAP.md` Deferred).
 - **Sorting and filtering** only where the query supports it server-side.
+- **Filter:** one text filter in the toolbar over the grid (for example "Filter by name", `shared_filterByName`), never Radzen's column filter pop-ups (`AllowFiltering` off); none at 390 (RV-43, RV-46). Column sorting only where the server sorts (users sort by date only, so none; media by Name and Last updated, RV-41, RV-42).
 
 ### 6.6 Dialog and side panel
 - **Side panels** (all editing in an overlay: pickers, block editing, copy/move, settings) use **one shell** (`AdminSidePanel`, R3.1) on the existing **Blazored.Modal** stack (`DialogExtensions.OpenSidePanel`):
   - **Width:** one width for every side panel, `min(size-panel, 100% − space-10)`: 1200px, leaving a 64px gap on smaller windows (Lee, 1 Dec, L-6; Umbraco's large sidebar and its 64px left gap). No per-panel or per-block size. At ≤768 a panel is a full-screen sheet. Don't pick widths in code.
   - **Body:** laid out like the workspace at the panel's width, with no extra centred column; lists and card grids use auto-fill columns.
-  - **Stacking:** each panel below moves 64px left a level (Umbraco's `uui-modal-container`, sidebar gap 64). Its visible 64px edge is a peek with the level and name, which goes back to that level (R4.4). At most three peeks, and only those that fit the window.
-  - **Layout:** header (title `type-title`, close button), a scrolling body, and a sticky footer (the actions, in button order).
+  - **Stacking:** each panel below moves 64px left a level (Umbraco's `uui-modal-container`, sidebar gap 64). Its visible 64px edge is a peek with the level and name, which goes back to that level (R4.4). At most three peeks, and only those that fit the window. At ≤768 there are no peeks: the panel breadcrumb folds to "… / parent / current", and its 44px "…" opens a bottom sheet of the hidden levels (`blocklist/bl-24`, `bl-25`; RV-36). A single panel shows its title and sub line, with no crumbs (`workspace/c10-b`; RV-38).
+  - **Layout:** header (title `type-title`, close button), a scrolling body, and a sticky footer (the actions, in button order). A panel's error summary sits a step (`space-5`) above its first card (`.zp-body > .zauber-alert`).
   - **Elevation and scrim:** `elevation-3` over the `color-scrim` scrim.
   - **Motion:** `motion-panel` slide-in.
   - **Focus:** trapped inside the panel and returned to the opener on close. Escape closes the top panel, asking first if it has unsaved changes.
@@ -505,13 +511,14 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
   - the body says the consequence;
   - the buttons are Cancel (secondary) and the verb (primary, or danger for what can't be undone);
   - **focus starts on Cancel**, and Escape cancels (RV-32: Umbraco focuses the confirm button, but the accessibility rule wins);
-  - a confirm may **stay open to show the progress and result** of what it started: no Cancel while it runs, then the result and Close (Publish with descendants, `c19-b`, `c19-c`).
+  - a confirm may **stay open to show the progress and result** of what it started: no Cancel while it runs, then the result and Close (Publish with descendants, `c19-b`, `c19-c`; that one stays its own wider dialog, R3.13, and reuses the confirm's lead tones, RV-47);
+  - mock-up classes: `.zauber-dlg` (with `.zauber-dlg-wrap`; `.lead`, `.lead.warn` or `.lead.info` for the optional lead icon; `.btns`, which wrap), and `.zauber-dlg-inset` on `.rz-dialog-content` to line the body up under the title after a lead icon, never an inline padding (M0.9). Every confirm uses them.
 - **At ≤768** Radzen's own rule shows every dialog except a confirm full width at the top (`.rz-dialog:not(.rz-dialog-confirm)`); a confirm docks to the bottom as a sheet (`s12-d`), so R3.9's component must keep that. The Publish with descendants dialog is full width at the top (`c19-e`, `c19-f`).
 - **Never mix the systems** for the same job, and never open a Radzen dialog to edit content.
 
 ### 6.7 Notifications and toasts (`NotificationService`)
 - **Use one helper** (`AdminToast`, R3.2) with four kinds: success, info, warning and error. The ≈60 existing direct calls move onto it.
-- **Appearance:** bottom right, above a workspace footer (bottom centre at ≤768), stacking upward with the newest nearest the corner; `elevation-2`, `radius-lg`, an icon in the semantic text colour, a title and at most one sentence, and a Close button (`s12-a`, `s12-e`, `s12-f`; RV-32).
+- **Appearance:** bottom right, above a workspace footer (bottom centre at ≤768), stacking upward with the newest nearest the corner; `elevation-2`, `radius-lg`, an icon in the semantic text colour, a title and at most one sentence, and a Close button (`s12-a`, `s12-e`, `s12-f`; RV-32). Mock-up classes `.zauber-toasts` and `.zauber-toast` (`.ok`, `.info`, `.warn`, `.err`; `.over-foot` above a workspace footer).
 - **Timing:** success and info close after 6 s, and hold while hovered or focused; warnings and errors stay until closed (RV-32; today every tone closes after 4 s). Toasts are announced politely (errors assertively).
 - **Wording:** say what happened and to what ("'Home' saved"). No action buttons: Close only (no Undo).
 - **No toast for a validation refusal.** A save refused for field problems shows the summary and the field messages only (`03-workspace-content-validation`, `c12-b`). The "Not saved" error toast is for a save that fails for another reason (`s12-f`). Each failure has one way to show: the table on `s12-g`.
@@ -531,7 +538,7 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 - **Sidebar:**
   - 296px by default, resizable from 240 to 480 px (`admin-sidebar.js`), with a 48px rail when collapsed (Ctrl+[).
   - It sits on `color-surface-alt` with a `color-divider` edge.
-  - The section title and its "…"/"+" sit at the top. The Recycle bin is a link pinned to the bottom of the sidebar with a count badge, as on `s07-a`, in both the Content and Media sidebars; it is never a sidebar group (U5, Lee, 30 Nov 19:15).
+  - The section title and its "…"/"+" sit at the top. A nav group's caption carries its own "…" and "+" where the section has them (Structure, Settings; mock-up classes `.zauber-group-head`, `.zauber-group-actions`; 44px at ≤768). The Recycle bin is a link pinned to the bottom of the sidebar with a count badge, as on `s07-a`, in both the Content and Media sidebars; it is never a sidebar group (U5, Lee, 30 Nov 19:15).
 - **Mobile (≤768px):** the sidebar is an overlay drawer driven by `@bind-Expanded` / `rz-sidebar-expanded`, with our scrim as a sibling of `RadzenLayout`. See §10.
 
 ### 6.10 HtmlEditor (`RadzenHtmlEditor`)
@@ -549,18 +556,19 @@ Where a rule names a size, colour or space, it's a token from §4. "Composed" me
 - **Skeleton:** `RadzenSkeleton` with `color-surface-hover` and `radius-sm`, used for lists, trees, cards and the workspace while loading.
 - **Show it only after 300ms**, so fast loads don't flash. Keep it for at least 300ms once shown.
 - **Busy controls:** use the button busy state (§6.1), not a page spinner.
-- **Real progress** (uploads): use `RadzenProgressBar` with a value and a text percentage. Use the indeterminate bar only for long operations with no known progress.
+- **Uploads never show a percentage** (RV-5, RV-41): each queued file is Waiting, Uploading… (the spinner, `.zauber-spin`; `.is-wait` while queued) and then Uploaded (`s07-d`, `s07-g`).
+- **Real progress** with a known value (Publish with descendants, `c19-b`): `RadzenProgressBar` on our tokens (track `color-surface-hover`, value accent, `space-2` high, fully round; the shared `.rz-progressbar` rule). Use the indeterminate bar only for long operations with no known progress.
 - **Region announcements:** loading regions set `aria-busy="true"` and announce when they finish.
 
 ### 6.13 Other components in use
 - **`RadzenCard`:** property group cards and dashboard cards. Use `radius-lg`, a 1px `color-divider` border, 24px padding and no shadow.
 - **`RadzenSelectBar`:** workspace views. The selected item gets a tint plus an accent edge.
-- **`RadzenBreadcrumb`:** the footer breadcrumb and the panel stack breadcrumb, in `type-small`. The footer breadcrumb is the ancestors and then the current item, truncating with an ellipsis (RV-27).
+- **`RadzenBreadcrumb`:** the footer breadcrumb and the panel stack breadcrumb, in `type-small`. The footer breadcrumb is the ancestors and then the current item; the last name shrinks and ends in an ellipsis (RV-27; `zauber-surface.css`, `c19-d`).
 - **The Info history** is a list of rows with a pager of 10 (`04`, RV-25), not a `RadzenTimeline`.
 - **`RadzenDataList`:** the media grid view (L7).
-- **`RadzenMenu`, `ContextMenuService`:** entity menus. Rows are 36px, with a title row, separators, and danger items last.
+- **`RadzenMenu`, `ContextMenuService`:** entity menus. Rows are 32px as drawn (`.zauber-menu .item`; 44px targets at ≤768, §10), with a title row, separators, and the destructive item last, in red, after a separator (`.zauber-menu .item.danger`; RV-23). The unused `.rz-menuitem.zauber-danger` rule, which needed `!important`, was removed in M0.9.
 - **`RadzenAppearanceToggle`:** the theme toggle. See §5.3.
-- **`RadzenUpload`:** inside `MultipleMediaUpload` only. Restyle the drop zone; don't replace it.
+- **File input:** Blazor's `InputFile`, not `RadzenUpload` (ZauberCMS uses none): `MultipleMediaUpload` (`ZC/Editors/MultipleMediaUpload.razor:44`), the media item's file (`ZC/Admin/MediaSection/Dialogs/UpdateMediaForm.razor:60`) and the type import panel (`types/t36-c`). The drop target is the whole folder view or panel, with an outlined Upload button as the keyboard path (`s07-c`, `s07-g`; RV-41).
 - **Inline notices** (mock-up class `.zauber-alert`, M0.6): danger by default (the validation summary, `FormErrorSummary`). The `.info` and `.warn` tones change only the colours: the tone's tint, its on-tint text, and an edge at 30% (info) or 45% (warn) of the tone. In-page only, never as a toast (§6.7).
 
 ### 6.14 One editor surface (every workspace)
@@ -577,14 +585,14 @@ Lee, 30 Nov 17:13: *"there needs to be consistency."* The content type editor ha
 
 | Part | What it looks like | Mock-up class (single source) | Tokens |
 |---|---|---|---|
-| Header | White band, 1px divider below. Back, icon tile, then the name (borderless `zauber-name-input`) or a read-only title with a meta line, then the view `RadzenSelectBar`, then Actions | `.zauber-ws-head > .zauber-ws-row`; `.zauber-ws-name` (`.zauber-ws-sub` + `.zauber-ws-meta` for alias and description; `.zauber-ws-title h1 + .meta` for read-only pages); `.zauber-viewbar`; `.zauber-ws-actions` | `color-surface`, `color-divider`, `size-workspace-header`, `space-3`/`space-4` |
-| Tab bar | `RadzenTabs` underline tabs, **inside the white header**, never on the grey canvas. Counts are **error counts only**. Tools that act on tabs (Add tab, Edit tab, Reorder) sit at the right end of the same row | `.zauber-ws-tabs` (+ `.zauber-ws-tools`). In a side panel it's the same class, inset `space-6` (`.zp-head .zauber-ws-tabs`) | `--rz-tabs-*` (§4.10), `space-8` inset, `color-danger` count |
+| Header | White band, 1px divider below. Back, icon tile, then the name (borderless `zauber-name-input`) or a read-only title with a meta line, then the view `RadzenSelectBar`, then Actions. A header without view tabs is the same plain row (there is no `.no-tabs` variant since M0.9); with no Actions the row keeps the Actions slot's right-hand gap by itself, never an empty slot | `.zauber-ws-head > .zauber-ws-row` (`.zauber-ws-row:not(:has(> .zauber-ws-actions))` keeps the gap); `.zauber-ws-name` (`.zauber-ws-sub` + `.zauber-ws-meta` for alias and description; `.zauber-ws-title h1 + .meta` for read-only pages); `.zauber-viewbar`; `.zauber-ws-actions` | `color-surface`, `color-divider`, `size-workspace-header`, `space-3`/`space-4` |
+| Tab bar | `RadzenTabs` underline tabs, **inside the white header**, never on the grey canvas. Counts are **error counts only**. Tools that act on tabs (Add tab, Edit tab, Reorder) sit at the right end of the same row; in reorder mode only "Done reordering" is there (`s06-b`, RV-38). A section with one dashboard has no tab strip (§6.4) | `.zauber-ws-tabs` (+ `.zauber-ws-tools`). In a side panel it's the same class, inset `space-6` (`.zp-head .zauber-ws-tabs`) | `--rz-tabs-*` (§4.10), `space-8` inset, `color-danger` count |
 | Background | The grey canvas fills everything under the header. Content sits in one centred column | `.rz-body.zauber-body`, `.zauber-ws-scroll` (`.no-foot` when there's no footer), `.zauber-ws-inner` (`.wide` for grids, lists and dashboards) | `color-canvas`, `size-content-max` (1120), `size-content-wide` (1280), `space-6`/`space-8`, `space-5` gap |
-| Group card | One white `RadzenCard` per tab (groups are visual only), 1px divider border, `radius-lg`, no shadow. Optional head (h3 + one line) | `.rz-card.zauber-box` (`.zauber-tabcard` for property cards) `> .zauber-box-head` / `.zauber-box-body` (`.pad`, `.flush` for lists) | `color-surface`, `color-divider`, `radius-lg`, `space-6` |
+| Group card | One white `RadzenCard` per tab (groups are visual only), 1px divider border, `radius-lg`, no shadow. Optional head (**h2** + one line; h3 inside a side panel, under the panel's h2 title): card titles are `h2` under the page's `h1` (§9) | `.rz-card.zauber-box` (`.zauber-tabcard` for property cards) `> .zauber-box-head` (styles `h2` and `h3`) / `.zauber-box-body` (`.pad`, `.flush` for lists) | `color-surface`, `color-divider`, `radius-lg`, `space-6` |
 | Property row | `EditorRow`: label column (label, required star, help) then the editor. Hairline between rows. A type editor adds a fixed 160px row-actions column; the property's alias sits under its name | `.zauber-prop` (`.zauber-prop-label`, `.zauber-prop-editor`; `.has-actions` + `.zauber-prop-actions`; `.is-inherited`; `.zauber-alias`); `.zauber-prop-add` closes a type card | `size-label-column` (240), `space-7` column gap, `space-5` row padding |
-| Property row in a side panel | The same rule as the workspace: **a row narrower than 700px stacks the label above the control** (Umbraco's `umb-property-layout`, RV-19). Panels are 1200px wide (L-6), so their rows use the label column; at ≤768 and in narrow windows they stack. In the app `EditorRow` does this with a container query on the row | `.zauber-prop` (no panel-specific rule) | `size-label-column`, `space-2` row gap |
-| Full-width property row | A property set to Full width (the type editor's switch; `ContentEditor.razor:109` passes it to `EditorRow`) has its label above and the editor across the whole card. SEO is full width by default (`SeoProperty.razor:157`; `editors/e13-a`) | `.zauber-prop.is-full` (shared in M0.9) | as the property row |
-| Footer | Sticky 64px bar: breadcrumb, Ctrl S hint, buttons | `.zauber-ws-foot`, `.zauber-hint`, `.zauber-foot-btns` | `size-workspace-footer`, `color-surface`, `color-divider` |
+| Property row in a side panel | The same rule as the workspace: **a row narrower than 700px stacks the label above the control** (Umbraco's `umb-property-layout`, RV-19). Panels are 1200px wide (L-6), so their rows use the label column; at ≤768 and in narrow windows they stack. In the app `EditorRow` does this with a container query on the row | `.zauber-prop` (no panel-specific rule); `.zauber-rows` is the rows' container, the query's box (under 700px the rows stack; M0.9) | `size-label-column`, `space-2` row gap |
+| Full-width property row | A property set to Full width (the type editor's switch; `ContentEditor.razor:109` passes it to `EditorRow`) has its label above and the editor across the whole card. SEO is full width by default (`SeoProperty.razor:157`; `editors/e13-a`) | `.zauber-prop.is-full` (in `zauber-surface.css` since M0.9) | as the property row |
+| Footer | Sticky 64px bar: breadcrumb (the last name ends in an ellipsis, §6.13), Ctrl S hint, buttons | `.zauber-ws-foot`, `.zauber-hint`, `.zauber-foot-btns` | `size-workspace-footer`, `color-surface`, `color-divider` |
 
 **Mobile (≤768px):**
 - The header row wraps.
@@ -601,7 +609,7 @@ These rules all live in the same file.
 
 **How it's kept from drifting:**
 - In the mock-ups, every page styles its workspace only with `mockups/css/zauber-surface.css`, which every batch imports. The pages are hand-kept HTML, rendered by `mockups/src/render.py` (`mockups/src/README.md`).
-- Batch CSS (`zauber-blocks.css`, `zauber-screens.css`, `zauber-types.css`, `zauber-b5.css`, `zauber-b6.css`, `zauber-b7.css`) may style **content inside** a card or a row. It may not style the header, tabs, view bar, canvas, card or row themselves, in a side panel either (M0.2 moved the last such rules into the shared files).
+- Batch CSS (each batch's own `css/` folder) may style **content inside** a card or a row. It may not style the header, tabs, view bar, canvas, card or row themselves, in a side panel either (M0.2 moved the last such rules into the shared files; M0.9 moved every rule two batches shared).
 - In the app, build it once as shared workspace components:
   - the header plus `RadzenTabs`
   - the scroll area
@@ -612,7 +620,7 @@ These rules all live in the same file.
 
 ## 7. Screen specs
 - **What the IDs mean:** each spec names its screen IDs (from `SCREENS.md`) and mock-up files (`mockups/png/<name>@1x.png`, with live HTML in `mockups/html/<name>.html`; @2x renders are made on demand and not committed). Open the HTML in a browser to inspect the exact markup and CSS.
-- **Mock-up status:** `SCREENS.md` holds the status of every screen's mock-up and wins over anything written here. Mock-ups live in `mockups/html|png` (stage 1) and in each batch folder (`mockups/<batch>/html|png`). Building waits for an approved mock-up (§2.2).
+- **Mock-up status:** `SCREENS.md` holds the status of every screen's mock-up and wins over anything written here. Mock-ups live in `mockups/html|png` (stage 1) and in each batch folder (`mockups/<batch>/html|png`). Building waits for an approved mock-up (§2.2). Since 1 Dec every screen in the programme has one (L-8), and the mock-ups are frozen (see the companion files at the top of this guide).
 - **Screens 5–12 (batch 3, 30 Nov):** [`mockups/screens-05-12/`](mockups/screens-05-12/README.md) (side panel shell, type editor, media, dashboards, list views, empty states, global settings and sign-in, feedback). The rows it covers are marked in `SCREENS.md`.
 - **Design decisions (30 Nov):**
   - confirm buttons are labelled with the action verb, and red only when the action can't be undone;
@@ -635,7 +643,7 @@ These rules all live in the same file.
 - **Skip link:** "Skip to content" is the first focusable element. It's visible on focus and moves focus to `main`.
 - **Sidebar:**
   - The section title (`type-heading`) has the section's "…" (group menus: `SectionNavGroups`) and "+" (create at root).
-  - Nav groups have caption headings (`type-caption`), as in Settings (Settings, Languages, Advanced, SEO) and Structure (Content types, Element types, Compositions).
+  - Nav groups have caption headings (`type-caption`), as in Settings (in code order: Settings, SEO, Languages, Advanced) and Structure (Content types, Element types, Compositions). Structure's captions and Settings' Languages caption carry their own "…" and "+" (§6.9; `shell/b06-a`, `b07-a`).
   - The Recycle bin is a link pinned to the bottom of the sidebar with a count badge (as on `s07-a`), in the Content and Media sidebars, not a sidebar group (U5, Lee, 30 Nov 19:15; R2.9).
 - **Section load failure (A10):** an inline error in place of the section links, "The sections could not be shown", with "Try again". Mock-ups: `mockups/shell/a10-*`.
 - **Mobile:** see §10.
@@ -656,7 +664,7 @@ These rules all live in the same file.
 | 11 | Protected | 16px `lock` icon | `zauber-tree-restricted` (Public access) |
 | 12 | Paging | "Show N more" row after a page of children | Existing `TreeLevelPages` / `TreeLoadMore.PageSize` |
 | 13 | Trashed | Not a tree state any more (U5). Binned items are rows on the recycle bin page (C21, G08), opened from the link pinned to the sidebar foot; the row menu has Restore and Delete | Bin pages (R3.22) |
-| 14 | Context menu open | The "…" stays pressed while its menu is open | `aria-expanded` on the button |
+| 14 | Context menu open | The "…" stays pressed while its menu is open (`.is-open`, §6.3) | `aria-expanded` on the button |
 | — | Sidebar collapsed | 48px rail, Ctrl+[ toggles | Drawn in the same file |
 
 **The "…" menu shows the node's real actions, by section** (from `ZauberCMS.Components/ContextMenus/*`):
@@ -667,10 +675,12 @@ These rules all live in the same file.
 | Content bin | Restore (including "Restore to a chosen place"), Delete permanently, Empty recycle bin, on the bin page (R3.22) |
 | Media | Folder: Create folder…, Upload media… · Move…, Sort children… · Refresh · Move to recycle bin. Image or file: Move… · Move to recycle bin. "+" on folders only |
 | Media bin | The same as the content bin, on the bin page (R3.22) |
-| Structure | Folder: Create content type / element type / composition… (by tree), Create folder… · Move… · Delete. Type: Copy…, Move… · Delete. "+" on folders only |
+| Structure | Folder: Create content type / element type / composition… (by tree), Create folder… · Move… · Delete. Type: Copy…, Move…, Export · Delete (Export downloads at once, RV-39). "+" on folders only |
 | Settings | Languages node: Create… (a language); Dictionary node: Create dictionary item… (R2.15). No other node has items, so no "…" |
 | Users | Role: Delete; the Admin role has none, so no "…". No user nodes (R2.14); Delete user is on the user's page |
-| Section header and group captions | Content: Create content…, Sort content…. Media: Create folder…, Create media…. Structure, each caption: Create (kind)…, Create folder…. Users header: Create role…. Settings › Languages caption: Create language…, Create dictionary item… (R2.15) |
+| Section header and group captions | Content: Create content…, Sort content…. Media: Create folder…, Create media…. Structure, each caption: Create (kind)…, Create folder… · Import… (after a separator; not on "+", RV-39). Users header: Create role…. Settings › Languages caption: Create language…, Create dictionary item… (R2.15) |
+
+**Content sample (1 Dec):** a node whose type has list view on shows no caret, and its pages are never in the tree; a page under it leaves it closed with nothing selected (`ContentTree.razor:389-390`, ZA-470). In the mock-ups the sample "Journal" is a list view on the list-view pages (`s05-b`/`c`/`d`, `s09-a`/`d`, `s12-b`/`d`/`e`) and an ordinary folder of pages elsewhere (`02-shell-tree` and most pages). Both follow the rule, so nothing was redrawn (RV-46).
 
 **Order and layout:** the menu's title row is the node name. Create first, then Copy and Move, Sort children, Refresh; a separator before destructive actions, which come last, in red (by class) (RV-23). "+" runs the node's Create action. Mock-ups: `mockups/shell/b03-a-tree-menus-*` (menus), `b05-a`, `b06-a`, `b07-a` (Media, Structure, Settings tree states), `../screens-05-12/html/s09-b-*` (Users).
 
@@ -700,7 +710,7 @@ These rules all live in the same file.
     - **Save and publish ▾** (publish split): Publish with descendants…, Clear changes (only with a saved draft), Unpublish (only when published; neutral) (§6.8). Schedule is not in this programme.
   - `scroll-padding-bottom: var(--zauber-size-workspace-footer)` on the scroll container keeps focused fields visible (SC 2.4.11).
 - **Validation (C03):**
-  - **Summary:** on Save or Publish, an error summary appears at the top of the content area (`FormErrorSummary`) with one title string, "Fix N problems before publishing" (plural forms). Each item is the field's label as a link (switching tab if needed), then the field's own message. **Focus moves to the first field in error**, as `FormErrorSummary` does. No toast (§6.7).
+  - **Summary:** on Save or Publish, an error summary appears at the top of the content area (`FormErrorSummary`) with one title string per action (plural forms): Save and publish says "Fix N problems before publishing" (R3.8); a refused Save says "Fix N problems before this page can be saved" (`content_fixProblemsSave_one`/`_other`; `blocklist/bl-27`; RV-37). Each item is the field's label as a link (switching tab if needed), then the field's own message. **Focus moves to the first field in error**, as `FormErrorSummary` does. No toast (§6.7).
   - **Fields:** each one shows a 2px danger edge and a `FieldMessage`.
   - **Tabs:** they show counts.
   - **Clearing:** fixing a field clears its message live.
@@ -730,71 +740,87 @@ Two columns, `1fr 350px` as Umbraco's: Links and History on the left, General an
 
 ### 7.5 Content flows (C08–C16). Mock-ups: `workspace/c08`–`c15`, `admin/p08-*`; status in `SCREENS.md`
 - **Create content (C08):** a side panel (the one width) listing the types allowed here (`AllowAtRoot` / `AllowedChildContentTypes`): one row each with icon, name and description; Cancel only (RV-29). With no type allowed, the empty state with Go to Structure (`c08-c`). No search: it isn't drawn, and Umbraco's create dialog has none. If only one type is allowed, skip the panel and open the editor.
-- **List view (C09):** the shared grid (§6.5), showing name, status badge, updated date and by, and row actions; Filter by name above it; 20 rows a page, "Show N more" at 390; no "Sorted by…" caption and no "List view · N articles" meta (`s09-*`). Bulk appears only if Lee approves B7 (parked).
+- **List view (C09):** the shared grid (§6.5), showing name, status badge, updated date (as `Humanize()` writes it) and by, and a row "…" with Move to recycle bin (RV-46); Filter by name above it, no column filters; 20 rows a page, "Show N more" at 390; no "Sorted by…" caption and no "List view · N articles" meta (`s09-*`). Bulk appears only if Lee approves B7 (parked).
 - **Copy, Move, Sort (C10):** side panels (`c10-*`). Copy and Move show the tree; places the page can't go (a type that doesn't allow it, its own subtree) are disabled, so the refusal comes before the button; a status line says where it goes; the button says the verb. Copy has "Include descendants" (a checkbox). Move has "The top level" first and moves only when Move is pressed. Sort children: four Sort by buttons, then a drag handle, Name, Created and Move up/down on each row (`SortableList`, with keyboard support), a status line, Cancel and Sort; with no children, "There are no children" (RV-29).
 - **Public access (C11):** a side panel (`c11-a`): the roles as a checkbox list; tick none to open the page to everyone. When an ancestor already restricts access, the panel says so on opening. No login or error page choice: visitors go to ZauberCMS's sign-in page.
 - **Culture and hostnames (C12):** a side panel (`c12-a`), labelled "Culture and hostnames" on every page: Language, then Domains (root pages only) with Add domain. A refused domain shows the summary and the field message, no toast (`c12-b`).
 - **Recycle bin item (C14):** the read-only workspace with its view bar and Actions ▾, the notice "This item is in the recycle bin. It can't be changed here. Restore it to edit it again." (`RecycledItemNotice`) and Restore, which asks where when the old parent is in the bin (Restore to a chosen place). Mock-ups (batch 5): [`mockups/admin/`](mockups/admin/README.md) `p08-a`, `p08-b`, `p08-f`.
 - **Recycle bin pages (C21, G08):** the title only in the header; Empty recycle bin as a light red button when the bin has items, and plugin items for the bin's top-level node in an "Actions ▾" only when there are any; columns Name and Last updated, 50 rows a page, children inside their row; each row's "…" has Restore and Delete (RV-28, R3.22). Mock-ups: `p08-g` list, `p08-c` row menu, `p08-l` descendants, `p08-m` second page, `p08-n` Empty recycle bin confirm, `p08-o` Delete confirm, `p08-h` empty, `p08-j` at 390, `p08-i` drawer link; media `p08-d`, `p08-e`, `p08-k`.
 - **Confirms (C15):** our confirm component, written as in §6.6: "Delete 'Materials'?" with a with-children text, Cancel and a red Delete (`c15-a`, `p08-o`); "Empty recycle bin?" (`p08-n`); the move-to-bin confirm (`s12-a`, `s12-b`, `s12-d`).
-- **SEO checker (C16):** a side panel (P7).
+- **SEO checker (C16):** a side panel over the page, with the checks' results as status rows (`admin/p26-a`; RV-43, R7.5).
 
 ### 7.6 Property editors (E01–E14). Mock-ups: [`mockups/editors/`](mockups/editors/README.md) `e01`–`e14`
 - **Every editor:**
   - uses the input rules (§6.2);
   - has the default, hover, focus, error, read-only and (where it applies) empty states; read-only is the value as text;
   - is labelled through the property row.
-- **Content and media pickers** use the picked-item card and open the side panel to choose. The card has remove and reorder (drag plus keyboard buttons); Add and Replace are a dashed placeholder button; a picked page that isn't published shows a "Draft" badge (RV-33). In the content picker's panel, search results replace the tree as you type, types not allowed are greyed out, and the footer is Cancel / Choose (`e04-b`). The media picker's panel is today's tree, where one click picks (`e05-b`), until M6.6 draws Umbraco's grid with search and multi-choose (R6.6).
+- **Content and media pickers** use the picked-item card and open the side panel to choose. The card has remove and reorder (drag plus keyboard buttons); Add and Replace are a dashed placeholder button; a picked page that isn't published shows a "Draft" badge (RV-33). In the content picker's panel, search results replace the tree as you type, types not allowed are greyed out, and the footer is Cancel / Choose (`e04-b`). The media picker's panel: R3.17 restyles today's tree, where one click picks (`e05-i`); R6.6 replaces it with Umbraco's grid (`e05-b`, search `e05-e`, at the maximum `e05-f`, 390 `e05-g`, states `e05-h`): a folder card opens, a file card chooses, search spans every folder, choices up to the editor's maximum, footer Cancel / Choose. Its Upload tab uploads on drop into the chosen folder, then shows the new files chosen on the Media tab (`e05-d`; RV-41).
 - **Navigation items** are a tree in the row, each with "…" and "+", opening the item in a side panel (`e09-*`); deleting an item asks first. The **API key picker** is a dropdown of key names (`e11-a`). Both as the code has them (RV-34).
 - **Character counter:** always shown, "46 / 70" (§7.3).
 - **Rich text:** §6.10; TinyMCE's skin follows the admin theme. **Code editor:** a monospace font, the theme follows light/dark (`vs-dark` in dark), and a visible focus ring (`e08-a`).
 - **Image cropper:** inline in the property row: the image with its focal point and the crops beside it (`e06-a`), not a panel; arrow keys move the focal point (1%, Shift 10%). The media picker's per-pick crops open in a side panel (`e05-c`).
-- **Each editor's settings panel** is in P5 (F09/F10). Mock-ups (batch 6): [`mockups/editor-settings/`](mockups/editor-settings/README.md) `f10-a`…`f10-r` (all 17 forms) and mobile `f10-s`; `f10-a` replaces batch 4 `t03-a` (now in `mockups/types/html-superseded/`).
+- **Each editor's settings panel** is in P5 (F09/F10). Mock-ups (batch 6): [`mockups/editor-settings/`](mockups/editor-settings/README.md) `f10-a`…`f10-r` (all 17 forms) and mobile `f10-s`; the block list's `f10-b` v2 and `f10-b-2`…`f10-b-6` (P4, §8.12); the list Data tab `f10-j`, Datasource `f10-j-b`, 390 `f10-j-c`; `f10-a` replaces batch 4 `t03-a` (now in `mockups/types/html-superseded/`).
+- **SEO property:** its SEO checker tab is `admin/p26-b` (M7.9).
 
 ### 7.7 Dashboards (C01, C13, F01, G01, H01, I01). Mock-up status: `SCREENS.md`
 - **Layout:** card-based on the canvas, in a responsive grid (one column at 390, two at 768 and up, and three where the cards allow, per the mock-up).
-- **Content dashboard cards:**
-  - **Welcome:** static text whose links go only to real screens.
-  - **Recent activity** and **Your activity:** from the existing `LoadAllUserData` / `LoadYourUserData`, with the type icon (pages have no image).
+- **Tabs:** a section with one dashboard (Content, Media) shows it straight under the header, with no tab strip; with two or more (Structure, Users) the tabs sit in the page header (RV-45, R8.2).
+- **Content dashboard cards** (`s08-a`, `s08-c`; new site `s10-b`):
+  - **Welcome:** the user's name and one line ("Welcome, Lee M"), with no links and no time-of-day greeting; shown on a new site too (RV-45).
+  - **Recent activity** and **Your activity:** lists from `LoadAllUserData` / `LoadYourUserData` with the parent and status included (R8.2), the type icon (pages have no image), and dates as `Humanize()` writes them.
   - **No stat tiles and no Continue editing** (Umbraco has neither; RV-6).
-  - **Unpublished content:** opens C13.
-- **Other sections:** Media, Structure, Settings and Users keep their existing dashboards (`MainMediaDashboard`, `MainStructureDashboard`, `StructureInfoDashboard`, `LatestUsersDashboard`, `LatestRolesDashboard`), restyled as cards.
+  - **Unpublished content:** a sentence card with an outlined "Show the list", hidden at 0. It opens C13, the collection table in a side panel: Name, Status, Last updated, Updated by, 50 a page (`workspace/c13-a`…`c13-e`).
+- **Other sections:** Media, Structure and Users keep their existing dashboards (`MainMediaDashboard`, `MainStructureDashboard`, `StructureInfoDashboard`, `LatestUsersDashboard`, `LatestRolesDashboard`), restyled as cards, each grid with one toolbar filter and none at 390 (`p09-a`, `p09-b`, `s08-b`, `types/t09`, `p04-a`; R8.3).
+- **Settings landing (H01):** an administrator goes to Global settings; a non-administrator with no Settings dashboard sees an empty-state card with no action (`admin/p40-a`, `p40-b`; RV-45).
 - **No fake charts and no sample numbers.**
 
-### 7.8 Media (G01–G07). Mock-up status: `SCREENS.md`
+### 7.8 Media (G01–G08, K07). Mock-up status: `SCREENS.md`; folder and upload `screens-05-12/s07-*`, the rest [`mockups/media/`](mockups/media/README.md)
 - **Folder (G02):**
-  - **Grid view** (`RadzenDataList`) of thumbnail cards (from `GetResizeUrl`), showing name and type/size.
-  - **Table view** on the shared grid, with a toggle that's remembered per user (local storage).
-  - "Show more" paging, and empty and loading states.
-- **Upload (G03):** dropping files anywhere on the folder shows a full-area drop target ("Drop files to upload to *Folder*"). Uploads queue inline on the Media view with busy and ready states (never a percentage), and files refused at pick time (type, size) are listed as "These files weren't added". An Upload button is the keyboard path. It uses the `MultipleMediaUpload` path. There is no separate Upload tab (RV-5).
-- **Media item (G05):** the workspace pattern. It shows a preview (image with focal point / file icon / SVG), properties, and an Info view with **Referenced by** (usage).
+  - **Grid view** (`RadzenDataList`) of thumbnail cards (from `GetResizeUrl`), showing name and type/size; folder cards show no counts.
+  - **Table view** on the shared grid, with a toggle that's remembered per user (local storage). The table sorts by Name and Last updated only.
+  - **Sort** menu with the seven orders; the default is Last updated, newest first (a release note; RV-41). Filter by name.
+  - "Show more" paging, the grid skeleton, empty and could-not-load states (`s07-h`, `s10-a`).
+- **Upload (G03):** dropping files anywhere on the folder shows a full-area drop target ("Drop files to upload to *Folder*"). Files dropped or chosen with the Upload button (outlined, at the end of the toolbar; the keyboard path) upload at once, one at a time: each queued file is Waiting, Uploading… and then Uploaded, never a percentage. Files refused at pick time (type, size) are listed as "These files weren't added", each with its reason. It uses the `MultipleMediaUpload` path. There is no Upload tab and no staging step (RV-5, RV-41; `s07-c`, `s07-d`, `s07-g`).
+- **Create (G06):** Create folder is a side panel with one name field and a primary "Create folder" (`media/g06-a`, `g06-b`). Upload media and Create media open the one upload panel, which uploads on drop as the folder does and has Close only (`g06-c`, `g06-d`; RV-40, RV-41).
+- **Media item (G05):** the workspace pattern, with the name in the header, the views Details | Info, Save only and an Actions ▾ (nothing is created under a file). Details: the file row (its name and Remove image or Remove file) above the preview, the focal point with Centre (none on an SVG), then the properties. Info: Links and Referenced by on the left (10 a page; a use inside a block names its page), General on the right (`media/g05-a`…`g05-g`; RV-40).
+- **Move (G07):** the item, its subtree and every file are greyed; the top level is allowed; choose, then press Move (`g07-a`, `g07-b`).
+- **Binned item (K07):** read-only (§6.2), the bin notice with Restore, no footer; Info puts Status first (`k07-a`, `k07-b`).
 - **Bulk (G04):** only if Lee approves B7 (parked).
 
 ### 7.9 Lists, empty, loading and error states (K01–K03, A11, A12, J06, J07). Mock-up status: `SCREENS.md`
-- **Empty state (`AdminEmptyState`, R3.3):** an icon, a title ("No pages yet"), one line of help, and **one real primary action** (for example Create page or Upload). A compact variant is used in trees and cards. No action at all is better than a fake one: an empty recycle bin keeps only its help line (RV-28).
+- **Empty state (`AdminEmptyState`, R3.3):** an icon, a title ("No pages yet", `type-heading`), one line of help (`type-body`), and **one real primary action** (for example Create page or Upload). Mock-up class `.zauber-empty` (`.tile`, `.tile.neutral`; inside a grid it fills the grid body). A compact variant is used in trees and cards. No action at all is better than a fake one: an empty recycle bin keeps only its help line (RV-28).
 - **Loading:** a skeleton matching the final layout after 300ms, kept at least 300ms once shown; button busy states; `aria-busy` (`s12-g`).
 - **Errors:**
   - **Inline:** in place of a region's content when its load fails: the region keeps its title; "{0} could not be loaded", the log line, and Retry (`general_retry`) only where a retry works; Retry shows the skeleton and moves focus to the region (`s12-g`, `s09-c`).
   - **Error boundary (`AdminErrorBoundary`):** "{0} could not be shown" and "The details are in the site's log.", with Try again, as the code has it (`s12-a`, `s12-c`).
   - **Blazor error bar:** restyled, fixed to the bottom, with Reload (`s12-a`).
   - **One way per failure** (the table on `s12-g`): a load → the inline error; a part that throws → the error boundary; a save → the fields and the summary, or the "Not saved" toast when the server fails; a tree or Actions menu action → the "Action failed" toast; the connection or the app → the error bar.
-- **404 / 403 (J06):** the workspace area shows "Page not found" or "You don't have access to this section", with a link back to the section's start. There's no stack trace.
+- **404 / 403 (J06):** the workspace area shows "Page not found" or "You don't have access to this section", with a primary button back to the section's start (as `c02-c`). There's no stack trace. The 404 keeps the shell and the section's sidebar (`account/j06-a`); the 403 shows the shell with no sidebar (`j06-b`), and a signed-in user with at least one section who is refused an admin address goes there, not to `/Account/AccessDenied` (R8.6; RV-44).
+- **IP allow-list refusal (J07):** a static page in the account card, rendered outside `/admin` (`account/j07-a`; RV-11, R8.6).
 
 ### 7.10 Structure, Settings, Users and Account (F*, H*, I*, J*). Mock-up status: `SCREENS.md`
 - **Type editors (F02–F14):** the same workspace pattern as content, on the one editor surface (§6.14). Mock-ups: [`mockups/types/`](mockups/types/README.md) (batch 4; scope and flags in `mockups/types/FLAGS.md`). Content types have four views: Design, Structure, Templates and Settings (a select bar). **Element types and compositions have only Design and Settings.**
-  - **Design:** one tabcard per tab (groups are visual only). Each property is the real `PropertyEditor.razor` row on `.zauber-prop.has-actions`: the name is edited **inline**, the alias sits under it (click to change, with a warning panel), then a description textarea; the editor chip is read-only (**there is no "change editor"**: delete and re-add); Value required and Full width switches; Validation opens its panel. Row actions: move up/down, settings, move to tab, delete. Properties from a composition show "From {composition}" and no actions.
+  - **Design:** one tabcard per tab (groups are visual only). Each property is the real `PropertyEditor.razor` row on `.zauber-prop.has-actions`: the name is edited **inline**, the alias sits under it (click to change, with a warning panel), then a description textarea; the editor chip is read-only and shows the editor's name in sentence case and its full alias (`ZauberCMS.Textbox`) (**there is no "change editor"**: delete and re-add); Value required and Full width switches; Validation opens its panel. Row actions: move up/down, settings, move to tab, delete; Settings only when the editor has settings, its slot kept so the actions line up (RV-16, `t21-a`). Properties from a composition show "From {composition}" and no actions.
+  - **Alias:** a type's or property's alias follows its name until the first save, then locks; the lock button unlocks it for editing in place (`t20-a`…`t20-c`; RV-38). Alias clashes and tab error counts: `t35-a`…`t35-d`.
   - **Structure** is the permissions view: Allowed at root, Allowed child content types, Enable list view. **Compositions are in Settings, not Structure.**
   - **Templates:** Allowed views only. Views are code; there is no template editor.
-  - **Settings:** compositions, element type (with preview image and block label for element types), Details.
+  - **Settings:** compositions, element type (with the block label for element types; no preview row, `t07-b`), Details. Is element type is read-only, with its reason, while the type is in use (`t34-a`).
   - **No shared data types:** editor configuration lives per property, in the property's settings panel (`ZC/Editors/Settings/*`). Draw the editor picker and the per-property settings panel, never a data-type library.
   - **Multi-selects:** the Structure tab's Allowed child content types is a closed `RadzenDropDown` Multiple with Chips, **not** the 250px `RadzenListBox` with checkboxes (T1, Lee, 30 Nov). This is the only chips multi-select: allowed views, compositions and the F10 editor settings forms stay today's `RadzenListBox` unless Lee says otherwise.
   - **Compositions "Used by"** (B8, Lee, 30 Nov): composition Settings lists the types that use it, the header shows the count, and deleting a composition in use names those types (R5.12, R5.13).
-  - **Property editor picker** groups the editors by category, and search spans every group (B10, Lee, 30 Nov; R5.14).
-  - Reorder mode is a toggle. Details are in `ROADMAP.md` P5.
-- **Settings screens (H02–H09):** the workspace pattern for forms (Global settings with its tabs) and the shared list pattern for lists (languages, dictionary, audit log, redirects, sitemaps), with side panels for create and edit. Mock-ups (batch 5): [`mockups/admin/`](mockups/admin/README.md) `p06-*` (Global settings Media and Identity tabs), `p03-*` (languages, dictionary), `p07-*` (audit log).
-- **Users (I02–I04):** the shared list for users per role. The user editor and role editor use the workspace pattern. Section access in the role editor is today's checkbox list with each section's name. There are no icons: `ISection` has none, and hard-coding ours would favour built-ins over plugins (RV-7). Mock-ups (batch 5): [`mockups/admin/`](mockups/admin/README.md) `p04-*` (users, user and role editors), `p02-*` (role tabs and properties), `p05-*` (members as users).
-- **Account pages (J01–J04, J08):** a centred card on the canvas with the logo, and labels above the fields. Errors use the summary and field rules. "Forgot password" is a link. External logins appear only when configured.
-- **Installer (J05):** the same card pattern, with a step indicator.
+  - **Property editor picker** groups the editors by category, and search spans every group (B10, Lee, 30 Nov; R5.14). Groups and editors are in name order under plain headings, with no counts (RV-38).
+  - Reorder mode is a toggle; in it the tab row holds only "Done reordering" (`s06-b`, `t38-a` at 390). Details are in `ROADMAP.md` P5.
+  - **Create, copy, folders, move (F12, F13):** a new type opens with one "Content" tab (`t30-a`…`t30-c`); Create folder is a side panel and a folder has its own page (`t30-d`, `t30-e`); Copy opens an unsaved copy (`t30-f`); Move lists folders only, the top level first (`t31-a`) (RV-39).
+  - **Deletes (F13):** a type in use, a folder with types and an element type in use are refused with what uses them (`t32-a`…`t32-d`); deleting a property or a tab asks first, and when data would go the confirm counts the values, pages and blocks (`t33-a`, `t33-b`, `t39-a`…`t39-d`). An own tab is deleted from the Edit tab panel's footer (Delete tab, `t04-c`, `t04-d`) after the confirm; a tab that holds properties gets the counted confirm (`t39-d`); a composition's tab can't be deleted from a type (RV-39).
+  - **Export and import (F14):** Export on a type's "…" downloads at once; Import… on each Structure caption's "…" opens a panel with a drop zone; an existing alias is refused, and warnings keep the panel open with the report (`t36-a`…`t36-g`; RV-39).
+- **Settings screens (H02–H09):** the workspace pattern for forms (Global settings with its tabs) and the shared list pattern for lists (languages, dictionary, audit log, redirects, sitemaps), with side panels for create and edit; each list has a row "…" menu and one toolbar filter (§6.5), and every list inside a form is the E11 list editor, Add last (RV-34, RV-43). Mock-ups: `screens-05-12/s11-a` (General) and batch 5 [`mockups/admin/`](mockups/admin/README.md) `p06-*` (Global settings Media and Identity tabs), `p22-a` (the IP allow-list without your own address), `p03-*` and `p20-*` (languages, dictionary), `p07-*` and `p21-*` (audit log), `p23-*` (SEO checker), `p24-*` (redirects), `p25-*` (sitemaps), `p26-*` (SEO checker panel and tab).
+- **Users (I02–I04):** the shared list for users per role: one filter over username and email, no column filters or sorting, newest updated first, 50 a page (RV-42). The user editor and role editor use the workspace pattern. Section access in the role editor is today's checkbox list with each section's name. There are no icons: `ISection` has none, and hard-coding ours would favour built-ins over plugins (RV-7).
+  - **Role editor:** Sections is the first tab, the role's own tabs follow; Add tab, Edit tab and Add property (outlined) sit at the right of the tab row (`p02-a`, `p04-f`).
+  - **User editor:** Account is the first tab when the user's roles have tabs (`p05-*`, `p11-e`); Update roles is a header button; Change password is in Actions ▾ (for yourself it opens Your account); there is no Delete on your own user (`p04-b`, `p11-a`, `p11-h`).
+  - **Not found and no access** (D68) are shown in place with Go to Users (`p11-b`, `p11-c`, `p12-c`; RV-27).
+  - Mock-ups (batch 5): [`mockups/admin/`](mockups/admin/README.md) `p04-*` (users, user and role editors), `p02-*` (role tabs and properties), `p05-*` (members as users), `p10-*` (users list states), `p11-*` (user editor states), `p12-*` (role editor states); the list `screens-05-12/s09-b`.
+- **Account pages (J01–J04, J08):** a split: the bundled image (decorative) beside the account card, the image hidden at ≤768; the card has the Zauber mark and labels above the fields; a site replaces the layout through `IAccountLayout` (RV-11). Errors use the summary and field rules; a typed password is cleared after a refusal; Show password is an icon button inside the box. "Forgot password" is a link. External logins appear only when configured, as a sentence with no icon (RV-44). Mock-ups: `screens-05-12/s11-b`…`s11-h`, [`mockups/account/`](mockups/account/README.md) `j02`–`j04`, `j08`.
+- **Installer (J05):** a rail of steps beside a centred sheet; Back on the left and the primary on the right; the existing-site path (D500) (`account/j05-a`…`j05-o`; RV-44).
 
 ## 8. Block list editor
 **Today:** see `BLOCKLIST-CURRENT.md`. In short:
@@ -803,7 +829,7 @@ Two columns, `1fr 350px` as Umbraco's: Links and History on the left, General an
 - **Interaction:** drag and keyboard reorder, live announcements, a catalogue with cover images and search, label templates, and previews rendered in a shadow root.
 - **Missing:** collapse, copy/paste, block settings, min/max, hard allowed types, validation that bubbles up from nested blocks, a panel breadcrumb and a design-system pass.
 
-**Design:** the block list mock-up pack is [`mockups/blocklist/`](mockups/blocklist/README.md) (D01–D15; start at its README, then [`FLAGS.md`](mockups/blocklist/FLAGS.md)). Drawn and QA'd 30 Nov; with Lee for review. Nothing in P4 is built until they're approved.
+**Design:** the block list mock-up pack is [`mockups/blocklist/`](mockups/blocklist/README.md) (D01–D15; start at its README, then [`FLAGS.md`](mockups/blocklist/FLAGS.md)). Approved 1 Dec (L-8; M4.1–M4.7) and frozen; every page was aligned the same day (RV-35–RV-37).
 
 **Recommendation (Design Manager, `mockups/blocklist/FLAGS.md` §1):** edit every block in a side panel, stacked; nothing is edited inline.
 
@@ -821,33 +847,35 @@ Two columns, `1fr 350px` as Umbraco's: Links and History on the left, General an
 1. **Block row (D01, D02):**
    - A compact card on `color-surface` with a `color-divider` border and `radius-lg`.
    - **Left:** a drag handle (it's also a "Move" button for screen readers, with the existing Move up/down buttons).
-   - **Then:** the type icon, the **label** (`IBlockLabelService` output, `type-label`), the type name (`type-small`, secondary) and a status badge (Unpublished).
-   - **Right:** Edit, a "…" menu (Move up, Move down and Delete; Copy is deferred, B1) and collapse.
+   - **Then:** the type icon (neutral: no per-type tint), the **label** (`IBlockLabelService` output, `type-label`), a meta line of type name · description (`type-small`, secondary; never counts or values) and a status badge (Unpublished).
+   - **Right:** Edit, Settings (only when the type has a settings element type), a ⋮ menu button (`aria-haspopup="menu"`: Edit, Settings, Move up, Move down, Delete…; no Move to position; Copy is deferred, B1) and collapse (RV-35).
    - The actions show on hover and focus and are always visible on touch.
    - The **preview** (`BlockPreview`, inert, in a shadow root) shows under the header when the row is expanded.
    - The whole row is a labelled group (`aria-label` = label).
 2. **Collapse (D12):** each row collapses to its header row, and the list has a "Collapse all / Expand all" toggle. The state is kept for the editor session only (no data, no localStorage). A collapsed block with errors still shows its error mark.
-3. **Insert points (D03):** between rows, an "Add block here" button appears on hover and focus (always on touch). The "Add block" button at the end of the list is secondary, full width.
-4. **Drag (D04):** while dragging, the row lifts (`elevation-2`) and a 2px accent insertion line shows the drop point. Invalid targets show nothing. Keyboard users use Move up/down, with live announcements (existing).
-5. **Catalogue (D05):** a side panel (M or L). It has a search field (focused on open), cards with the cover image or icon, name and description, and allowed types only. The empty result reads "No block types match". Paste is deferred (B1): not built.
+3. **Insert points (D03):** before each row (none after the last), an "Add here" button labelled "Add a block before …" appears on hover and focus (always on touch). The "Add block" button at the end of the list is secondary, not full width (`bl-01`).
+4. **Drag (D04):** while dragging, the row lifts (`elevation-2`) and a dashed drop slot shows where it will land (`bl-08`; R4.2). Invalid targets show nothing. Keyboard users use Move up/down, with live announcements (existing).
+5. **Catalogue (D05):** its own side panel (the one width, L-6), whose breadcrumb ends "Add block". It has a search field over name and description (always shown, focused on open), one card layout with the cover image or, where there is none, the type's icon, name and description, and allowed types only, with no disabled cards. Group headings only when a listed type sits in a folder; at ≤768 cards are at least 160px. The empty result reads "No block types match". One allowed type skips the catalogue; a new block's panel is titled "Add {type}" (`bl-02`, `bl-13`…`bl-15`, `bl-18`; RV-35). Paste is deferred (B1): not built.
 6. **Editing panel (D06–D08):**
    - It uses the side-panel shell, one per level, stacked with offsets.
-   - The panel header shows a **breadcrumb** (Page › Block › Block), from the `ContentEditScope` chain.
-   - The footer has **Done** (commit to the parent level, secondary), **Cancel** (roll back everything inside, tertiary) and the **Published** switch (Lee, 30 Nov 16:43).
-   - **Back, a peek or a breadcrumb link** commits the level and keeps its changes, even with errors; the errors are marked and bubble (R4.12). Done validates its own block and stays open if it's invalid. **Close all** asks Keep / Discard / Stay.
-   - When the block's type has a settings element type, the panel header has **Content | Settings** views (R4.10d); the element type's own tabs sit below.
+   - The panel header shows a **breadcrumb** (page › block › block), from the `ContentEditScope` chain, never the property's name. At ≤768 it folds to "… / parent / current" and the "…" opens a sheet of the hidden levels (`bl-24`, `bl-25`).
+   - There is no Name box: the stored name stays the label fallback (R4.4).
+   - The footer has **Done** (commit to the parent level, **primary**), **Cancel** (roll back everything inside, secondary) and the **Published** switch (Lee, 30 Nov 16:43; RV-36, as the frames and Umbraco's block workspace draw it).
+   - **Back, a peek or a breadcrumb link** commits the level and keeps its changes, even with errors; the errors are marked and bubble (R4.12). Done validates its own block and stays open if it's invalid. **Close all** asks Stay, Discard changes or Keep changes (`bl-16`, `bl-17`).
+   - When the block's type has a settings element type, the panel header has **Content | Settings** views (R4.10d); each view shows its element type's own tabs below (`bl-20`, `bl-21`; a type without settings has no switch, `bl-22`).
    - A nested block list inside a block renders the same list component, at any depth up to the limit.
 7. **Validation (D09, SB11):**
    - P4 validates opened blocks only (client-side bubbling, Lee 30 Nov). Whole-tree server validation, including blocks that were never opened, is deferred (`ROADMAP.md` Deferred).
    - An invalid block shows a danger edge and "N problems" on its row; each parent block shows "Contains problems"; the property row shows the total; the tab count and the page's summary include it.
    - The summary link opens the panel stack down to the invalid block and focuses the field.
-8. **Limits (D11, D15, SB15):** at max, the Add controls are left out and replaced by the text "Maximum of N blocks reached". Under min, a list message shows on save. Disallowed types never appear in the catalogue, and a save that contains one is refused with a message. At the depth limit (20), Add is left out with the text "Blocks can't be nested deeper than 20 levels".
-9. **Read-only (D10):** in the recycle bin, rows show their previews and an "Open" button. The panel shows Close only.
+   - A refused page Save says "Fix N problems before this page can be saved", the items as paths (`bl-27`); back at level 2 after Back with errors, the child's row is marked and focused (`bl-28`). A nested list checks its own min/max in the browser, so its count error joins the same summary (`bl-29`; RV-37).
+8. **Limits (D11, D15, SB15):** at max, the Add controls are left out and replaced by the text "Maximum of N blocks reached". Under min, a list message shows on save. Disallowed types never appear in the catalogue, and a save that contains one is refused with a message. At the depth limit (20), Add is left out with the text "Blocks can't be nested deeper than 20 levels". A nested list with a maximum shows its count in its bar ("2 of 3 blocks"), never a note under Add. The page-wide 5,000-block cap is a save refusal with its own message (R4.13).
+9. **Read-only (D10):** in the recycle bin, rows show their previews and an "Open" button. The panel keeps its Content | Settings views, shows values as text and has Close only (`bl-23`).
 10. **Copy/paste (D13, SB12, B1): deferred (Lee, 30 Nov).** Nothing is built until Lee approves B1: no Copy icon, Clipboard tab or Paste button.
-11. **Block settings (D14, SB13, B2): approved (Lee, 30 Nov).** A Settings tab in the block panel; each block's settings are a separate Content row, saved, versioned, copied and deleted with the tree (data-model change).
-12. **List settings panel (D16):** in the type editor's property settings (P5). It holds stylesheets and allowed element types, plus min/max once SB15 is built.
+11. **Block settings (D14, SB13, B2): approved (Lee, 30 Nov).** A Settings view in the panel header (§8.6; `bl-20`…`bl-23`, `bl-26`); each block's settings are a separate Content row, saved, versioned, copied and deleted with the tree (data-model change).
+12. **List settings panel (D16):** in the type editor's property settings, built in P4 (R4.10c): Blocks (one row per type: the element type and its optional settings element type; Add block type opens a picker with the types already listed greyed out), Number of blocks (one minimum–maximum range, refused when the minimum is higher), Add button label and Stylesheets. No panel size (L-6). Mock-ups `editor-settings/f10-b`, `f10-b-2`…`f10-b-6` (RV-37).
 
-**Backend / feature work (P4, Lee's calls 30 Nov):** client-side validation bubbling for opened blocks (SB11 whole-tree server validation deferred), SB15 min/max and allowed types enforced on save (small), SB13 block settings as a separate Content row per block (large, **data-model change**) and B3 catalogue groups, cover images and panel size per block type. Depth stays at 20 (SB14). Deferred: SB12 copy/paste (B1) and B6 block grid. Everything else in P4 is UI only.
+**Backend / feature work (P4, Lee's calls 30 Nov):** client-side validation bubbling for opened blocks (SB11 whole-tree server validation deferred), SB15 min/max and allowed types enforced on save (small), SB13 block settings as a separate Content row per block (large, **data-model change**) and B3 catalogue groups and cover images (panel size per block type dropped, L-6). Depth stays at 20 (SB14). Deferred: SB12 copy/paste (B1) and B6 block grid. Everything else in P4 is UI only.
 
 **Scope commit finding (read-only code check, 30 Nov, at `50364219`):** today a block level can't be committed to its parent while it has validation errors. `ContentEditScope.Commit()` itself has no validation check (`ZauberCMS.Components/Editors/Models/ContentEditScope.cs` L72–80), but the only path that commits a level is the block editor's Save, and that stops on `ValidateService.CanSave` (`ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor` L910–913: `if (!await ValidateService.CanSave(WorkingCopy!, _validation)) { SelectFirstInvalidTab(); return; }`): the panel stays open with its edits, and nothing reaches the parent. `mockups/blocklist/FLAGS.md` §5.2 ("Back keeps changes", even with errors) needs a new commit path that skips `CanSave` and marks the block invalid (ROADMAP R4.12). **No Back button ships without it.**
 
@@ -866,7 +894,7 @@ The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScope
 - **Target:** WCAG 2.2 level AA on every admin screen, in both themes, at every width. The axe run must show **zero violations** (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`), with menus, panels and dialogs both open and closed.
 - **Landmarks:** one `banner` (header), one `navigation` with `aria-label` (sidebar; the section links are a second `navigation` labelled "Sections"), one `main`, plus `contentinfo` only if a real footer region exists. Side panels and dialogs use `role="dialog"`, `aria-modal="true"` and `aria-labelledby` set to their title.
 - **Skip link:** the first focusable element, "Skip to content", which moves focus to `main`.
-- **Headings:** one `h1` per view (the workspace name's label or the page title), then `h2` for cards and panels. Never skip levels.
+- **Headings:** one `h1` per view (the workspace name's label or the page title), then `h2` for cards and panels; a card inside a side panel, under the panel's `h2` title, is `h3` (§6.14). Never skip levels.
 - **Keyboard map:**
 
 | Where | Keys | Does |
@@ -931,11 +959,11 @@ The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScope
 |---|---|---|---|
 | **L1** | The tree has no row-action slot and uses `aria-activedescendant`; focus is lost after a redraw (ZA-472) | "…" and "+" `RadzenButton`s in the `RadzenTreeLevel` template, shown on hover/focus and always on touch, with `stopPropagation` and `tabindex="-1"`; keyboard route Shift+F10 / Menu key; indent by CSS on `[aria-level]`. Keep our focus script. **ZA-472 stays held; don't raise it upstream without Lee** | Works with that caveat |
 | **L2** | The premium themes are paid | Free Standard plus our tokens (Lee, 15:40) | Resolved |
-| **L3** | `DialogService.OpenSideAsync` is single-panel | Keep the Blazored.Modal stack for side panels inside one `AdminSidePanel` shell; Radzen dialogs for confirms only | Stage 2 mock-up pending |
-| **L4** | Overrides over Radzen internals are fragile | Variables first; one small selector layer with version notes; no `!important`; snapshots catch drift on upgrade | Needs the snapshot suite (P0) |
+| **L3** | `DialogService.OpenSideAsync` is single-panel | Keep the Blazored.Modal stack for side panels inside one `AdminSidePanel` shell; Radzen dialogs for confirms only | Drawn (`s05-*`, one width, M0.7); built in R3.1 |
+| **L4** | Overrides over Radzen internals are fragile | Variables first; one small selector layer with version notes; no `!important`; snapshots of the real admin catch drift on upgrade (the frozen mock-ups are never re-rendered for it) | Needs the snapshot suite (P0) |
 | **L5** | Layout parts render plain `<div>`s; the breakpoint is fixed at 768px | Roles through `@attributes`; use Radzen's own 768 breakpoint; our own scrim element | Works |
 | **L6** | The SplitButton popup opens downward and has no separators | Check that it flips upward in the footer; otherwise use `RadzenButton` + `ContextMenuService`. Separator: a styled divider item | Check in the browser (R3.6) |
-| **L7** | The DataGrid has no card view or bulk bar | Media grid from `RadzenDataList`; bulk bar composed (only if Lee approves B7 (parked)) | Stage 2 |
+| **L7** | The DataGrid has no card view or bulk bar | Media grid from `RadzenDataList`; bulk bar composed (only if Lee approves B7 (parked)) | Grid drawn (`s07-a`, M6.4); bulk parked |
 | **L8** | Only Material Symbols | One icon set, weight 400, size 20 (18 in the tree and menus) | Resolved |
 
 **New flags from design stage 1** (`RADZEN-FLAGS.md`):
@@ -1010,7 +1038,7 @@ Status: **Full** = the feature works today, so only the UI changes. **Partly** =
 | 45 | Dashboard **recent activity** / **your activity** | Full | `ZC/Admin/Dashboards/MainContentDashboard.razor` (`LoadAllUserData`, `LoadYourUserData`) | UI only |
 | 46 | Dashboard **continue editing** (your open drafts) | Partly | "Your activity" lists your recent edits. Drafts are known (`UnpublishedContentId`) | Small: a "my drafts" query |
 | 47 | Dashboard **stat tiles** | Partly | The unpublished count exists (`MainContentDashboard.razor`). Other counts need queries | Small: count queries |
-| 48 | Dashboard **welcome / getting started** | Partly | No content | Tiny: static text whose links go only to real screens |
+| 48 | Dashboard **welcome / getting started** | Partly | No content | Tiny: the user's name and one line, no links (RV-45) |
 | 49 | **Empty states** and **loading states** | Partly | Data and loading flags exist (`IsLoading` on grids and editors, `AnyContentAsync`). No components | UI only, shown from real empty and loading results |
 | 50 | **Side panels** stacked | Full | `ZC/Core/Extensions/DialogExtensions.cs` (Blazored.Modal, `side-panel`) | UI only (one shell) |
 | 51 | **Toasts** | Full | Radzen `NotificationService` (≈60 calls) | UI only (one helper) |
@@ -1128,6 +1156,6 @@ Every scope decision lives in [`ROADMAP.md`](ROADMAP.md): its **Decision registe
 | 1 Dec 2026 | Claude (design lead) | M0.6 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | **Lee approved M2.1–M2.5, M0.7 and M0.8.** M0.6: the closed dropdown (`.zauber-dd`, 36px, 12px inline padding per §6.2, 44px at ≤768), the `.info`/`.warn` alert tones and the drawn focus state (`.rz-textbox.is-focus`; a field in error keeps its danger edge) moved into `mockups/css/zauber-components.css`; the batch copies in `zauber-b5`, `zauber-types`, `zauber-b6`, `zauber-shell` and `zauber-screens` removed, each batch keeping only the width it sets. Alert icon rules now reach only the alert's own icon, which fixes the red Restore icon in the bin notice (`p08-a`, `p08-f`). Every page rendered before and after: 38 PNGs changed (dropdown text 2px right, info notices at body size, the Restore icon); guide §6.2 and §6.13 | M3.* (P3 gate); M2.6 before P5 | OL-1, OL-2 |
 | 1 Dec 2026 | Claude (design lead, 7 drawing agents) | M3.1–M3.8 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | New batches 9 [`mockups/workspace/`](mockups/workspace/README.md) (31 pages: workspace states, Info, version comparison, create, copy, move, sort, public access, culture and hostnames, delete, preview, publish with descendants) and 10 [`mockups/editors/`](mockups/editors/README.md) (30 pages: every property editor's states and panels). Redrawn: the `03` footer and menu, `04` Info, new dark twins of `02d` and `03-workspace-content-validation`; `screens-05-12` `s09`, `s10-a`, `s12-a`…`f` and a new `s12-g` states kit; `admin` `p08-a`…`j` and new `p08-k`…`o`. Every control traced to code or a task; design calls decided the Umbraco way from its source (RV-24–RV-34). Dialogs moved to `color-surface-raised` (the dark seam; §4.1, `tokens.md`). ROADMAP: the R3 tasks rewritten to build exactly what the pages show; new M0.9 (second shared-CSS pass), M3.9 (states decided but not drawn), M6.6 and R6.6 (the media picker panel like Umbraco's), SB23–SB25 (Umbraco features not drawn; Lee can add them). R3.9 now builds our own confirm (Radzen's can't make OK red or set focus), so R3.13, R3.16 and R3.22 depend on it; R3.16 adds `AdminFooterActions.SaveText` for R5.2. Guide §6.1, §6.2, §6.6–§6.8, §6.11, §6.13, §6.14, §7.3–§7.6, §7.9, §9 and §10 now say what the pages show **Lee approved M3.1–M3.8 and M0.6 on 1 Dec** (review page) | M3.9; then M0.9, M2.6 and M4.* | OL-1, OL-2 |
 | 1 Dec 2026 | Claude (design lead, 1 drawing agent) | M3.9 / mock-ups | Local commit on `rework-2026`, not pushed (see `git log`) | M3.9 drawn, awaiting Lee: the states the M3 decisions need (`workspace/c10-f` Move with places greyed out, `c10-g` Sort with no children, `c11-b` access set on a page above, `c07-c` comparison loading, `c07-d` no differences; `editors/e04-d` types not allowed, `e06-b` image missing, `e11-c` refused list and dictionary entries). Data nothing loads taken off the frames: the media card's folder path (34 PNGs) and the Author card's "Associate director · Studio › Team", now the page's address as `e04-a` shows it (20 page pairs); both touch the approved `03` pages. `s12-a` empty-bin confirm, `s10-a` bin cell, `DIRECTION.md` and `RADZEN-FLAGS.md` follow RV-24 and RV-28 | Lee reviews M3.9; then M0.9, M2.6 and M4.* | OL-1, OL-2 |
-
+| 1 Dec 2026 | Claude (design lead, 10 drawing agents, 2 alignment agents, 1 CSS agent, 2 docs agents) | M2.6, M4–M8, M0.9 / mock-ups and docs | Local commit on `rework-2026`, not pushed (see `git log`) | **The design track is finished.** Drawn and approved under L-8 (Lee's pre-approval, 1 Dec): M2.6, M3.9, M4.1–M4.7, M5.1–M5.9, M6.1–M6.6, M7.1–M7.10, M8.1–M8.5 and M0.9, so every M-task is approved and every screen in the programme has a mock-up (`SCREENS.md`). New batches 11 [`mockups/media/`](mockups/media/README.md) and 12 [`mockups/account/`](mockups/account/README.md); new pages in `blocklist/`, `types/`, `editor-settings/`, `admin/`, `screens-05-12/`, `workspace/` and `editors/`. The older pages were aligned the same day: sidebars (M2.6), one dashboard with no tab strip, upload on drop, a row "…" menu, one toolbar filter, read-only values as text. M0.9 moved the shared rules into `mockups/css/` (§6 names each class; `.no-tabs` and `.rz-menuitem.zauber-danger` gone; 44 PNGs changed on purpose). Design calls RV-35–RV-47; guide §6–§9 now say what the pages show (h2 card titles, Done primary, the dashed drop slot, no upload %). **Lee's rule (1 Dec): the mock-ups are frozen.** A later change to `mockups/css`, `tokens/` or the app's CSS never re-renders them; only a screen whose design changes gets its own pages redrawn; CSS drift is caught by the Playwright snapshots (`mockups/src/README.md`) | The build starts from `ROADMAP.md` P0, with PB beside it. The build session's P1 docs commit adds 11 tokens and their §4 rows (and the tree indent fix in `tokens/src/layer.css`) | — |
 ## 18. File index
 The index of every file in `Docs/ui-ux/` is [`README.md`](README.md).

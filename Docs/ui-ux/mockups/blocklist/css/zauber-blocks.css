@@ -4,7 +4,6 @@
 /* ===== Scope annotation (mock-up only): "needs significant new backend" ===== */
 .zscope { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; height: 18px; min-width: 22px; padding-inline: 5px; margin-inline: 4px;
   border-radius: 999px; background: #A21CAF; color: #fff; font: 700 10.5px/1 Inter, sans-serif; letter-spacing: .02em; vertical-align: middle; box-shadow: 0 0 0 2px var(--zauber-color-surface); }
-.zscope-ring { outline: 2px dashed #A21CAF; outline-offset: 3px; border-radius: var(--zauber-radius-md); }
 
 /* ===== Block list ===== */
 .zbl { display: flex; flex-direction: column; gap: 0; }

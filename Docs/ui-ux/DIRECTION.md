@@ -1,6 +1,7 @@
 # ZauberCMS backoffice: target direction (Stage 1)
 
 Design Manager, Mon 30 Nov 2026. Scope: admin/backoffice only, branch `rework-2026` (audit at commit `fee5f1f`). Specs only; nothing is built until Lee approves.
+**Status (1 Dec 2026):** the design track is finished. This direction carried through every batch, and every mock-up is approved (`README.md`); the mock-ups are frozen (`mockups/src/README.md`). Where this Stage 1 text differs from a later call, `UI-UX-GUIDE.md` and the `ROADMAP.md` decision register win.
 Base: **Radzen.Blazor 13.4.0, free Standard theme** plus our own tokens (`tokens/overrides.css`). No premium theme (Lee confirmed 30 Nov 15:40).
 Benchmarks: Umbraco 14–17 backoffice (live 17.8.2 screenshots in `reference/`), Linear, Stripe dashboard, Shopify Polaris.
 
@@ -103,5 +104,5 @@ It replaces stock Material 2: no purple/pink, no UPPERCASE letter-spaced buttons
 - Long node names still truncate at 296px. The sidebar is resizable, but a tooltip with the full name is needed.
 - The underline-tab and tree-row looks rely on a small selector layer over Radzen internals (see `RADZEN-FLAGS.md`). That needs visual snapshots to survive Radzen upgrades.
 - Dark mode needs one line of Dev glue: a `data-zauber-theme` attribute set from the same cookie that swaps `standard`/`standard-dark`.
-- Only screens 1–4 and the mobile shell are drawn. Side panels, media, dashboards and empty states are Stage 2, after Lee's approval.
+- Only screens 1–4 and the mobile shell are drawn. Side panels, media, dashboards and empty states are Stage 2, after Lee's approval. (Done since: every screen is drawn and approved, 1 Dec; batches 2–12 in `README.md`.)
 - The hero image in the mock-ups is an AI-generated stand-in (gptimg) for realistic content. It isn't a ZauberCMS asset.

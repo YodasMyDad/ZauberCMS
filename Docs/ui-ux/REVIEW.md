@@ -103,8 +103,9 @@ workaround. Nothing needs a migration.
 | BL-19 | Minor | `BLOCKLIST-CURRENT.md` is mostly accurate; catalogue, per-type config and the depth decision lines were wrong | Corrected in this change |
 
 **Block settings design (RV-3):**
-- **Per list** (property settings JSON), as Umbraco: `Blocks: [{ ElementTypeId, SettingsElementTypeId?, EditorSize }]`,
+- **Per list** (property settings JSON), as Umbraco: `Blocks: [{ ElementTypeId, SettingsElementTypeId? }]`,
   plus `MinBlocks`, `MaxBlocks`, `CreateLabel` and `Stylesheets`. The legacy `AllowedElementTypeIds` is still read.
+  (`EditorSize` was dropped on 1 Dec: every panel has one width, L-6. The form is drawn as `f10-b`, M4.1.)
 - **The list value** stores pairs, `[{ "contentId", "settingsId" }]` (Umbraco's layout shape). Plain `["id"]` is still
   read, and still written when no block in the list has settings.
 - **The settings row** is an ordinary nested `Content` row with the same owner. The built-in
@@ -193,14 +194,15 @@ can't do.
 ## 4. Mock-ups still needed
 
 Every redraw and new drawing above is a design task (`M…`) in `ROADMAP.md`, in the phase it gates. A build task stays
-*Blocked: mock-up* until its M-tasks are drawn **and** Lee has approved them.
+*Blocked: mock-up* until its M-tasks are drawn **and** Lee has approved them. On 1 Dec Lee pre-approved every mock-up
+(L-8); each M-task's row in `ROADMAP.md` lists the pages drawn for it.
 
 ## 5. Open for Lee
 
 | ID | Question |
 |---|---|
-| OL-1 | Build go-ahead (P0 and PB can start as soon as it's given) |
-| OL-2 | Review and approve batches 2–7 once their M-task redraws are done |
+| OL-1 | **Settled (L-8, Lee 1 Dec):** the build starts once the design track is finished; P0 and PB first |
+| OL-2 | **Settled (L-8, Lee 1 Dec):** batches 2–7 are approved once their M-task redraws are done |
 | OL-3 | **Decided (Lee, 30 Nov):** @2x renders dropped from the unpushed commits and gitignored; re-rendered on demand |
 | OL-4 | **Decided (Lee, 30 Nov):** sign-off per phase |
-| OL-5 | Overturn any review decision RV-1…RV-15 in the ROADMAP register |
+| OL-5 | Overturn any review decision (the `RV-` rows) in the ROADMAP register |

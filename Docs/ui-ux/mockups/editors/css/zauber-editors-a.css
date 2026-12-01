@@ -2,57 +2,28 @@
    Loaded last, after zauber-theme.css, zauber-components.css, zauber-surface.css and blocklist/css/zauber-blocks.css.
    Styles only content inside a property row's editor column, a panel body or a sheet cell: never the surface classes
    (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar). Prefix zea-.
-   States follow guide 6.2: focus = accent border + the 2px ring (.zea-focus, as .rz-textbox.is-focus does);
-   error = a 2px danger edge (.zea-invalid) + .zauber-field-error under it; read-only = the value as text on
-   color-surface-alt with no border (.zea-ro). */
-
-/* ===== Reference sheet (layout of html/02b-tree-states, two cells a line so each row keeps its 240px label column) ===== */
-body.zea-page { background: var(--zauber-color-canvas); height: auto; }
-.zea-sheet { padding: var(--zauber-space-9) 56px var(--zauber-space-10); max-width: 1440px; }
-.zea-sheet h1 { margin: 0 0 var(--zauber-space-1); font: var(--zauber-type-display) var(--zauber-font-sans); letter-spacing: -0.015em; color: var(--zauber-color-text-title); }
-.zea-sheet h1 span { font-weight: 400; color: var(--zauber-color-text-secondary); }
-.zea-sheet .zea-lede { margin: 0 0 var(--zauber-space-7); color: var(--zauber-color-text-secondary); max-width: 920px; }
-.zea-sheet h2.zea-ed { margin: var(--zauber-space-8) 0 var(--zauber-space-4); font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
-.zea-sheet h2.zea-ed small { font-weight: 400; color: var(--zauber-color-text-secondary); margin-left: var(--zauber-space-2); font-size: 13px; }
-.zea-sheet h2.zea-ed code { font: 400 12px/16px ui-monospace, "Cascadia Mono", Menlo, monospace; color: var(--zauber-color-text-secondary); }
-.zea-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zauber-space-6) var(--zauber-space-7); align-items: start; }
-.zea-cells.one { grid-template-columns: minmax(0, 1fr); }
-.zea-cap { font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); margin-bottom: var(--zauber-space-2); letter-spacing: .01em; }
-.zea-cap span { font-weight: 400; color: var(--zauber-color-text-tertiary); }
-.zea-note { margin-top: var(--zauber-space-2); font-size: 12px; line-height: 16px; color: var(--zauber-color-text-secondary); }
-.zea-note code { font: 400 11.5px/16px ui-monospace, "Cascadia Mono", Menlo, monospace; }
+   States follow guide 6.2 with the shared classes (css/zauber-components.css): focus = .is-focus; error = .is-invalid
+   + .zauber-field-error under it; read-only = .zauber-ro. */
 
 /* ===== States ===== */
-/* .zea-focus and .zea-invalid: at the end of the file, so they win over each control's own border */
-/* Read-only: the value as text, surface-alt, no border (an input keeps its label and stays selectable) */
-.zea-ro, .rz-textbox.zea-ro, .rz-textarea.zea-ro { display: flex; align-items: center; gap: var(--zauber-space-2); width: 100%; min-height: var(--zauber-size-control-md); padding: var(--zauber-space-2) var(--zauber-space-3);
-  border: 0; border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); box-shadow: none; color: var(--zauber-color-text); font: var(--zauber-type-body) var(--zauber-font-sans); resize: none; }
-.rz-textarea.zea-ro { display: block; }
-.zea-ro.multi { display: block; white-space: normal; }
+/* Focus, error and read-only are the shared .is-focus, .is-invalid and .zauber-ro (css/zauber-components.css);
+   the per-control details are at the end of this file */
 .zea-hint { margin: var(--zauber-space-2) 0 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
 
 /* ===== Numeric (shared .zauber-num) fills the editor column, as the editor's class="w-full" does ===== */
 .zauber-num.zea-full { width: 100%; }
 
 /* ===== Switch and rating ===== */
-.rz-switch.zea-focus { border-radius: 999px; }
+.rz-switch.is-focus { border-radius: 999px; }
 .zea-rating { display: inline-flex; align-items: center; gap: 2px; }
 .zea-rating .rz-rating { --rz-rating-font-size: 24px; gap: 4px; height: auto; }
 .zea-rating .rz-rating a { width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: var(--zauber-radius-sm); }
-.zea-rating .rz-rating a.zea-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: 0; }
-.zea-ro .zea-stars { display: inline-flex; gap: 2px; color: var(--rz-rating-selected-color); }
-.zea-ro .zea-stars .rzi { font-size: 18px; font-variation-settings: "FILL" 1; }
-.zea-ro .zea-stars .rzi.off { color: var(--zauber-color-text-disabled); font-variation-settings: "FILL" 0; }
+.zea-rating .rz-rating a.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: 0; }
+.zauber-ro .zea-stars { display: inline-flex; gap: 2px; color: var(--rz-rating-selected-color); }
+.zauber-ro .zea-stars .rzi { font-size: 18px; font-variation-settings: "FILL" 1; }
+.zauber-ro .zea-stars .rzi.off { color: var(--zauber-color-text-disabled); font-variation-settings: "FILL" 0; }
 
-/* ===== Multi-select drop-down with chips (RadzenDropDown Multiple + Chips: Dropdown list, Tags) ===== */
-.rz-dropdown.zea-chips { display: flex; flex-direction: row; justify-content: flex-start; text-align: left; align-items: center; gap: var(--zauber-space-2); width: 100%; height: auto; min-height: var(--zauber-size-control-md); padding: 3px var(--zauber-space-1) 3px var(--zauber-space-2);
-  border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); box-shadow: none; }
-.zea-chips .rz-dropdown-chips-wrapper { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
-.zea-chips .rz-chip { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 2px 0 10px; border-radius: 999px; background: var(--zauber-color-surface-hover); color: var(--zauber-color-text); font-size: 13px; font-weight: 500; }
-.zea-chips .rz-chip .rz-button { width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; border-radius: 999px; }
-.zea-chips .rz-chip .rz-button .rzi { font-size: 16px; }
-.zea-chips .zea-placeholder { flex: 1; color: var(--zauber-color-text-tertiary); padding-inline-start: var(--zauber-space-1); }
-.zea-chips .rz-dropdown-trigger { display: inline-flex; align-items: center; justify-content: center; position: static; width: 28px; height: 28px; border: 0; background: none; color: var(--zauber-color-text-secondary); }
+/* (The states sheet layout and the chips drop-down are css/zauber-components.css since M0.9) */
 .zea-above { margin-bottom: var(--zauber-space-2); }
 
 /* ===== Checkbox list (RadzenListBox: Multiple, filter, Select all) ===== */
@@ -64,7 +35,7 @@ body.zea-page { background: var(--zauber-color-canvas); height: auto; }
 .zea-listbox .rz-listbox-list { list-style: none; }
 .zea-listbox .rz-listbox-item { display: flex; align-items: center; gap: var(--zauber-space-3); min-height: var(--zauber-size-control-sm); margin: 0; padding: 4px var(--zauber-space-3); color: var(--zauber-color-text); font-size: 14px; }
 .zea-listbox .rz-listbox-item + .rz-listbox-item { border-top: 1px solid var(--zauber-color-divider); }
-.zea-listbox .rz-listbox-item.zea-focus { outline-offset: -2px; border-radius: var(--zauber-radius-sm); }
+.zea-listbox .rz-listbox-item.is-focus { outline-offset: -2px; border-radius: var(--zauber-radius-sm); }
 .zea-listbox .rz-chkbox { margin: 0; }
 .zea-selectall { display: inline-flex; align-items: center; gap: var(--zauber-space-2); font-size: 13px; font-weight: 500; color: var(--zauber-color-text); white-space: nowrap; }
 .zea-ro-list { margin: 0; padding: 0; list-style: none; }
@@ -74,8 +45,8 @@ body.zea-page { background: var(--zauber-color-canvas); height: auto; }
 .zea-radios { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
 .zea-radios .zea-radio { display: inline-flex; align-items: center; gap: var(--zauber-space-3); min-height: var(--zauber-size-control-sm); padding-inline-end: var(--zauber-space-2); border-radius: var(--zauber-radius-sm); color: var(--zauber-color-text); font-size: 14px; }
 .zea-radios .rz-radiobutton { flex: 0 0 auto; }
-.zea-radios .rz-radiobutton.zea-focus { border-radius: 999px; }
-.zea-radios.zea-invalid .rz-radiobutton-box { border-color: var(--zauber-color-danger); }
+.zea-radios .rz-radiobutton.is-focus { border-radius: 999px; }
+.zea-radios.is-invalid .rz-radiobutton-box { border-color: var(--zauber-color-danger); }
 
 /* ===== Date picker (RadzenDatePicker, closed) ===== */
 .zea-date { position: relative; display: flex; align-items: center; width: 100%; height: var(--zauber-size-control-md); border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); }
@@ -85,9 +56,9 @@ body.zea-page { background: var(--zauber-color-canvas); height: auto; }
 
 /* ===== Colour picker (RadzenColorPicker, closed) and colour theme picker (swatch buttons) ===== */
 .zea-colour { display: inline-flex; align-items: center; gap: var(--zauber-space-2); height: var(--zauber-size-control-md); padding: 0 var(--zauber-space-3) 0 6px; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); color: var(--zauber-color-text); font: var(--zauber-type-body) var(--zauber-font-sans); cursor: pointer; }
-.zea-colour .zea-sw, .zea-ro .zea-sw { width: 24px; height: 24px; flex: 0 0 24px; border-radius: var(--zauber-radius-sm); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rz-black) 12%, transparent); }
+.zea-colour .zea-sw, .zauber-ro .zea-sw { width: 24px; height: 24px; flex: 0 0 24px; border-radius: var(--zauber-radius-sm); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rz-black) 12%, transparent); }
 .zea-colour .zea-sw.empty { background: repeating-linear-gradient(45deg, var(--zauber-color-surface-hover) 0 4px, var(--zauber-color-surface) 4px 8px); }
-.zea-colour .hex, .zea-ro .hex { font-variant-numeric: tabular-nums; font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
+.zea-colour .hex, .zauber-ro .hex { font-variant-numeric: tabular-nums; font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
 .zea-colour .zea-muted { color: var(--zauber-color-text-tertiary); }
 .zea-swatches { display: flex; width: fit-content; flex-wrap: wrap; gap: var(--zauber-space-2); padding-top: 2px; }
 .zea-swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; width: var(--zauber-size-control-md); height: var(--zauber-size-control-md); padding: 0; border: 0; border-radius: var(--zauber-radius-md); cursor: pointer;
@@ -95,20 +66,19 @@ body.zea-page { background: var(--zauber-color-canvas); height: auto; }
 .zea-swatch .rzi { font-size: 20px; opacity: 0; }
 .zea-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--zauber-color-surface), 0 0 0 4px var(--zauber-color-text-title); }
 .zea-swatch[aria-pressed="true"] .rzi { opacity: 1; }
-.zea-swatches .zea-swatch.zea-focus { outline-offset: 4px; }
-.zea-swatches.zea-invalid { padding: 4px; margin: -4px; border-radius: var(--zauber-radius-md); outline: 2px solid var(--zauber-color-danger); }
+.zea-swatches .zea-swatch.is-focus { outline-offset: 4px; }
+.zea-swatches.is-invalid { padding: 4px; margin: -4px; border-radius: var(--zauber-radius-md); outline: 2px solid var(--zauber-color-danger); }
 
 /* ===== Picked-item card additions (shared .zauber-picked): list, drag handle, name + state, read-only ===== */
 .zea-picks { display: flex; flex-direction: column; gap: var(--zauber-space-2); margin: 0; padding: 0; list-style: none; }
-.zea-picks .zauber-picked { padding-inline-start: 4px; }
+.zea-picks .zauber-picked:not(.zauber-card-ro) { padding-inline-start: 4px; }
 .zea-handle { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 40px; flex: 0 0 20px; color: var(--zauber-color-text-tertiary); cursor: grab; }
 .zea-handle .rzi { font-size: 20px; }
 .zea-t1row { display: flex; align-items: center; gap: var(--zauber-space-2); min-width: 0; }
 .zea-t1row .t1 { min-width: 0; }
 .zauber-picked .zea-path { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .zauber-picked .ico .rzi { font-size: 22px; }
-.zauber-picked.zea-card-ro { background: var(--zauber-color-surface-alt); border-color: transparent; padding-inline-start: 8px; }
-.zauber-picked .acts .rz-button.zea-focus { outline-offset: 0; }
+.zauber-picked .acts .rz-button.is-focus { outline-offset: 0; }
 /* Add / Replace: Umbraco's placeholder button (input-document #btn-add, look="placeholder") */
 .zea-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: var(--zauber-size-control-md); margin-top: var(--zauber-space-2); padding: 0 var(--zauber-space-3);
   border: 1px dashed var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: transparent; color: var(--zauber-color-accent-text); font: var(--zauber-type-label) var(--zauber-font-sans); cursor: pointer; }
@@ -124,7 +94,7 @@ body.zea-page { background: var(--zauber-color-canvas); height: auto; }
 .zea-stage img { display: block; max-width: 100%; max-height: 400px; width: auto; height: auto; pointer-events: none; }
 .zea-stage.ro { cursor: default; }
 .zea-focal { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; padding: 0; border: 3px solid var(--rz-white); border-radius: 50%; background: color-mix(in srgb, var(--rz-black) 25%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rz-black) 70%, transparent); cursor: move; }
-.zea-stage .zea-focal.zea-focus { outline: 3px solid var(--zauber-color-focus); outline-offset: 2px; }
+.zea-stage .zea-focal.is-focus { outline: 3px solid var(--zauber-color-focus); outline-offset: 2px; }
 .zea-box { position: absolute; outline: 2px solid var(--rz-white); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--rz-black) 55%, transparent); }
 .zea-box button { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: move; }
 .zea-box .zea-box-handle { position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; background: var(--rz-white); border: 2px solid color-mix(in srgb, var(--rz-black) 70%, transparent); }
@@ -151,11 +121,7 @@ body.zea-page { background: var(--zauber-color-canvas); height: auto; }
 .zauber-rte-toolbar .zea-split { display: inline-flex; align-items: center; }
 .zauber-rte-toolbar .zea-split .bar { display: block; width: 18px; height: 3px; margin-top: -4px; border-radius: 1px; }
 .zauber-rte-body.zea-empty { min-height: 140px; color: var(--zauber-color-text-tertiary); }
-.zauber-rte-body a, .zea-ro.rte a { color: var(--zauber-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
-.zea-ro.rte { display: block; padding: 14px 16px; font-size: 15px; line-height: 24px; }
-.zea-ro.rte p { margin: 0 0 12px; max-width: 68ch; }
-.zea-ro.rte h3 { margin: 4px 0 8px; font-size: 17px; line-height: 24px; color: var(--zauber-color-text-title); }
-.zea-ro.rte > :last-child { margin-bottom: 0; }
+.zauber-rte-body a { color: var(--zauber-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ===== Panel content: search, status, results, tree box, drop zone, link type ===== */
 .zea-stack { display: flex; flex-direction: column; gap: var(--zauber-space-3); }
@@ -173,7 +139,7 @@ body.zea-page { background: var(--zauber-color-canvas); height: auto; }
 .zea-result .nm { display: block; font-weight: 500; color: var(--zauber-color-text-title); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .zea-result .nm mark { background: none; color: inherit; font-weight: 700; }
 .zea-result .pt { display: block; font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.zea-results .zea-result.zea-focus { outline-offset: -2px; border-radius: var(--zauber-radius-sm); }
+.zea-results .zea-result.is-focus { outline-offset: -2px; border-radius: var(--zauber-radius-sm); }
 .zea-treebox { padding: 6px; }
 .zea-tick { margin-inline-start: auto; color: var(--zauber-color-accent-text); font-size: 18px; }
 .zea-count { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); font-variant-numeric: tabular-nums; }
@@ -187,21 +153,14 @@ body.zea-page { background: var(--zauber-color-canvas); height: auto; }
 .zea-picked-h { margin: 0 0 var(--zauber-space-2); font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
 .zea-panel-help { margin: 0 0 var(--zauber-space-4); color: var(--zauber-color-text-secondary); }
 
-/* ===== Focus and error, last so they win over the controls' own borders (doubled class: specificity 0,2,0) ===== */
-.zea-focus.zea-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
-.zea-focus.zea-focus:not(.zea-invalid) { border-color: var(--zauber-color-focus); }
-.zea-invalid.zea-invalid { border-color: var(--zauber-color-danger); box-shadow: 0 0 0 1px var(--zauber-color-danger); }
-.zea-swatches.zea-invalid.zea-invalid, .zea-radios.zea-invalid.zea-invalid { box-shadow: none; }
-.zea-add.zea-add.zea-focus, .zea-add.zea-add.zea-invalid { border-style: solid; }
+/* ===== Focus and error details per control (the rules themselves are the shared .is-focus / .is-invalid) ===== */
+/* A bordered part with no form-control class: its border turns accent on focus too */
+.zea-add.is-focus:not(.is-invalid), .zea-focal.is-focus, .zea-listbox .rz-listbox-item.is-focus { border-color: var(--zauber-color-focus); }
+.zea-swatches.is-invalid.is-invalid, .zea-radios.is-invalid.is-invalid { box-shadow: none; }
+.zea-add.zea-add.is-focus, .zea-add.zea-add.is-invalid { border-style: solid; }
 
 /* ===== Mobile (≤768): 44px targets, card actions under the name, crops under the image ===== */
 @media (max-width: 768px) {
-  .zea-sheet { padding: var(--zauber-space-6) var(--zauber-space-4); }
-  .zea-cells { grid-template-columns: minmax(0, 1fr); }
-  .rz-dropdown.zea-chips { min-height: 44px; }
-  .zea-chips .rz-chip { height: 32px; }
-  .zea-chips .rz-chip .rz-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: -6px -6px -6px -8px; } /* 44px target round the 32px chip */
-  .zea-chips .rz-dropdown-trigger { width: 44px; height: 44px; }
   .zea-date { height: 44px; }
   .zea-date .rz-button { width: 44px; min-width: 44px; height: 42px; }
   .zea-colour { height: 44px; }

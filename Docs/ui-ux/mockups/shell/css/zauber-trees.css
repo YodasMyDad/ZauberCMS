@@ -4,9 +4,7 @@
 
    1. Sheet layout: the inline <style> of html/02b-tree-states-* (approved), so the sheets read the same.
    2. Sheet helpers: a sidebar inside a cell, skeleton widths, the "not in this tree" box.
-   3. CANDIDATES for css/zauber-components.css (tree and sidebar parts the approved sheets do not draw yet):
-      group caption with actions, open header button, image thumbnail node, TreeButton link row, paging and
-      skeleton indents past level 2. Tokens only. */
+   (Its tree and sidebar parts moved to css/zauber-components.css in M0.9.) Tokens only. */
 
 /* ---- 1. Sheet layout (as 02b-tree-states) ---- */
 body { background: var(--zauber-color-canvas); height: auto; }
@@ -39,26 +37,3 @@ body { background: var(--zauber-color-canvas); height: auto; }
 .b-notin { margin-top: 40px; padding: 16px 20px; max-width: 1280px; border: 1px dashed var(--zauber-color-divider); border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--zauber-color-text-secondary); }
 .b-notin strong { color: var(--zauber-color-text-title); font-weight: 600; }
 .b-notin ul { margin: 6px 0 0; padding-left: 18px; }
-
-/* ---- 3. Candidates for css/zauber-components.css ---- */
-/* A nav group's caption with that group's own "…" and "+" (sections with more than one nav group: Structure,
-   Settings). Always shown, like the section header's. */
-.zauber-group-title.zauber-group-head { gap: var(--zauber-space-1); padding-inline-end: var(--zauber-space-1); }
-.zauber-group-head .lbl { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.zauber-group-actions { display: flex; gap: 2px; }
-.zauber-group-actions .rz-button.rz-button-sm.rz-button-icon-only { width: 24px; min-width: 24px; height: 24px; min-height: 24px; border-radius: var(--zauber-radius-sm); }
-.zauber-group-actions .rz-button .rzi { font-size: 18px; }
-/* The header's or caption's "…" or "+" while its menu is open stays pressed, as a row's does */
-.zauber-sidebar-head .rz-button.is-open, .zauber-group-actions .rz-button.is-open { background: var(--zauber-color-surface); box-shadow: inset 0 0 0 1px var(--zauber-color-border-control); }
-/* An image in the Media tree shows a small copy of itself in the icon's place (TreeExtensions.MediaTreeTemplate) */
-.zauber-node .node-thumb { width: var(--zauber-size-icon); height: var(--zauber-size-icon); flex: 0 0 var(--zauber-size-icon); margin-inline: -1px; border-radius: var(--zauber-radius-sm); object-fit: cover; background: var(--zauber-color-surface-hover); }
-/* TreeButton (Global settings): a link drawn as a tree row */
-a.rz-treenode-content.zauber-tree-button { text-decoration: none; color: inherit; }
-/* "Show previous" / "Show more" and skeleton rows at the other levels (02b draws level 2 only) */
-.zauber-tree-more.lvl1 { padding-inline-start: 44px; }
-.zauber-tree-more.lvl3 { padding-inline-start: 76px; }
-.zauber-tree-more.is-first { margin-top: 0; }
-/* A paging row too long for the sidebar's width wraps under itself rather than running out of the sidebar */
-.zauber-tree-more.is-wrap { height: auto; min-height: var(--zauber-size-tree-row); padding-block: 6px; line-height: 16px; }
-.zauber-tree-skeleton.lvl2 { padding-inline-start: 44px; }
-.zauber-tree-skeleton.lvl3 { padding-inline-start: 60px; }

@@ -3,35 +3,9 @@
    Loaded last, only by the pages that use it. It styles content inside cells, cards, rows and dialogs, never the
    shared surface classes (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar). Values are tokens. */
 
-/* ---------- Fixes to batch 3 parts, for the pages that load this file ---------- */
+/* (The empty state, the confirm, drawn focus and the busy button are shared since M0.9: css/zauber-components.css) */
 
-/* Empty state on the guide's type roles (§4.3): the title is type-heading, the line type-body. In a sheet cell the
-   cell's own h3 rule (13px) won over the empty state's (17px); one size now, wherever the empty state sits. */
-.zs-empty h3, .zs-cell .zs-empty h3 { margin: 0; font: var(--zauber-type-heading) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
-.zs-empty p { font: var(--zauber-type-body) var(--zauber-font-sans); }
-
-/* Confirm dialog */
-/* The body lines up under the title when the title has a lead icon: 24px padding + 36px icon + 12px gap.
-   (At <=768 the batch rule puts it back to 24px.) */
-.zs-dlg .rz-dialog-content.zst-indent { padding-inline-start: calc(var(--zauber-space-6) + var(--zauber-size-control-md) + var(--zauber-space-3)); }
-/* Buttons never shrink into their padding: the row wraps instead */
-.zs-dlg .btns { flex-wrap: wrap; }
-.zs-dlg .btns .rz-button { flex: 0 0 auto; white-space: nowrap; }
-
-/* Drawn keyboard focus on a button (guide §4.8): 2px ring at a 2px offset */
-.rz-button.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
-
-/* ---------- Busy and success on a button (guide §6.1, R3.3) ---------- */
-/* Every label the button can show sits in the same grid cell; only one is visible. The button is as wide as its
-   longest label in every state, so it never changes width (guide §6.1 "keeps its width"). */
-.zst-btn .rz-button-box { display: inline-grid; justify-items: center; align-items: center; }
-.zst-btn .zst-face { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.zst-btn .zst-face.is-off { visibility: hidden; }
-.zst-btn .zst-face > .rzi { font-size: 18px; }
-.zst-btn .zst-face .zs-spin { margin-inline-end: 0; }
-.zst-btn.rz-variant-outlined .zst-face.is-ok > .rzi { color: var(--zauber-color-positive-text); }
-/* Busy: the pressed button is inert (aria-disabled, never `disabled`, so focus stays on it) at full strength */
-.zst-btn.is-busy { cursor: progress; }
+/* ---------- Busy and success (the button itself is the shared .zauber-btn-state) ---------- */
 /* The states table: a row per pressed button, a column per state */
 .zst-states { display: grid; grid-template-columns: 168px repeat(3, minmax(0, 1fr)); border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); overflow: hidden; }
 .zst-states > * { padding: var(--zauber-space-4); border-bottom: 1px solid var(--zauber-color-divider); min-width: 0; }

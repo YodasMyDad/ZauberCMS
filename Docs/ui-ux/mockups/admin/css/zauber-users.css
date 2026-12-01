@@ -1,0 +1,30 @@
+/* ZauberCMS mock-ups, users, roles and members (M7.1-M7.3, M7.5-M7.7; agent ADM-A, 1 Dec 2026).
+   Loaded last, after zauber-b5.css. Styles content inside cards, rows, panels, dialogs and the tab-tools row only:
+   never the shared surface classes (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar).
+   .zu-checks     RadzenCheckBoxList as the code draws it (role sections: horizontal; Update roles: .v vertical), no
+                  icons; [data-invalid] is the app's invalid group (validation.css: a 3px danger line at the start)
+   .zu-hint       the "Add a tab first" line in the tab-tools row of a role with no tabs (R7.8)
+   .zu-tabempty   an empty role tab's title as h2 inside .z5-empty
+   .zu-state-cell the grid cell that holds a list state
+   .zu-scrolled   a 390 list drawn scrolled to its end: the list's top edge is out of view */
+
+.zu-checks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zauber-space-1) var(--zauber-space-6); margin: 0; padding: 0; border: 0; }
+.zu-checks.v { flex-direction: column; align-items: flex-start; gap: var(--zauber-space-1); }
+.zu-checks[data-invalid="true"] { border-inline-start: 3px solid var(--zauber-color-danger); padding-inline-start: var(--zauber-space-3); }
+.zu-check { display: inline-flex; align-items: center; gap: var(--zauber-space-2); min-height: var(--zauber-size-control-md); }
+.zu-check .rz-chkbox-label { margin: 0; font-size: 14px; line-height: 20px; color: var(--zauber-color-text); cursor: pointer; }
+.zu-check.is-disabled .rz-chkbox-label { color: var(--zauber-color-text-secondary); cursor: default; }
+.zu-checks + .z5-help { margin-top: var(--zauber-space-2); }
+
+.zu-hint { font-size: 13px; line-height: 18px; color: var(--zauber-color-text-secondary); }
+
+.z5-empty h2.zu-tabempty { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--zauber-color-text-title); }
+.zu-state-cell { height: auto; padding: 0; }
+
+@media (max-width: 768px) {
+  .zu-checks { gap: 0 var(--zauber-space-5); }
+  .zu-check { min-height: 44px; }
+  .zu-check .rz-chkbox-label { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+  .zu-hint { flex: 1 1 100%; }
+  .zu-scrolled .zs-mlist { border-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+}

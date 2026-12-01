@@ -1,0 +1,92 @@
+/* zauber-settings.css: the Settings section pages of M7.4, M7.8, M7.9 and M7.10 (H02-H05, H07-H09, C16, E13).
+   Loaded last, after zauber-theme.css, zauber-components.css, zauber-surface.css, blocklist/css/zauber-blocks.css,
+   screens-05-12/css/zauber-screens.css, admin/css/zauber-b5.css, admin/css/zauber-bin.css and the editors' CSS the
+   page reuses (editors/css/zauber-editors-a.css for pickers, zauber-editors-b.css for the list editor and read-only
+   values). Prefix zset-. Token values only.
+   Styles only content inside cards, rows, grids, panels, menus and dialogs, never the surface classes
+   (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar).
+   (Sections 1, the Settings sidebar captions, and 2, a card's h2, are shared since M0.9: css/zauber-components.css
+   and css/zauber-surface.css.) */
+
+/* 3. Lists (the shared grid, screens-05-12 .zs-grid) */
+/* The empty and no-match states fill the grid's body: no row height, no cell padding */
+.zs-grid td.zset-emptycell { height: auto; padding: 0; white-space: normal; }
+.zs-grid td.zset-emptycell:hover, .zs-grid tr:hover td.zset-emptycell { background: none; }
+/* Has a text / no text in a language (Umbraco's dictionary table: a check, or an alert) */
+.zs-grid th.zset-lang, .zs-grid td.zset-lang { text-align: center; }
+.zset-yes, .zset-no { font-size: 18px; vertical-align: middle; }
+.zset-yes { color: var(--zauber-color-positive-text); }
+.zset-no { color: var(--zauber-color-danger-text); }
+/* The arrow between a redirect's From URL and To URL (Umbraco's redirect table) */
+.zs-grid th.zset-to, .zs-grid td.zset-to { width: var(--zauber-size-control-sm); padding-inline: 0; text-align: center; }
+.zset-to .rzi { font-size: 18px; vertical-align: -4px; color: var(--zauber-color-text-tertiary); }
+/* A long To URL is cut with an ellipsis (the full address in its title), so the grid keeps its width */
+.zs-grid th.zset-clip, .zs-grid td.zset-clip { max-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The other columns take only what their text needs, so the To URL gets the rest */
+.zs-grid th.zset-fit, .zs-grid td.zset-fit { inline-size: 1%; }
+.zs-grid td .zset-strong { color: var(--zauber-color-text-title); font-weight: 500; }
+/* The audit log's description reads as a sentence: it wraps */
+.zs-grid td.zset-desc { white-space: normal; line-height: 20px; padding-block: var(--zauber-space-3); }
+.zs-grid th.zset-when, .zs-grid td.zset-when { inline-size: var(--zauber-size-label-column); }
+
+/* 4. Row menus anchored to their "..." (placed by the page's script) */
+.zset-menu { position: fixed; z-index: 70; }
+
+/* 6. Global settings: numeric boxes the width of the label column; the IP allow-list warning under the list */
+.zauber-num.zset-num { inline-size: var(--zauber-size-label-column); }
+.zset-note { margin: var(--zauber-space-3) 0 0; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zauber-alert.zset-alert { align-items: flex-start; margin-top: var(--zauber-space-3); padding: 10px 12px; gap: 10px; font: var(--zauber-type-small) var(--zauber-font-sans); }
+.zauber-alert.zset-alert > .rzi { font-size: 18px; }
+.zauber-alert.zset-alert strong { display: inline; font-weight: 600; }
+
+/* 7. SEO checker: the address and its buttons on one line; the results as rows (Umbraco's health check results:
+      an icon, then the message, a divider between results) */
+.zset-run { display: flex; align-items: center; gap: var(--zauber-space-2); flex-wrap: wrap; }
+.zset-run > .rz-textbox { flex: 1 1 320px; min-width: 0; }
+.zset-run > .rz-button { flex: 0 0 auto; }
+.zset-checks { list-style: none; margin: 0; padding: 0; }
+.zset-check { display: flex; align-items: flex-start; gap: var(--zauber-space-3); padding-block: var(--zauber-space-4); }
+.zset-check + .zset-check { border-top: 1px solid var(--zauber-color-divider); }
+.zset-st { flex: 0 0 28px; inline-size: 28px; block-size: 28px; border-radius: var(--zauber-radius-full); display: inline-flex; align-items: center; justify-content: center; }
+.zset-st .rzi { font-size: 18px; }
+.zset-st.ok { background: var(--zauber-color-positive-tint); color: var(--zauber-color-on-positive-tint); }
+.zset-st.warn { background: var(--zauber-color-warning-tint); color: var(--zauber-color-on-warning-tint); }
+.zset-st.err { background: var(--zauber-color-danger-tint); color: var(--zauber-color-danger-text); }
+.zset-st.info { background: var(--zauber-color-accent-tint); color: var(--zauber-color-accent-text); }
+.zset-st.sk { background: var(--zauber-color-surface-hover); }
+.zset-ct { flex: 1; min-width: 0; padding-top: 4px; }
+.zset-cn { display: block; font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
+.zset-cm { margin: 2px 0 0; font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); overflow-wrap: anywhere; }
+.zset-cx { margin: var(--zauber-space-1) 0 0; padding-inline-start: 18px; font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zset-sk { display: block; block-size: 12px; border-radius: var(--zauber-radius-sm); background: var(--zauber-color-surface-hover); }
+.zset-sk.w1 { inline-size: 160px; margin-top: 4px; }
+.zset-sk.w2 { inline-size: 320px; max-inline-size: 100%; margin-top: var(--zauber-space-2); }
+/* The results inside the SEO property's tab, under its fields' tab row (editors/e13-a), and in the panel */
+.zset-results-h { margin: var(--zauber-space-5) 0 0; font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); letter-spacing: .01em; }
+.zset-results-h + .zset-checks .zset-check:first-child { padding-top: var(--zauber-space-3); }
+
+/* 9. Sitemaps: the content type list (today's RadzenListBox, multiple, with its filter and Select all) */
+.zset-lb { display: flex; flex-direction: column; border: 1px solid var(--zauber-color-border-control); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface); overflow: hidden; }
+.zset-lb-head { display: flex; align-items: center; gap: var(--zauber-space-3); padding: var(--zauber-space-2) var(--zauber-space-3); border-bottom: 1px solid var(--zauber-color-divider); }
+.zset-lb-head .rz-textbox { flex: 1; min-width: 0; }
+.zset-lb ul { list-style: none; margin: 0; padding: var(--zauber-space-1) 0; }
+.zset-lb li { display: flex; align-items: center; gap: var(--zauber-space-3); min-height: var(--zauber-size-control-md); padding-inline: var(--zauber-space-3); font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); }
+.zset-lb li.is-sel { background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); }
+.zset-box { flex: 0 0 18px; inline-size: 18px; block-size: 18px; border-radius: var(--zauber-radius-sm); border: 1.5px solid var(--zauber-color-border-control); background: var(--zauber-color-surface); display: inline-flex; align-items: center; justify-content: center; color: transparent; }
+.zset-box .rzi { font-size: 14px; }
+.zset-box.on { background: var(--zauber-color-accent); border-color: var(--zauber-color-accent); color: var(--zauber-color-on-accent); }
+.zset-lb-head label { display: inline-flex; align-items: center; gap: var(--zauber-space-2); font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); white-space: nowrap; }
+/* Why Save waits, beside it in the panel's footer (guide §2.1: a disabled button says why) */
+.zset-why { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+
+/* 10. Mobile (<=768): 44px targets; the run row stacks; list rows keep their "..." */
+@media (max-width: 768px) {
+  .zset-run { flex-direction: column; align-items: stretch; }
+  .zset-run > .rz-textbox { flex: 0 0 auto; min-height: 44px; }
+  .zset-run > .rz-button { min-height: 44px; justify-content: center; }
+  .zauber-num.zset-num { inline-size: 100%; }
+  .zset-lb li { min-height: 44px; }
+  .zs-list .t2.zset-flags { display: flex; flex-direction: column; gap: 2px; white-space: normal; }
+  .zset-tourl { overflow-wrap: anywhere; }
+  .zs-list .t1.mono { font-size: 13px; }
+}

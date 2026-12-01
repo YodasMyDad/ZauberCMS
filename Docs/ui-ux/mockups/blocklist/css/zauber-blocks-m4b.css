@@ -1,0 +1,22 @@
+/* zauber-blocks-m4b.css: block list pages bl-20 … bl-29 (ROADMAP M4.2, M4.5, M4.6; agent BL-B, 1 Dec 2026).
+   Loaded last, after zauber-theme.css, zauber-components.css, zauber-surface.css and zauber-blocks.css (and, on bl-23,
+   ../../editors/css/zauber-editors-a.css for the read-only value boxes .zauber-ro).
+   Styles only content inside a side panel's title row, a property row's editor column and a sheet. Never the surface
+   classes (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar). Tokens only. Prefix zb4-. */
+
+/* ---- Content | Settings: the block panel's header views (R4.10d, Umbraco's block workspace views) ----
+   The view switch sits in the panel's title row after the name, as the workspace puts Content | Info after the name.
+   At ≤768 it takes its own line under the title, both views sharing the width (the shared ≤768 viewbar rule makes
+   each button flex: 1 and 44px high). */
+.zb4-views { display: flex; flex: 0 0 auto; }
+@media (max-width: 768px) {
+  .zp-title.zb4-has-views { flex-wrap: wrap; row-gap: var(--zauber-space-1); padding-bottom: var(--zauber-space-2); }
+  .zb4-views { order: 3; flex: 1 1 100%; padding-inline: var(--zauber-space-2); }
+}
+
+/* ---- Inside a block panel's property rows ---- */
+/* A closed dropdown in a settings row: its width comes from where it sits (guide 6.2) */
+.zb4-dd { width: 320px; }
+@media (max-width: 768px) { .zb4-dd { width: 100%; } }
+/* The recycle-bin notice's text takes the room before Restore (as p08-a) */
+.zauber-alert .zb4-grow { flex: 1; min-width: 0; }

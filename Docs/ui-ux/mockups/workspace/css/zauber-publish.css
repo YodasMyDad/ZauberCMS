@@ -3,9 +3,6 @@
    the sample site page; never the shell or the editor surface (guide 6.14). Tokens only, except the sample site
    (see .zpub-site). */
 
-/* ---- Drawn focus on a button (guide 4.8: 2px ring at a 2px offset). Mirrors .rz-textbox.is-focus ---- */
-.rz-button.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
-
 /* ---- Tooltip over the footer's Save and preview (RadzenTooltip, top). The footer's button row is the anchor ---- */
 .zpub-tip.rz-tooltip { top: auto; left: 0; bottom: calc(100% + var(--zauber-space-1)); z-index: 40; transition: none; }
 .zpub-tip .rz-tooltip-content { display: flex; align-items: center; gap: var(--zauber-space-2); white-space: nowrap; font: var(--zauber-type-small) var(--zauber-font-sans); padding: 6px 10px; }
@@ -33,14 +30,11 @@
 
 /* Busy button (guide 6.1: inline spinner plus the verb and "…"); the spinner sits in the button's own text colour */
 .zpub-spin { display: inline-block; width: 16px; height: 16px; margin-inline-end: 6px; border-radius: var(--zauber-radius-full); border: 2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor; }
-.rz-button.rz-busy { cursor: wait; }
 
 /* ---- Progress (guide 6.12: RadzenProgressBar with a value and a text percentage) ---- */
 .zpub-progress { display: flex; flex-direction: column; gap: var(--zauber-space-2); padding-top: var(--zauber-space-1); }
 .zpub-progress-text { display: flex; justify-content: space-between; gap: var(--zauber-space-3); font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
 .zpub-progress-text .pct { color: var(--zauber-color-text-secondary); font-variant-numeric: tabular-nums; }
-.zpub-progress .rz-progressbar { --rz-progressbar-height: var(--zauber-space-2); --rz-progressbar-border-radius: var(--zauber-radius-full); background-color: var(--zauber-color-surface-hover); }
-.zpub-progress .rz-progressbar .rz-progressbar-value { background-color: var(--zauber-color-accent); }
 /* RadzenProgressBar writes its value as --rz-progressbar-value; drawn here as a class */
 .zpub-at-53 { --rz-progressbar-value: 53%; }
 

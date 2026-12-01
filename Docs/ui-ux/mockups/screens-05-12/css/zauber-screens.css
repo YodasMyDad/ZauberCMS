@@ -103,15 +103,6 @@
 .zs-dl dt { font-weight: 600; color: var(--zauber-color-text-title); }
 .zs-dl dd { margin: 0; color: var(--zauber-color-text-secondary); }
 
-/* ---------- Empty states ---------- */
-.zs-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--zauber-space-3); padding: var(--zauber-space-8) var(--zauber-space-6); }
-.zs-empty .tile { width: 56px; height: 56px; border-radius: 16px; background: var(--zauber-color-accent-tint); color: var(--zauber-color-accent-text); display: flex; align-items: center; justify-content: center; }
-.zs-empty .tile .rzi { font-size: 28px; }
-.zs-empty .tile.neutral { background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-secondary); }
-.zs-empty h3 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--zauber-color-text-title); }
-.zs-empty p { margin: 0; max-width: 440px; font-size: 14px; line-height: 21px; color: var(--zauber-color-text-secondary); }
-.zs-empty .row { display: flex; gap: var(--zauber-space-2); flex-wrap: wrap; justify-content: center; margin-top: 4px; }
-
 /* ---------- Content type editor ---------- */
 .zs-from { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--zauber-color-text-secondary); }
 .zs-from .rzi { font-size: 15px; }
@@ -129,30 +120,7 @@
 .zs-ro input.rz-textbox { width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
 .zs-ro .fixed { width: 64px; text-align: center; font-size: 13px; color: var(--zauber-color-text-secondary); font-variant-numeric: tabular-nums; }
 
-/* ---------- Toasts, dialogs, error boundaries ---------- */
-/* Toasts bottom right, bottom centre at <=768 (guide §6.7; Umbraco's notification container); over a workspace footer they sit above it */
-.zs-toasts { position: fixed; bottom: var(--zauber-space-4); right: var(--zauber-space-4); z-index: 90; display: flex; flex-direction: column; gap: var(--zauber-space-2); width: 380px; }
-.zs-toasts.over-foot { bottom: calc(var(--zauber-size-workspace-footer) + var(--zauber-space-3)); }
-.zs-toasts.static { position: static; width: auto; }
-.zs-toast.rz-notification-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 8px 12px 14px; border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface-raised); box-shadow: var(--zauber-elevation-2); border: 1px solid var(--zauber-color-divider); border-inline-start: 4px solid var(--tone); color: var(--zauber-color-text); }
-.zs-toast > .rzi { font-size: 20px; color: var(--tone-text); margin-top: 1px; }
-.zs-toast .tx { flex: 1; min-width: 0; font-size: 13.5px; line-height: 19px; }
-.zs-toast .tx b { display: block; font-size: 14px; font-weight: 600; color: var(--zauber-color-text-title); }
-.zs-toast.ok { --tone: var(--zauber-color-positive); --tone-text: var(--zauber-color-positive-text); }
-.zs-toast.info { --tone: var(--zauber-color-accent); --tone-text: var(--zauber-color-accent-text); }
-.zs-toast.warn { --tone: var(--zauber-color-warning); --tone-text: var(--zauber-color-on-warning-tint); }
-.zs-toast.err { --tone: var(--zauber-color-danger); --tone-text: var(--zauber-color-danger-text); }
-.zs-dlg-wrap { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: var(--zauber-color-scrim, rgba(10,12,17,.48)); }
-.zs-dlg-wrap.static { position: relative; inset: auto; background: none; padding: 0; justify-content: flex-start; }
-.zs-dlg.rz-dialog { width: 460px; max-width: calc(100vw - 32px); border-radius: var(--zauber-radius-xl); background: var(--zauber-color-surface-raised); box-shadow: var(--zauber-elevation-3); overflow: hidden; }
-.zs-dlg .rz-dialog-titlebar { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 0 24px; }
-.zs-dlg .rz-dialog-title { flex: 1; margin: 0; font: var(--zauber-type-title) var(--zauber-font-sans); color: var(--zauber-color-text-title); }
-.zs-dlg .rz-dialog-content { padding: 8px 24px 0; font-size: 14px; line-height: 21px; color: var(--zauber-color-text); }
-.zs-dlg .rz-dialog-content p { margin: 0 0 8px; }
-.zs-dlg .btns { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 20px 20px 24px; }
-.zs-dlg .lead { width: 36px; height: 36px; border-radius: 999px; flex: 0 0 36px; display: inline-flex; align-items: center; justify-content: center; background: var(--zauber-color-danger-tint); color: var(--zauber-color-danger-text); }
-.zs-dlg .lead.warn { background: var(--zauber-color-warning-tint); color: var(--zauber-color-on-warning-tint); }
-.zs-dlg .lead .rzi { font-size: 20px; }
+/* ---------- Error boundaries (toasts and confirms: css/zauber-components.css) ---------- */
 .zs-boundary { display: flex; gap: 12px; padding: 16px; border-radius: var(--zauber-radius-lg); border: 1px solid color-mix(in srgb, var(--zauber-color-danger) 30%, transparent); background: var(--zauber-color-danger-tint); color: var(--zauber-color-on-danger-tint); }
 .zs-boundary > .rzi { font-size: 20px; color: var(--zauber-color-danger-text); }
 .zs-boundary b { display: block; font-weight: 600; color: var(--zauber-color-on-danger-tint); }
@@ -186,7 +154,6 @@
 .zs-field { display: flex; flex-direction: column; gap: 6px; }
 .zs-field label { font-size: 14px; font-weight: 500; color: var(--zauber-color-text-title); }
 .zs-field .rz-textbox { height: 44px; width: 100%; }
-.zs-field .rz-textbox.is-invalid { border-color: var(--zauber-color-danger); box-shadow: 0 0 0 1px var(--zauber-color-danger); }
 .zs-pw { position: relative; }
 .zs-pw .rz-button { position: absolute; right: 2px; top: 2px; }
 .zs-check { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; min-height: 44px; }
@@ -210,6 +177,8 @@
 .zs-cells { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 28px 32px; }
 .zs-cells.three { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .zs-cell h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--zauber-color-text-title); }
+/* An empty state drawn in a cell keeps its own title (the rule above would make it 13px) */
+.zs-cell .zauber-empty h3 { margin: 0; font: var(--zauber-type-heading) var(--zauber-font-sans); }
 .zs-cell h3 small { font-weight: 400; color: var(--zauber-color-text-secondary); margin-left: 4px; }
 .zs-cell .demo { position: relative; padding: 16px; border: 1px solid var(--zauber-color-divider); border-radius: 10px; background: var(--zauber-color-canvas); overflow: hidden; }
 .zs-cell p.n { margin: 8px 0 0; font-size: 12.5px; line-height: 18px; color: var(--zauber-color-text-secondary); }
@@ -227,9 +196,6 @@
   .zs-list .t1 { min-height: 24px; }
   .zs-mlist { display: flex; flex-direction: column; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-lg); background: var(--zauber-color-surface); }
   .zs-mlist .zs-list li { min-height: 64px; }
-  .zs-toasts { left: var(--zauber-space-3); right: var(--zauber-space-3); width: auto; bottom: var(--zauber-space-3); }
-  .zs-dlg .btns { flex-direction: column-reverse; }
-  .zs-dlg .btns .rz-button { width: 100%; min-height: 44px; justify-content: center; }
   .zs-auth { grid-template-columns: 1fr; }
   .zs-auth .art { display: none; }
   .zs-auth .side { padding: 32px 20px; justify-content: flex-start; }
@@ -247,7 +213,7 @@
 .zs-grid.has-chk th:nth-child(2) { width: 46%; }
 .zs-grid.has-chk th:first-child { width: 52px; }
 .zs-grid th.act, .zs-grid td.act { width: 56px; text-align: end; }
-.zs-grid td .zs-empty, .zs-grid td .zs-empty * { white-space: normal; }
+.zs-grid td .zauber-empty, .zs-grid td .zauber-empty * { white-space: normal; }
 .zs-cell .zs-grid th:first-child { width: auto; }
 .zs-sech { margin: 20px 0 8px; font-size: 14px; font-weight: 600; color: var(--zauber-color-text-title); }
 .zs-sech small { font-weight: 400; color: var(--zauber-color-text-secondary); margin-left: 6px; font-size: 12.5px; }
@@ -270,10 +236,6 @@
 .zauber-box-head .zs-search .rz-textbox { width: 100%; }
 .zs-treeempty { padding: 12px 16px; font-size: 13.5px; color: var(--zauber-color-text-secondary); }
 .zs-treeempty p { margin: 0 0 4px; }
-.zs-dlg.rz-dialog { position: relative !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; transform: none; margin: 0; }
-@media (max-width: 768px) { .zs-dlg-wrap:not(.static) { align-items: flex-end; padding: 0 0 12px; } .zs-dlg.rz-dialog { max-width: calc(100vw - 24px); } }
-.zs-dlg .lead.info { background: var(--zauber-color-accent-tint); color: var(--zauber-color-accent-text); }
-@media (max-width: 768px) { .zs-dlg .rz-dialog-content { padding-left: 24px !important; } }
 /* QA fixes */
 .rz-button.rz-variant-text.rz-primary, .rz-button.rz-variant-text.rz-primary .rzi { color: var(--zauber-color-accent-text); }
 .zs-mcard .badge { background: #1B1E27; }
@@ -286,7 +248,6 @@
 }
 .rz-button.rz-variant-text.rz-primary, .rz-button.rz-variant-text.rz-primary .rzi, .rz-button.rz-variant-text.rz-primary .rz-button-text { color: var(--zauber-color-accent-text) !important; }
 @media (max-width: 768px) {
-  .zs-toast .rz-button.rz-button-icon-only { width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: -6px -2px -6px 0; }
   .zs-pager .pg, .zs-pager .rz-button { min-width: 44px; height: 44px; min-height: 44px; }
 }
 .zs-cell.wide { grid-column: 1 / -1; }
@@ -300,12 +261,8 @@
 .zauber-prop-actions .rz-button.rz-variant-text.rz-primary { color: var(--zauber-color-accent-text) !important; }
 .zs-romode { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--zauber-color-text-secondary); }
 .zs-romode .rzi { font-size: 18px; }
-/* Busy state (upload): spinner only, never a % (Lee 30 Nov) */
-.zs-spin { display: inline-block; width: 14px; height: 14px; margin-inline-end: 6px; vertical-align: -2px; border-radius: 50%; border: 2px solid var(--zauber-color-divider); border-top-color: var(--zauber-color-accent); }
-.zs-spin.is-wait { border-top-color: var(--zauber-color-divider); }
-.zs-spin.on-primary { border-color: rgba(255,255,255,.4); border-top-color: #fff; }
+/* Upload queue row busy: the shared .zauber-spin, never a % (Lee 30 Nov) */
 .zs-queue .q.is-busy .t2 { display: flex; align-items: center; }
-.rz-button.is-busy.rz-state-disabled { opacity: 1; }
 
 /* Type editor property row: today's PropertyEditor.razor on the shared .zauber-prop row (s06-a; same rules as batch4 t01). */
 .zauber-prop.zt-prow .zauber-prop-label { display: flex; flex-direction: column; gap: 4px; padding-top: 0; }

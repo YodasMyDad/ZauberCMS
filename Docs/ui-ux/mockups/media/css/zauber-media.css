@@ -1,0 +1,57 @@
+/* zauber-media.css: batch "media" (M6.1, M6.2, M6.3, M6.5: G05 media item, G06 create folder and upload, G07 move,
+   K07 a binned media item). Loaded last, after zauber-theme.css, zauber-components.css, zauber-surface.css,
+   blocklist/css/zauber-blocks.css (side panels), workspace/css/zauber-flows.css (the move picker),
+   editors/css/zauber-editors-a.css (the focal point, the drop zone, read-only values, error edges) and, on the K07
+   pages, admin/css/zauber-b5.css (the recycle bin notice).
+   Styles only content inside cards, rows, panels and menus: never the surface classes (.zauber-ws-*, .zauber-box*,
+   .zauber-prop*, .zauber-viewbar). Prefix zm-. Tokens only. */
+
+/* ---- Tree ---- */
+/* A place that can't take the item, in the move picker: its thumbnail fades as its name greys (zauber-flows.css) */
+.zf-pick .rz-treenode-content[aria-disabled="true"] .node-thumb { opacity: var(--rz-button-disabled-opacity); }
+
+/* ---- The file row: the bar (file name, Remove), then the image, the SVG or the file's tile ---- */
+.zm-file { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--zauber-space-2);
+  width: 200px; height: 140px; border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface-alt); }
+.zm-file .rzi { font-size: 40px; color: var(--zauber-color-text-secondary); }
+.zm-file .ext { font: var(--zauber-type-caption) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zm-svg { display: inline-flex; align-items: center; justify-content: center; padding: var(--zauber-space-6) var(--zauber-space-8);
+  border: 1px solid var(--zauber-color-divider); border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-alt); }
+.zm-svg img { display: block; width: auto; height: 120px; max-width: 100%; }
+/* The focal point's place on the drawn image (data in the app, a class here) */
+.zea-focal.zm-fp-sash { left: 50%; top: 36%; }
+.zea-focal.zm-fp-dusk { left: 62%; top: 40%; }
+/* No file yet (removed, not replaced): the single-file drop zone, lower than the upload's */
+.zea-drop.zm-drop-one { min-height: 128px; }
+
+/* ---- Info: Referenced by ---- */
+.zm-refs { list-style: none; margin: 0; padding: var(--zauber-space-1) 0; }
+.zm-ref { display: flex; align-items: center; gap: var(--zauber-space-3); padding: var(--zauber-space-3) 0; }
+.zm-ref + .zm-ref { border-top: 1px solid var(--zauber-color-divider); }
+.zm-ref .ico { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: 0 0 32px;
+  border-radius: var(--zauber-radius-md); background: var(--zauber-color-surface-hover); color: var(--zauber-color-text-secondary); }
+.zm-ref .ico .rzi { font-size: var(--zauber-size-icon); }
+.zm-ref .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.zm-ref .rz-link { align-self: flex-start; max-width: 100%; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.zm-ref .kind { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
+.zm-refs-none { margin: 0; padding: var(--zauber-space-3) 0; color: var(--zauber-color-text-secondary); }
+/* The recycle bin notice above the Info view's two columns, as wide as they are */
+.zm-info-notice { max-width: var(--zauber-size-content-max); margin: 0 auto; }
+
+/* ---- Mobile (≤768): 44px targets in the file bar and the picker ---- */
+@media (max-width: 768px) {
+  .zea-crop-bar .rz-button.rz-button-sm { min-height: 44px; }
+  .zea-fields .rz-button { min-height: 44px; }
+  .zm-svg { padding: var(--zauber-space-4); }
+  .zm-ref { min-height: 56px; }
+}
+
+/* ---- Move: "The top level" chosen ---- */
+/* Drawn as a chosen tree row (zauber-theme.css's .rz-treenode-content-selected, the same values). No approved page draws
+   the chosen state yet: a candidate for workspace/css/zauber-flows.css, beside .zf-top */
+.zf-top[aria-pressed="true"] { position: relative; background: var(--zauber-color-accent-tint); color: var(--zauber-color-on-accent-tint); font-weight: 500; }
+.zf-top[aria-pressed="true"] .rzi { color: var(--zauber-color-on-accent-tint); }
+.zf-top[aria-pressed="true"]::before { content: ""; position: absolute; inset-block: 6px; inset-inline-start: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--zauber-color-accent); }
+
+/* ---- Upload media panel (G06, R6.2): upload on drop. The queue and refused list are screens-05-12/css/zauber-media-views.css (.zmv-*); the spinner is the shared .zauber-spin ---- */

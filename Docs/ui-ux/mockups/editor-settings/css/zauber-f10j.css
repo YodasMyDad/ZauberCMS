@@ -1,0 +1,14 @@
+/* zauber-f10j.css: batch 6 (editor settings), the list settings Data tab, M5.8 (T-B, 1 Dec 2026): f10-j (Manual
+   data), f10-j-b (Datasource), f10-j-c (Manual data at 390). Loaded last, after ../../types/css/zauber-types.css
+   (.zt-pinfo, .zt-chip), ../../editors/css/zauber-editors-a.css (.zea-linktype), ../../editors/css/zauber-editors-b.css
+   (.zeb-kvgrid, RV-34's key and value rows) and ../../types/css/zauber-types-m5b.css (sidebar captions, .ztb-why).
+   It styles content inside the panel's card only, never the surface or the panel shell. Tokens only. */
+
+/* The source's dropdown keeps a readable width beside Clear; at 390 it takes the row */
+.zf10j-src { display: flex; align-items: center; flex-wrap: wrap; gap: var(--zauber-space-2); }
+.zf10j-src .zauber-dd { width: calc(5 * var(--zauber-space-10)); max-width: 100%; }
+@media (max-width: 768px) {
+  .zf10j-src .zauber-dd { width: 100%; }
+  .zf10j-src .rz-button { min-height: 44px; }
+  .zea-linktype .rz-button { min-height: 44px; }
+}

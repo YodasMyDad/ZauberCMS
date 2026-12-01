@@ -2,8 +2,8 @@
    Move and Sort children, C11 Public access, C12 Culture and hostnames, C15 delete permanently.
    Loaded last. It styles content inside cards, rows, panels and sheet cells only: never the shared surface
    (.zauber-ws-*, .zauber-box*, .zauber-prop*, .zauber-viewbar) and never the panel shell (.zp*, zauber-blocks.css).
-   Toasts, confirms and the empty state are the shared ones in screens-05-12/css/zauber-screens.css (.zs-toast,
-   .zs-dlg, .zs-empty). Tokens only. */
+   Toasts, confirms, the empty state and the panel's error summary are the shared ones in css/zauber-components.css
+   (.zauber-toast, .zauber-dlg, .zauber-empty). Tokens only. */
 
 /* ---- Panel text: the instruction above a picker, and the polite line that says what was chosen ---- */
 .zf-lede { margin: 0 0 var(--zauber-space-4); font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text); }
@@ -34,7 +34,7 @@
 
 /* ---- Version comparison (C07) ---- */
 .zf-versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zauber-space-5); margin-bottom: var(--zauber-space-5); }
-.zf-versions h3 .zauber-badge { margin-inline-start: var(--zauber-space-1); vertical-align: top; }
+.zf-versions :is(h2, h3) .zauber-badge { margin-inline-start: var(--zauber-space-1); vertical-align: top; }
 .zf-versions .zauber-dl { grid-template-columns: calc(var(--zauber-space-10) + var(--zauber-space-8)) 1fr; }
 /* A changed field's name is its row's heading (h4, as VersionComparison.razor has), in the row label's look */
 .zf-cmp .zauber-prop-label h4 { margin: 0; font: var(--zauber-type-label) var(--zauber-font-sans); color: var(--zauber-color-text-title); overflow-wrap: anywhere; }
@@ -70,7 +70,6 @@
 .zf-sort-row .nm { font: var(--zauber-type-body) var(--zauber-font-sans); color: var(--zauber-color-text-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zf-sort-row .dt { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); font-variant-numeric: tabular-nums; }
 .zf-sort-row .acts { display: inline-flex; gap: var(--zauber-space-1); }
-.zf-sort-row .rz-button.is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
 
 /* ---- Public access (C11): the roles as a checkbox list (RadzenCheckBoxList) ---- */
 .zf-checks { display: flex; flex-direction: column; gap: var(--zauber-space-1); margin: 0; padding: 0; border: 0; }
@@ -89,15 +88,10 @@
 .zf-dom-row .rz-textbox, .zf-dom-row .zauber-dd { width: 100%; }
 .zf-dom-row > .rz-button { justify-self: end; margin-top: 2px; }
 .zf-dom-row .dt { padding-top: var(--zauber-space-2); font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
-.zf-dom-row .rz-textbox[aria-invalid="true"] { border-color: var(--zauber-color-danger); box-shadow: 0 0 0 1px var(--zauber-color-danger); }
-.zf-dom-row .rz-textbox[aria-invalid="true"].is-focus { outline: var(--zauber-focus-width) solid var(--zauber-color-focus); outline-offset: var(--zauber-focus-offset); }
 .zf-dom-add { margin-top: var(--zauber-space-3); }
 .zf-domhelp { margin: 0 0 var(--zauber-space-4); font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
 .zf-domhelp q { quotes: "\201C" "\201D"; color: var(--zauber-color-text); }
 .zf-domhelp q::before, .zf-domhelp q::after { color: var(--zauber-color-text-secondary); }
-
-/* ---- Refused saves: the panel's error summary above its cards ---- */
-.zp-body > .zauber-alert { margin-bottom: var(--zauber-space-5); }
 
 /* ---- ≤768: 44px targets in panels (guide §10) ---- */
 @media (max-width: 768px) {
