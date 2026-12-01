@@ -2,14 +2,20 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Admin.ContentSection;
 using ZauberCMS.Core;
+using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Sections.Interfaces;
-using ZauberCMS.Core.Extensions;
 
 namespace ZauberCMS.Components.ContextMenus.SectionNavGroups;
 
-public class CreateContentNavMenu(IStringLocalizer<ZauberText> text) : ISectionNavGroupAction
+/// <summary>
+/// Create content… at the top level: the Content section's "+", its header's menu and the empty tree's action (R3.16,
+/// C08; mock-ups <c>workspace/c08-b</c>, <c>c08-c</c>): the Create panel of the types allowed at the root, or the editor
+/// at once when one is (<see cref="ContentCreate"/>).
+/// </summary>
+public class CreateContentNavMenu(IContentService contentService, IStringLocalizer<ZauberText> text) : ISectionNavGroupAction
 {
     public string Text => text["contextMenus_createContent"];
     public string Icon => "add";
@@ -24,7 +30,6 @@ public class CreateContentNavMenu(IStringLocalizer<ZauberText> text) : ISectionN
         IModalService modalService)
     {
         contextMenuService.Close();
-        navigationManager.NavigateTo(navigationManager.ToSiteUrl(Urls.AdminCreateContent), true);
-        return Task.CompletedTask;
+        return ContentCreate.StartAsync(modalService, navigationManager, contentService, text, null, null);
     }
 }

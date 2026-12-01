@@ -6,26 +6,63 @@
    the focus and a polite status says where the row went, as the content type page's Reorder does (D300, D330). The
    rows can be put in order by name or by date created, either way, in one step, as Umbraco's Sort dialog sorts by a
    column (ZP-281, D464). A move writes only the sort orders it has to (D350, SortChildrenOrder), and Save gives back
-   the items whose sort order changed, to be saved. A form, with Cancel beside Save (ZP-231). *@
+   the items whose sort order changed, to be saved. A form, with Cancel beside Sort (ZP-231). One card, as
+   workspace/c10-c draws it (R3.16): the Sort by buttons in its head, the rows with their name and date created; with no
+   items, "There are no children" and Cancel only (c10-g). *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
-    @* "Discard changes?" before a new order is dropped (ZP-040) *@
-    <UnsavedChangesGuard HasChanges="@(() => _order.HasChanges)"/>
-    <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" Gap="var(--zauber-space-2)"
-                 class="zauber-sort-by" role="group" aria-labelledby="@_sortById">
-        <span class="zauber-label" id="@_sortById">@L["shared_sortBy"]</span>
-        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
-                      Text="@L["shared_sortByNameAscending"]" Click="@(() => SortByName(false))"/>
-        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
-                      Text="@L["shared_sortByNameDescending"]" Click="@(() => SortByName(true))"/>
-        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
-                      Text="@L["shared_sortByDateCreatedAscending"]" Click="@(() => SortByDateCreated(false))"/>
-        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
-                      Text="@L["shared_sortByDateCreatedDescending"]" Click="@(() => SortByDateCreated(true))"/>
-    </RadzenStack>
-    <SortRows @ref="_rows" TItem="T" Id="SortContentItems" Items="@_shown" Name="@(item => item.Name ?? string.Empty)"
-              Move="@_order.Move" MoveTo="@_order.MoveTo" Changed="@Moved"/>
+    @if (Items.Count == 0)
+    {
+        @* Nothing to sort: the panel says so in the shared empty state, with Cancel only (R3.16, workspace/c10-g;
+           Umbraco's "There are no children", whose Sort button hard rule 1 drops) *@
+        <RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@ChildrenLabel">
+            <div class="zauber-box-body">
+                <AdminEmptyState Icon="swap_vert" Title="@L["contextMenus_noChildren"]" Text="@EmptyText" HeadingLevel="3"/>
+            </div>
+        </RadzenCard>
+        <AdminFooterActions Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+    }
+    else
+    {
+        @* "Discard changes?" before a new order is dropped (ZP-040) *@
+        <UnsavedChangesGuard HasChanges="@(() => _order.HasChanges)"/>
+        @* One card (workspace/c10-c): the four Sort by buttons in its head, then the rows on the columns of its header
+           row: the drag handle, Name, Created, Up and Down *@
+        <RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@ChildrenLabel">
+            <div class="zauber-flow-head">
+                <div class="zauber-sort-by" role="group" aria-labelledby="@_sortById">
+                    <span class="zauber-label" id="@_sortById">@L["shared_sortBy"]</span>
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                                  Text="@L["shared_sortByNameAscending"]" Click="@(() => SortByName(false))"/>
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                                  Text="@L["shared_sortByNameDescending"]" Click="@(() => SortByName(true))"/>
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                                  Text="@L["shared_sortByDateCreatedAscending"]" Click="@(() => SortByDateCreated(false))"/>
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
+                                  Text="@L["shared_sortByDateCreatedDescending"]" Click="@(() => SortByDateCreated(true))"/>
+                </div>
+            </div>
+            <div class="zauber-box-body is-flush">
+                <div class="zauber-sort-cols" aria-hidden="true">
+                    <span></span>
+                    <span>@L["general_name"]</span>
+                    <span class="zauber-sort-date">@L["general_created"]</span>
+                    <span class="zauber-sort-cols-actions"></span>
+                </div>
+                <SortRows @ref="_rows" TItem="T" Id="SortContentItems" Items="@_shown" Name="@(item => item.Name ?? string.Empty)"
+                          Move="@_order.Move" MoveTo="@_order.MoveTo" Changed="@Moved">
+                    <RowColumns Context="item">
+                        <span class="zauber-sort-name" title="@item.Name">@item.Name</span>
+                        <span class="zauber-sort-date">
+                            <span class="zauber-visually-hidden">@L["general_created"] </span>@item.DateCreated.ToString("d MMM yyyy", CultureInfo.CurrentCulture)
+                        </span>
+                    </RowColumns>
+                </SortRows>
+            </div>
+        </RadzenCard>
 
-    <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+        <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_sort"]" SaveBusyText="@L["general_sorting"]"
+                            Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+    }
 </form>
 
 @code {
@@ -39,6 +76,15 @@
     /// result) those whose sort order it changed, in their new order, with it set: the items to save.
     /// </summary>
     [Parameter] public List<T> Items { get; set; } = [];
+
+    /// <summary>The name of the page or folder whose children these are (the root: the section's), for the card's name.</summary>
+    [Parameter] public string? ParentName { get; set; }
+
+    /// <summary>With no items, the empty state's line under "There are no children" (R3.16, workspace/c10-g).</summary>
+    [Parameter] public string? EmptyText { get; set; }
+
+    // The card's name, "Children of Journal"
+    private string ChildrenLabel => L["shared_childrenOf", ParentName ?? string.Empty].Value;
 
     private SortChildrenOrder<T> _order = new([]);
     private List<T> _shown = [];

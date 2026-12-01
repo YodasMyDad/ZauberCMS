@@ -20,18 +20,56 @@ function dropDefaultAriaHidden(element) {
     element.querySelectorAll(defaultAriaHidden).forEach(expander => expander.removeAttribute('aria-hidden'));
 }
 
+// A picker's place that can't be chosen (ContentTree.Selectable, R3.16): its template marks the node's name with
+// data-zauber-tree-off, and the row (Radzen's tree item) is aria-disabled, so a screen reader says it is unavailable.
+// Radzen has no disabled tree item, and a template can't reach its row. The row holds its own label only: its children
+// are in the expander beside it.
+const offMark = '[data-zauber-tree-off]';
+const row = '.rz-treenode-content';
+
+function syncOffRow(element) {
+    if (!(element instanceof Element) || !element.matches(row)) {
+        return;
+    }
+
+    if (element.querySelector(offMark)) {
+        element.setAttribute('aria-disabled', 'true');
+    } else {
+        element.removeAttribute('aria-disabled');
+    }
+}
+
+function syncOff(element) {
+    if (!(element instanceof Element)) {
+        return;
+    }
+
+    syncOffRow(element.closest(row));
+    element.querySelectorAll(row).forEach(syncOffRow);
+}
+
 function watchExpanders(host) {
     dropDefaultAriaHidden(host);
+    syncOff(host);
     const observer = new MutationObserver(records => {
         for (const record of records) {
             if (record.type === 'attributes') {
-                dropDefaultAriaHidden(record.target);
+                if (record.attributeName === 'aria-hidden') {
+                    dropDefaultAriaHidden(record.target);
+                } else {
+                    syncOff(record.target);
+                }
             } else {
                 record.addedNodes.forEach(dropDefaultAriaHidden);
+                // A node drawn again: its mark may have come or gone with its content
+                syncOff(record.target);
+                record.addedNodes.forEach(syncOff);
             }
         }
     });
-    observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-hidden'] });
+    observer.observe(host, {
+        subtree: true, childList: true, attributes: true, attributeFilter: ['aria-hidden', 'data-zauber-tree-off']
+    });
     return observer;
 }
 

@@ -39,36 +39,39 @@ public class SortContentContextMenu(IContentService contentService, IMembershipS
         var dbContent = await contentService.GetContentAsync(new GetContentParameters
             { Id = content.Id, IncludeChildren = true, IncludeUnpublished = true });
         var currentUser = await membershipService.GetCurrentUser();
-        if (dbContent!.Children.Count == 0)
+        contextMenuService.Close();
+        if (dbContent == null)
         {
-            // Show message if no children
-            notificationService.ToastWarning(text["contextMenus_nothingToSort"], text["contextMenus_contentHasNoChildrenToSort"]);
+            notificationService.ToastError(text["general_actionFailed"], text["contextMenus_unableToLoadContent"]);
+            return;
         }
-        else
-        {
-            contextMenuService.Close();
-            var dialog = modalService.OpenSidePanel<SortChilden<Content>>(text["contextMenus_sortChildren"],
-                new Dictionary<string, object>
-                {
-                    { nameof(SortChilden<Content>.ItemId), dbContent.Id },
-                    // In the tree's order: a tie of sort orders by date created (D440)
-                    { nameof(SortChilden<Content>.Items), dbContent.Children.OrderBy(x => x.SortOrder).ThenBy(x => x.DateCreated).ThenBy(x => x.Id).ToList() }
-                });
-            var result = await dialog.Result;
-            if (result is { Confirmed: true, Data: List<Content> sortedContent })
-            {
-                foreach (var c in sortedContent)
-                {
-                    var saveResult = await contentService.SaveContentAsync(new SaveContentParameters
-                        { Content = c, ExcludePropertyData = true });
-                    if (!saveResult.Success)
-                    {
-                        notificationService.ToastError(text["general_error"], saveResult.Messages.MessagesAsString());
-                    }
-                }
 
-                await appState.NotifyContentChanged(dbContent, currentUser?.Name ?? "Unknown");
+        // With no children the panel says so, "There are no children", where a toast said "Hmmmm" (R3.16, c10-g;
+        // Umbraco's sort-children-of modal). Titled as the action, the page under it (c10-c)
+        var dialog = modalService.OpenSidePanel<SortChilden<Content>>(text["contextMenus_sortChildren"], dbContent.Name,
+            "swap_vert",
+            new Dictionary<string, object>
+            {
+                { nameof(SortChilden<Content>.ItemId), dbContent.Id },
+                { nameof(SortChilden<Content>.ParentName), dbContent.Name ?? string.Empty },
+                { nameof(SortChilden<Content>.EmptyText), text["contextMenus_contentHasNoChildrenToSort", dbContent.Name ?? string.Empty].Value },
+                // In the tree's order: a tie of sort orders by date created (D440)
+                { nameof(SortChilden<Content>.Items), dbContent.Children.OrderBy(x => x.SortOrder).ThenBy(x => x.DateCreated).ThenBy(x => x.Id).ToList() }
+            });
+        var result = await dialog.Result;
+        if (result is { Confirmed: true, Data: List<Content> sortedContent })
+        {
+            foreach (var c in sortedContent)
+            {
+                var saveResult = await contentService.SaveContentAsync(new SaveContentParameters
+                    { Content = c, ExcludePropertyData = true });
+                if (!saveResult.Success)
+                {
+                    notificationService.ToastError(text["general_error"], saveResult.Messages.MessagesAsString());
+                }
             }
+
+            await appState.NotifyContentChanged(dbContent, currentUser?.Name ?? "Unknown");
         }
     }
 

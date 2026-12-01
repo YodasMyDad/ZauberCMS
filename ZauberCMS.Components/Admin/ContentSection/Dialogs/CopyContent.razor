@@ -1,44 +1,90 @@
 ﻿@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Shared
 
-@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-@* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362) *@
-<p class="zauber-help">@(L["content_chooseWhereToCopy", Content.Name ?? string.Empty])</p>
+@* Copy (R3.16; mock-ups workspace/c10-a, c10-f; RV-29): choose a place in the tree, where places that can't take the
+   page are greyed out (ContentPlacePicker); a status line says where the copy goes; Include descendants, a checkbox
+   that takes effect on Copy (guide §6.2; Umbraco's duplicate has the same option, without "Relate to original"). Copy
+   runs here, busy as "Copying…", then the panel closes and says so; a refusal is the error toast. A form, so Enter
+   copies as the button does (D443). *@
+<form @onsubmit="CopyAsync" @onsubmit:preventDefault>
+    <ContentPlacePicker Page="@Content" Lede="@EmphasisedText.Format(L["content_chooseWhereToCopy"], Content.Name ?? string.Empty)"
+                        TreeLabel="@L["content_copyTreeLabel", Content.Name ?? string.Empty]"
+                        Chosen="@_chosen" PlaceChosen="@Choose"/>
+    <p class="zauber-flow-status" role="status">@Status</p>
 
-<EditorRow>
-    <CentreColumn>
-        <ContentTree ValueChanged="OnValueChangedHandler" DisableContextMenu="@(true)" />
-    </CentreColumn>
-</EditorRow>
+    <RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@L["content_copyOptions"]">
+        <div class="zauber-box-body">
+            <EditorRow>
+                <LeftColumn>
+                    <PropertyInfo Name="@L["content_includeDescendants"]" For="copyContentIncludeDescendants"
+                                  Description="@L["content_includeDescendantsHelp", Content.Name ?? string.Empty]"/>
+                </LeftColumn>
+                <CentreColumn>
+                    <RadzenCheckBox @bind-Value="@CopyContentCommand.IncludeDescendants" Name="copyContentIncludeDescendants"
+                                    TValue="bool"/>
+                </CentreColumn>
+            </EditorRow>
+        </div>
+    </RadzenCard>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["content_includeDescendants"]" Description="" For="copyContentIncludeDescendants"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@CopyContentCommand.IncludeDescendants" Name="copyContentIncludeDescendants"/>
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+    <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_copy"]" SaveBusyText="@L["general_copying"]"
+                        IsBusy="@_copying" SaveDisabled="@(_chosen == null)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 
-
 @code {
-    [Parameter, EditorRequired] public Content Content { get; set; } = null!;
-    [Parameter, EditorRequired] public CopyContentParameters CopyContentCommand { get; set; } = null!;
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-    
-    private void OnValueChangedHandler(object value)
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+
+    /// <summary>The page to copy.</summary>
+    [Parameter, EditorRequired] public Content Content { get; set; } = null!;
+
+    /// <summary>The copy's options: <see cref="CopyContentParameters.CopyTo"/> is the place chosen here.</summary>
+    [Parameter, EditorRequired] public CopyContentParameters CopyContentCommand { get; set; } = null!;
+
+    private Content? _chosen;
+    private bool _copying;
+
+    private void Choose(Content? place)
     {
-        if (value is Content content)
-        {
-            CopyContentCommand.CopyTo = content.Id;
-        }
+        _chosen = place;
+        CopyContentCommand.CopyTo = place?.Id;
     }
-    
-    private async Task Save()
+
+    // Where the copy goes, or what to do first: Copy is unavailable until a place is chosen, and this says why (guide §2.1)
+    private RenderFragment Status => _chosen != null
+        ? EmphasisedText.Format(L["content_copyGoesIn"], _chosen.Name ?? string.Empty)
+        : EmphasisedText.Format(L["content_chooseCopyPlace"], Content.Name ?? string.Empty);
+
+    private async Task CopyAsync()
     {
-        await BlazoredModal.CloseAsync(ModalResult.Ok(CopyContentCommand));
+        if (_copying || _chosen == null)
+        {
+            return;
+        }
+
+        _copying = true;
+        try
+        {
+            CopyContentCommand.ContentToCopy = Content.Id;
+            CopyContentCommand.CopyTo = _chosen.Id;
+            var result = await ContentService.CopyContentAsync(CopyContentCommand);
+            NotificationService.ToastResult(result, L["content_copiedNamed", Content.Name ?? string.Empty], L);
+            if (result.Success)
+            {
+                var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+                await AppState.NotifyContentChanged(result.Entity ?? Content, user.GetUserName() ?? string.Empty);
+                await BlazoredModal.CloseAsync(ModalResult.Ok(CopyContentCommand));
+            }
+            else
+            {
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+            }
+        }
+        finally
+        {
+            _copying = false;
+        }
     }
 }

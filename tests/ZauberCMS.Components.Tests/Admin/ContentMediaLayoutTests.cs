@@ -89,7 +89,7 @@ public class ContentMediaLayoutTests
     }
 
     [Fact]
-    public async Task D370_the_list_view_s_header_is_the_page_s_h1_with_its_actions_and_its_grid_is_in_a_box()
+    public async Task D370_the_list_view_s_header_is_the_page_s_h1_with_its_actions_and_its_list_is_on_the_canvas()
     {
         var html = await AdminRenderer.RenderAsync<ContentListView>(services =>
         {
@@ -101,6 +101,8 @@ public class ContentMediaLayoutTests
             {
                 nameof(IContentService.GetDataGridContentAsync) =>
                     Task.FromResult(new DataGridResult<Content> { Items = [], Count = 0 }),
+                nameof(IContentService.QueryContentTypesAsync) => Task.FromResult(new PaginatedList<ContentType>()),
+                nameof(IContentService.GetContentAsync) => Task.FromResult<Content?>(null),
                 _ => throw new InvalidOperationException($"{method.Name} was not expected")
             }));
         }, new Dictionary<string, object?>
@@ -109,15 +111,16 @@ public class ContentMediaLayoutTests
             [nameof(ContentListView.Content)] = new Content { Name = "Products" }
         });
 
-        // Its name is the page's h1 in the page-title role (a Radzen H5 in Tailwind's grey, invisible in the dark
-        // theme, before); when it was updated is the meta line under it
-        Assert.Contains("<div class=\"zauber-page-header\">", html, StringComparison.Ordinal);
+        // The workspace's header band (R3.16, s09-a): its name is the page's h1 in the page-title role, with no meta
+        // line ("Last updated" went, s09-a), then Actions and Edit
+        Assert.Contains("class=\"zauber-ws-head\"", html, StringComparison.Ordinal);
         Assert.Contains("<h1 class=\"zauber-page-title\">Products</h1>", html, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"zauber-meta\">Last updated", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Last updated", html.Split("<table")[0], StringComparison.Ordinal);
         Assert.DoesNotContain("text-gray", html, StringComparison.Ordinal);
         // Edit in the Actions button's look and wording, as the media folder's
         Assert.Matches(@"rz-variant-outlined[^""]*rz-base[^>]*>.*?Edit</span>", html);
-        Assert.Contains("class=\"rz-card rz-variant-filled zauber-box\"", html, StringComparison.Ordinal);
+        // The list on the canvas: the toolbar filter over it (RV-46)
+        Assert.Contains("placeholder=\"Filter by name\"", html, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -125,8 +125,21 @@ public static class TreeExtensions
         IStringLocalizer<ZauberText> text, Func<Guid, bool> unsaved)
         where T : class => ContentTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text, unsaved);
 
+    /// <summary>As the template above, a picker's: a page <paramref name="selectable"/> refuses is greyed out and marked
+    /// <see cref="TreeItemOffAttribute"/>, which the tree's script turns into <c>aria-disabled</c> on its row (R3.16,
+    /// RV-29; Umbraco's tree picker disables what its <c>pickableFilter</c> refuses).</summary>
+    internal static RenderFragment<T> CreateContentTreeTemplate<T>(object receiver, Func<TreeLoadMore, Task> loadMore,
+        IStringLocalizer<ZauberText> text, Func<Guid, bool> unsaved, Func<Content.Models.Content, bool>? selectable)
+        where T : class => ContentTreeTemplate<T>(new LoadMoreHandler(receiver, loadMore, text), text, unsaved, selectable);
+
+    /// <summary>
+    /// The attribute that marks a node a picker can't choose (<c>ContentTree.Selectable</c>): its row is given
+    /// <c>aria-disabled="true"</c> by the tree's script and drawn greyed out (zauber-components.css).
+    /// </summary>
+    public const string TreeItemOffAttribute = "data-zauber-tree-off";
+
     private static RenderFragment<T> ContentTreeTemplate<T>(LoadMoreHandler? loadMore, IStringLocalizer<ZauberText>? text,
-        Func<Guid, bool>? unsaved = null)
+        Func<Guid, bool>? unsaved = null, Func<Content.Models.Content, bool>? selectable = null)
         where T : class
     {
         return context => builder =>
@@ -159,14 +172,20 @@ public static class TreeExtensions
                 builder.AddAttribute(5, "title", content.Name);
                 // The tree scrolls to the page shown by it (ZA-417)
                 builder.AddAttribute(6, TreeItemAttribute, content.Id.ToString("D"));
-                builder.AddContent(7, content.Name); // the text
+                if (selectable != null && !selectable(content))
+                {
+                    // A place a picker can't choose: its row is aria-disabled, set by the tree's script from this mark
+                    builder.AddAttribute(7, TreeItemOffAttribute, "true");
+                }
+
+                builder.AddContent(8, content.Name); // the text
                 // The state in words too, for a screen reader (the italics are seen only, ZA-439): a page in the
                 // recycle bin is in the bin's own tree
                 if (text != null && !content.Deleted && (hasDraft || !content.Published))
                 {
-                    builder.OpenElement(8, "span");
-                    builder.AddAttribute(9, "class", "rz-sr-only");
-                    builder.AddContent(10, content.Published
+                    builder.OpenElement(9, "span");
+                    builder.AddAttribute(10, "class", "rz-sr-only");
+                    builder.AddContent(11, content.Published
                         ? text["trees_pageHasUnpublishedChanges"].Value
                         : text["trees_pageUnpublished"].Value);
                     builder.CloseElement();

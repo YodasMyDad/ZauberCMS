@@ -12,23 +12,11 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="contextMenus_contentCopied" xml:space="preserve">
-    <value>Content copied</value>
-  </data>
   <data name="contextMenus_contentHasNoChildrenToSort" xml:space="preserve">
-    <value>Sorry, nothing to sort as this content has no children</value>
-  </data>
-  <data name="contextMenus_contentMoved" xml:space="preserve">
-    <value>Content moved</value>
+    <value>When {0} has pages under it, you can sort them here.</value>
   </data>
   <data name="contextMenus_contentTypeMoved" xml:space="preserve">
     <value>Content type moved</value>
-  </data>
-  <data name="contextMenus_contentTypeNotAllowedAtRoot" xml:space="preserve">
-    <value>The content type does not allow this to be moved to the root</value>
-  </data>
-  <data name="contextMenus_copyContent" xml:space="preserve">
-    <value>Copy content</value>
   </data>
   <data name="contextMenus_createComposition" xml:space="preserve">
     <value>Create composition…</value>
@@ -47,6 +35,10 @@
   </data>
   <data name="contextMenus_createMedia" xml:space="preserve">
     <value>Create media…</value>
+  </data>
+  <data name="contextMenus_cultureAndHostnames" xml:space="preserve">
+    <value>Culture and hostnames</value>
+    <comment>The Culture and hostnames panel's title, on every page (c12-a)</comment>
   </data>
   <data name="contextMenus_cultureUpdated" xml:space="preserve">
     <value>Culture updated</value>
@@ -183,12 +175,13 @@
   <data name="contextMenus_moveToRecycleBin" xml:space="preserve">
     <value>Move to recycle bin</value>
   </data>
+  <data name="contextMenus_noChildren" xml:space="preserve">
+    <value>There are no children</value>
+    <comment>Sort children panel with nothing to sort (c10-g): the empty state's title</comment>
+  </data>
   <data name="contextMenus_nothingToSort" xml:space="preserve">
     <value>Hmmmm</value>
     <comment>Summary of the notice that there is nothing to sort</comment>
-  </data>
-  <data name="contextMenus_onlyOneRootContent" xml:space="preserve">
-    <value>Unable to sort as there is only one root content</value>
   </data>
   <data name="contextMenus_partiallyCompleted" xml:space="preserve">
     <value>Partially completed</value>
@@ -228,32 +221,17 @@
   <data name="contextMenus_seoChecker" xml:space="preserve">
     <value>SEO checker</value>
   </data>
-  <data name="contextMenus_sorry" xml:space="preserve">
-    <value>Sorry</value>
-    <comment>Summary of the notice that the root pages cannot be sorted</comment>
-  </data>
   <data name="contextMenus_sortChildren" xml:space="preserve">
     <value>Sort children</value>
   </data>
   <data name="contextMenus_sortContent" xml:space="preserve">
     <value>Sort content…</value>
   </data>
-  <data name="contextMenus_sortRootItems" xml:space="preserve">
-    <value>Sort root items</value>
-  </data>
   <data name="contextMenus_unableToLoadContent" xml:space="preserve">
     <value>Unable to load this content item</value>
   </data>
   <data name="contextMenus_uploadMedia" xml:space="preserve">
     <value>Upload media</value>
-  </data>
-  <data name="contextMenus_cultureAndDomainsOf" xml:space="preserve">
-    <value>Culture and domains: {0}</value>
-    <comment>Side panel title of a root page's language and domains. {0} = the page's name</comment>
-  </data>
-  <data name="contextMenus_cultureOf" xml:space="preserve">
-    <value>Culture: {0}</value>
-    <comment>Side panel title of a page's language. {0} = the page's name</comment>
   </data>
   <data name="contextMenus_createMenu" xml:space="preserve">
     <value>Create…</value>

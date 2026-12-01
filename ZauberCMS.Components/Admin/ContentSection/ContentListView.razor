@@ -1,174 +1,522 @@
 ﻿@using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Shared.Models
-@using ZauberCMS.Components.Admin.ContentSection
+@using ZauberCMS.Components.ContextMenus
 @using Humanizer
-@implements IDisposable
+@using Microsoft.Extensions.Logging
+@implements IAsyncDisposable
 
-@* The page's header (Docs/AdminUI.md "Typography and page layout", Roadmap D370): its name as the page's h1, when it
-   was last updated, and its Actions (the tree's context menus for this page, Roadmap D220) and Edit *@
-<AdminPageHeader Icon="@Content?.ContentType?.Icon">
-    <TitleContent>
-        <AdminHeading Role="AdminHeadingRole.Page" Level="1">@Content?.Name</AdminHeading>
-        <p class="zauber-meta">@(L["content_lastUpdatedWhen", Content?.DateUpdated.Humanize() ?? string.Empty])</p>
-    </TitleContent>
-    <Actions>
-        <EntityActionsMenu ContentId="@ContentId"/>
-        <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="edit" Text="@L["general_edit"]" Click="OpenContentEditor" />
-    </Actions>
-</AdminPageHeader>
+@* The list view (R3.16, C09; mock-ups screens-05-12/s09-a, s09-c, s09-d at 390, s12-b, s12-d, s12-e; RV-46): a page
+   whose type has list view on shows its children here, never in the tree. The workspace's header band: Back, the type's
+   icon, the page's name as the h1, then Actions, Edit and "Create <type>". On the canvas, one toolbar filter, "Filter by
+   name" (Umbraco's collection filter; no column filters), and the children: name (a link to the page), status, when
+   last updated (as Humanize() writes it) and by whom, and a row "…" (Umbraco's entity actions column, "Actions for {0}")
+   with Move to recycle bin, asked first with our confirm. 20 rows a page with the pager; at 768px and below a stacked
+   list with "Show N more". *@
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <IconButton Icon="arrow_back" Label="@L["content_backTo", _backName]" Click="@GoBack"/>
+            @if (!string.IsNullOrWhiteSpace(Content?.ContentType?.Icon))
+            {
+                <span class="zauber-ws-icon" title="@Content.ContentType.Name">
+                    <RadzenIcon Icon="@Content.ContentType.Icon" aria-hidden="true"/>
+                </span>
+            }
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title" title="@Content?.Name">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@Content?.Name</AdminHeading>
+                </div>
+            </div>
+            <div class="zauber-ws-actions">
+                <EntityActionsMenu ContentId="@ContentId"/>
+                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="edit" Text="@L["general_edit"]"
+                              Click="OpenContentEditor"/>
+                @if (_createTypes.Count > 0)
+                {
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@CreateText"
+                                  Click="CreateAsync"/>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="zauber-ws-scroll is-unfooted">
+        <div class="zauber-ws-inner is-wide">
+            <div class="zauber-list-toolbar">
+                <span class="zauber-list-search">
+                    <RadzenIcon Icon="search" aria-hidden="true"/>
+                    <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["shared_filterByName"]"
+                                   aria-label="@L["shared_filterNamed", Content?.Name ?? string.Empty]" class="zauber-full-width"/>
+                </span>
+            </div>
+            <AdminLoadRegion Name="@(Content?.Name ?? string.Empty)" Loading="@_loading" Failed="@_failed"
+                             ErrorTitle="@L["content_listLoadFailed", Content?.Name ?? string.Empty]" OnRetry="@ReloadAsync">
+                <Skeleton>
+                    <div class="zauber-list">
+                        @for (var i = 0; i < 5; i++)
+                        {
+                            <div class="zauber-list-skeleton"><RadzenSkeleton class="zauber-skel"/></div>
+                        }
+                    </div>
+                </Skeleton>
+                <ChildContent>
+                    @if (_rows.Count == 0)
+                    {
+                        <div class="zauber-list">
+                            @if (string.IsNullOrWhiteSpace(_appliedFilter))
+                            {
+                                <AdminEmptyState Icon="note_add" Title="@L["content_listEmpty"]"
+                                                 Text="@L["content_listEmptyText", Content?.Name ?? string.Empty]"
+                                                 ActionText="@(_createTypes.Count > 0 ? CreateText : null)" ActionIcon="add"
+                                                 OnAction="@CreateAsync"/>
+                            }
+                            else
+                            {
+                                <AdminEmptyState Icon="search_off" Title="@L["content_listNoMatches", _appliedFilter]"
+                                                 Text="@L["content_listNoMatchesText"]"
+                                                 SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearFilterAsync"/>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        @* The table, 769px and up *@
+                        <div class="zauber-list zauber-list-wide">
+                            <table class="zauber-list-table" aria-label="@(Content?.Name ?? string.Empty)">
+                                <thead>
+                                <tr>
+                                    <th scope="col" aria-sort="@SortState(NameOrder)">
+                                        <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(NameOrder))">
+                                            @L["general_name"]
+                                            <RadzenIcon Icon="@SortIcon(NameOrder)" aria-hidden="true"/>
+                                        </button>
+                                    </th>
+                                    <th scope="col">@L["general_status"]</th>
+                                    <th scope="col" aria-sort="@SortState(UpdatedOrder)">
+                                        <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(UpdatedOrder))">
+                                            @L["general_lastUpdated"]
+                                            <RadzenIcon Icon="@SortIcon(UpdatedOrder)" aria-hidden="true"/>
+                                        </button>
+                                    </th>
+                                    <th scope="col">@L["general_updatedBy"]</th>
+                                    <th scope="col" class="zauber-list-actions"><span class="zauber-visually-hidden">@L["general_actions"]</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                @foreach (var row in _rows)
+                                {
+                                    <tr @key="row.Id">
+                                        <td>
+                                            <a class="zauber-list-name" href="@PageUrl(row)">
+                                                @if (!string.IsNullOrWhiteSpace(row.ContentType?.Icon))
+                                                {
+                                                    <RadzenIcon Icon="@row.ContentType.Icon" aria-hidden="true"/>
+                                                }
+                                                <span>@row.Name</span>
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <span class="zauber-status @PublicationTone(row)">
+                                                <span class="zauber-status-mark" aria-hidden="true"></span>
+                                                @PublicationStatusText(row)
+                                            </span>
+                                        </td>
+                                        <td class="zauber-list-meta">@row.DateUpdated.Humanize()</td>
+                                        <td>
+                                            @if (row.LastUpdatedBy != null)
+                                            {
+                                                <span class="zauber-list-who">
+                                                    <span class="zauber-avatar is-small" aria-hidden="true">@ZauberCMS.Components.Admin.Layout.UserProfile.Initials(row.LastUpdatedBy.Name ?? row.LastUpdatedBy.UserName)</span>
+                                                    @(row.LastUpdatedBy.Name ?? row.LastUpdatedBy.UserName)
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="zauber-list-actions">@RowActions(row, "more_horiz", _wideButtons)</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                            @if (_total > PageSize)
+                            {
+                                <nav class="zauber-list-pager" aria-label="@L["shared_pages"]">
+                                    <span>@L["shared_pagerRange", _skip + 1, _skip + _rows.Count, _total]</span>
+                                    <span class="zauber-list-pages">
+                                        <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
+                                                    Disabled="@(_skip == 0)" Click="@(() => GoToPageAsync(CurrentPage - 1))"/>
+                                        @foreach (var number in PageNumbers)
+                                        {
+                                            var pageNumber = number;
+                                            <button type="button" class="zauber-list-page" aria-label="@L["shared_pageNumber", pageNumber]"
+                                                    aria-current="@(pageNumber == CurrentPage ? "page" : null)"
+                                                    @onclick="@(() => GoToPageAsync(pageNumber))">@pageNumber</button>
+                                        }
+                                        <IconButton Icon="chevron_right" Size="ButtonSize.Small" Label="@L["shared_nextPage"]"
+                                                    Disabled="@(_skip + _rows.Count >= _total)" Click="@(() => GoToPageAsync(CurrentPage + 1))"/>
+                                    </span>
+                                </nav>
+                            }
+                        </div>
 
-<AdminBox>
-    @* Named with the page's name, its h1; a row's name is a link to the page (Roadmap D432, ZP-232; Umbraco's list view
-       makes the name a link) *@
-    <RadzenDataGrid @ref="_grid" AriaLabel="@(Content?.Name ?? string.Empty)" AllowFiltering="true"
-                    FilterPopupRenderMode="PopupRenderMode.Initial"
-                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                    AllowPaging="true"
-                    PageSize="@AmountPerPage"
-                    AllowSorting="true"
-                    LoadData="@LoadAllUserData"
-                    IsLoading="@IsLoading"
-                    Count="@AllUserCount"
-                    Data="@AllUserContents"
-                    SelectionMode="DataGridSelectionMode.Single"
-                    RowSelect="@((Content value) => OnRowSelect(value))"
-                    PagerHorizontalAlign="HorizontalAlign.Center">
-        @*@bind-Value="@SelectedContent"*@
-        <Columns>
-            <RadzenDataGridColumn Property="Name" Title="@L["general_name"]">
-                <Template Context="data">
-                    <GridRowName Name="@data.Name" Url="@($"{Urls.AdminUpdateContent}/{data.Id}")"/>
-                </Template>
-            </RadzenDataGridColumn>
-            @* After the name: published, not published, or a published page with a draft. Not a value to sort or filter. *@
-            <RadzenDataGridColumn Sortable="false" Filterable="false" Title="@L["content_publicationStatus"]">
-                <Template Context="data">
-                    <span class="zauber-status @PublicationTone(data)">
-                        <span class="zauber-status-mark" aria-hidden="true"></span>
-                        @PublicationStatusText(data)
-                    </span>
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
-                <Template Context="data">
-                    @data.DateUpdated.Humanize()
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="LastUpdatedBy" Title="@L["general_updatedBy"]">
-                <Template Context="data">
-                    @* The picture is all the column shows: its alt is the user's name *@
-                    <RadzenGravatar Email="@data.LastUpdatedBy?.Email" AlternateText="@(data.LastUpdatedBy?.Name ?? string.Empty)"
-                                    class="zauber-gravatar"/>
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_actions"]">
-                <Template Context="data">
-                    @* Moves the page to the recycle bin once asked, as the tree's Delete does (ZA-262); the name says which
-                       row (D151) and starts with the button's text *@
-                    @* The click and its keys stop here: the row's own click (and the grid's Enter) opens the page, which would
-                       leave the question unanswered *@
-                    <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["content_moveToRecycleBin"]"
-                                      aria-label="@L["content_moveNamedToRecycleBin", data.Name ?? string.Empty]"
-                                      Click="@(() => MoveToRecycleBin(data))"/>
-                    </span>
-                </Template>
-            </RadzenDataGridColumn>
-        </Columns>
-    </RadzenDataGrid>
-</AdminBox>
+                        @* The stacked list, 768px and below (s09-d): the name, then its status, when and by whom *@
+                        <div class="zauber-list zauber-list-narrow">
+                            <ul class="zauber-list-stack" aria-label="@(Content?.Name ?? string.Empty)">
+                                @foreach (var row in _rows)
+                                {
+                                    <li @key="row.Id">
+                                        <span class="zauber-list-row-icon" aria-hidden="true">
+                                            <RadzenIcon Icon="@(string.IsNullOrWhiteSpace(row.ContentType?.Icon) ? "description" : row.ContentType.Icon)"/>
+                                        </span>
+                                        <span class="zauber-list-row-text">
+                                            <a class="zauber-list-name" href="@PageUrl(row)">@row.Name</a>
+                                            <span class="zauber-list-meta">@RowMeta(row)</span>
+                                        </span>
+                                        @RowActions(row, "more_vert", _narrowButtons)
+                                    </li>
+                                }
+                            </ul>
+                            @if (_total > _skip + _rows.Count)
+                            {
+                                <div class="zauber-list-more">
+                                    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="expand_more"
+                                                  Text="@ShowMoreText" Click="@ShowMoreAsync"/>
+                                </div>
+                            }
+                        </div>
+                    }
+                </ChildContent>
+            </AdminLoadRegion>
+        </div>
+    </div>
+</div>
 
 @code {
-
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public IModalService ModalService { get; set; } = null!;
     [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
+    [Inject] public IJSRuntime JS { get; set; } = null!;
 
     [Parameter] public Guid? ContentId { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
     [Parameter] public Content? Content { get; set; }
 
+    /// <summary>How many rows a page shows: 20 (C09).</summary>
     [Parameter] public int AmountPerPage { get; set; } = 20;
+
+    /// <summary>No longer read: a row's name is a link to its page.</summary>
+    [Obsolete("A row's name is a link to its page; this is not read.")]
     [Parameter] public bool RefreshPage { get; set; }
 
-    private bool IsLoading { get; set; } = false;
-    private int AllUserCount { get; set; }
-    private IEnumerable<Content> AllUserContents { get; set; } = [];
-    
-    private static string GetCompositeKey(Guid? contentId, Guid? parentId)
+    private const string NameOrder = "Name";
+    private const string UpdatedOrder = "DateUpdated";
+
+    private int PageSize => AmountPerPage > 0 ? AmountPerPage : 20;
+
+    private List<Content> _rows = [];
+    private int _total;
+    private int _skip;
+    private bool _loading = true;
+    private bool _failed;
+    private string _filter = string.Empty;
+    private string _appliedFilter = string.Empty;
+    private string _orderBy = UpdatedOrder;
+    private bool _descending = true;
+    private List<ContentType> _createTypes = [];
+    private string _backUrl = Urls.AdminContentBaseUrl;
+    private string _backName = string.Empty;
+    private CancellationTokenSource? _filterDelay;
+
+    // The row whose "…" menu is open: its button stays pressed (guide §6.3)
+    private Guid? _menuFor;
+    // Each row's "…" in the table and in the stacked list: one of them is shown, by the window's width
+    private readonly Dictionary<Guid, ElementReference> _wideButtons = [];
+    private readonly Dictionary<Guid, ElementReference> _narrowButtons = [];
+    private IJSObjectReference? _anchorScript;
+
+    private int CurrentPage => _skip / PageSize + 1;
+
+    // Up to seven page numbers round the current one
+    private IEnumerable<int> PageNumbers
     {
-        return $"{contentId?.ToString() ?? "null"}_{parentId?.ToString() ?? "null"}";
+        get
+        {
+            var pages = (_total + PageSize - 1) / PageSize;
+            var first = Math.Max(1, Math.Min(CurrentPage - 3, pages - 6));
+            return Enumerable.Range(first, Math.Min(7, pages));
+        }
     }
-    
-    // A row's page goes to the recycle bin only once the editor says yes, as from the tree's Delete (ZA-262)
+
+    // "Create article" with one type allowed here, "Create" with several (the panel asks which)
+    private string CreateText => _createTypes is [var only]
+        ? L["content_createType", SentenceCase(only.Name)].Value
+        : L["content_create"].Value;
+
+    private string ShowMoreText
+    {
+        get
+        {
+            var notShown = _total - (_skip + _rows.Count);
+            return L.Plural("shared_treeShowMore", Math.Min(PageSize, notShown), L.Plural("shared_treeNotShown", notShown).Value).Value;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        AppState.OnContentChanged += HandleContentChanged;
+        ContextMenuService.OnClose += HandleMenuClosed;
+        ContextMenuService.OnNavigate += HandleMenuClosed;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (ContentId is { } id)
+        {
+            _createTypes = await ContentPlaces.CreatableTypesAsync(ContentService, id);
+        }
+
+        await ResolveBackAsync();
+        await LoadAsync(0, append: false);
+    }
+
+    // Back goes to the page's parent, or to the section's start for a page at the top level (RV-100)
+    private async Task ResolveBackAsync()
+    {
+        _backUrl = Urls.AdminContentBaseUrl;
+        _backName = L["sections_content"].Value;
+        if ((Content?.ParentId ?? ParentId) is not { } parentId)
+        {
+            return;
+        }
+
+        var parent = await ContentService.GetContentAsync(new GetContentParameters { Id = parentId, IncludeUnpublished = true });
+        if (parent is { Deleted: false })
+        {
+            _backUrl = $"{Urls.AdminUpdateContent}/{parent.Id}";
+            _backName = parent.Name ?? string.Empty;
+        }
+    }
+
+    private void GoBack() => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(_backUrl));
+
+    private string PageUrl(Content row) => NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{row.Id}");
+
+    private async Task LoadAsync(int skip, bool append)
+    {
+        _failed = false;
+        if (!append)
+        {
+            _loading = true;
+        }
+
+        try
+        {
+            var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
+            {
+                ParentId = ContentId,
+                Skip = skip,
+                Take = PageSize,
+                SearchTerm = string.IsNullOrWhiteSpace(_appliedFilter) ? null : _appliedFilter,
+                Order = $"{_orderBy} {(_descending ? "desc" : "asc")}"
+            });
+            _total = result.Count;
+            if (append)
+            {
+                _rows.AddRange(result.Items);
+            }
+            else
+            {
+                _rows = result.Items.ToList();
+                _skip = skip;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The pages under {PageId} could not be loaded", ContentId);
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    [Inject] private Microsoft.Extensions.Logging.ILogger<ContentListView> Logger { get; set; } = null!;
+
+    private Task ReloadAsync() => LoadAsync(_skip, append: false);
+
+    private Task GoToPageAsync(int page) => LoadAsync(Math.Max(0, (page - 1) * PageSize), append: false);
+
+    private Task ShowMoreAsync() => LoadAsync(_skip + _rows.Count, append: true);
+
+    private Task SortAsync(string column)
+    {
+        _descending = _orderBy == column ? !_descending : column == UpdatedOrder;
+        _orderBy = column;
+        return LoadAsync(0, append: false);
+    }
+
+    private string? SortState(string column) =>
+        _orderBy != column ? null : _descending ? "descending" : "ascending";
+
+    private string SortIcon(string column) =>
+        _orderBy != column ? "unfold_more" : _descending ? "arrow_downward" : "arrow_upward";
+
+    // Filtered on the server as the name is typed, a moment after the last key (Umbraco's collection filter)
+    private async Task OnFilterInput(ChangeEventArgs e)
+    {
+        _filter = e.Value?.ToString() ?? string.Empty;
+        _filterDelay?.Cancel();
+        _filterDelay = new CancellationTokenSource();
+        var token = _filterDelay.Token;
+        try
+        {
+            await Task.Delay(300, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        _appliedFilter = _filter.Trim();
+        await LoadAsync(0, append: false);
+    }
+
+    private async Task ClearFilterAsync()
+    {
+        _filter = string.Empty;
+        _appliedFilter = string.Empty;
+        await LoadAsync(0, append: false);
+    }
+
+    private Task CreateAsync() => _createTypes is [var only] && ContentId is { } id
+        ? NavigateToCreate(id, only.Id)
+        : ContentCreate.StartAsync(ModalService, NavigationManager, ContentService, L, ContentId, Content?.Name);
+
+    private Task NavigateToCreate(Guid parentId, Guid typeId)
+    {
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(ContentCreate.Url(parentId, typeId)));
+        return Task.CompletedTask;
+    }
+
+    // A type's name in a sentence: "Article" → "article", "FAQ" stays
+    private static string SentenceCase(string? name) =>
+        name is { Length: > 1 } && char.IsUpper(name[0]) && char.IsLower(name[1])
+            ? char.ToLower(name[0], System.Globalization.CultureInfo.CurrentCulture) + name[1..]
+            : name ?? string.Empty;
+
+    // The row's "…": Move to recycle bin, in a menu titled with the page's name (RV-46)
+    private RenderFragment RowActions(Content row, string icon, Dictionary<Guid, ElementReference> buttons) =>
+        @<span class="zauber-list-row-actions" @ref="buttons[row.Id]">
+        <IconButton Icon="@icon" Size="ButtonSize.Small" Label="@L["general_actionsFor", row.Name ?? string.Empty]"
+                    class="@(_menuFor == row.Id ? "is-open" : null)" aria-haspopup="menu"
+                    aria-expanded="@(_menuFor == row.Id ? "true" : "false")" Click="@(e => OpenRowMenuAsync(row, e))"/>
+    </span>;
+
+    private async Task OpenRowMenuAsync(Content row, MouseEventArgs click)
+    {
+        var at = await AnchorAsync(row.Id);
+        var args = new MouseEventArgs { ClientX = at?.X ?? click.ClientX, ClientY = at?.Y ?? click.ClientY };
+        var items = new List<ActionMenuItem>
+        {
+            new(L["contextMenus_moveToRecycleBin"], "delete", null, ContextMenuGroup.Destructive, 0)
+        };
+        _menuFor = row.Id;
+        ContextMenuService.Open(args, ActionMenu.Content(row.Name, L["general_actionsFor", row.Name ?? string.Empty], items,
+            chosen => { _ = InvokeAsync(() => MoveToRecycleBin(row)); }));
+    }
+
+    private sealed record Anchor(int X, int Y);
+
+    // Below the row's "…", clicked or pressed with a key (a key's click has no position): the table's, or the stacked
+    // list's when the table is hidden (its button has no box then)
+    private async Task<Anchor?> AnchorAsync(Guid rowId)
+    {
+        try
+        {
+            _anchorScript ??= await JS.InvokeAsync<IJSObjectReference>("import",
+                "./_content/ZauberCMS.Components/Admin/Shared/EntityActionsMenu.razor.js");
+            foreach (var buttons in new[] { _wideButtons, _narrowButtons })
+            {
+                if (buttons.TryGetValue(rowId, out var element) &&
+                    await _anchorScript.InvokeAsync<Anchor?>("anchor", element) is { } at && (at.X != 0 || at.Y != 0))
+                {
+                    return at;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The browser is gone, or the script could not load: the menu opens where it was clicked
+        }
+
+        return null;
+    }
+
+    private void HandleMenuClosed()
+    {
+        if (_menuFor != null)
+        {
+            _menuFor = null;
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    // A row's page goes to the recycle bin only once the editor says yes, as from the tree's (RV-115, s12-b)
     private async Task MoveToRecycleBin(Content page)
     {
-        var result = await MoveToRecycleBinAsync(ContentService, L, page, (question, title) =>
-            ConfirmService.Confirm(question, title,
-                new ConfirmOptions { OkButtonText = L["general_yes"], CancelButtonText = L["general_no"] }));
+        ContextMenuService.Close();
+        var result = await MoveToRecycleBinAsync(ContentService, L, page, ConfirmService.ConfirmAsync);
         if (result == null)
         {
             return;
         }
 
-        if (result.Success)
+        // "Moved to the recycle bin" (s12-e); the list loads again from the change the service raises
+        NotificationService.ToastResult(result, L["content_movedToRecycleBin"], L);
+    }
+
+    /// <summary>
+    /// A row's "Move to recycle bin" (ZA-262, RV-115): asks with <paramref name="ask"/> (our confirm: "Move '{0}' to the
+    /// recycle bin?", "You can restore it from the recycle bin.", the verb, not red) and moves the page to the recycle
+    /// bin only when the answer is yes; null when it was not moved.
+    /// </summary>
+    internal static async Task<HandlerResult<Content>?> MoveToRecycleBinAsync(IContentService content,
+        IStringLocalizer<ZauberText> text, Content page, Func<AdminConfirmOptions, Task<bool>> ask)
+    {
+        if (!await ask(RecycleBinQuestion(text, page.Name)))
+        {
+            return null;
+        }
+
+        return await content.DeleteContentAsync(new DeleteContentParameters { ContentId = page.Id, MoveToRecycleBin = true });
+    }
+
+    /// <summary>What the list view asks before a row's page goes to the recycle bin: the tree's question (RV-115).</summary>
+    internal static AdminConfirmOptions RecycleBinQuestion(IStringLocalizer<ZauberText> text, string? pageName) => new()
+    {
+        Title = text["content_moveToRecycleBinConfirm", pageName ?? string.Empty],
+        Text = text["content_moveToRecycleBinDetail"],
+        ConfirmText = text["contextMenus_moveToRecycleBin"],
+        Icon = "delete"
+    };
+
+    // The page's own Actions (a Sort of its children, a Copy into it, a child moved or binned) and the tree change what
+    // the list shows: it loads again (Roadmap D223, ZA-377)
+    [Inject] public ZauberCMS.Core.Shared.AppState AppState { get; set; } = null!;
+
+    private Task HandleContentChanged(Content? changed, string username) => InvokeAsync(async () =>
+    {
+        if (ListChangedBy(ContentId, changed))
         {
             await ReloadAsync();
-            NotificationService.ToastSuccess(L["content_movedToRecycleBin"]);
+            StateHasChanged();
         }
-        else
-        {
-            NotificationService.ToastMessages(result.Messages, L);
-        }
-    }
-    
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadAllUserData(new LoadDataArgs { Top = AmountPerPage });
-    }
-    
-    async Task LoadAllUserData(LoadDataArgs args)
-    {
-        IsLoading = true;
+    });
 
-        await Task.Yield();
+    /// <summary>Whether a change of <paramref name="changed"/> (null: many items, a bin emptied) can change the list of
+    /// <paramref name="pageId"/>'s children: it is the page (its children sorted) or one of its children.</summary>
+    internal static bool ListChangedBy(Guid? pageId, Content? changed) =>
+        pageId != null && (changed == null || changed.Id == pageId || changed.ParentId == pageId);
 
-        var command = new DataGridContentParameters();
-
-        if (ContentId != null)
-        {
-            command.ParentId = ContentId;
-        }
-
-        if (args.Top != null && args.Top != 0)
-        {
-            command.Take = args.Top.Value;
-        }
-
-        if (args.Skip != null)
-        {
-            command.Skip = args.Skip.Value;
-        }
-
-        if (!string.IsNullOrEmpty(args.Filter))
-        {
-            // Filter via the Where method
-            command.Filter = args.Filter;
-        }
-
-        if (!string.IsNullOrEmpty(args.OrderBy))
-        {
-            // Sort via the OrderBy method
-            command.Order = args.OrderBy;
-        }
-
-        var result = await ContentService.GetDataGridContentAsync(command);
-        AllUserCount = result.Count;
-        AllUserContents = result.Items;
-
-        IsLoading = false;
-    }
-    
     private async Task OpenContentEditor()
     {
         if (ContentId.HasValue)
@@ -187,75 +535,11 @@
             var result = await dialog.Result;
             if (result.Confirmed)
             {
-                // Refresh the data grid if content was updated
+                // Refresh the list if the page was updated
                 await ReloadAsync();
             }
         }
     }
-
-    private void OnRowSelect(object value)
-    {
-        if (value is Content selectedRow)
-        {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{selectedRow.Id}"), RefreshPage);
-        }
-    }
-
-    /// <summary>
-    /// A row's "Move to recycle bin" (ZA-262): asks with <paramref name="ask"/> (the question, its title) and moves the
-    /// page to the recycle bin only when the answer is yes; null when it was not moved.
-    /// </summary>
-    internal static async Task<HandlerResult<Content>?> MoveToRecycleBinAsync(IContentService content,
-        IStringLocalizer<ZauberText> text, Content page, Func<string, string, Task<bool?>> ask)
-    {
-        var hasChildren = await content.HasChildContentAsync(new HasChildContentParameters { ParentId = page.Id, Cached = false });
-        var (question, title) = RecycleBinQuestion(text, page.Name, hasChildren);
-        if (await ask(question, title) != true)
-        {
-            return null;
-        }
-
-        return await content.DeleteContentAsync(new DeleteContentParameters { ContentId = page.Id, MoveToRecycleBin = true });
-    }
-
-    // The page's own Actions (a Sort of its children, a Copy into it, a child moved or binned) and the tree change what
-    // the list shows: it loads again (Roadmap D223, ZA-377)
-    [Inject] public ZauberCMS.Core.Shared.AppState AppState { get; set; } = null!;
-
-    protected override void OnInitialized() => AppState.OnContentChanged += HandleContentChanged;
-
-    private Task HandleContentChanged(Content? changed, string username) => InvokeAsync(async () =>
-    {
-        if (ListChangedBy(ContentId, changed))
-        {
-            await ReloadAsync();
-            StateHasChanged();
-        }
-    });
-
-    private RadzenDataGrid<Content>? _grid;
-
-    // On the page, filter and order the grid shows: the first page with no filter left the pager and the rows apart.
-    // Before the grid is drawn there is only the first page
-    private Task ReloadAsync() => _grid != null ? _grid.Reload() : LoadAllUserData(new LoadDataArgs { Top = AmountPerPage });
-
-    /// <summary>Whether a change of <paramref name="changed"/> (null: many items, a bin emptied) can change the list of
-    /// <paramref name="pageId"/>'s children: it is the page (its children sorted) or one of its children.</summary>
-    internal static bool ListChangedBy(Guid? pageId, Content? changed) =>
-        pageId != null && (changed == null || changed.Id == pageId || changed.ParentId == pageId);
-
-    public void Dispose() => AppState.OnContentChanged -= HandleContentChanged;
-
-    /// <summary>
-    /// What the list view asks before a row's page goes to the recycle bin (ZA-262): the tree's question, naming the
-    /// page, and whether the pages below it go too.
-    /// </summary>
-    internal static (string Question, string Title) RecycleBinQuestion(IStringLocalizer<ZauberText> text, string? pageName,
-        bool hasChildren) =>
-        (hasChildren
-            ? text["content_moveWithChildrenToRecycleBinConfirm", pageName ?? string.Empty].Value
-            : text["content_moveToRecycleBinConfirm", pageName ?? string.Empty].Value,
-            text["content_moveToRecycleBin"].Value);
 
     // The list's three states, from Published and UnpublishedContentId (the draft itself is not loaded)
     private static string PublicationTone(Content page) =>
@@ -273,5 +557,31 @@
         return page.UnpublishedContentId != null
             ? L["content_containsUnpublishedChanges"].Value
             : L["content_statusPublished"].Value;
+    }
+
+    // At 390: "Published, with changes · 2 hours ago · Lee M" (s09-d)
+    private string RowMeta(Content row) => string.Join(" · ", new[]
+    {
+        PublicationStatusText(row), row.DateUpdated.Humanize(), row.LastUpdatedBy?.Name ?? row.LastUpdatedBy?.UserName
+    }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    public async ValueTask DisposeAsync()
+    {
+        AppState.OnContentChanged -= HandleContentChanged;
+        ContextMenuService.OnClose -= HandleMenuClosed;
+        ContextMenuService.OnNavigate -= HandleMenuClosed;
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
+        if (_anchorScript != null)
+        {
+            try
+            {
+                await _anchorScript.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser is gone, and the script with it
+            }
+        }
     }
 }

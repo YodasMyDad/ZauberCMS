@@ -30,10 +30,7 @@ public class SortRootContentContextMenu(IContentService contentService, IMembers
         IModalService modalService)
     {
         contextMenuService.Close();
-        
-        // If there is only one root, show message
-        
-        // Open the sort dialog
+
         // Every root page, the unpublished ones too, in sort order: it listed the 100 published ones updated last (ZA-594)
         var rootItems = await contentService.QueryContentAsync(new QueryContentParameters
         {
@@ -41,35 +38,34 @@ public class SortRootContentContextMenu(IContentService contentService, IMembers
             AmountPerPage = int.MaxValue
         });
         var currentUser = await membershipService.GetCurrentUser();
-        if (rootItems.Items.Count() <= 1)
-        {
-            // Show message if no children
-            notificationService.ToastWarning(text["contextMenus_sorry"], text["contextMenus_onlyOneRootContent"]);
-        }
-        else
-        {
-            contextMenuService.Close();
-            var dialog = modalService.OpenSidePanel<SortChilden<Content>>(text["contextMenus_sortRootItems"],
-                new Dictionary<string, object>
-                {
-                    // In the tree's order: a tie of sort orders by date created (D440)
-                    { nameof(SortChilden<Content>.Items), rootItems.Items.OrderBy(x => x.SortOrder).ThenBy(x => x.DateCreated).ThenBy(x => x.Id).ToList() }
-                });
-            var result = await dialog.Result;
-            if (result is { Confirmed: true, Data: List<Content> sortedContent })
-            {
-                foreach (var c in sortedContent)
-                {
-                    var saveResult = await contentService.SaveContentAsync(new SaveContentParameters
-                        { Content = c, ExcludePropertyData = true });
-                    if (!saveResult.Success)
-                    {
-                        notificationService.ToastError(text["general_error"], saveResult.Messages.MessagesAsString());
-                    }
-                }
+        var section = text["sections_content"].Value;
 
-                await appState.NotifyContentChanged(null, currentUser?.Name ?? "Unknown");
+        // Opened with any number of root pages, as Umbraco's Sort children of the root is; with none it says "There are
+        // no children" (R3.16, c10-g), where a toast said one root page could not be sorted. Titled as the action, the
+        // section under it (c10-c)
+        var dialog = modalService.OpenSidePanel<SortChilden<Content>>(text["contextMenus_sortChildren"], section,
+            "swap_vert",
+            new Dictionary<string, object>
+            {
+                { nameof(SortChilden<Content>.ParentName), section },
+                { nameof(SortChilden<Content>.EmptyText), text["contextMenus_contentHasNoChildrenToSort", section].Value },
+                // In the tree's order: a tie of sort orders by date created (D440)
+                { nameof(SortChilden<Content>.Items), rootItems.Items.OrderBy(x => x.SortOrder).ThenBy(x => x.DateCreated).ThenBy(x => x.Id).ToList() }
+            });
+        var result = await dialog.Result;
+        if (result is { Confirmed: true, Data: List<Content> sortedContent })
+        {
+            foreach (var c in sortedContent)
+            {
+                var saveResult = await contentService.SaveContentAsync(new SaveContentParameters
+                    { Content = c, ExcludePropertyData = true });
+                if (!saveResult.Success)
+                {
+                    notificationService.ToastError(text["general_error"], saveResult.Messages.MessagesAsString());
+                }
             }
+
+            await appState.NotifyContentChanged(null, currentUser?.Name ?? "Unknown");
         }
     }
 }

@@ -35,6 +35,14 @@
     <value>Change tab</value>
     <comment>Property editor: button title</comment>
   </data>
+  <data name="shared_childrenOf" xml:space="preserve">
+    <value>Children of {0}</value>
+    <comment>Sort children panel: the card's name. {0} = the page or folder</comment>
+  </data>
+  <data name="shared_clearFilter" xml:space="preserve">
+    <value>Clear filter</value>
+    <comment>A list's no-matches state: the action that clears the toolbar filter</comment>
+  </data>
   <data name="shared_contentTypesSource" xml:space="preserve">
     <value>Content types</value>
     <comment>Data list source: name</comment>
@@ -70,6 +78,14 @@
   <data name="shared_errorDetailsInLog" xml:space="preserve">
     <value>The details are in the site's log.</value>
     <comment>Error boundary and side panel: shown instead of the error when detailed errors are off</comment>
+  </data>
+  <data name="shared_filterByName" xml:space="preserve">
+    <value>Filter by name</value>
+    <comment>A list's toolbar filter: its placeholder</comment>
+  </data>
+  <data name="shared_filterNamed" xml:space="preserve">
+    <value>Filter {0} by name</value>
+    <comment>A list's toolbar filter: its label. {0} = what the list holds (the list view's page)</comment>
   </data>
   <data name="shared_fullWidth" xml:space="preserve">
     <value>Full width</value>
@@ -131,6 +147,10 @@
     <value>New value</value>
     <comment>Accessible name of the box where a new value is typed before it is added to a list</comment>
   </data>
+  <data name="shared_nextPage" xml:space="preserve">
+    <value>Next page</value>
+    <comment>A list's pager</comment>
+  </data>
   <data name="shared_pageFailed" xml:space="preserve">
     <value>This part of the page could not be shown</value>
     <comment>Error boundary: title when the part has no name</comment>
@@ -138,6 +158,18 @@
   <data name="shared_pageNavigation" xml:space="preserve">
     <value>Page navigation</value>
     <comment>Pager: label of the navigation</comment>
+  </data>
+  <data name="shared_pageNumber" xml:space="preserve">
+    <value>Page {0}</value>
+    <comment>A list's pager: a page's button. {0} = its number</comment>
+  </data>
+  <data name="shared_pagerRange" xml:space="preserve">
+    <value>{0}–{1} of {2}</value>
+    <comment>A list's pager. {0} = the first row shown; {1} = the last; {2} = all rows</comment>
+  </data>
+  <data name="shared_pages" xml:space="preserve">
+    <value>Pages</value>
+    <comment>A list's pager: its name for screen readers</comment>
   </data>
   <data name="shared_panelBackTo" xml:space="preserve">
     <value>Back to {0}</value>
@@ -158,6 +190,10 @@
   <data name="shared_partFailed" xml:space="preserve">
     <value>{0} could not be shown</value>
     <comment>Error boundary: title. {0} = what failed, e.g. "The Title editor"</comment>
+  </data>
+  <data name="shared_previousPage" xml:space="preserve">
+    <value>Previous page</value>
+    <comment>A list's pager</comment>
   </data>
   <data name="shared_propertyActions" xml:space="preserve">
     <value>Property actions</value>

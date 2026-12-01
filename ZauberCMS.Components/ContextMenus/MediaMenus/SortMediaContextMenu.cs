@@ -56,6 +56,8 @@ public class SortMediaContextMenu(IMembershipService membershipService, IMediaSe
                 new Dictionary<string, object>
                 {
                     { nameof(SortChilden<Media>.ItemId), dbContent.Id },
+                    // The card's name, "Children of Photos" (R3.16)
+                    { nameof(SortChilden<Media>.ParentName), dbContent.Name ?? string.Empty },
                     { nameof(SortChilden<Media>.Items), level.Items }
                 });
             var result = await dialog.Result;

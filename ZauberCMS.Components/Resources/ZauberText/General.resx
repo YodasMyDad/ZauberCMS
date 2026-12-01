@@ -62,6 +62,10 @@
   <data name="general_copy" xml:space="preserve">
     <value>Copy</value>
   </data>
+  <data name="general_copying" xml:space="preserve">
+    <value>Copying…</value>
+    <comment>A Copy button while it copies</comment>
+  </data>
   <data name="general_create" xml:space="preserve">
     <value>Create</value>
   </data>
@@ -131,6 +135,10 @@
   </data>
   <data name="general_move" xml:space="preserve">
     <value>Move</value>
+  </data>
+  <data name="general_moving" xml:space="preserve">
+    <value>Moving…</value>
+    <comment>A Move button while it moves</comment>
   </data>
   <data name="general_name" xml:space="preserve">
     <value>Name</value>
@@ -216,6 +224,10 @@
   </data>
   <data name="general_sort" xml:space="preserve">
     <value>Sort</value>
+  </data>
+  <data name="general_sorting" xml:space="preserve">
+    <value>Sorting…</value>
+    <comment>A Sort button while it sorts</comment>
   </data>
   <data name="general_status" xml:space="preserve">
     <value>Status</value>

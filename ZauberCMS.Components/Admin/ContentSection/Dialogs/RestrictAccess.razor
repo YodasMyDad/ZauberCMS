@@ -1,66 +1,194 @@
 ﻿@using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Membership.Models
 @using ZauberCMS.Core.Membership.Parameters
-@using ZauberCMS.Core.Shared.Comparers
+@using ZauberCMS.Core.Shared
+@using ZauberCMS.Core.Shared.Models
 
-@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-@* "Discard changes?" before the roles picked are dropped (ZP-040) *@
-<UnsavedChangesGuard HasChanges="@(() => !(SelectedRoles ?? []).Select(x => x.Id).ToHashSet().SetEquals(_loadedRoleIds))"/>
-@* The instruction in the help role, the lists' names as labels, Save in the footer (Docs/AdminUI.md "Typography and
-   page layout", Roadmap D370) *@
-<p class="zauber-help zauber-lead">@L["content_pickRolesWithAccess"]</p>
-
-<RadzenPickList
-    Multiple="false"
-    @bind-Source="@AllRoles" @bind-Target="@SelectedRoles" class="zauber-full-width zauber-height-8"
-    TextProperty="@nameof(Role.Name)">
-    <SourceHeader>
-        <span class="zauber-label">@L["content_rolesLabel"]</span>
-    </SourceHeader>
-    <TargetHeader>
-        <span class="zauber-label">@L["content_selectedRolesLabel"]</span>
-    </TargetHeader>
-    <Template>
-        @context.Name
-    </Template>
-</RadzenPickList>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
-
+@* Public access (R3.16, C11; mock-ups workspace/c11-a, c11-b; RV-29): the roles as a checkbox list, each taking effect
+   on Save (guide §6.2), with the line that says what ticking does; tick none to open the page to everyone. No login or
+   error page: visitors go to ZauberCMS's sign-in page. When a page above already sets access, this page follows it and
+   can't change it (the service refuses, ContentService.Access.cs): the panel says so on opening, shows the roles that
+   apply as text (guide §6.2) and has nothing to save, Cancel only (c11-b). Save runs here and closes the panel. *@
+@if (_loaded)
+{
+    <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        @if (_setOn != null)
+        {
+            <TailwindAlert Type="AlertType.Info" Title="@L["content_accessSetByAncestorTitle", _setOn.Name ?? string.Empty]"
+                           DefaultMessage="@L["content_accessSetByAncestorText", PageName, _setOn.Name ?? string.Empty]"/>
+            <RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@L["contextMenus_publicAccess"]">
+                <div class="zauber-box-body">
+                    <EditorRow>
+                        <LeftColumn>
+                            <PropertyInfo Name="@L["general_roles"]" LabelId="@_rolesLabelId"/>
+                        </LeftColumn>
+                        <CentreColumn>
+                            <ul class="zauber-ro-list" aria-labelledby="@_rolesLabelId">
+                                @foreach (var role in _inherited)
+                                {
+                                    <li>
+                                        @if (!string.IsNullOrWhiteSpace(role.Icon))
+                                        {
+                                            <RadzenIcon Icon="@role.Icon" aria-hidden="true"/>
+                                        }
+                                        @role.Name
+                                    </li>
+                                }
+                            </ul>
+                        </CentreColumn>
+                    </EditorRow>
+                </div>
+            </RadzenCard>
+            <AdminFooterActions Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+        }
+        else
+        {
+            @* "Discard changes?" before the roles ticked are dropped (ZP-040) *@
+            <UnsavedChangesGuard HasChanges="@(() => !_ticked.SetEquals(_saved))"/>
+            <RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@L["contextMenus_publicAccess"]">
+                <div class="zauber-box-body">
+                    <EditorRow>
+                        <LeftColumn>
+                            <PropertyInfo Name="@L["general_roles"]" LabelId="@_rolesLabelId"
+                                          Description="@L["content_pickRolesWithAccess"]" DescriptionId="@_rolesHelpId"/>
+                        </LeftColumn>
+                        <CentreColumn>
+                            <div class="zauber-checks" role="group" aria-labelledby="@_rolesLabelId"
+                                 aria-describedby="@($"{_rolesHelpId} {_scopeId}")">
+                                @foreach (var role in _roles)
+                                {
+                                    var id = $"publicAccessRole{role.Id:N}";
+                                    <div class="zauber-check">
+                                        <RadzenCheckBox TValue="bool" Name="@id" Value="@_ticked.Contains(role.Id)"
+                                                        ValueChanged="@((bool on) => Tick(role.Id, on))"/>
+                                        <label class="rz-chkbox-label" for="@id">
+                                            @if (!string.IsNullOrWhiteSpace(role.Icon))
+                                            {
+                                                <RadzenIcon Icon="@role.Icon" aria-hidden="true"/>
+                                            }
+                                            @role.Name
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                            <p class="zauber-flow-help" id="@_scopeId">@L["content_publicAccessScope", PageName]</p>
+                        </CentreColumn>
+                    </EditorRow>
+                </div>
+            </RadzenCard>
+            <AdminFooterActions SaveSubmitsForm="true" IsBusy="@_saving" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+        }
+    </form>
+}
 
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+
+    /// <summary>The page whose public access is set.</summary>
     [Parameter] public Guid ContentId { get; set; }
-    private IEnumerable<Role> AllRoles { get; set; } = [];
-    private IEnumerable<Role>? SelectedRoles { get; set; } = [];
-    private bool AlreadyHadContentRoles { get; set; }
-    
+
+    private readonly string _rolesLabelId = $"publicAccessRoles{Guid.NewGuid():N}";
+    private readonly string _rolesHelpId = $"publicAccessRolesHelp{Guid.NewGuid():N}";
+    private readonly string _scopeId = $"publicAccessScope{Guid.NewGuid():N}";
+
+    private bool _loaded;
+    private bool _saving;
+    private Content? _content;
+    private List<Role> _roles = [];
+    private HashSet<Guid> _ticked = [];
+    private HashSet<Guid> _saved = [];
+
+    // The page above that sets this page's access, and the roles it sets (c11-b); null when the page sets its own
+    private Content? _setOn;
+    private List<Role> _inherited = [];
+
+    private string PageName => _content?.Name ?? string.Empty;
+
+    // Once: a side panel hands its parameters in again on every render (ZA-411)
     protected override async Task OnInitializedAsync()
     {
-        var content = await ContentService.GetContentAsync(new GetContentParameters { Id = ContentId, IncludeContentRoles = true });
-        if (content != null)
+        _content = await ContentService.GetContentAsync(new GetContentParameters
+            { Id = ContentId, IncludeContentRoles = true, IncludeUnpublished = true, Cached = false });
+        if (_content == null)
         {
-            var allRoles = await MembershipService.QueryRolesAsync(new QueryRolesParameters { AmountPerPage = 250, OrderBy = GetRolesOrderBy.Name});
-            AllRoles = allRoles.Items;
-            SelectedRoles = content.ContentRoles.Select(x => x.Role);
-            var selectedRoles = SelectedRoles as Role[] ?? SelectedRoles.ToArray();
-            if (selectedRoles.Any())
-            {
-                AlreadyHadContentRoles = true;
-                // I need to remove the roles in SelectedRoles from AllRoles
-                AllRoles = AllRoles.Except(selectedRoles, new ITreeEqualityComparer<Role>()).ToList();
-            }
+            NotificationService.ToastError(L["general_actionFailed"], L["contextMenus_unableToLoadContent"]);
+            await BlazoredModal.CloseAsync(ModalResult.Cancel());
+            return;
+        }
 
-            _loadedRoleIds = selectedRoles.Select(x => x.Id).ToList();
+        // The top-most page above with access set: the service writes it to the page and every page below it, so the
+        // first one down the path is where it was set
+        foreach (var ancestorId in _content.Path.Where(id => id != _content.Id))
+        {
+            var ancestor = await ContentService.GetContentAsync(new GetContentParameters
+                { Id = ancestorId, IncludeContentRoles = true, IncludeUnpublished = true, Cached = false });
+            if (ancestor?.ContentRoles.Count > 0)
+            {
+                _setOn = ancestor;
+                _inherited = ancestor.ContentRoles.Select(r => r.Role).OfType<Role>().OrderBy(r => r.Name).ToList();
+                break;
+            }
+        }
+
+        if (_setOn == null)
+        {
+            _roles = (await MembershipService.QueryRolesAsync(new QueryRolesParameters
+                { AmountPerPage = 250, OrderBy = GetRolesOrderBy.Name })).Items.ToList();
+            _saved = _content.ContentRoles.Select(r => r.RoleId).ToHashSet();
+            _ticked = [.. _saved];
+        }
+
+        _loaded = true;
+    }
+
+    private void Tick(Guid roleId, bool on)
+    {
+        if (on)
+        {
+            _ticked.Add(roleId);
+        }
+        else
+        {
+            _ticked.Remove(roleId);
         }
     }
 
-    private List<Guid> _loadedRoleIds = [];
-
-    private async Task Save()
+    private async Task SaveAsync()
     {
-        await BlazoredModal.CloseAsync(ModalResult.Ok((AlreadyHadContentRoles, SelectedRoles != null ? SelectedRoles.ToList() : [])));
+        if (_saving || _setOn != null || _content == null)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            // The page and every page below it in one change, checked against the ancestors by the service (ZA-073)
+            var result = await ContentService.SetContentRolesAsync(new SetContentRolesParameters
+            {
+                ContentId = _content.Id, RoleIds = _ticked.ToList()
+            });
+            if (!result.Success)
+            {
+                // Nothing on the form shows why: the "Not saved" toast, and the panel stays open (s12-f)
+                NotificationService.ToastNotSaved(new FormValidation(), result.Messages, L);
+                return;
+            }
+
+            NotificationService.ToastSuccess(_ticked.Count == 0
+                ? L["contextMenus_publicAccessRemoved"]
+                : L["contextMenus_publicAccessUpdated"]);
+            _saved = [.. _ticked];
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            await AppState.NotifyContentChanged(_content, user.GetUserName() ?? string.Empty);
+            await BlazoredModal.CloseAsync(ModalResult.Ok(_ticked.ToList()));
+        }
+        finally
+        {
+            _saving = false;
+        }
     }
 }

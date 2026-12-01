@@ -3,98 +3,100 @@
 @using ZauberCMS.Core.Languages.Models
 @using ZauberCMS.Core.Shared.Models
 
-@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
+@* Culture and hostnames (R3.16, C12; mock-ups workspace/c12-a, c12-b; RV-29): the page's Language in one card, and, on
+   a root page only, its Domains in another: the help, one row per domain (its address, its language, when it was added,
+   Delete), and Add domain. A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443). A
+   refused domain shows the summary and its row's message, and no toast (c12-b; guide §6.7) *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
 @* A refused domain's reasons are under its row's boxes, the focus on the first (Roadmap D274) *@
 <FormErrorSummary Validation="@_validation"/>
 
 @* "Discard changes?" before the language or a domain changed here is dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["general_language"]" Description="@L["content_languageDescription"]" For="LanguageList"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenDropDown
-            TextProperty="@nameof(Language.LanguageCultureName)"
-            ValueProperty="@nameof(Language.Id)"
-            Data="@Languages"
-            AllowClear="true"
-            class="zauber-full-width"
-            Name="LanguageList"
-            aria-label="@L["general_language"]"
-            @bind-Value="@Content.LanguageId"
-            @attributes="@_validation.InputAttributes("LanguageList", nameof(Content.LanguageId))"/>
-        @* A language deleted since the panel opened (ZA-585) *@
-        <FieldMessage Validation="@_validation" For="LanguageList" Field="@nameof(Content.LanguageId)"/>
-    </CentreColumn>
-</EditorRow>
+<RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@L["general_language"]">
+    <div class="zauber-box-body">
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["general_language"]" Description="@L["content_languageDescription"]" For="LanguageList"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenDropDown
+                    TextProperty="@nameof(Language.LanguageCultureName)"
+                    ValueProperty="@nameof(Language.Id)"
+                    Data="@Languages"
+                    AllowClear="true"
+                    class="zauber-full-width"
+                    Name="LanguageList"
+                    aria-label="@L["general_language"]"
+                    @bind-Value="@Content.LanguageId"
+                    @attributes="@_validation.InputAttributes("LanguageList", nameof(Content.LanguageId))"/>
+                @* A language deleted since the panel opened (ZA-585) *@
+                <FieldMessage Validation="@_validation" For="LanguageList" Field="@nameof(Content.LanguageId)"/>
+            </CentreColumn>
+        </EditorRow>
+    </div>
+</RadzenCard>
 
 @if (Content.IsRootContent)
 {
-    <EditorRow>
-        <CentreColumn>
-            <p class="zauber-help zauber-lead" id="cultureDomainsHelp">@L["content_domainNamesHelp"]</p>
-            @* A row's fields are named by aria-label (one per row), and the domain box is described by the help *@
-            <RadzenDataGrid @ref="Grid" AriaLabel="@L["content_domains"]" AllowFiltering="false"
-                            AllowPaging="false"
-                            PageSize="@(500)"
-                            Data="@Domains">
-                <Columns>
-                    <RadzenDataGridColumn Property="Url" Title="@L["content_domain"]">
-                        <Template Context="data">
-                            @* The cell's text does not wrap: the message under the box does, or it was cut off *@
-                            <div class="zauber-cell-wrap">
-                                <RadzenTextBox Value="@data.Url" ValueChanged="@((string url) => { data.Url = url; _validation.ClearField(RowField(data, nameof(Domain.Url))); })"
-                                               Name="@UrlInputId(data)" class="zauber-full-width" aria-label="@L["content_domainOfRow", RowNumber(data)]"
-                                               @attributes="@_validation.InputAttributes(UrlInputId(data), RowField(data, nameof(Domain.Url)), "cultureDomainsHelp")"/>
-                                <FieldMessage Validation="@_validation" For="@UrlInputId(data)" Field="@RowField(data, nameof(Domain.Url))"/>
-                            </div>
-                        </Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn Property="LanguageId" Title="@L["general_language"]">
-                        <Template Context="data">
-                            <div class="zauber-cell-wrap">
-                                <RadzenDropDown
-                                    AllowFiltering="false"
-                                    TextProperty="@nameof(Language.LanguageCultureName)"
-                                    ValueProperty="@nameof(Language.Id)"
-                                    Data="@Languages"
-                                    class="zauber-full-width"
-                                    Name="@LanguageInputId(data)"
-                                    aria-label="@L["content_domainLanguageOfRow", RowNumber(data)]"
-                                    Value="@data.LanguageId"
-                                    ValueChanged="@((Guid languageId) => { data.LanguageId = languageId; _validation.ClearField(RowField(data, nameof(Domain.LanguageId))); })"
-                                    @attributes="@_validation.InputAttributes(LanguageInputId(data), RowField(data, nameof(Domain.LanguageId)))"/>
-                                <FieldMessage Validation="@_validation" For="@LanguageInputId(data)" Field="@RowField(data, nameof(Domain.LanguageId))"/>
-                            </div>
-                        </Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn Property="DateCreated" Title="@L["content_dateCreated"]" Width="calc(var(--zauber-space-10) + var(--zauber-space-9))" TextAlign="TextAlign.Center">
-                        <Template Context="data">
-                            @data.DateCreated.Humanize()
-                        </Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="calc(var(--zauber-space-10) + var(--zauber-space-6))" TextAlign="TextAlign.Center">
-                        <Template Context="data">
-                            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
-                                          aria-label="@L["content_deleteDomain", DeleteTarget(data)]" Click="@(() => Delete(data))"
-                                          data-zauber-remove="domain"/>
-                        </Template>
-                    </RadzenDataGridColumn>
-                </Columns>
-            </RadzenDataGrid>
+    <RadzenCard class="zauber-box zauber-tabcard" role="group" aria-labelledby="@_domainsHeadingId">
+        <div class="zauber-flow-head">
+            <AdminHeading Role="AdminHeadingRole.Box" Level="3" id="@_domainsHeadingId">@L["content_domains"]</AdminHeading>
+        </div>
+        <div class="zauber-box-body is-pad">
+            <p class="zauber-domain-help" id="cultureDomainsHelp">@L["content_domainNamesHelp"]</p>
+            @* One row per domain, on the columns of its header row; a row's fields are named by aria-label (one per row),
+               and the domain box is described by the help (D216) *@
+            <div class="zauber-domains">
+                @if (Domains.Count > 0)
+                {
+                    <div class="zauber-domain-cols" aria-hidden="true">
+                        <span>@L["content_domain"]</span>
+                        <span>@L["general_language"]</span>
+                        <span>@L["content_dateCreated"]</span>
+                        <span></span>
+                    </div>
+                }
+                @foreach (var data in Domains)
+                {
+                    <div class="zauber-domain-row" @key="data.Id">
+                        <div>
+                            <RadzenTextBox Value="@data.Url" ValueChanged="@((string url) => { data.Url = url; _validation.ClearField(RowField(data, nameof(Domain.Url))); })"
+                                           Name="@UrlInputId(data)" class="zauber-full-width" aria-label="@L["content_domainOfRow", RowNumber(data)]"
+                                           @attributes="@_validation.InputAttributes(UrlInputId(data), RowField(data, nameof(Domain.Url)), "cultureDomainsHelp")"/>
+                            <FieldMessage Validation="@_validation" For="@UrlInputId(data)" Field="@RowField(data, nameof(Domain.Url))"/>
+                        </div>
+                        <div>
+                            <RadzenDropDown
+                                AllowFiltering="false"
+                                TextProperty="@nameof(Language.LanguageCultureName)"
+                                ValueProperty="@nameof(Language.Id)"
+                                Data="@Languages"
+                                class="zauber-full-width"
+                                Name="@LanguageInputId(data)"
+                                aria-label="@L["content_domainLanguageOfRow", RowNumber(data)]"
+                                Value="@data.LanguageId"
+                                ValueChanged="@((Guid languageId) => { data.LanguageId = languageId; _validation.ClearField(RowField(data, nameof(Domain.LanguageId))); })"
+                                @attributes="@_validation.InputAttributes(LanguageInputId(data), RowField(data, nameof(Domain.LanguageId)))"/>
+                            <FieldMessage Validation="@_validation" For="@LanguageInputId(data)" Field="@RowField(data, nameof(Domain.LanguageId))"/>
+                        </div>
+                        <span class="zauber-domain-date">@data.DateCreated.Humanize()</span>
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                                      aria-label="@L["content_deleteDomain", DeleteTarget(data)]" Click="@(() => Delete(data))"
+                                      data-zauber-remove="domain"/>
+                    </div>
+                }
+            </div>
 
-            @* A part's other action in the Actions button's look (Roadmap D372) *@
-            <div class="zauber-picker-actions">
+            <div class="zauber-domain-add">
                 <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add"
                               Text="@L["content_addDomain"]" Click="AddDomain" data-zauber-list-add="domain"/>
             </div>
-        </CentreColumn>
-    </EditorRow>
+        </div>
+    </RadzenCard>
 }
 
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+<AdminFooterActions SaveSubmitsForm="true" IsBusy="@_saving" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 
 @code {
@@ -106,7 +108,7 @@
     [Parameter, EditorRequired] public Content Content { get; set; } = null!;
     private IEnumerable<Language> Languages { get; set; } = [];
     private List<Domain> Domains { get; set; } = [];
-    private RadzenDataGrid<Domain> Grid { get; set; } = null!;
+    private readonly string _domainsHeadingId = $"cultureDomainsHeading{Guid.NewGuid():N}";
 
     // The stored domains as they were last saved: a row that is not here is new; one unchanged is not saved again
     private Dictionary<Guid, (string? Url, Guid LanguageId)> _saved = [];
@@ -133,8 +135,11 @@
 
         // A stored domain is deleted now, with its redirects, not on Save: asked first, by its name, as Umbraco asks
         // before a delete that cannot be cancelled (ZA-596; Cancel does not bring it back)
-        if (_saved.ContainsKey(domain.Id) && await ConfirmService.Confirm(L["content_deleteDomainConfirm", DeleteTarget(domain)],
-                L["general_delete"], new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] }) != true)
+        if (_saved.ContainsKey(domain.Id) && !await ConfirmService.ConfirmAsync(new AdminConfirmOptions
+            {
+                Title = L["content_deleteDomainTitle", DeleteTarget(domain)], Text = L["content_deleteDomainText"],
+                ConfirmText = L["general_delete"], Danger = true
+            }))
         {
             await RemovalFocus.RestoreAsync(JS);
             return;
@@ -148,7 +153,7 @@
             // A row added here and not saved yet: the service has no such domain to delete, and the panel could
             // then be neither saved (an empty domain is refused) nor rid of it (ZA-426)
             Domains.Remove(domain);
-            await Grid.Reload();
+            StateHasChanged();
             await RemovalFocus.RestoreAsync(JS);
             return;
         }
@@ -162,17 +167,13 @@
         {
             Domains.Remove(domain);
             _saved.Remove(domain.Id);
-            await Grid.Reload();
+            StateHasChanged();
         }
 
         await RemovalFocus.RestoreAsync(JS);
     }
 
-    private void AddDomain()
-    {
-        Domains.Add(new Domain { ContentId = Content.Id });
-        Grid.Reload();
-    }
+    private void AddDomain() => Domains.Add(new Domain { ContentId = Content.Id });
 
     // The panel's messages (Docs/AdminUI.md "Validation next to the field"): each domain's under its row's boxes
     private readonly FormValidation _validation = new();

@@ -1,0 +1,90 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using ZauberCMS.Core
+@using ZauberCMS.Core.Sections.Interfaces
+
+@* Create content (R3.16, C08; mock-ups workspace/c08-a, c08-b, c08-c; RV-29): the content types a page can be here, one
+   row each with its icon, name and description, as Umbraco's create options modal lists them (no search: it has none).
+   A row opens the editor of a new page of that type, and the panel closes. With no type allowed, the empty state says
+   so, with Go to Structure for a user who may open it (no action that can't work). Cancel only. Opened by
+   ContentCreate, which skips it when one type is allowed. *@
+<RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@L["content_contentTypes"]">
+    <div class="zauber-box-body">
+        @if (ContentTypes.Count == 0)
+        {
+            <AdminEmptyState Icon="category" Title="@L["content_noTypesTitle"]" HeadingLevel="3"
+                             Text="@(ParentId == null ? L["content_noTypesAtRoot"] : L["content_noTypesHere", ParentName ?? string.Empty])"
+                             SecondaryActionText="@(_mayOpenStructure ? L["content_goToStructure"].Value : null)"
+                             SecondaryActionIcon="arrow_forward" OnSecondaryAction="@GoToStructure"/>
+        }
+        else
+        {
+            <ul class="zauber-choices" aria-label="@ListLabel">
+                @foreach (var type in ContentTypes)
+                {
+                    var descriptionId = $"createType{type.Id:N}";
+                    <li>
+                        <button type="button" class="zauber-choice" @onclick="@(() => Choose(type))"
+                                aria-describedby="@(string.IsNullOrWhiteSpace(type.Description) ? null : descriptionId)">
+                            <span class="zauber-choice-icon" aria-hidden="true">
+                                <RadzenIcon Icon="@(string.IsNullOrWhiteSpace(type.Icon) ? "description" : type.Icon)"/>
+                            </span>
+                            <span class="zauber-choice-text">
+                                <span class="zauber-choice-name">@type.Name</span>
+                                @if (!string.IsNullOrWhiteSpace(type.Description))
+                                {
+                                    <span class="zauber-choice-description" id="@descriptionId">@type.Description</span>
+                                }
+                            </span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</RadzenCard>
+
+<AdminFooterActions Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+
+@code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [Inject] private IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
+    [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+
+    /// <summary>The page the new page goes under; none for the top level.</summary>
+    [Parameter] public Guid? ParentId { get; set; }
+
+    /// <summary>The name of the page it goes under, or of the section at the top level.</summary>
+    [Parameter] public string? ParentName { get; set; }
+
+    /// <summary>The content types allowed here, in the order to list them.</summary>
+    [Parameter] public List<ContentType> ContentTypes { get; set; } = [];
+
+    private bool _mayOpenStructure;
+
+    // "Content types allowed under Home", or at the top level
+    private string ListLabel => ParentId == null
+        ? L["content_typesAllowedAtRoot"].Value
+        : L["content_typesAllowedUnder", ParentName ?? string.Empty].Value;
+
+    // Once: a side panel hands its parameters in again on every render (ZA-411)
+    protected override async Task OnInitializedAsync()
+    {
+        if (ContentTypes.Count == 0)
+        {
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            _mayOpenStructure = await BackOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.StructureSection);
+        }
+    }
+
+    private async Task Choose(ContentType type)
+    {
+        await BlazoredModal.CloseAsync(ModalResult.Ok(type.Id));
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(ContentCreate.Url(ParentId, type.Id)));
+    }
+
+    private async Task GoToStructure()
+    {
+        await BlazoredModal.CloseAsync(ModalResult.Cancel());
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl));
+    }
+}

@@ -6,7 +6,9 @@
 @* The section's header, its Create at the end (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
 <AdminPageHeader Title="@Name" Icon="article">
     <Actions>
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["content_createContent"]" Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminCreateContent)))"/>
+        @* The Create panel of the types allowed at the top level, or the editor when one is (R3.16, c08-b) *@
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["content_createContent"]"
+                      Click="@(() => ContentCreate.StartAsync(ModalService, NavigationManager, ContentService, L, null, null))"/>
     </Actions>
 </AdminPageHeader>
 
@@ -25,6 +27,7 @@
     public string Icon => "article";
     
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
+    [Inject] private IModalService ModalService { get; set; } = null!;
 
     protected override void OnInitialized()
     {

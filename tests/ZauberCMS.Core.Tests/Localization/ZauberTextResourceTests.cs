@@ -273,6 +273,15 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Core/Tags/Services/TagService.cs: Deleted Tag Item (TagId: {tagItem.TagId}) removed",
         "ZauberCMS.Core/Tags/Services/TagService.cs: {user.Name} {action}",
         "ZauberCMS.Core/Membership/Models/Role.cs: System", // the system tab's name, stored with the role
+        // The content workspace's render fragments, now in its @code (R3.4, R3.5): a form field's name, an id, and the
+        // property's own name and description (data). Not for a reader
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: Name",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @property.Name",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @property.Description",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: contentEditorView",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: Url",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: HideFromNavigation",
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: ContentDateCreated",
     ];
 
     // Keys written ahead of the code that uses them (the part that converts that code takes its line out).
@@ -645,8 +654,8 @@ public partial class ZauberTextResourceTests
     // {0} to {n}: n + 1 arguments
     private static int ArgumentsFor(string value) => Placeholders(value) is { Count: > 0 } found ? found.Max() + 1 : 0;
 
-    // EmailHtml.Paragraph(text["k"], open, close) and InstallerMarkup.WithCode(L["k"], "a", "b") fill the key's
-    // placeholders themselves: the arguments after the key's ']' up to the wrapper's ')'. Null when not wrapped.
+    // EmailHtml.Paragraph(text["k"], open, close), InstallerMarkup.WithCode(L["k"], "a", "b") and
+    // EmphasisedText.Format(L["k"], name) (the names in bold, R3.16) fill the key's placeholders themselves: the arguments after the key's ']' up to the wrapper's ')'. Null when not wrapped.
     private static int? WrapperArguments(string source, int indexer, int end)
     {
         var before = source.AsSpan(0, indexer).TrimEnd();
@@ -656,7 +665,8 @@ public partial class ZauberTextResourceTests
         }
 
         before = before.TrimEnd();
-        if (!before.EndsWith("Paragraph(", StringComparison.Ordinal) && !before.EndsWith("WithCode(", StringComparison.Ordinal))
+        if (!before.EndsWith("Paragraph(", StringComparison.Ordinal) && !before.EndsWith("WithCode(", StringComparison.Ordinal) &&
+            !before.EndsWith("EmphasisedText.Format(", StringComparison.Ordinal))
         {
             return null;
         }

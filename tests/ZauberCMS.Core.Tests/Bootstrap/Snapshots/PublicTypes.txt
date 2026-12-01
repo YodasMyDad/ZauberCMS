@@ -35,7 +35,9 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentListView
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentRecycleBin
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentVersions
+ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.ContentPlacePicker
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.CopyContent
+ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.CreateContentPanel
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.CultureDomains
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.MoveContent
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.PublishDescendantsQuestion

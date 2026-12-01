@@ -12,7 +12,22 @@
         @{
             var name = Name(item);
         }
-        @if (ItemContent is null)
+        @if (RowColumns is not null)
+        {
+            @* A Sort panel's row (R3.16, workspace/c10-c): the drag handle, the row's columns (name, date created), then
+               Up and Down, on the columns of the panel's header row (zauber-sort-row) *@
+            <div @key="item" class="zauber-sort-row">
+                <span class="zauber-drag-handle" aria-hidden="true"><RadzenIcon Icon="drag_indicator"/></span>
+                @RowColumns(item)
+                <span class="zauber-sort-row-actions">
+                    <IconButton @ref="_up[item!]" Icon="keyboard_arrow_up" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                                Size="ButtonSize.Small" Label="@L["shared_moveUpNamed", name]" Click="@(() => MoveAsync(item, -1))"/>
+                    <IconButton @ref="_down[item!]" Icon="keyboard_arrow_down" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                                Size="ButtonSize.Small" Label="@L["shared_moveDownNamed", name]" Click="@(() => MoveAsync(item, 1))"/>
+                </span>
+            </div>
+        }
+        else if (ItemContent is null)
         {
             <div @key="item">
                 <PickerItem Text="@name">
@@ -58,6 +73,12 @@
     /// the drag and the polite status stay this component's. Unset, the row is its name.
     /// </summary>
     [Parameter] public RenderFragment<TItem>? ItemContent { get; set; }
+
+    /// <summary>
+    /// The row's columns between its drag handle and its Up and Down (a Sort panel's name and date created, R3.16), on
+    /// the grid of <c>zauber-sort-row</c>; it wins over <see cref="ItemContent"/>. Unset, the row is its name.
+    /// </summary>
+    [Parameter] public RenderFragment<TItem>? RowColumns { get; set; }
 
     /// <summary>Moves a row one place up (-1) or down (+1); false when nothing moved (it is first or last).</summary>
     [Parameter, EditorRequired] public Func<TItem, int, bool> Move { get; set; } = null!;

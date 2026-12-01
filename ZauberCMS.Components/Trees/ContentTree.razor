@@ -14,6 +14,7 @@ else
 <BaseTree @ref="_tree"
     T="object"
     AriaLabel="@(AriaLabel ?? L["general_content"])"
+    AriaDescribedBy="@AriaDescribedBy"
     Data="@_roots"
     TreeAlias="@Alias"
     Expand="@OnExpandHandler"
@@ -24,13 +25,23 @@ else
     DisableContextMenu="DisableContextMenu"
     DisableSectionOnlyContextMenu="DisableSectionOnlyContextMenu"
     ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
-    Template="@(TreeExtensions.CreateContentTreeTemplate<object>(this, LoadMoreAsync, L, IsUnsaved))">
+    Template="@(TreeExtensions.CreateContentTreeTemplate<object>(this, LoadMoreAsync, L, IsUnsaved, Selectable))">
 </BaseTree>
 }
 
 @code {
     /// <summary>The tree's accessible name, in the admin's language; without one the tree names itself (Docs/AdminUI.md "Accessibility").</summary>
     [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>The id of the text that says more about the tree (a picker's line on the places it greys out).</summary>
+    [Parameter] public string? AriaDescribedBy { get; set; }
+
+    /// <summary>
+    /// A picker's rule for the pages that can be chosen (R3.16, RV-29; Umbraco's tree picker <c>pickableFilter</c>): the
+    /// others are greyed out, their rows <c>aria-disabled</c>, and choosing one changes nothing; their carets still open
+    /// them. Null: every page can be chosen.
+    /// </summary>
+    [Parameter] public Func<Content, bool>? Selectable { get; set; }
 
     [Inject] public AppState AppState { get; set; } = null!;
     [Inject] public TreeState TreeState { get; set; } = null!;
@@ -326,7 +337,7 @@ else
 
             args.Children!.Data = children;
             args.Children.Text = TreeExtensions.TreeNodeText(L);
-            args.Children.Template = TreeExtensions.CreateContentTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L, IsUnsaved);
+            args.Children.Template = TreeExtensions.CreateContentTreeTemplate<RadzenTreeItem>(this, LoadMoreAsync, L, IsUnsaved, Selectable);
             args.Children.HasChildren = HasChildren;
             // Nodes that were open stay open when the tree reloads
             args.Children.Expanded = ShouldBeExpanded;
@@ -376,6 +387,13 @@ else
             // Not a selection: load the next page in the row's place and keep what was selected
             Value = _lastValue;
             await LoadMoreAsync(more);
+            return;
+        }
+
+        if (Value is Content refused && Selectable != null && !Selectable(refused))
+        {
+            // A greyed-out place: nothing is chosen, and what was chosen stays (RV-29)
+            Value = _lastValue;
             return;
         }
 

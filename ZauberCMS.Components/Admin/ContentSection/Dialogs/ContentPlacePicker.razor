@@ -1,0 +1,72 @@
+@* The place picker of Copy and Move (R3.16; mock-ups workspace/c10-a, c10-b, c10-f; RV-29): what to do, one line on
+   why some places are greyed out (guide §2 rule 1: a disabled control says why), then the content tree in a card with
+   "The top level" above it when the page may go there. A place that can't take the page (its own subtree, a page whose
+   type doesn't allow it; ContentPlaces.CanTake) is greyed out, as Umbraco's tree picker disables what its pickableFilter
+   refuses, so the refusal comes before the button; its caret still opens it. The place chosen is the panel's to say in
+   its status line. *@
+<p class="zauber-flow-lede">@Lede</p>
+<p class="zauber-flow-offhelp" id="@_offHelpId">@L["content_placesGreyedOut", Page.Name ?? string.Empty]</p>
+<RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@L["content_places"]">
+    <div class="zauber-box-body zauber-places">
+        @if (ShowTopLevel)
+        {
+            <button type="button" class="zauber-place-top" aria-pressed="@(TopLevelChosen ? "true" : "false")"
+                    @onclick="ChooseTopLevelAsync">
+                <RadzenIcon Icon="start" aria-hidden="true"/>
+                @L["content_theTopLevel"]
+            </button>
+        }
+        <div class="zauber-place-pick">
+            <ContentTree Value="@_treeValue" ValueChanged="@OnTreeChangedAsync" DisableContextMenu="true"
+                         DisableSectionOnlyContextMenu="true" Selectable="@CanTake" AriaLabel="@TreeLabel"
+                         AriaDescribedBy="@_offHelpId"/>
+        </div>
+    </div>
+</RadzenCard>
+
+@code {
+    /// <summary>The page being copied or moved.</summary>
+    [Parameter, EditorRequired] public Content Page { get; set; } = null!;
+
+    /// <summary>The instruction above the tree, the page's name in bold (<see cref="EmphasisedText"/>).</summary>
+    [Parameter, EditorRequired] public RenderFragment Lede { get; set; } = null!;
+
+    /// <summary>The tree's accessible name ("Choose where to move Careers").</summary>
+    [Parameter, EditorRequired] public string TreeLabel { get; set; } = string.Empty;
+
+    /// <summary>True to offer "The top level" above the tree (Move, when the page's type is allowed there).</summary>
+    [Parameter] public bool ShowTopLevel { get; set; }
+
+    /// <summary>The place chosen: a page, or null with <see cref="TopLevelChosen"/> for the top level.</summary>
+    [Parameter] public Content? Chosen { get; set; }
+
+    /// <summary>True when "The top level" is the place chosen.</summary>
+    [Parameter] public bool TopLevelChosen { get; set; }
+
+    /// <summary>Raised with the page chosen, or null for the top level.</summary>
+    [Parameter] public EventCallback<Content?> PlaceChosen { get; set; }
+
+    private readonly string _offHelpId = $"zauberPlacesOff{Guid.NewGuid():N}";
+
+    // What the tree shows selected: the page chosen, none while the top level is
+    private object? _treeValue;
+
+    protected override void OnParametersSet() => _treeValue = TopLevelChosen ? null : Chosen;
+
+    private bool CanTake(Content place) => ContentPlaces.CanTake(place, Page);
+
+    private async Task OnTreeChangedAsync(object? value)
+    {
+        _treeValue = value;
+        if (value is Content place && CanTake(place))
+        {
+            await PlaceChosen.InvokeAsync(place);
+        }
+    }
+
+    private Task ChooseTopLevelAsync()
+    {
+        _treeValue = null;
+        return PlaceChosen.InvokeAsync(null);
+    }
+}

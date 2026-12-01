@@ -16,6 +16,7 @@
    tree finds it again when it closes *@
 <RadzenTree @ref="Tree" @key="_treeKey" id="@_treeId"
             AriaLabel="@(AriaLabel ?? NavGroupHeading)"
+            aria-describedby="@AriaDescribedBy"
             aria-busy="@(_loadingShown.Count > 0 ? "true" : null)"
             Data="@Data" 
             Expand="@OnExpandHandler" 
@@ -58,6 +59,9 @@
 
     /// <summary>The tree's accessible name ("Content", "Media"), in the admin's language (Docs/AdminUI.md "Accessibility").</summary>
     [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>The id of the text that says more about the tree (a picker's line on the places it greys out).</summary>
+    [Parameter] public string? AriaDescribedBy { get; set; }
 
     /// <summary>The heading of the nav group the tree is in: its name when it has none of its own.</summary>
     [CascadingParameter(Name = BaseTreeNames.NavGroupHeading)] public string? NavGroupHeading { get; set; }

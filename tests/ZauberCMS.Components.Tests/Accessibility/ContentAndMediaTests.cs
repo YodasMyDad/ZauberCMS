@@ -31,12 +31,13 @@ public class ContentAndMediaTests
     [Fact]
     public void ZA262_the_list_view_asks_before_a_page_goes_to_the_recycle_bin()
     {
-        var (question, title) = ContentListView.RecycleBinQuestion(Text, "Home", hasChildren: false);
-        var (withChildren, _) = ContentListView.RecycleBinQuestion(Text, "Home", hasChildren: true);
+        // The tree's question (RV-115, s12-b): one text whether or not the page has pages below it, the verb not red
+        var question = ContentListView.RecycleBinQuestion(Text, "Home");
 
-        Assert.Equal("Move to recycle bin", title);
-        Assert.Equal("Move 'Home' to the recycle bin?", question);
-        Assert.Equal("Move Home and its children to the recycle bin?", withChildren);
+        Assert.Equal("Move 'Home' to the recycle bin?", question.Title);
+        Assert.Equal("You can restore it from the recycle bin.", question.Text);
+        Assert.Equal("Move to recycle bin", question.ConfirmText);
+        Assert.False(question.Danger);
     }
 
     [Theory]
@@ -50,19 +51,18 @@ public class ContentAndMediaTests
         var deletes = new List<ZauberCMS.Core.Content.Parameters.DeleteContentParameters>();
         var content = Fake<IContentService>.Create((method, args) => method.Name switch
         {
-            nameof(IContentService.HasChildContentAsync) => Task.FromResult(true),
             nameof(IContentService.DeleteContentAsync) => Record(deletes, args![0]!),
             _ => throw new InvalidOperationException($"{method.Name} was not expected")
         });
         string? asked = null;
 
-        var result = await ContentListView.MoveToRecycleBinAsync(content, Text, page, (question, _) =>
+        var result = await ContentListView.MoveToRecycleBinAsync(content, Text, page, question =>
         {
-            asked = question;
-            return Task.FromResult(answer);
+            asked = question.Title;
+            return Task.FromResult(answer == true);
         });
 
-        Assert.Equal("Move Home and its children to the recycle bin?", asked);
+        Assert.Equal("Move 'Home' to the recycle bin?", asked);
         Assert.Equal(moved, result != null);
         if (moved)
         {
@@ -103,6 +103,9 @@ public class ContentAndMediaTests
             {
                 nameof(IContentService.GetDataGridContentAsync) =>
                     Task.FromResult(new DataGridResult<Content> { Items = [page], Count = 1 }),
+                // The types a page can be created as under it (its "Create <type>", R3.16)
+                nameof(IContentService.QueryContentTypesAsync) => Task.FromResult(new PaginatedList<ContentType>()),
+                nameof(IContentService.GetContentAsync) => Task.FromResult<Content?>(null),
                 // Nothing is moved while the page renders: only once the editor answers the question
                 _ => throw new InvalidOperationException($"{method.Name} was not expected")
             }));
@@ -112,11 +115,13 @@ public class ContentAndMediaTests
             [nameof(ContentListView.Content)] = new Content { Name = "Products" }
         });
 
-        Assert.Contains(">Move to recycle bin<", html);
-        Assert.Contains("aria-label=\"Move to recycle bin: Home\"", html);
+        // Move to recycle bin is in the row's "…" (RV-46, s09-a), named for its row as Umbraco's entity actions column is
+        Assert.Contains("aria-label=\"Actions for Home\"", html);
+        Assert.Contains("aria-haspopup=\"menu\"", html);
         Assert.DoesNotContain(">Delete<", html);
-        // The Updated By column shows only the picture, so its alt is the user's name
-        Assert.Contains("alt=\"Editor\"", html);
+        // Updated by: the person's initials, then their name (s09-a)
+        Assert.Contains(">E</span>", html);
+        Assert.Contains("Editor", html);
     }
 
     [Fact]

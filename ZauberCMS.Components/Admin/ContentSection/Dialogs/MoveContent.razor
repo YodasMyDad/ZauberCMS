@@ -1,47 +1,99 @@
-﻿@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<p class="zauber-help">@(L["content_chooseWhereToMove", Item.Name ?? string.Empty])</p>
+﻿@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Shared
 
-<EditorRow>
-    <CentreColumn>
-        @if (ParentId != null)
-        {
-            <div class="zauber-tree-top">
-                <TreeButton Icon="start" Name="@L["content_moveToRoot"]" OnClick="SetAsRoot" />
-            </div>
-        }
-        <ContentTree ValueChanged="OnValueChangedHandler" DisableContextMenu="@(true)"/>
-    </CentreColumn>
-</EditorRow>
+@* Move (R3.16; mock-ups workspace/c10-b, c10-d at 390, c10-f, c10-e; RV-29): choose a place, then press Move; nothing
+   moves before (today "Move to root" moved at once). "The top level" is offered when the page's type is allowed there
+   and the page isn't there already; places that can't take the page are greyed out (ContentPlacePicker). Move runs here,
+   busy as "Moving…": the page moves with its subtree, the panel closes and says so; a move the server refuses (a change
+   made meanwhile) closes it with the error toast (c10-e). A form, so Enter moves as the button does (D443). *@
+<form @onsubmit="MoveAsync" @onsubmit:preventDefault>
+    <ContentPlacePicker Page="@Item" Lede="@EmphasisedText.Format(L["content_chooseWhereToMove"], Item.Name ?? string.Empty)" TreeLabel="@L["content_moveTreeLabel", Item.Name ?? string.Empty]"
+                        ShowTopLevel="@_topLevelAllowed" Chosen="@_chosen" TopLevelChosen="@_topLevel" PlaceChosen="@Choose"/>
+    <p class="zauber-flow-status" role="status">@Status</p>
 
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+    <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_move"]" SaveBusyText="@L["general_moving"]"
+                        IsBusy="@_moving" SaveDisabled="@(!HasChoice)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 
-
 @code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+
+    /// <summary>The page to move.</summary>
     [Parameter, EditorRequired] public Content Item { get; set; } = null!;
+
+    /// <summary>No longer read: the page's own parent is where it is (<see cref="Item"/>).</summary>
+    [Obsolete("The panel reads the page's parent from Item; this is not read.")]
     [Parameter] public Guid? ParentId { get; set; }
 
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-    private void OnValueChangedHandler(object value)
+    private Content? _chosen;
+    private bool _topLevel;
+    private bool _topLevelAllowed;
+    private bool _moving;
+
+    private bool HasChoice => _chosen != null || _topLevel;
+
+    // Once: a side panel hands its parameters in again on every render (ZA-411)
+    protected override async Task OnInitializedAsync()
     {
-        if (value is Content baseItem)
-        {
-            if (baseItem.Id != Item.Id)
-            {
-                ParentId = baseItem.Id;
-            }
-        }
+        // The top level when the page's type may be there and the page isn't there already (no control that can't work)
+        var type = Item.ContentType ?? await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = Item.ContentTypeId });
+        _topLevelAllowed = Item.ParentId != null && type?.AllowAtRoot == true;
     }
 
-    private async Task Save()
+    private void Choose(Content? place)
     {
-        await BlazoredModal.CloseAsync(ModalResult.Ok(ParentId ?? Guid.Empty));
+        _chosen = place;
+        _topLevel = place == null;
     }
-    
-    private async Task SetAsRoot()
+
+    // Where it goes, or what to do first: Move is unavailable until a place is chosen, and this says why (guide §2.1)
+    private RenderFragment Status => _topLevel
+        ? EmphasisedText.Format(L["content_moveToTheTopLevel"], Item.Name ?? string.Empty)
+        : _chosen != null
+            ? EmphasisedText.Format(L["content_moveDestination"], Item.Name ?? string.Empty, _chosen.Name ?? string.Empty)
+            : EmphasisedText.Format(L["content_chooseMovePlace"], Item.Name ?? string.Empty);
+
+    private async Task MoveAsync()
     {
-        await BlazoredModal.CloseAsync(ModalResult.Ok(Guid.Empty));
+        if (_moving || !HasChoice)
+        {
+            return;
+        }
+
+        _moving = true;
+        try
+        {
+            // The stored page, not the tree's copy: it may be stale, and a stale one is refused as a concurrent edit
+            var page = await ContentService.GetContentAsync(new GetContentParameters
+                { Id = Item.Id, IncludeUnpublished = true, Cached = false });
+            if (page == null)
+            {
+                NotificationService.ToastError(L["general_actionFailed"], L["contextMenus_unableToLoadContent"]);
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+                return;
+            }
+
+            page.ParentId = _topLevel ? null : _chosen!.Id;
+            page.IsRootContent = _topLevel;
+            var result = await ContentService.SaveContentAsync(new SaveContentParameters { Content = page, ExcludePropertyData = true });
+            NotificationService.ToastResult(result, L["content_movedNamed", page.Name ?? string.Empty], L);
+            if (!result.Success)
+            {
+                // Refused (a change made meanwhile): said in the error toast, with nothing moved (c10-e)
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+                return;
+            }
+
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            await AppState.NotifyContentChanged(result.Entity ?? page, user.GetUserName() ?? string.Empty);
+            await BlazoredModal.CloseAsync(ModalResult.Ok(result.Entity ?? page));
+        }
+        finally
+        {
+            _moving = false;
+        }
     }
 }

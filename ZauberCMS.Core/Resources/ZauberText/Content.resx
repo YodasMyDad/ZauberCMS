@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="content_accessSetByAncestor" xml:space="preserve">
-    <value>Cannot change access to this content as it has roles already defined by an ancestor.</value>
+    <value>Access to this page is set on a page above it, and can only be changed there.</value>
   </data>
   <data name="content_blockIsItsOwnContent" xml:space="preserve">
     <value>A block can't be the content it belongs to</value>

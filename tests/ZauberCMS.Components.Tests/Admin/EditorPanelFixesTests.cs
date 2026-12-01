@@ -148,13 +148,16 @@ public class EditorPanelFixesTests
         var menu = ActivatorUtilities.CreateInstance<SortContentContextMenu>(services);
         var draft = new Content { Name = "Draft", Published = false };
         var args = TreeContextMenuSource.ArgsFor(draft, draft.Name, 0, 0);
+        var panels = new List<string>();
 
         // Offered only on a published page before
         Assert.True(menu.CanShowContextMenu(args));
         await menu.ContextMenuAction(args, new MenuItemEventArgs(), services.GetRequiredService<NavigationManager>(),
-            services.GetRequiredService<ContextMenuService>(), NoModals());
+            services.GetRequiredService<ContextMenuService>(), CancelledPanels(panels));
 
         Assert.True(Assert.Single(reads).IncludeUnpublished);
+        // With no children the panel opens and says so (R3.16, c10-g): it was a "Hmmmm" toast
+        Assert.Equal(["Sort children"], panels);
     }
 
     [Fact]
@@ -167,9 +170,13 @@ public class EditorPanelFixesTests
             _ => throw new InvalidOperationException($"{method.Name} was not expected")
         }));
         var action = ActivatorUtilities.CreateInstance<SortRootContentContextMenu>(services);
+        var panels = new List<string>();
 
         await action.ContextMenuAction(new MenuItemEventArgs(), services.GetRequiredService<NavigationManager>(),
-            services.GetRequiredService<ContextMenuService>(), NoModals());
+            services.GetRequiredService<ContextMenuService>(), CancelledPanels(panels));
+
+        // Opened with one root page too, as Umbraco's Sort children of the root is (R3.16)
+        Assert.Equal(["Sort children"], panels);
 
         // It read the 100 published root pages updated last
         var query = Assert.Single(queries);
@@ -185,10 +192,12 @@ public class EditorPanelFixesTests
         var source = Source("Admin/ContentSection/Dialogs/CultureDomains.razor");
         var delete = source[source.IndexOf("private async Task Delete(Domain domain)", StringComparison.Ordinal)..];
 
-        // A click deleted it and its redirects at once, and the panel's Cancel did not bring it back
-        var confirm = delete.IndexOf("ConfirmService.Confirm(L[\"content_deleteDomainConfirm\", DeleteTarget(domain)]", StringComparison.Ordinal);
+        // A click deleted it and its redirects at once, and the panel's Cancel did not bring it back. Our confirm
+        // (R3.9), its verb red: the delete can't be undone (R3.16)
+        var confirm = delete.IndexOf("Title = L[\"content_deleteDomainTitle\", DeleteTarget(domain)]", StringComparison.Ordinal);
         Assert.True(confirm > 0 && confirm < delete.IndexOf("ContentService.DeleteDomainAsync", StringComparison.Ordinal));
-        Assert.Contains("_saved.ContainsKey(domain.Id) && await ConfirmService.Confirm(", delete, StringComparison.Ordinal);
+        Assert.Contains("_saved.ContainsKey(domain.Id) && !await ConfirmService.ConfirmAsync(", delete, StringComparison.Ordinal);
+        Assert.Contains("Danger = true", delete, StringComparison.Ordinal);
     }
 
     private static ServiceProvider MenuServices(IContentService content) =>
@@ -203,18 +212,35 @@ public class EditorPanelFixesTests
             }));
         });
 
+    // A side panel's title for each one opened, each closed at once with Cancel
+    private static Blazored.Modal.Services.IModalService CancelledPanels(List<string> titles) =>
+        Fake<Blazored.Modal.Services.IModalService>.Create((method, args) =>
+        {
+            if (method.Name != nameof(Blazored.Modal.Services.IModalService.Show) || args![0] is not string title)
+            {
+                throw new InvalidOperationException($"{method.Name} was not expected");
+            }
+
+            titles.Add(title);
+            return Fake<Blazored.Modal.IModalReference>.Create((reference, _) => reference.Name switch
+            {
+                "get_Result" => Task.FromResult(Blazored.Modal.Services.ModalResult.Cancel()),
+                _ => throw new InvalidOperationException($"{reference.Name} was not expected")
+            });
+        });
+
     private static Blazored.Modal.Services.IModalService NoModals() =>
         Fake<Blazored.Modal.Services.IModalService>.Create((method, _) =>
             throw new InvalidOperationException($"{method.Name} was not expected"));
 
-    // A page with no children: the menu says so and opens nothing
+    // A page with no children: the panel says so (R3.16)
     private static Task<Content?> Read(List<ZauberCMS.Core.Content.Parameters.GetContentParameters> reads, object parameters)
     {
         reads.Add((ZauberCMS.Core.Content.Parameters.GetContentParameters)parameters);
         return Task.FromResult<Content?>(new Content { Name = "Draft" });
     }
 
-    // One root page: the menu says there is nothing to sort and opens nothing
+    // One root page: the panel lists it (R3.16)
     private static Task<ZauberCMS.Core.Shared.Models.PaginatedList<Content>> Query(List<QueryContentParameters> queries, object parameters)
     {
         queries.Add((QueryContentParameters)parameters);

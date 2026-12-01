@@ -1,22 +1,22 @@
-﻿using Blazored.Modal;
-using Blazored.Modal.Services;
+﻿using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
 using ZauberCMS.Components.Admin.ContentSection.Dialogs;
 using ZauberCMS.Core;
-using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
-using ZauberCMS.Core.Media.Models;
-using ZauberCMS.Core.Membership.Interfaces;
-using ZauberCMS.Core.Shared;
 
 namespace ZauberCMS.Components.ContextMenus.ContentMenus;
 
-public class MoveContentContextMenu(NotificationService notificationService, IContentService contentService, IMembershipService membershipService, AppState appState, IStringLocalizer<ZauberText> text) : ITreeContextMenu
+/// <summary>
+/// Move… on a page (R3.16, RV-29; mock-ups <c>workspace/c10-b</c>, <c>c10-f</c>): the Move panel, which moves only when
+/// Move is pressed and says so. Offered on every saved page, as Umbraco offers Move on every document; it was only on
+/// published ones (RV-170).
+/// </summary>
+public class MoveContentContextMenu(IStringLocalizer<ZauberText> text) : ITreeContextMenu
 {
     public List<string> Sections => [Constants.Sections.ContentSection];
     public List<string> TreeAlias => [];
@@ -26,78 +26,17 @@ public class MoveContentContextMenu(NotificationService notificationService, ICo
 
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
-    public bool CanShowContextMenu(TreeItemContextMenuEventArgs args)
-    {
-        if(args.Value is Content content)
-        {
-            return content.Published;
-        }
+    public bool CanShowContextMenu(TreeItemContextMenuEventArgs args) => args.Value is Content { Deleted: false };
 
-        return args.Value is Media;
-    }
-
-    private IModalReference? Modal { get; set; }
-    
     public async Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e, NavigationManager navigationManager,
         ContextMenuService contextMenuService, IModalService modalService)
     {
         contextMenuService.Close();
-        var baseItem = (Content)args.Value!;
+        var content = (Content)args.Value!;
+        var parameters = new Dictionary<string, object> { { nameof(MoveContent.Item), content } };
 
-        var parameters = new Dictionary<string, object>
-        {
-            { nameof(MoveContent.Item), baseItem }
-        };
-        if (baseItem.ParentId != null)
-        {
-            parameters.Add(nameof(MoveContent.ParentId), baseItem.ParentId);
-        }
-
-        Modal = modalService.OpenSidePanel<MoveContent>(text["contextMenus_moveContent"], parameters);
-        var result = await Modal.Result;
-        if (result is { Confirmed: true, Data: Guid parentId })
-        {
-            if (parentId == Guid.Empty)
-            {
-                // If this is null, they are trying to put it in the root
-                // get the content type and see if it's allowed in the root
-                var contentType = await contentService.GetContentTypeAsync(new GetContentTypeParameters { Id = baseItem.ContentTypeId });
-                if (contentType?.AllowAtRoot == true)
-                {
-                    baseItem.ParentId = null;
-                    baseItem.IsRootContent = true;
-                }
-                else
-                {
-                    notificationService.ToastWarning(text["contextMenus_contentTypeNotAllowedAtRoot"]);
-                    return;
-                }
-            }
-            else
-            {
-                baseItem.ParentId = parentId;
-                
-                // Can't be a root item if it has a parent id 
-                baseItem.IsRootContent = false;
-            }
-            
-            var user = await membershipService.GetCurrentUser();
-            
-            if (args.Value is Content content)
-            {
-                var copyContentResult = await contentService.SaveContentAsync(new SaveContentParameters {Content = content, ExcludePropertyData = true});
-                if (!copyContentResult.Success)
-                {
-                    notificationService.ToastMessages(copyContentResult.Messages, text);
-                }
-                else
-                {
-                    notificationService.ToastSuccess(text["contextMenus_contentMoved"]);
-                    await appState.NotifyContentChanged(content, user?.UserName ?? "Unknown");
-                }
-            }
-            
-        }
+        // Titled by its verb, the page under it (c10-b); the panel moves and says so
+        await modalService.OpenSidePanel<MoveContent>(text["general_move"], content.Name, "drive_file_move", parameters).Result;
     }
 
     public int SortOrder => -98;

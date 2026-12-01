@@ -134,6 +134,12 @@ else if (!Loading)
     [Parameter] public Guid? ContentId { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
     [Parameter] public Guid? NestedParentId { get; set; }
+
+    /// <summary>
+    /// The content type of a new page, chosen in the Create panel (R3.16): the editor opens on that type without
+    /// listing the types. Unset for a new page, the types are listed as before.
+    /// </summary>
+    [Parameter] public Guid? ContentTypeId { get; set; }
     [Parameter] public bool? IsBlockList { get; set; }
     [Parameter] public string? DefaultName { get; set; }
     [Parameter] public List<Guid>? AllowedElementTypeIds { get; set; }
@@ -882,6 +888,11 @@ else if (!Loading)
                 }
                 
                 WorkingCopy = CreateWorkingCopy(Content!);
+                if (ContentTypeId is { } contentTypeId && IsBlockList != true)
+                {
+                    // The type chosen in the Create panel (R3.16): as a choice in the list would
+                    await UpdateContentTypeId(contentTypeId);
+                }
             }
         }
         else

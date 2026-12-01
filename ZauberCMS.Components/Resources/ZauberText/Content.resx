@@ -12,6 +12,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="content_accessSetByAncestorText" xml:space="preserve">
+    <value>{0} and the pages below it follow the access set on {1}, a page above it. To change it, open Public access on {1}.</value>
+    <comment>Public access panel (c11-b): the notice's text. {0} = this page's name; {1} = the page above that sets the access</comment>
+  </data>
+  <data name="content_accessSetByAncestorTitle" xml:space="preserve">
+    <value>Access is set on {0}</value>
+    <comment>Public access panel (c11-b): the notice's title when a page above sets this page's access. {0} = that page's name</comment>
+  </data>
   <data name="content_addDomain" xml:space="preserve">
     <value>Add domain</value>
   </data>
@@ -57,12 +65,24 @@
     <value>It shows what is stored now, with your unsaved changes kept on top: saving them replaces what was changed elsewhere in the same fields.</value>
     <comment>Notification detail under content_changedElsewhere</comment>
   </data>
+  <data name="content_chooseContentType" xml:space="preserve">
+    <value>Choose a content type</value>
+    <comment>Create panel (c08): the line under its title</comment>
+  </data>
+  <data name="content_chooseCopyPlace" xml:space="preserve">
+    <value>Choose where the copy of {0} goes.</value>
+    <comment>Copy panel: the status line before a place is chosen (Copy is unavailable until then). {0} = the page's name</comment>
+  </data>
+  <data name="content_chooseMovePlace" xml:space="preserve">
+    <value>Choose where {0} goes.</value>
+    <comment>Move panel: the status line before a place is chosen (Move is unavailable until then). {0} = the page's name</comment>
+  </data>
   <data name="content_chooseWhereToCopy" xml:space="preserve">
-    <value>Choose where to copy {0} to in the tree structure below</value>
+    <value>Choose where to copy {0} to in the tree structure below.</value>
     <comment>{0} = the page name</comment>
   </data>
   <data name="content_chooseWhereToMove" xml:space="preserve">
-    <value>Choose where to move {0} to in the tree structure below</value>
+    <value>Choose where to move {0} to in the tree structure below.</value>
     <comment>{0} = the page name</comment>
   </data>
   <data name="content_clearChanges" xml:space="preserve">
@@ -102,12 +122,36 @@
   <data name="content_contentTypeDoesNotExist" xml:space="preserve">
     <value>Content type does not exist</value>
   </data>
+  <data name="content_contentTypes" xml:space="preserve">
+    <value>Content types</value>
+    <comment>Create panel: the name of the card that lists the types</comment>
+  </data>
   <data name="content_contentView" xml:space="preserve">
     <value>Template</value>
     <comment>Content editor, Info view</comment>
   </data>
   <data name="content_contentViewDescription" xml:space="preserve">
     <value>The views available to render this content in the front end</value>
+  </data>
+  <data name="content_copiedNamed" xml:space="preserve">
+    <value>'{0}' copied</value>
+    <comment>Toast after a copy. {0} = the page copied</comment>
+  </data>
+  <data name="content_copyGoesIn" xml:space="preserve">
+    <value>The copy goes in {0}.</value>
+    <comment>Copy panel (c10-a): the status line. {0} = the place chosen</comment>
+  </data>
+  <data name="content_copyOptions" xml:space="preserve">
+    <value>Options</value>
+    <comment>Copy panel: the name of the card with Include descendants</comment>
+  </data>
+  <data name="content_copyTreeLabel" xml:space="preserve">
+    <value>Choose where to copy {0}</value>
+    <comment>Copy panel: the tree's name for screen readers. {0} = the page's name</comment>
+  </data>
+  <data name="content_create" xml:space="preserve">
+    <value>Create</value>
+    <comment>List view header: the create button when several content types are allowed under the page (the Create panel asks which)</comment>
   </data>
   <data name="content_createAndUpdateContent" xml:space="preserve">
     <value>Create content</value>
@@ -121,6 +165,14 @@
     <value>Created by</value>
     <comment>Version comparison: the user's name follows</comment>
   </data>
+  <data name="content_createType" xml:space="preserve">
+    <value>Create {0}</value>
+    <comment>List view header (s09-a): the create button when one content type is allowed under the page. {0} = the type's name, in a sentence ("article")</comment>
+  </data>
+  <data name="content_createUnder" xml:space="preserve">
+    <value>Create under {0}</value>
+    <comment>Create panel (c08-a, c08-b): its title. {0} = the page the new page goes under, or the Content section's name at the top level</comment>
+  </data>
   <data name="content_currentVersion" xml:space="preserve">
     <value>Current</value>
     <comment>Version history badge: the version that is published now</comment>
@@ -131,6 +183,14 @@
   <data name="content_deleteDomain" xml:space="preserve">
     <value>Delete domain {0}</value>
     <comment>{0} = the domain, e.g. example.com (the row's number for a row without one); the name screen readers say for a row's Delete button in the Culture and domains dialog</comment>
+  </data>
+  <data name="content_deleteDomainText" xml:space="preserve">
+    <value>It is deleted now, with the redirects made for it, whether or not the panel is saved.</value>
+    <comment>Culture and hostnames: the text of the confirm asked before a stored domain's Delete</comment>
+  </data>
+  <data name="content_deleteDomainTitle" xml:space="preserve">
+    <value>Delete the domain {0}?</value>
+    <comment>Culture and hostnames: the title of the confirm asked before a stored domain's Delete. {0} = the domain (or the row's number when it has none)</comment>
   </data>
   <data name="content_domain" xml:space="preserve">
     <value>Domain</value>
@@ -158,6 +218,10 @@
   <data name="content_errorLoadingVersionsDetail" xml:space="preserve">
     <value>Failed to load version history. Please try refreshing.</value>
   </data>
+  <data name="content_goToStructure" xml:space="preserve">
+    <value>Go to Structure</value>
+    <comment>Create panel with no type allowed (c08-c): the action to the Structure section</comment>
+  </data>
   <data name="content_groupDetails" xml:space="preserve">
     <value>Details</value>
     <comment>Content editor, Info view: the group with the id and the dates</comment>
@@ -180,6 +244,10 @@
   <data name="content_includeDescendants" xml:space="preserve">
     <value>Include descendants</value>
     <comment>Copy dialog switch: copy the pages below it too</comment>
+  </data>
+  <data name="content_includeDescendantsHelp" xml:space="preserve">
+    <value>Copy the pages below {0} too.</value>
+    <comment>Copy panel (c10-a): help under Include descendants. {0} = the page's name</comment>
   </data>
   <data name="content_internalRedirect" xml:space="preserve">
     <value>Internal redirect</value>
@@ -204,9 +272,25 @@
     <value>Last updated: {0}</value>
     <comment>{0} = how long ago, e.g. "2 hours ago"; under the page name in the content editor</comment>
   </data>
-  <data name="content_lastUpdatedWhen" xml:space="preserve">
-    <value>Last updated {0}</value>
-    <comment>{0} = how long ago, e.g. "2 hours ago"; list view header</comment>
+  <data name="content_listEmpty" xml:space="preserve">
+    <value>No pages yet</value>
+    <comment>List view: the empty state's title</comment>
+  </data>
+  <data name="content_listEmptyText" xml:space="preserve">
+    <value>Pages you create under {0} are listed here.</value>
+    <comment>List view: the empty state's line. {0} = the list view page's name</comment>
+  </data>
+  <data name="content_listLoadFailed" xml:space="preserve">
+    <value>The pages under {0} could not be loaded</value>
+    <comment>List view (s09-c): the inline error's title. {0} = the list view page's name</comment>
+  </data>
+  <data name="content_listNoMatches" xml:space="preserve">
+    <value>No pages match “{0}”</value>
+    <comment>List view: the filter found nothing. {0} = what was typed</comment>
+  </data>
+  <data name="content_listNoMatchesText" xml:space="preserve">
+    <value>Filtering looks at the pages' names. Try fewer letters.</value>
+    <comment>List view: the line under no matches</comment>
   </data>
   <data name="content_loadingComparison" xml:space="preserve">
     <value>Loading comparison…</value>
@@ -214,17 +298,17 @@
   <data name="content_loadingVersions" xml:space="preserve">
     <value>Loading versions…</value>
   </data>
+  <data name="content_moveDestination" xml:space="preserve">
+    <value>{0} will be moved into {1}.</value>
+    <comment>Move panel (c10-b): the status line. {0} = the page's name; {1} = the place chosen</comment>
+  </data>
+  <data name="content_movedNamed" xml:space="preserve">
+    <value>'{0}' moved</value>
+    <comment>Toast after a move. {0} = the page moved</comment>
+  </data>
   <data name="content_movedToRecycleBin" xml:space="preserve">
     <value>Moved to the recycle bin</value>
     <comment>Notification after a page in the list view is moved to the recycle bin</comment>
-  </data>
-  <data name="content_moveNamedToRecycleBin" xml:space="preserve">
-    <value>Move to recycle bin: {0}</value>
-    <comment>{0} = the page name; the name screen readers say for a list view row's Move to recycle bin button (starts with the button's text)</comment>
-  </data>
-  <data name="content_moveToRecycleBin" xml:space="preserve">
-    <value>Move to recycle bin</value>
-    <comment>List view: a row's button, and the title of the question it asks</comment>
   </data>
   <data name="content_moveToRecycleBinConfirm" xml:space="preserve">
     <value>Move '{0}' to the recycle bin?</value>
@@ -238,9 +322,13 @@
     <value>Move to root</value>
     <comment>Move dialog: make the page a root page</comment>
   </data>
-  <data name="content_moveWithChildrenToRecycleBinConfirm" xml:space="preserve">
-    <value>Move {0} and its children to the recycle bin?</value>
-    <comment>{0} = the page name; asked before a list view row's page, which has pages below it, goes to the recycle bin</comment>
+  <data name="content_moveToTheTopLevel" xml:space="preserve">
+    <value>{0} will be moved to the top level.</value>
+    <comment>Move panel: the status line when The top level is chosen. {0} = the page's name</comment>
+  </data>
+  <data name="content_moveTreeLabel" xml:space="preserve">
+    <value>Choose where to move {0}</value>
+    <comment>Move panel: the tree's name for screen readers. {0} = the page's name</comment>
   </data>
   <data name="content_nameLabel" xml:space="preserve">
     <value>Name:</value>
@@ -255,6 +343,18 @@
   <data name="content_noCurrentVersionDetail" xml:space="preserve">
     <value>Cannot compare - no current published version found.</value>
   </data>
+  <data name="content_noTypesAtRoot" xml:space="preserve">
+    <value>None is allowed at the top level. In Structure, open a content type and turn on Allowed at root.</value>
+    <comment>Create panel (c08-c): the empty state's line at the top level</comment>
+  </data>
+  <data name="content_noTypesHere" xml:space="preserve">
+    <value>None is allowed under {0}. In Structure, open its content type and add allowed child content types.</value>
+    <comment>Create panel: the empty state's line under a page. {0} = the page's name</comment>
+  </data>
+  <data name="content_noTypesTitle" xml:space="preserve">
+    <value>No content type can be created here</value>
+    <comment>Create panel (c08-c): the empty state's title</comment>
+  </data>
   <data name="content_noVersionHistory" xml:space="preserve">
     <value>No version history yet</value>
   </data>
@@ -267,6 +367,14 @@
   <data name="content_pickRolesWithAccess" xml:space="preserve">
     <value>Pick the roles who have access to this page</value>
     <comment>Restrict access dialog</comment>
+  </data>
+  <data name="content_places" xml:space="preserve">
+    <value>Places</value>
+    <comment>Copy and Move panels: the name of the card that holds the tree</comment>
+  </data>
+  <data name="content_placesGreyedOut" xml:space="preserve">
+    <value>{0} can't go inside itself, or under a page whose type doesn't allow it: those places are greyed out.</value>
+    <comment>Copy and Move panels (c10-f): the line above the tree. {0} = the page's name</comment>
   </data>
   <data name="content_previewMode" xml:space="preserve">
     <value>Preview mode</value>
@@ -288,9 +396,9 @@
     <value>Property changes:</value>
     <comment>Version comparison: a block's changed properties follow</comment>
   </data>
-  <data name="content_publicationStatus" xml:space="preserve">
-    <value>Publication status</value>
-    <comment>List view column: Published, Not published, or Unpublished changes</comment>
+  <data name="content_publicAccessScope" xml:space="preserve">
+    <value>Visitors must sign in with a ticked role to open {0} and the pages below it. Tick none to open them to everyone.</value>
+    <comment>Public access panel (c11-a): the line under the roles. {0} = the page's name</comment>
   </data>
   <data name="content_published" xml:space="preserve">
     <value>Published</value>
@@ -317,10 +425,6 @@
   <data name="content_restoreVersionError" xml:space="preserve">
     <value>An error occurred while restoring the version.</value>
   </data>
-  <data name="content_rolesLabel" xml:space="preserve">
-    <value>Roles:</value>
-    <comment>Restrict access dialog: the roles to pick from</comment>
-  </data>
   <data name="content_saveAndPublish" xml:space="preserve">
     <value>Save and publish</value>
     <comment>Content editor button</comment>
@@ -328,10 +432,6 @@
   <data name="content_publishOptions" xml:space="preserve">
     <value>More publishing options</value>
     <comment>Content editor: the name of the arrow by Save and publish, which opens its menu (Clear changes, Unpublish)</comment>
-  </data>
-  <data name="content_selectedRolesLabel" xml:space="preserve">
-    <value>Selected roles:</value>
-    <comment>Restrict access dialog: the roles that have access</comment>
   </data>
   <data name="content_statusLabel" xml:space="preserve">
     <value>Status</value>
@@ -348,6 +448,18 @@
   <data name="content_systemUser" xml:space="preserve">
     <value>System</value>
     <comment>Version history: the author of a version that no user made</comment>
+  </data>
+  <data name="content_theTopLevel" xml:space="preserve">
+    <value>The top level</value>
+    <comment>Move panel (c10-b): the place above the tree, the top of the content tree</comment>
+  </data>
+  <data name="content_typesAllowedAtRoot" xml:space="preserve">
+    <value>Content types allowed at the top level</value>
+    <comment>Create panel: the list's name for screen readers at the top level</comment>
+  </data>
+  <data name="content_typesAllowedUnder" xml:space="preserve">
+    <value>Content types allowed under {0}</value>
+    <comment>Create panel: the list's name for screen readers. {0} = the page the new page goes under</comment>
   </data>
   <data name="content_typeTabs" xml:space="preserve">
     <value>Content type tabs</value>
@@ -455,10 +567,6 @@
   <data name="content_languageSavedDomainsNot" xml:space="preserve">
     <value>The page's language was saved; the domains with a message were not.</value>
     <comment>Culture and domains: in the "Not saved" notification when the page's language was saved and domains were refused</comment>
-  </data>
-  <data name="content_deleteDomainConfirm" xml:space="preserve">
-    <value>Delete the domain {0}? It is deleted now, with the redirects made for it, whether or not the panel is saved.</value>
-    <comment>Culture and domains panel: asked before a stored domain's Delete. {0} = the domain (or the row's number when it has none)</comment>
   </data>
   <data name="content_notFoundTitle" xml:space="preserve">
     <value>Content not found</value>

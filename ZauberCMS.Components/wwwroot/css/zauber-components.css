@@ -3199,3 +3199,720 @@ button.zauber-tree-load-more {
     justify-content: center;
   }
 }
+
+/* ---- The content flows (R3.16; mock-ups workspace/c08 to c12, screens-05-12/s09-*; the mock-ups' zf- and zs- classes,
+   RV-47). Their panels' cards are tab cards (zauber-tabcard): a head row (zauber-flow-head) and a body, flush for a list
+   or padded for a form part. ---- */
+.zauber-flow-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--zauber-space-3);
+  min-height: calc(var(--zauber-space-9) + var(--zauber-space-1));
+  padding: var(--zauber-space-3) var(--zauber-space-6);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-flow-head .zauber-box-title {
+  margin: 0;
+}
+
+.zauber-tabcard .zauber-box-body.is-flush {
+  padding: 0;
+}
+
+.zauber-tabcard .zauber-box-body.is-pad {
+  padding: var(--zauber-space-5) var(--zauber-space-6);
+}
+
+/* The instruction above a picker, the line on what is greyed out, and the polite line on what was chosen */
+.zauber-flow-lede {
+  margin: 0;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+.zauber-flow-lede b,
+.zauber-flow-status b {
+  font-weight: 600;
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-flow-offhelp,
+.zauber-flow-help,
+.zauber-flow-status {
+  margin: 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-flow-help {
+  margin-top: var(--zauber-space-3);
+}
+
+/* A panel's parts, a step apart (the panel's body is a column) */
+.zauber-panel-body .zauber-flow-lede,
+.zauber-panel-body .zauber-flow-offhelp,
+.zauber-panel-body .zauber-flow-status,
+.zauber-panel-body .zauber-alert {
+  margin-bottom: var(--zauber-space-4);
+}
+
+.zauber-panel-body .zauber-flow-lede + .zauber-flow-offhelp {
+  margin-top: calc(var(--zauber-space-2) * -1);
+}
+
+.zauber-panel-body .zauber-tabcard + .zauber-flow-status {
+  margin-top: var(--zauber-space-3);
+}
+
+.zauber-panel-body .zauber-tabcard + .zauber-tabcard {
+  margin-top: var(--zauber-space-4);
+}
+
+/* The place picker (Copy, Move): "The top level" above the content tree, a hairline between */
+.zauber-tabcard .zauber-box-body.zauber-places {
+  padding-block: var(--zauber-space-3);
+}
+
+.zauber-place-top {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  width: 100%;
+  min-height: var(--zauber-size-tree-row);
+  padding: 0 var(--zauber-space-2) 0 var(--zauber-space-3);
+  border: 0;
+  border-radius: var(--zauber-radius-md);
+  background: none;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.zauber-place-top .rzi {
+  font-size: var(--zauber-size-icon);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-place-top:hover {
+  background: var(--zauber-color-surface-hover);
+}
+
+/* Chosen: the tree's selected row (tint, weight 500) */
+.zauber-place-top[aria-pressed="true"] {
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-on-accent-tint);
+  font-weight: 500;
+}
+
+.zauber-place-top + .zauber-place-pick {
+  margin-top: var(--zauber-space-1);
+  padding-top: var(--zauber-space-1);
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* A place the page can't go (ContentTree.Selectable): greyed out, not hidden; its caret still opens it. Radzen's tree
+   item (.rz-treenode-content) holding the template's mark; the tree's script sets its aria-disabled */
+.zauber-tree .rz-treenode-content:has([data-zauber-tree-off]) {
+  cursor: not-allowed;
+}
+
+.zauber-tree .rz-treenode-content:has([data-zauber-tree-off]) .zauber-tree-name,
+.zauber-tree .rz-treenode-content:has([data-zauber-tree-off]) .zauber-icon-muted {
+  color: var(--zauber-color-text-disabled);
+}
+
+/* Create's content types (C08): Umbraco's create options, as rows in auto-fill columns; the column minimum is the
+   label column, a panel's peek and a step, so a 1200px panel shows three columns */
+.zauber-choices {
+  list-style: none;
+  margin: 0;
+  padding: var(--zauber-space-3) 0;
+  display: grid;
+  gap: var(--zauber-space-1);
+  grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--zauber-size-label-column) + var(--zauber-space-10) + var(--zauber-space-4)), 100%), 1fr));
+}
+
+.zauber-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-3);
+  width: 100%;
+  min-height: var(--zauber-space-10);
+  padding: var(--zauber-space-3);
+  border: 0;
+  border-radius: var(--zauber-radius-md);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.zauber-choice:hover {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-choice:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: calc(-1 * var(--zauber-focus-width));
+}
+
+.zauber-choice-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--zauber-size-control-md);
+  height: var(--zauber-size-control-md);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-choice-icon .rzi {
+  font-size: var(--zauber-size-icon);
+}
+
+.zauber-choice-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-1);
+}
+
+.zauber-choice-name {
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-choice-description {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* Sort children (C10): the Sort by buttons in the card's head, then rows with a drag handle, the name, the date
+   created, Move up and Move down, on the columns of the header row */
+.zauber-flow-head .zauber-sort-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  margin: 0;
+}
+
+.zauber-flow-head .zauber-sort-by .zauber-label {
+  margin-inline-end: var(--zauber-space-1);
+}
+
+.zauber-sort-cols,
+.zauber-sort-row {
+  display: grid;
+  grid-template-columns: var(--zauber-space-5) minmax(0, 1fr) calc(var(--zauber-space-10) + var(--zauber-space-8)) auto;
+  align-items: center;
+  column-gap: var(--zauber-space-3);
+  padding: 0 var(--zauber-space-4) 0 var(--zauber-space-5);
+}
+
+.zauber-sort-cols {
+  min-height: var(--zauber-space-8);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-sort-cols-actions {
+  width: calc(2 * var(--zauber-size-control-sm) + var(--zauber-space-1));
+}
+
+.zauber-sort-row {
+  min-height: var(--zauber-space-9);
+  background: var(--zauber-color-surface);
+}
+
+.zauber-sort-row + .zauber-sort-row {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-sort-row .zauber-drag-handle {
+  padding: 0;
+  font-size: var(--zauber-size-icon);
+  color: var(--zauber-color-text-tertiary);
+}
+
+.zauber-sort-name {
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zauber-sort-date {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.zauber-sort-cols .zauber-sort-date {
+  font: inherit;
+}
+
+.zauber-sort-row-actions {
+  display: inline-flex;
+  gap: var(--zauber-space-1);
+}
+
+/* Public access (C11): the roles as a checkbox list; set on a page above, the roles as text (guide §6.2) */
+.zauber-checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-1);
+}
+
+.zauber-check {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  min-height: var(--zauber-size-control-md);
+}
+
+.zauber-check .rz-chkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  margin: 0;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+.zauber-check .rz-chkbox-label .rzi,
+.zauber-ro-list .rzi {
+  font-size: var(--zauber-size-icon);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-ro-list {
+  margin: 0;
+  padding: var(--zauber-space-1) 0;
+  list-style: none;
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface-alt);
+}
+
+.zauber-ro-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  min-height: var(--zauber-size-control-md);
+  padding: 0 var(--zauber-space-3);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+.zauber-ro-list li + li {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* Culture and hostnames (C12): one row per domain on the columns of its header row */
+.zauber-domain-help {
+  margin: 0 0 var(--zauber-space-4);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-domains {
+  display: flex;
+  flex-direction: column;
+}
+
+.zauber-domain-cols,
+.zauber-domain-row {
+  display: grid;
+  align-items: start;
+  column-gap: var(--zauber-space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--zauber-size-label-column) + var(--zauber-space-10))) calc(var(--zauber-space-10) + var(--zauber-space-8)) calc(var(--zauber-space-10) + var(--zauber-space-2));
+}
+
+.zauber-domain-cols {
+  padding-bottom: var(--zauber-space-2);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-domain-row {
+  padding-block: var(--zauber-space-2);
+}
+
+.zauber-domain-row > .rz-button {
+  justify-self: end;
+}
+
+.zauber-domain-date {
+  padding-top: var(--zauber-space-2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-domain-add {
+  margin-top: var(--zauber-space-3);
+}
+
+/* The list view (C09): the workspace band's read-only title, the wide column, the toolbar filter, the table with its
+   pager, and at 768px and below the stacked list with "Show N more" */
+.zauber-ws-title {
+  min-width: 0;
+}
+
+.zauber-ws-title .zauber-page-title {
+  margin: 0;
+  font: var(--zauber-type-display) var(--zauber-font-sans);
+  letter-spacing: -0.015em;
+  color: var(--zauber-color-text-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zauber-ws-scroll.is-unfooted {
+  padding-bottom: var(--zauber-space-8);
+}
+
+.zauber-ws-inner.is-wide {
+  max-width: var(--zauber-size-content-wide);
+}
+
+.zauber-list-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--zauber-space-2);
+}
+
+.zauber-list-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: calc(var(--zauber-size-label-column) + var(--zauber-space-7) + var(--zauber-space-2));
+}
+
+.zauber-list-search > .rzi {
+  position: absolute;
+  inset-inline-start: var(--zauber-space-3);
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+  pointer-events: none;
+}
+
+.zauber-list-search .rz-textbox {
+  padding-inline-start: calc(var(--zauber-space-3) + var(--zauber-size-icon-sm) + var(--zauber-space-2));
+}
+
+.zauber-list {
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-lg);
+  background: var(--zauber-color-surface);
+  overflow: hidden;
+}
+
+.zauber-list-skeleton {
+  display: flex;
+  align-items: center;
+  height: calc(var(--zauber-space-9) + var(--zauber-space-1));
+  padding: 0 var(--zauber-space-4);
+}
+
+.zauber-list-skeleton + .zauber-list-skeleton {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-list-skeleton .zauber-skel {
+  width: 50%;
+}
+
+.zauber-list-narrow {
+  display: none;
+}
+
+.zauber-list-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+.zauber-list-table th {
+  height: var(--zauber-space-8);
+  padding: 0 var(--zauber-space-4);
+  text-align: start;
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  background: var(--zauber-color-surface-alt);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+  white-space: nowrap;
+}
+
+.zauber-list-table th:first-child {
+  width: 48%;
+}
+
+.zauber-list-table th[aria-sort] {
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-list-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.zauber-list-sort .rzi {
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-tertiary);
+}
+
+.zauber-list-table th[aria-sort] .zauber-list-sort .rzi {
+  color: var(--zauber-color-accent-text);
+}
+
+.zauber-list-table td {
+  height: calc(var(--zauber-space-9) + var(--zauber-space-1));
+  padding: 0 var(--zauber-space-4);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+  color: var(--zauber-color-text);
+  white-space: nowrap;
+}
+
+.zauber-list-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.zauber-list-table tbody tr:hover td {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-list-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--zauber-color-text-title);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.zauber-list-name:hover {
+  text-decoration: underline;
+}
+
+.zauber-list-name .rzi {
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-list-meta {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.zauber-list-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* A person's initials beside their name in a list, in the accent's tint (both themes) */
+.zauber-avatar.is-small,
+:root[data-zauber-theme="dark"] .zauber-avatar.is-small {
+  width: calc(var(--zauber-space-6) + var(--zauber-space-1));
+  height: calc(var(--zauber-space-6) + var(--zauber-space-1));
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-on-accent-tint);
+}
+
+.zauber-list-table .zauber-list-actions {
+  width: var(--zauber-space-9);
+  padding-inline-end: var(--zauber-space-3);
+  text-align: end;
+}
+
+/* A row's "…" stays pressed while its menu is open (guide §6.3) */
+.zauber-list-row-actions .rz-button.rz-button-icon-only.is-open {
+  background: var(--zauber-color-surface);
+  box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control);
+}
+
+.zauber-list-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zauber-space-3);
+  padding: var(--zauber-space-2) var(--zauber-space-4);
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-list-pages {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-1);
+}
+
+.zauber-list-page {
+  min-width: var(--zauber-size-control-sm);
+  height: var(--zauber-size-control-sm);
+  padding: 0 var(--zauber-space-1);
+  border: 0;
+  border-radius: var(--zauber-radius-md);
+  background: none;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--zauber-color-text);
+  cursor: pointer;
+}
+
+.zauber-list-page:hover {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-list-page[aria-current="page"] {
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-on-accent-tint);
+  font-weight: 600;
+}
+
+.zauber-list-stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zauber-list-stack li {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  min-height: var(--zauber-space-10);
+  padding: var(--zauber-space-2) var(--zauber-space-2) var(--zauber-space-2) var(--zauber-space-4);
+}
+
+.zauber-list-stack li + li {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-list-row-icon {
+  display: inline-flex;
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-list-row-icon .rzi {
+  font-size: var(--zauber-size-icon);
+}
+
+.zauber-list-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-1);
+}
+
+.zauber-list-row-text .zauber-list-name {
+  display: block;
+  white-space: nowrap;
+}
+
+.zauber-list-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--zauber-space-2);
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* 768px and below (guide §10): 44px targets; the sort rows drop their date; a domain's fields stack; the list view is
+   the stacked list with its filter across the row */
+@media (max-width: 768px) {
+  .zauber-place-top,
+  .zauber-choice,
+  .zauber-check,
+  .zauber-list-page {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-sort-cols,
+  .zauber-sort-row {
+    grid-template-columns: var(--zauber-space-5) minmax(0, 1fr) auto;
+    padding-inline: var(--zauber-space-3);
+  }
+
+  .zauber-sort-cols .zauber-sort-date,
+  .zauber-sort-row .zauber-sort-date {
+    display: none;
+  }
+
+  .zauber-sort-row .rz-button.rz-button-icon-only,
+  .zauber-list-row-actions .rz-button.rz-button-icon-only,
+  .zauber-list-pages .rz-button.rz-button-icon-only {
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-sort-cols-actions {
+    width: calc(2 * var(--zauber-size-touch-target) + var(--zauber-space-1));
+  }
+
+  .zauber-domain-cols {
+    display: none;
+  }
+
+  .zauber-domain-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--zauber-space-2);
+  }
+
+  .zauber-ws-title .zauber-page-title {
+    font: var(--zauber-type-title) var(--zauber-font-sans);
+    white-space: normal;
+  }
+
+  .zauber-ws-scroll.is-unfooted {
+    padding-bottom: var(--zauber-space-6);
+  }
+
+  .zauber-list-search {
+    flex: 1;
+  }
+
+  .zauber-list-search .rz-textbox {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-list-wide {
+    display: none;
+  }
+
+  .zauber-list-narrow {
+    display: block;
+  }
+
+  .zauber-list-more .rz-button {
+    min-height: var(--zauber-size-touch-target);
+  }
+}

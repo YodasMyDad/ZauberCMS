@@ -19,7 +19,8 @@
 }
 else
 {
-    <ContentEditor @key="GetCompositeKey(ContentId, ParentId)" ParentId="@ParentId" ContentId="@ContentId"/>
+    <ContentEditor @key="GetCompositeKey(ContentId, ParentId, ContentTypeId)" ParentId="@ParentId" ContentId="@ContentId"
+                   ContentTypeId="@ContentTypeId"/>
 }
 
 @code {
@@ -29,6 +30,9 @@ else
 
     [Parameter] public Guid? ContentId { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
+
+    /// <summary>A new page's content type, chosen in the Create panel (R3.16, <c>?contentType=</c>).</summary>
+    [SupplyParameterFromQuery(Name = ContentCreate.ContentTypeQuery)] public Guid? ContentTypeId { get; set; }
 
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     private Content? Content { get; set; }
@@ -79,9 +83,10 @@ else
         }
     }
 
-    private static string GetCompositeKey(Guid? contentId, Guid? parentId)
+    // A new page of another type is another editor (R3.16)
+    private static string GetCompositeKey(Guid? contentId, Guid? parentId, Guid? contentTypeId = null)
     {
-        return $"{contentId?.ToString() ?? "null"}_{parentId?.ToString() ?? "null"}";
+        return $"{contentId?.ToString() ?? "null"}_{parentId?.ToString() ?? "null"}_{contentTypeId?.ToString() ?? "null"}";
     }
 
     // The page leaves when its item went to the recycle bin or was deleted, from its Actions or the tree: for its
