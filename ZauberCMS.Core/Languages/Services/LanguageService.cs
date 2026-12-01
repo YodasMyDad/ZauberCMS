@@ -568,7 +568,7 @@ public class LanguageService(
             // With the item's save (ZA-801)
             user.StageAudit(langDictionary, $"Language Dictionary ({langDictionary.Key})",
                 AuditExtensions.AuditAction.Update, dbContext);
-            handlerResult =await dbContext.SaveChangesAndLog(langDictionary, handlerResult, cacheService, extensionManager, cancellationToken);
+            handlerResult = await dbContext.SaveChangesAndLog(langDictionary, handlerResult, cacheService, extensionManager, cancellationToken);
             if (handlerResult.Success)
             {
                 var langTextResult = new HandlerResult<LanguageText>();

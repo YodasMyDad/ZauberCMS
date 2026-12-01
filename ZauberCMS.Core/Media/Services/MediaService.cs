@@ -210,7 +210,7 @@ public class MediaService(
                 result.Entity.Path = await result.Entity.BuildPathAsync(dbContext, parameters.IsUpdate, settings, cancellationToken);
                 dbContext.Medias.Add(result.Entity);
                 user.StageAudit(result.Entity, result.Entity.Name, AuditExtensions.AuditAction.Create, dbContext);
-                result =await dbContext.SaveChangesAndLog(result.Entity, result, cacheService, extensionManager,
+                result = await dbContext.SaveChangesAndLog(result.Entity, result, cacheService, extensionManager,
                     cancellationToken);
                 if (result.Success)
                 {
