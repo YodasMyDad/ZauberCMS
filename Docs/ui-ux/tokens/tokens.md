@@ -93,6 +93,7 @@ Radzen variables driven: **228** (`--rz-*` set in `overrides.css`) plus the 10-s
 | Size | `size-underline` | `2px` | same | — (used by the component layer / composed components) | The underline of the selected tab or workspace view. |
 | Size | `size-touch-target` | `44px` | same | — (used by the component layer / composed components) | The smallest target at 768px and below (guide §9, §10): a touch row, the block list's insert point. |
 | Size | `size-toast` | `380px` | same | — (used by the component layer / composed components) | A toast's width (`s12` toasts); a narrow window keeps `space-4` free each side. |
+| Size | `size-listbox` | `256px` | same | — (used by the component layer / composed components) | The fixed height of a `RadzenListBox` of choices that scrolls inside (`zauber-listbox`: allowed views, compositions, the editor settings forms; it was 250px). |
 | Focus | `focus-width` | `2px` | same | `--rz-outline-width` | Ring thickness (meets 2.4.13 ≥2px perimeter). |
 | Focus | `focus-offset` | `2px` | same | `--rz-outline-offset` | Gap between control and ring. |
 | Motion | `motion-fast` | `120ms cubic-bezier(0.2, 0, 0, 1)` | same | `--rz-transition` | Hover, focus, toggles. |

@@ -96,10 +96,10 @@
   border: 0;
 }
 
-/* Four rows of 64px: the list scrolls inside it */
+/* A list box of choices at the one list box height (size-listbox; it was 250px): the list scrolls inside it */
 .zauber-listbox {
   width: 100%;
-  height: calc(var(--zauber-space-10) * 4);
+  height: var(--zauber-size-listbox);
 }
 
 .zauber-gravatar {

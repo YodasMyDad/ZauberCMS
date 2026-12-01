@@ -816,7 +816,7 @@ fit; a one-off layout goes in the component's `.razor.css`, and a `RadzenStack` 
 | `zauber-grow` / `zauber-no-shrink` | a flex child that takes the room left (and may shrink) / keeps its size |
 | `zauber-truncate` | one line, cut with an ellipsis (the full text in `title` or the accessible name) |
 | `zauber-visually-hidden` | read by screen readers, not shown |
-| `zauber-listbox` | a `RadzenListBox` of choices: full width, a fixed height that scrolls |
+| `zauber-listbox` | a `RadzenListBox` of choices: full width, `size-listbox` high (256px), the list scrolls inside |
 | `zauber-gravatar` | a person's small round picture beside their name |
 | `zauber-plain-button` (+ `zauber-tree-button`) | a `<button>` or `<a>` that looks like the content it holds (a row, a card, a swatch); as wide as its row |
 | `zauber-height-5`, `-6`, `-8` / `zauber-max-height-6` | a box that scrolls inside, in 64px (`space-10`) steps: a picker's lists, a map, a rich text editor / a list of choices |

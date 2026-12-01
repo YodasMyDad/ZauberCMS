@@ -133,6 +133,16 @@ public class ThemeGuardTests
             json.RootElement.GetProperty("radzen").GetProperty("--rz-switch-background-color").GetString());
     }
 
+    /// <summary>A list box of choices (zauber-listbox: allowed views, compositions, the editor settings forms, a
+    /// sitemap's types) has the one list box height, a token (M0.9), not a size built from the spacing scale.</summary>
+    [Fact]
+    public void A_list_box_of_choices_is_the_size_listbox_token_high()
+    {
+        var listbox = Regex.Match(WithoutComments(ReadCss("zauber-components.css")), @"\.zauber-listbox\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.Contains("height: var(--zauber-size-listbox);", listbox, StringComparison.Ordinal);
+        Assert.Contains("--zauber-size-listbox: 256px;", ReadCss("zauber-theme.css"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_theme_files_load_in_the_guide_s_order()
     {

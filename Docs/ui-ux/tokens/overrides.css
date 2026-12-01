@@ -91,6 +91,7 @@
   --zauber-size-underline: 2px;
   --zauber-size-touch-target: 44px;
   --zauber-size-toast: 380px;
+  --zauber-size-listbox: 256px;
   --zauber-focus-width: 2px;
   --zauber-focus-offset: 2px;
   --zauber-motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
