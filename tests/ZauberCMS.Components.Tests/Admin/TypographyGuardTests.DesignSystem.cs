@@ -28,6 +28,7 @@ public partial class TypographyGuardTests
     internal const string StackGap = "stack-gap";
     internal const string RawColour = "raw-colour";
     internal const string OffVocabularyButton = "button";
+    internal const string LightIcon = "light-icon";
     internal const string UnknownToken = "unknown-token";
     internal const string UnsetComponentProperty = "unset-component-property";
 
@@ -98,6 +99,11 @@ public partial class TypographyGuardTests
         "Every button is one role of the vocabulary (guide §6.1): Primary+Filled, Success+Filled (Save and publish " +
         "only), Base+Outlined, Base+Text, Danger+Filled or Danger+Flat+Lighter; Medium or Small; an icon-only " +
         "button has an aria-label (IconButton: its Label). Its role must be readable here: enum values, not a variable.");
+
+    [Fact]
+    public void No_light_icon_style() => AssertNoOffence(LightIconOffences,
+        "No IconStyle.Light (ZA-670): it is the theme's light colour, unreadable on the light canvas and surfaces. An " +
+        "icon that steps back is zauber-icon-muted (zauber-components.css); one with a state takes its tone's token.");
 
     [Fact]
     public void Every_custom_property_used_exists() => AssertNoOffence(file => TokenOffences(file, TokenNames()),
@@ -239,6 +245,10 @@ public partial class TypographyGuardTests
     [InlineData(OffVocabularyButton, "A.razor", "<IconButton Icon=\"close\" Click=\"@Close\"/>")]
     [InlineData(OffVocabularyButton, "A.razor", "<RadzenSplitButton ButtonStyle=\"ButtonStyle.Warning\" Text=\"Create\"/>")]
     [InlineData(OffVocabularyButton, "A.cs", "builder.OpenComponent<RadzenButton>(0);")]
+    // A light icon, in markup, in a conditional and in code
+    [InlineData(LightIcon, "A.razor", "<RadzenIcon Icon=\"lock_outline\" IconStyle=\"IconStyle.Light\"/>")]
+    [InlineData(LightIcon, "A.razor", "<RadzenIcon Icon=\"schedule\" IconStyle=\"@(_late ? IconStyle.Danger : IconStyle.Light)\"/>")]
+    [InlineData(LightIcon, "A.cs", "builder.AddAttribute(3, \"IconStyle\", IconStyle.Light);")]
     // Custom properties: a --zauber-* that is not a token, a --zc-* nothing in the component sets
     [InlineData(UnknownToken, "a.css", ".a { height: var(--zauber-code-height); }")]
     [InlineData(UnknownToken, "A.razor", "<div style=\"--zauber-swatch-colour: @c\"></div>")]
@@ -287,6 +297,8 @@ public partial class TypographyGuardTests
     [InlineData(OffVocabularyButton, "A.razor", "<RadzenButton Icon=\"add\" ButtonStyle=\"ButtonStyle.Base\" Variant=\"Variant.Text\">Add</RadzenButton>")]
     [InlineData(OffVocabularyButton, "A.razor", "<IconButton Icon=\"close\" Label=\"Close\"/><IconButton Icon=\"up\" Label=\"Up\" Size=\"ButtonSize.Small\"/>")]
     [InlineData(OffVocabularyButton, "A.razor", "<RadzenButtonGroup/><RadzenSplitButtonItem Text=\"Unpublish\"/>")]
+    [InlineData(LightIcon, "A.razor", "<RadzenIcon Icon=\"lock_outline\" class=\"zauber-icon-muted\"/><RadzenButton ButtonStyle=\"ButtonStyle.Base\" Variant=\"Variant.Text\" Text=\"Light\"/>")]
+    [InlineData(LightIcon, "A.razor", "@* IconStyle.Light was here *@<RadzenIcon Icon=\"info\" IconStyle=\"IconStyle.Info\"/>")]
     [InlineData(UnknownToken, "a.css", ".a { padding: var(--zauber-space-4); color: var(--zauber-color-text-secondary); z-index: var(--zauber-z-menu); }")]
     [InlineData(UnsetComponentProperty, "A.razor", "<div style=\"--zc-a-height: 4px\"><i class=\"x\" data-x=\"var(--zc-a-height)\"></i></div>")]
     public void The_rules_pass(string rule, string file, string sample)
@@ -349,6 +361,7 @@ public partial class TypographyGuardTests
     [InlineData(StackGap, "ZauberCMS.Components/Shared/AdminFooterActions.razor", "<RadzenStack Gap=\"4\"/>")]
     [InlineData(RawColour, "ZauberCMS.Components/Shared/AdminFooterActions.razor", "<RadzenColorPicker Value=\"#ff0000\"/>")]
     [InlineData(OffVocabularyButton, "ZauberCMS.Components/Shared/AdminFooterActions.razor", "<RadzenButton ButtonStyle=\"ButtonStyle.Light\" Text=\"x\"/>")]
+    [InlineData(LightIcon, "ZauberCMS.Components/Shared/AdminFooterActions.razor", "<RadzenIcon Icon=\"lock\" IconStyle=\"IconStyle.Light\"/>")]
     [InlineData(UnknownToken, "ZauberCMS.Components/wwwroot/css/zauber-components.css", ".zauber-a { color: var(--zauber-colour-ink); }")]
     [InlineData(UnsetComponentProperty, "ZauberCMS.Components/Shared/AdminFooterActions.razor", "<i class=\"zauber-a\" data-a=\"var(--zc-footer-nothing)\"></i>")]
     public void Each_rule_fails_on_a_violation_seeded_into_a_real_file(string rule, string path, string violation)
@@ -410,7 +423,8 @@ public partial class TypographyGuardTests
             RadzenSpacing => RadzenSpacingOffences,
             StackGap => StackGapOffences,
             RawColour => RawColourOffences,
-            OffVocabularyButton => (Func<SourceFile, IEnumerable<Offence>>)ButtonOffences,
+            OffVocabularyButton => ButtonOffences,
+            LightIcon => (Func<SourceFile, IEnumerable<Offence>>)LightIconOffences,
             _ => throw new ArgumentOutOfRangeException(nameof(rule), rule, null)
         })
     };
@@ -880,6 +894,15 @@ public partial class TypographyGuardTests
         var match = Regex.Match(tag, $@"(?<![\w@.-]){Regex.Escape(attribute)}\s*=\s*");
         return match.Success ? ReadValue(tag, match.Index + match.Length).Text : null;
     }
+
+    // ---- Icons (ZA-670) ----
+
+    private static readonly Regex LightIconStyle = new(@"\bIconStyle\.Light\b", RegexOptions.Compiled);
+
+    internal static IEnumerable<Offence> LightIconOffences(SourceFile file) =>
+        file.Kind is SourceKind.Razor or SourceKind.CSharp
+            ? LightIconStyle.Matches(file.Text).Select(m => new Offence(file.Path, LineOf(file.Text, m.Index), LightIcon, Excerpt(file.Text, m.Index)))
+            : [];
 
     // ---- Custom properties ----
 
