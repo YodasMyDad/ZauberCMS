@@ -138,7 +138,11 @@
   </data>
   <data name="layout_profileMenu" xml:space="preserve">
     <value>Your account menu</value>
-    <comment>Accessible name of the menu button (the avatar) at the top right of the admin</comment>
+    <comment>The account menu's name, and the tooltip of its button (the avatar) at the top right of the admin; the button's name when it shows no initials</comment>
+  </data>
+  <data name="layout_profileMenuOf" xml:space="preserve">
+    <value>{0}, your account menu</value>
+    <comment>Accessible name of the account menu's button (the avatar), which starts with what it shows. {0} = the user's initials on it, e.g. "AA"</comment>
   </data>
   <data name="layout_propertyEditorBoundary" xml:space="preserve">
     <value>The {0} editor</value>

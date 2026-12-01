@@ -53,7 +53,9 @@ public class AccountMenuTests(AdminSite site)
         var page = await context.NewPageAsync();
         await AdminPage.GotoAsync(page, "/admin/content");
         var avatar = page.Locator(Avatar);
-        await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-label", "Your account menu");
+        // Named by what it shows first, the initials (Ada Admin), so a voice user can say it (WCAG 2.5.3)
+        await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-label", "AA, your account menu");
+        await Assertions.Expect(avatar).ToHaveAttributeAsync("title", "Your account menu");
         await Assertions.Expect(avatar).ToHaveAttributeAsync("aria-expanded", "false");
 
         // The arrow key opens it (the menu button pattern), its first item focused
@@ -167,6 +169,12 @@ public class AccountMenuTests(AdminSite site)
         await Assertions.Expect(panel.Locator(".zauber-current-user-note")).ToContainTextAsync("Your name was changed.");
         await Assertions.Expect(panel.Locator(".zauber-panel-subtitle")).ToHaveTextAsync("Nina Newname");
         await Assertions.Expect(page.Locator(Avatar + " .zauber-avatar")).ToHaveTextAsync("NN");
+
+        // ZA-TBD: the button's name holds the initials it shows (WCAG 2.5.3, axe label-content-name-mismatch: "NN"
+        // was not in "Your account menu")
+        await Assertions.Expect(page.Locator(Avatar)).ToHaveAttributeAsync("aria-label", "NN, your account menu");
+        var header = await AxeReport.RunAsync(page.Locator(".rz-header"));
+        Assert.True(header.Count == 0, "The header: " + Describe(header));
 
         // The email address: a link to the new one, the line naming it, both boxes cleared (a08-c)
         var sentBefore = FakeEmailProvider.Sent.Count(e => e.To == "nina.new@example.test");

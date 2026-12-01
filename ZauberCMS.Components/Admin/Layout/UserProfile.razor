@@ -17,7 +17,7 @@
    the header hides there (zauber-components.css). *@
 <RadzenButton @ref="_button" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="@OpenAsync"
               class="zauber-account-button"
-              aria-haspopup="menu" aria-expanded="@(_expanded ? "true" : "false")" aria-label="@L["layout_profileMenu"]" title="@L["layout_profileMenu"]"
+              aria-haspopup="menu" aria-expanded="@(_expanded ? "true" : "false")" aria-label="@ButtonName" title="@L["layout_profileMenu"]"
               data-zauber-profile="">
     <span class="zauber-avatar" aria-hidden="true">
         @if (_initials.Length > 0)
@@ -161,6 +161,12 @@
     }
 
     private bool IsDark => AdminTheme.IsDark(ThemeService.Theme);
+
+    // The button's name starts with the initials it shows, so a voice user can say what they see (WCAG 2.5.3; ZA-TBD:
+    // "Your account menu" alone did not hold them)
+    private string ButtonName => _initials.Length > 0
+        ? L["layout_profileMenuOf", _initials]
+        : L["layout_profileMenu"];
 
     // Radzen's context menu from its own menu, as the tree's and the sections' menus are (ActionMenu, R2.6): the same
     // box and hairlines (zauber-action-menu, zauber-menu-sep), and its name; a ContextMenuItem takes neither. Its keys
