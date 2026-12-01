@@ -1,4 +1,0 @@
-/* The choices scroll inside the list past six 64px steps */
-.zauber-checkbox-list ::deep .zauber-checkbox-list-box {
-    max-height: calc(var(--zauber-space-10) * 6);
-}

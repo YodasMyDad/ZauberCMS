@@ -13,14 +13,15 @@
 </EditorRow>
 
 @* Each colour is a button that removes it (Docs/AdminUI.md "Accessibility"); the swatch inside keeps the look. The
-   swatch's colour is the one value set on the element, a custom property its class reads (.razor.css) *@
-<div class="zauber-colour-choices">
+   swatch's colour is the one value set on the element, a custom property its class reads (zauber-swatch,
+   zauber-components.css) *@
+<div class="zauber-swatches">
     @foreach (var color in Settings.HexColours)
     {
-        <button type="button" class="zauber-plain-button zauber-colour-choice" title="@L["general_removeNamed", color]"
+        <button type="button" class="zauber-plain-button" title="@L["general_removeNamed", color]"
                 aria-label="@L["general_removeNamed", color]" @onclick="@(() => RemoveColour(color))">
-            <span class="zauber-colour-swatch" style="--zauber-swatch-colour: @(color)">
-                <RadzenIcon Icon="close" class="zauber-colour-remove"/>
+            <span class="zauber-swatch" style="--zc-swatch-colour: @(color)">
+                <RadzenIcon Icon="close" class="zauber-swatch-remove"/>
             </span>
         </button>
     }

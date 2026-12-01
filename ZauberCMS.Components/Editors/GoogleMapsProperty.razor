@@ -18,9 +18,8 @@
 
 @if (_keyLoaded)
 {
-    <div class="zauber-map-frame">
     <RadzenGoogleMap ApiKey="@ApiKey" MapId="@(MapId.ToString())" @ref="Map"
-                     class="zauber-map"
+                     class="zauber-height-6"
                      Options=@(new Dictionary<string, object> { { "disableDoubleClickZoom", true } })
                      Zoom="@SettingsModel.ZoomLevel" 
                      Center="@(Location)" 
@@ -30,7 +29,6 @@
             <RadzenGoogleMapMarker Title="@L["editors_mapLocation", Location.Lat, Location.Lng]" Position="@(Location)" />
         </Markers>
     </RadzenGoogleMap>
-    </div>
 }
 
 @code {

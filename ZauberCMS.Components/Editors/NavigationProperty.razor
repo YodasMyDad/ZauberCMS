@@ -26,7 +26,7 @@
 @* Read-only (Roadmap D460): the tree to read, an item opened to read; no menu, Add or Sort *@
 @if (!ReadOnly)
 {
-<div class="zauber-row zauber-navigation-actions">
+<div class="zauber-picker-actions">
     <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["editors_addItem"]" Click="@(() => AddNavigationItem())"/>
     <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Text="@L["editors_sortItems"]" Click="@(() => SortChildren(Data))"/>
 </div>

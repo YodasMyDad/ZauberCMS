@@ -41,7 +41,7 @@
                 <div class="zauber-type-name">
                     @if (!ContentType.IsFolder)
                     {
-                        <button type="button" class="zauber-plain-button zauber-type-icon zauber-type-icon-button"
+                        <button type="button" class="zauber-plain-button zauber-type-icon zauber-icon-chooser"
                                 aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
                             <RadzenIcon Icon="@(ContentType.Icon.IsNullOrWhiteSpace() ? "add" : ContentType.Icon)" class="zauber-icon-muted"/>
                         </button>

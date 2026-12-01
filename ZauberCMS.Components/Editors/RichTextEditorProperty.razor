@@ -5,8 +5,7 @@
 
 @* Read-only (D460) it is disabled: Radzen's editor has no ReadOnly; Disabled makes the text not editable and turns
    every tool off (ZauberCMS's link and image tools are Radzen editor buttons too) *@
-<div class="zauber-rich-text">
-<RadzenHtmlEditor @bind-Value="@Value" class="zauber-rich-text-editor" Input="@OnInput" Change="@OnChange" Paste="@OnPaste"
+<RadzenHtmlEditor @bind-Value="@Value" class="zauber-height-5" Input="@OnInput" Change="@OnChange" Paste="@OnPaste"
                   Execute="@OnExecute" Disabled="@ReadOnly">
 
     @if (HasUndoRedoTools())
@@ -177,7 +176,6 @@
     }
 
 </RadzenHtmlEditor>
-</div>
 
 @code {
 

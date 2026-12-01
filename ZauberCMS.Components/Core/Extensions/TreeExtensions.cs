@@ -333,7 +333,7 @@ public static class TreeExtensions
                     builder.OpenComponent<ZauberCMS.Components.Shared.MediaThumbnail>(0);
                     builder.AddAttribute(1, nameof(ZauberCMS.Components.Shared.MediaThumbnail.Media), media);
                     builder.AddAttribute(2, "style", "width: 25px; height: 25px; margin-right:4px;");
-                    builder.AddAttribute(3, "class", "rounded");
+                    builder.AddAttribute(3, "class", "zauber-media-thumb");
                     builder.CloseComponent();
                 }
                 else

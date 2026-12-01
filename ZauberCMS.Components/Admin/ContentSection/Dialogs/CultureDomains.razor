@@ -86,10 +86,10 @@
             </RadzenDataGrid>
 
             @* A part's other action in the Actions button's look (Roadmap D372) *@
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" class="zauber-list-add">
+            <div class="zauber-picker-actions">
                 <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="add"
                               Text="@L["content_addDomain"]" Click="AddDomain" data-zauber-list-add="domain"/>
-            </RadzenStack>
+            </div>
         </CentreColumn>
     </EditorRow>
 }

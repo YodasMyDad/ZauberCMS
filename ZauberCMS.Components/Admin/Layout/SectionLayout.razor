@@ -57,19 +57,18 @@
             {
                 @* The navigation's width can be dragged (wwwroot/js/admin-sidebar.js, loaded by App.razor): the trees
                    scroll inside the sidebar, so the divider on its edge stays in place. *@
-                <RadzenSidebar @bind-Expanded="@Expanded">
-                    @* The box the trees scroll in and the divider is placed in (SectionLayout.razor.css) *@
-                    <div class="zauber-sidebar-inner">
-                        <div class="zauber-sidebar-scroll">
-                            @* The trees, nav groups and nav items, plugins' included: one that throws leaves the page open *@
-                            <AdminErrorBoundary @ref="_treesBoundary" Name="@L["layout_navigationBoundary"]">
-                                <SectionTrees SectionAlias="@(SectionAlias)"/>
-                            </AdminErrorBoundary>
-                        </div>
-                        <div class="zauber-sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"
-                             aria-label="@L["layout_navigationWidth"]"
-                             title="@L["layout_navigationWidthHint"]"></div>
+                @* The sidebar holds the box the trees scroll in and the divider on its edge (zauber-sidebar,
+                   zauber-components.css) *@
+                <RadzenSidebar @bind-Expanded="@Expanded" class="zauber-sidebar">
+                    <div class="zauber-sidebar-scroll">
+                        @* The trees, nav groups and nav items, plugins' included: one that throws leaves the page open *@
+                        <AdminErrorBoundary @ref="_treesBoundary" Name="@L["layout_navigationBoundary"]">
+                            <SectionTrees SectionAlias="@(SectionAlias)"/>
+                        </AdminErrorBoundary>
                     </div>
+                    <div class="zauber-sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"
+                         aria-label="@L["layout_navigationWidth"]"
+                         title="@L["layout_navigationWidthHint"]"></div>
                 </RadzenSidebar>
             }
             <RadzenBody>

@@ -14,9 +14,24 @@
      zauber-no-shrink       a flex child that keeps its size (an icon, a handle, a button beside a long name)
      zauber-truncate        one line, cut with an ellipsis (give the full text in title or the accessible name)
      zauber-visually-hidden read by screen readers, not shown
-     zauber-intro           a side panel's or dialog's lead paragraph, space-3 above what follows
      zauber-listbox         a RadzenListBox of choices: full width, a fixed height that scrolls
-     zauber-gravatar        a person's small round picture beside their name (RadzenGravatar), 24px */
+     zauber-gravatar        a person's small round picture beside their name (RadzenGravatar), 24px
+     zauber-plain-button    a <button> or <a> that looks like the content it holds (a row, a card, a swatch)
+     zauber-tree-button     a plain button as wide as its row, its text at the start (TreeButton)
+     zauber-height-5|6|8    a box that scrolls inside, 5, 6 or 8 64px steps high (a picker, a map, a rich text editor);
+                            zauber-max-height-6: at most 6 steps (a list of choices)
+     zauber-field-narrow    a field as wide as its row up to 400px (a picker of one choice)
+     zauber-cell-wrap       a grid cell's text that wraps (Radzen's cells do not)
+     zauber-media-thumb     an image's small copy in a row (the corners of a badge)
+   And after the type roles, the steps beside them (a role sets margin 0, so these come after it):
+     zauber-intro           a side panel's or dialog's lead paragraph, space-3 above what follows
+     zauber-lead            a line that introduces a list or a part, space-2 above it
+     zauber-field-hint      a hint or warning under a field, space-1 below it
+     zauber-loading         a spinner's box while a part loads, space-4 under what is above it
+     zauber-tree-top        "The top level" above a tree in a panel, space-2 above the tree
+     zauber-list-rows       a list editor's rows under the boxes that add one, space-3 below them
+     zauber-picker-actions  Add (Replace, Sort) under a list or a picker: a wrapping row, space-3 under the list
+     zauber-show-more       "Show N more" under a list, space-2 below it */
 
 /* ---- Shared layout ---- */
 .zauber-full-width {
@@ -80,10 +95,6 @@
   border: 0;
 }
 
-.zauber-intro {
-  margin: 0 0 var(--zauber-space-3);
-}
-
 /* Four rows of 64px: the list scrolls inside it */
 .zauber-listbox {
   width: 100%;
@@ -95,6 +106,128 @@
   height: var(--zauber-space-6);
   border-radius: var(--zauber-radius-full);
   flex: none;
+}
+
+/* What can be clicked is a button or a link (Docs/AdminUI.md "Accessibility", Roadmap D153): rows, cards, swatches
+   and tree links that look like what they hold. No weight of their own (:where), so Radzen's classes and a
+   component's own class on the same element still win. Moved from the Tailwind build's components layer (R1.6). */
+:where(.zauber-plain-button) {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:where(.zauber-plain-button:disabled) {
+  cursor: default;
+}
+
+:where(.zauber-tree-button) {
+  width: 100%;
+  text-align: start;
+}
+
+/* A link that looks like its content: not the theme's link colour or underline */
+a.zauber-plain-button,
+a.zauber-plain-button:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.zauber-plain-button:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+/* Heights in 64px steps (space-10), for a box that scrolls inside: a picker's lists, a map, a rich text editor */
+.zauber-height-5 {
+  height: calc(var(--zauber-space-10) * 5);
+}
+
+.zauber-height-6 {
+  height: calc(var(--zauber-space-10) * 6);
+}
+
+.zauber-height-8 {
+  height: calc(var(--zauber-space-10) * 8);
+}
+
+.zauber-max-height-6 {
+  max-height: calc(var(--zauber-space-10) * 6);
+}
+
+/* As wide as its row up to 400px: a picker of one choice (the Info view's view picker) */
+.zauber-field-narrow {
+  max-width: calc(var(--zauber-space-10) * 6 + var(--zauber-space-4));
+}
+
+/* A grid cell's text wraps: Radzen's cells do not, so a message under a box in one was cut off */
+.zauber-cell-wrap {
+  white-space: normal;
+}
+
+/* An image's small copy in a row: a list's, a dashboard's, the media tree's */
+.zauber-media-thumb {
+  border-radius: var(--zauber-radius-sm);
+}
+
+/* A colour to choose (ColourThemePickerProperty) or to remove (its settings): each a plain button holding a swatch
+   in its colour (the one custom property set on it, --zc-swatch-colour), framed in the theme's border. The chosen
+   one is ringed in the success colour, apart from the swatch by the surface; a swatch that removes its colour holds
+   a white cross (marks drawn on a colour stay white, D382). */
+.zauber-swatches {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.zauber-swatches > * {
+  margin: var(--zauber-space-3);
+}
+
+.zauber-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-space-10);
+  height: var(--zauber-space-10);
+  border-radius: var(--zauber-radius-sm);
+  border: var(--zauber-space-1) solid var(--rz-base-300);
+  background-color: var(--zc-swatch-colour);
+}
+
+/* Stronger than the frame in either theme; not on a colour that cannot be chosen (read-only, D460) */
+button:not(:disabled):hover > .zauber-swatch {
+  border-color: var(--rz-text-secondary-color);
+}
+
+.zauber-swatch.zauber-swatch-selected {
+  border: 0;
+  box-shadow: 0 0 0 var(--rz-border-width) var(--rz-base-background-color),
+              0 0 0 calc(var(--rz-border-width) * 3) var(--rz-success-dark);
+}
+
+.zauber-swatch .zauber-swatch-remove {
+  color: var(--rz-white);
+}
+
+/* The icon chooser beside a name (a type's, a role's): a 40px box (zauber-type-icon) with a control's boundary, so
+   it is seen as something to press (WCAG 1.4.11, 3:1; guide §9) */
+.zauber-icon-chooser {
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+}
+
+/* A row's drag handle (PickerItem, SortRows): the icon centred, a space-1 step before the row's content */
+.zauber-drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline-end: var(--zauber-space-1);
+  cursor: grab;
 }
 
 /* ---- Type roles (guide §4.3, Roadmap D507). Seven tokens, the only sizes in the admin: the token is the weight,
@@ -170,6 +303,52 @@
 
 .zauber-tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- The steps around a part, after the type roles: a role sets margin 0, so "zauber-help zauber-lead" takes the
+   step only when the step's rule comes later ---- */
+/* A side panel's or dialog's lead paragraph */
+.zauber-intro {
+  margin: 0 0 var(--zauber-space-3);
+}
+
+/* A line that introduces a list or a part (a panel's instruction, a dashboard's terms) */
+.zauber-lead {
+  margin-bottom: var(--zauber-space-2);
+}
+
+/* A hint or warning under a field (an unknown API key, an SEO length) */
+.zauber-field-hint {
+  margin-top: var(--zauber-space-1);
+}
+
+/* The spinner's box while a part loads (with zauber-center) */
+.zauber-loading {
+  padding-top: var(--zauber-space-4);
+}
+
+/* "The top level" (Move, Restore to a chosen place) above the tree */
+.zauber-tree-top {
+  padding-bottom: var(--zauber-space-2);
+}
+
+/* A list editor's rows, under the boxes that add one (ListEditor, DictionaryEditor) */
+.zauber-list-rows {
+  padding-top: var(--zauber-space-3);
+}
+
+/* Add (Replace, Sort) under a list or a picker: a row that wraps (a full picker says why beside its button) */
+.zauber-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  padding-top: var(--zauber-space-3);
+}
+
+/* "Show N more" under a list */
+.zauber-show-more {
+  margin-top: var(--zauber-space-2);
 }
 
 /* ---- Icons beside text ---- */
@@ -302,9 +481,16 @@
   margin: 0;
 }
 
-/* EditorRow: the hairline between a form's fields */
+/* EditorRow: a form's field, its name beside its input, a hairline and a space-3 step under it (R1.6: was Radzen's
+   rz-pb-3, rz-mb-3 and rz-p-1). P3 builds the property row of guide §6.14 in its place. */
 .zauber-editor-row {
+  padding-bottom: var(--zauber-space-3);
+  margin-bottom: var(--zauber-space-3);
   border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-editor-row-column {
+  padding: var(--zauber-space-1);
 }
 
 /* TailwindAlert and the account pages' StatusMessage: an in-page notice in the tone's tint, its text colour and a
@@ -517,8 +703,23 @@
   height: var(--zauber-space-8);
 }
 
-/* The current section in the header (SectionLinks; P2 makes them links): a bar in the header's text colour. A
-   pseudo-element, so admin.css's box-shadow: none on .section-nav-active cannot take it away. */
+/* The section's sidebar (SectionLayout): its trees scroll inside it (zauber-sidebar-scroll), so the resize divider
+   on its edge (zauber-sidebar-resizer, SectionLayout.razor.css) stays put. P2 builds the drawer on it. */
+.rz-sidebar.zauber-sidebar {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+}
+
+/* The current section in the header (SectionLinks; P2 makes them links): a faint fill and a bar in the header's text
+   colour. The bar is a pseudo-element, so no box-shadow takes it away; the fill wins over Radzen's transparent text
+   button (.rz-button.rz-variant-text.rz-light) by one more class, not !important (it was in the Tailwind build). */
+.rz-header .rz-button.rz-variant-text.section-nav-active {
+  background-color: color-mix(in srgb, var(--rz-on-primary-darker) 12%, transparent);
+  background-image: none;
+  box-shadow: none;
+}
+
 .rz-header .section-nav-active {
   position: relative;
 }

@@ -813,9 +813,29 @@ fit; a one-off layout goes in the component's `.razor.css`, and a `RadzenStack` 
 | `zauber-grow` / `zauber-no-shrink` | a flex child that takes the room left (and may shrink) / keeps its size |
 | `zauber-truncate` | one line, cut with an ellipsis (the full text in `title` or the accessible name) |
 | `zauber-visually-hidden` | read by screen readers, not shown |
-| `zauber-intro` | a side panel's or dialog's lead paragraph |
 | `zauber-listbox` | a `RadzenListBox` of choices: full width, a fixed height that scrolls |
 | `zauber-gravatar` | a person's small round picture beside their name |
+| `zauber-plain-button` (+ `zauber-tree-button`) | a `<button>` or `<a>` that looks like the content it holds (a row, a card, a swatch); as wide as its row |
+| `zauber-height-5`, `-6`, `-8` / `zauber-max-height-6` | a box that scrolls inside, in 64px (`space-10`) steps: a picker's lists, a map, a rich text editor / a list of choices |
+| `zauber-field-narrow` | a field as wide as its row up to 400px |
+| `zauber-cell-wrap` | a grid cell's text that wraps (Radzen's cells do not) |
+| `zauber-media-thumb` | an image's small copy in a row or the media tree |
+| `zauber-swatches` + `zauber-swatch` (`-selected`, `-remove`) | colours to choose or remove, each a plain button holding a swatch (its colour in `--zc-swatch-colour`) |
+| `zauber-icon-chooser` | the icon button beside a name (with `zauber-type-icon`), in a control's border |
+| `zauber-drag-handle` | a row's drag handle |
+| `zauber-intro` | a side panel's or dialog's lead paragraph, `space-3` above what follows |
+| `zauber-lead` | a line that introduces a list or a part, `space-2` above it |
+| `zauber-field-hint` | a hint or warning under a field, `space-1` below it |
+| `zauber-loading` | a spinner's box while a part loads (with `zauber-center`) |
+| `zauber-tree-top` | "The top level" above a tree in a panel |
+| `zauber-list-rows` | a list editor's rows under the boxes that add one |
+| `zauber-picker-actions` | Add (Replace, Sort) under a list or a picker: a wrapping row, `space-3` under the list |
+| `zauber-show-more` | "Show N more" under a list |
+
+The step classes (`zauber-intro` to `zauber-show-more`) come after the type roles in the file, so they win over a
+role's `margin: 0` on the same element (`zauber-help zauber-lead`). A value set from code on one element (a swatch's
+colour, a crop's position) is a component property, `--zc-<component>-<name>`, never a `--zauber-*` name: those
+are the design tokens, and each one is in `tokens.json`.
 
 **For a plugin:** a page in the admin's layout gets all of this. A plugin's stylesheet (an editor's `Styles`, or a
 link of its own) loads after ZauberCMS's, so it can use `var(--zauber-*)` and its rules win a tie. A plugin page

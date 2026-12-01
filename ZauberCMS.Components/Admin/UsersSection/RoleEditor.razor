@@ -43,7 +43,7 @@ else if (Access != null && Role != null)
                 <RadzenStack Gap="var(--zauber-space-2)" class="zauber-full-width">
                     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
                                  AlignItems="AlignItems.Center" class="zauber-full-width" Gap="var(--zauber-space-1)">
-                        <button type="button" class="zauber-plain-button zauber-type-icon zauber-role-icon"
+                        <button type="button" class="zauber-plain-button zauber-type-icon zauber-icon-chooser"
                                 aria-label="@L["general_chooseIcon"]" title="@L["general_chooseIcon"]" @onclick="@(SelectIcon)">
                             <RadzenIcon Icon="@(Role.Icon.IsNullOrWhiteSpace() ? "add" : Role.Icon)" class="zauber-icon-muted"/>
                         </button>

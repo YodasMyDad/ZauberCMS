@@ -11,7 +11,6 @@
 }
 
 @* Read-only (D460) it is disabled too: Radzen's list box still takes a click on an item under ReadOnly alone *@
-<div class="zauber-checkbox-list">
 <RadzenListBox Data="@SettingsModel.Items"
                Value="@SelectedValues" 
                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
@@ -25,10 +24,9 @@
                ReadOnly="@ReadOnly" Disabled="@ReadOnly"
                Change="@(args => Changed(args))"
                Placeholder="@L["general_search"]" 
-               class="zauber-full-width zauber-checkbox-list-box"
+               class="zauber-full-width zauber-max-height-6"
                aria-label="@Host.InputName(L["editors_selectItems"])"
                aria-describedby="@Host.DescribedBy(SettingsModel.MaxAmount > 0 ? _hintId : null)" />
-</div>
                     
 @code {
     

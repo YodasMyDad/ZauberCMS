@@ -26,15 +26,8 @@
 }
 
 
-/* Radzen's sidebar holds one box the height of the sidebar: the navigation scrolls inside it, so the resize divider on
-   its edge stays put (in place of an inline style on RadzenSidebar) */
-.zauber-sidebar-inner {
-    position: relative;
-    display: flex;
-    height: 100%;
-    overflow: hidden;
-}
-
+/* The navigation scrolls inside the sidebar (.rz-sidebar.zauber-sidebar, zauber-components.css), so the resize
+   divider on its edge stays put */
 .zauber-sidebar-scroll {
     flex: 1 1 auto;
     min-width: 0;

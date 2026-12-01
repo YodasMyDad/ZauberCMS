@@ -21,7 +21,7 @@
                                    class="zauber-full-width"
                                    MaxLength="80"/>
                     @* The live region is always there, so a screen reader hears the warning when it appears *@
-                    <div class="zauber-seo-warning" role="status">
+                    <div class="zauber-field-hint" role="status">
                         @if (!string.IsNullOrEmpty(Meta.PageTitle) && Meta.PageTitle.Length > 60)
                         {
                             <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoPageTitleLength", Meta.PageTitle.Length)" />
@@ -43,7 +43,7 @@
                         @bind-Value="@Meta.MetaDescription" ReadOnly="@ReadOnly"
                         Name="@($"{_fieldPrefix}MetaDescription")" aria-describedby="@($"{_fieldPrefix}MetaDescriptionDescription")"
                         class="zauber-full-width" MaxLength="160"/>
-                    <div class="zauber-seo-warning" role="status">
+                    <div class="zauber-field-hint" role="status">
                         @if (!string.IsNullOrEmpty(Meta.MetaDescription) && Meta.MetaDescription.Length > 160)
                         {
                             <TailwindAlert Type="AlertType.Warning" Title="@L.Plural("editors_seoMetaDescriptionLength", Meta.MetaDescription.Length)" />

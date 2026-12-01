@@ -4,15 +4,15 @@
 
 @* Each colour is a button named by its value and pressed when it is the chosen one (Docs/AdminUI.md "Accessibility");
    the swatch inside keeps the look. The swatch's colour is the one value set on the element, a custom property its
-   class reads (.razor.css) *@
-<div class="zauber-colour-choices">
+   class reads (zauber-swatch, zauber-components.css) *@
+<div class="zauber-swatches">
     @foreach (var colour in SettingsModel.HexColours)
     {
         var selected = Value?.Equals(colour, StringComparison.OrdinalIgnoreCase) == true;
         @* Read-only (D460) the colours are disabled: the chosen one is still marked *@
-        <button type="button" class="zauber-plain-button zauber-colour-choice" aria-label="@colour"
+        <button type="button" class="zauber-plain-button" aria-label="@colour"
                 aria-pressed="@(selected ? "true" : "false")" disabled="@ReadOnly" @onclick="@(() => Changed(colour))">
-            <span class="zauber-colour-swatch @(selected ? "zauber-colour-swatch-selected" : "")" style="--zauber-swatch-colour: @(colour)"></span>
+            <span class="zauber-swatch @(selected ? "zauber-swatch-selected" : "")" style="--zc-swatch-colour: @(colour)"></span>
         </button>
     }
 </div>

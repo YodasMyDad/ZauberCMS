@@ -9,14 +9,6 @@
     user-select: none;
 }
 
-.zauber-picker-item-handle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding-inline-end: var(--zauber-space-1);
-    cursor: grab;
-}
-
 .zauber-picker-item-body {
     display: flex;
     flex: 1 1 0%;
