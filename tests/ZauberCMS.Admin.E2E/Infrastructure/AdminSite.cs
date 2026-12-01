@@ -70,7 +70,8 @@ public sealed class AdminSite : IAsyncLifetime
 
     /// <summary>
     /// The site's configuration, all of it: a site with this database, the fake email provider, no background jobs
-    /// (nothing changes under a test), and a sign-in rate limit that a run of screenshots does not reach.
+    /// (nothing changes under a test), a sign-in rate limit that a run of screenshots does not reach, and its log
+    /// (warnings and up) in a file and in <see cref="SiteLog"/>.
     /// </summary>
     private static Dictionary<string, string?> Settings(string root) => new()
     {
@@ -88,7 +89,10 @@ public sealed class AdminSite : IAsyncLifetime
         ["Serilog:Using:0"] = "Serilog.Sinks.File",
         ["Serilog:MinimumLevel:Default"] = "Warning",
         ["Serilog:WriteTo:0:Name"] = "File",
-        ["Serilog:WriteTo:0:Args:path"] = Path.Combine(root, "logs", "log.txt")
+        ["Serilog:WriteTo:0:Args:path"] = Path.Combine(root, "logs", "log.txt"),
+        // And in memory, for a test to fail on an error logged while it ran (SiteLog)
+        ["Serilog:Using:1"] = typeof(SiteLog).Assembly.GetName().Name,
+        ["Serilog:WriteTo:1:Name"] = nameof(SiteLogSinkExtensions.CaptureSiteLog)
     };
 
     /// <summary>

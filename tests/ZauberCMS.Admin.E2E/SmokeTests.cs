@@ -6,19 +6,21 @@ namespace ZauberCMS.Admin.E2E;
 /// <summary>The harness itself (UI redesign R0.1): the sample site starts, the administrator signs in, every section opens.</summary>
 public class SmokeTests(AdminSite site)
 {
-    // The built-in sections in the header's order, and where each lands (Settings goes on to Global Settings)
-    private static readonly (string Name, string Path)[] Sections =
+    // The built-in sections in the header's order, where each lands (Settings goes on to Global Settings) and the
+    // title of the page it lands on
+    private static readonly (string Name, string Path, string Title)[] Sections =
     [
-        ("Content", "/admin/content"),
-        ("Media", "/admin/media"),
-        ("Settings", "/admin/settings/globalsettings"),
-        ("Structure", "/admin/structure"),
-        ("Users", "/admin/users")
+        ("Content", "/admin/content", "Content"),
+        ("Media", "/admin/media", "Media"),
+        ("Settings", "/admin/settings/globalsettings", "Global Settings"),
+        ("Structure", "/admin/structure", "Structure"),
+        ("Users", "/admin/users", "Users")
     ];
 
     [Fact]
     public async Task Admin_signs_in_and_opens_every_section()
     {
+        var logMark = SiteLog.Instance.Mark();
         await using var context = await site.NewContextAsync(signedIn: false);
         var page = await context.NewPageAsync();
         var errors = new List<string>();
@@ -30,17 +32,21 @@ public class SmokeTests(AdminSite site)
         var links = page.Locator(AdminPage.SectionLinks);
         Assert.Equal(Sections.Select(s => s.Name), (await links.AllTextContentsAsync()).Select(t => t.Trim()));
 
-        foreach (var (name, path) in Sections)
+        foreach (var (name, path, title) in Sections)
         {
             var link = page.Locator("nav[aria-label=\"Sections\"]").GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
             await link.ClickAsync();
             await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == path);
             await Assertions.Expect(link).ToHaveAttributeAsync("aria-current", "page");
-            await Assertions.Expect(page.Locator("h1.zauber-page-title").First).ToBeVisibleAsync();
+            // The section's own page, drawn and loaded, before looking for an error
+            await Assertions.Expect(page.Locator("h1.zauber-page-title")).ToHaveTextAsync(title);
+            await AdminPage.WaitForLoadedAsync(page);
             await AdminPage.AssertNoErrorAsync(page);
         }
 
-        Assert.True(errors.Count == 0, "Script errors on the page:\n" + string.Join("\n", errors) + "\nSite log:\n" + site.LogTail());
+        Assert.True(errors.Count == 0, "Script errors on the page:\n" + string.Join("\n", errors));
+        var logged = SiteLog.Instance.ErrorsSince(logMark);
+        Assert.True(logged.Count == 0, "The site logged errors:\n" + string.Join("\n", logged));
     }
 
     [Fact]
