@@ -6387,6 +6387,10 @@ compositions". No migration.
   `RemovalImpact`, with the new public type `ContentTypeRemovalImpact`; a screen should show the impact and ask
   before such a save (R5.17). A page save leaves out a value whose property id its type no longer has (code that
   sets values by alias only, with no property id, is not affected).
+- Found in review and fixed (ZA-TBD): a composition that types use can no longer be turned into a plain type (the
+  save is refused); a type save from a copy older than the stored type is refused when it would delete content; an
+  alias rename leaves a type that no longer uses the composition alone; an element-type delete counts blocks past
+  the nesting limit of an older stored tree as reached.
 
 ## Open questions for the owner
 
