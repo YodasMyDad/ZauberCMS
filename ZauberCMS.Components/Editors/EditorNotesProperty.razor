@@ -81,7 +81,7 @@
     // reads (EditorNotesProperty.razor.css), so the theme's tint is the fallback and no !important is needed
     private string? NoteColour => SettingsModel.BackgroundColor.IsNullOrWhiteSpace()
         ? null
-        : $"--zauber-note-colour: {SettingsModel.BackgroundColor}";
+        : $"--zc-editor-note-colour: {SettingsModel.BackgroundColor}";
 
     protected override void OnInitialized()
     {

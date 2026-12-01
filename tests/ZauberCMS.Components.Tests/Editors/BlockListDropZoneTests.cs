@@ -18,8 +18,8 @@ public class BlockListDropZoneTests
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
 
-            Assert.Equal("--zauber-drop-x: 120.5px", BlockListDropZone.IconPosition(120.5));
-            Assert.Equal("--zauber-drop-x: 16px", BlockListDropZone.IconPosition(16));
+            Assert.Equal("--zc-drop-zone-x: 120.5px", BlockListDropZone.IconPosition(120.5));
+            Assert.Equal("--zc-drop-zone-x: 16px", BlockListDropZone.IconPosition(16));
         }
         finally
         {

@@ -13,17 +13,17 @@
 
 .zauber-version-value {
     padding: var(--zauber-space-2) var(--zauber-space-3);
-    border-inline-start: var(--zauber-space-1) solid var(--zauber-version-colour);
+    border-inline-start: var(--zauber-space-1) solid var(--zc-version-colour);
     border-radius: var(--rz-border-radius);
-    background: color-mix(in srgb, var(--zauber-version-colour) 10%, transparent);
+    background: color-mix(in srgb, var(--zc-version-colour) 10%, transparent);
 }
 
 .zauber-version-old {
-    --zauber-version-colour: var(--rz-danger);
+    --zc-version-colour: var(--rz-danger);
 }
 
 .zauber-version-new {
-    --zauber-version-colour: var(--rz-success);
+    --zc-version-colour: var(--rz-success);
 }
 
 /* The spinner while it loads, a space-7 step above and below */

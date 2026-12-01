@@ -6461,6 +6461,13 @@ The admin redesign has its own plan, `Docs/ui-ux/ROADMAP.md` (tasks, status, own
     (`var(--zauber-space-*)`, `var(--zauber-radius-*)` …) in its own stylesheet, the shared `zauber-*` classes
     (`zauber-row`, `zauber-stack`, `zauber-full-width` …; AdminUI.md "Styling") and a `RadzenStack`'s `Gap`, or ship
     its own stylesheet. A plugin layout that linked `admin.css` drops the link.
+  - The custom properties ZauberCMS's components set from code are named `--zc-<component>-<name>`, apart from the
+    design tokens (`--zauber-*`, each in `tokens.json`): `--zauber-picker-icon-size` → `--zc-picker-item-icon-size`,
+    `--zauber-swatch-colour` → `--zc-swatch-colour`, `--zauber-note-colour` → `--zc-editor-note-colour`,
+    `--zauber-version-colour` → `--zc-version-colour`, `--zauber-code-height` → `--zc-code-editor-height`,
+    `--zauber-drop-x` → `--zc-drop-zone-x`, the image cropper's `--zauber-focal-*`, `--zauber-crop-*` and
+    `--zauber-preview-*` → `--zc-cropper-focal-*`, `-crop-*`, `-preview-*`. A site stylesheet that read or set one
+    uses the new name; `PickerItem.DefaultIconFontSize` and the editors' settings are unchanged.
 
 ## Open questions for the owner
 

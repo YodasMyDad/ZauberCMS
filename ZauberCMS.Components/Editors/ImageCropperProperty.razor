@@ -573,16 +573,16 @@
     // The positions and sizes below change with the image and the pointer, so they are the only values set on the
     // elements: custom properties that the classes in ImageCropperProperty.razor.css read (and the script sets while
     // dragging), not the properties themselves
-    private string FocalStyle => Css($"--zauber-focal-x:{FocalLeft * 100:0.##}%;--zauber-focal-y:{FocalTop * 100:0.##}%");
+    private string FocalStyle => Css($"--zc-cropper-focal-x:{FocalLeft * 100:0.##}%;--zc-cropper-focal-y:{FocalTop * 100:0.##}%");
 
     private string BoxStyle(ImageCropperCrop crop)
     {
         var area = Area(crop);
-        return Css($"--zauber-crop-x:{area.X1 * 100:0.##}%;--zauber-crop-y:{area.Y1 * 100:0.##}%;--zauber-crop-width:{area.Width * 100:0.##}%;--zauber-crop-height:{area.Height * 100:0.##}%");
+        return Css($"--zc-cropper-crop-x:{area.X1 * 100:0.##}%;--zc-cropper-crop-y:{area.Y1 * 100:0.##}%;--zc-cropper-crop-width:{area.Width * 100:0.##}%;--zc-cropper-crop-height:{area.Height * 100:0.##}%");
     }
 
     private static string PreviewStyle(ImageCropperCrop crop) =>
-        crop is { Width: > 0, Height: > 0 } ? Css($"--zauber-crop-ratio:{crop.Width}/{crop.Height}") : "--zauber-crop-ratio:1/1";
+        crop is { Width: > 0, Height: > 0 } ? Css($"--zc-cropper-crop-ratio:{crop.Width}/{crop.Height}") : "--zc-cropper-crop-ratio:1/1";
 
     // The whole image scaled so that the crop's area fills the card, as the site will show it
     private string PreviewImageStyle(ImageCropperCrop crop)
@@ -591,7 +591,7 @@
         var width = (double)area.Width;
         var height = (double)area.Height;
         // 0 - x, not -x: a negative zero would be written "-0"
-        return Css($"--zauber-preview-width:{100 / width:0.###}%;--zauber-preview-height:{100 / height:0.###}%;--zauber-preview-x:{0 - (double)area.X1 / width * 100:0.###}%;--zauber-preview-y:{0 - (double)area.Y1 / height * 100:0.###}%");
+        return Css($"--zc-cropper-preview-width:{100 / width:0.###}%;--zc-cropper-preview-height:{100 / height:0.###}%;--zc-cropper-preview-x:{0 - (double)area.X1 / width * 100:0.###}%;--zc-cropper-preview-y:{0 - (double)area.Y1 / height * 100:0.###}%");
     }
 
     // CSS numbers are written the invariant way, whatever the admin's language (a comma would end the value)

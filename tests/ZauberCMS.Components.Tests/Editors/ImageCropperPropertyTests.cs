@@ -52,7 +52,7 @@ public class ImageCropperPropertyTests
 
         var focal = TagWith(html, "aria-label=\"Focal point\"");
         Assert.StartsWith("<button type=\"button\"", focal);
-        Assert.Contains("style=\"--zauber-focal-x:30%;--zauber-focal-y:50%\"", focal);
+        Assert.Contains("style=\"--zc-cropper-focal-x:30%;--zc-cropper-focal-y:50%\"", focal);
         var help = Regex.Match(focal, "aria-describedby=\"(?<id>[^\"]+)\"").Groups["id"].Value;
         Assert.Contains($"id=\"{help}\"", html);
         Assert.Contains("role=\"status\"", html);
@@ -68,8 +68,8 @@ public class ImageCropperPropertyTests
         Assert.Contains("Follows the focal point", html);
         Assert.Contains("Area chosen by hand", html);
         // The square of a 2:1 image round 30%: half the width from 5%, shown filling its card
-        Assert.Contains("style=\"--zauber-preview-width:200%;--zauber-preview-height:100%;--zauber-preview-x:-10%;--zauber-preview-y:0%\"", html);
-        Assert.Contains("style=\"--zauber-crop-ratio:200/200\"", html);
+        Assert.Contains("style=\"--zc-cropper-preview-width:200%;--zc-cropper-preview-height:100%;--zc-cropper-preview-x:-10%;--zc-cropper-preview-y:0%\"", html);
+        Assert.Contains("style=\"--zc-cropper-crop-ratio:200/200\"", html);
 
         AssertEveryFieldIsNamed(html);
     }
@@ -83,7 +83,7 @@ public class ImageCropperPropertyTests
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
             var html = await RenderInHostAsync(Value(0.255m), Photo);
 
-            Assert.Contains("style=\"--zauber-focal-x:25.5%;--zauber-focal-y:50%\"", html);
+            Assert.Contains("style=\"--zc-cropper-focal-x:25.5%;--zc-cropper-focal-y:50%\"", html);
             Assert.DoesNotContain("25,5%", html);
         }
         finally

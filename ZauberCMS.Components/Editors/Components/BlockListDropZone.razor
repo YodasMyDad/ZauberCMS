@@ -37,7 +37,7 @@
     /// <summary>Where the add button sits along the line, as the custom property its class reads. Written the invariant
     /// way whatever the admin's language: the pointer's offset may have a fraction, and a comma would end the value.</summary>
     internal static string IconPosition(double left) =>
-        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"--zauber-drop-x: {left}px");
+        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"--zc-drop-zone-x: {left}px");
     private bool IsInsertMode => !IsDragging;
 
     private string Name => Label ?? L["editors_addNewBlock"];

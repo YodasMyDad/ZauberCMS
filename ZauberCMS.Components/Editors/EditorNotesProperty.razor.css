@@ -2,7 +2,7 @@
 .zauber-note {
     padding: var(--zauber-space-2);
     border-radius: var(--zauber-radius-sm);
-    background-color: var(--zauber-note-colour, var(--rz-primary-lighter));
+    background-color: var(--zc-editor-note-colour, var(--rz-primary-lighter));
 }
 
 /* The title sits level with the icon beside it: no heading margin */

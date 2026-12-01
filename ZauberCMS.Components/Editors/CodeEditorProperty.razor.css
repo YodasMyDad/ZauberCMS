@@ -1,4 +1,4 @@
 /* The code editor's box, as high as its settings say (the custom property set on it) */
 .zauber-code-editor ::deep .monaco-editor-container {
-    height: var(--zauber-code-height);
+    height: var(--zc-code-editor-height);
 }

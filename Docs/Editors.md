@@ -139,8 +139,9 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   (`zauber-full-width` for a box as wide as the row, `zauber-row`, `zauber-stack`, `zauber-listbox` for a list of
   choices) or the editor's `.razor.css` with `var(--zauber-*)`/`var(--rz-*)` values only, and give a `RadzenStack` a
   token gap (`Gap="var(--zauber-space-2)"`). A value that changes as the editor is used (a position, a chosen colour)
-  is the one thing set on the element, as a custom property its class reads (`style="--zauber-focal-x: 30%"`, the
-  Image Cropper). An Add or Choose button inside the editor is secondary (`ButtonStyle.Base`, `Variant.Outlined`), a
+  is the one thing set on the element, as a custom property its class reads (`style="--zc-cropper-focal-x: 30%"`,
+  the Image Cropper). Such a property is the component's own, named `--zc-<component>-<name>`; a `--zauber-*` name is
+  a design token and only `tokens.json` adds one (AdminUI.md "Styling"). An Add or Choose button inside the editor is secondary (`ButtonStyle.Base`, `Variant.Outlined`), a
   row's or a toolbar's button tertiary (`ButtonStyle.Base`, `Variant.Text`, an `IconButton` when it shows only an
   icon); primary is a panel's one main action, and Success is for Save and publish only.
 - Editor reads it: `var settings = Settings.FromJson<XSettingsModel>();` (string extension) or

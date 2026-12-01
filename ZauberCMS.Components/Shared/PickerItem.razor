@@ -52,7 +52,7 @@
     [Parameter] public string DefaultImageSize { get; set; } = "width=27&height=27";
     /// <summary>
     /// The icon's size, a CSS length ("1.7rem"); left empty, the icon is the picked item's size from the tokens
-    /// (PickerItem.razor.css). Given, it is the <c>--zauber-picker-icon-size</c> the stylesheet reads, not an inline font size.
+    /// (PickerItem.razor.css). Given, it is the <c>--zc-picker-item-icon-size</c> the stylesheet reads, not an inline font size.
     /// </summary>
     [Parameter] public string? DefaultIconFontSize { get; set; }
     [Parameter] public EventCallback Close { get; set; }
@@ -69,7 +69,7 @@
     private bool HasIcon { get; set; }
     private bool HasImage { get; set; }
     // A size the page gives is a runtime value: the stylesheet reads it as a custom property (R1.6)
-    private string? IconSize => DefaultIconFontSize.IsNullOrWhiteSpace() ? null : $"--zauber-picker-icon-size: {DefaultIconFontSize}";
+    private string? IconSize => DefaultIconFontSize.IsNullOrWhiteSpace() ? null : $"--zc-picker-item-icon-size: {DefaultIconFontSize}";
 
     // The thumbnail's address through the site's writer of image addresses, so it is signed when the site signs
     // (Roadmap D255); a DefaultImageSize with no width or height is added as it is, as before

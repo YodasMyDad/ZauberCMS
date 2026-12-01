@@ -25,12 +25,12 @@ public class CodeEditorHeightTests
         var high = await RenderAsync(480);
 
         Assert.DoesNotContain("<style", low, StringComparison.OrdinalIgnoreCase);
-        Assert.Matches("<div class=\"zauber-code-editor\" style=\"--zauber-code-height: 150px\"", low);
-        Assert.Matches("<div class=\"zauber-code-editor\" style=\"--zauber-code-height: 480px\"", high);
+        Assert.Matches("<div class=\"zauber-code-editor\" style=\"--zc-code-editor-height: 150px\"", low);
+        Assert.Matches("<div class=\"zauber-code-editor\" style=\"--zc-code-editor-height: 480px\"", high);
 
         // The box's class reads the height for the Monaco editor inside it only
         var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Editors", "CodeEditorProperty.razor.css"));
-        Assert.Matches(@"\.zauber-code-editor ::deep \.monaco-editor-container\s*\{\s*height:\s*var\(--zauber-code-height\);", css);
+        Assert.Matches(@"\.zauber-code-editor ::deep \.monaco-editor-container\s*\{\s*height:\s*var\(--zc-code-editor-height\);", css);
     }
 
     private static string RepositoryRoot()

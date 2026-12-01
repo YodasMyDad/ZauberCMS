@@ -1,5 +1,5 @@
 /* The place between two blocks: a thin line that opens to an add button where the pointer is (its position the custom
-   property --zauber-drop-x, set on the icon), and the place a dragged block is dropped on. Token values only */
+   property --zc-drop-zone-x, set on the icon), and the place a dragged block is dropped on. Token values only */
 .block-drop-zone {
     position: relative;
     display: block;
@@ -45,7 +45,7 @@
 
 .drop-zone-icon {
     position: absolute;
-    left: var(--zauber-drop-x);
+    left: var(--zc-drop-zone-x);
     display: flex;
     align-items: center;
     justify-content: center;

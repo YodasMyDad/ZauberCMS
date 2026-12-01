@@ -2,8 +2,8 @@
    The text is in the admin's roles (zauber-label, zauber-help, zauber-meta in the markup) and the colours are the
    theme's; the focal point, the crop's area and its mask are white and black on any picture, in either theme.
    Where the focal point, the crop's area and a card's picture sit changes with the image and the pointer: the markup
-   (and the script, while dragging) sets them as the custom properties --zauber-focal-*, --zauber-crop-* and
-   --zauber-preview-*, read here */
+   (and the script, while dragging) sets them as the custom properties --zc-cropper-focal-*, --zc-cropper-crop-* and
+   --zc-cropper-preview-*, read here */
 .zauber-cropper-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -44,8 +44,8 @@
 
 .zauber-cropper-focal {
     position: absolute;
-    left: var(--zauber-focal-x);
-    top: var(--zauber-focal-y);
+    left: var(--zc-cropper-focal-x);
+    top: var(--zc-cropper-focal-y);
     width: var(--zauber-space-6);
     height: var(--zauber-space-6);
     margin: calc(var(--zauber-space-3) * -1) 0 0 calc(var(--zauber-space-3) * -1);
@@ -59,10 +59,10 @@
 
 .zauber-cropper-box {
     position: absolute;
-    left: var(--zauber-crop-x);
-    top: var(--zauber-crop-y);
-    width: var(--zauber-crop-width);
-    height: var(--zauber-crop-height);
+    left: var(--zc-cropper-crop-x);
+    top: var(--zc-cropper-crop-y);
+    width: var(--zc-cropper-crop-width);
+    height: var(--zc-cropper-crop-height);
     outline: calc(var(--rz-border-width) * 2) solid var(--rz-white);
     box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--rz-black) 55%, transparent);
 }
@@ -152,17 +152,17 @@
     position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: var(--zauber-crop-ratio);
+    aspect-ratio: var(--zc-cropper-crop-ratio);
     overflow: hidden;
     background: var(--rz-base);
 }
 
 .zauber-cropper-preview img {
     position: absolute;
-    left: var(--zauber-preview-x);
-    top: var(--zauber-preview-y);
-    width: var(--zauber-preview-width);
-    height: var(--zauber-preview-height);
+    left: var(--zc-cropper-preview-x);
+    top: var(--zc-cropper-preview-y);
+    width: var(--zc-cropper-preview-width);
+    height: var(--zc-cropper-preview-height);
     max-width: none;
     max-height: none;
 }

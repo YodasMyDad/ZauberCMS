@@ -25,14 +25,14 @@
 /* The item's icon is 24px, unless the page gave a size (PickerItem.DefaultIconFontSize, set inline on this box as the
    same custom property, which wins over this default) */
 .zauber-picker-item-lead {
-    --zauber-picker-icon-size: var(--zauber-space-6);
+    --zc-picker-item-icon-size: var(--zauber-space-6);
     display: flex;
     align-items: center;
     padding-inline-end: var(--zauber-space-3);
 }
 
 .zauber-picker-item-lead ::deep .rzi {
-    font-size: var(--zauber-picker-icon-size);
+    font-size: var(--zc-picker-item-icon-size);
 }
 
 .zauber-picker-item-text {

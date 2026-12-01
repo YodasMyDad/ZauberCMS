@@ -120,8 +120,8 @@ function follow(state, event) {
     if (drag.kind === 'move') {
         drag.newLeft = clamp(drag.left + dx, 0, 1 - drag.width);
         drag.newTop = clamp(drag.top + dy, 0, 1 - drag.height);
-        drag.box.style.setProperty('--zauber-crop-x', percent(drag.newLeft));
-        drag.box.style.setProperty('--zauber-crop-y', percent(drag.newTop));
+        drag.box.style.setProperty('--zc-cropper-crop-x', percent(drag.newLeft));
+        drag.box.style.setProperty('--zc-cropper-crop-y', percent(drag.newTop));
         return;
     }
 
@@ -133,8 +133,8 @@ function follow(state, event) {
     }
 
     drag.newWidth = width;
-    drag.box.style.setProperty('--zauber-crop-width', percent(width));
-    drag.box.style.setProperty('--zauber-crop-height', percent(width * shape));
+    drag.box.style.setProperty('--zc-cropper-crop-width', percent(width));
+    drag.box.style.setProperty('--zc-cropper-crop-height', percent(width * shape));
 }
 
 function end(state, event) {
@@ -166,8 +166,8 @@ function end(state, event) {
 function placeFocal(drag, event) {
     drag.left = clamp((event.clientX - drag.rect.left) / drag.rect.width, 0, 1);
     drag.top = clamp((event.clientY - drag.rect.top) / drag.rect.height, 0, 1);
-    drag.marker.style.setProperty('--zauber-focal-x', percent(drag.left));
-    drag.marker.style.setProperty('--zauber-focal-y', percent(drag.top));
+    drag.marker.style.setProperty('--zc-cropper-focal-x', percent(drag.left));
+    drag.marker.style.setProperty('--zc-cropper-focal-y', percent(drag.top));
 }
 
 function clamp(value, min, max) {

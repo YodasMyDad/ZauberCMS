@@ -7,7 +7,7 @@
 @* The editor's height from its settings: a custom property on this editor's own box, read by its class
    (CodeEditorProperty.razor.css). A <style> here was page-wide, so every code editor on a page took the height of the
    last one drawn *@
-<div class="zauber-code-editor" style="--zauber-code-height: @(SettingsModel.Height)px">
+<div class="zauber-code-editor" style="--zc-code-editor-height: @(SettingsModel.Height)px">
  <StandaloneCodeEditor @ref="_editor" OnDidInit="@OnEditorInit" OnDidChangeModelContent="@(e => OnChangeEditor(e))" ConstructionOptions="EditorConstructionOptions" />
 </div>
 
