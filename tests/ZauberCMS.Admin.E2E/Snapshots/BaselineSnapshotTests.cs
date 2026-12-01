@@ -252,19 +252,20 @@ public sealed class BaselineRun : IDisposable
     {
         var text = new StringBuilder();
         text.AppendLine("Keyboard baseline: Tab from the top of each freshly loaded screen at 1440px.");
-        text.AppendLine("Stops: total (header / sidebar / workspace / dialog). No indicator: stops with neither an outline nor a box shadow.");
+        text.AppendLine("Stops: total (header / sidebar / workspace / dialog). No indicator: focusing the stop changes neither its outline nor its box shadow (a resting shadow does not count). Not compared: the element was gone when the focus left it.");
         text.AppendLine("A keyboard trap (Tab cannot leave a stop) is recorded, and the walk goes on from the next element by script.");
         text.AppendLine();
         foreach (var (name, (stops, ended)) in _keyboard.OrderBy(k => k.Key, StringComparer.Ordinal))
         {
             int Count(string region) => stops.Count(s => s.Region == region);
-            var missing = stops.Where(s => !s.Indicator).Select(s => $"{s.Index}:{s.Element}").ToList();
+            var missing = stops.Where(s => s.Indicator == false).Select(s => $"{s.Index}:{s.Element}").ToList();
+            var unknown = stops.Count(s => s.Indicator == null);
             var list = missing.Count > 0 ? $" [{string.Join(", ", missing)}]" : "";
             var traps = stops.Where(s => s.Note.StartsWith("keyboard trap", StringComparison.Ordinal))
                 .Select(s => $"{s.Index}:{s.Element} \"{s.Name}\"").ToList();
             var trapText = traps.Count > 0 ? $"; KEYBOARD TRAP at {string.Join(", ", traps)}" : "";
             text.AppendLine(CultureInfo.InvariantCulture,
-                $"{name}: {stops.Count} ({Count("header")} / {Count("sidebar")} / {Count("workspace")} / {Count("dialog")}); not :focus-visible {stops.Count(s => !s.FocusVisible)}; no indicator {missing.Count}{list}{trapText}; ended: {ended}");
+                $"{name}: {stops.Count} ({Count("header")} / {Count("sidebar")} / {Count("workspace")} / {Count("dialog")}); not :focus-visible {stops.Count(s => !s.FocusVisible)}; no indicator {missing.Count}{list}; not compared {unknown}{trapText}; ended: {ended}");
         }
 
         var path = Path.Combine(Folder, "keyboard-summary.txt");
