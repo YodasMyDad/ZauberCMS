@@ -181,6 +181,14 @@ public partial class ContentService
                 return handlerResult;
             }
 
+            // An import not allowed to delete content is refused here, from what this save staged (ZA-TBD)
+            if (parameters.RefuseRemovals && parameters.RemovalImpact is { DeletesContent: true } refused)
+            {
+                handlerResult.AddMessage(text["content_importWouldDeleteContent", contentType.Name ?? string.Empty,
+                    refused.Pages + refused.ChangedBlocks, refused.Values, refused.DeletedBlocks], ResultMessageType.Error);
+                return handlerResult;
+            }
+
             if (parameters.ImpactOnly)
             {
                 return ImpactOnlyResult(parameters, handlerResult);

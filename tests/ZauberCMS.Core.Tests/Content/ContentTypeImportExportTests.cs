@@ -102,4 +102,28 @@ public class ContentTypeImportExportTests : IAsyncLifetime
         Assert.Contains(allowed.Messages, m => m.Message.Contains("values: 1", StringComparison.Ordinal));
         Assert.Equal(["title"], (await _build.StoredValuesAsync(page.Id)).Select(v => v.Alias));
     }
+
+    // Found in review: the import checked with a dry run in a scope of its own and then saved, so a value filled in
+    // between the two was deleted although removals were not allowed. The save now refuses from what it staged itself
+    [Fact]
+    public async Task ZA_TBD_the_save_refuses_an_imports_removals_from_what_it_staged()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("title"), TextBox("subtitle")]);
+        var page = await _build.NewAsync(article, "News", ("title", "Title"), ("subtitle", "Filled in"));
+        await _build.SaveTreeOkAsync(page);
+        var withoutSubtitle = await _build.StoredTypeAsync(article.Id);
+        withoutSubtitle.ContentProperties.RemoveAll(p => p.Alias == "subtitle");
+
+        var save = new Core.Content.Parameters.SaveContentTypeParameters
+        {
+            ContentType = withoutSubtitle, RefuseRemovals = true
+        };
+        var result = await _build.SaveTypeAsync(save);
+
+        Assert.False(result.Success);
+        Assert.Contains("values: 1", Assert.Single(result.Messages).Message, StringComparison.Ordinal);
+        Assert.Equal(1, save.RemovalImpact!.Values);
+        Assert.Contains(await _build.StoredValuesAsync(page.Id), v => v.Alias == "subtitle");
+        Assert.Equal(2, (await _build.StoredTypeAsync(article.Id)).ContentProperties.Count);
+    }
 }

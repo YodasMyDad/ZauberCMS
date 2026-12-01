@@ -14,6 +14,12 @@ public class SaveContentTypeParameters
     public bool ImpactOnly { get; set; }
 
     /// <summary>
+    /// Refuse the save, before anything is stored, when it would delete content: an import the caller did not allow
+    /// to (`ImportContentTypeParameters.AllowRemovals`), checked on what this save staged (ZA-TBD).
+    /// </summary>
+    internal bool RefuseRemovals { get; set; }
+
+    /// <summary>
     /// Set by the save: what it deleted from the content already stored (or, with <see cref="ImpactOnly"/>, would
     /// delete) because the type no longer has a property or composition. Empty for a new type.
     /// </summary>

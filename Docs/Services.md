@@ -277,7 +277,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
 - Content type import over an existing alias keeps the ids of the tabs and properties it already has (matched by
   alias), so stored values stay attached; a property the type has and the package does not is taken off, and its
   values go (RB.5, "Content types and compositions" below): such an import is refused, saying what it would delete
-  (pages and blocks, values, blocks; a dry run of the save), unless `ImportContentTypeParameters.AllowRemovals` is set
+  (pages and blocks, values, blocks; the save refuses it from what it staged, before storing anything), unless
+  `ImportContentTypeParameters.AllowRemovals` is set
   (ZA-TBD). Properties are matched by alias, so one renamed on the site since the export counts as taken off; the
   save's outdated-copy check never stops an import, which reads the type fresh. The package's pages are built before
   anything is written, as a save builds them: a root page is at the site's root (`IsRootContent`) after the site's own root pages (so it never becomes the

@@ -338,23 +338,10 @@ public partial class ContentService
         }
 
         // Over a type the site has, the save deletes the content of the properties the package does not have (RB.5),
-        // matched by alias: a dry run says what first, and the import goes ahead only when the caller allows it
-        // (ZA-TBD). The type is read fresh above, so the save's outdated-copy check never stops an import
-        if (existing != null)
-        {
-            var dryRun = new SaveContentTypeParameters { ContentType = contentType, ImpactOnly = true };
-            var checkedType = await SaveContentTypeAsync(dryRun, cancellationToken);
-            if (checkedType.Success && dryRun.RemovalImpact is { DeletesContent: true } impact &&
-                !parameters.AllowRemovals)
-            {
-                handlerResult.Success = false;
-                handlerResult.AddMessage(text["content_importWouldDeleteContent", contentType.Name ?? string.Empty,
-                    impact.Pages + impact.ChangedBlocks, impact.Values, impact.DeletedBlocks], ResultMessageType.Error);
-                return handlerResult;
-            }
-        }
-
-        var saveParams = new SaveContentTypeParameters { ContentType = contentType };
+        // matched by alias: the import goes ahead only when the caller allows it (ZA-TBD). The save itself refuses it,
+        // from what it staged, before anything is stored: a dry run in a scope of its own missed a value filled in
+        // before the save (ZA-TBD). The type is read fresh above, so the save's outdated-copy check never stops an import
+        var saveParams = new SaveContentTypeParameters { ContentType = contentType, RefuseRemovals = !parameters.AllowRemovals };
         var typeResult = await SaveContentTypeAsync(saveParams, cancellationToken);
         // What the file names but the site lacks (a composition, a child or parent type) goes back with the save's
         // result, so the editor sees it (ZA-260)
