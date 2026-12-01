@@ -188,7 +188,9 @@ public partial class ContentService
     {
         var pages = new Dictionary<Guid, Guid>();
         var at = starts.Where(s => s.Value != null).ToDictionary(s => s.Key, s => s.Value!.Value);
-        var passed = at.ToDictionary(s => s.Key, s => new HashSet<Guid> { s.Value });
+        // Steps per start, not the items each passed (one set per block on a large site, ZA-TBD): a chain longer than
+        // the rows read so far has come back to an item it passed
+        var steps = at.ToDictionary(s => s.Key, _ => 0);
         var rows = new Dictionary<Guid, (bool IsNestedContent, Guid? RelatedContentId)>();
         while (at.Count > 0)
         {
@@ -216,7 +218,7 @@ public partial class ContentService
                 {
                     pages[start] = id;
                 }
-                else if (row.RelatedContentId is { } parent && passed[start].Add(parent))
+                else if (row.RelatedContentId is { } parent && ++steps[start] <= rows.Count)
                 {
                     next[start] = parent;
                 }

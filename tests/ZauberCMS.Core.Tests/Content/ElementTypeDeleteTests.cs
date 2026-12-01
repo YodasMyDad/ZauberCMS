@@ -244,6 +244,28 @@ public class ElementTypeDeleteTests : IAsyncLifetime
         Assert.True(await _build.ExistsAsync(block.Id));
     }
 
+    // The climb counts its steps instead of keeping the items each block passed (ZA-TBD): a chain that comes back on
+    // itself still ends, and its blocks, which no page reaches, go with the type
+    [Fact]
+    public async Task ZA_TBD_blocks_whose_parents_form_a_loop_are_purged()
+    {
+        var first = await _build.NewAsync(_card, "First", ("title", "A"));
+        var second = await _build.NewAsync(_card, "Second", ("title", "B"));
+        first.RelatedContentId = second.Id;
+        second.RelatedContentId = first.Id;
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            db.Contents.AddRange(first, second);
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.True(deleted.Success, TestSite.Describe(deleted.Messages));
+        Assert.False(await _build.ExistsAsync(first.Id));
+        Assert.False(await _build.ExistsAsync(second.Id));
+    }
+
     private const int NestedContentTreeMaxDepth = 20;
 
     private async Task<(ContentItem Page, ContentItem Block)> PageWithCardAsync(string name)

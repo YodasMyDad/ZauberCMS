@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Content.Services;
+using ZauberCMS.Core.Data;
+using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Tests.Infrastructure;
 using static ZauberCMS.Core.Tests.Infrastructure.ContentBuilder;
 
@@ -111,6 +114,28 @@ public class ContentTypeUsageTests : IAsyncLifetime
         var usage = Assert.Single(result.Items).Usage!;
         Assert.Equal((pageCount / 2, pageCount / 2), (usage.LiveBlocks, usage.UnreachedBlocks));
         Assert.InRange(commands.Count, 1, 40);
+    }
+
+    // Found in review: walking a hundred pages at once kept every block's node with its values, live and draft, though
+    // only the ids are used
+    [Fact]
+    public async Task ZA_TBD_walking_many_pages_keeps_only_the_ids()
+    {
+        var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+        var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+        var block = await _build.NewAsync(card, "Card");
+        var page = await _build.NewAsync(pageType, "Home", ("blocks", Ids(block)));
+        await _build.SaveTreeOkAsync(page, block);
+
+        using var scope = _site.CreateScope();
+        var tree = new NestedContentTree(scope.ServiceProvider.GetRequiredService<IZauberDbContext>(),
+            scope.ServiceProvider.GetRequiredService<ExtensionManager>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        var stored = await tree.LoadAsync([page.Id], Ct);
+        var walk = (await tree.WalkManyAsync(stored.Values.ToList(), useStoredDrafts: false, Ct))[page.Id];
+
+        Assert.Equal([block.Id], walk.Ids);
+        Assert.Empty(walk.Nodes);
     }
 
     /// <summary>Counts the database commands the site's DbContexts run while it is alive.</summary>

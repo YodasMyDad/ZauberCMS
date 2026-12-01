@@ -204,7 +204,8 @@ internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionMan
     /// <summary>
     /// <see cref="WalkAsync"/> of many stored roots at once, with no caller drafts: each level of all of them is read in
     /// one load, not one per root (for what uses an element type, which walks every page holding its blocks). The
-    /// same limits per root; a block reached a second time within a root is walked once.
+    /// same limits per root; a block reached a second time within a root is walked once. Only the ids are kept
+    /// (<see cref="Walk.Ids"/>, no <see cref="Walk.Nodes"/>): a hundred pages' blocks with their values were held (ZA-TBD).
     /// </summary>
     public async Task<Dictionary<Guid, Walk>> WalkManyAsync(IReadOnlyCollection<Models.Content> roots,
         bool useStoredDrafts, CancellationToken cancellationToken)
@@ -250,7 +251,6 @@ internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionMan
                 }
 
                 var values = useStoredDrafts ? WithStoredDraft(row) : row;
-                walk.Nodes.Add(new Node(id, parentId, values, row, false, depth));
                 walk.Ids.Add(id);
                 level.Add((rootId, id, values));
             }
