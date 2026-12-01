@@ -6650,6 +6650,38 @@ ZA-715–ZA-751) are in `.audit/history.md`.
   - The Image Cropper's arrow and +/- keys no longer scroll the page, and Escape on a crop's area no longer closes
     the side panel it is in, when pressed before the editor has fully loaded (ZA-751).
 
+### UI redesign P3a — the content workspace's header band, cards and property rows (R3.4 in part, R3.5, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-100–RV-106 in `Docs/ui-ux/ROADMAP.md`; its finding (ZA-752) is in
+`.audit/history.md`.
+
+- **R3.4** (in part): the content page is the workspace of the one editor surface: the header band (Back, the type's
+  icon, the name, the status, Content | Info, Actions) with the content type's tabs inside it, the canvas under it.
+  Loading (`c02-b`) and not found in place (`c02-c`) follow in P3's second wave, with the states kit (R3.3).
+- **R3.5**: one card per content type tab; `EditorRow` is the property row.
+- **Release notes (D18):**
+  - The content page has a header band: Back (to the parent page, or to the Content section's start), the type's
+    icon, the name in the display size (a long name ends in an ellipsis; its tooltip is the whole name), the status as
+    a badge (Published; Published, with changes; Not published) and "Unsaved changes" while there are edits, Content |
+    Info as a select bar (radios, no longer tabs) and Actions. The content type's tabs are in the band, and each tab's
+    properties are on a card under it. "Last updated" is no longer under the page's name (Info has it). The page no
+    longer scrolls as a whole: the band stays and the canvas under it scrolls.
+  - A content page's property rows show the property's name, a star when it is required, and its description; the
+    alias is no longer shown there (the content type page has it).
+  - `EditorRow` (public) is the property row: a 240px label column, the editor, the row's actions, a hairline between
+    rows; the label goes above the editor in a row narrower than 700px and at 768px and below. `FullWidth` now shows
+    the label above the editor (it hid it). `LeftColumnSize`, `CentreColumnSize` and `RightColumnSize` are
+    `[Obsolete]` and ignored. A plugin page's `EditorRow`s change with it. The CSS classes `zauber-editor-row` and
+    `zauber-editor-row-column` are gone (`zauber-prop-row`, `zauber-prop`, `zauber-prop-label`, `zauber-prop-editor`,
+    `zauber-prop-actions`). The row's outer element is a size container
+    (`container-type: inline-size`): it takes the width of where it sits, so a row placed where its width comes from
+    its content (a horizontal stack, an inline-flex item) needs a width of its own.
+  - `PropertyInfo` has a `Required` parameter: a star after the name, and ", required" for screen readers.
+  - Text: `content_workspaceViews` reads "Workspace view"; new keys `content_backTo`, `content_unsavedChanges`,
+    `content_typeTabs`, `shared_requiredSuffix`.
+  - A block list's insert point no longer grows when hovered or focused, and its add button is 24px: it reached over
+    the rows beside it (ZA-752).
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

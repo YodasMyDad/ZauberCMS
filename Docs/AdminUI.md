@@ -1051,7 +1051,13 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   zauber-page-title">` (D362), under the page's h1. Its groups are `AdminHeading Role="Group"` (h3). Never a heading of
   page or box size inside a panel. The panel has its own surfaces (R3.1): the header and footer `color-surface`, the
   body `color-canvas`, in both themes (not the dialogs' `color-surface-raised`).
-- **A field** is an `EditorRow` with a `PropertyInfo` (label, alias, description: the label, meta and help roles).
+- **A field** is an `EditorRow` with a `PropertyInfo` (label, alias, description: the label, meta and help roles;
+  `Required` adds the drawn star and ", required" for screen readers). `EditorRow` is the property row of the one
+  editor surface (UI-UX guide §6.14, R3.5): the label in the 240px column (`size-label-column`), the editor beside it,
+  the row's actions (`RightColumn`) at the end, a hairline between rows (`.zauber-prop`). Its outer element is a
+  container, so a row narrower than 700px stacks the label above the editor (RV-19), and every row does at 768px and
+  below; `FullWidth` puts the label above and the editor across. The old column sizes (`LeftColumnSize`,
+  `CentreColumnSize`, `RightColumnSize`) are obsolete and ignored.
 - **A property editor** is drawn inside that field, so it uses the same roles: a hint under its input in the help
   role, a fact in the meta role, its own dialogs with the panel title and `AdminFooterActions`; its settings panel
   is a form ending with `<AdminFooterActions SaveSubmitsForm="true" Cancel="…"/>` ([Editors.md](Editors.md)
@@ -1098,17 +1104,27 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   property row's move, settings and delete are `Variant.Text`, small; Close is Cancel's look. No colour for an
   action's kind (Secondary, Info, Warning, Danger): it reads as a status.
 - **An editor that also opens in a side panel** (the content editor, the media form; D370) gives the page its header
-  and its box itself; in a panel it draws no box, no h1 and no Actions, the panel's title being its heading (the
+  and its box itself (the content editor its workspace, below); in a panel it draws no box, no h1 and no Actions, the panel's title being its heading (the
   content editor keeps its name box at the top, the media form starts with its tabs). It tells by the cascading
   `BlazoredModalInstance`, which only a panel gives. A site page that shows either one outside a panel gets that
   header and box too.
 
-**The content and content-type workspaces.** A content page's name is one row: the name field, then Content and
-Info and Actions, the same height, at the end of that row. Under the name, on one line, is the publish state
-(Published, Not published, or Unpublished changes) and when it was last updated. Content is the property tabs.
-Info is Page (template, URL, hide from navigation, internal redirect) and Details (id, dates, who updated it),
-then version history. The footer keeps the path on the left; Save and Save and publish are the end of the row and
-do not wrap under the path. A content type's name field holds the alias at its end (a lock and the alias). Design,
+**The content and content-type workspaces.** A content page is the workspace of UI-UX guide §6.14 and §7.3 (R3.4,
+R3.5; `.zauber-ws`): it fills the page's body, which neither pads nor scrolls it. The **header band** is one 64px row:
+Back (to the parent page, or to the Content section's start for a page at the top level or in the recycle bin;
+"Back to {name}", RV-100), the type's icon on its tile, the name (borderless, `type-display`; a long name ends in an
+ellipsis and its box's tooltip is the whole name), the status (a badge: Published, Published, with changes, or Not
+published; then "Unsaved changes" while there are edits, RV-102), then Content | Info as a select bar (radios, not
+tabs) and the page's `EntityActionsMenu`. The content type's tabs are underline tabs inside the band, under that row,
+each with its error count; Info has none. The **canvas** under the band scrolls: the summary and a binned page's notice,
+then one card per tab (`.zauber-tabcard`, its rows `EditorRow`s; groups are visual only, L-2), the selected tab's shown
+and labelled by its tab (RV-101). A row shows the property's name, a star when it is required, and its description;
+not its alias (RV-103). Info is one card: Page (template, URL, hide from navigation, internal redirect) and Details
+(id, dates, who updated it), then version history (R3.10 rebuilds it). At 768px and below the band wraps (Back and the
+name, the status, then the views and Actions), the icon hides, the tabs scroll in their own box and every target is
+44px. The footer is under the canvas, the band's width; it keeps the path on the left; Save and Save and publish are
+the end of the row and do not wrap under the path. A block's side panel keeps the name box, its meta line and the tabs
+at the top of the panel's body, the cards under them (P4 rebuilds it). A content type's name field holds the alias at its end (a lock and the alias). Design,
 Structure, Templates and Settings, then Actions, are the end of that row. Design is the property tabs: each property
 is a row of its name and alias, the editor, and its move, settings and delete; the description and switches sit
 under the name. Structure is allow at root, allowed children and list view. Templates is the allowed views.
