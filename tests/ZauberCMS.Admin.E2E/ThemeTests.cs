@@ -215,6 +215,40 @@ public class ThemeTests(AdminSite site)
         }
     }
 
+    /// <summary>
+    /// ZA-748: Radzen's confirm (the unsaved-changes prompt, C05) drew its Cancel as Base + Filled in Radzen's own
+    /// <c>--rz-base</c> and <c>--rz-on-base</c>, which are not tokens, and both its buttons were 36px at every width. Cancel
+    /// is a secondary button (guide §6.6), in both themes, and both are 44px targets at 768px and below (guide §10).
+    /// </summary>
+    [Theory]
+    [InlineData(390, 44)]
+    [InlineData(768, 44)]
+    [InlineData(1440, 36)]
+    public async Task ZA748_a_confirm_s_cancel_is_a_secondary_button_and_its_buttons_are_touch_targets_at_768_and_below(
+        int width, int height)
+    {
+        var screen = Snapshots.Screens.All.Single(s => s.FileName == "C05-unsaved-changes-prompt");
+        foreach (var dark in new[] { false, true })
+        {
+            await using var context = await site.NewContextAsync(width, width > 768 ? 900 : 844, dark: dark);
+            var page = await context.NewPageAsync();
+            await page.GotoAsync(screen.Path(site.Data));
+            await screen.Prepare(page, site.Data);
+            await page.Mouse.MoveAsync(0, 0);
+
+            var buttons = page.Locator(".rz-dialog-confirm-buttons .rz-button");
+            Assert.Equal(2, await buttons.CountAsync());
+            Assert.All(await buttons.EvaluateAllAsync<int[]>("bs => bs.map(b => b.offsetHeight)"), h => Assert.Equal(height, h));
+
+            var drawn = await page.Locator(".rz-dialog-confirm-buttons .rz-button.rz-base").EvaluateAsync<string[]>(
+                "b => { const s = getComputedStyle(b); return [s.backgroundColor, s.color, s.boxShadow]; }");
+            Assert.Equal([
+                await TokenColourAsync(page, "--zauber-color-surface"),
+                await TokenColourAsync(page, "--zauber-color-text"),
+                $"{await TokenColourAsync(page, "--zauber-color-border-control")} 0px 0px 0px 1px inset"], drawn);
+        }
+    }
+
     // A token's colour as the browser computes it (rgb(…))
     private static Task<string> TokenColourAsync(IPage page, string token) => page.EvaluateAsync<string>(
         "t => { const e = document.createElement('i'); e.style.color = `var(${t})`; document.body.append(e); " +
