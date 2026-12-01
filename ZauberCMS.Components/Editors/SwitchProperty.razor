@@ -1,7 +1,19 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenSwitch @bind-Value="@Selected" ReadOnly="@ReadOnly" Change=@(args => OnChange(args, "Switch")) InputAttributes="@(new Dictionary<string,object>{ { "aria-label", Host.InputName(L["editors_switchValue"])! }})" />
+@* A stored true/false value is a switch (guide §6.2), named by the property; no text beside it (the editor has no label
+   settings). Required, it must be on, as Umbraco's mandatory toggle (ZA-851). Read-only, "On" or "Off" as text
+   (mock-up editors/e01-a). No edge in error: the message under it carries it. *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-label="@Host.InputName(L["editors_switchValue"])">@(Selected ? L["editors_switchOn"] : L["editors_switchOff"])</div>
+    }
+    else
+    {
+        <RadzenSwitch @bind-Value="@Selected" Change=@(args => OnChange(args, "Switch")) InputAttributes="@Host.InputAttributes(L["editors_switchValue"])"/>
+    }
+</div>
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;

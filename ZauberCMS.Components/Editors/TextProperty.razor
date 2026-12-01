@@ -2,18 +2,29 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@* One input: named by the property (Docs/AdminUI.md "Accessibility"), the length limit is its description *@
-<RadzenTextBox @ref="TextBoxReference" Value="@Value" ReadOnly="@ReadOnly"
-               ValueChanged="@((string value) => ReadOnly ? Task.CompletedTask : ValueChanged.InvokeAsync(value))"
-               ValueExpression="@(() => Value)" class="zauber-full-width" aria-label="@Host.InputName()" aria-invalid="@Host?.AriaInvalid"
-               aria-describedby="@Host.DescribedBy(SettingsModel.MaxLength != null ? _hintId : null)" @attributes="GetAdditionalAttributes()" />
-
-@if (SettingsModel.MaxLength != null)
-{
-    <div>
-        <p class="zauber-help" id="@_hintId">@L["editors_maxLength", SettingsModel.MaxLength]</p>
-    </div>
-}
+@* One input, named by the property (Docs/AdminUI.md "Accessibility"). With a length limit, the counter under it is
+   always shown, "46 / 70", and is its description (guide §7.3, RV-33). Read-only it is the value as text (guide §6.2),
+   in the input so it can be read and copied (D491), with no counter, as Umbraco's text box (mock-up editors/e01-a).
+   The counter follows the typing: the input event reaches the wrapper, the value is committed on change. *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <RadzenTextBox Value="@Value" ReadOnly="true" class="zauber-full-width zauber-ro" aria-label="@Host.InputName()"/>
+    }
+    else if (SettingsModel.MaxLength is { } max)
+    {
+        <div @oninput="OnInput">
+            @Box
+        </div>
+        <div class="zauber-field-meta">
+            <span id="@_hintId"><span aria-hidden="true">@L["editors_characterCount", _length, max]</span><span class="zauber-visually-hidden">@L["editors_characterCountLabel", _length, max]</span></span>
+        </div>
+    }
+    else
+    {
+        @Box
+    }
+</div>
 
 @code {
     
@@ -57,10 +68,30 @@
     private RadzenTextBox? TextBoxReference { get; set; }
     private readonly string _hintId = $"editorHint{Guid.NewGuid():N}";
 
+    // The characters in the box now: the value given, then what is typed before it is committed
+    private int _length;
+    private string? _lengthOf;
+
     protected override void OnInitialized()
     {
         SettingsModel = Settings.FromJson<TextContentSettingsModel>();
     }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.Equals(_lengthOf, Value, StringComparison.Ordinal))
+        {
+            _lengthOf = Value;
+            _length = Value?.Length ?? 0;
+        }
+    }
+
+    private RenderFragment Box => @<RadzenTextBox @ref="TextBoxReference" Value="@Value"
+        ValueChanged="@((string value) => ValueChanged.InvokeAsync(value))"
+        ValueExpression="@(() => Value)" class="zauber-full-width" aria-label="@Host.InputName()" aria-invalid="@Host?.AriaInvalid"
+        aria-describedby="@Host.DescribedBy(SettingsModel.MaxLength != null ? _hintId : null)" @attributes="GetAdditionalAttributes()"/>;
+
+    private void OnInput(ChangeEventArgs e) => _length = e.Value?.ToString()?.Length ?? 0;
 
     private IEnumerable<KeyValuePair<string, object?>> GetAdditionalAttributes()
     {

@@ -2,8 +2,27 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenRating TValue="int" Value="@SavedValue" Change="@(args => Changed(args))" Stars="@RatingPropertySettingsModel.AmountOfStars" ReadOnly="@ReadOnly"
-              AriaLabel="@(Host.InputName(L["editors_rating"])!)" />
+@* Stars, as many as the settings say; the first button clears them, and cleared or never chosen the value is empty, so
+   a required rating needs a star (ZA-852: clearing stored "0", which passed). Read-only, the stars to read, named
+   "4 of 5 stars" (mock-up editors/e01-a). No edge in error: the message under it carries it. *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <div class="zauber-ro" role="img" aria-label="@L["editors_ratingValue", SavedValue, Stars]">
+            <span class="zauber-ro-stars" aria-hidden="true">
+                @for (var i = 1; i <= Stars; i++)
+                {
+                    <RadzenIcon Icon="star" class="@(i <= SavedValue ? null : "is-off")"/>
+                }
+            </span>
+        </div>
+    }
+    else
+    {
+        <RadzenRating TValue="int" Value="@SavedValue" Change="@(args => Changed(args))" Stars="@Stars"
+                      AriaLabel="@(Host.InputName(L["editors_rating"])!)"/>
+    }
+</div>
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;
@@ -42,6 +61,8 @@
     [CascadingParameter] public DynamicContentProperty? Host { get; set; }
     
     private int SavedValue { get; set; }
+
+    private int Stars => RatingPropertySettingsModel.AmountOfStars;
     private RatingPropertySettingsModel RatingPropertySettingsModel { get; set; } = new();
     
     protected override void OnInitialized()
@@ -59,7 +80,10 @@
         }
 
         SavedValue = newValue;
-        await ValueChanged.InvokeAsync(SavedValue.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        // No stars (cleared) is no value: empty, as before a star was chosen (ZA-852)
+        await ValueChanged.InvokeAsync(SavedValue > 0
+            ? SavedValue.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : string.Empty);
     }
 
 }

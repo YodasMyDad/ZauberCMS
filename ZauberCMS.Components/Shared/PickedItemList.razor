@@ -1,0 +1,136 @@
+@typeparam TItem
+
+@* A picker's picked items as a list of picked-item cards (PickedItemCard; guide §7.3, §7.6, RV-33, mock-ups
+   editors/e04-a, e05-a): with two or more, each card is dragged by its handle or moved with its Move up and Move down,
+   the keyboard's way; the button pressed keeps the focus in the card's new place and a polite status says where it
+   went, as SortRows does (D300). Open and Remove are on each card when given. Read-only, the cards are to read only.
+   The list keeps the order in Items; Changed is raised after a move so the picker writes its value. *@
+@if (ReadOnly)
+{
+    <ul class="zauber-picks" role="list">
+        @foreach (var item in Items)
+        {
+            <li @key="item">
+                <PickedItemCard Name="@Name(item)" Meta="@Meta?.Invoke(item)" Icon="@Icon?.Invoke(item)"
+                                ImageUrl="@ImageUrl?.Invoke(item)" Draft="@(Draft?.Invoke(item) == true)" ReadOnly="true"/>
+            </li>
+        }
+    </ul>
+}
+else if (Items.Count > 0)
+{
+    var sorts = Items.Count > 1;
+    <SortableList Id="@Id" Items="@Items" OnUpdate="@DroppedAsync" Handle=".zauber-picked-handle" Context="item"
+                  class="zauber-picks" role="list">
+        <SortableItemTemplate>
+            @{
+                var name = Name(item);
+            }
+            <div @key="item" role="listitem">
+                <PickedItemCard @ref="_cards[item!]" Name="@name" Meta="@Meta?.Invoke(item)" Icon="@Icon?.Invoke(item)"
+                                ImageUrl="@ImageUrl?.Invoke(item)" Draft="@(Draft?.Invoke(item) == true)" ShowHandle="@sorts"
+                                MoveUp="@(sorts ? EventCallback.Factory.Create(this, () => MoveAsync(item, -1)) : default)"
+                                MoveDown="@(sorts ? EventCallback.Factory.Create(this, () => MoveAsync(item, 1)) : default)"
+                                Open="@(Open is { } open ? EventCallback.Factory.Create(this, () => open(item)) : default)"
+                                Remove="@(Remove is { } remove ? EventCallback.Factory.Create(this, () => remove(item)) : default)"
+                                Actions="@ItemActions?.Invoke(item)"/>
+            </div>
+        </SortableItemTemplate>
+    </SortableList>
+
+    @* Where a card went, for a screen reader: the focus stays on the button pressed (D300) *@
+    <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
+}
+
+@code {
+    /// <summary>The picked items, in the order shown; a move changes it in place.</summary>
+    [Parameter, EditorRequired] public List<TItem> Items { get; set; } = [];
+
+    /// <summary>An item's name: its card's name and its buttons' ("Remove Home").</summary>
+    [Parameter, EditorRequired] public Func<TItem, string> Name { get; set; } = null!;
+
+    /// <summary>An item's meta line (an address, a file's size and type).</summary>
+    [Parameter] public Func<TItem, string?>? Meta { get; set; }
+
+    /// <summary>An item's icon, drawn when it has no thumbnail.</summary>
+    [Parameter] public Func<TItem, string?>? Icon { get; set; }
+
+    /// <summary>An item's thumbnail address.</summary>
+    [Parameter] public Func<TItem, string?>? ImageUrl { get; set; }
+
+    /// <summary>True for an item drawn with the "Draft" badge (a page that isn't published).</summary>
+    [Parameter] public Func<TItem, bool>? Draft { get; set; }
+
+    /// <summary>Opens an item; given, each card has Open.</summary>
+    [Parameter] public Func<TItem, Task>? Open { get; set; }
+
+    /// <summary>Removes an item (the picker takes it out of <see cref="Items"/> and writes its value); given, each card has Remove.</summary>
+    [Parameter] public Func<TItem, Task>? Remove { get; set; }
+
+    /// <summary>An item's own icon buttons, before Move up (a media pick's crops).</summary>
+    [Parameter] public RenderFragment<TItem>? ItemActions { get; set; }
+
+    /// <summary>Raised after a card moved: <see cref="Items"/> is in the new order.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    /// <summary>The value can't be changed now: the cards to read, with no handle and no actions.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>The list's id.</summary>
+    [Parameter] public string Id { get; set; } = $"zauberPicks{Guid.NewGuid():N}";
+
+    private readonly Dictionary<object, PickedItemCard> _cards = new(ReferenceEqualityComparer.Instance);
+    private (object Item, bool Up)? _focusAfterMove;
+    private string _announcement = string.Empty;
+
+    private async Task MoveAsync(TItem item, int step)
+    {
+        var from = Items.FindIndex(x => EqualityComparer<TItem>.Default.Equals(x, item));
+        var to = from + step;
+        if (from < 0 || to < 0 || to >= Items.Count)
+        {
+            return;
+        }
+
+        Items.RemoveAt(from);
+        Items.Insert(to, item);
+        _focusAfterMove = (item!, step < 0);
+        await MovedAsync(item, to);
+    }
+
+    // A card dropped by the drag script: where it was and where it was dropped, in the order shown
+    private async Task DroppedAsync((int oldIndex, int newIndex) indices)
+    {
+        if (indices.oldIndex < 0 || indices.oldIndex >= Items.Count || indices.newIndex < 0 ||
+            indices.newIndex >= Items.Count || indices.oldIndex == indices.newIndex)
+        {
+            return;
+        }
+
+        var item = Items[indices.oldIndex];
+        Items.RemoveAt(indices.oldIndex);
+        Items.Insert(indices.newIndex, item);
+        await MovedAsync(item, indices.newIndex);
+    }
+
+    private async Task MovedAsync(TItem item, int place)
+    {
+        // The region is read when its text changes: the same words again get a space
+        var message = L["shared_sortItemMoved", Name(item), place + 1, Items.Count].Value;
+        _announcement = message == _announcement ? message + " " : message;
+        await Changed.InvokeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The card is in its new place: the browser drops the focus of an element moved in the page
+        if (_focusAfterMove is { } moved)
+        {
+            _focusAfterMove = null;
+            if (_cards.GetValueOrDefault(moved.Item) is { } card)
+            {
+                await card.FocusMoveAsync(moved.Up);
+            }
+        }
+    }
+}

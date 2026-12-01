@@ -1,0 +1,33 @@
+@* A picker's Add or Replace (UI-UX guide §7.3, §7.6; RV-33, RV-47; mock-ups editors/e04-a, e05-a): Umbraco's placeholder
+   button, a dashed box across the editor with an icon and the verb, under the picked-item cards. In error (the
+   property's message, Invalid) its edge is the 2px danger edge and the message describes it; a picker at its
+   maximum disables it and says why in the line it is described by (guide §2.1). Attributes it does not declare go to
+   the button. *@
+<button type="button" class="@ButtonClass" disabled="@Disabled" aria-describedby="@DescribedBy" @onclick="@Click"
+        @attributes="AdditionalAttributes">
+    <RadzenIcon Icon="@Icon" aria-hidden="true"/>@Text
+</button>
+
+@code {
+    /// <summary>The verb, in sentence case ("Add content", "Replace media").</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    /// <summary>The Material Symbols name before the text: "add", or "swap_horiz" for Replace.</summary>
+    [Parameter] public string Icon { get; set; } = "add";
+
+    [Parameter] public EventCallback<MouseEventArgs> Click { get; set; }
+
+    /// <summary>True while the picker can take no more; give the line that says why as <see cref="DescribedBy"/>.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The property is in error (a required picker with nothing picked): the danger edge.</summary>
+    [Parameter] public bool Invalid { get; set; }
+
+    /// <summary>The ids of the lines that describe the button (the property's message, the reason it is disabled).</summary>
+    [Parameter] public string? DescribedBy { get; set; }
+
+    /// <summary>Other attributes, given to the button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string ButtonClass => Invalid ? "zauber-picker-add is-invalid" : "zauber-picker-add";
+}

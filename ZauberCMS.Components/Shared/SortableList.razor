@@ -8,7 +8,7 @@
 @implements IAsyncDisposable
 
 @* data-zauber-list: the list whose item gets the focus when one is removed (ZA-318, Shared/RemovalFocus.cs) *@
-<div id="@Id" data-zauber-list @ref="_element">
+<div id="@Id" data-zauber-list @ref="_element" @attributes="AdditionalAttributes">
     @foreach (var item in Items)
     {
         @if (SortableItemTemplate is not null)
@@ -58,6 +58,10 @@
     
     [Parameter]
     public bool IgnoreDomChanges { get; set; }
+
+    /// <summary>Other attributes, given to the list's element (a class, a role).</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IDictionary<string, object>? AdditionalAttributes { get; set; }
 
     private DotNetObjectReference<SortableList<T>>? selfReference;
     private IJSObjectReference? _module;

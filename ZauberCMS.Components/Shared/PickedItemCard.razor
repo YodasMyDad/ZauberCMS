@@ -1,0 +1,122 @@
+@* The picked-item card (UI-UX guide §3.3 "one picked-item card", §7.3, §7.6; RV-33, mock-ups editors/e04-a, e05-a):
+   one picked page, media item or block. A thumbnail (ImageUrl) or an icon tile (Icon), the name with a "Draft" badge
+   on a page that isn't published, a meta line (an address, or "1536 × 1024 · JPG · 412 KB"), then the actions, each a
+   small icon button named with the item: the caller's own (Actions: a media pick's crops), Move up, Move down, Open
+   and Remove, each shown when its callback is given. With a handle (ShowHandle) the card is dragged by it, in a list
+   that sorts (PickedItemList). Read-only (guide §6.2), the card is on surface-alt with no border, no handle and no
+   actions. Used by the content and media pickers; a block card or a plugin's picker can use it too. *@
+<div class="@CardClass">
+    @if (ShowHandle && !ReadOnly)
+    {
+        <span class="zauber-picked-handle" aria-hidden="true"><RadzenIcon Icon="drag_indicator"/></span>
+    }
+    @if (!string.IsNullOrWhiteSpace(ImageUrl))
+    {
+        @* The name follows as text: the thumbnail adds nothing to it for a screen reader *@
+        <img class="zauber-picked-thumb" src="@ImageUrl" alt=""/>
+    }
+    else if (!string.IsNullOrWhiteSpace(Icon))
+    {
+        <span class="zauber-picked-icon" aria-hidden="true"><RadzenIcon Icon="@Icon"/></span>
+    }
+    <div class="zauber-picked-text">
+        <div class="zauber-picked-name-row">
+            <span class="zauber-picked-name" title="@Name">@Name</span>
+            @if (Draft)
+            {
+                <RadzenBadge BadgeStyle="BadgeStyle.Warning" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["editors_pickedDraft"]</RadzenBadge>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Meta))
+        {
+            <div class="zauber-picked-meta" title="@Meta">@Meta</div>
+        }
+    </div>
+    @if (!ReadOnly && HasActions)
+    {
+        <div class="zauber-picked-actions">
+            @Actions
+            @if (MoveUp.HasDelegate)
+            {
+                <IconButton @ref="_up" Icon="keyboard_arrow_up" Size="ButtonSize.Small" Label="@L["shared_moveUpNamed", Name]" Click="@MoveUp"/>
+            }
+            @if (MoveDown.HasDelegate)
+            {
+                <IconButton @ref="_down" Icon="keyboard_arrow_down" Size="ButtonSize.Small" Label="@L["shared_moveDownNamed", Name]" Click="@MoveDown"/>
+            }
+            @if (Open.HasDelegate)
+            {
+                <IconButton Icon="open_in_new" Size="ButtonSize.Small" Label="@L["general_openNamed", Name]" Click="@Open"/>
+            }
+            @if (Remove.HasDelegate)
+            {
+                @* After the removal the focus goes to the next card's Remove, else the previous one's, else what follows
+                   the list (the Add button), never to the page (ZA-318, Shared/RemovalFocus.cs) *@
+                <IconButton Icon="close" Size="ButtonSize.Small" Label="@L["general_removeNamed", Name]" Click="@RemoveAsync"
+                            data-zauber-remove="pickerItem"/>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
+    /// <summary>The item's name: shown (one line, cut with an ellipsis, whole in its tooltip) and in every action's name.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    /// <summary>One line under the name: a page's address, a file's size and type. None: no line.</summary>
+    [Parameter] public string? Meta { get; set; }
+
+    /// <summary>A Material Symbols name, drawn in a tile when there is no <see cref="ImageUrl"/>.</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>The thumbnail's address (an image's resized copy); it comes before the name in place of the icon.</summary>
+    [Parameter] public string? ImageUrl { get; set; }
+
+    /// <summary>True for a picked page that isn't published: a "Draft" badge after its name (RV-33).</summary>
+    [Parameter] public bool Draft { get; set; }
+
+    /// <summary>The value can't be changed now (guide §6.2): the card to read, with no handle and no actions.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>A drag handle first: the card is in a list that sorts by dragging it.</summary>
+    [Parameter] public bool ShowHandle { get; set; }
+
+    /// <summary>Moves the item one place up; given, the card has a Move up button ("Move {name} up").</summary>
+    [Parameter] public EventCallback MoveUp { get; set; }
+
+    /// <summary>Moves the item one place down; given, the card has a Move down button.</summary>
+    [Parameter] public EventCallback MoveDown { get; set; }
+
+    /// <summary>Opens the item (its page in the admin); given, the card has an Open button ("Open {name}").</summary>
+    [Parameter] public EventCallback Open { get; set; }
+
+    /// <summary>Removes the item; given, the card has a Remove button ("Remove {name}") as its last action.</summary>
+    [Parameter] public EventCallback Remove { get; set; }
+
+    /// <summary>More icon buttons, before Move up (a media pick's focal point and crops).</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private IconButton? _up;
+    private IconButton? _down;
+
+    private bool HasActions => Actions != null || MoveUp.HasDelegate || MoveDown.HasDelegate || Open.HasDelegate || Remove.HasDelegate;
+
+    private string CardClass => (ReadOnly, ShowHandle) switch
+    {
+        (true, _) => "zauber-picked zauber-card-ro",
+        (false, true) => "zauber-picked has-handle",
+        _ => "zauber-picked"
+    };
+
+    /// <summary>Gives Move up (or Move down) the focus, after a move redrew the card in its new place.</summary>
+    public Task FocusMoveAsync(bool up) => (up ? _up : _down)?.FocusAsync() ?? Task.CompletedTask;
+
+    private async Task RemoveAsync()
+    {
+        await RemovalFocus.RememberAsync(JS);
+        await Remove.InvokeAsync();
+        await RemovalFocus.RestoreAsync(JS);
+    }
+}

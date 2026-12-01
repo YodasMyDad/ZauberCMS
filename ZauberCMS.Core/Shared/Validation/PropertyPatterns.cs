@@ -127,6 +127,29 @@ public static class PropertyPatterns
     }
 
     /// <summary>
+    /// The editor alias of the switch (true/false) editor, whose required value must be on (<see cref="IsMissing"/>).
+    /// </summary>
+    public const string SwitchEditorAlias = "ZauberCMS.TrueFalse";
+
+    /// <summary>
+    /// True when <paramref name="value"/> does not give a required <paramref name="property"/> a value: it is empty, or,
+    /// for the switch (<see cref="SwitchEditorAlias"/>), off. A required switch must be on, as Umbraco's mandatory
+    /// toggle (<c>TrueFalseValueRequiredValidator</c>; ZA-851): once turned off its value "False" was not empty, so it
+    /// passed.
+    /// </summary>
+    public static bool IsMissing(PropertyType property, string? value)
+    {
+        ArgumentNullException.ThrowIfNull(property);
+        if (value.IsNullOrWhiteSpace())
+        {
+            return true;
+        }
+
+        return string.Equals(property.ComponentAlias, SwitchEditorAlias, StringComparison.OrdinalIgnoreCase) &&
+               bool.TryParse(value.Trim(), out var on) && !on;
+    }
+
+    /// <summary>
     /// The message for <paramref name="property"/> when it is required and empty: its own
     /// <see cref="PropertyType.RequiredMessage"/> as written, else <paramref name="defaultMessage"/>.
     /// </summary>

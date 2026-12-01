@@ -31,7 +31,7 @@ public class ValidateUser(IStringLocalizer<ZauberText> text) : IValidate<User>
             }
 
             // Required with its own message, else the pattern with its own (Umbraco's property validation, D270)
-            if (p.IsRequired && contentValue.Value.IsNullOrWhiteSpace())
+            if (p.IsRequired && PropertyPatterns.IsMissing(p, contentValue.Value))
             {
                 validateResult.AddFieldError(ValidationFields.PropertyValue(p.Id),
                     PropertyPatterns.RequiredError(p, text["membership_propertyRequired", p.Name ?? string.Empty]));

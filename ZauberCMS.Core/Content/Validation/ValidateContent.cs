@@ -48,7 +48,7 @@ public class ValidateContent(IContentService contentService, IStringLocalizer<Za
                 var value = contentValue?.Value;
 
                 // Required with its own message, else the pattern with its own (Umbraco's property validation, D270)
-                if (p.IsRequired && value.IsNullOrWhiteSpace())
+                if (p.IsRequired && PropertyPatterns.IsMissing(p, value))
                 {
                     validateResult.AddFieldError(ValidationFields.PropertyValue(p.Id),
                         PropertyPatterns.RequiredError(p, text["content_propertyRequired", p.Name ?? string.Empty]));

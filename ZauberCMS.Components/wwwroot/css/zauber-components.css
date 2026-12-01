@@ -3795,6 +3795,525 @@ button.zauber-tree-load-more {
   }
 }
 
+/* ---- Property editors (R3.17, E01-E06; guide §6.2, §7.3, §7.6; mock-ups editors/e01-e06, the classes of
+   mockups/css/zauber-components.css and editors/css/zauber-editors-a.css, RV-47). Each state is drawn by the control
+   itself: an input's danger edge (zauber-theme.css, aria-invalid), the dashed Add's, or none on a switch or the stars,
+   where the message under the editor carries it (RV-180). ---- */
+
+/* An editor that draws its own error state: its group (DynamicContentProperty) draws no line beside it */
+[data-zauber-invalid="true"]:has(> .zauber-editor-states) {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+/* The character counter under a text box, "46 / 70" (RV-33), at the end of the row; its words are for a screen reader */
+.zauber-field-meta {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--zauber-space-icon-gap);
+  font: var(--zauber-type-caption) var(--zauber-font-sans);
+  font-weight: 400;
+  color: var(--zauber-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A line under an editor (the dropdown's "Max allowed", a full picker's reason) */
+.zauber-editor-hint {
+  margin: var(--zauber-space-2) 0 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* Read-only: the value as text on surface-alt with no border (guide §6.2, mock-up .zauber-ro); a text box keeps its
+   input, read-only and selectable (D491). .multi: several lines kept as typed */
+.zauber-ro,
+.rz-textbox.zauber-ro,
+.rz-textarea.zauber-ro {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  width: 100%;
+  min-height: var(--zauber-size-control-md);
+  padding: var(--zauber-space-2) var(--zauber-space-3);
+  border: 0;
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface-alt);
+  box-shadow: none;
+  color: var(--zauber-color-text);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  resize: none;
+  overflow-wrap: anywhere;
+}
+
+.rz-textarea.zauber-ro,
+.zauber-ro.multi {
+  display: block;
+  white-space: pre-line;
+}
+
+/* The stars to read (RatingProperty read-only): the chosen ones filled in the rating's colour */
+.zauber-ro-stars {
+  display: inline-flex;
+  gap: var(--zauber-space-1);
+  color: var(--rz-rating-selected-color);
+}
+
+.zauber-ro-stars .rzi {
+  font-size: var(--zauber-size-icon-sm);
+  font-variation-settings: "FILL" 1;
+}
+
+.zauber-ro-stars .rzi.is-off {
+  color: var(--zauber-color-text-disabled);
+  font-variation-settings: "FILL" 0;
+}
+
+/* The numeric stepper (guide §6.2, mock-up .zauber-num): the two arrows stacked at the right behind a hairline; at
+   768px and below side by side, 44px each, and the control at least 200px wide */
+.rz-numeric.zauber-num {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: stretch;
+  height: var(--zauber-size-control-md);
+  padding: 0;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.zauber-num .rz-numeric-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding-inline: var(--zauber-space-3);
+  background: transparent;
+  box-shadow: none;
+  color: var(--zauber-color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Radzen's buttons sit absolutely over the input's end (.rz-numeric-button-group): here they are the stepper's column */
+.zauber-num .rz-numeric-button-group {
+  position: static;
+  inset: auto;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  border-inline-start: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-num .rz-numeric-button {
+  position: static;
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-space-6);
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-num .rz-numeric-button .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+@media (max-width: 768px) {
+  .rz-numeric.zauber-num {
+    height: var(--zauber-size-touch-target);
+    min-width: calc(var(--zauber-size-label-column) - var(--zauber-space-8));
+  }
+
+  .zauber-num .rz-numeric-button-group {
+    flex-direction: row;
+  }
+
+  .zauber-num .rz-numeric-button {
+    flex: 0 0 var(--zauber-size-touch-target);
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+  }
+
+  .zauber-num .rz-numeric-button + .rz-numeric-button {
+    border-inline-start: var(--rz-border-width) solid var(--zauber-color-divider);
+  }
+}
+
+/* ---- The picked-item card (PickedItemCard; guide §7.3, RV-33, mock-ups editors/e04-a, e05-a): content, media and
+   blocks. A thumbnail or an icon tile, the name (with a Draft badge on a page not published), a meta line, then the
+   actions as small icon buttons. In a list (zauber-picks) the cards stack, a drag handle first. ---- */
+.zauber-picks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zauber-picked {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  min-height: calc(var(--zauber-space-10) - var(--zauber-space-2));
+  padding: var(--zauber-space-2);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface);
+}
+
+.zauber-picked.has-handle {
+  padding-inline-start: var(--zauber-space-1);
+}
+
+.zauber-picked-handle {
+  display: inline-flex;
+  flex: 0 0 var(--zauber-space-5);
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-space-5);
+  height: var(--zauber-space-8);
+  color: var(--zauber-color-text-tertiary);
+  cursor: grab;
+}
+
+.zauber-picked-handle .rzi {
+  font-size: var(--zauber-size-icon);
+}
+
+.zauber-picked-thumb {
+  flex: 0 0 calc(var(--zauber-space-10) + var(--zauber-space-7));
+  width: calc(var(--zauber-space-10) + var(--zauber-space-7));
+  height: var(--zauber-space-10);
+  border-radius: var(--zauber-radius-sm);
+  object-fit: cover;
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-picked-icon {
+  display: inline-flex;
+  flex: 0 0 var(--zauber-space-8);
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-space-8);
+  height: var(--zauber-space-8);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-picked-icon .rzi {
+  font-size: var(--zauber-size-icon);
+}
+
+.zauber-picked-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.zauber-picked-name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  min-width: 0;
+}
+
+.zauber-picked-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-picked-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.zauber-picked-actions {
+  display: flex;
+  flex: none;
+  gap: calc(var(--zauber-space-1) / 2);
+}
+
+/* Read-only: on surface-alt with no border, no handle and no actions (guide §6.2) */
+.zauber-picked.zauber-card-ro {
+  border-color: transparent;
+  background: var(--zauber-color-surface-alt);
+  padding-inline-start: var(--zauber-space-2);
+}
+
+/* Add or Replace: Umbraco's placeholder button (input-document #btn-add, look="placeholder"; RV-33, RV-47's .zea-add) */
+.zauber-picker-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zauber-space-icon-gap);
+  width: 100%;
+  height: var(--zauber-size-control-md);
+  padding: 0 var(--zauber-space-3);
+  border: var(--rz-border-width) dashed var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+  background: transparent;
+  color: var(--zauber-color-accent-text);
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  cursor: pointer;
+}
+
+.zauber-picks + .zauber-picker-add {
+  margin-top: var(--zauber-space-2);
+}
+
+.zauber-picker-add .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-picker-add:hover:not(:disabled) {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-picker-add:focus-visible {
+  border-style: solid;
+  border-color: var(--zauber-color-focus);
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+/* In error (the property's message, aria-describedby on the button): the 2px danger edge, solid */
+.zauber-picker-add.is-invalid {
+  border-style: solid;
+  border-color: var(--zauber-color-danger);
+  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+}
+
+.zauber-picker-add:disabled {
+  opacity: var(--zauber-opacity-disabled);
+  cursor: default;
+}
+
+@media (max-width: 768px) {
+  .zauber-picker-add {
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-picks .zauber-picked {
+    flex-wrap: wrap;
+  }
+
+  .zauber-picks .zauber-picked-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+
+  .zauber-picked-thumb {
+    flex-basis: calc(var(--zauber-space-10) - var(--zauber-space-2));
+    width: calc(var(--zauber-space-10) - var(--zauber-space-2));
+    height: calc(var(--zauber-space-10) - var(--zauber-space-2));
+  }
+
+  .zauber-picked-actions .rz-button {
+    min-width: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
+/* ---- A picker's tree (the content picker panel, R3.19; mock-ups editors/e04-c, e04-d): a chosen page has the selected
+   row's tint and a tick at the row's end; a page of a type that can't be chosen is greyed out, its caret still opens
+   it (Umbraco's pickableFilter) ---- */
+.rz-treenode-content:has(.zauber-tree-chosen) {
+  background-color: var(--zauber-color-accent-tint);
+}
+
+.zauber-tree-chosen {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--zauber-color-accent-text);
+}
+
+.zauber-tree-chosen .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-tree-name.zauber-tree-unchoosable,
+.rz-treenode-content:has(.zauber-tree-unchoosable) .rz-treenode-label > .rzi:first-child {
+  color: var(--zauber-color-text-disabled);
+}
+
+.rz-treenode-content:has(.zauber-tree-unchoosable) {
+  cursor: not-allowed;
+}
+
+/* ---- The content picker's panel (ContentPickerPanel, R3.19; mock-ups editors/e04-b, e04-c, e04-d): the search over
+   the tree or its results, a status line, the box they are in; the chosen count in the footer ---- */
+.zauber-picker-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.zauber-picker-search {
+  position: relative;
+  display: block;
+}
+
+.zauber-picker-search > .rzi {
+  position: absolute;
+  inset-inline-start: var(--zauber-space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--zauber-size-icon);
+  color: var(--zauber-color-text-secondary);
+  pointer-events: none;
+}
+
+.zauber-picker-search > .rz-textbox {
+  padding-inline-start: calc(var(--zauber-space-8) - var(--zauber-space-1));
+}
+
+/* Kept in the page when empty, so a screen reader hears it change; each line a step under what is above it */
+.zauber-picker-status p {
+  margin: var(--zauber-space-3) 0 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-picker-box {
+  margin-top: var(--zauber-space-3);
+  padding: 0;
+}
+
+.zauber-picker-tree {
+  padding: var(--zauber-space-2);
+}
+
+.zauber-picker-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zauber-picker-results li + li {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-picker-result {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  width: 100%;
+  min-height: calc(var(--zauber-space-9) + var(--zauber-space-1));
+  padding: var(--zauber-space-icon-gap) var(--zauber-space-4);
+  text-align: start;
+}
+
+.zauber-picker-result:hover:not([aria-disabled="true"]) {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-picker-result[aria-pressed="true"] {
+  background: var(--zauber-color-accent-tint);
+}
+
+.zauber-picker-result[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.zauber-picker-result:focus-visible {
+  outline-offset: calc(var(--zauber-focus-width) * -1);
+}
+
+.zauber-picker-result .zauber-picked-icon {
+  flex-basis: var(--zauber-space-7);
+  width: var(--zauber-space-7);
+  height: var(--zauber-space-7);
+}
+
+.zauber-picker-result .zauber-picked-icon .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-picker-result-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.zauber-picker-result-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-picker-result-name.is-off {
+  color: var(--zauber-color-text-disabled);
+}
+
+.zauber-picker-result-name mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+
+.zauber-picker-result-path {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* The check box a result draws (it is a toggle button, aria-pressed): the control's border, the accent when on */
+.zauber-pick-check {
+  display: inline-flex;
+  flex: 0 0 var(--zauber-size-icon-sm);
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-size-icon-sm);
+  height: var(--zauber-size-icon-sm);
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-sm);
+  background: var(--zauber-color-surface);
+}
+
+.zauber-pick-check.is-on {
+  border-color: var(--zauber-color-accent);
+  background: var(--zauber-color-accent);
+  color: var(--zauber-color-on-accent);
+}
+
+.zauber-pick-check .rzi {
+  font-size: var(--zauber-space-4);
+}
+
+.zauber-picker-count {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .zauber-picker-result {
+    min-height: calc(var(--zauber-space-10) - var(--zauber-space-2));
+    padding-inline: var(--zauber-space-3);
+  }
+
+  .zauber-picker-tree .rz-treenode-content {
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
 /* ---- The content flows (R3.16; mock-ups workspace/c08 to c12, screens-05-12/s09-*; the mock-ups' zf- and zs- classes,
    RV-47). Their panels' cards are tab cards (zauber-tabcard): a head row (zauber-flow-head) and a body, flush for a list
    or padded for a form part. ---- */

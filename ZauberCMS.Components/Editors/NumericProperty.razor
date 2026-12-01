@@ -3,9 +3,20 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenNumeric TValue="double" Value="@SavedValue" Change="@(args => OnChange(args))" class="zauber-full-width" ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"
-               InputAttributes="@Host.InputAttributes(L["editors_numericValue"])"
-               @attributes="GetAdditionalAttributes()" />
+@* The numeric stepper (guide §6.2, mock-up editors/e01-a): an empty value stays empty and shows the settings'
+   placeholder (it showed 0 while the save found it empty, ZA-850). Read-only, the value as text with no arrows. *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <RadzenTextBox Value="@ReadOnlyText" ReadOnly="true" class="zauber-full-width zauber-ro" aria-label="@Host.InputName(L["editors_numericValue"])"/>
+    }
+    else
+    {
+        <RadzenNumeric TValue="double?" Value="@SavedValue" Change="@(args => OnChange(args))" class="zauber-full-width zauber-num"
+                       InputAttributes="@Host.InputAttributes(L["editors_numericValue"])"
+                       @attributes="GetAdditionalAttributes()"/>
+    }
+</div>
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;
@@ -31,7 +42,12 @@
     public List<string> Styles { get; set; } = [];
     public bool FullWidth { get; set; }
     
-    private double SavedValue { get; set; }
+    private double? SavedValue { get; set; }
+
+    // The value to read: in the settings' format, as the stepper shows it
+    private string ReadOnlyText => SavedValue is { } value
+        ? value.ToString(string.IsNullOrWhiteSpace(SettingsModel.Format) ? null : SettingsModel.Format, CultureInfo.CurrentCulture)
+        : string.Empty;
     
     [Parameter] public string? Value { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
@@ -47,12 +63,13 @@
     private NumericPropertySettingsModel SettingsModel { get; set; } = new();
     protected override void OnInitialized()
     {
-        // Reads "1.5" and, from before ZA-027, "1,5"; a value that is not a number shows as 0 instead of throwing
-        SavedValue = Value?.ToValue<double>() ?? 0;
+        // Reads "1.5" and, from before ZA-027, "1,5". Empty stays empty (ZA-850: it showed 0, which the save still
+        // found empty); a value that is not a number shows as 0 instead of throwing
+        SavedValue = string.IsNullOrWhiteSpace(Value) ? null : Value.ToValue<double>();
         SettingsModel = Settings.FromJson<NumericPropertySettingsModel>();
     }
 
-    private async Task OnChange(double changedValue)
+    private async Task OnChange(double? changedValue)
     {
         if (ReadOnly)
         {
@@ -60,8 +77,8 @@
         }
 
         SavedValue = changedValue;
-        // Stored in the invariant culture, so every page culture reads it the same (ZA-027)
-        await ValueChanged.InvokeAsync(SavedValue.ToString(CultureInfo.InvariantCulture));
+        // Stored in the invariant culture, so every page culture reads it the same (ZA-027); cleared, it is empty again
+        await ValueChanged.InvokeAsync(SavedValue?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
     }
     
     private IEnumerable<KeyValuePair<string, object?>> GetAdditionalAttributes()
