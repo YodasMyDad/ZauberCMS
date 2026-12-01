@@ -1,11 +1,11 @@
 ﻿@using ZauberCMS.Core.Tags.Models
 @using ZauberCMS.Core.Tags.Parameters
 @using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
-<div>
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="mb-4">
-        <RadzenTextBox @bind-Value="_newItem.TagName" Placeholder="@L["shared_addTagPlaceholder"]" aria-label="@L["shared_newTag"]" Style="width: 100%"
+<div class="zauber-tag-editor">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)" class="zauber-tag-editor-add">
+        <RadzenTextBox @bind-Value="_newItem.TagName" Placeholder="@L["shared_addTagPlaceholder"]" aria-label="@L["shared_newTag"]" class="zauber-full-width"
                        data-zauber-list-add="tag"/>
-        <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+        <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"/>
     </RadzenStack>
 
     
@@ -14,10 +14,10 @@
     <SortRows TItem="Tag" Items="@Tags" Name="@(tag => tag.TagName ?? string.Empty)"
               Move="@MoveTag" MoveTo="@MoveTagTo" Changed="@OnSorted">
         <ItemContent Context="item">
-            <RadzenTextBox Value="@item.TagName" ValueChanged="@(value => OnValueChanged(value, item))" class="w-full" aria-label="@L["shared_tagName"]"/>
+            <RadzenTextBox Value="@item.TagName" ValueChanged="@(value => OnValueChanged(value, item))" class="zauber-full-width" aria-label="@L["shared_tagName"]"/>
             @* After a removal the focus goes to the next tag's remove button, else the previous one's, else
                the new tag's box (ZA-318, Shared/RemovalFocus.cs) *@
-            <IconButton Click="@(() => RemoveItem(item))" Icon="remove" Label="@L["general_removeNamed", item.TagName ?? string.Empty]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"
+            <IconButton Click="@(() => RemoveItem(item))" Icon="remove" Label="@L["general_removeNamed", item.TagName ?? string.Empty]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
                         data-zauber-remove="tag" id="@($"tagRemove{item.Id:N}")"/>
         </ItemContent>
     </SortRows>

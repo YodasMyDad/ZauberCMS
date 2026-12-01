@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Radzen;
 using ZauberCMS.Components.Shared;
@@ -91,7 +91,7 @@ public class AdminTypographyComponentsTests
             [nameof(AdminPageHeader.TitleContent)] = Text("NAME BOX")
         });
 
-        Assert.Contains("<h1 class=\"zauber-page-title rz-sr-only\">Home - Content</h1>NAME BOX", html, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"zauber-page-title zauber-visually-hidden\">Home - Content</h1>NAME BOX", html, StringComparison.Ordinal);
         Assert.DoesNotContain("zauber-page-header-actions", html, StringComparison.Ordinal);
     }
 
@@ -140,14 +140,15 @@ public class AdminTypographyComponentsTests
         var none = await RenderAsync<AdminFooterActions>(new() { [nameof(AdminFooterActions.ChildContent)] = Text("DONE") });
 
         Assert.Contains("<div class=\"zauber-footer-actions-start\">Website / Home</div>", both, StringComparison.Ordinal);
-        // The page's own buttons first, then Cancel (Base, text), then Save (Success, the save icon)
+        // The page's own buttons first, then Cancel (secondary: Base, outlined), then Save (primary: Primary, filled,
+        // the save icon; guide §6.1, R1.4: Success is only Save and publish)
         var preview = both.IndexOf("PREVIEW", StringComparison.Ordinal);
         var cancel = both.IndexOf(">Cancel<", StringComparison.Ordinal);
         var save = both.IndexOf(">Save<", StringComparison.Ordinal);
         Assert.True(preview >= 0 && preview < cancel && cancel < save, both);
-        Assert.Contains("rz-base", both, StringComparison.Ordinal);
-        Assert.Contains("rz-variant-text", both, StringComparison.Ordinal);
-        Assert.Contains("rz-success", both, StringComparison.Ordinal);
+        Assert.Matches(@"<button[^>]*class=""[^""]*rz-variant-outlined[^""]*rz-base[^""]*""[^>]*>(?:(?!</button>)[\s\S])*>Cancel<", both);
+        Assert.Matches(@"<button[^>]*class=""[^""]*rz-variant-filled[^""]*rz-primary[^""]*""[^>]*>(?:(?!</button>)[\s\S])*>Save<", both);
+        Assert.DoesNotContain("rz-success", both, StringComparison.Ordinal);
         Assert.Contains(">save</i>", both, StringComparison.Ordinal);
 
         Assert.DoesNotContain(">Save<", none, StringComparison.Ordinal);
@@ -211,7 +212,7 @@ public class AdminTypographyComponentsTests
         });
 
         Assert.Contains($"<div class=\"zauber-alert {kindClass}\">", html, StringComparison.Ordinal);
-        Assert.Contains($"<span class=\"rz-sr-only\">{kind}", html, StringComparison.Ordinal);
+        Assert.Contains($"<span class=\"zauber-visually-hidden\">{kind}", html, StringComparison.Ordinal);
         Assert.Contains("<div class=\"zauber-alert-text\">The name is taken</div>", html, StringComparison.Ordinal);
         Assert.Contains("<li>Two</li>", html, StringComparison.Ordinal);
         // No Tailwind palette (bg-red-50, text-red-800): it stayed light in the dark theme
@@ -224,7 +225,9 @@ public class AdminTypographyComponentsTests
         var html = await RenderAsync<ZauberCMS.Components.Pages.NewSite>(new());
 
         Assert.Contains("<h1 class=\"zauber-page-title\">", html, StringComparison.Ordinal);
-        Assert.Contains("fill: var(--rz-primary)", html, StringComparison.Ordinal);
+        // The logo in the accent, from account.css (R1.6: it was an inline style)
+        Assert.Contains("class=\"zauber-account-logo\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("style=", html, StringComparison.Ordinal);
         // It filled the window with a picture and a white box, which the account card squeezed (and the dark theme
         // made light text on white)
         Assert.DoesNotContain("full-page", html, StringComparison.Ordinal);

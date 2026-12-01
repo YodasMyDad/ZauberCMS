@@ -1,0 +1,12 @@
+/* The page checker (R1.6: was inline and Tailwind). Token values only. */
+
+/* The address box: 416px (six and a half 64px steps), never wider than the panel */
+.zauber-seo-checker ::deep .zauber-seo-checker-address {
+    width: calc(var(--zauber-space-10) * 6.5);
+    max-width: 100%;
+}
+
+.zauber-seo-checker-error,
+.zauber-seo-checker ::deep .zauber-seo-checker-results {
+    margin-top: var(--zauber-space-2);
+}

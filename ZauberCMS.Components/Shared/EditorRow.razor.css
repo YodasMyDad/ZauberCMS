@@ -1,0 +1,14 @@
+/* EditorRow's spacing (R1.6: was Radzen's rz-pb-3, rz-mb-3 and rz-p-1). The wrapper is only the scope: it draws no
+   box, so the row lays out as before. Token values only. */
+.zauber-editor-row-scope {
+    display: contents;
+}
+
+.zauber-editor-row-scope ::deep .zauber-editor-row {
+    padding-bottom: var(--zauber-space-3);
+    margin-bottom: var(--zauber-space-3);
+}
+
+.zauber-editor-row-scope ::deep .zauber-editor-row-column {
+    padding: var(--zauber-space-1);
+}

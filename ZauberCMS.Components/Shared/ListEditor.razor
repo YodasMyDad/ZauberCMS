@@ -6,14 +6,14 @@
     @* Read-only (D460): the values to read, no box to add one, no remove *@
     @if (!ReadOnly)
     {
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="">
-            <RadzenTextBox @bind-Value="_newItem" Placeholder="@L["shared_addValuePlaceholder"]" aria-label="@L["shared_newValue"]" Style="width: 100%"
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
+            <RadzenTextBox @bind-Value="_newItem" Placeholder="@L["shared_addValuePlaceholder"]" aria-label="@L["shared_newValue"]" class="zauber-full-width"
                            data-zauber-list-add="listValue"/>
-            <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+            <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"/>
         </RadzenStack>
     }
 
-    <div class="pt-3 grid gap-2 grid-cols-1">
+    <div class="zauber-stack zauber-list-editor-rows">
         @for (var i = 0; i < Value.Count; i++)
         {
             var index = i; // Capture the index
@@ -21,11 +21,11 @@
 
             @* No @key on the value: two equal values (or editing one to match another) gave two siblings one key,
                which throws and ends the circuit (ZA-127). Rows are plain text boxes, so position is enough. *@
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem">
-                <RadzenTextBox Value="@item" ValueChanged="@(value => OnValueChanged(value, index))" class="w-full" aria-label="@L["general_value"]" ReadOnly="@ReadOnly"/>
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
+                <RadzenTextBox Value="@item" ValueChanged="@(value => OnValueChanged(value, index))" class="zauber-full-width" aria-label="@L["general_value"]" ReadOnly="@ReadOnly"/>
                 @if (!ReadOnly)
                 {
-                    <IconButton Click="@(() => RemoveItem(index))" Icon="remove" Label="@L["general_removeNamed", item]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"
+                    <IconButton Click="@(() => RemoveItem(index))" Icon="remove" Label="@L["general_removeNamed", item]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
                                 data-zauber-remove="listValue"/>
                 }
             </RadzenStack>

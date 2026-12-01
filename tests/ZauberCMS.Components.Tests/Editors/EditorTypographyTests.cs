@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Blazored.Modal.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
@@ -15,8 +15,8 @@ namespace ZauberCMS.Components.Tests.Editors;
 /// </summary>
 public class EditorTypographyTests
 {
-    // Roadmap D380: a settings panel saves with the footer's one Save (Success, the save icon, "Save"), as every other
-    // panel does; it was "Store settings" with no icon
+    // Roadmap D380: a settings panel saves with the footer's one Save (the primary role since R1.4, the save icon,
+    // "Save"), as every other panel does; it was "Store settings" with no icon
     [Fact]
     public async Task D380_a_settings_panel_saves_with_the_footer_s_one_save()
     {
@@ -26,7 +26,7 @@ public class EditorTypographyTests
         Assert.NotEqual(string.Empty, footer);
         // The form's submit (ZP-231, Roadmap D465), after Cancel
         var save = Regex.Match(footer, "<button [^>]*type=\"submit\"[^>]*>").Value;
-        Assert.Contains("rz-success", save);
+        Assert.Contains("rz-primary", save);
         Assert.Contains(">save</i>", footer);
         Assert.Contains("Save", footer);
         Assert.DoesNotContain("Store Settings", html);

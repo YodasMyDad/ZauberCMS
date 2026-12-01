@@ -1,32 +1,35 @@
 ﻿@* A form's row: the field's name and description (PropertyInfo) beside its input; the line under it is the theme's
-   border (zauber-components.css, Roadmap D363) *@
-<RadzenRow Gap="1rem" class="rz-pb-3 rz-mb-3 zauber-editor-row">
-    @if (LeftColumn != null && !FullWidth)
-    {
-        <RadzenColumn Size="@(LeftColumnSize)" class="rz-p-1">
-            <RadzenStack Gap="0.5rem">
-                @LeftColumn
-            </RadzenStack>
-        </RadzenColumn>
-    }
-
-    <RadzenColumn class="rz-p-1" Size="@(CentreColumnSize)">
-        @*@if (FullWidth)
+   border (zauber-components.css, Roadmap D363). The wrapper draws nothing (display: contents): it scopes
+   EditorRow.razor.css's spacing to the row (R1.6), until P3 builds the property row (guide §6.14). *@
+<div class="zauber-editor-row-scope">
+    <RadzenRow Gap="var(--zauber-space-4)" class="zauber-editor-row">
+        @if (LeftColumn != null && !FullWidth)
         {
-            @LeftColumn
-        }*@
-        @CentreColumn
-    </RadzenColumn>
+            <RadzenColumn Size="@(LeftColumnSize)" class="zauber-editor-row-column">
+                <RadzenStack Gap="var(--zauber-space-2)">
+                    @LeftColumn
+                </RadzenStack>
+            </RadzenColumn>
+        }
 
-    @if (RightColumn != null)
-    {
-        <RadzenColumn class="rz-p-1" Size="@(RightColumnSize)">
-            <RadzenStack Gap="1" JustifyContent="JustifyContent.Center">
-                @RightColumn
-            </RadzenStack>
+        <RadzenColumn class="zauber-editor-row-column" Size="@(CentreColumnSize)">
+            @*@if (FullWidth)
+            {
+                @LeftColumn
+            }*@
+            @CentreColumn
         </RadzenColumn>
-    }
-</RadzenRow>
+
+        @if (RightColumn != null)
+        {
+            <RadzenColumn class="zauber-editor-row-column" Size="@(RightColumnSize)">
+                <RadzenStack Gap="var(--zauber-space-1)" JustifyContent="JustifyContent.Center">
+                    @RightColumn
+                </RadzenStack>
+            </RadzenColumn>
+        }
+    </RadzenRow>
+</div>
 
 @code {
     [Parameter] public bool FullWidth { get; set; }

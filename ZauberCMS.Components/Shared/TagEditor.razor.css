@@ -1,0 +1,4 @@
+/* The box that adds a tag, above the tags (R1.6: was Tailwind mb-4) */
+.zauber-tag-editor ::deep .zauber-tag-editor-add {
+    margin-bottom: var(--zauber-space-4);
+}

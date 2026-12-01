@@ -4,22 +4,22 @@
     @* Read-only (D460): the keys and values to read, no boxes to add one, no remove *@
     @if (!ReadOnly)
     {
-        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="">
-            <RadzenTextBox @bind-Value="_newKey" Placeholder="@L["general_key"]" aria-label="@L["shared_newKey"]" Style="width: 100%"/>
-            <RadzenTextBox @bind-Value="_newValue" Placeholder="@L["general_value"]" aria-label="@L["shared_newValue"]" Style="width: 100%"/>
-            <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
+            <RadzenTextBox @bind-Value="_newKey" Placeholder="@L["general_key"]" aria-label="@L["shared_newKey"]" class="zauber-full-width"/>
+            <RadzenTextBox @bind-Value="_newValue" Placeholder="@L["general_value"]" aria-label="@L["shared_newValue"]" class="zauber-full-width"/>
+            <IconButton Click="@AddItem" Icon="add" Label="@L["general_add"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"/>
         </RadzenStack>
     }
 
-    <div class="pt-3 grid gap-2 grid-cols-1">
+    <div class="zauber-stack zauber-list-editor-rows">
         @foreach (var item in Value.ToList())
         {
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" @key="item.Key">
-                <RadzenTextBox Value="@item.Key" ValueChanged="@(newKey => OnKeyChanged(newKey, item.Key))" class="w-full" aria-label="@L["general_key"]" ReadOnly="@ReadOnly"/>
-                <RadzenTextBox Value="@item.Value" ValueChanged="@(newValue => OnValueChanged(newValue, item.Key))" class="w-full" aria-label="@L["general_value"]" ReadOnly="@ReadOnly"/>
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)" @key="item.Key">
+                <RadzenTextBox Value="@item.Key" ValueChanged="@(newKey => OnKeyChanged(newKey, item.Key))" class="zauber-full-width" aria-label="@L["general_key"]" ReadOnly="@ReadOnly"/>
+                <RadzenTextBox Value="@item.Value" ValueChanged="@(newValue => OnValueChanged(newValue, item.Key))" class="zauber-full-width" aria-label="@L["general_value"]" ReadOnly="@ReadOnly"/>
                 @if (!ReadOnly)
                 {
-                    <IconButton Click="@(() => RemoveItem(item.Key))" Icon="remove" Label="@L["general_removeNamed", item.Key]" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" class="rz-border-radius-10 rz-shadow-4"/>
+                    <IconButton Click="@(() => RemoveItem(item.Key))" Icon="remove" Label="@L["general_removeNamed", item.Key]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"/>
                 }
             </RadzenStack>
         }

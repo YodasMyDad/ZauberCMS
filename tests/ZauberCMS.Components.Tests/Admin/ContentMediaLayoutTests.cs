@@ -1,4 +1,4 @@
-using Blazored.Modal;
+﻿using Blazored.Modal;
 using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -243,8 +243,9 @@ public class ContentMediaLayoutTests
 
         var name = renderer.Elements().Single(e => e.Name == "input" && e["name"]?.EndsWith("Name", StringComparison.Ordinal) == true);
         await renderer.RaiseAsync(name, "onchange", new ChangeEventArgs { Value = "Photos" });
-        // The footer's Save, as it is drawn now
-        RenderedElement SaveButton() => renderer.Elements().Single(e => e.Name == "button" && e["class"]?.Contains("rz-success", StringComparison.Ordinal) == true);
+        // The footer's Save, as it is drawn now: the primary button with the save icon (guide §6.1, R1.4)
+        RenderedElement SaveButton() => renderer.Elements().Single(e => e.Name == "button" && e["class"]?.Contains("rz-primary", StringComparison.Ordinal) == true &&
+                                                                         e.Text.StartsWith("save", StringComparison.Ordinal));
 
         // Saved twice (a rename, a double click): the second is an update of the same folder, not a second insert.
         // The Save is the form's submit (ZP-231, Roadmap D465)

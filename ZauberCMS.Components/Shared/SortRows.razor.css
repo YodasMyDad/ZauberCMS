@@ -1,0 +1,12 @@
+/* A row with its own content (the tag editor's): the space under it and its drag handle (R1.6: was Tailwind) */
+.zauber-sort-rows-row {
+    margin-bottom: var(--zauber-space-2);
+}
+
+.zauber-sort-rows-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline-end: var(--zauber-space-1);
+    cursor: grab;
+}

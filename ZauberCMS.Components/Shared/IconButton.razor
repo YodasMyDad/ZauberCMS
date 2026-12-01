@@ -1,7 +1,8 @@
-@* A button that shows only an icon (Roadmap D151). Its Label is the button's accessible name (aria-label) and its
+﻿@* A button that shows only an icon (Roadmap D151). Its Label is the button's accessible name (aria-label) and its
    tooltip (title), so a screen reader says what it does and a mouse user can read it: the icon itself is hidden
-   from screen readers. Write the label with L["…"], as every text the admin shows. Attributes it does not declare
-   (class, style, id, …) go to the button. *@
+   from screen readers. Write the label with L["…"], as every text the admin shows. It is the tertiary role by default
+   (Base, text: guide §6.1, R1.4); set ButtonStyle and Variant for another role. Attributes it does not declare
+   (class, id, …) go to the button. *@
 <RadzenButton @ref="_button" Icon="@Icon" Click="@Click" ButtonStyle="@ButtonStyle" Variant="@Variant" Size="@Size" Shade="@Shade"
               ButtonType="@ButtonType" Disabled="@Disabled" IsBusy="@IsBusy"
               aria-label="@Label" title="@Label" @attributes="AdditionalAttributes"/>
@@ -14,8 +15,11 @@
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
 
     [Parameter] public EventCallback<MouseEventArgs> Click { get; set; }
-    [Parameter] public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Primary;
-    [Parameter] public Variant Variant { get; set; } = Variant.Filled;
+    /// <summary>The button's role (guide §6.1): Base by default, the tertiary role an icon button has.</summary>
+    [Parameter] public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Base;
+
+    /// <summary>Text by default (tertiary); Outlined for the secondary role, Filled for the primary or danger one.</summary>
+    [Parameter] public Variant Variant { get; set; } = Variant.Text;
     [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Medium;
     [Parameter] public Shade Shade { get; set; } = Shade.Default;
     [Parameter] public ButtonType ButtonType { get; set; } = ButtonType.Button;

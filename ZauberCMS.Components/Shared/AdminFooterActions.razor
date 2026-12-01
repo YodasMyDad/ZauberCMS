@@ -1,6 +1,7 @@
-@* The bottom row of an admin page, a box or a side panel (Docs/AdminUI.md "Typography and page layout", Roadmap D361;
+﻿@* The bottom row of an admin page, a box or a side panel (Docs/AdminUI.md "Typography and page layout", Roadmap D361;
    Umbraco's workspace footer): the breadcrumb at the start, the actions at the end. Given Save, it shows the one
-   Save button (Success, the save icon, "Save"); given Cancel, a Cancel before it (Base, text). Other buttons go in
+   Save button (the primary role: Primary, filled, the save icon, "Save"; guide §6.1, R1.4); given Cancel, a Cancel
+   before it (the secondary role: Base, outlined). Success is only for Save and publish, which is not here. Other buttons go in
    ChildContent, before them. In a form whose Save is its submit button (an EditForm's OnValidSubmit), put that button
    in ChildContent instead of giving Save: a Save here is a plain button, so the form is not sent twice. A side panel
    that is a form (Enter in a box saves) sets SaveSubmitsForm: its Save is the form's submit button, Cancel before it
@@ -16,18 +17,18 @@
         @ChildContent
         @if (Cancel.HasDelegate)
         {
-            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Text="@L["general_cancel"]"
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_cancel"]"
                           Click="@Cancel" Disabled="@IsBusy"/>
         }
         @if (SaveSubmitsForm)
         {
             @* The form's submit: the form's own submit handler saves, so Save is not called here too *@
-            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"
+            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="save" Text="@L["general_save"]"
                           BusyText="@L["general_save"]" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
         }
         else if (Save.HasDelegate)
         {
-            <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="save" Text="@L["general_save"]"
+            <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="save" Text="@L["general_save"]"
                           BusyText="@L["general_save"]" Click="@Save" IsBusy="@IsBusy" Disabled="@SaveDisabled"/>
         }
     </div>

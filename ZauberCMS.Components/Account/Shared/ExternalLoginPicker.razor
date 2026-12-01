@@ -8,7 +8,7 @@
 
 @if (externalLogins.Any())
 {
-    @* One button per provider, the admin's (account.css, Roadmap D364) *@
+    @* One button per provider, the admin's secondary button (account.css, Roadmap D364; guide §6.1, R1.4) *@
     <form class="zauber-account-providers" action="Account/PerformExternalLogin" method="post">
         <AntiforgeryToken/>
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl"/>
@@ -16,7 +16,7 @@
         {
             @* The button's text is its name: a scheme without a display name shows its own name, not nothing *@
             var providerName = provider.DisplayName ?? provider.Name;
-            <button type="submit" class="rz-button rz-button-md rz-variant-outlined rz-primary rz-shade-default" name="provider" value="@provider.Name" title="@(L["account_logInWithProvider", providerName])">@providerName</button>
+            <button type="submit" class="rz-button rz-button-md rz-variant-outlined rz-base rz-shade-default" name="provider" value="@provider.Name" title="@(L["account_logInWithProvider", providerName])">@providerName</button>
         }
     </form>
 }

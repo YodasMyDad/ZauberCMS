@@ -1,4 +1,4 @@
-@typeparam TItem
+﻿@typeparam TItem
 
 @* The rows of a Sort panel (Roadmap D440, D463), and of the tag editor (D490): a row is moved by dragging it or by
    its Up and Down, the keyboard's way (WCAG 2.1.1). The button pressed keeps the focus in the row's new place and a
@@ -27,9 +27,9 @@
         }
         else
         {
-            <div @key="item">
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0.3rem" class="mb-2">
-                    <div class="pr-1 flex items-center justify-center cursor-grab" aria-hidden="true">
+            <div @key="item" class="zauber-sort-rows-row">
+                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
+                    <div class="zauber-sort-rows-handle" aria-hidden="true">
                         <RadzenIcon Icon="drag_indicator"/>
                     </div>
                     @ItemContent(item)
@@ -44,7 +44,7 @@
 </SortableList>
 
 @* Where a row went, for a screen reader: the focus stays on the button pressed (D300) *@
-<div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
+<div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
 
 @code {
     /// <summary>The rows, in the order shown now.</summary>

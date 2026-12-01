@@ -15,7 +15,7 @@
    "Typography and page layout") *@
 <AdminPageHeader Title="@L["seo_sitemapsTitle"]" Icon="account_tree">
     <Actions>
-        <RadzenButton Variant="Variant.Filled" Text="@L["seo_addSitemap"]" Click="@(args => AddNewSitemap())" data-zauber-list-add="sitemap"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["seo_addSitemap"]" Click="@(args => AddNewSitemap())" data-zauber-list-add="sitemap"/>
     </Actions>
 </AdminPageHeader>
 
@@ -45,13 +45,13 @@
                     @($"/{data.FileName}.xml")
                 </Template>
             </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="FileName" Title="@L["general_delete"]" Width="90px" TextAlign="TextAlign.Center">
+            <RadzenDataGridColumn Property="FileName" Title="@L["general_delete"]" Width="calc(var(--zauber-space-1) * 22)" TextAlign="TextAlign.Center">
                 <Template Context="data">
                     @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
                     <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
                         @* Asks first, with the sitemap's name (ZA-545);
                            the id finds the next row's Delete for the focus once the rows are drawn again *@
-                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
                                       aria-label="@L["shared_deleteNamed", data.Name ?? string.Empty]"
                                       id="@($"sitemapDelete-{data.RootContentId}")" data-zauber-remove="sitemap" Click="@(() => Delete(data))"/>
                     </span>

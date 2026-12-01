@@ -1,4 +1,4 @@
-@using ZauberCMS.Core.Content.Parameters
+﻿@using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Seo.Models
 @using ZauberCMS.Core.Seo.Parameters
 
@@ -13,7 +13,7 @@
     </LeftColumn>
     <CentreColumn>
         @* Named here: Radzen names a drop-down without one by its chosen value, the domain's id (ZA-261) *@
-        <RadzenDropDown TValue="Guid" @bind-Value="@SelectedDomainId" Data="@Domains" TextProperty="Text" ValueProperty="Id" Style="width: 100%;"
+        <RadzenDropDown TValue="Guid" @bind-Value="@SelectedDomainId" Data="@Domains" TextProperty="Text" ValueProperty="Id" class="zauber-full-width"
                         Name="redirectDomain" aria-label="@L["seo_domain"]" />
     </CentreColumn>
 </EditorRow>
@@ -23,7 +23,7 @@
         <PropertyInfo Name="@L["seo_fromUrl"]" Description="@L["seo_fromUrlDescription"]" For="redirectFromUrl" />
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Redirect.FromUrl" Style="width: 100%" Name="redirectFromUrl"
+        <RadzenTextBox @bind-Value="@Redirect.FromUrl" class="zauber-full-width" Name="redirectFromUrl"
                        @bind-Value:after="@(() => _validation.ClearField(nameof(SeoRedirect.FromUrl)))"
                        @attributes="@_validation.InputAttributes("redirectFromUrl", nameof(SeoRedirect.FromUrl))"/>
         <FieldMessage Validation="@_validation" For="redirectFromUrl" Field="@nameof(SeoRedirect.FromUrl)"/>
@@ -39,7 +39,7 @@
         @if (IsRegex)
         {
             @* The link in the theme's primary colour (ZA-542: the browser's blue on the dark theme's panel) *@
-            <p class="zauber-help rz-mt-2">
+            <p class="zauber-help zauber-redirect-regex-help">
                 @L["seo_regexCaseIgnored"] <a href="https://regex101.com/" target="_blank" rel="noopener noreferrer" class="rz-color-primary">@L["seo_regexTestFirst"]</a>
             </p>
         }
@@ -51,7 +51,7 @@
         <PropertyInfo Name="@L["seo_toUrl"]" Description="@L["seo_toUrlDescription"]" For="redirectToUrl" />
     </LeftColumn>
     <CentreColumn>
-        <RadzenTextBox @bind-Value="@Redirect.ToUrl" Style="width: 100%" Name="redirectToUrl"
+        <RadzenTextBox @bind-Value="@Redirect.ToUrl" class="zauber-full-width" Name="redirectToUrl"
                        @bind-Value:after="@(() => _validation.ClearField(nameof(SeoRedirect.ToUrl)))"
                        @attributes="@_validation.InputAttributes("redirectToUrl", nameof(SeoRedirect.ToUrl))"/>
         <FieldMessage Validation="@_validation" For="redirectToUrl" Field="@nameof(SeoRedirect.ToUrl)"/>

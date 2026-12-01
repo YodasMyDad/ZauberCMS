@@ -1,0 +1,4 @@
+/* Try again, under the error (R1.6: was Tailwind mt-2) */
+.zauber-error-boundary ::deep .zauber-error-boundary-retry {
+    margin-top: var(--zauber-space-2);
+}

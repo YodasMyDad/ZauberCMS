@@ -4,28 +4,28 @@
 
 /* Kept in the page when empty (not display: none), so a screen reader hears it change */
 .zauber-item-chooser-status {
-    margin: 0.5rem 0 0;
+    margin: var(--zauber-space-2) 0 0;
     font: var(--zauber-type-small) var(--zauber-font-sans);
 }
 
 .zauber-item-chooser-list {
     list-style: none;
-    margin: 0.5rem 0 0;
+    margin: var(--zauber-space-2) 0 0;
     padding: 0;
 }
 
 .zauber-item-chooser-item {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--zauber-space-2);
     width: 100%;
-    padding: 0.5rem;
-    border-bottom: 1px solid var(--rz-base-300);
+    padding: var(--zauber-space-2);
+    border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
 }
 
-/* The theme's hover, as a drop-down's item: base-100 was a light grey under the dark theme's light text */
+/* The theme's row hover (the drop-down item's): base-100 was a light grey under the dark theme's light text */
 .zauber-item-chooser-item:hover {
-    background-color: var(--rz-dropdown-item-hover-background-color, var(--rz-base-100));
+    background-color: var(--zauber-color-surface-hover);
 }
 
 .zauber-item-chooser-text {
@@ -35,5 +35,5 @@
 
 .zauber-item-chooser-description {
     font: var(--zauber-type-small) var(--zauber-font-sans);
-    color: var(--rz-text-secondary-color);
+    color: var(--zauber-color-text-secondary);
 }

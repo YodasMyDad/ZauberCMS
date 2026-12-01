@@ -1,4 +1,4 @@
-@attribute [Route(Urls.AdminSeoRedirects)]
+﻿@attribute [Route(Urls.AdminSeoRedirects)]
 @attribute [ZauberCMS.Core.Sections.Authorization.AuthorizeSection(ZauberCMS.Core.Constants.Sections.SettingsSection)]
 @using ZauberCMS.Components.Seo.Dialogs
 @using ZauberCMS.Core.Seo.Models
@@ -15,7 +15,7 @@
    "Typography and page layout") *@
 <AdminPageHeader Title="@L["seo_redirects"]" Icon="undo">
     <Actions>
-        <RadzenButton Variant="Variant.Filled" Text="@L["seo_createRedirect"]" Click="@(() => OpenEditor(null))" data-zauber-list-add="redirect"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["seo_createRedirect"]" Click="@(() => OpenEditor(null))" data-zauber-list-add="redirect"/>
     </Actions>
 </AdminPageHeader>
 
@@ -76,13 +76,13 @@
                     @data.DateUpdated.Humanize()
                 </Template>
             </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="90px" TextAlign="TextAlign.Center">
+            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="calc(var(--zauber-space-1) * 22)" TextAlign="TextAlign.Center">
                 <Template Context="data">
                     @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
                     <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
                         @* Asks first, with where it redirects from and to (ZA-545);
                            the id finds the next row's Delete for the focus once the rows are drawn again *@
-                        <RadzenButton Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
                                       aria-label="@L["shared_deleteNamed", data.FromUrl ?? string.Empty]"
                                       id="@($"redirectDelete-{data.Id}")" data-zauber-remove="redirect" Click="@(() => Delete(data))"/>
                     </span>

@@ -10,7 +10,7 @@
 }
 @if (!Alias.IsNullOrWhiteSpace())
 {
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="0">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
         <RadzenIcon Icon="lock_outline" IconStyle="IconStyle.Light"/> <span class="zauber-meta">@Alias</span>
     </RadzenStack>
 }

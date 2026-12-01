@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
@@ -273,7 +273,7 @@ public class EditorPanelFixesTests
         Assert.True(cancel >= 0 && cancel < save, html);
         // Save is the form's submit (Enter in a box saves); Cancel is a plain button, so it sends nothing
         var buttons = Regex.Matches(html, "<button[^>]*>").Select(m => m.Value).ToList();
-        Assert.Contains(buttons, b => b.Contains("type=\"submit\"", StringComparison.Ordinal) && b.Contains("rz-success", StringComparison.Ordinal));
+        Assert.Contains(buttons, b => b.Contains("type=\"submit\"", StringComparison.Ordinal) && b.Contains("rz-primary", StringComparison.Ordinal));
         Assert.Contains(buttons, b => b.Contains("type=\"button\"", StringComparison.Ordinal) && b.Contains("rz-base", StringComparison.Ordinal));
     }
 
@@ -399,8 +399,8 @@ public class EditorPanelFixesTests
                 throw new InvalidOperationException($"{method.Name} was not expected")));
         });
 
-        Assert.Contains("<div class=\"rz-sr-only\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></div>", html,
-            StringComparison.Ordinal);
+        // Visually hidden, read politely (the row's scope attribute from SortRows.razor.css may follow, R1.6)
+        Assert.Matches("<div class=\"zauber-visually-hidden\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"[^>]*></div>", html);
     }
 
     private static RenderedElement Button(InteractiveRenderer renderer, string label) =>

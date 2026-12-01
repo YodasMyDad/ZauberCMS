@@ -5,42 +5,46 @@
 @using Microsoft.Extensions.Logging
 @implements IDisposable
 
-@* The buttons in the box's size, beside it (Docs/AdminUI.md "Typography and page layout") *@
-<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.7em">
-    @* Named for screen readers (ZA-261); the placeholder is only a hint: the page's address, or how to write one *@
-    <RadzenTextBox Style="width: 26rem; max-width: 100%;" Placeholder="@(FullUrl ?? L["seo_pageAddressHint"])" @bind-Value="@_url"
-                   aria-label="@L["seo_pageAddress"]" />
-    <RadzenButton Variant="Variant.Filled" Text="@L["seo_runChecks"]" Disabled="@ShowLoader"
-                  Click="@(() => RunSeoChecks())"/>
-    @if (ShowLoader)
-    {
-        <RadzenButton Variant="Variant.Outlined" Text="@L["seo_stop"]" Click="@StopSeoChecks"/>
-    }
-    <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" Visible="@ShowLoader">
-        <Template>@L["seo_wait"]</Template>
-    </RadzenProgressBarCircular>
-</RadzenStack>
-
-@* That the checks run and how many are done, for a screen reader (WCAG 4.1.3, ZA-549): the results come in below
-   with nothing else said; a failed run is the alert's *@
-<div class="rz-sr-only" role="status" aria-live="polite" aria-atomic="true">@_status</div>
-
-@if (!string.IsNullOrEmpty(ErrorMessage))
-{
-    <div class="mt-2" role="alert">
-        <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Error" Title="@L["seo_checksTitle"]" DefaultMessage="@ErrorMessage" />
-    </div>
-}
-
-<RadzenStack Orientation="Orientation.Vertical" Gap="1em" class="mt-2">
-    @foreach (var check in SeoCheckResults)
-    {
-        foreach (var checkResultItem in check.Items)
+@* The checker's parts in one box, the scope of SeoChecker.razor.css (R1.6) *@
+<div class="zauber-seo-checker">
+    @* The buttons in the box's size, beside it (Docs/AdminUI.md "Typography and page layout"): Run checks is the view's
+       primary action, Stop the secondary one (guide §6.1) *@
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="var(--zauber-space-2)">
+        @* Named for screen readers (ZA-261); the placeholder is only a hint: the page's address, or how to write one *@
+        <RadzenTextBox class="zauber-seo-checker-address" Placeholder="@(FullUrl ?? L["seo_pageAddressHint"])" @bind-Value="@_url"
+                       aria-label="@L["seo_pageAddress"]" />
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["seo_runChecks"]" Disabled="@ShowLoader"
+                      Click="@(() => RunSeoChecks())"/>
+        @if (ShowLoader)
         {
-            <TailwindAlert Type="@checkResultItem.Status" Title="@check.Name" DefaultMessage="@checkResultItem.DefaultMessage" Messages="@checkResultItem.AdditionalMessages" />
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["seo_stop"]" Click="@StopSeoChecks"/>
         }
+        <RadzenProgressBarCircular ShowValue="true" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" Visible="@ShowLoader">
+            <Template>@L["seo_wait"]</Template>
+        </RadzenProgressBarCircular>
+    </RadzenStack>
+
+    @* That the checks run and how many are done, for a screen reader (WCAG 4.1.3, ZA-549): the results come in below
+       with nothing else said; a failed run is the alert's *@
+    <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_status</div>
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div class="zauber-seo-checker-error" role="alert">
+            <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Error" Title="@L["seo_checksTitle"]" DefaultMessage="@ErrorMessage" />
+        </div>
     }
-</RadzenStack>
+
+    <RadzenStack Orientation="Orientation.Vertical" Gap="var(--zauber-space-4)" class="zauber-seo-checker-results">
+        @foreach (var check in SeoCheckResults)
+        {
+            foreach (var checkResultItem in check.Items)
+            {
+                <TailwindAlert Type="@checkResultItem.Status" Title="@check.Name" DefaultMessage="@checkResultItem.DefaultMessage" Messages="@checkResultItem.AdditionalMessages" />
+            }
+        }
+    </RadzenStack>
+</div>
 
 @code
 {

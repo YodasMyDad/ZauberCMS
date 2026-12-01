@@ -28,7 +28,7 @@
             <PropertyInfo Name="@L["seo_domain"]" Description="@L["seo_sitemapDomainDescription"]" For="sitemapDomain" />
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox @bind-Value="@SeoSitemap!.Domain" Style="width: 100%;" Name="sitemapDomain" />
+            <RadzenTextBox @bind-Value="@SeoSitemap!.Domain" class="zauber-full-width" Name="sitemapDomain" />
         </CentreColumn>
     </EditorRow>
     
@@ -37,7 +37,7 @@
             <PropertyInfo Name="@L["general_name"]" Description="@L["seo_sitemapNameDescription"]" For="Name" />
         </LeftColumn>
         <CentreColumn>
-            <RadzenTextBox Name="Name" @bind-Value="@SeoSitemap!.Name" Style="width: 100%;"
+            <RadzenTextBox Name="Name" @bind-Value="@SeoSitemap!.Name" class="zauber-full-width"
                            @attributes="@_validation.InputAttributes("Name", nameof(SeoSitemap.Name))"/>
             <FieldMessage Validation="@_validation" For="Name" Field="@nameof(SeoSitemap.Name)"/>
         </CentreColumn>
@@ -58,7 +58,7 @@
                            Multiple="true"
                            SelectAllText="@L["shared_selectAll"]"
                            AllowClear="true"
-                           Placeholder="@L["seo_selectContentTypes"]" Style="width: 100%; height: 250px"
+                           Placeholder="@L["seo_selectContentTypes"]" class="zauber-listbox"
                            aria-label="@L["seo_contentTypes"]"
                            @attributes="@_validation.InputAttributes("sitemapContentTypes", nameof(SeoSitemap.ContentTypeIds))"/>
             <FieldMessage Validation="@_validation" For="sitemapContentTypes" Field="@nameof(SeoSitemap.ContentTypeIds)"/>

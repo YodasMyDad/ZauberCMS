@@ -1,4 +1,4 @@
-using Blazored.Modal;
+﻿using Blazored.Modal;
 using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -913,8 +913,10 @@ public class EditorAndMediaFixesTests
         public Task<IModalReference> OpenPanelAsync<TPanel>(Dictionary<string, object> parameters) where TPanel : ComponentBase =>
             Renderer.Dispatcher.InvokeAsync(() => ModalService.OpenSidePanel<TPanel>("Panel", parameters));
 
+        // The footer's Save: the primary button with the save icon (guide §6.1, R1.4)
         public RenderedElement SaveButton() =>
-            Renderer.Elements().Single(e => e.Name == "button" && e["class"]?.Contains("rz-success", StringComparison.Ordinal) == true);
+            Renderer.Elements().Single(e => e.Name == "button" && e["class"]?.Contains("rz-primary", StringComparison.Ordinal) == true &&
+                                            e.Text.StartsWith("save", StringComparison.Ordinal));
 
         public Task ClickCloseButtonAsync() =>
             Renderer.RaiseAsync(Renderer.Elements().Single(e => e["class"] == "bm-close"), "onclick", new MouseEventArgs());

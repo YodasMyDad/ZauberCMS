@@ -1,4 +1,4 @@
-@using Microsoft.AspNetCore.Components.Server
+﻿@using Microsoft.AspNetCore.Components.Server
 @using Microsoft.Extensions.Options
 @using ZauberCMS.Core.Shared.Models
 @inherits ErrorBoundary
@@ -22,8 +22,8 @@ else
     <div class="zauber-error-boundary" role="alert">
         <TailwindAlert Type="AlertType.Error" Title="@(Name is null ? L["shared_pageFailed"] : L["shared_partFailed", Name])"
                        DefaultMessage="@Describe(CurrentException)"/>
-        <RadzenButton Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="refresh" Text="@L["general_tryAgain"]"
-                      class="mt-2" Click="@Recover"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Icon="refresh"
+                      Text="@L["general_tryAgain"]" class="zauber-error-boundary-retry" Click="@Recover"/>
     </div>
 }
 

@@ -1,0 +1,55 @@
+/* PickerItem: a chosen item's row, its drag handle, icon or thumbnail, name and buttons (R1.6: was Tailwind). P3
+   rebuilds it as the picked-item card (guide §7.3). Token values only. */
+.zauber-picker-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-block: calc(var(--zauber-space-1) / 2);
+    user-select: none;
+}
+
+.zauber-picker-item-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline-end: var(--zauber-space-1);
+    cursor: grab;
+}
+
+.zauber-picker-item-body {
+    display: flex;
+    flex: 1 1 0%;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--zauber-space-2);
+}
+
+/* Without its own handle, the whole box is the handle */
+.zauber-picker-item-grab {
+    cursor: grab;
+}
+
+/* The item's icon is 24px, unless the page gave a size (PickerItem.DefaultIconFontSize, set inline on this box as the
+   same custom property, which wins over this default) */
+.zauber-picker-item-lead {
+    --zauber-picker-icon-size: var(--zauber-space-6);
+    display: flex;
+    align-items: center;
+    padding-inline-end: var(--zauber-space-3);
+}
+
+.zauber-picker-item-lead ::deep .rzi {
+    font-size: var(--zauber-picker-icon-size);
+}
+
+.zauber-picker-item-text {
+    flex: 1 1 0%;
+    text-align: start;
+}
+
+.zauber-picker-item-end {
+    display: flex;
+    align-items: center;
+    padding-inline-start: var(--zauber-space-3);
+}
