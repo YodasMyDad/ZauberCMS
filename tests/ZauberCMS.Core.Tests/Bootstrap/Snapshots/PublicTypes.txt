@@ -371,6 +371,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlockPreview
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentBlockView
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentFinder
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentPropertySettings`1
+ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentPublishingService
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentService
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentVersioningService
 ZauberCMS.Core: ZauberCMS.Core.Content.Interfaces.IContentView
@@ -405,6 +406,9 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Models.DataListItem
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.Domain
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.EntryContentResult
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.EntryModel
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.PublishWithDescendantsPage
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.PublishWithDescendantsProgress
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.PublishWithDescendantsResult
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.UnpublishedContent
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.BaseQueryContentParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.BaseQueryContentParameters+NestedContentFilter
@@ -442,6 +446,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.ImportContentTypeParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PropertyDifference
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PruneContentVersionsParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PublishContentVersionParameters
+ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.PublishContentWithDescendantsParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.QueryContentParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.QueryContentTypesParameters
 ZauberCMS.Core: ZauberCMS.Core.Content.Parameters.QueryContentVersionsParameters
@@ -454,6 +459,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Services.BlockLabelService
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.BlockLabelText
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.BlockListNestedContentReferenceProvider
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.ContentPickerBlockLabelFormatter
+ZauberCMS.Core: ZauberCMS.Core.Content.Services.ContentPublishingService
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.ContentService
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.ContentVersioningService
 ZauberCMS.Core: ZauberCMS.Core.Content.Services.DatePickerBlockLabelFormatter

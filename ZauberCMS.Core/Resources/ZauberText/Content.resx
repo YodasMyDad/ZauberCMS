@@ -296,4 +296,28 @@
     <value>'{0}' is not a composition, so it can't be added as one.</value>
     <comment>Saving a content type with a composition that is a page type, an element type or a folder (Roadmap RB.3): refused. {0} = that type's name</comment>
   </data>
+  <data name="content_publishRefusedParentNotPublished" xml:space="preserve">
+    <value>{0} can't be published because its parent page, {1}, isn't published. Publish that page first.</value>
+    <comment>Save and publish, the tree's Publish or Publish with descendants on a page whose parent page is not published or is in the recycle bin (Roadmap R3.6, R3.13): refused, nothing is published. {0} = the page's name; {1} = its parent page's name</comment>
+  </data>
+  <data name="content_publishRefusedAncestorNotPublished" xml:space="preserve">
+    <value>{0} can't be published because {1}, a page above it, isn't published. Publish that page first.</value>
+    <comment>As content_publishRefusedParentNotPublished, when the parent is published and a page further up is not. {0} = the page's name; {1} = the highest page above it that is not published</comment>
+  </data>
+  <data name="content_publishRefusedInRecycleBin" xml:space="preserve">
+    <value>{0} is in the recycle bin, so it can't be published</value>
+    <comment>Publish with descendants on a page in the recycle bin (Roadmap R3.13): nothing is published. {0} = the page's name</comment>
+  </data>
+  <data name="content_publishSkippedParentNotPublished" xml:space="preserve">
+    <value>Its parent page isn't published</value>
+    <comment>Publish with descendants (Roadmap R3.13): why a page was not published, when its parent page could not be published in this run and is not live</comment>
+  </data>
+  <data name="content_publishSkippedAncestorNotPublished" xml:space="preserve">
+    <value>A page above it couldn't be published</value>
+    <comment>Publish with descendants (Roadmap R3.13): why a page was not published, when its parent page is live but it, or a page above it, could not be published in this run (as Umbraco, the pages under a page that fails are left as they are)</comment>
+  </data>
+  <data name="content_publishFailed" xml:space="preserve">
+    <value>It could not be published. Try again, or contact your administrator.</value>
+    <comment>Publish with descendants (Roadmap R3.13): why a page was not published when publishing it failed with an error (written to the log)</comment>
+  </data>
 </root>

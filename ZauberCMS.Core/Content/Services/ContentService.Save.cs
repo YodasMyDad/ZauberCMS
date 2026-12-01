@@ -284,6 +284,7 @@ public partial class ContentService
 
         // The stored state before this save, to see what the save changes
         var wasDeleted = content?.Deleted ?? false;
+        var wasPublished = content?.Published ?? false;
         var storedDateUpdated = content?.DateUpdated;
         var storedParentId = content?.ParentId;
         var storedPath = content?.Path.ToList() ?? [];
@@ -393,6 +394,19 @@ public partial class ContentService
         {
             // It would be live under a page that is not, unreachable in both trees (ZA-048)
             handlerResult.AddMessage(text["content_restoreParentFirst"], ResultMessageType.Error);
+            return null;
+        }
+
+        // A publish (a save with property data of a published page, or one that makes a page published) is refused
+        // while a page above it is not published, as Umbraco refuses it (R3.6, RV-140). A sort, move, restore or
+        // culture save of a page that is already published publishes nothing, so it is not checked; a block is not a page
+        var publishes = content.Published && (!parameters.ExcludePropertyData || !wasPublished);
+        if (publishes && !content.IsNestedContent && !content.Deleted &&
+            await ContentPublishRules.FindUnpublishedAncestorAsync(dbContext, content.Id, content.ParentId,
+                content.Path, cancellationToken) is { } blocking)
+        {
+            handlerResult.AddMessage(ContentPublishRules.RefusalMessage(text, content.Name, blocking),
+                ResultMessageType.Error);
             return null;
         }
 
