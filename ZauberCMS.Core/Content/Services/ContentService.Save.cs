@@ -274,7 +274,8 @@ public partial class ContentService
             parameters.Content.Url = ContentUrl.Normalize(parameters.Content.Url);
         }
 
-        // The item's ContentTypeAlias is its type's now: both callers set it (StampTypeAliasesAsync, RB.8)
+        // The item's ContentTypeAlias is its type's now: SaveContentAsync and SaveWithBlocksAsync set it on every item
+        // before it is staged (StampTypeAliasesAsync, RB.8)
 
         var content = await dbContext.Contents
             .Include(x => x.PropertyData)
