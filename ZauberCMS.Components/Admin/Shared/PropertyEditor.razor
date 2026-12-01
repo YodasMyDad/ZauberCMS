@@ -23,8 +23,8 @@
             }
         </div>
         <div class="zauber-design-property-editor">
-            @* The chip's text keeps the on-base colour (ZA-318, PropertyEditor.razor.css) *@
-            <RadzenCard class="rz-background-color-base-200 zauber-property-card">
+            @* The chip's colours are a measured pair in both themes (ZA-318, ZA-653, PropertyEditor.razor.css) *@
+            <RadzenCard class="zauber-property-card">
                 @if (ContentProperty.Icon.IsNullOrWhiteSpace() == false)
                 {
                     <RadzenIcon Icon="@(ContentProperty.Icon)" class="zauber-icon-sm"/>

@@ -1,6 +1,6 @@
 /* A property on the design canvas. The name, the editor chip and the actions are one row.
    Description and switches sit under the name, so the tools are not floating halfway down a tall block.
-   The chip's name and alias keep its on-base colour (ZA-318). ::deep reaches Radzen's card. */
+   The chip's name and alias are in its own colours (ZA-318, ZA-653). ::deep reaches Radzen's card. */
 .zauber-design-property {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -56,8 +56,11 @@
 }
 
 
+/* The editor chip: text and secondary text on the sidebar's surface, pairs measured AA in both themes
+   (Docs/ui-ux/contrast.md). Radzen's base-200 fill with its on-base text failed in the dark theme (ZA-653) */
 ::deep .zauber-property-card {
-    color: var(--rz-on-base);
+    background-color: var(--zauber-color-surface-alt);
+    color: var(--zauber-color-text);
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -65,10 +68,12 @@
     margin: 0;
 }
 
-.zauber-property-card .zauber-label,
-.zauber-property-card .zauber-meta,
-.zauber-property-card .zauber-help {
-    color: inherit;
+.zauber-property-card .zauber-label {
+    color: var(--zauber-color-text);
+}
+
+.zauber-property-card .zauber-meta {
+    color: var(--zauber-color-text-secondary);
 }
 
 .zauber-design-property-actions {
