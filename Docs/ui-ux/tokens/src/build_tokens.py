@@ -41,17 +41,25 @@ def read(path):
         return f.read()
 
 
+def mapped_ramp_steps(tokens):
+    """The --rz-base-N steps the radzen map sets from a token (base-200 is color-divider): the ramp leaves them to it.
+    Written in the ramp too, the dark block (:root[data-zauber-theme="dark"], the stronger selector) beat the map, so dark
+    base-200 was the ramp's light grey, not the divider."""
+    return {k[len("--rz-base-"):] for k in tokens["radzen"] if k.startswith("--rz-base-")}
+
+
 def build(tokens, layer):
     light, dark, ramp = tokens["light"], tokens["dark"], tokens["ramp"]
+    mapped = mapped_ramp_steps(tokens)
     out = [HEADER, ":root {"]
     out += ["  --zauber-%s: %s;" % (k, v) for k, v in light.items()]
-    out.append("  /* Radzen neutral ramp, re-pointed at the Zauber neutrals */")
-    out += ["  --rz-base-%s: %s;" % (k, v) for k, v in ramp["light"].items()]
+    out.append("  /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */")
+    out += ["  --rz-base-%s: %s;" % (k, v) for k, v in ramp["light"].items() if k not in mapped]
     out += ["}", "", ':root[data-zauber-theme="dark"] {']
     # Dark mode sets only the tokens whose value differs from light.
     out += ["  --zauber-%s: %s;" % (k, dark[k]) for k in light if dark[k] != light[k]]
-    out.append("  /* Radzen neutral ramp, re-pointed at the Zauber neutrals */")
-    out += ["  --rz-base-%s: %s;" % (k, v) for k, v in ramp["dark"].items()]
+    out.append("  /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */")
+    out += ["  --rz-base-%s: %s;" % (k, v) for k, v in ramp["dark"].items() if k not in mapped]
     out += ["}", "", "/* Radzen variables -> Zauber tokens (same for both modes; the tokens change underneath) */", ":root {"]
     out += ["  %s: %s;" % (k, tokens["radzen"][k]) for k in sorted(tokens["radzen"])]
     out += ["}", "", layer]

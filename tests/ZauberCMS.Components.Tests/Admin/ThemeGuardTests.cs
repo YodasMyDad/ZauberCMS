@@ -55,15 +55,17 @@ public class ThemeGuardTests
         Assert.Equal(":root[data-zauber-theme=\"dark\"]", blocks[1].Groups["selector"].Value.Trim());
         Assert.Equal(":root", blocks[2].Groups["selector"].Value.Trim());
 
+        // The ramp leaves a step the --rz-* map sets (base-200: color-divider) to the map (build_tokens.py)
+        var mapped = MappedRampSteps(radzen);
         var expectedLight = light.ToDictionary(t => "--zauber-" + t.Key, t => t.Value);
-        foreach (var step in Strings(ramp.GetProperty("light")))
+        foreach (var step in Strings(ramp.GetProperty("light")).Where(s => !mapped.Contains(s.Key)))
         {
             expectedLight["--rz-base-" + step.Key] = step.Value;
         }
 
         // Dark sets only the tokens whose value differs from light, then its ramp (build_tokens.py)
         var expectedDark = dark.Where(t => light[t.Key] != t.Value).ToDictionary(t => "--zauber-" + t.Key, t => t.Value);
-        foreach (var step in Strings(ramp.GetProperty("dark")))
+        foreach (var step in Strings(ramp.GetProperty("dark")).Where(s => !mapped.Contains(s.Key)))
         {
             expectedDark["--rz-base-" + step.Key] = step.Value;
         }
@@ -71,6 +73,31 @@ public class ThemeGuardTests
         AssertSameDeclarations(expectedLight, Declarations(blocks[0].Groups["body"].Value), "the light tokens");
         AssertSameDeclarations(expectedDark, Declarations(blocks[1].Groups["body"].Value), "the dark tokens");
         AssertSameDeclarations(radzen, Declarations(blocks[2].Groups["body"].Value), "the --rz-* map");
+    }
+
+    /// <summary>
+    /// ZA-TBD: <c>--rz-base-200</c> is <c>color-divider</c> (guide §4.1), but the dark ramp's step 200 (a light grey,
+    /// <c>#D4D4D8</c>) was written under <c>:root[data-zauber-theme="dark"]</c>, which beats the map's <c>:root</c>: in
+    /// dark every Radzen hairline and <c>rz-background-color-base-200</c> fill was light grey, and the type editor's
+    /// property cards put white text on it (about 1.5:1). A ramp step the map sets is now left to the map in both modes.
+    /// </summary>
+    [Fact]
+    public void ZA_TBD_dark_base_200_is_the_divider_not_the_ramp_s_light_grey()
+    {
+        var theme = WithoutComments(ReadCss("zauber-theme.css"));
+        var tokenBlock = theme[..theme.IndexOf("@font-face", StringComparison.Ordinal)];
+        var blocks = Regex.Matches(tokenBlock, @"(?<selector>:root[^{]*)\{(?<body>[^{}]*)\}").ToList();
+        var map = Declarations(blocks[2].Groups["body"].Value).ToDictionary(d => d.Property, d => d.Value);
+
+        Assert.Equal("var(--zauber-color-divider)", map["--rz-base-200"]);
+        foreach (var block in blocks.Take(2))
+        {
+            var mode = Declarations(block.Groups["body"].Value).Select(d => d.Property).ToHashSet();
+            foreach (var mapped in map.Keys.Where(k => k.StartsWith("--rz-base-", StringComparison.Ordinal)))
+            {
+                Assert.DoesNotContain(mapped, mode);
+            }
+        }
     }
 
     [Fact]
@@ -206,6 +233,9 @@ public class ThemeGuardTests
             $"zauber-theme.css's {what} differ from Docs/ui-ux/tokens/tokens.json: run build_tokens.py and copy the block " +
             $"from Docs/ui-ux/tokens/overrides.css.\nExpected, not found: {string.Join("; ", missing)}\nNot in tokens.json: {string.Join("; ", extra)}");
     }
+
+    private static HashSet<string> MappedRampSteps(Dictionary<string, string> radzen) =>
+        radzen.Keys.Where(k => k.StartsWith("--rz-base-", StringComparison.Ordinal)).Select(k => k["--rz-base-".Length..]).ToHashSet();
 
     private static Dictionary<string, string> Strings(JsonElement element) =>
         element.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString() ?? "", StringComparer.Ordinal);

@@ -111,10 +111,9 @@
   --zauber-z-menu: 20;
   --zauber-z-scrim: 35;
   --zauber-z-drawer: 40;
-  /* Radzen neutral ramp, re-pointed at the Zauber neutrals */
+  /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */
   --rz-base-50: #FFFFFF;
   --rz-base-100: #F4F5F7;
-  --rz-base-200: #E4E6EB;
   --rz-base-300: #D5D8DF;
   --rz-base-400: #B4B9C4;
   --rz-base-500: #848A9A;
@@ -169,10 +168,9 @@
   --zauber-elevation-1: 0 1px 2px rgba(0,0,0,0.4);
   --zauber-elevation-2: 0 0 0 1px rgba(255,255,255,0.1), 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.3);
   --zauber-elevation-3: 0 24px 64px -12px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1);
-  /* Radzen neutral ramp, re-pointed at the Zauber neutrals */
+  /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */
   --rz-base-50: #FAFAFA;
   --rz-base-100: #E4E4E7;
-  --rz-base-200: #D4D4D8;
   --rz-base-300: #A1A1AA;
   --rz-base-400: #8B8B94;
   --rz-base-500: #71717A;
