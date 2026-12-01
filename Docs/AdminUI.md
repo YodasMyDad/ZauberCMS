@@ -520,7 +520,7 @@ The sidebar works as Umbraco's tree does (Docs/ui-ux/UI-UX-GUIDE.md §6.3, §6.9
 **Row actions.** A node with items has a **"…"** (every item it has, `ITreeContextMenu`) and, when one of them is a
 Create item, a **"+"**. `BaseTree` adds them after the node's template, on every level (`TreeNodeActions`): 24px icon
 buttons shown on hover and keyboard focus, always on touch, out of the Tab order (Shift+F10 or the Menu key opens the
-"…" menu); at 768px and below "+" folds into "…". "+" runs the node's one Create item at once, or opens a menu of them
+"…" menu); at 768px and below the rows are 44px, "…" always shows and "+" folds into it. "+" runs the node's one Create item at once, or opens a menu of them
 when there are several. A node with no item has no "…", and the Menu key opens nothing on it. A tree with
 `DisableContextMenu` (a picker) or its own `ItemContextMenu` callback has no row actions.
 
