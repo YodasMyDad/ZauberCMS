@@ -400,7 +400,9 @@ else
                 User.Email = InitialEmail;
             }
 
-            if (!await ValidateService.CanSave(User, _validation, notify: false))
+            // The page's problems are on its fields and summary, but the roles just chosen are dropped with the save:
+            // "Not saved" says so (UI guide §6.7: a toast where nothing else would)
+            if (!await ValidateService.CanSave(User, _validation))
             {
                 SelectFirstInvalidTab();
                 return;

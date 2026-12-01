@@ -131,7 +131,7 @@
             return;
         }
 
-        var toast = new Toast(message);
+        var toast = new Toast(message, KindTitle(message.Severity));
         if (AdminToast.ClosesByItself(message.Severity))
         {
             toast.Timer = _time.CreateTimer(_ => Expire(toast), null,
@@ -229,6 +229,16 @@
         _toasts.Clear();
     }
 
+    // A message with nothing to say (a failed result without a reason) still says its kind; the keys are literals so
+    // the text guard test sees them
+    private string KindTitle(NotificationSeverity kind) => kind switch
+    {
+        NotificationSeverity.Success => L["general_success"],
+        NotificationSeverity.Info => L["general_info"],
+        NotificationSeverity.Warning => L["general_warning"],
+        _ => L["general_error"]
+    };
+
     private enum Closed
     {
         ByUser,
@@ -236,13 +246,14 @@
         Elsewhere
     }
 
-    private sealed class Toast(NotificationMessage message)
+    private sealed class Toast(NotificationMessage message, string kindTitle)
     {
         public NotificationMessage Message { get; } = message;
         public ITimer? Timer { get; set; }
 
-        // A message with a detail and no summary (a plugin's) shows its detail as the title
-        public string Title { get; } = string.IsNullOrWhiteSpace(message.Summary) ? message.Detail ?? string.Empty : message.Summary;
+        // A message with a detail and no summary (a plugin's) shows its detail as the title; with neither, its kind
+        public string Title { get; } = !string.IsNullOrWhiteSpace(message.Summary) ? message.Summary
+            : !string.IsNullOrWhiteSpace(message.Detail) ? message.Detail : kindTitle;
         public string? Text { get; } = string.IsNullOrWhiteSpace(message.Summary) || string.IsNullOrWhiteSpace(message.Detail) ? null : message.Detail;
 
         public bool Assertive => Message.Severity == NotificationSeverity.Error;

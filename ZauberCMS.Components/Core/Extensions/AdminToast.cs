@@ -46,30 +46,39 @@ public static class AdminToast
     public static void Toast(this NotificationService toasts, NotificationSeverity kind, string title, string? text = null)
     {
         ArgumentNullException.ThrowIfNull(toasts);
-        toasts.Notify(new NotificationMessage
+        var message = new NotificationMessage
         {
             Severity = kind,
             Summary = title,
             Detail = text ?? string.Empty,
             // What a Radzen host would do with it too; AdminToastHost decides by the kind (ClosesByItself)
             Duration = ClosesByItself(kind) ? AutoCloseAfter.TotalMilliseconds : null
-        });
+        };
+
+        // Radzen adds no message equal to one it lists. The same toast again (a second save, the same refusal) takes
+        // the open one's place, so it is said again and, a success, gets its six seconds again
+        foreach (var shown in toasts.Messages.Where(m => m.Equals(message)).ToList())
+        {
+            toasts.Messages.Remove(shown);
+        }
+
+        toasts.Notify(message);
     }
 
     /// <summary>
     /// One toast per message of a service's result, its title the message's type in the admin's language
     /// (<c>general_success</c>, <c>general_info</c>, <c>general_warning</c>, <c>general_error</c>) and its text the
-    /// message as the service wrote it (<c>workspace/c10-e</c>). An empty message shows nothing.
+    /// message as the service wrote it (<c>workspace/c10-e</c>); a message with no text, its type alone.
     /// </summary>
     /// <param name="text">ZauberCMS's text: a component's <c>L</c>, <c>IStringLocalizer&lt;ZauberText&gt;</c>.</param>
     public static void ToastMessages(this NotificationService toasts, IEnumerable<ResultMessage> messages, IStringLocalizer text)
     {
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(text);
-        foreach (var message in messages.Where(m => !string.IsNullOrWhiteSpace(m.Message)))
+        foreach (var message in messages)
         {
             var kind = KindOf(message.MessageType);
-            toasts.Toast(kind, TitleOf(kind, text), message.Message);
+            toasts.Toast(kind, TitleOf(kind, text), string.IsNullOrWhiteSpace(message.Message) ? null : message.Message);
         }
     }
 
@@ -104,7 +113,8 @@ public static class AdminToast
 
     /// <summary>
     /// The toast of a result: <paramref name="successTitle"/> when it succeeded ("'Home' moved"), else its messages
-    /// as <see cref="ToastMessages"/> shows them (an error with no message says <c>general_actionFailed</c>).
+    /// as <see cref="ToastMessages"/> shows them, an info one as an error (it says why it failed); a failure with no
+    /// message says <c>general_actionFailed</c>.
     /// </summary>
     /// <param name="text">ZauberCMS's text: a component's <c>L</c>, <c>IStringLocalizer&lt;ZauberText&gt;</c>.</param>
     public static void ToastResult<T>(this NotificationService toasts, HandlerResult<T> result, string successTitle, IStringLocalizer text)
@@ -115,12 +125,15 @@ public static class AdminToast
         {
             toasts.ToastSuccess(successTitle);
             // A warning beside the success (a file it could not remove) still says so
-            toasts.ToastMessages(result.Messages.Where(m => m.MessageType is ResultMessageType.Warning), text);
+            toasts.ToastMessages(result.Messages.Where(m => m.MessageType is ResultMessageType.Warning && !string.IsNullOrWhiteSpace(m.Message)), text);
             return;
         }
 
-        var failures = result.Messages.Where(m => m.MessageType != ResultMessageType.Success).ToList();
-        if (failures.Exists(m => !string.IsNullOrWhiteSpace(m.Message)))
+        var failures = result.Messages
+            .Where(m => m.MessageType != ResultMessageType.Success && !string.IsNullOrWhiteSpace(m.Message))
+            .Select(m => m.MessageType == ResultMessageType.Info ? new ResultMessage(m.Message, ResultMessageType.Error) : m)
+            .ToList();
+        if (failures.Count > 0)
         {
             toasts.ToastMessages(failures, text);
         }

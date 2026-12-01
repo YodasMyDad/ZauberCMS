@@ -215,6 +215,41 @@ public class ToastHelperTests
     }
 
     [Fact]
+    public void A_message_with_nothing_to_say_still_says_its_kind()
+    {
+        using var site = new ToastSite();
+        site.Notifications.Notify(NotificationSeverity.Error, string.Empty, string.Empty);
+
+        var toast = site.Single();
+        Assert.Equal("Error", toast.QuerySelector(".zauber-toast-title")!.TextContent.Trim());
+    }
+
+    // Radzen adds no message equal to one it lists: the same toast again was dropped, unsaid, while the first was open
+    [Fact]
+    public void The_same_toast_again_takes_the_open_one_s_place_and_is_said_again()
+    {
+        using var site = new ToastSite();
+        site.Toasts.ToastError("Action failed", "The action could not be completed. The error has been logged.");
+        site.Single();
+        var said = site.Host.Find("[role=alert] p");
+
+        site.Toasts.ToastError("Action failed", "The action could not be completed. The error has been logged.");
+
+        site.Host.WaitForAssertion(() => Assert.NotSame(said, site.Host.Find("[role=alert] p")));
+        Assert.Single(site.Shown());
+        Assert.Single(site.Notifications.Messages);
+
+        // A success again gets its six seconds again
+        site.Toasts.ToastSuccess("'Home' saved");
+        site.Time.Advance(TimeSpan.FromSeconds(5));
+        site.Toasts.ToastSuccess("'Home' saved");
+        site.Time.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal(2, site.Shown().Count);
+        site.Time.Advance(TimeSpan.FromSeconds(1) + JustOver);
+        site.Host.WaitForAssertion(() => Assert.Single(site.Shown()));
+    }
+
+    [Fact]
     public void Result_messages_are_titled_with_their_type_and_shown_as_written()
     {
         var notifications = new NotificationService();
@@ -225,8 +260,9 @@ public class ToastHelperTests
             new ResultMessage(" ", ResultMessageType.Error)
         ], Text);
 
+        // A message with no text still says its kind, as before
         Assert.Equal([(NotificationSeverity.Error, "Error", "Content can't be moved below itself"),
-                (NotificationSeverity.Warning, "Warning", "The file was kept")],
+                (NotificationSeverity.Warning, "Warning", "The file was kept"), (NotificationSeverity.Error, "Error", "")],
             notifications.Messages.Select(m => (m.Severity, m.Summary, m.Detail)));
         // What a Radzen host would do with them too
         Assert.All(notifications.Messages, m => Assert.Null(m.Duration));
@@ -279,10 +315,14 @@ public class ToastHelperTests
         failed.Messages.Add(new ResultMessage("Content can't be moved below itself", ResultMessageType.Error));
         notifications.ToastResult(failed, "'Home' moved", Text);
         notifications.ToastResult(new HandlerResult<string>(), "'Home' moved", Text);
+        // An info message of a failure says why it failed: an error, which stays
+        var refused = new HandlerResult<string>();
+        refused.Messages.Add(new ResultMessage("The page is locked", ResultMessageType.Info));
+        notifications.ToastResult(refused, "'Home' moved", Text);
 
         Assert.Equal([(NotificationSeverity.Success, "'Home' moved", ""),
                 (NotificationSeverity.Error, "Error", "Content can't be moved below itself"),
-                (NotificationSeverity.Error, "Action failed", "")],
+                (NotificationSeverity.Error, "Action failed", ""), (NotificationSeverity.Error, "Error", "The page is locked")],
             notifications.Messages.Select(m => (m.Severity, m.Summary, m.Detail)));
         Assert.Equal(AdminToast.AutoCloseAfter.TotalMilliseconds, notifications.Messages[0].Duration);
     }
