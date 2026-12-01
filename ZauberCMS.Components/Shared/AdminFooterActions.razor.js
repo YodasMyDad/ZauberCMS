@@ -4,7 +4,8 @@
 // what is in use, and Ctrl S does nothing there (RV-163). A text field typed in and not left yet sends its value first,
 // as leaving it would, so the Save saves what is on screen, and keeps the focus after the save (guide §9): an editor
 // that draws its fields again once saved (the content workspace's, ZA-821) gives it to the field in the same place.
-// The browser's own "Save page" never opens in a workspace.
+// A key held down saves once. The browser's own "Save page" never opens in a workspace, except from a field in a frame
+// of its own (a TinyMCE box), whose keys the page does not get.
 
 const footers = [];
 let listening = false;
@@ -12,6 +13,13 @@ let listening = false;
 function isSaveKey(e) {
     return (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.isComposing &&
         typeof e.key === 'string' && e.key.toLowerCase() === 's';
+}
+
+// A box typed in, whose value is sent when it is left (a checkbox's or a list's is sent at once)
+function isTextField(element) {
+    return element instanceof HTMLTextAreaElement ||
+        (element instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color',
+            'file', 'hidden', 'image'].includes(element.type));
 }
 
 function overlayOpen() {
@@ -30,7 +38,8 @@ function onKeyDown(e) {
     }
 
     e.preventDefault();
-    if (overlayOpen()) {
+    // Held down, the key repeats: one save per press
+    if (e.repeat || overlayOpen()) {
         return;
     }
 
@@ -40,7 +49,7 @@ function onKeyDown(e) {
     }
 
     const active = document.activeElement;
-    if (active && active !== document.body && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+    if (isTextField(active)) {
         active.dispatchEvent(new Event('change', { bubbles: true }));
         keepFocus(footer.parentElement, active);
     }
@@ -48,7 +57,7 @@ function onKeyDown(e) {
     save.click();
 }
 
-const fieldSelector = 'input:not([type="hidden"]), textarea, select';
+const fieldSelector = 'input:not([type="hidden"]), textarea';
 
 // The field that had the focus is drawn again by the save's reload: the focus goes to the field in its place, unless
 // the page has put it somewhere already (a refused save focuses the first field in error). Watched for 10 s at most

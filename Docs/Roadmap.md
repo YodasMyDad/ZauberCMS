@@ -6801,6 +6801,38 @@ in `.audit/history.md`, ZA-781 (toast wording) and ZA-783 in `.audit/report.md`.
   - **Breaking (v5):** text keys removed: `contextMenus_recycleBinEmpty`, `contextMenus_noItemsToDelete`. New key
     `layout_notifications`.
 
+### UI redesign P3 — the content workspace's states, footer and Ctrl S (R3.4, R3.6, R3.7, R3.9, R3.21, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-160–RV-166 in `Docs/ui-ux/ROADMAP.md`; its findings (ZA-820–ZA-822) are
+in `.audit/history.md`. How it works: [AdminUI.md](AdminUI.md) "The content and content-type workspaces", "Loading,
+empty and failed regions", "Unsaved changes" and the footer under "Typography and page layout".
+
+- **R3.4**: a content page loads with its header band (Back) and the skeleton, and an address with no page says
+  "Content not found" in place, with Go to Content (`AdminPageState`).
+- **R3.6** (in part), **R3.21**: the footer's breadcrumb, Save, and Save and publish with its ▾ (Clear changes with a
+  saved draft, Unpublish when published), opening upward. Save and preview and Publish with descendants follow.
+- **R3.7**: Ctrl S saves in every workspace page, through its footer.
+- **R3.9**: leaving with unsaved changes asks with our confirm.
+- **Release notes (D18):**
+  - An address under `/admin/content/updatecontent/` with no page now shows "Content not found" in place, at that
+    address; it used to show an error toast and go to the Content section's start.
+  - `AdminFooterActions` on a page (not in a side panel) with a Save shows "Ctrl S to save" and Ctrl S (⌘ S) presses
+    that Save; a plugin page's footer gets both. New optional parameter `SaveShortcut`: `true` for a footer whose
+    Save is in its content (mark that button `data-zauber-save`), `false` to leave Ctrl S and the hint out. The type, role and user editors' Save is the footer's own now
+    (`SaveSubmitsForm`), so it has no icon, as every footer Save.
+  - The unsaved-changes prompt (`IUnsavedChangesPrompt`'s default, every editor and panel) is our confirm: "Keep
+    editing" (focused) and a red "Discard", where it was Radzen's with "Stay" and "Discard changes". A site's own
+    `IUnsavedChangesPrompt` is untouched.
+  - The content editor's footer: Save is the secondary button and Save and publish has a ▾ menu of our own
+    (`zauber-publish-menu`), not Radzen's split button; Clear changes moved into it; Save and publish shows
+    "Publishing…" and "Published". A refused save no longer leaves the status saying what is not stored (ZA-820).
+  - New public type `AdminPageState`, and `AdminLoadRegion.SkeletonChanged` (in the `PublicApiTests` snapshot).
+  - **Breaking (v5):** text keys removed: `shared_stay`, `shared_discardChanges`; `content_saveOptions` is now
+    `content_publishOptions` ("More publishing options"). A site's translation of the old keys is no longer read.
+  - New text keys `content_notFoundTitle`, `content_notFoundText`, `content_goToContent`, `content_publishing`,
+    `content_publishOptions`, `shared_saveShortcutKeys`, `shared_saveShortcutHint`, `shared_keepEditing`,
+    `shared_discard`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

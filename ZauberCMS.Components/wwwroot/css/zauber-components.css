@@ -1636,6 +1636,12 @@ button:not(:disabled):hover > .zauber-swatch {
   .rz-button.zauber-page-state-action {
     min-height: var(--zauber-size-touch-target);
   }
+
+  /* As the loaded band and footer at 768 and below: no type tile, no breadcrumb */
+  .zauber-ws-row > .rz-skeleton.zauber-skel.is-tile,
+  .zauber-crumbs-skeleton {
+    display: none;
+  }
 }
 
 /* ---- The shell (SectionLayout; UI-UX guide §6.9, §7.1, §10; mock-ups 02-shell-tree, 02c-shell-mobile-390-drawer,

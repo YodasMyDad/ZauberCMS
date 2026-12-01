@@ -52,7 +52,7 @@
 @* The one Save (Docs/AdminUI.md "Typography and page layout"), disabled while files are read or saved (not IsBusy:
    Radzen's busy button shows no text, so it would have no name) and while no file is chosen (it did nothing then,
    ZA-537), Clear beside it *@
-<AdminFooterActions SaveSubmitsForm="true" SaveDisabled="@(_busy || FilesToUpload.Count == 0)" Cancel="@CancelCallback">
+<AdminFooterActions SaveSubmitsForm="true" SaveShortcut="false" SaveDisabled="@(_busy || FilesToUpload.Count == 0)" Cancel="@CancelCallback">
     <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="@Clear" Disabled="@(_busy || FilesToUpload.Count == 0)" Text="@L["general_clear"]"/>
 </AdminFooterActions>
 

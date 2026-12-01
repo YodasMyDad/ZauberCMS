@@ -653,7 +653,8 @@ else if (!Loading)
         <ChildContent>
             <AdminStateButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_save"]"
                               Run="@(() => SaveAsync(SaveKind.Draft))" BusyChanged="@OnSavingChanged"
-                              Disabled="@_saving" data-zauber-save="" aria-keyshortcuts="Control+S"/>
+                              Disabled="@_saving" data-zauber-save=""
+                              aria-keyshortcuts="@(IsPage ? "Control+S Meta+S" : null)"/>
             <div class="zauber-publish" @ref="_publishGroup">
                 <AdminStateButton ButtonStyle="ButtonStyle.Success" Variant="Variant.Filled" Text="@L["content_saveAndPublish"]"
                                   BusyText="@L["content_publishing"]" SuccessText="@L["content_published"]"
@@ -664,9 +665,13 @@ else if (!Loading)
                 {
                     @* The ▾ menu (guide §6.8): only its real items, opening upward from the footer, at the end of the
                        button (Umbraco's workspace action menu, placement top-end; RV-162) *@
+                    @* While a save runs it is aria-disabled, never disabled, so the focus a menu item gave back to it
+                       stays (guide §6.1) *@
                     <RadzenButton ButtonStyle="ButtonStyle.Success" Variant="Variant.Filled"
-                                  Icon="@(_publishMenuOpen ? "expand_less" : "expand_more")" class="zauber-publish-toggle"
-                                  Disabled="@_saving" Click="@TogglePublishMenu" title="@L["content_publishOptions"]"
+                                  Icon="@(_publishMenuOpen ? "expand_less" : "expand_more")"
+                                  class="@(_saving ? "zauber-publish-toggle rz-state-disabled" : "zauber-publish-toggle")"
+                                  aria-disabled="@(_saving ? "true" : null)"
+                                  Click="@TogglePublishMenu" title="@L["content_publishOptions"]"
                                   aria-label="@L["content_publishOptions"]" aria-haspopup="menu"
                                   aria-expanded="@(_publishMenuOpen ? "true" : "false")" aria-controls="@_publishMenuId"/>
                     @if (_publishMenuOpen)
@@ -1171,6 +1176,12 @@ else if (!Loading)
             var edited = HasUnsavedChanges() ? WorkingCopy : null;
             var drafts = RootScope;
             await RefreshContent(afterChange: true);
+            if (PublishMenuItems.Count == 0)
+            {
+                // The ▾ went with its items (unpublished or cleared elsewhere): it comes back closed
+                _publishMenuOpen = false;
+            }
+
             if (edited == null)
             {
                 RememberSavedValues();
@@ -1326,6 +1337,11 @@ else if (!Loading)
 
     private void TogglePublishMenu()
     {
+        if (_saving)
+        {
+            return;
+        }
+
         _publishMenuOpen = !_publishMenuOpen;
         _focusPublishMenu = _publishMenuOpen;
         _focusPublishMenuLast = false;

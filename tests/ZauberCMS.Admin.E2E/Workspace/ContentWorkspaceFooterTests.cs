@@ -173,7 +173,7 @@ public partial class ContentWorkspaceTests
         {
             await using var context = await site.NewContextAsync(1440, 900);
             var page = await OpenAsync(context, created.Id);
-            await Assertions.Expect(page.Locator(SaveButton)).ToHaveAttributeAsync("aria-keyshortcuts", "Control+S");
+            await Assertions.Expect(page.Locator(SaveButton)).ToHaveAttributeAsync("aria-keyshortcuts", "Control+S Meta+S");
 
             await Heading(page).FillAsync("Saved by the keys");
             await page.Keyboard.PressAsync("Control+s");
@@ -183,11 +183,27 @@ public partial class ContentWorkspaceTests
             Assert.Equal("Saved by the keys", Value(stored!.UnpublishedContent!.JsonContent, "heading"));
             await Assertions.Expect(Heading(page)).ToBeFocusedAsync();
 
+            await Assertions.Expect(page.Locator(SaveButton)).ToHaveAccessibleNameAsync("Save");
+
+            // A side panel over the page (Copy): its footer has no hint and no Ctrl S, and Ctrl S leaves the page alone
+            await page.Locator($"{Head} [data-zauber-actions]").ClickAsync();
+            await page.Locator(".rz-context-menu .rz-navigation-item-text").GetByText("Copy…", new() { Exact = true }).ClickAsync();
+            var panel = page.Locator("[data-zauber-panel]");
+            await Assertions.Expect(panel.Locator(".zauber-footer-actions")).ToBeVisibleAsync();
+            await Assertions.Expect(panel.Locator(".zauber-footer-hint, [data-zauber-save]")).ToHaveCountAsync(0);
+            await page.Keyboard.PressAsync("Control+s");
+            await page.WaitForTimeoutAsync(600);
+            await Assertions.Expect(page.Locator(SaveButton)).ToHaveAccessibleNameAsync("Save");
+            await page.Keyboard.PressAsync("Escape");
+            await Assertions.Expect(panel).ToHaveCountAsync(0);
+
             // With a dialog open over the page, Ctrl S leaves the page alone
             await Heading(page).FillAsync("Not saved under a dialog");
             await page.Locator(".zauber-ws-head").GetByRole(AriaRole.Button, new() { Name = "Back to Legal" }).ClickAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Discard unsaved changes?" })).ToBeVisibleAsync();
             await page.Keyboard.PressAsync("Control+s");
+            await page.WaitForTimeoutAsync(600);
+            await Assertions.Expect(page.Locator(SaveButton)).ToHaveAccessibleNameAsync("Save");
             await page.GetByRole(AriaRole.Button, new() { Name = "Keep editing" }).ClickAsync();
             stored = await site.Data.GetPageAsync(created.Id);
             Assert.Equal("Saved by the keys", Value(stored!.UnpublishedContent!.JsonContent, "heading"));

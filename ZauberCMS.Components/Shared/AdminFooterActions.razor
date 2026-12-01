@@ -76,11 +76,11 @@
     [Parameter] public bool SaveSubmitsForm { get; set; }
 
     /// <summary>
-    /// True when the page's Save is a button in <see cref="ChildContent"/> marked <c>data-zauber-save</c> (the content
-    /// workspace's, beside Save and publish): Ctrl S presses it and the hint shows, as for the footer's own Save. Only a
-    /// page's footer has Ctrl S; a side panel's never does.
+    /// Ctrl S (R3.7). Not set: a page's footer with its own Save has it. True: also when the page's Save is a button in
+    /// <see cref="ChildContent"/> marked <c>data-zauber-save</c> (the content workspace's, beside Save and publish).
+    /// False: none, for a footer whose Save is not its page's save (the upload box's). A side panel's footer never has it.
     /// </summary>
-    [Parameter] public bool SaveShortcut { get; set; }
+    [Parameter] public bool? SaveShortcut { get; set; }
 
     /// <summary>When set, the Cancel button is shown and runs it (a side panel's <c>RequestCloseAsync</c>).</summary>
     [Parameter] public EventCallback<MouseEventArgs> Cancel { get; set; }
@@ -123,11 +123,12 @@
     private void OnSaveBusyChanged(bool busy) => _saving = busy;
 
     // A page's footer with a Save: Ctrl S presses it
-    private bool HasShortcut => Panel == null && (SaveShortcut || SaveSubmitsForm || SaveAsync is not null || Save.HasDelegate);
+    private bool HasShortcut => Panel == null && SaveShortcut != false &&
+                                (SaveShortcut == true || SaveSubmitsForm || SaveAsync is not null || Save.HasDelegate);
 
     private string? ShortcutMark => HasShortcut ? string.Empty : null;
 
-    private string? ShortcutKeys => HasShortcut ? "Control+S" : null;
+    private string? ShortcutKeys => HasShortcut ? "Control+S Meta+S" : null;
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)

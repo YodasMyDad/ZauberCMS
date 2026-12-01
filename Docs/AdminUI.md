@@ -260,7 +260,7 @@ as D320 does, so ties and each database's ordering are the pages' own (counting 
 is not: each database orders GUIDs, NULLs and text its own way). A section tree follows the page shown with
 `TreeAddressFollower` (public, ZP-180, D410; "A section tree follows the page shown" below): its function is given the
 address shown (below the path base, unescaped, without its query) on every navigation and after an editor kept one
-("Discard unsaved changes?", Stay), with whether that is still the latest, which `RevealAsync` takes as `isCurrent`. A plugin's section
+("Discard unsaved changes?", Keep editing), with whether that is still the latest, which `RevealAsync` takes as `isCurrent`. A plugin's section
 tree of products (`ProductTree.razor`), a page of 100 at a time, selecting and scrolling to the product whose page is
 open (the `@code` is tested as written, `tests/ZauberCMS.Components.Tests/Shared/ExampleProductTree.cs`):
 
@@ -297,7 +297,7 @@ open (the `@code` is tested as written, `tests/ZauberCMS.Components.Tests/Shared
 
     protected override async Task OnInitializedAsync()
     {
-        // The tree follows the page shown: on every navigation, and after one an editor kept ("Discard unsaved changes?", Stay).
+        // The tree follows the page shown: on every navigation, and after one an editor kept ("Discard unsaved changes?", Keep editing).
         // Made before the first await, so no navigation is missed while the first page loads
         _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
         _firstPage = LoadFirstPageAsync();
@@ -658,7 +658,14 @@ action, the "Action failed" toast.
   `Func<Task<bool>>`) is its work: true shows the success face for 2 s, false goes straight back to idle; `Click` (no
   outcome) shows busy only; `IsBusy` shows busy from outside (a form's submit). Busy is `aria-busy` and
   `aria-disabled`, never `disabled`, and clicks are ignored; `BusyChanged` tells the footer to disable its other
-  buttons; `RunAsync()` runs it as a click does (Ctrl S). `AdminFooterActions`' Save is one.
+  buttons; `RunAsync()` runs it as a click does. `AdminFooterActions`' Save is one.
+- **`AdminLoadRegion.SkeletonChanged`** (`EventCallback<bool>`): true when the skeleton's bars show, false when the
+  region shows its content again (after their 300 ms), so a page that draws more of its skeleton outside the region
+  shows it with the region's and never flashes it (the content workspace's band and footer, `c02-b`).
+- **`AdminPageState`**: a whole page's state in place of its workspace, at its address (`c02-c`; the 404 and no-access
+  pages `j06-a`, `j06-b`, `p11-b`, `p11-c`, `p12-c` have the same look): `Icon` ("search_off"), `Title` (the page's
+  `h1`, "Content not found"), `Text`, and a link back to the section's start (`ActionText`, `ActionUrl`, a site
+  address), drawn as the primary button; shown only with both.
 
 ## Dialogs, confirms, notifications
 
@@ -859,10 +866,10 @@ the summary, so nothing is lost.
 An editor that holds changes until a Save puts `<UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>`
 (`Shared/UnsavedChangesGuard.razor`) inside its markup, next to its fields. `HasChanges` is a `Func<bool>` asked each
 time something would drop the changes: return whether the values differ from the ones loaded or saved (compare
-them; don't count events, so a value set back is no change). The guard then asks "Discard unsaved changes?" ("Discard
-changes" / "Stay") before:
+them; don't count events, so a value set back is no change). The guard then asks "Discard unsaved changes?" with our
+confirm (R3.9, `s12-a`: "Keep editing" first with the focus, a red "Discard"; Escape keeps editing) before:
 
-- a navigation inside the admin (a tree item, a link, Back): `NavigationLock`; Stay keeps the page, and the trees
+- a navigation inside the admin (a tree item, a link, Back): `NavigationLock`; Keep editing keeps the page, and the trees
   select its node again (`TreeState.OnNavigationKept`, which a plugin's tree can follow too). A navigation to the
   address already shown (a save that reloads its page) does not ask;
 - a reload, closing the tab or an address outside the admin: the browser's own question;
@@ -870,7 +877,7 @@ changes" / "Stay") before:
 
 A text field typed in and not yet left counts as a change (a field sends its value when it is left), so typing
 followed straight by Back or a reload asks too (`UnsavedChangesGuard.razor.js`, which also asks the browser's
-question; a page load right after "Discard changes" is not asked about twice). A change in the guard's region that
+question; a page load right after "Discard" is not asked about twice). A change in the guard's region that
 does not render the editor (a child that edits its own part, such as a content type's property row) makes the script
 ask the guard again (`RecheckChanges`), so the browser's question is right too. Escape in a field being typed in
 still belongs to the field (D154): Tab to a button, or use the close button.
@@ -908,7 +915,8 @@ Create; its Actions are the bin's (Restore, Delete). Restore takes it out with w
 whose page or folder is still in the bin, or gone, asks where to put it, D470: "Recycle bins" above) and the page is
 editable again. A list-view page in
 the bin opens in the editor, and a folder page for a binned folder opens the folder's item page. An id not stored
-says so ("not found", "unable to load") and the page goes to the section's start in place of the address; it leaves
+says so: a content page in place, at its address (R3.4, `AdminPageState`); the other pages say "not found" and go to
+the section's start in place of the address; such a page leaves
 once it is drawn (`OnAfterRender`), since a navigation while a full page load draws its first page loads the next one
 in full and the notification is lost (ZA-570; the content type page does the same). A plugin's page for its own
 binned item uses the same two parts: `<RecycledItemNotice Binned="…" Restore="…"/>` above its tabs and
@@ -952,7 +960,7 @@ person changes it: one that rewrites its value as it loads makes the page ask be
 - `TreeState` (scoped per circuit): selected node, expanded nodes, `CurrentSection`, and an old shared child cache
   (`HasChildrenCache`, `ClearChildCache`) that the built-in content, media and content-type trees no longer use.
 - **A section tree follows the page shown (ZA-369, D262).** On every navigation (a click in the tree, Back, a link,
-  the address bar, a full page load) and after an editor kept one (Stay, `TreeState.OnNavigationKept`), the built-in
+  the address bar, a full page load) and after an editor kept one (Keep editing, `TreeState.OnNavigationKept`), the built-in
   section trees select the node of the address shown and open the levels above it (`TreeState.NodeExpanded`, which
   Radzen expands as the tree renders): Content and Media read the item and open its `Path`, Structure opens a type's
   folders, Users, Settings and a `GenericTree` match a (top-level) node's `Url`, the recycle bins a binned item they
@@ -1138,8 +1146,15 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   `disabled`, so the focus stays on it, with Cancel disabled; given `SaveAsync` (a `Func<Task<bool>>`, true when it
   saved) it then shows "Saved" for 2 s, while `Save` (no outcome, a panel that closes on save) goes straight back to
   idle, as a refused or failed `SaveAsync` does. A form's submit Save shows busy through `IsBusy`. A form whose
-  Save is its submit button (`OnValidSubmit`) puts that button in the content instead: the footer's Save is a plain
-  button.
+  Save is its submit button (`OnValidSubmit`) gives `SaveSubmitsForm` (the content type, role and user pages): the
+  footer's Save is then the form's submit button. **Ctrl S** (R3.7; RV-163): a page's footer (not a side panel's)
+  with a Save shows "Ctrl S to save" before its buttons and Ctrl S (⌘ S) presses that Save, as Umbraco's workspaces
+  do (`AdminFooterActions.razor.js`): the focused field's value is sent first, and the focus is kept through the
+  reload of an editor that draws its fields again (ZA-821); a key held down saves once. Never while a side panel or
+  a dialog is open over the page, and not from a field in its own frame (a TinyMCE box keeps the browser's Ctrl S). A
+  footer whose Save is in its content (the content workspace's, beside Save and publish) marks that button
+  `data-zauber-save` and sets `SaveShortcut="true"`; one whose Save is not its page's save (the upload box) sets
+  `SaveShortcut="false"`.
 - **A side panel that edits something is a form** (D443, ZP-231; Umbraco's sidebar modals end with Close and
   Submit): `<form @onsubmit="Save" @onsubmit:preventDefault>` round its fields, ending in
   `<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>`: Save is the
@@ -1190,8 +1205,22 @@ and labelled by its tab (RV-101). A row shows the property's name, a star when i
 not its alias (RV-103). Info is one card: Page (template, URL, hide from navigation, internal redirect) and Details
 (id, dates, who updated it), then version history (R3.10 rebuilds it). At 768px and below the band wraps (Back and the
 name, the status, then the views and Actions), the icon hides, the tabs scroll in their own box and every target is
-44px. The footer is under the canvas, the band's width; it keeps the path on the left; Save and Save and publish are
-the end of the row and do not wrap under the path. A block's side panel keeps the name box, its meta line and the tabs
+44px. While the page loads (`c02-b`) the band keeps Back (to the Content section's start until the parent is read) and
+the rest is skeleton bars, 300 ms into the load and for at least 300 ms: the cards are in an `AdminLoadRegion` and the
+band's and footer's bars follow its `SkeletonChanged` (RV-160). Only the cards and Info are the `EditForm`, inside that
+region, so the band and the footer stay through a reload (a button's "Saved" keeps its 2 s). An address with no page
+says so in place (`c02-c`, R3.4): `AdminPageState`, "Content not found" with "Go to Content", no band, no footer, no
+toast and no redirect (RV-161). The **footer** (R3.6; `03`, `02d`, `c02-a`) is a 64px bar under the canvas: the
+breadcrumb (the Content section, the ancestors as links, then the name as it is typed, ending in an ellipsis; RV-164),
+"Ctrl S to save", Save (secondary) and Save and publish (the publish role), each an `AdminStateButton` ("Saving…",
+then "Saved"; "Publishing…", then "Published"; the others disabled while one runs). Its ▾ holds only real items,
+Clear changes when a saved draft sits over the published page (R3.21) and Unpublish last when the page is published,
+and is left out when it has none (a new page, or one never published with no draft); the menu opens upward at the
+end of the button, and is a menu button by keyboard: Alt+Down on Save and publish or Down/Up on the ▾ open it, Down
+and Up move, Escape closes it and gives the focus back to the ▾ (`ContentEditor.razor.js`; RV-162). Save and preview
+(R3.12) goes before Save, and Publish with descendants (R3.13) first in the ▾ (`PublishMenuItems`), with their
+features. At 768px and below the footer is Save and a full-width Save and publish. A block's side panel keeps the
+name box, its meta line and the tabs
 at the top of the panel's body, the cards under them (P4 rebuilds it). A content type's name field holds the alias at its end (a lock and the alias). Design,
 Structure, Templates and Settings, then Actions, are the end of that row. Design is the property tabs: each property
 is a row of its name and alias, the editor, and its move, settings and delete; the description and switches sit
@@ -1547,7 +1576,8 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   group of that name; an editor whose control is a single input names it too, with
   `[CascadingParameter] public DynamicContentProperty? Host { get; set; }` and `aria-label="@Host?.PropertyName"`.
 - **Split buttons** (`RadzenSplitButton`) name both parts: `ButtonAriaLabel` for the main part and `OpenAriaLabel`
-  for the arrow ("More save options"); Radzen's own are "Button" and "Open".
+  for the arrow; Radzen's own are "Button" and "Open". The content footer's Save and publish is not one: its ▾
+  ("More publishing options") is a menu button of our own (R3.6, RV-162).
 - **Menu buttons** (a page's "Actions", D224, WAI-ARIA's menu button pattern): `aria-haspopup="menu"` and
   `aria-expanded` while its menu shows; Enter, Space and the arrow keys down and up open the menu (Radzen's context
   menu, opened below the button through `ContextMenuService`, focused on its first item; a key's click has no

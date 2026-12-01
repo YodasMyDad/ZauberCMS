@@ -199,6 +199,27 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     full E2E runs after it, all clean. `ebb7e146`. The R3.2 E2E test deletes its page while the page is open, so its editor leaves on a live
     circuit.
 
+- **UI programme P3e (2026-12-01, R3.4's loading and not found, R3.6's footer, R3.7, R3.9's prompt, R3.21; on
+  `ui-p3e`, for the lead's merge into `rework-2026`; L-10).** Not an audit run. The account in
+  `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-160–RV-166) in `Docs/ui-ux/ROADMAP.md`, the release notes in
+  `Docs/Roadmap.md` ("UI redesign P3 — the content workspace's states, footer and Ctrl S"). Used: ZA-820…ZA-822
+  (ZA-823…ZA-839 unused, skipped, not to be filled).
+  - **ZA-820 (Medium)** a Save and publish the server refused (a name longer than its column, a save hook's veto) on a
+    page never published left the editor's copy marked published: the status said "Published" and the publish
+    menu offered Unpublish for a page that was not on the site; a refused Unpublish the other way round. The save
+    puts the published state back when it is refused (`ContentEditor.SaveAsync`). Test: E2E
+    `ContentWorkspaceTests.Refused_publish_keeps_the_status_as_stored` (failed before: the status read "Published").
+    `947f194f`.
+  - **ZA-821 (Low)** after a save the content editor draws its fields again from the stored page (ZA-039, ZA-127), so
+    the field that had the focus was gone and the focus fell to the page: Ctrl S (R3.7) from a field lost the
+    user's place (guide §9: after a save, focus stays where it was). Ctrl S gives the focus to the field in the same
+    place once it is drawn again, unless the page has put it elsewhere (a refused save focuses the first field in
+    error). Test: E2E `ContentWorkspaceTests.CtrlS_saves_draft` (failed before: the heading box was not focused).
+    `947f194f`.
+  - **ZA-822 (Low)** `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text` failed on
+    `rework-2026`: the content workspace's markup moved into RenderFragments in its `@code` (P3a), where the scan
+    reads Razor attributes as C# literals (inputs' names, values read from the page). `NotText` names them. Test: that
+    test (failed before on `4719aaac`). `947f194f`.
 - **UI programme P2 part 2 (2026-12-01, the trees, R2.5–R2.8, R2.14 and R2.15; the account menu and Your account,
   R2.10; the integrated P2 review and its fixes; on `ui-int`, to be fast-forwarded into `rework-2026`; L-10).** Not an
   audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-82–RV-99) in `Docs/ui-ux/ROADMAP.md`,

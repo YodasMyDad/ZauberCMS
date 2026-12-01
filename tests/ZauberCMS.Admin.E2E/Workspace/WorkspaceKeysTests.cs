@@ -110,7 +110,7 @@ public class WorkspaceKeysTests(AdminSite site)
         var footer = Footer(page);
         await Assertions.Expect(footer.Locator(".zauber-footer-hint")).ToBeVisibleAsync();
         await Assertions.Expect(footer.Locator(".zauber-footer-hint")).ToHaveTextAsync("Ctrl S to save");
-        await Assertions.Expect(footer.Locator("[data-zauber-save]")).ToHaveAttributeAsync("aria-keyshortcuts", "Control+S");
+        await Assertions.Expect(footer.Locator("[data-zauber-save]")).ToHaveAttributeAsync("aria-keyshortcuts", "Control+S Meta+S");
 
         await field.FillAsync(typed);
         await Assertions.Expect(field).ToBeFocusedAsync();

@@ -66,7 +66,7 @@ public sealed class ExampleProductTree : ComponentBase, IDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        // The tree follows the page shown: on every navigation, and after one an editor kept ("Discard unsaved changes?", Stay).
+        // The tree follows the page shown: on every navigation, and after one an editor kept ("Discard unsaved changes?", Keep editing).
         // Made before the first await, so no navigation is missed while the first page loads
         _follower = new TreeAddressFollower(NavigationManager, TreeState, FollowAsync, Logger);
         _firstPage = LoadFirstPageAsync();
