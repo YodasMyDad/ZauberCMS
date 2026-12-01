@@ -306,6 +306,7 @@ public class CompositionRemovalTests : IAsyncLifetime
             command.CommandText.Contains("PropertyValues", StringComparison.OrdinalIgnoreCase) && command.Transaction == null);
         Assert.True((await _build.SaveTypeAsync(await WithoutAsync(pageType.Id, "subtitle"))).Success);
 
+        Assert.True(outside.Seen > 0, "The counter saw none of the site's commands (ZA-701)");
         Assert.Equal(0, outside.Count);
     }
 

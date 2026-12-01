@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
@@ -9,24 +10,32 @@ namespace ZauberCMS.Core.Tests.Infrastructure;
 
 /// <summary>
 /// Counts the database commands the site's DbContexts run while it is alive (those <paramref name="filter"/> keeps),
-/// through EF Core's diagnostic events; the site is told apart from other tests by its connection string.
+/// through EF Core's diagnostic events; the site is told apart from other tests by its connection string. EF Core's
+/// SQL Server provider adds an <c>Application Name</c> to it, so the two are compared by their keys without that one:
+/// compared as text, nothing matched on SQL Server and a test asserting no such command passed there for nothing
+/// (ZA-701). <see cref="Seen"/> lets a test show it counted the site's commands at all.
 /// </summary>
 internal sealed class CommandCounter : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
 {
-    private readonly string? _connectionString;
+    private readonly DbConnectionStringBuilder? _connectionString;
+    private readonly ConcurrentDictionary<string, bool> _isSite = new(StringComparer.Ordinal);
     private readonly Func<DbCommand, bool> _filter;
     private readonly List<IDisposable> _subscriptions = [];
     private readonly List<string> _texts = [];
     private int _count;
+    private int _seen;
 
     public CommandCounter(TestSite site, Func<DbCommand, bool>? filter = null)
     {
-        _connectionString = site.Services.GetRequiredService<IConfiguration>()["Zauber:ConnectionString"];
+        _connectionString = Keys(site.Services.GetRequiredService<IConfiguration>()["Zauber:ConnectionString"]);
         _filter = filter ?? (_ => true);
         _subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
     }
 
     public int Count => _count;
+
+    /// <summary>Every command the site ran while counting, whatever the filter says.</summary>
+    public int Seen => _seen;
 
     /// <summary>The text of each command counted.</summary>
     public IReadOnlyList<string> Texts
@@ -53,8 +62,14 @@ internal sealed class CommandCounter : IObserver<DiagnosticListener>, IObserver<
 
     public void OnNext(KeyValuePair<string, object?> value)
     {
-        if (value.Key == RelationalEventId.CommandExecuting.Name && value.Value is CommandEventData data &&
-            data.Context?.Database.GetConnectionString() == _connectionString && _filter(data.Command))
+        if (value.Key != RelationalEventId.CommandExecuting.Name || value.Value is not CommandEventData data ||
+            !IsSite(data.Context?.Database.GetConnectionString()))
+        {
+            return;
+        }
+
+        Interlocked.Increment(ref _seen);
+        if (_filter(data.Command))
         {
             Interlocked.Increment(ref _count);
             lock (_texts)
@@ -62,6 +77,22 @@ internal sealed class CommandCounter : IObserver<DiagnosticListener>, IObserver<
                 _texts.Add(data.Command.CommandText);
             }
         }
+    }
+
+    private bool IsSite(string? connectionString) =>
+        connectionString != null && _connectionString != null &&
+        _isSite.GetOrAdd(connectionString, s => Keys(s)!.EquivalentTo(_connectionString));
+
+    private static DbConnectionStringBuilder? Keys(string? connectionString)
+    {
+        if (connectionString == null)
+        {
+            return null;
+        }
+
+        var keys = new DbConnectionStringBuilder { ConnectionString = connectionString };
+        keys.Remove("Application Name");
+        return keys;
     }
 
     public void OnError(Exception error)

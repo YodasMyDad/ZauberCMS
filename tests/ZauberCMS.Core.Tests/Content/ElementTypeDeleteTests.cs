@@ -285,6 +285,7 @@ public class ElementTypeDeleteTests : IAsyncLifetime
         var deleted = await _build.DeleteTypeAsync(_card.Id);
 
         Assert.False(deleted.Success);
+        Assert.True(lowered.Seen > 0, "The counter saw none of the site's commands (ZA-701)");
         Assert.Equal(0, lowered.Count);
     }
 
