@@ -5,7 +5,7 @@ using ZauberCMS.Components.Tests.Shared;
 namespace ZauberCMS.Components.Tests.Editors;
 
 /// <summary>
-/// ZA-TBD: the code editor set its height with a &lt;style&gt; in its markup, a rule for every Monaco editor on the
+/// ZA-659: the code editor set its height with a &lt;style&gt; in its markup, a rule for every Monaco editor on the
 /// page, so two code editors on one page both took the height of the last one drawn. Each editor's height is now a
 /// custom property on its own box, read by its scoped class.
 /// </summary>
@@ -19,7 +19,7 @@ public class CodeEditorHeightTests
         });
 
     [Fact]
-    public async Task ZATBD_each_code_editor_keeps_its_own_height()
+    public async Task ZA659_each_code_editor_keeps_its_own_height()
     {
         var low = await RenderAsync(150);
         var high = await RenderAsync(480);
