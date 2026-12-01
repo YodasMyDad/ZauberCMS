@@ -31,7 +31,7 @@ else
 
     @if (Versions.Any())
     {
-        <RadzenDataGrid AllowSorting="true"
+        <RadzenDataGrid AriaLabel="@L["content_versionHistory"]" AllowSorting="true"
                         AllowPaging="true"
                         PageSize="10"
                         Data="Versions"

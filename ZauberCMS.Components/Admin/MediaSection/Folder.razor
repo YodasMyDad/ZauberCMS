@@ -27,7 +27,7 @@
         <Tabs>
             <RadzenTabsItem Text="@L["general_media"]">
                 @* Named with the folder; a row's name is the control that opens it (Roadmap D432, ZA-580) *@
-                <RadzenDataGrid data-zauber-grid-label="@(EditFolder?.Name ?? L["general_media"])" AllowFiltering="false"
+                <RadzenDataGrid AriaLabel="@(EditFolder?.Name ?? L["general_media"])" AllowFiltering="false"
                                 FilterPopupRenderMode="PopupRenderMode.OnDemand"
                                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                                 AllowPaging="false"

@@ -10,6 +10,7 @@ namespace ZauberCMS.Admin.E2E.Keyboard;
 /// so a Tab on the grid, or on a link in one of its cells, did nothing. <c>admin-accessibility.js</c> moves the focus
 /// to the next (Shift: previous) Tab stop when a Tab in a grid was prevented and nothing moved the focus. Each grid is
 /// tabbed into and out of, both ways, one key press at a time, in its own browser context; nothing is changed.
+/// ZA-685: and each grid's keyboard part (<c>role="grid"</c>) has a name (the audit log's had none).
 /// </summary>
 public class DataGridKeyboardTests(AdminSite site)
 {
@@ -85,6 +86,8 @@ public class DataGridKeyboardTests(AdminSite site)
         await page.EvaluateAsync(Helpers);
         var inside = await page.EvaluateAsync<int>("i => __e2eGrid.inside(i)", grid);
         Assert.True(inside >= 1, "The grid is a Tab stop");
+        var name = await page.EvaluateAsync<string?>("i => __e2eGrid.grid(i).getAttribute('aria-label')", grid);
+        Assert.False(string.IsNullOrWhiteSpace(name), $"ZA-685: the grid on {screen} has no name");
 
         // Tab: into the grid, through its stops, and out after it, the focus moving at every press
         Assert.True(await page.EvaluateAsync<bool>("i => __e2eGrid.focusBefore(i)", grid));

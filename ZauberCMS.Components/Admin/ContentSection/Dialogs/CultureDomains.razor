@@ -36,7 +36,7 @@
         <CentreColumn>
             <p class="zauber-help zauber-lead" id="cultureDomainsHelp">@L["content_domainNamesHelp"]</p>
             @* A row's fields are named by aria-label (one per row), and the domain box is described by the help *@
-            <RadzenDataGrid @ref="Grid" AllowFiltering="false"
+            <RadzenDataGrid @ref="Grid" AriaLabel="@L["content_domains"]" AllowFiltering="false"
                             AllowPaging="false"
                             PageSize="@(500)"
                             Data="@Domains">

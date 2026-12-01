@@ -252,22 +252,7 @@
         }
     });
 
-    // 5. Radzen's DataGrid puts the attributes it does not declare on its outer element, and the part the keyboard reaches
-    //    (role="grid") has no name. A grid given data-zauber-grid-label="…" (the page's title, Roadmap D432) names that
-    //    part with it; a calendar in a column's filter (also role="grid") keeps its own.
-    const gridLabelSelector = '[data-zauber-grid-label]';
-
-    function nameGrids() {
-        for (const outer of document.querySelectorAll(gridLabelSelector)) {
-            const name = outer.getAttribute('data-zauber-grid-label');
-            const grid = outer.querySelector(':scope > [role="grid"]');
-            if (grid && name && grid.getAttribute('aria-label') !== name) {
-                grid.setAttribute('aria-label', name);
-            }
-        }
-    }
-
-    // 6. Enter in a Radzen list box's filter box filters; it does not send the form round it (a side panel is a form
+    // 5. Enter in a Radzen list box's filter box filters; it does not send the form round it (a side panel is a form
     //    whose Enter saves, Roadmap D443, and an editor page's EditForm saves the whole type). The browser's implicit
     //    submission is the key's default action: Radzen's own handling of the key is left as it is.
     document.addEventListener('keydown', e => {
@@ -277,7 +262,7 @@
         }
     }, true);
 
-    // 7. Tab leaves a Radzen DataGrid (ZA-652, WCAG 2.1.2). The grid (div.rz-data-grid-data, a Tab stop) has
+    // 6. Tab leaves a Radzen DataGrid (ZA-652, WCAG 2.1.2). The grid (div.rz-data-grid-data, a Tab stop) has
     //    @onkeydown:preventDefault on a flag that starts true and is set again by an arrow, Page, Home, End, Enter or
     //    Space key (Radzen.Blazor 13.4, RadzenDataGrid.razor.cs): the browser applies it before the server sees the
     //    key, so a Tab on the grid, or on a link in one of its cells, did nothing. When a Tab in a grid was prevented
@@ -333,13 +318,11 @@
             nameSelectAllBoxes();
             nameEditorColourPickers();
             makeToolbars();
-            nameGrids();
         });
     };
 
-    // A tool that becomes disabled (Undo with nothing to undo) leaves the Tab order to another: "disabled" is watched too,
-    // and a grid's name, which changes with the admin's language
+    // A tool that becomes disabled (Undo with nothing to undo) leaves the Tab order to another: "disabled" is watched too
     new MutationObserver(schedule).observe(document.body ?? document.documentElement,
-        { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'data-zauber-grid-label'] });
+        { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
     schedule();
 })();

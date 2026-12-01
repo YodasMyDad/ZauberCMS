@@ -1430,9 +1430,9 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   checker says when its checks start and how many are done (D445, WCAG 4.1.3). A validation message is under its field and the focus goes to the
   first one ("Validation next to the field", WCAG 3.3.1 and 3.3.3).
 - **Grids (D432, ZP-232).** A grid whose row opens an item names itself with the page's title (a dashboard's with its
-  tab or part heading): `data-zauber-grid-label="@L["…"]"` on the `RadzenDataGrid`, which the admin's script copies to
-  the grid's `role="grid"` part (Radzen 13 puts the attributes it does not declare on its outer element and has no
-  parameter for that name). The row's name is the control that opens it, as Umbraco's collection views make the name a
+  tab or part heading): `AriaLabel="@L["…"]"` on the `RadzenDataGrid`, which Radzen (13.4) writes on the grid's
+  `role="grid"` part, the one the keyboard reaches (or `AriaLabelledBy` with a heading's id). Every admin grid is
+  named, a grid whose rows open nothing too (ZA-685). The row's name is the control that opens it, as Umbraco's collection views make the name a
   link: `<GridRowName Name="@data.Name" Url="@(…)"/>` (`Shared/GridRowName.razor`, public) is a link to the item's
   page (under the path base), `OnClick="…"` makes it a button that opens a side panel; it looks like the text it
   replaces, shows a focus ring, and stops its click and keys so the row and the grid's Enter do not open it again.

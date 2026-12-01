@@ -20,7 +20,7 @@
 <AdminBox>
     @* Named with the page's name, its h1; a row's name is a link to the page (Roadmap D432, ZP-232; Umbraco's list view
        makes the name a link) *@
-    <RadzenDataGrid @ref="_grid" data-zauber-grid-label="@(Content?.Name ?? string.Empty)" AllowFiltering="true"
+    <RadzenDataGrid @ref="_grid" AriaLabel="@(Content?.Name ?? string.Empty)" AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.Initial"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                     AllowPaging="true"

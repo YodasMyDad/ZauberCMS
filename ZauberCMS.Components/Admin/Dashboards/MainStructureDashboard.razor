@@ -2,7 +2,7 @@
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionDashboard
 
 @* Named with the dashboard's name; a row's name is a link to the item (Roadmap D432, ZP-232) *@
-<RadzenDataGrid data-zauber-grid-label="@L["dashboards_latestContentTypes"]" AllowFiltering="true"
+<RadzenDataGrid AriaLabel="@L["dashboards_latestContentTypes"]" AllowFiltering="true"
                 FilterPopupRenderMode="PopupRenderMode.Initial"
                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                 AllowPaging="true"

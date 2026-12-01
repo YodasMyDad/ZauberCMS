@@ -18,7 +18,7 @@
 
 <AdminBox>
     @* Named with the page's title; a row's name is the control that opens it (Roadmap D432, ZP-232) *@
-    <RadzenDataGrid @ref="_grid" data-zauber-grid-label="@L["settings_languages"]" AllowFiltering="true"
+    <RadzenDataGrid @ref="_grid" AriaLabel="@L["settings_languages"]" AllowFiltering="true"
                     FilterPopupRenderMode="PopupRenderMode.Initial"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                     AllowPaging="true"
