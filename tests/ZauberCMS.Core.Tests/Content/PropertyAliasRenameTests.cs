@@ -142,6 +142,23 @@ public class PropertyAliasRenameTests : IAsyncLifetime
         Assert.Equal("Meta", (await _build.LoadAsync(page.Id)).GetValue<string>("metaTitle"));
     }
 
+    // Found in review: a value code sets by its alias only (no property id) was never renamed with its property
+    [Fact]
+    public async Task ZA_TBD_a_value_set_by_alias_only_follows_a_rename()
+    {
+        var article = await _build.TypeAsync("article", properties: [TextBox("title")]);
+        var page = await _build.NewAsync(article, "News");
+        page.PropertyData.Add(new Core.Content.Models.ContentPropertyValue
+        {
+            ContentId = page.Id, Alias = "title", Value = "Hello"
+        });
+        await _build.SaveTreeOkAsync(page);
+
+        await RenameAsync(article.Id, "title", "heading");
+
+        Assert.Equal("Hello", (await _build.LoadAsync(page.Id)).GetValue<string>("heading"));
+    }
+
     private async Task RenameAsync(Guid typeId, string from, string to)
     {
         var type = await _build.StoredTypeAsync(typeId);
