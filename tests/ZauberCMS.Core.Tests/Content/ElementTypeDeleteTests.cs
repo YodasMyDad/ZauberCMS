@@ -223,6 +223,27 @@ public class ElementTypeDeleteTests : IAsyncLifetime
         Assert.True(await _build.ExistsAsync(card.Id));
     }
 
+    // Found in review: the values naming a block were matched case-sensitively in memory (and in SQL on PostgreSQL and
+    // SQLite), so a value holding the block's id in upper case was not taken for its holder, and the block was purged
+    [Fact]
+    public async Task ZA_TBD_a_value_holding_a_blocks_id_in_upper_case_still_holds_it()
+    {
+        var (page, block) = await PageWithCardAsync("Home");
+        // Stored by older code: the id in upper case, and no parent on the block to climb from
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            (await db.ContentPropertyValues.SingleAsync(v => v.ContentId == page.Id, Ct)).Value =
+                $"[\"{block.Id.ToString().ToUpperInvariant()}\"]";
+            (await db.Contents.SingleAsync(c => c.Id == block.Id, Ct)).RelatedContentId = null;
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var deleted = await _build.DeleteTypeAsync(_card.Id);
+
+        Assert.False(deleted.Success);
+        Assert.True(await _build.ExistsAsync(block.Id));
+    }
+
     private const int NestedContentTreeMaxDepth = 20;
 
     private async Task<(ContentItem Page, ContentItem Block)> PageWithCardAsync(string name)

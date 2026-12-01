@@ -133,14 +133,17 @@ public partial class ContentService
 
     /// <summary>
     /// The items whose stored values name each of <paramref name="blockIds"/>: one query per chunk of blocks (a value
-    /// holding any of them), matched to each block in memory.
+    /// holding any of them), matched to each block in memory. Ignoring case on every provider (the value lowered in
+    /// SQL, the id written lower case; SQL Server's LIKE ignores case anyway, PostgreSQL's and SQLite's don't), and with
+    /// the ids as parameters, so a chunk of one size has one plan (ZA-TBD).
     /// </summary>
     private static async Task<Dictionary<Guid, List<Guid>>> FindHoldersAsync(IZauberDbContext dbContext,
         List<Guid> blockIds, CancellationToken cancellationToken)
     {
         var holdersOf = blockIds.ToDictionary(id => id, _ => new List<Guid>());
         var value = Expression.Parameter(typeof(ContentPropertyValue), "v");
-        var valueText = Expression.Property(value, nameof(ContentPropertyValue.Value));
+        var valueText = Expression.Call(Expression.Property(value, nameof(ContentPropertyValue.Value)),
+            typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!);
         var contains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
         foreach (var chunk in blockIds.Chunk(50))
         {
@@ -148,7 +151,9 @@ public partial class ContentService
             Expression? any = null;
             foreach (var text in texts)
             {
-                Expression test = Expression.Call(valueText, contains, Expression.Constant(text));
+                // A member of an object, as a closure is: EF sends it as a parameter, not as a literal in the SQL
+                var parameter = Expression.Property(Expression.Constant(new QueryValue(text)), nameof(QueryValue.Text));
+                Expression test = Expression.Call(valueText, contains, parameter);
                 any = any == null ? test : Expression.OrElse(any, test);
             }
 
@@ -159,12 +164,18 @@ public partial class ContentService
             for (var i = 0; i < chunk.Length; i++)
             {
                 holdersOf[chunk[i]].AddRange(rows
-                    .Where(r => r.Value.Contains(texts[i], StringComparison.Ordinal))
+                    .Where(r => r.Value.Contains(texts[i], StringComparison.OrdinalIgnoreCase))
                     .Select(r => r.ContentId).Distinct());
             }
         }
 
         return holdersOf;
+    }
+
+    /// <summary>A value a built query reads as a parameter.</summary>
+    private sealed class QueryValue(string text)
+    {
+        public string Text { get; } = text;
     }
 
     /// <summary>
