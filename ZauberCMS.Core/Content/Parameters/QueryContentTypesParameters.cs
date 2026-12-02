@@ -36,6 +36,11 @@ public class QueryContentTypesParameters
     /// for a screen that says what uses a type, not for a hot path.
     /// </summary>
     public bool IncludeUsage { get; set; }
+
+    /// <summary>
+    /// Loads each type's <see cref="ContentType.LastUpdatedBy"/> (the Structure dashboard's Updated by column, R8.3).
+    /// </summary>
+    public bool IncludeLastUpdatedBy { get; set; }
 }
 
 public enum GetContentTypesOrderBy
@@ -44,5 +49,6 @@ public enum GetContentTypesOrderBy
     DateUpdatedDescending,
     DateCreated,
     DateCreatedDescending,
-    Name
+    Name,
+    NameDescending
 }

@@ -14,4 +14,16 @@ public class DataGridContentParameters : BaseQueryContentParameters
     /// as text, never parsed as a filter expression. Null or empty: every page.
     /// </summary>
     public string? SearchTerm { get; set; }
+
+    /// <summary>
+    /// Loads each page's <see cref="Models.Content.Parent"/> without loading <see cref="Models.Content.PropertyData"/>
+    /// (the Content dashboard and Unpublished content panel, R8.2).
+    /// </summary>
+    public bool IncludeParent { get; set; }
+
+    /// <summary>
+    /// Only pages that are not published yet or have saved unpublished changes (matching
+    /// <see cref="QueryContentParameters.OnlyUnpublished"/>, without loading <see cref="Models.Content.PropertyData"/>; R8.2).
+    /// </summary>
+    public bool OnlyUnpublished { get; set; }
 }

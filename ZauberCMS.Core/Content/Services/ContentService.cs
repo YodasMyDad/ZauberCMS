@@ -137,9 +137,19 @@ public partial class ContentService(
             .Where(x => x.Deleted == false && !x.IsNestedContent)
             .AsQueryable();
 
+        if (parameters.IncludeParent)
+        {
+            query = query.Include(x => x.Parent);
+        }
+
         if (parameters.IncludeChildren)
         {
             query = query.Include(x => x.Children.Where(c => !c.Deleted)).AsSplitQuery();
+        }
+
+        if (parameters.OnlyUnpublished)
+        {
+            query = query.Where(x => x.UnpublishedContentId != null || !x.Published);
         }
 
         if (parameters.AsNoTracking)
@@ -192,12 +202,12 @@ public partial class ContentService(
         {
             query = parameters.OrderBy switch
             {
-                GetContentsOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated),
-                GetContentsOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated),
-                GetContentsOrderBy.DateCreated => query.OrderBy(p => p.DateCreated),
-                GetContentsOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated),
-                GetContentsOrderBy.SortOrder => query.OrderBy(p => p.SortOrder),
-                _ => query.OrderByDescending(p => p.DateUpdated)
+                GetContentsOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated).ThenBy(p => p.Id),
+                GetContentsOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated).ThenBy(p => p.Id),
+                GetContentsOrderBy.DateCreated => query.OrderBy(p => p.DateCreated).ThenBy(p => p.Id),
+                GetContentsOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated).ThenBy(p => p.Id),
+                GetContentsOrderBy.SortOrder => query.OrderBy(p => p.SortOrder).ThenBy(p => p.Id),
+                _ => query.OrderByDescending(p => p.DateUpdated).ThenBy(p => p.Id)
             };
         }
 

@@ -607,6 +607,11 @@ public partial class ContentService
                 query = query.AsNoTracking();
             }
 
+            if (parameters.IncludeLastUpdatedBy)
+            {
+                query = query.Include(x => x.LastUpdatedBy);
+            }
+
             if (parameters.Ids.Count != 0)
             {
                 query = query.Where(x => parameters.Ids.Contains(x.Id));
@@ -671,12 +676,13 @@ public partial class ContentService
                 ? query.OrderBy(p => p.Name).ThenBy(p => p.Id)
                 : parameters.OrderBy switch
                 {
-                    GetContentTypesOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated),
-                    GetContentTypesOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated),
-                    GetContentTypesOrderBy.DateCreated => query.OrderBy(p => p.DateCreated),
-                    GetContentTypesOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated),
-                    GetContentTypesOrderBy.Name => query.OrderBy(p => p.Name),
-                    _ => query.OrderByDescending(p => p.DateUpdated)
+                    GetContentTypesOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated).ThenBy(p => p.Id),
+                    GetContentTypesOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated).ThenBy(p => p.Id),
+                    GetContentTypesOrderBy.DateCreated => query.OrderBy(p => p.DateCreated).ThenBy(p => p.Id),
+                    GetContentTypesOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated).ThenBy(p => p.Id),
+                    GetContentTypesOrderBy.Name => query.OrderBy(p => p.Name).ThenBy(p => p.Id),
+                    GetContentTypesOrderBy.NameDescending => query.OrderByDescending(p => p.Name).ThenBy(p => p.Id),
+                    _ => query.OrderByDescending(p => p.DateUpdated).ThenBy(p => p.Id)
                 };
         }
 
