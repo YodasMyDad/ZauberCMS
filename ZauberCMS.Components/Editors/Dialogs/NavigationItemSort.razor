@@ -3,10 +3,13 @@
 @using ZauberCMS.Core.Shared.Models
 @using TupleExtensions = ZauberCMS.Core.Extensions.TupleExtensions
 
-@* The navigation editor's Sort panel: a row is moved by dragging it or by its Up and Down, the keyboard's way, with the
-   focus kept and a polite status, as the content Sort panel's rows (SortRows; ZA-571, Roadmap D463); the rows can be
-   put in order by name, either way, in one step (ZP-281, D464). It orders a copy, applied on Save (ZA-539). A form,
-   with Cancel beside Save (ZP-231). *@
+@* The navigation editor's Sort panel, laid out as Sort children (UI redesign R3.17, mock-up editors/e09-c; RV-34,
+   Umbraco's sort-children-of-modal.element.ts): "Sort by" and its buttons, then the rows in one card, each its handle,
+   its name and its Up and Down. A row is moved by dragging it or by its Up and Down, the keyboard's way, with the focus
+   kept and a polite status, as the content Sort panel's rows (SortRows; ZA-571, Roadmap D463); the row moved last is
+   tinted. The rows can be put in order by name, either way, in one step (ZP-281, D464). It orders a copy, applied on
+   Save (ZA-539). A form, with Cancel beside Save (ZP-231). The caller titles it ("Sort items" and the property's name,
+   or "Sort children" and the item's). *@
 <form @onsubmit="Save" @onsubmit:preventDefault>
     @* "Discard changes?" before an order not saved is dropped (ZA-539) *@
     <UnsavedChangesGuard HasChanges="@HasChanges"/>
@@ -18,8 +21,10 @@
         <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small"
                       Text="@L["shared_sortByNameDescending"]" Click="@(() => SortByName(true))"/>
     </RadzenStack>
-    <SortRows @ref="_rows" TItem="NavigationItem" Id="sortable" Items="@_items" Name="@(item => item.Name ?? string.Empty)"
-              Move="@Move" MoveTo="@MoveTo" Changed="@(() => { })"/>
+    <AdminBox class="zauber-sort-box">
+        <SortRows @ref="_rows" TItem="NavigationItem" Id="sortable" Items="@_items" Name="@(item => item.Name ?? string.Empty)"
+                  Move="@Move" MoveTo="@MoveTo" Changed="@(() => { })" ItemContent="@Row"/>
+    </AdminBox>
 
     <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
@@ -31,6 +36,8 @@
     /// leaves the order as it was (ZA-539). A caller that read the list it passed after Save keeps working.
     /// </summary>
     [Parameter, EditorRequired] public List<NavigationItem> Items { get; set; } = null!;
+
+    /// <summary>Not used: the panel is named by the title and sub line its caller opens it with.</summary>
     [Parameter] public string PropertyAlias { get; set; } = "NavigationItemSort";
     [CascadingParameter] public IModalService? ModalService { get; set; }
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
@@ -41,6 +48,9 @@
     private SortRows<NavigationItem>? _rows;
     private readonly string _sortById = $"zauberSortBy{Guid.NewGuid():N}";
 
+    // The row moved last (by its Up or Down, or dragged): tinted, as e09-c draws it
+    private NavigationItem? _moved;
+
     protected override void OnInitialized()
     {
         _given = Items;
@@ -48,6 +58,10 @@
     }
 
     private bool HasChanges() => !_items.SequenceEqual(_given);
+
+    // A row's name, which takes the room between its handle and its Up and Down
+    private RenderFragment<NavigationItem> Row => item =>
+        @<span class="@(ReferenceEquals(item, _moved) ? "zauber-sort-name is-moved" : "zauber-sort-name")">@item.Name</span>;
 
     // One place up (-1) or down (+1); false when it is first or last already
     private bool Move(NavigationItem item, int step)
@@ -70,6 +84,7 @@
             return false;
         }
 
+        _moved = _items[from];
         TupleExtensions.SortList((from, Math.Clamp(to, 0, _items.Count - 1)), _items);
         return true;
     }
@@ -81,6 +96,7 @@
         _items = descending
             ? [.. _items.OrderByDescending(x => x.Name ?? string.Empty, comparer)]
             : [.. _items.OrderBy(x => x.Name ?? string.Empty, comparer)];
+        _moved = null;
         _rows?.Announce(L["shared_rowsSorted", L[descending ? "shared_sortByNameDescending" : "shared_sortByNameAscending"].Value].Value);
     }
 
