@@ -6867,6 +6867,41 @@ in `.audit/history.md`, ZA-871 in `.audit/report.md`. How a plugin's items reach
     `shared_pagerNext`, `shared_pagerPrevious`, `shared_pagerRange`, `shared_recycleBinEmptyContentHelp`,
     `shared_recycleBinEmptyMediaHelp`, `shared_recycleBinExpand`, `shared_restorePlaces`.
 
+### UI redesign P3n — validation, Save and preview, Publish with descendants (R3.8, R3.6, R3.12, R3.13, `Docs/ui-ux/ROADMAP.md`)
+
+The decisions are RV-225–RV-229 in `Docs/ui-ux/ROADMAP.md`; the findings (ZA-900–ZA-902) are in `.audit/history.md`
+and `.audit/report.md`. How it works: [AdminUI.md](AdminUI.md) "Validation next to the field", "Dialogs, confirms,
+notifications" and the content workspace's footer.
+
+- **R3.8**: a content page's refused save shows a summary over the cards ("Fix N problems before publishing", or
+  "… before this page can be saved"), each problem its field's label as a link to the field, then its message; the
+  focus goes to the first field in error. No toast for it.
+- **R3.6**: a Save and publish under a page that isn't published is refused (P3j's rule) and says why in the "Not
+  saved" toast.
+- **R3.12**: Save and preview in the content footer (Ctrl Shift P) saves, then shows the draft in the page's preview
+  tab.
+- **R3.13**: Publish with descendants… in the Save and publish menu, on every saved page: a confirm with "Include
+  unpublished pages", then its progress and a summary.
+- **Release notes (D18):**
+  - The content editor and its block panels show no "Not saved" toast for a save refused for field problems: the
+    summary and the fields say it. A refusal they cannot show (a page above not published, a site's save hook) is the
+    "Not saved" toast with its reason. A published page's toast says "'{0}' published", an unpublished one's
+    "'{0}' unpublished".
+  - The Save and publish ▾ is on every saved page now (its first item is Publish with descendants…).
+  - `FormErrorSummary` draws the danger notice's icon; new optional parameters `Fields`, `Title` and `FieldChosen`
+    list each problem as a link to its field. `FieldMessage` tells the form's validation the input it is under.
+  - `AdminConfirmOptions` gains `Body`, `RunAsync`, `RunningTitle`, `BusyText` and `ProgressLabel`: a confirm that
+    stays open for the progress and the result of what it starts. New public types `AdminConfirmProgress`,
+    `AdminConfirmResult`, `FormErrorSummaryField`, and the components `PublishDescendantsQuestion` and
+    `PublishDescendantsSummary` (in the `PublicApiTests` snapshot).
+  - New tokens `size-dialog-wide` (480px) and `size-dialog-summary` (560px).
+  - A field message's icon and text are 6px apart and 6px under the field (`space-icon-gap`); a property editor whose
+    control marks itself (`aria-invalid`) has no danger line beside it.
+  - New text keys `content_fixProblems_*`, `content_fixProblemsSave_*`, `content_problemOnTab`,
+    `content_itemPublished`, `content_itemUnpublished`, `content_saveAndPreview`, `content_saveAndPreviewTooltip`,
+    `content_saveAndPreviewKeys`, `content_publishWithDescendants`, `content_publishDescendants*` and
+    `shared_problemItem`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

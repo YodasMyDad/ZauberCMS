@@ -10,6 +10,7 @@ one line at the top of the run log.
 ## Run log
 
 UI programme P3i (2026-12-01, on `ui-p3i`, RV-200–RV-207; not an audit run): R3.22, the recycle bin link and pages; R3.16's C14 (the recycled-item notice, Restore to a chosen place) and C15 (the Delete confirm). ZA-783 and ZA-870 fixed; ZA-871 open. Tests at `01540764`: release build 0 warnings; E2E 205 (172 passed, 33 skipped: the gated snapshot screens and the wave-2 test), 0 failed. Used: ZA-870, ZA-871.
+UI programme P3n (2026-12-01, on `ui-p3n`, RV-225–RV-229; not an audit run): R3.8 (the content page's validation summary), R3.6's last parts, R3.12's Save and preview, R3.13's Publish with descendants dialog. Tests at `0b8f618c`: release build 0 warnings; the full solution run: Core 2051 passed, 487 skipped (the SQL Server and PostgreSQL variants: no server here), Components 940 passed, 2 skipped (ZA-472), E2E 180 passed, 32 skipped (the gated `BaselineSnapshotTests`), 0 failed. ZA-900 and ZA-901 fixed; ZA-902 open. Used: ZA-900…ZA-902 (ZA-903…ZA-909 unused, skipped, not to be filled).
 UI programme P3j (2026-12-01, on `ui-p3j`, RV-140–RV-145; not an audit run): the backend of R3.6 (a publish needs every page above it published), R3.10 (Restore saves, never publishes; the redirects that point to a page) and R3.13 (publish with descendants, SB2). Tests: the full Core suite on SQLite, PostgreSQL and SQL Server, 2481 passed, 0 failed, 0 skipped; E2E `TreeActionsTests` 31 passed; release build 0 warnings; the template smoke test passed. ZA-800 fixed; ZA-801 open. Next free IDs in this range: ZA-802, RV-146
 UI programme P3k (2026-12-01, on `ui-p3k`, RV-150–RV-156; not an audit run): SB1, the preview of a page's saved draft at `/admin/content/preview/{id}` (R3.12's route and tab; the footer's button is R3.6's lane). Tests at `71802734`: release build 0 warnings; Core 2421 (1973 passed, 448 skipped: the providers this machine was not given), Components 904 (902 passed, 2 skipped: ZA-472) and the E2E suite 191 (159 passed, 32 skipped: the gated snapshot screens), 0 failed; the template smoke test passed (at `114d5ab3`). ZA-810 found and fixed. Used: ZA-810. Next free in the P3k range: ZA-811
 UI programme P3d (2026-12-01, on `ui-p3d`, RV-130–RV-133; not an audit run): RB.8, a type's alias change reaches its pages, blocks, drafts and versions; R3.11's backend, `Content.CreatedById` with the migration `AddContentCreatedById`. Tests: the full Core suite at `98346bb4` on SQLite, PostgreSQL and SQL Server, 2389 passed, 0 failed, 0 skipped; release build 0 warnings; the template smoke test passed. ZA-790 fixed. Next free IDs in this range: ZA-791, RV-134
@@ -92,6 +93,24 @@ After Roadmap Phase 3 (2026-11-25): Build PASS · Warnings: 0 · Tests: 65 (62 p
 After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · Vulnerable packages: 0 · Outdated majors: 1 held on purpose (Serilog.AspNetCore 11, needs .NET 11 packages)
 
 ## Fixed, resolved, closed and declined
+
+- **UI programme P3n (2026-12-01, R3.8, R3.6, R3.12, R3.13; on `ui-p3n`, for the lead's merge into `rework-2026`;
+  L-10).** Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-225–RV-229) in
+  `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3n"). Used: ZA-900…ZA-902.
+  - **ZA-900 (Low)** since the content page's cards moved into its form (a flex column with a space-5 gap, P3a/P3e),
+    the summary, a live region with nothing to say, was a flex item there: every page's first card sat 44px under the
+    canvas's top instead of space-6 (24px), and a shown summary was 36px above the card instead of space-5 (20px).
+    The form's summary takes no room while empty and has no margin of its own. Test: E2E
+    `ContentWorkspaceTests.Required_field_blocks_publish_and_summary_link_focuses_field` (failed before: 44, not 24).
+    `eafef8f0`.
+  - **ZA-901 (Medium)** Publish with descendants showed no progress on SQLite: its calls complete at once, so the run
+    never yielded and the dialog kept its question (no running title, bar or busy verb) until the summary. The confirm
+    yields once running, and the publish runs off the circuit's thread with its progress marshalled back; the bar is
+    named through `RadzenProgressBar.AriaLabel` (an `aria-label` attribute was dropped). Test: E2E
+    `PublishTests.Publish_with_descendants_shows_its_progress`, which records every state the dialog draws (failed
+    before: none while running). `0b8f618c`.
+  - ZA-902 (open, `report.md`): the content page's Unpublish saves the editor's unsaved edits and is refused by field
+    validation.
 
 - **ZA-801 and the audit rows of the other services (2026-12-01, P3l; on `ui-p3l`).** Not an audit run. Release notes
   in `Docs/Roadmap.md` ("Audit rows in the change's own save"), the patterns in `Docs/Services.md` "Audit". Tests:

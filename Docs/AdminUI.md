@@ -732,7 +732,19 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   and stays in the confirm while it is open, even when the menu it was chosen from hands it back, then goes back to
   what opened it (`AdminConfirm.razor.js`, ZA-770);
   at 768px and below it is a sheet at the bottom with the verb on top. The tree's Move to recycle bin uses it; the
-  other confirms move onto it screen by screen (R3.13, R3.16, R3.22 and the rest).
+  other confirms move onto it screen by screen (R3.16, R3.22 and the rest).
+- **A confirm that stays open for what it starts** (R3.13, guide §6.6, `workspace/c19-*`, RV-227): `Body` adds to the
+  question (a name in bold, an option such as a check box: a component of its own, so it draws its own clicks);
+  `RunAsync` (`Func<IProgress<AdminConfirmProgress>, Task<AdminConfirmResult>>`) is what the verb starts. The confirm
+  then shows `RunningTitle`, the progress it reports (`AdminConfirmProgress(Current, Total, Text, ValueText)`: the
+  text, said politely, the percentage and a `RadzenProgressBar` named `ProgressLabel`), the verb busy (`BusyText`), no
+  Cancel, and Escape does nothing; then the `AdminConfirmResult` it gives (title, body, optional icon and tone, `Wide`
+  for a summary that lists what it did) with Close, focused; `ConfirmAsync` answers true once it ran, however it is
+  closed. One that throws shows "Action failed" (the details in the log). Such a confirm is its own dialog, not a
+  sheet: `size-dialog-wide`, `size-dialog-summary` while `Wide`, full width at the top at 768px and below. Work that
+  never yields (SQLite's calls) runs on the thread pool so the progress is drawn (`Task.Run`, ZA-901); report from any
+  thread. Publish with descendants (`ContentEditor`, `Dialogs/PublishDescendantsQuestion`, `PublishDescendantsSummary`)
+  is the first.
 - A list row's Delete asks first (Roadmap D431, ZA-545; Umbraco asks before every delete): the question names the item
   and says what goes with it ("Delete the language French (France) and its texts in 2 dictionary items?"), its title
   is `shared_deleteNamed` ("Delete French (France)"), its buttons `general_delete` and `general_cancel`, as the role
@@ -778,8 +790,7 @@ the reasons no field or summary shows (a service's reason about the whole change
 save that failed with nothing said at all (`ToastNotSaved`). Every save form of the admin does this: media, content
 types and their tabs, properties and property validation, roles, users and their password and roles panels,
 languages, dictionary items, Global Settings, Culture and hostnames, SEO redirects and sitemaps, and the Image
-Cropper's and Media Picker's settings (their crops). The content page and its blocks still add D273's one "Not saved"
-notification (how many fields need correcting and the reasons) until its rebuild (UI redesign R3.8). "Your account"
+Cropper's and Media Picker's settings (their crops), and the content page and its blocks (R3.8). "Your account"
 says what happened in its own status lines (its saves never notify), so it has the field messages and those lines.
 
 **Where messages come from (D230).** An `IValidate<T>`: `result.AddFieldError(nameof(Item.Name), text["…"])`; a
@@ -846,11 +857,19 @@ the summary, so nothing is lost.
   themes. A plugin's form in the admin's layout gets them; one with a layout of its own links the two files.
 - `FieldMessage` (`For` = the input's `Name`, unique on the page) shows the field's messages with the id the input
   points at (`FormValidation.MessageId(For)`), and takes its field out of the summary while it is shown.
-- `FormErrorSummary` is a live region (`role="alert"`) from the start; after `FocusFirstError()` (which
-  `CanSave(item, validation)` calls) it moves the focus to the first `[aria-invalid="true"]` or
-  `[data-zauber-invalid="true"]` in its form, else its side panel, else the page, and to itself when none is shown.
-  Show the tab with the first message before (`SelectedIndex`); `FieldErrorCount Fields="…"` in a tab's `Template`
-  is its count.
+- `FormErrorSummary` is a live region (`role="alert"`) from the start, the danger notice with its icon; after
+  `FocusFirstError()` (which `CanSave(item, validation)` calls) it moves the focus to the first
+  `[aria-invalid="true"]` or `[data-zauber-invalid="true"]` in its workspace (`.zauber-ws`), else its form, else its
+  side panel, else the page, and to itself when none is shown. Show the tab with the first message before
+  (`SelectedIndex`); `FieldErrorCount Fields="…"` in a tab's `Template` is its count.
+- **A summary that lists each problem** (R3.8, `03-workspace-content-validation`, RV-226): give it `Fields` (a
+  `Func<IReadOnlyList<FormErrorSummaryField>>`, the form's fields in its order, each `(Field, Label)`; read again on
+  every change, so a label can say where its field is, "SEO › Meta description"), `Title` (`Func<int, string>`, the
+  title for N problems) and `FieldChosen` (show the part the field is on). Each field with a message is an item, its
+  label a link to the control its `FieldMessage` describes, then the message (`shared_problemItem`); messages no
+  listed field shows are items without a link; after a refused save the first item's field takes the focus. The
+  content page's: "Fix N problems before publishing" after Save and publish, "Fix N problems before this page can be
+  saved" after Save or Save and preview.
 - **Property editors (D231).** The page passes `ValidationField="@ValidationFields.PropertyValue(property.Id)"` to
   `DynamicContentProperty`, which reads the cascading `FormValidation`: the editor's group is marked
   (`data-zauber-invalid`, `aria-describedby`), the message is under it, and a new value clears it. An editor needs
@@ -1230,8 +1249,13 @@ Clear changes when a saved draft sits over the published page (R3.21) and Unpubl
 and is left out when it has none (a new page, or one never published with no draft); the menu opens upward at the
 end of the button, and is a menu button by keyboard: Alt+Down on Save and publish or Down/Up on the ▾ open it, Down
 and Up move, Escape closes it and gives the focus back to the ▾ (`ContentEditor.razor.js`; RV-162). Save and preview
-(R3.12) goes before Save, and Publish with descendants (R3.13) first in the ▾ (`PublishMenuItems`), with their
-features. At 768px and below the footer is Save and a full-width Save and publish. A block's side panel keeps the
+(R3.12, `c17-a`) is the first action, tertiary, with its tooltip and Ctrl Shift P: the click opens the page's named
+preview tab in the browser at once (`ContentEditor.razor.js`, so a popup blocker allows it), the save then shows the
+draft there, and a refused save closes the tab while it is still empty (RV-228). Publish with descendants… (R3.13) is
+the ▾'s first item, so the ▾ shows on every saved page; it opens our confirm, kept open for the progress and the
+summary (RV-227). A refused save shows the summary of its problems and no toast (R3.8); a Save and publish refused
+because a page above isn't published says so in the "Not saved" toast (RV-225). At 768px and below the footer is
+Save and preview (an icon), Save and a full-width Save and publish. A block's side panel keeps the
 name box, its meta line and the tabs
 at the top of the panel's body, the cards under them (P4 rebuilds it). A content type's name field holds the alias at its end (a lock and the alias). Design,
 Structure, Templates and Settings, then Actions, are the end of that row. Design is the property tabs: each property

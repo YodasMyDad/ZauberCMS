@@ -188,6 +188,18 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   sentence; new keys where the words change, the old ones removed. Test: a guard over the `Toast*` calls' keys, or a
   test per changed toast.
 
+### ZA-902 [Medium/Medium] The content page's Unpublish saves the editor's unsaved edits, and field validation can refuse it
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor` (`SaveAsync(SaveKind.Unpublish)`, the ▾'s Unpublish) · Category: B (correctness) · Since: 2026-12-01 (found by UI programme P3n, R3.8; older than P3) · Roadmap: UI programme P3 (the workspace lane), with the tree's Unpublish (`ContentPublishing.SetPublishedAsync`)
+- Issue / Trigger: Unpublish is the editor's save with `Published = false`: it runs the page's validators and saves the
+  working copy, so edits not saved yet are saved with it, and a page with an empty required field can't be taken off
+  the site until the field is filled (the summary says "Fix N problems before this page can be saved"). Umbraco's
+  Unpublish calls the unpublish endpoint for the stored document and saves nothing
+  (`documents/documents/publishing/workspace-context/document-publishing.workspace-context.ts`, `unpublish`), with no
+  validation. The tree's Unpublish validates the stored page too.
+- Fix: Unpublish takes the stored page off the site without the editor's edits and without validation (a Core
+  unpublish, or the save of the stored page), the edits left in the editor; the same for the tree's. Test: E2E an
+  invalid edited page unpublishes, its edits unsaved, and a stored page with an empty required field unpublishes.
+
 ## Improvement proposals
 
 ### ZP-340 [Medium/Small] The snapshot suite shoots every state P2 built
