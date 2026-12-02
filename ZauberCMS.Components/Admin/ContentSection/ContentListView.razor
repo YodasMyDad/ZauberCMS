@@ -365,7 +365,8 @@
     private string SortIcon(string column) =>
         _orderBy != column ? "unfold_more" : _descending ? "arrow_downward" : "arrow_upward";
 
-    // Filtered on the server as the name is typed, a moment after the last key (Umbraco's collection filter)
+    // Filtered on the server as the name is typed, 500 ms after the last key, as Umbraco's collection filter waits
+    // (core/collection/components/collection-filter-field.element.ts:18)
     private async Task OnFilterInput(ChangeEventArgs e)
     {
         _filter = e.Value?.ToString() ?? string.Empty;
@@ -374,7 +375,7 @@
         var token = _filterDelay.Token;
         try
         {
-            await Task.Delay(300, token);
+            await Task.Delay(500, token);
         }
         catch (TaskCanceledException)
         {

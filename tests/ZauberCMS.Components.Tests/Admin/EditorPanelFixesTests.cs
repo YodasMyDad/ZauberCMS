@@ -161,6 +161,27 @@ public class EditorPanelFixesTests
     }
 
     [Fact]
+    public async Task ZA843_sort_children_of_a_page_deleted_meanwhile_says_so_and_opens_nothing()
+    {
+        await using var services = MenuServices(Fake<IContentService>.Create((method, _) => method.Name switch
+        {
+            // Deleted for good in another admin since the tree drew it
+            nameof(IContentService.GetContentAsync) => Task.FromResult<Content?>(null),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        var menu = ActivatorUtilities.CreateInstance<SortContentContextMenu>(services);
+        var gone = new Content { Name = "Gone" };
+        var args = TreeContextMenuSource.ArgsFor(gone, gone.Name, 0, 0);
+
+        // It threw a NullReferenceException (dbContent!.Children)
+        await menu.ContextMenuAction(args, new MenuItemEventArgs(), services.GetRequiredService<NavigationManager>(),
+            services.GetRequiredService<ContextMenuService>(), NoModals());
+
+        var toast = Assert.Single(services.GetRequiredService<NotificationService>().Messages);
+        Assert.Equal(NotificationSeverity.Error, toast.Severity);
+    }
+
+    [Fact]
     public async Task ZA594_the_root_sort_reads_every_root_page_the_unpublished_too_in_sort_order()
     {
         var queries = new List<QueryContentParameters>();
