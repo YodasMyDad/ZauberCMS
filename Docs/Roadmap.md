@@ -7532,6 +7532,22 @@ parts", "Dialogs, confirms, notifications" and "Access".
     `settings_maxImageSizeDescription`, `settings_adminEmailAddressesDescription` (C6), `settings_dictionaryValuesCaption`
     ("Set the value for each language"). Removed: `settings_dictionaryValueFor` (each text box is labelled by its
     language's row now).
+### UI redesign p5a — the content type workspace (R5.1, R5.2, R5.3, R5.17, R5.19, `Docs/ui-ux/ROADMAP.md`)
+
+The content type, element type, composition and folder pages are the content workspace now: the header band with the
+name, the alias and its lock, the description, the views and Actions; the type's tabs in the band with their tools;
+one card per tab; the footer's breadcrumb, Ctrl S and Save. How it behaves: [AdminUI.md](AdminUI.md) "The content type
+workspace". Decisions RV-310 and on, findings ZA-1060 and on (`.audit/history.md`).
+
+- **Release notes (D18):**
+  - A content type's alias follows its name only while the type is new, as it is typed; once saved it is locked, and
+    "Unlock alias" in the header edits it in place (it was changed by every rename). A property's alias likewise.
+  - `SlugHelper` with `Config.UseCamelCase` now makes a camel-case slug ("Social sharing" is `socialSharing`; it ran
+    the words together, `Socialsharing`), as the type editor's aliases are made (ZA-1060). Existing aliases are not
+    changed; a site's own code with `UseCamelCase` gets the new form.
+  - Text keys added (Components `Structure.resx`): `structure_backTo`, `structure_chooseIconCurrent`,
+    `structure_unlockAlias`, `structure_lockAlias`, `structure_aliasLocked`, `structure_typeTabs`,
+    `structure_templatesNote`, `structure_lastUpdatedBy`.
   - No public type, schema or setting changed.
 
 ## Open questions for the owner

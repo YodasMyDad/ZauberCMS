@@ -426,19 +426,8 @@ public class EditorPanelFixesTests
         Assert.DoesNotContain("ButtonType.Submit", source, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("StructureSection/ContentTypeEditor.razor", "LoadStoredTypeAsync")]
-    public void ZP230_an_editor_s_header_ends_with_the_actions_menu_of_its_stored_item(string page, string loader)
-    {
-        var source = Source("Admin/" + page);
-        var actions = Regex.Match(source, "<Actions>(?<body>.*?)</Actions>", RegexOptions.Singleline).Groups["body"].Value;
-
-        // At the end of the header's tools, the editing tools before it (Umbraco's workspace entity actions)
-        var menu = actions.IndexOf($"<EntityActionsMenu LoadItem=\"@{loader}\"", StringComparison.Ordinal);
-        Assert.True(menu > 0, $"{page}: no Actions menu in the header");
-        Assert.DoesNotContain("<RadzenButton", actions[menu..], StringComparison.Ordinal);
-        Assert.Contains("<RadzenButton", actions[..menu], StringComparison.Ordinal);
-    }
+    // ZP-230 (an editor's band ends with the Actions menu of its stored item): the content type editor (R5.1) and the user
+    // and role pages (R7.7, R7.8) are workspaces now: ContentTypeWorkspaceTests, UsersPagesTests
 
     [Fact]
     public void ZA590_saving_a_content_type_keeps_the_parent_it_is_stored_under()
@@ -477,7 +466,8 @@ public class EditorPanelFixesTests
             .GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<ZauberCMS.Core.Localization.ZauberText>>()[key].Value);
         // The page's title and its h1 both say it
         Assert.Contains(": CreateTitle)</PageTitle>", source, StringComparison.Ordinal);
-        Assert.Contains("? headerName : CreateTitle)\">", source, StringComparison.Ordinal);
+        Assert.Contains("HeaderTitle => ContentType.Name is { Length: > 0 } name ? name : CreateTitle;", source, StringComparison.Ordinal);
+        Assert.Contains("class=\"zauber-visually-hidden\">@HeaderTitle</AdminHeading>", source, StringComparison.Ordinal);
     }
 
     [Theory]

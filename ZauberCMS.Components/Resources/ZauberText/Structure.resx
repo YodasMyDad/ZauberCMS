@@ -353,6 +353,38 @@
     <value>The editor {0} could not be found, so it was skipped: it may have been removed.</value>
     <comment>Text of the structure_missingEditor toast. {0} = the editor's type name</comment>
   </data>
+  <data name="structure_backTo" xml:space="preserve">
+    <value>Back to {0}</value>
+    <comment>Content type workspace header: the Back button's name and tooltip. {0} = the folder the type is in, or the Structure section's name (sections_structure) for a type at the top level (R5.1)</comment>
+  </data>
+  <data name="structure_chooseIconCurrent" xml:space="preserve">
+    <value>Choose icon. Current icon: {0}</value>
+    <comment>Content type workspace header: the icon tile's accessible name when the type has an icon (t01-a). {0} = the icon's name</comment>
+  </data>
+  <data name="structure_unlockAlias" xml:space="preserve">
+    <value>Unlock alias</value>
+    <comment>Content type workspace header: the lock button beside a locked alias (t20-a)</comment>
+  </data>
+  <data name="structure_lockAlias" xml:space="preserve">
+    <value>Lock alias</value>
+    <comment>Content type workspace header: the open-lock button beside the alias being edited (t20-b)</comment>
+  </data>
+  <data name="structure_aliasLocked" xml:space="preserve">
+    <value>Alias is locked. Unlock to change it.</value>
+    <comment>Content type workspace header: the tooltip of a locked alias (t20-a)</comment>
+  </data>
+  <data name="structure_typeTabs" xml:space="preserve">
+    <value>Tabs on {0}</value>
+    <comment>Content type workspace: accessible name of the tab strip. {0} = the type's name (t01-a)</comment>
+  </data>
+  <data name="structure_templatesNote" xml:space="preserve">
+    <value>There's no template editor. A developer adds a view in code, and it appears here to allow.</value>
+    <comment>Content type workspace, Templates view: the note under the allowed views (t06)</comment>
+  </data>
+  <data name="structure_lastUpdatedBy" xml:space="preserve">
+    <value>{0}, by {1}</value>
+    <comment>Content type workspace, Settings view, Details: when the type was last saved and by whom (t07-a). {0} = when (as Humanize writes it, "2 hours ago"); {1} = the user's name</comment>
+  </data>
   <data name="structure_addPropertyHelp" xml:space="preserve">
     <value>Choose its editor. You name it on the row.</value>
     <comment>Sub line of the Add property panel (the editor picker)</comment>

@@ -23,6 +23,11 @@ public class SlugHelper(SlugHelper.Config? config)
             }
 
             str = CleanWhiteSpace(str, Configuration.CollapseWhiteSpace);
+            if (Configuration.UseCamelCase)
+            {
+                str = ToCamelCase(str);
+            }
+
             str = ApplyReplacements(str, Configuration.CharacterReplacements);
             str = RemoveDiacritics(str);
             str = DeleteCharacters(str, Configuration.DeniedCharactersRegex);
@@ -35,6 +40,23 @@ public class SlugHelper(SlugHelper.Config? config)
     private static string CleanWhiteSpace(string str, bool collapse)
     {
         return Regex.Replace(str, collapse ? @"\s+" : @"\s", " ");
+    }
+
+    // An alias as Umbraco makes one from a name (toCamelCase): the first word starts lower case, each word after it
+    // upper case, the rest as typed; "Social sharing" is socialSharing, "Copy of Article" copyOfArticle (ZA-1060: the
+    // words were only run together, "Socialsharing")
+    private static string ToCamelCase(string str)
+    {
+        var words = str.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var sb = new StringBuilder(str.Length);
+        for (var i = 0; i < words.Length; i++)
+        {
+            var word = words[i];
+            sb.Append(i == 0 ? char.ToLowerInvariant(word[0]) : char.ToUpperInvariant(word[0]));
+            sb.Append(word, 1, word.Length - 1);
+        }
+
+        return sb.ToString();
     }
 
     // Thanks http://stackoverflow.com/a/249126!
@@ -75,6 +97,10 @@ public class SlugHelper(SlugHelper.Config? config)
         public Dictionary<string, string> CharacterReplacements { get; set; } = new() { { " ", "-" } };
         public bool ForceLowerCase { get; set; } = true;
         public bool CollapseWhiteSpace { get; set; } = true;
+        /// <summary>
+        /// Makes the slug camel case, as an alias (Umbraco's way): the first word lower case, each word after it
+        /// starting upper case, with nothing between them ("Hero image" is heroImage). Not lower cased otherwise.
+        /// </summary>
         public bool UseCamelCase { get; set; }
         public string DeniedCharactersRegex { get; set; } = @"[^a-zA-Z0-9\-_]";
     }

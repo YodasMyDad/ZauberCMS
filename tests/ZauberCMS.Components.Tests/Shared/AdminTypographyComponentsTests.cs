@@ -224,8 +224,8 @@ public class AdminTypographyComponentsTests
             .Select(f => Path.GetRelativePath(components, f))
             .ToList();
         Assert.True(offenders.Count == 0, "IconStyle.Light in: " + string.Join(", ", offenders));
-        foreach (var page in new[] { "Admin/ContentSection/ContentEditor.razor", "Admin/StructureSection/ContentTypeEditor.razor",
-                     "Admin/UsersSection/UserEditor.razor" })
+        // (The content type editor's lock is a button since R5.1, its icon the button's: ContentTypeWorkspaceTests)
+        foreach (var page in new[] { "Admin/ContentSection/ContentEditor.razor", "Admin/UsersSection/UserEditor.razor" })
         {
             Assert.Matches("<RadzenIcon Icon=\"(schedule|lock_outline)\" class=\"zauber-icon-sm zauber-icon-muted\" aria-hidden=\"true\"/>",
                 File.ReadAllText(Path.Combine(components, page)));

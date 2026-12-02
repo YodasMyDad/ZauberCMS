@@ -1647,6 +1647,154 @@ button:not(:disabled):hover > .zauber-swatch {
 }
 
 
+/* ---- The band's second line and the tab row's tools (R5.1; guide §6.14; zauber-surface.css .has-sub, .zauber-ws-sub,
+   .zauber-ws-meta, .zauber-ws-tools; mock-ups types/t01-a, t20-a, t20-b). The type workspace is the first to use them;
+   a role's or any workspace whose name has a meta line, or whose tab row has tools, takes the same. ---- */
+
+/* A name with a second line (an alias and a description, t01-a): the band grows past its 64px */
+.zauber-ws-row.has-sub {
+  padding-block: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+}
+
+.zauber-ws-name > .zauber-ws-sub {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: calc(var(--zauber-space-1) / 2);
+  min-width: 0;
+}
+
+.zauber-ws-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  min-width: 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* The description: borderless in the meta line until it is hovered or focused, as the name is */
+.zauber-ws-meta > .zauber-ws-description {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: calc(var(--zauber-space-10) * 9);
+  height: calc(var(--zauber-space-7) - var(--zauber-space-1));
+  padding-inline: var(--zauber-space-2);
+  margin-inline-start: calc(var(--zauber-space-1) / -2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.zauber-ws-meta > .zauber-ws-description:hover {
+  border-color: var(--zauber-color-border-control);
+}
+
+.zauber-ws-meta > .zauber-ws-description:focus {
+  border-color: var(--zauber-color-focus);
+  box-shadow: var(--rz-input-focus-shadow);
+  background: var(--zauber-color-surface);
+}
+
+/* The icon tile as a button (the type workspace's opens the icon picker) */
+button.zauber-ws-icon {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+button.zauber-ws-icon:hover {
+  box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-accent);
+}
+
+/* Cards straight on the canvas keep its column's space-5 step, not the box's own margin as well */
+.zauber-ws-inner > .zauber-box + .zauber-box {
+  margin-top: 0;
+}
+
+/* A footer crumb that is not a page (the type workspace's tree, "Content types"): plain text in the links' tone */
+.zauber-ws > .zauber-footer-actions .rz-breadcrumb-item:not(:last-child) > .rz-label {
+  font-weight: inherit;
+  color: var(--zauber-color-text-secondary);
+}
+
+/* Tools that act on the tabs (Add tab, Edit tab, Reorder, Add property) at the tab row's end; while reordering only
+   "Done reordering", still at the end (s06-b, RV-38) */
+.zauber-ws-tabs:has(> .zauber-ws-tools) {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+}
+
+.zauber-ws-tabs > .rz-tabview {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.zauber-ws-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  margin-inline-start: auto;
+  padding-block: var(--zauber-space-icon-gap);
+}
+
+@media (max-width: 768px) {
+  .zauber-ws-row.has-sub {
+    padding-block: var(--zauber-space-2) var(--zauber-space-3);
+  }
+
+  /* The description takes its own line and the dot before it goes (TY-9) */
+  .zauber-ws-meta {
+    flex-wrap: wrap;
+  }
+
+  .zauber-ws-meta > .zauber-ws-description {
+    flex: 1 1 100%;
+    max-width: none;
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-ws-meta > span[aria-hidden="true"] {
+    display: none;
+  }
+
+  /* Three or more views (a content type's four) take their own row, words only, so every view fits at 390 (TY-9) */
+  .zauber-ws-row > .zauber-viewbar:not(.rz-buttonset-1, .rz-buttonset-2) {
+    flex: 1 1 100%;
+  }
+
+  .zauber-ws-row > .zauber-viewbar:not(.rz-buttonset-1, .rz-buttonset-2) .rz-button {
+    min-width: 0;
+    padding-inline: var(--zauber-space-1);
+    justify-content: center;
+  }
+
+  .zauber-ws-row > .zauber-viewbar:not(.rz-buttonset-1, .rz-buttonset-2) .rz-button .rzi {
+    display: none;
+  }
+
+  /* The tools go under the tabs, each a 44px target */
+  .zauber-ws-tabs:has(> .zauber-ws-tools) {
+    flex-wrap: wrap;
+  }
+
+  .zauber-ws-tools {
+    flex-wrap: wrap;
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .zauber-ws-tools .rz-button {
+    flex: 1 1 auto;
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
+
 /* ---- The workspace's states (R3.4; guide §7.3, §6.12; mock-ups workspace/c02-b, c02-c; the workspace kit's .zws-skel
    and .zws-state, RV-47). ---- */
 
@@ -6304,6 +6452,23 @@ button.zauber-tree-load-more {
   font: var(--zauber-type-small) var(--zauber-font-sans);
   color: var(--zauber-color-text-secondary);
   white-space: nowrap;
+/* ---- The content type workspace (R5.1–R5.3, R5.17, R5.19; guide §7.10; mock-ups types/t01-a, t07-a, t20-a, t20-b,
+   t21-a, s06-a). Content inside the shared surface only: the band, tabs, cards and rows are the surface's. ---- */
+
+/* The type's alias in the band's meta line: the lock, then the alias in the mono face (the old name-box alias, above,
+   sat over the name's box) */
+.zauber-ws-meta .zauber-alias {
+  position: static;
+  height: auto;
+  max-width: none;
+  min-width: 0;
+  gap: calc(var(--zauber-space-1) / 2);
+  pointer-events: auto;
+  font-family: var(--zauber-font-mono);
+  white-space: nowrap;
+}
+
+.zauber-alias-text {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -6460,6 +6625,43 @@ button.zauber-ws-icon:focus-visible {
   .zauber-users-roles .rz-chkbox-label {
     display: inline-flex;
     align-items: center;
+.zauber-alias .rz-button.zauber-alias-lock {
+  width: var(--zauber-space-6);
+  min-width: var(--zauber-space-6);
+  height: var(--zauber-space-6);
+  padding: 0;
+}
+
+.zauber-alias.is-unlocked .rz-button.zauber-alias-lock .rzi {
+  color: var(--zauber-color-accent-text);
+}
+
+/* Unlocked: a small mono box with a visible edge, unlike the description (t20-b) */
+.zauber-alias .rz-textbox.zauber-alias-input {
+  width: calc(var(--zauber-space-10) * 2.5);
+  height: calc(var(--zauber-space-7) - var(--zauber-space-1));
+  padding-inline: var(--zauber-space-icon-gap);
+  font: var(--zauber-type-small) var(--zauber-font-mono);
+  color: var(--zauber-color-text);
+  background: var(--zauber-color-surface);
+  border-color: var(--zauber-color-border-control);
+}
+
+/* A value to read in a card's row (Details' dates), on the line of the label beside it */
+.zauber-type-static {
+  display: block;
+  padding-top: var(--zauber-space-2);
+  color: var(--zauber-color-text);
+}
+
+@media (max-width: 768px) {
+  .zauber-alias .rz-button.zauber-alias-lock {
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-alias .rz-textbox.zauber-alias-input {
     min-height: var(--zauber-size-touch-target);
   }
 }

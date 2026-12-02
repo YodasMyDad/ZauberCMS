@@ -522,6 +522,23 @@ while that is there, else Structure; the role and user pages for Users; someone 
 deleted by {user}"). The content type page's Save keeps the parent the type is stored under, so a Move from the
 menu or the tree is not undone by the page (ZA-590).
 
+**The content type workspace (UI redesign R5.1; UI-UX guide §6.14, §7.10; mock-ups `types/t01-a`, `t20-a`, `t20-b`,
+`t07-a`).** A content type, element type, composition or folder opens in the content page's workspace
+(`Admin/StructureSection/ContentTypeEditor.razor`): the header band (`.zauber-ws-head`) holds Back (to the type's
+folder, else the Structure section's start, RV-310), the icon tile (a button that opens the icon picker; a folder's is
+its folder icon), the name in `type-display` with the alias and the description on a second line (`.zauber-ws-sub`,
+`.zauber-ws-meta`), the views as a select bar (Design, Structure, Templates and Settings; an element type and a
+composition Design and Settings, a folder none) and, once the type is saved, its Actions. Design's tabs sit in the band
+with Add tab, Edit tab, Reorder and Add property at the row's end (`.zauber-ws-tools`); each tab is a card on the canvas.
+The other views are cards too, Settings ending with Details: "Created" (the date) and "Last updated" (when, and by
+whom). The footer is the breadcrumb (Structure, the tree's caption as text, the folders, the name as typed), Ctrl S and
+Save. The whole workspace is the type's form (`EditForm class="zauber-ws"`), so Enter in the name box saves. **The
+alias** follows the name while the type is new (as it is typed) and is locked once saved: the lock button ("Unlock
+alias") turns it into a mono box, focused with its text selected; leaving the box or the open lock ("Lock alias")
+locks it again, an emptied alias made from the name and a typed one cleaned as Change alias cleans one; unlocking a new
+type's alias stops the following (RV-38, RV-311). A changed alias is carried to the type's pages by the save (RB.8). An
+alias made from a name is camel case (`SlugHelper` with `UseCamelCase`: "Social sharing" is `socialSharing`, ZA-1060).
+
 **A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same
 name are one tab on the content type page and the content page, and both order its properties the same way
 (`Admin/Shared/TabPropertyOrder`, internal): by sort order; at an equal one the type's own first, then the

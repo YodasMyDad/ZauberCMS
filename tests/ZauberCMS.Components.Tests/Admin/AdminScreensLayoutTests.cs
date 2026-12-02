@@ -62,24 +62,9 @@ public class AdminScreensLayoutTests
         Assert.Contains("class=\"rz-link\"", link, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("StructureSection/ContentTypeEditor.razor")]
-    public void D390_an_editor_s_header_is_inside_its_form_so_enter_in_the_name_box_saves(string page)
-    {
-        var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "ZauberCMS.Components", "Admin", page));
-        var form = source.IndexOf("<EditForm", StringComparison.Ordinal);
-        var formEnd = source.IndexOf("</EditForm>", StringComparison.Ordinal);
-        var header = source.IndexOf("<AdminPageHeader Title=\"@(", StringComparison.Ordinal);
-        var nameBox = source.IndexOf("Name=\"Name\"", StringComparison.Ordinal);
-        var summary = source.IndexOf("<FormErrorSummary/>", StringComparison.Ordinal);
-
-        // The name box is the header's, the header is the form's, and the summary comes first, as before
-        Assert.True(form >= 0 && summary > form && header > summary && nameBox > header && formEnd > nameBox,
-            $"{page}: the header with the name box is not inside the EditForm after its summary");
-        Assert.Contains("<TitleContent>", source, StringComparison.Ordinal);
-        // The footer's Save is the form's submit button (R3.7: so Ctrl S presses it)
-        Assert.Contains("<AdminFooterActions SaveSubmitsForm=\"true\"/>", source, StringComparison.Ordinal);
-    }
+    // D390 (an editor's header inside its form, so Enter in the name box saves): the content type editor (R5.1) and the
+    // user and role pages (R7.7, R7.8) are workspaces now, tested in ContentTypeWorkspaceTests and
+    // UsersPagesTests
 
     private static string RepositoryRoot()
     {
