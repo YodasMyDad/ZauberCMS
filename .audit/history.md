@@ -202,7 +202,7 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   warnings; Components 1152 (1150 passed, 2 skipped: ZA-472); Core on SQLite, the content classes
   (`ZauberCMS.Core.Tests.Content.*`, the provider variants left out: no query changed) 340 passed and
   `ZauberTextResourceTests`, `PublicApiTests`, `PropertyPatternTests`, `FieldValidationTests` and `PluralTests` 130
-  passed; the whole E2E project at `28e359bc`, 261 tests: 228 passed, 33 skipped (the gated snapshot screens and
+  passed; the whole E2E project at `c1892e6b`, 259 tests: 226 passed, 33 skipped (the gated snapshot screens and
   ZA-472), 0 failed.
   - **ZA-940 (Low)**: a navigation row that opened its item stayed `aria-selected="true"` with Radzen's selected class
     after its panel closed, when the panel's result came back at once: the editor cleared the tree's value, but
