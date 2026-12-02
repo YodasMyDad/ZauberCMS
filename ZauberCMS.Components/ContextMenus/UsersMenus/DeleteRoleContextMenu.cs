@@ -48,14 +48,15 @@ public class DeleteRoleContextMenu(IMembershipService membershipService, IBackOf
 
         // The caller checks access, not the service (Roadmap D27, D68), as the role page did
         var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var name = branch.Name ?? string.Empty;
         var mayDelete = await backOfficeAccess.CanDeleteRoleAsync(user, branch.Id);
         if (!mayDelete.Allowed)
         {
-            notificationService.ToastError(mayDelete.Reason ?? text["users_cannotDeleteRole"].Value);
+            // What did not happen to what, the reason as its text (UI guide §6.7, ZA-781)
+            notificationService.ToastError(text["contextMenus_itemNotDeleted", name], mayDelete.Reason ?? text["users_cannotDeleteRole"].Value);
             return;
         }
 
-        var name = branch.Name ?? string.Empty;
         var confirmed = await confirmService.Confirm(text["users_deleteRoleConfirm", name], text["users_deleteRole"],
             new ConfirmOptions { OkButtonText = text["general_delete"], CancelButtonText = text["general_cancel"] });
         if (confirmed != true)

@@ -75,7 +75,7 @@ public class MoveMediaContextMenu(NotificationService notificationService, IMemb
                 }
                 else
                 {
-                    notificationService.ToastSuccess(text["contextMenus_mediaMoved"]);
+                    notificationService.ToastSuccess(text["content_movedNamed", media.Name ?? string.Empty]);
                     await appState.NotifyMediaChanged(media, user?.UserName ?? "Unknown");
                 }
             }

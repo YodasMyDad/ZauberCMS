@@ -53,7 +53,8 @@
             }
             else
             {
-                NotificationService.ToastError(L["general_error"], result.Messages.MessagesAsString());
+                // The tag it could not add, the service's reasons one a line (UI guide §6.7, ZA-781)
+                NotificationService.ToastError(L["shared_tagNotAdded", _newItem.TagName], result.Messages.MessagesAsString());
             }
         }
     }
@@ -91,7 +92,8 @@
         }
         else
         {
-            NotificationService.ToastError(L["general_error"], result.Messages.MessagesAsString());
+            // Named as it still is: the rename did not go through (UI guide §6.7, ZA-781)
+            NotificationService.ToastError(L["shared_tagNotRenamed", tag.TagName], result.Messages.MessagesAsString());
         }
     }
 
@@ -134,7 +136,7 @@
             var result = await TagService.SaveTagAsync(new SaveTagParameters { Id = tag.Id, TagName = tag.TagName, SortOrder = tag.SortOrder});
             if (!result.Success)
             {
-                NotificationService.ToastError(L["general_error"], result.Messages.MessagesAsString());
+                NotificationService.ToastError(L["shared_tagNotSorted", tag.TagName], result.Messages.MessagesAsString());
             }
         }
     }

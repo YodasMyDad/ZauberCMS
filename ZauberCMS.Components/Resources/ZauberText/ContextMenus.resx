@@ -15,9 +15,6 @@
   <data name="contextMenus_contentHasNoChildrenToSort" xml:space="preserve">
     <value>When {0} has pages under it, you can sort them here.</value>
   </data>
-  <data name="contextMenus_contentTypeMoved" xml:space="preserve">
-    <value>Content type moved</value>
-  </data>
   <data name="contextMenus_createComposition" xml:space="preserve">
     <value>Create composition…</value>
   </data>
@@ -86,19 +83,13 @@
   <data name="contextMenus_emptyRecycleBinTitle" xml:space="preserve">
     <value>Empty recycle bin?</value>
   </data>
-  <data name="contextMenus_folderHasNoChildrenToSort" xml:space="preserve">
-    <value>Sorry, nothing to sort as this folder has no children</value>
-  </data>
   <data name="contextMenus_itemDeleted" xml:space="preserve">
     <value>'{0}' deleted</value>
-    <comment>{0} = the media name</comment>
+    <comment>Toast after a delete. {0} = the item's name: a page, media item, content type, role or user</comment>
   </data>
   <data name="contextMenus_itemRestored" xml:space="preserve">
     <value>'{0}' restored</value>
     <comment>{0} = the media name</comment>
-  </data>
-  <data name="contextMenus_mediaMoved" xml:space="preserve">
-    <value>Media moved</value>
   </data>
   <data name="contextMenus_mediaMovedToRecycleBin" xml:space="preserve">
     <value>Moved to the recycle bin</value>
@@ -178,13 +169,6 @@
   <data name="contextMenus_noChildren" xml:space="preserve">
     <value>There are no children</value>
     <comment>Sort children panel with nothing to sort (c10-g): the empty state's title</comment>
-  </data>
-  <data name="contextMenus_nothingToSort" xml:space="preserve">
-    <value>Hmmmm</value>
-    <comment>Summary of the notice that there is nothing to sort</comment>
-  </data>
-  <data name="contextMenus_partiallyCompleted" xml:space="preserve">
-    <value>Partially completed</value>
   </data>
   <data name="contextMenus_publicAccess" xml:space="preserve">
     <value>Public access</value>
@@ -296,5 +280,33 @@
   <data name="contextMenus_noContentAccess" xml:space="preserve">
     <value>You don't have access to Content.</value>
     <comment>Notification when the tree's Publish or Unpublish is refused: the user may not open the Content section</comment>
+  </data>
+  <data name="contextMenus_recycleBinEmptied" xml:space="preserve">
+    <value>Recycle bin emptied</value>
+    <comment>Toast title after Empty recycle bin; its text is contextMenus_recycleBinItemsDeleted</comment>
+  </data>
+  <data name="contextMenus_recycleBinNotEmptied" xml:space="preserve">
+    <value>Recycle bin not emptied</value>
+    <comment>Error toast title when Empty recycle bin deleted nothing; its text is contextMenus_recycleBinItemsPartlyDeleted</comment>
+  </data>
+  <data name="contextMenus_recycleBinPartlyEmptied" xml:space="preserve">
+    <value>Recycle bin partly emptied</value>
+    <comment>Warning toast title when Empty recycle bin deleted some items but not all; its text is contextMenus_recycleBinItemsPartlyDeleted</comment>
+  </data>
+  <data name="contextMenus_itemNotSorted" xml:space="preserve">
+    <value>'{0}' not sorted</value>
+    <comment>Error toast title when Sort children could not save a page's place; the service's reasons are its text. {0} = the page</comment>
+  </data>
+  <data name="contextMenus_nothingToSortIn" xml:space="preserve">
+    <value>Nothing to sort in '{0}'</value>
+    <comment>Info toast when Sort is chosen on a media folder with nothing in it. {0} = the folder</comment>
+  </data>
+  <data name="contextMenus_itemNotMovedToRecycleBin" xml:space="preserve">
+    <value>'{0}' not moved to the recycle bin</value>
+    <comment>Error toast title when the media tree's Move to recycle bin is refused; the service's reasons are its text. {0} = the media item</comment>
+  </data>
+  <data name="contextMenus_itemNotDeleted" xml:space="preserve">
+    <value>'{0}' not deleted</value>
+    <comment>Error toast title when a tree's Delete is refused; the reason is its text. {0} = the role, user or content type</comment>
   </data>
 </root>

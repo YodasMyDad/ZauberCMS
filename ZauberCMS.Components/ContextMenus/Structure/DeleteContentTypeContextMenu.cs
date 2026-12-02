@@ -51,13 +51,14 @@ public class DeleteContentTypeContextMenu(IContentService contentService, IBackO
 
         // The caller checks access, not the service (Roadmap D27): a plugin page may show the Structure trees' items
         var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var name = type.Name ?? string.Empty;
         if (!await backOfficeAccess.CanOpenSectionAsync(user, Constants.Sections.StructureSection))
         {
-            notificationService.ToastError(text["structure_cannotDeleteContentType"]);
+            // What did not happen to what, the reason as its text (UI guide §6.7, ZA-781)
+            notificationService.ToastError(text["contextMenus_itemNotDeleted", name], text["structure_cannotDeleteContentType"]);
             return;
         }
 
-        var name = type.Name ?? string.Empty;
         var confirmed = await confirmService.Confirm(
             type.IsFolder ? text["structure_deleteFolderConfirm", name] : text["structure_deleteContentTypeNamedConfirm", name],
             text["shared_deleteNamed", name],

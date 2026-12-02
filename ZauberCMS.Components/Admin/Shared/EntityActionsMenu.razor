@@ -191,7 +191,7 @@
                 TreeAlias, Section ?? TreeState.CurrentSection, ContentService, MediaService);
             if (target == null)
             {
-                NotificationService.ToastError(L["shared_actionsItemNotFound"]);
+                NotificationService.ToastError(L["shared_itemNotFound"], L["shared_itemNotFoundDetail"]);
                 return;
             }
 

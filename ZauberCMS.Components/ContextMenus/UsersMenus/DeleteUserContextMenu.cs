@@ -44,10 +44,12 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
 
         // The caller checks access, not the service (Roadmap D27, D68), as the user page did
         var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var name = target.UserName ?? string.Empty;
         var mayDelete = await backOfficeAccess.CanEditUserAsync(user, target.Id);
         if (!mayDelete.Allowed)
         {
-            notificationService.ToastError(mayDelete.Reason ?? text["users_cannotChangeUser"].Value);
+            // What did not happen to what, the reason as its text (UI guide §6.7, ZA-781)
+            notificationService.ToastError(text["contextMenus_itemNotDeleted", name], mayDelete.Reason ?? text["users_cannotChangeUser"].Value);
             return;
         }
 
@@ -65,7 +67,7 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
             return;
         }
 
-        notificationService.ToastSuccess(text["users_userDeleted"]);
+        notificationService.ToastSuccess(text["contextMenus_itemDeleted", name]);
         // The Users lists and tree reload, and the user's open page leaves (UserEditor)
         await appState.NotifyUserDeleted(target, user.Identity?.Name ?? string.Empty);
     }

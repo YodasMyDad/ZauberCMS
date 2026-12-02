@@ -42,8 +42,9 @@ public class SortMediaContextMenu(IMembershipService membershipService, IMediaSe
         var currentUser = await membershipService.GetCurrentUser();
         if (dbContent!.Children.Count == 0)
         {
-            // Show message if no children
-            notificationService.ToastWarning(text["contextMenus_nothingToSort"], text["contextMenus_folderHasNoChildrenToSort"]);
+            // Nothing failed, so it is said, not warned; the folder named (UI guide §6.7, ZA-781). The Sort panel's
+            // empty state, as content's (c10-g), is the media section's (P6)
+            notificationService.ToastInfo(text["contextMenus_nothingToSortIn", dbContent.Name ?? string.Empty]);
         }
         else
         {

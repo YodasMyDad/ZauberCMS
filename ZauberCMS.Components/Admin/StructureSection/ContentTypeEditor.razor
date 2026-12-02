@@ -652,7 +652,7 @@
         foreach (var component in AllProperties.Select(x => x.Component ?? string.Empty)
                      .Where(x => !ContentProperties.ContainsKey(x)).Distinct(StringComparer.Ordinal))
         {
-            NotificationService.ToastError(L["structure_missingEditor"], L["structure_missingEditorDetail", component]);
+            NotificationService.ToastError(L["structure_missingEditor"], L["structure_missingEditorText", component]);
         }
     }
 

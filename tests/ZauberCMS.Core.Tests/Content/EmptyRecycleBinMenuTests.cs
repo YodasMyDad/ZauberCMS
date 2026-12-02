@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using Radzen;
 using ZauberCMS.Components.ContextMenus.RecycleBinMenus;
 using ZauberCMS.Core.Content.Interfaces;
+using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Shared;
@@ -42,5 +43,43 @@ public class EmptyRecycleBinMenuTests : IAsyncLifetime
 
         var shown = Assert.Single(toasts.Messages);
         Assert.Equal((NotificationSeverity.Info, "The recycle bin is empty", ""), (shown.Severity, shown.Summary, shown.Detail));
+    }
+
+    /// <summary>
+    /// ZA-781: emptying the content bin was titled "Success", which says nothing of what happened; the title says what
+    /// happened to what, the count its one sentence (UI guide §6.7).
+    /// </summary>
+    [Fact]
+    public async Task ZA781_emptying_the_content_bin_says_recycle_bin_emptied_and_how_many()
+    {
+        var type = await _site.CreateContentTypeAsync("page");
+        foreach (var name in new[] { "Old news", "Old offer" })
+        {
+            var page = await _site.CreateContentAsync(type, name);
+            using var binScope = _site.CreateScope();
+            var binned = await binScope.ServiceProvider.GetRequiredService<IContentService>()
+                .DeleteContentAsync(new DeleteContentParameters { ContentId = page.Id, MoveToRecycleBin = true },
+                    TestContext.Current.CancellationToken);
+            Assert.True(binned.Success);
+        }
+
+        using var scope = _site.CreateScope();
+        var services = scope.ServiceProvider;
+        var toasts = new NotificationService();
+        var dialogs = new DialogService(null, null);
+        // The person answers Empty recycle bin
+        dialogs.OnOpen += (_, _, _, _) => dialogs.Close(true);
+        var menu = new DeleteAllContentContextMenu(services.GetRequiredService<IContentService>(),
+            services.GetRequiredService<IMembershipService>(), dialogs, toasts,
+            services.GetRequiredService<AppState>(), services.GetRequiredService<IStringLocalizer<ZauberText>>());
+
+        var args = new TreeItemContextMenuEventArgs();
+        typeof(TreeItemContextMenuEventArgs).GetProperty(nameof(TreeItemContextMenuEventArgs.Value))!
+            .SetValue(args, new TreeStub { Id = Constants.Guids.RecycleBinRootId });
+        await menu.ContextMenuAction(args, new MenuItemEventArgs(), null!, new ContextMenuService(null), null!);
+
+        var shown = Assert.Single(toasts.Messages);
+        Assert.Equal((NotificationSeverity.Success, "Recycle bin emptied", "Successfully deleted 2 items from the recycle bin."),
+            (shown.Severity, shown.Summary, shown.Detail));
     }
 }

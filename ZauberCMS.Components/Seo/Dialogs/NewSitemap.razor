@@ -176,7 +176,7 @@
         {
             if (SeoSitemap.Domain?.Contains("localhost", StringComparison.CurrentCultureIgnoreCase) == true)
             {
-                NotificationService.ToastWarning(L["seo_domainIsLocalhost"]);
+                NotificationService.ToastWarning(L["seo_sitemapDomainIsLocal"], L["seo_sitemapDomainIsLocalText"]);
             }
             await BlazoredModal.CloseAsync(ModalResult.Ok(SeoSitemap));
         }

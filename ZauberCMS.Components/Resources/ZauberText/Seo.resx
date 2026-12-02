@@ -52,9 +52,6 @@
   <data name="seo_domain" xml:space="preserve">
     <value>Domain</value>
   </data>
-  <data name="seo_domainIsLocalhost" xml:space="preserve">
-    <value>You have saved the domain as localhost?</value>
-  </data>
   <data name="seo_enterFullAddress" xml:space="preserve">
     <value>Enter the full address of the page, starting with http:// or https://</value>
     <comment>SEO checker</comment>
@@ -259,5 +256,13 @@
   <data name="seo_sitemapsUnreadable" xml:space="preserve">
     <value>The stored sitemaps could not be read, so nothing was changed.</value>
     <comment>Sitemaps page: the stored list of sitemaps is not in a form ZauberCMS can read; a change would have replaced it (Roadmap D452)</comment>
+  </data>
+  <data name="seo_sitemapDomainIsLocal" xml:space="preserve">
+    <value>Sitemap domain is localhost</value>
+    <comment>Warning toast title when a sitemap is saved with a localhost domain; its text is seo_sitemapDomainIsLocalText</comment>
+  </data>
+  <data name="seo_sitemapDomainIsLocalText" xml:space="preserve">
+    <value>Search engines can't follow its links until the domain is the site's public one.</value>
+    <comment>Text of the seo_sitemapDomainIsLocal toast</comment>
   </data>
 </root>

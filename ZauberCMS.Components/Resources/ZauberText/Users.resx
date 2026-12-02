@@ -145,7 +145,7 @@
     <comment>User page: notification after the roles were saved</comment>
   </data>
   <data name="users_saved" xml:space="preserve">
-    <value>{0} Saved</value>
+    <value>'{0}' saved</value>
     <comment>User and role pages: notification after saving. {0} = the user's or role's name</comment>
   </data>
   <data name="users_sections" xml:space="preserve">
@@ -171,10 +171,6 @@
   <data name="users_updateUsersRoles" xml:space="preserve">
     <value>Update user's roles</value>
     <comment>User page: side panel title of the roles dialog</comment>
-  </data>
-  <data name="users_userDeleted" xml:space="preserve">
-    <value>User deleted</value>
-    <comment>User page: notification after the user was deleted</comment>
   </data>
   <data name="users_yourAccount" xml:space="preserve">
     <value>Your account</value>
@@ -221,11 +217,27 @@
     <comment>Browser tab title of the user page. {0} = the user's name</comment>
   </data>
   <data name="users_roleDeletedBy" xml:space="preserve">
-    <value>{0} was deleted by {1}</value>
+    <value>'{0}' was deleted by {1}</value>
     <comment>Notification when another user deleted the open role and the admin opens Users instead. {0} = the role's name; {1} = the other user's name</comment>
   </data>
   <data name="users_userDeletedBy" xml:space="preserve">
-    <value>{0} was deleted by {1}</value>
+    <value>'{0}' was deleted by {1}</value>
     <comment>Notification when another user deleted the open user and the admin opens Users instead. {0} = the deleted user's name; {1} = the other user's name</comment>
+  </data>
+  <data name="users_notAddedToRole" xml:space="preserve">
+    <value>You were not added to '{0}'</value>
+    <comment>Error toast title when a role made by someone who is not an administrator is saved but they could not be put in it; the service's reasons are its text. {0} = the role</comment>
+  </data>
+  <data name="users_userNotChanged" xml:space="preserve">
+    <value>User not changed</value>
+    <comment>Error toast title when a change to a user is refused; the reason is its text</comment>
+  </data>
+  <data name="users_passwordNotUpdated" xml:space="preserve">
+    <value>Password not updated</value>
+    <comment>Error toast title when a new password is refused; Identity's reasons are its text, one a line</comment>
+  </data>
+  <data name="users_rolesNotUpdated" xml:space="preserve">
+    <value>Roles not updated</value>
+    <comment>Error toast title when a user's new roles are refused; the reasons are its text, one a line</comment>
   </data>
 </root>

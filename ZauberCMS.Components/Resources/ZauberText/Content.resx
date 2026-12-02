@@ -218,10 +218,6 @@
   <data name="content_internalRedirectDescription" xml:space="preserve">
     <value>Choose a different page to show when the user browses to this page's URL</value>
   </data>
-  <data name="content_itemError" xml:space="preserve">
-    <value>{0} Error</value>
-    <comment>{0} = the page name; notification summary when a save fails</comment>
-  </data>
   <data name="content_itemSaved" xml:space="preserve">
     <value>'{0}' saved</value>
     <comment>{0} = the page name; notification summary after a save</comment>
@@ -263,7 +259,7 @@
   </data>
   <data name="content_movedNamed" xml:space="preserve">
     <value>'{0}' moved</value>
-    <comment>Toast after a move. {0} = the page moved</comment>
+    <comment>Toast after a move. {0} = the page, media item or content type moved</comment>
   </data>
   <data name="content_movedToRecycleBin" xml:space="preserve">
     <value>Moved to the recycle bin</value>
@@ -354,15 +350,9 @@
     <value>Recycle bin</value>
     <comment>Content tree: the recycle bin node</comment>
   </data>
-  <data name="content_restoreFailed" xml:space="preserve">
-    <value>Restore failed</value>
-  </data>
   <data name="content_restoreVersion" xml:space="preserve">
     <value>Restore version {0}</value>
     <comment>{0} = the version number; the name screen readers say for the Restore button in the version history</comment>
-  </data>
-  <data name="content_restoreVersionError" xml:space="preserve">
-    <value>An error occurred while restoring the version.</value>
   </data>
   <data name="content_saveAndPublish" xml:space="preserve">
     <value>Save and publish</value>
@@ -573,11 +563,11 @@
     <comment>Content workspace header: the name of the Content | Info select bar, read by screen readers</comment>
   </data>
   <data name="content_pageBinnedBy" xml:space="preserve">
-    <value>{0} was moved to the recycle bin by {1}</value>
+    <value>'{0}' was moved to the recycle bin by {1}</value>
     <comment>Notification when another user sent the open page (or a page above it) to the recycle bin and the admin opens its parent instead. {0} = the page name; {1} = the other user's name</comment>
   </data>
   <data name="content_pageDeletedBy" xml:space="preserve">
-    <value>{0} was deleted by {1}</value>
+    <value>'{0}' was deleted by {1}</value>
     <comment>Notification when another user deleted the open page for good and the admin opens its parent instead. {0} = the page name; {1} = the other user's name</comment>
   </data>
   <data name="content_pageTitle" xml:space="preserve">
@@ -727,5 +717,13 @@
   <data name="content_publishDescendantsNothingPublished" xml:space="preserve">
     <value>Nothing was published</value>
     <comment>Publish with descendants' dialog when the page itself could not be published, its title (c19-d); the reason under it</comment>
+  </data>
+  <data name="content_changesNotCleared" xml:space="preserve">
+    <value>Changes to '{0}' not cleared</value>
+    <comment>Error toast title when Clear changes fails; the service's reasons are its text. {0} = the page</comment>
+  </data>
+  <data name="content_versionNotRestored" xml:space="preserve">
+    <value>Version {0} not restored</value>
+    <comment>Error toast title when restoring a version fails; its text is trees_actionFailedDetail. {0} = the version number</comment>
   </data>
 </root>

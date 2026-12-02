@@ -77,7 +77,7 @@ public class MoveContentTypeContextMenu(NotificationService notificationService,
             }
             else
             {
-                notificationService.ToastSuccess(text["contextMenus_contentTypeMoved"]);
+                notificationService.ToastSuccess(text["content_movedNamed", baseItem.Name ?? string.Empty]);
                 await appState.NotifyContentTypeChanged(baseItem, user?.UserName ?? "Unknown");
             }
         }

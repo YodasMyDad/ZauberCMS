@@ -168,7 +168,7 @@
                 StateHasChanged();
             }
 
-            NotificationService.ToastResult(result, L["settings_deleted"], L);
+            NotificationService.ToastResult(result, L["settings_itemDeleted", item.Key], L);
         }
 
         await RemovalFocus.RestoreAsync(JS);

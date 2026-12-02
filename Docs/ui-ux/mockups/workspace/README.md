@@ -230,8 +230,9 @@ sentence-case and wording changes; new keys come with their task. Where a key is
 - **R3.16, M3.9:** new `content_placesGreyedOut` "{0} can't go inside itself, or under a page whose type doesn't allow it:
   those places are greyed out." (Copy and Move, `c10-f`); new `contextMenus_noChildren` "There are no children"; reword
   `contextMenus_contentHasNoChildrenToSort` to "When {0} has pages under it, you can sort them here." and
-  `contextMenus_folderHasNoChildrenToSort` to "When {0} has media in it, you can sort it here." (`c10-g`);
-  `contextMenus_nothingToSort` ("Hmmmm") is no longer used. New `content_accessSetByAncestorTitle` "Access is set on {0}"
+  a new key for media, "When {0} has media in it, you can sort it here." (`c10-g`; ZA-781 removed
+  `contextMenus_folderHasNoChildrenToSort` and `contextMenus_nothingToSort` ("Hmmmm"): until P6, Sort on an empty media
+  folder is the info toast `contextMenus_nothingToSortIn` "Nothing to sort in '{0}'"). New `content_accessSetByAncestorTitle` "Access is set on {0}"
   and `content_accessSetByAncestorText` "{0} and the pages below it follow the access set on {1}, a page above it. To
   change it, open Public access on {1}." (`c11-b`); Core `content_accessSetByAncestor`, the server's refusal for other
   callers, in plain words: "Access to this page is set on a page above it, and can only be changed there."

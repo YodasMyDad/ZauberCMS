@@ -49,7 +49,9 @@ public class DeleteMediaContextMenu(
             }
             else
             {
-                notificationService.ToastError(deleteResult.Messages.MessagesAsString());
+                // What did not happen to what, the service's reasons one a line (UI guide §6.7, ZA-781)
+                notificationService.ToastError(text["contextMenus_itemNotMovedToRecycleBin", name],
+                    deleteResult.Messages.MessagesAsString());
             }
         }
     }

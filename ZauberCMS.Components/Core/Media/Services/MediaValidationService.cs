@@ -105,7 +105,7 @@ public class MediaValidationService(IMediaService mediaService, NotificationServ
         // Show notifications if changes were made
         if (updatedItems.Count != 0)
         {
-            notificationService.ToastInfo(text["shared_mediaUpdated"], text.Plural("shared_mediaUpdatedDetail", updatedItems.Count));
+            notificationService.ToastInfo(text["shared_mediaUpdated"], text.Plural("shared_mediaUpdatedText", updatedItems.Count));
         }
 
         if (deletedItems.Count != 0)

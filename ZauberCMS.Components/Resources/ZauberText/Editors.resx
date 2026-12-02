@@ -54,9 +54,6 @@
     <value>Block changes not kept</value>
     <comment>A notification's summary</comment>
   </data>
-  <data name="editors_blockChangesNotKeptDetail" xml:space="preserve">
-    <value>The page was reloaded while the block was open. Open the block again and redo the changes.</value>
-  </data>
   <data name="editors_blockDefaultName" xml:space="preserve">
     <value>Block {0}</value>
     <comment>A new block's name; {0} = its number in words, in the admin's language (one, two, …)</comment>
@@ -222,14 +219,6 @@
     <value>Deleted items removed</value>
     <comment>A notification's summary</comment>
   </data>
-  <data name="editors_deletedItemsRemovedDetail_one" xml:space="preserve">
-    <value>{0} deleted item removed or unlinked. Please save the page to persist changes.</value>
-    <comment>Plural form. {0} = the number of images and links taken out</comment>
-  </data>
-  <data name="editors_deletedItemsRemovedDetail_other" xml:space="preserve">
-    <value>{0} deleted items removed or unlinked. Please save the page to persist changes.</value>
-    <comment>Plural form. {0} = the number of images and links taken out</comment>
-  </data>
   <data name="editors_deleteItem" xml:space="preserve">
     <value>Delete {0}</value>
     <comment>{0} = the block's name</comment>
@@ -289,14 +278,6 @@
   <data name="editors_linksUpdated" xml:space="preserve">
     <value>URLs updated</value>
     <comment>A notification's summary</comment>
-  </data>
-  <data name="editors_linksUpdatedDetail_one" xml:space="preserve">
-    <value>{0} link URL updated. Please save the page to persist changes.</value>
-    <comment>Plural form. {0} = the number of links whose address changed</comment>
-  </data>
-  <data name="editors_linksUpdatedDetail_other" xml:space="preserve">
-    <value>{0} link URLs updated. Please save the page to persist changes.</value>
-    <comment>Plural form. {0} = the number of links whose address changed</comment>
   </data>
   <data name="editors_listAmountAllowed" xml:space="preserve">
     <value>Amount allowed</value>
@@ -727,10 +708,6 @@
   <data name="editors_selectItems" xml:space="preserve">
     <value>Select items</value>
   </data>
-  <data name="editors_selectMaxAmount" xml:space="preserve">
-    <value>You can only select a maximum amount of {0}</value>
-    <comment>{0} = the most items that can be selected</comment>
-  </data>
   <data name="editors_selectTags" xml:space="preserve">
     <value>Select tags</value>
   </data>
@@ -948,10 +925,6 @@
   </data>
   <data name="editors_imageCropperRemoveImage" xml:space="preserve">
     <value>Remove image</value>
-  </data>
-  <data name="editors_imageCropperNotAnImage" xml:space="preserve">
-    <value>Choose a JPEG, PNG, WebP, GIF or BMP image: other files cannot be cropped.</value>
-    <comment>Shown when something other than an image is picked</comment>
   </data>
   <data name="editors_imageCropperFocalPoint" xml:space="preserve">
     <value>Focal point</value>
@@ -1288,5 +1261,41 @@
   <data name="editors_dropFilesHere" xml:space="preserve">
     <value>Choose files to upload or drop them here</value>
     <comment>The name of the upload's file input, which covers its drop zone (MultipleMediaUpload; mock-up editors/e05-d)</comment>
+  </data>
+  <data name="editors_tooManySelected" xml:space="preserve">
+    <value>Too many items selected</value>
+    <comment>Error toast title when a checkbox or dropdown list is given more than its maximum; its text is editors_selectAtMost</comment>
+  </data>
+  <data name="editors_selectAtMost" xml:space="preserve">
+    <value>You can select at most {0}, so the extra ones were cleared.</value>
+    <comment>{0} = the list's maximum number of items</comment>
+  </data>
+  <data name="editors_cannotCrop" xml:space="preserve">
+    <value>'{0}' can't be cropped</value>
+    <comment>Error toast title when the image cropper is given a file that is not an image; its text is editors_cropImageTypes. {0} = the media item</comment>
+  </data>
+  <data name="editors_cropImageTypes" xml:space="preserve">
+    <value>Choose a JPEG, PNG, WebP, GIF or BMP image.</value>
+    <comment>Text of the editors_cannotCrop toast</comment>
+  </data>
+  <data name="editors_linksUpdatedText_one" xml:space="preserve">
+    <value>{0} link now goes to its page's new address: save the page to keep it.</value>
+    <comment>Plural form. Text of the editors_linksUpdated toast. {0} = the number of links whose address changed</comment>
+  </data>
+  <data name="editors_linksUpdatedText_other" xml:space="preserve">
+    <value>{0} links now go to their pages' new addresses: save the page to keep them.</value>
+    <comment>Plural form. Text of the editors_linksUpdated toast. {0} = the number of links whose address changed</comment>
+  </data>
+  <data name="editors_deletedItemsRemovedText_one" xml:space="preserve">
+    <value>{0} deleted item was removed or unlinked: save the page to keep the change.</value>
+    <comment>Plural form. Text of the editors_deletedItemsRemoved toast. {0} = the number of deleted items removed or unlinked</comment>
+  </data>
+  <data name="editors_deletedItemsRemovedText_other" xml:space="preserve">
+    <value>{0} deleted items were removed or unlinked: save the page to keep the changes.</value>
+    <comment>Plural form. Text of the editors_deletedItemsRemoved toast. {0} = the number of deleted items removed or unlinked</comment>
+  </data>
+  <data name="editors_blockChangesNotKeptText" xml:space="preserve">
+    <value>The page was reloaded while the block was open: open the block again and redo the changes.</value>
+    <comment>Text of the editors_blockChangesNotKept toast</comment>
   </data>
 </root>

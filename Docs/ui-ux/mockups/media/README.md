@@ -136,7 +136,7 @@ sentence-case changes; new keys come with their task.
   `media_requiresAuthenticationDescription` → "Only visitors who are signed in can open the file.";
   `media_focalPointDescription` → "The focal point is the part that crops keep in view wherever the image is used. A media
   picker or an image cropper can set its own."; `media_deleteImage` "Delete Image" → "Remove image"; `media_saved` "Saved"
-  → "'{0}' saved"; `general_lastUpdated` in sentence case; Core `media_urlRequired` "Choose a file" → "Choose a file for
+  → `media_itemSaved` "'{0}' saved" (done in ZA-781); `general_lastUpdated` in sentence case; Core `media_urlRequired` "Choose a file" → "Choose a file for
   this item.".
 - **R6.3, new:** `media_image` "Image"; `media_file` "File"; `media_removeFile` "Remove file"; `media_dropFileHere` "or drop
   it here" (under `media_chooseFile`); `media_dimensions` "Dimensions" (the value is `editors_imageCropperCropSize` "{0} ×
@@ -150,7 +150,7 @@ sentence-case changes; new keys come with their task.
   become `general_*` keys so media shares them; `content_id` "Id" → "ID" (R3.10).
 - **R6.4, changed:** `media_createFolder` → "Create folder"; `media_createMedia` → "Create media";
   `contextMenus_uploadMedia` → "Upload media"; `contextMenus_createMedia` → "Create media"; `media_chooseWhereToMove` gets
-  its full stop; `contextMenus_mediaMoved` "Media Moved" → "'{0}' moved"; Core `media_nameRequired` → "Enter a name.".
+  its full stop; `contextMenus_mediaMoved` "Media Moved" → `content_movedNamed` "'{0}' moved" (done in ZA-781); Core `media_nameRequired` → "Enter a name.".
 - **R6.4, new:** `media_inFolder` "In {0}"; `media_atTopLevel` "At the top level"; `media_folderCreated` "'{0}' created";
   `media_placesGreyedOutFolder` "{0} can't go inside itself, or into a file: those places are greyed out.";
   `media_placesGreyedOutFile` "{0} can go only into a folder: files are greyed out."; `media_moveDestination` "{0} will be

@@ -61,7 +61,9 @@ public class SortRootContentContextMenu(IContentService contentService, IMembers
                     { Content = c, ExcludePropertyData = true });
                 if (!saveResult.Success)
                 {
-                    notificationService.ToastError(text["general_error"], saveResult.Messages.MessagesAsString());
+                    // The page it could not sort, its reasons one a line (UI guide §6.7, ZA-781)
+                    notificationService.ToastError(text["contextMenus_itemNotSorted", c.Name ?? string.Empty],
+                        saveResult.Messages.MessagesAsString());
                 }
             }
 

@@ -390,8 +390,9 @@ public class EditorAndMediaFixesTests
 
         // It failed on the item it did not find ("This page could not be shown")
         Assert.Empty(page.Renderer.Errors);
-        Assert.Contains(page.Notifications.Messages, m =>
-            m.Severity == NotificationSeverity.Error && m.Summary == "This media item does not exist. It may have been deleted.");
+        // A title that says what happened, and one sentence (UI guide §6.7, ZA-781)
+        Assert.Contains(page.Notifications.Messages, m => m.Severity == NotificationSeverity.Error &&
+            m.Summary == "Media item not found" && m.Detail == "It may have been deleted.");
         Assert.Equal("https://localhost/admin/media", page.Navigation.Requested);
         Assert.True(page.Navigation.Replaced);
         // Nothing of the form: no box, no Save

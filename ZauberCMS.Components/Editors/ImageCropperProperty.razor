@@ -407,7 +407,7 @@
 
         if (!CanCrop(media))
         {
-            NotificationService.ToastError(L["editors_imageCropperNotAnImage"]);
+            NotificationService.ToastError(L["editors_cannotCrop", media.Name ?? string.Empty], L["editors_cropImageTypes"]);
             return;
         }
 

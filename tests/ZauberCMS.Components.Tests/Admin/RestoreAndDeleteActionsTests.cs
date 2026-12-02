@@ -201,10 +201,12 @@ public class RestoreAndDeleteActionsTests
         await new DeleteContentTypeContextMenu(content, access, new SignedIn(), null!, notifications, appState, Text)
             .ContextMenuAction(Args(new ContentType { Name = "Page" }), new MenuItemEventArgs(), null!, new ContextMenuService(null), null!);
 
-        // Asked before the question, as the pages asked (D27, D68): nothing deleted, the reason said
+        // Asked before the question, as the pages asked (D27, D68): nothing deleted, the reason said under a title
+        // that names what was not deleted (UI guide §6.7, ZA-781)
         Assert.Empty(deleted);
-        Assert.Equal(["Not one of your roles", "An administrator", "You cannot delete content types: you may not open Structure."],
-            notifications.Messages.Select(m => m.Summary));
+        Assert.Equal([("'Editor' not deleted", "Not one of your roles"), ("'boss' not deleted", "An administrator"),
+                ("'Page' not deleted", "You cannot delete content types: you may not open Structure.")],
+            notifications.Messages.Select(m => (m.Summary, m.Detail)));
     }
 
     [Fact]
@@ -321,7 +323,7 @@ public class RestoreAndDeleteActionsTests
         await atRoot.ChangedAsync("admin");
 
         Assert.Equal($"https://localhost/admin/structure/updatecontentype/{folder.Id}", inFolder.Navigation.Requested, ignoreCase: true);
-        Assert.Contains(inFolder.Notifications.Messages, m => m.Summary == "Page was deleted by someone");
+        Assert.Contains(inFolder.Notifications.Messages, m => m.Summary == "'Page' was deleted by someone");
         Assert.Equal("https://localhost/admin/structure", atRoot.Navigation.Requested);
         // Your own delete says nothing more than its own notification
         Assert.DoesNotContain(atRoot.Notifications.Messages, m => m.Summary?.Contains("deleted by", StringComparison.Ordinal) == true);

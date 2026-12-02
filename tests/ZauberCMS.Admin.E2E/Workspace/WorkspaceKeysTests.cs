@@ -30,6 +30,10 @@ public class WorkspaceKeysTests(AdminSite site)
     private static ILocator Footer(IPage page) =>
         page.Locator(".zauber-footer-actions").Filter(new LocatorFilterOptions { Has = page.Locator("[data-zauber-save]") });
 
+    // A toast's title: it says what was saved, the item named (UI guide §6.7, ZA-781)
+    private static ILocator ToastTitle(IPage page, string title) =>
+        page.Locator(".zauber-toasts .zauber-toast-title").Filter(new LocatorFilterOptions { HasText = title });
+
     [Fact]
     public async Task CtrlS_saves_user_role_settings()
     {
@@ -42,6 +46,7 @@ public class WorkspaceKeysTests(AdminSite site)
         {
             await AdminPage.GotoAsync(page, $"/admin/users/edit/{site.Data.EditorUserId}");
             await SaveByKeysAsync(page, page.Locator("input[name=Name]"), userName, userName + " keys");
+            await Assertions.Expect(ToastTitle(page, $"'{userName} keys' saved")).ToBeVisibleAsync();
             await WaitForStoredAsync(async () => (await UserAsync(site.Data.EditorUserId))?.UserName, userName + " keys");
         }
         finally
@@ -69,6 +74,7 @@ public class WorkspaceKeysTests(AdminSite site)
         {
             await AdminPage.GotoAsync(page, $"/admin/users/editrole/{role.Id}");
             await SaveByKeysAsync(page, page.Locator("input[name=Name]"), "Keys role", "Keys role renamed");
+            await Assertions.Expect(ToastTitle(page, "'Keys role renamed' saved")).ToBeVisibleAsync();
             await WaitForStoredAsync(async () => (await RoleAsync(role.Id))?.Name, "Keys role renamed");
         }
         finally
@@ -87,6 +93,7 @@ public class WorkspaceKeysTests(AdminSite site)
         {
             await AdminPage.GotoAsync(page, "/admin/settings/globalsettings");
             await SaveByKeysAsync(page, page.Locator("input[name=globalSettingsSiteName]"), siteName, siteName + " keys");
+            await Assertions.Expect(ToastTitle(page, "Global settings saved")).ToBeVisibleAsync();
             await WaitForStoredAsync(async () => (await SettingsAsync()).SiteName, siteName + " keys");
             await AdminPage.AssertNoErrorAsync(page);
         }
@@ -110,6 +117,7 @@ public class WorkspaceKeysTests(AdminSite site)
         {
             await AdminPage.GotoAsync(page, $"/admin/structure/updatecontentype/{type.Id}");
             await SaveByKeysAsync(page, page.Locator("input[name=Name]"), "Keys type", "Keys type renamed");
+            await Assertions.Expect(ToastTitle(page, "'Keys type renamed' saved")).ToBeVisibleAsync();
             await WaitForStoredAsync(async () => (await TypeAsync(type.Id))?.Name, "Keys type renamed");
         }
         finally

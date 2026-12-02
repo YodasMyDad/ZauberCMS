@@ -1060,7 +1060,7 @@ else if (!Loading)
         }
         else
         {
-            NotificationService.ToastError(L["content_itemError", WorkingCopy!.Name ?? string.Empty],
+            NotificationService.ToastError(L["content_changesNotCleared", WorkingCopy!.Name ?? string.Empty],
                 removeUnpublishedContent.Messages.MessagesAsString());
         }
     }

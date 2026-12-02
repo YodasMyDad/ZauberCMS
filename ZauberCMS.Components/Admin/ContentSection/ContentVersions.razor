@@ -336,7 +336,8 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Version {VersionId} could not be restored", version.Id);
-            NotificationService.ToastError(L["content_restoreFailed"], L["content_restoreVersionError"]);
+            // Which version, and that the error is in the log (s12-a's text; UI guide §6.7, ZA-781)
+            NotificationService.ToastError(L["content_versionNotRestored", version.VersionNumber], L["trees_actionFailedDetail"]);
             return;
         }
 

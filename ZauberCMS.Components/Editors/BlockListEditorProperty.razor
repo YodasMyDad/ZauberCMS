@@ -539,7 +539,7 @@
         {
             // The page was reloaded while the block was open (someone else saved it): its edit has nowhere to go
             blockScope.Rollback();
-            NotificationService.ToastWarning(L["editors_blockChangesNotKept"], L["editors_blockChangesNotKeptDetail"]);
+            NotificationService.ToastWarning(L["editors_blockChangesNotKept"], L["editors_blockChangesNotKeptText"]);
             return;
         }
 

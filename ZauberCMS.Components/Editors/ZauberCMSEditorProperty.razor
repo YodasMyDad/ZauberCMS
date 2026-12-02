@@ -271,13 +271,13 @@
             if (updatedUrls.Any())
             {
                 NotificationService.ToastInfo(L["editors_linksUpdated"],
-                    L.Plural("editors_linksUpdatedDetail", updatedUrls.Count));
+                    L.Plural("editors_linksUpdatedText", updatedUrls.Count));
             }
             
             if (deletedItems.Any())
             {
                 NotificationService.ToastWarning(L["editors_deletedItemsRemoved"],
-                    L.Plural("editors_deletedItemsRemovedDetail", deletedItems.Count));
+                    L.Plural("editors_deletedItemsRemovedText", deletedItems.Count));
             }
         }
     }

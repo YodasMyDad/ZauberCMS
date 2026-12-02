@@ -65,7 +65,7 @@
     <comment>Property settings side panel: the property's editor is not installed</comment>
   </data>
   <data name="structure_contentTypeSaved" xml:space="preserve">
-    <value>{0} Saved</value>
+    <value>'{0}' saved</value>
     <comment>Content type editor: notification. {0} = the content type's name</comment>
   </data>
   <data name="structure_copyOf" xml:space="preserve">
@@ -124,10 +124,6 @@
   <data name="structure_missingEditor" xml:space="preserve">
     <value>Missing editor</value>
     <comment>Content type editor: summary of the notification for a property whose editor is missing</comment>
-  </data>
-  <data name="structure_missingEditorDetail" xml:space="preserve">
-    <value>Unable to find the editor {0} so it's been skipped, has it been deleted?</value>
-    <comment>Content type editor: notification. {0} = the editor's type name</comment>
   </data>
   <data name="structure_moveIntoFoldersOnly" xml:space="preserve">
     <value>Content types can only be moved into folders</value>
@@ -314,7 +310,7 @@
     <comment>Delete of a content type refused: the user may not open the Structure section (a plugin page showing the Structure trees' items)</comment>
   </data>
   <data name="structure_contentTypeDeletedBy" xml:space="preserve">
-    <value>{0} was deleted by {1}</value>
+    <value>'{0}' was deleted by {1}</value>
     <comment>Notification when another user deleted the open content type and the admin opens its folder or Structure instead. {0} = the type's name; {1} = the other user's name</comment>
   </data>
   <data name="structure_changedElsewhere" xml:space="preserve">
@@ -352,5 +348,9 @@
   <data name="structure_workspaceViews" xml:space="preserve">
     <value>Workspace</value>
     <comment>Content type page: accessible name of the Design, Structure, Templates and Settings switcher</comment>
+  </data>
+  <data name="structure_missingEditorText" xml:space="preserve">
+    <value>The editor {0} could not be found, so it was skipped: it may have been removed.</value>
+    <comment>Text of the structure_missingEditor toast. {0} = the editor's type name</comment>
   </data>
 </root>

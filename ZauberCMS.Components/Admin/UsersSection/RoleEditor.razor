@@ -553,7 +553,8 @@ else if (Access != null)
         var maySave = await BackOfficeAccess.CanSaveRoleAsync(AuthState.User, Role!);
         if (!maySave.Allowed)
         {
-            NotificationService.ToastError(maySave.Reason ?? L["users_cannotSaveRole"].Value);
+            // A reason the form does not show: the "Not saved" toast with it (s12-f, ZA-781)
+            NotificationService.ToastError(L["shared_saveRefused"], maySave.Reason ?? L["users_cannotSaveRole"].Value);
             return;
         }
 
@@ -607,7 +608,7 @@ else if (Access != null)
         var joined = await MembershipService.SaveUserAsync(new SaveUserParameters { User = me, Roles = roles });
         if (!joined.Success)
         {
-            NotificationService.ToastError(joined.Messages.MessagesAsString());
+            NotificationService.ToastError(L["users_notAddedToRole", role.Name], joined.Messages.MessagesAsString());
             return;
         }
 

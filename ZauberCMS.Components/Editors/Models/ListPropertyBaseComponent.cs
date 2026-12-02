@@ -92,7 +92,7 @@ public class ListPropertyBaseComponent : ComponentBase
         var selectedValues = args.ToList();
         if (restrictMax && SettingsModel.MaxAmount > 0 && selectedValues.Count > SettingsModel.MaxAmount)
         {
-            NotificationService.ToastError(Text["general_error"], Text["editors_selectMaxAmount", SettingsModel.MaxAmount]);
+            NotificationService.ToastError(Text["editors_tooManySelected"], Text["editors_selectAtMost", SettingsModel.MaxAmount]);
 
             // Remove excess items
             SelectedValues = selectedValues.Take(SettingsModel.MaxAmount).ToList();

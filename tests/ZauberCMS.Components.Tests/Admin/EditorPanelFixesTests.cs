@@ -208,6 +208,43 @@ public class EditorPanelFixesTests
     }
 
     [Fact]
+    public async Task ZA781_a_page_the_sort_could_not_save_is_named_in_the_toast_with_the_reason()
+    {
+        // The second root page's new place is refused; the first saves
+        List<Content> roots = [new Content { Name = "Website", SortOrder = 0 }, new Content { Name = "Shop", SortOrder = 1 }];
+        await using var services = MenuServices(Fake<IContentService>.Create((method, args) => method.Name switch
+        {
+            nameof(IContentService.QueryContentAsync) => Task.FromResult(new ZauberCMS.Core.Shared.Models.PaginatedList<Content>
+                { Items = roots }),
+            nameof(IContentService.SaveContentAsync) => Task.FromResult(
+                ((SaveContentParameters)args![0]!).Content!.Name == "Shop"
+                    ? new ZauberCMS.Core.Shared.Models.HandlerResult<Content>
+                    {
+                        Messages = [new ZauberCMS.Core.Shared.Models.ResultMessage("The page is locked", ZauberCMS.Core.Shared.Models.ResultMessageType.Error)]
+                    }
+                    : new ZauberCMS.Core.Shared.Models.HandlerResult<Content> { Success = true }),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        var action = ActivatorUtilities.CreateInstance<SortRootContentContextMenu>(services);
+        // The panel's Sort, the pages in their order
+        var sorted = Fake<Blazored.Modal.Services.IModalService>.Create((method, _) =>
+            method.Name != nameof(Blazored.Modal.Services.IModalService.Show)
+                ? throw new InvalidOperationException($"{method.Name} was not expected")
+                : Fake<Blazored.Modal.IModalReference>.Create((reference, _) => reference.Name switch
+                {
+                    "get_Result" => Task.FromResult(Blazored.Modal.Services.ModalResult.Ok(roots.ToList())),
+                    _ => throw new InvalidOperationException($"{reference.Name} was not expected")
+                }));
+
+        await action.ContextMenuAction(new MenuItemEventArgs(), services.GetRequiredService<NavigationManager>(),
+            services.GetRequiredService<ContextMenuService>(), sorted);
+
+        // Titled "Error" before: what was not done to what, the service's reason its text (UI guide §6.7)
+        var toast = Assert.Single(services.GetRequiredService<NotificationService>().Messages);
+        Assert.Equal((NotificationSeverity.Error, "'Shop' not sorted", "The page is locked"), (toast.Severity, toast.Summary, toast.Detail));
+    }
+
+    [Fact]
     public void ZA596_a_stored_domain_is_deleted_only_once_its_name_is_confirmed()
     {
         var source = Source("Admin/ContentSection/Dialogs/CultureDomains.razor");

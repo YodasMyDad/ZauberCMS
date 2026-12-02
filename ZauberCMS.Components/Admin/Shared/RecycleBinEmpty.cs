@@ -93,14 +93,15 @@ internal static class RecycleBinEmpty
 
         if (errorCount == 0)
         {
-            notificationService.ToastSuccess(text["general_success"],
+            // What happened to what, the count as its one sentence (UI guide §6.7, ZA-781)
+            notificationService.ToastSuccess(text["contextMenus_recycleBinEmptied"],
                 text.Plural("contextMenus_recycleBinItemsDeleted", successCount));
         }
         else
         {
-            // Nothing deleted is an error, not "Partially completed" (ZA-328)
+            // Nothing deleted is an error, not "partly emptied" (ZA-328)
             notificationService.Toast(successCount == 0 ? NotificationSeverity.Error : NotificationSeverity.Warning,
-                successCount == 0 ? text["general_error"] : text["contextMenus_partiallyCompleted"],
+                successCount == 0 ? text["contextMenus_recycleBinNotEmptied"] : text["contextMenus_recycleBinPartlyEmptied"],
                 text.Plural("contextMenus_recycleBinItemsPartlyDeleted", successCount,
                     text.Plural("contextMenus_recycleBinItemsFailed", errorCount).Value));
         }

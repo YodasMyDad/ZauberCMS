@@ -302,7 +302,7 @@ else
             : await BackOfficeAccess.CanEditUserAsync(AuthState.User, User.Id);
         if (!Access.Allowed)
         {
-            NotificationService.ToastError(Access.Reason ?? L["users_cannotChangeUser"].Value);
+            NotificationService.ToastError(L["users_userNotChanged"], Access.Reason ?? L["users_cannotChangeUser"].Value);
         }
 
         return Access.Allowed;
@@ -352,11 +352,9 @@ else
             }
             else
             {
-                // Handle errors
-                foreach (var error in identityResult.Errors)
-                {
-                    NotificationService.ToastError(error.Description);
-                }
+                // One toast, Identity's reasons one a line, as "Not saved" lists them (UI guide §6.7, ZA-781)
+                NotificationService.ToastError(L["users_passwordNotUpdated"],
+                    string.Join(Environment.NewLine, identityResult.Errors.Select(e => e.Description)));
             }
         }
 
@@ -386,7 +384,7 @@ else
             var mayGive = await BackOfficeAccess.CanSetUserRolesAsync(AuthState.User, User.Id, roleNames!);
             if (!mayGive.Allowed)
             {
-                NotificationService.ToastError(mayGive.Reason ?? L["users_cannotGiveRoles"].Value);
+                NotificationService.ToastError(L["users_rolesNotUpdated"], mayGive.Reason ?? L["users_cannotGiveRoles"].Value);
                 return;
             }
 
@@ -408,7 +406,7 @@ else
             var roleUpdateResult = await MembershipService.SaveUserAsync(new SaveUserParameters { User = User, Roles = roleNames! });
             if (!roleUpdateResult.Success)
             {
-                NotificationService.ToastError(roleUpdateResult.Messages.MessagesAsString());
+                NotificationService.ToastError(L["users_rolesNotUpdated"], roleUpdateResult.Messages.MessagesAsString());
             }
             else
             {

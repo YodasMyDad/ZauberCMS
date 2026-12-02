@@ -381,7 +381,7 @@ else
     private async Task LeaveNotFoundAsync()
     {
         _notFound = true;
-        NotificationService.ToastError(L["media_itemNotFound"]);
+        NotificationService.ToastError(L["media_notFound"], L["media_notFoundDetail"]);
         if (Panel != null)
         {
             await Panel.CloseAsync(ModalResult.Cancel());
@@ -572,7 +572,7 @@ else
                 IsUpdate = true;
                 NewFile = null;
                 _savedValues = SavedValues();
-                NotificationService.ToastSuccess(L["media_saved"]);
+                NotificationService.ToastSuccess(L["media_itemSaved", Media.Name ?? string.Empty]);
                 if (ValueChanged.HasDelegate)
                 {
                     await ValueChanged.InvokeAsync(result.Entity);

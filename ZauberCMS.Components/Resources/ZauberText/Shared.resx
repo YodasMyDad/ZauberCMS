@@ -115,14 +115,6 @@
     <value>Media updated</value>
     <comment>Rich text check: notification summary</comment>
   </data>
-  <data name="shared_mediaUpdatedDetail_one" xml:space="preserve">
-    <value>A media URL has changed. {0} item updated. Save to apply changes.</value>
-    <comment>Plural form. {0} = the number of media items</comment>
-  </data>
-  <data name="shared_mediaUpdatedDetail_other" xml:space="preserve">
-    <value>Media URLs have changed. {0} items updated. Save to apply changes.</value>
-    <comment>Plural form. {0} = the number of media items</comment>
-  </data>
   <data name="shared_moveDown" xml:space="preserve">
     <value>Move down</value>
     <comment>Property editor: button title</comment>
@@ -246,10 +238,6 @@
   <data name="shared_valueRequired" xml:space="preserve">
     <value>Value required</value>
     <comment>Property editor: switch label</comment>
-  </data>
-  <data name="shared_actionsItemNotFound" xml:space="preserve">
-    <value>This item could not be loaded. It may have been deleted.</value>
-    <comment>A content or media page's Actions menu (its button "Actions"): the page's item is no longer stored</comment>
   </data>
   <data name="shared_noActions" xml:space="preserve">
     <value>There are no actions for this item.</value>
@@ -562,5 +550,33 @@
   <data name="shared_problemItem" xml:space="preserve">
     <value>{0}: {1}</value>
     <comment>An item of a validation summary that lists each problem (R3.8; 03-workspace-content-validation): "Summary: Add a summary." {0} = the field's label, a link to the field; {1} = its message</comment>
+  </data>
+  <data name="shared_tagNotAdded" xml:space="preserve">
+    <value>'{0}' not added</value>
+    <comment>Error toast title when a new tag is refused; the service's reasons are its text. {0} = the tag</comment>
+  </data>
+  <data name="shared_tagNotRenamed" xml:space="preserve">
+    <value>'{0}' not renamed</value>
+    <comment>Error toast title when a tag's rename is refused; the service's reasons are its text. {0} = the tag's name before the rename</comment>
+  </data>
+  <data name="shared_tagNotSorted" xml:space="preserve">
+    <value>'{0}' not sorted</value>
+    <comment>Error toast title when a tag's new place could not be saved; the service's reasons are its text. {0} = the tag</comment>
+  </data>
+  <data name="shared_itemNotFound" xml:space="preserve">
+    <value>Item not found</value>
+    <comment>Error toast title when the Actions menu's item is no longer stored</comment>
+  </data>
+  <data name="shared_itemNotFoundDetail" xml:space="preserve">
+    <value>It may have been deleted.</value>
+    <comment>Text of the shared_itemNotFound toast</comment>
+  </data>
+  <data name="shared_mediaUpdatedText_one" xml:space="preserve">
+    <value>{0} media link now goes to its new address: save to keep it.</value>
+    <comment>Plural form. Text of the shared_mediaUpdated toast. {0} = the number of media links updated</comment>
+  </data>
+  <data name="shared_mediaUpdatedText_other" xml:space="preserve">
+    <value>{0} media links now go to their new addresses: save to keep them.</value>
+    <comment>Plural form. Text of the shared_mediaUpdated toast. {0} = the number of media links updated</comment>
   </data>
 </root>

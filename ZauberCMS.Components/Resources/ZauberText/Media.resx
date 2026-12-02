@@ -71,10 +71,6 @@
   <data name="media_requiresAuthenticationDescription" xml:space="preserve">
     <value>Check if the media requires authentication to view</value>
   </data>
-  <data name="media_saved" xml:space="preserve">
-    <value>Saved</value>
-    <comment>Notification after a media item is saved</comment>
-  </data>
   <data name="media_updateMedia" xml:space="preserve">
     <value>Update media</value>
     <comment>Page title</comment>
@@ -94,8 +90,16 @@
   <data name="media_focalPointDescription" xml:space="preserve">
     <value>The point of the image that its crops keep in view, wherever it is used. A media picker or an image cropper can set its own.</value>
   </data>
-  <data name="media_itemNotFound" xml:space="preserve">
-    <value>This media item does not exist. It may have been deleted.</value>
-    <comment>Notification when a media item's page is opened for an item that is not stored (a stale address or bookmark); the page goes to the Media section's start (ZA-524)</comment>
+  <data name="media_itemSaved" xml:space="preserve">
+    <value>'{0}' saved</value>
+    <comment>Toast after a media item or folder is saved. {0} = its name</comment>
+  </data>
+  <data name="media_notFound" xml:space="preserve">
+    <value>Media item not found</value>
+    <comment>Error toast title when a media page's item is not stored; its text is media_notFoundDetail</comment>
+  </data>
+  <data name="media_notFoundDetail" xml:space="preserve">
+    <value>It may have been deleted.</value>
+    <comment>Text of the media_notFound toast</comment>
   </data>
 </root>

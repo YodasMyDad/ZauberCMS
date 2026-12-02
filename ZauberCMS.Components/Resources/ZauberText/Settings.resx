@@ -126,10 +126,6 @@
     <value>Default language is not a culture such as en-GB</value>
     <comment>Global settings: save refused</comment>
   </data>
-  <data name="settings_deleted" xml:space="preserve">
-    <value>Deleted</value>
-    <comment>Languages and dictionary items pages: notification</comment>
-  </data>
   <data name="settings_dictionary" xml:space="preserve">
     <value>Dictionary</value>
     <comment>Settings navigation: the language dictionary items</comment>
@@ -203,10 +199,6 @@
   <data name="settings_saveError" xml:space="preserve">
     <value>There was an error</value>
     <comment>Global settings: notification when the save fails</comment>
-  </data>
-  <data name="settings_saved" xml:space="preserve">
-    <value>Saved</value>
-    <comment>Global settings: notification</comment>
   </data>
   <data name="settings_siteName" xml:space="preserve">
     <value>Site name</value>
@@ -290,5 +282,13 @@
   <data name="settings_languageUsageDefault" xml:space="preserve">
     <value>Pages with no other language</value>
     <comment>Languages page, Used by column, the default language's row: it is the language of every page that gets none from itself, an ancestor or its domain (Roadmap D450); the counts follow it</comment>
+  </data>
+  <data name="settings_globalSettingsSaved" xml:space="preserve">
+    <value>Global settings saved</value>
+    <comment>Toast after Global settings are saved</comment>
+  </data>
+  <data name="settings_itemDeleted" xml:space="preserve">
+    <value>'{0}' deleted</value>
+    <comment>Toast after a language or a dictionary item is deleted. {0} = the language or the dictionary item's key</comment>
   </data>
 </root>

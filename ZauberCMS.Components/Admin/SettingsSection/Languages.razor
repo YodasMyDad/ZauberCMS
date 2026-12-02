@@ -190,7 +190,7 @@
 
         if (result != null)
         {
-            NotificationService.ToastResult(result, L["settings_deleted"], L);
+            NotificationService.ToastResult(result, L["settings_itemDeleted", language.LanguageCultureName ?? string.Empty], L);
         }
 
         await RemovalFocus.RestoreAsync(JS);
