@@ -318,6 +318,33 @@ public class ContentIntegrityTests : IAsyncLifetime
         Assert.NotEqual(child.Url, childCopy.Url);
     }
 
+    // ---- ZA-844: a copy is a root page only at the top level ----
+
+    [Fact]
+    public async Task ZA844_A_copy_is_a_root_page_only_at_the_top_level()
+    {
+        var home = await _site.CreateContentAsync(_pageType, "Home");
+        var other = await _site.CreateContentAsync(_pageType, "Other");
+        var child = await _site.CreateContentAsync(_pageType, "Child", other.Id);
+
+        // A root page copied under another page, and a page copied to the top level (R3.16's Copy)
+        var underOther = await WithContentService(s => s.CopyContentAsync(
+            new CopyContentParameters { ContentToCopy = home.Id, CopyTo = other.Id }, Ct));
+        var atTop = await WithContentService(s => s.CopyContentAsync(
+            new CopyContentParameters { ContentToCopy = child.Id, CopyToTopLevel = true }, Ct));
+
+        Assert.True(underOther.Success, TestSite.Describe(underOther.Messages));
+        Assert.True(atTop.Success, TestSite.Describe(atTop.Messages));
+        var all = await _site.QueryDatabaseAsync(db => db.Contents.AsNoTracking().ToListAsync(Ct));
+        var homeCopy = all.Single(x => x.Name == "Home (Copy)");
+        var childCopy = all.Single(x => x.Name == "Child (Copy)");
+        Assert.Equal(other.Id, homeCopy.ParentId);
+        Assert.False(homeCopy.IsRootContent);
+        Assert.Null(childCopy.ParentId);
+        Assert.True(childCopy.IsRootContent);
+        Assert.Equal([childCopy.Id], childCopy.Path);
+    }
+
     // ---- ZA-065 / ZA-066 / ZA-067: what the front end serves ----
 
     [Fact]

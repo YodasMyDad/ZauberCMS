@@ -129,7 +129,7 @@ public partial class ContentService
         var idMap = new Dictionary<Guid, Guid>();
         // URLs handed out in this copy but not saved yet, so two copies never get the same one (ZA-046)
         var reservedUrls = new HashSet<string>(StringComparer.Ordinal);
-        var newParentId = parameters.CopyTo ?? contentToCopy.ParentId;
+        var newParentId = parameters.CopyToTopLevel ? null : parameters.CopyTo ?? contentToCopy.ParentId;
         var copiedContent = await CreateCopyAsync(contentToCopy, user, newParentId);
 
         idMap[contentToCopy.Id] = copiedContent.Id;
@@ -234,6 +234,8 @@ public partial class ContentService
             // A copy is created by whoever copies it, as Umbraco's ContentService.Copy sets CreatorId (R3.11)
             copy.CreatedById = currentUser?.Id;
             copy.ParentId = parentId;
+            // A root page only at the top level: a root page copied under another one is not one (ZA-844)
+            copy.IsRootContent = !original.IsNestedContent && parentId == null;
             copy.DateCreated = DateTime.UtcNow;
             copy.DateUpdated = DateTime.UtcNow;
             copy.Path = [];
