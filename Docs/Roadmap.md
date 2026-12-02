@@ -7639,6 +7639,72 @@ service behaviour: [Services.md](Services.md).
     `structure_importDrop`, `structure_importFileHelp`, `structure_importChooseFirst`, `structure_importNotImported`,
     `structure_importedWithout`, `structure_imported`, `structure_importTooLarge`, `structure_importNotRead`,
     `structure_cannotExportContentType`.
+### UI redesign P6a — the Media section: folder grid, upload on drop, create and move panels, the grid picker (R6.1, R6.2, R6.4, R6.6, `Docs/ui-ux/ROADMAP.md`)
+
+The Media section as `screens-05-12/s07-*`, `s10-a`, `media/g06-*`, `g07-*` and `editors/e05-*`: a folder is the
+workspace band over a grid of cards or the shared table, files upload as soon as they are dropped or chosen, Create
+folder, Upload media and Move are side panels, and the media picker is Umbraco's grid with search and choose-several.
+Decisions RV-330–RV-338 (`Docs/ui-ux/ROADMAP.md`); how it works: [AdminUI.md](AdminUI.md) "Media",
+[Editors.md](Editors.md).
+
+- **Release notes (D18):**
+  - **A media folder lists by Last updated, newest first** by default (it was the tree's order), as Umbraco's media
+    collection; the order drop-down has the seven orders, Tree order among them, and the choice is kept for the user
+    in the browser. `QueryMediaAsync`'s orders now end with the id, so a page never repeats or skips an item.
+  - **Upload on drop**: `MultipleMediaUpload` saves the files as soon as they are dropped or chosen, one at a time, with
+    no staging, Upload or Clear. New parameters: `DropZone` (default true), `DropTargetId`, `ShowFolder` (default
+    true), `ShowClose`, `QueueHeadingLevel` (default 2); new `ChooseFilesAsync()`, `IsBusy` and
+    `DefaultMaxAllowedFiles` (30). `ShowCancel` is `[Obsolete]` (it sets `ShowClose`: the panel's footer is Close
+    only); `FilesToUpload` is `[Obsolete]` and not read. `OnSave` is now raised as soon as files are chosen, with the
+    files that passed the checks (temporary copies, deleted once the handler returns), in place of saving them.
+  - **The media picker panel** (`MediaTreeWithUpload`) is a grid where files are chosen and Choose closes it with
+    `ModalResult.Ok(List<Media>)`. New parameters `Chosen`, `MaxAllowed`, `AllowedMediaTypes`, `OnlyImages`,
+    `Choosable` (a caller's own rule, greyed out as a type not taken); new `PageSize` (100). `ValueChanged` is now raised on Choose, once for each item chosen that was not in `Chosen` (one
+    click no longer picks). The Media Picker and the Image Cropper use it; a site's own editor that opened the panel
+    and closed it from `ValueChanged` keeps working.
+  - **Move media** (`MoveMedia`) moves the item itself when Move is pressed and closes with the moved `Media` (it closed
+    with the parent's `Guid`, which `MoveMediaContextMenu` then saved); its `ParentId` is `[Obsolete]` and not read.
+    `MoveMediaContextMenu` takes only `IStringLocalizer<ZauberText>` (it is discovered, so nothing a site registers
+    changes) and no longer shows for content.
+  - **Create**: Create folder, Upload media and Create media open side panels from the section header, a folder's "…"
+    and "+" and a folder's Create folder ▾, where some went to pages. `/admin/media/createmedia[/{parent}]` (`Urls`)
+    opens the upload panel over the folder's page or the Media start; `/admin/media/createfolder[/{parent}]` is the
+    item page as before until R6.3. `CreateMediaButtons` takes the side panels from its cascading `IModalService` and
+    shows Create folder ▾ at the top level too (with Create media…).
+  - **Core**: `SaveMediaAsync` refuses a parent that is a file (`media_parentNotFolder`, "Media can only go into a
+    folder"), for a new item and a move; an item stored under a file before keeps its place when it is saved there.
+    `DiskStorageProvider.CanUseFile` says "This type of file isn't allowed.", "Larger than the {0} limit." and "Its
+    contents don't match its file extension."; `SaveFile`'s refusal names the file ("scan.heic – This type of file
+    isn't allowed."). `media_nameRequired` is "Enter a name.".
+  - New parameters: `MediaTree.Selectable` (greys out the items a picker can't choose, as `ContentTree.Selectable`)
+    and `MediaTree.AriaDescribedBy`; `Folder.Panel` and `MediaIndex.Panel` (the `panel` query);
+    `AdminEmptyState.ActionAttributes` (attributes for its primary button). `Folder` is `IAsyncDisposable` (it was
+    `IDisposable`). The folder page's Upload buttons carry `data-zauber-upload-choose`: the upload's script opens the
+    chooser in the click itself.
+  - Fixed: the upload's Select folder choice is kept when the page round it renders again (ZA-1090).
+  - New public types: `ZauberCMS.Components.Shared.MediaCard` (a media item as a card, the folder view's and the
+    picker's) and `ZauberCMS.Components.Admin.MediaSection.Dialogs.CreateMediaFolderPanel`.
+  - Media's Move to recycle bin asks with the admin's confirm ("Move 'Hackney' and everything in it to the recycle
+    bin?", the verb), where it asked Yes or No.
+  - New text keys: Components `media_folderMeta`, `media_showAs`, `media_viewGrid`, `media_viewTable`,
+    `media_gridLabel`, `media_folderLoadFailed`, `media_folderEmpty`, `media_folderEmptyText`, `media_uploadFiles`,
+    `media_folderNoMatches`, `media_folderNoMatchesText`, `media_dropToUpload`, `media_dropLimits_one`/`_other`,
+    `media_uploadQueue_one`/`_other`, `media_uploadStatus_one`/`_other`, `media_uploadWaiting`, `media_uploadBusy`,
+    `media_uploadDone`, `media_filesNotAdded`, `media_fileRefusedRow`, `media_inFolder`, `media_atTopLevel`,
+    `media_folderCreated`, `media_creatingFolder`, `media_placesGreyedOutFolder`, `media_placesGreyedOutFile`,
+    `media_moveDestination`, `media_moveDestinationTopLevel`, `editors_mediaSaved_one`, `editors_fileNotReadReason`,
+    `editors_searchMedia`, `editors_folderPath`, `editors_mediaSearchHint`, `editors_mediaTypesNotAllowed`,
+    `editors_mediaFolderEmpty`, `editors_mediaFolderEmptyHint`, `editors_chooseNamed`,
+    `shared_sortByDateUpdatedDescending`, `shared_sortByDateUpdatedAscending`, `shared_sortByTreeOrder`; Core
+    `media_fileTooLargeLimit`, `media_fileRefused`, `media_parentNotFolder`, `media_fileSizeMegabytes`.
+  - Changed text: `media_chooseWhereToMove` (its full stop), `editors_mediaSaved_other` ("{0} files uploaded"),
+    `contextMenus_moveMediaToRecycleBinConfirm` and `contextMenus_moveFolderToRecycleBinConfirm` (the name in quotes);
+    Core `media_fileNotAllowed`, `media_fileContentsMismatch`, `media_nameRequired`.
+  - Removed text keys (no longer used): Components `media_moveToRoot`, `media_createFile`, `editors_pickMax`,
+    `editors_mediaTypeNotAllowed`, `editors_fileNotRead`, `contextMenus_createFolder`, `contextMenus_deleteMedia`,
+    `contextMenus_moveContent`, `contextMenus_moveMedia`; Core `media_fileTooLarge` (a plugin's provider that read it
+    gets the key's name: give it its own text).
+  - No schema or setting changed.
 
 ## Open questions for the owner
 

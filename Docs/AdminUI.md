@@ -234,8 +234,9 @@ them, which the arrow keys and `aria-posinset` follow; the new tree's arrow keys
 "Show more" chosen by the keyboard in an opened node the focus is on the removed row (no node shows it) until an arrow
 key moves it, the next one down being the first item loaded (ZA-472, Radzen, D341).
 A media level (a folder's children, the top level, what is in a binned folder) is in its sort order, then name order
-(ZA-597, Roadmap D471; Umbraco's media tree is in sort order): a folder's Sort shows in the Media tree, the pickers and
-the folder's list, and media never sorted (all 0) are in name order; a new item in a sorted folder goes last. The
+(ZA-597, Roadmap D471; Umbraco's media tree is in sort order): a folder's Sort shows in the Media tree and the media
+picker, and in the folder's list in its Tree order (its default is Last updated, newest first since R6.1), and media
+never sorted (all 0) are in name order; a new item in a sorted folder goes last. The
 folder's Sort panel gets the children in that order. A site lists a folder the same way with
 `QueryMediaParameters.OrderBy = GetMediaOrderBy.SortOrder` (Docs/FrontEnd.md).
 A root page with pages opens by itself until the editor closes it (ZA-473). `BaseTree.ScrollToItemAsync(id)` scrolls
@@ -895,6 +896,80 @@ Settings › SEO (guide §7.5 C16, §7.10 H07–H09; mock-ups `admin/p23-*`–`p
   localhost; it was a toast after Save), Name (required; its help names the file as it is typed, "/sitemap.xml") and
   Content types (required; page types only: no element types, compositions or folders, ZA-1183). Save waits for a
   website root and says why beside it ("Choose a website root first", guide §2.1).
+## Media (UI redesign P6: R6.1, R6.2, R6.4, R6.6)
+
+The Media section's folder view, upload, panels and the media picker (guide §7.6, §7.8; mock-ups
+`screens-05-12/s07-*`, `s10-a`, `media/g06-*`, `g07-*`, `editors/e05-*`; RV-40, RV-41, RV-330–RV-338).
+
+- **A folder** (`Admin/MediaSection/Folder.razor`, `/admin/media/folder/{id}`) is the workspace band (Back to the
+  folder above or the section's start, the folder's icon, its name as the h1 with "Media folder · Projects › Hackney"
+  under it from its `Path`, then Actions, Edit and Create folder ▾), no tab strip, over a canvas: Filter by name
+  (case-insensitive, 500 ms after the last key), the order (the grid's drop-down with the seven `GetMediaOrderBy`
+  orders; the table's Name and Last updated headings set the same order), Grid | Table, and Upload. The items come
+  from `QueryMediaAsync` (`WhereClause` the folder's children and the filter, `OrderBy`, a hundred a page with "Show
+  100 more", the focus to the first new card; each order ends with the id, so pages never repeat an item). **The
+  default order is Last updated, newest first** (Umbraco's media collection). The view and the order are kept for the
+  user in local storage (`zauber-media-folder:{user id}`; RV-333). A card is `Shared/MediaCard.razor` (below); the
+  table is the list view's (`zauber-list-table`): Name with a 32px picture or icon, the type's name, the size
+  formatted ("—" for a folder), Last updated as `Humanize()` writes it. Loading is the grid's skeleton (ten cards) or
+  the table's rows after 300 ms (`AdminLoadRegion`); an empty folder says so with Upload files and Create folder
+  (`s10-a`); a filter that finds nothing says so with Clear filter; a failed load is the region's error with Retry
+  (`s07-h`). A change elsewhere (the tree, an upload, a move) loads the list again with the pages shown, once for a
+  run of changes.
+- **The media card** (`Shared/MediaCard.razor`, public, RV-47: one card for the folder view and the picker): the
+  picture at 4:3 (an image through the site's `IImageUrlGenerator`, 352px wide, so it is signed when the site signs; a
+  folder's or a file's icon, a file's type as a badge), the name and one meta line ("JPG · 412 KB", with when it was
+  last updated in the folder view; a folder says "Folder", never a count). With `Href` it is a link; else a button,
+  with `Pressed` a toggle with its choose mark; `Disabled` is `aria-disabled` and greyed, its reason the caller's.
+  Other attributes go to the card (`data-zauber-media-item` is how pages and tests find one).
+- **Upload on drop** (`Editors/MultipleMediaUpload.razor`, RV-41): files dropped or chosen upload at once, one at a
+  time; nothing is staged, so there is no Clear and no Upload button. Each file is checked first (the storage
+  provider's `CanUseFile`): a refused one is listed under "These files weren't added" as "name – reason" (the reason
+  is the provider's, RV-330) and never queued; too many files and no storage provider are one-line alerts. The queue,
+  "Uploading 3 files to Hackney", shows each file Waiting, Uploading…, then Uploaded, never a percentage; when it is
+  done it goes, a toast says "3 files uploaded" and `ValueChanged` has the new items. A drop while it runs is
+  ignored. Closing its panel lets the queue finish (RV-331). Select folder's choice stays when the page round it
+  renders again (ZA-1090). Where files land: its drop zone (`DropZone`, the panels
+  and the picker's Upload tab), or a page's own target (`DropTargetId`, the folder's canvas, which shows "Drop files to
+  upload to {folder}" while files are dragged over it; pointer only), whose Upload buttons, marked
+  `data-zauber-upload-choose`, the script opens the chooser from in the click (Safari opens it from a click only;
+  `ChooseFilesAsync` is the way without the script);
+  pasting files works on either. `ShowFolder` (default on) shows the folder line and Select folder; `ShowClose` is its
+  own panel's Close-only footer (`ShowCancel` is its obsolete name); `OnSave` hands a caller the checked files at once
+  (temporary copies, deleted when it returns) instead of saving them.
+- **Create folder** (`Dialogs/CreateMediaFolderPanel.razor`, public) is a side panel from every place that offers it:
+  a folder's "…" and "+", the section header's "…" and "+", Create folder in a folder's band and an empty folder's
+  state. Titled "Create folder" with "In {folder}" or "At the top level" under it, one Name row (focused; a field
+  keeps Escape, ZA-317, RV-337), Cancel and Create folder; a name left empty is the media validators' "Enter a name."
+  with the summary, no toast. **Upload media** (a folder's) and **Create media** (the top level's) are one panel, the
+  upload with Close only (Umbraco's media-type step is skipped: the type comes from the file, RV-40). All three are
+  opened through `MediaPanels` (internal). The old `/admin/media/createmedia[/{parent}]` addresses open the upload
+  panel over the folder's page or the Media start (`?panel=upload`, opened once the query has left the address, since
+  a navigation closes every panel); `/createfolder` is still the item page until R6.3 moves its routes (the pages
+  then take `?panel=createfolder`).
+- **Move** (`Dialogs/MoveMedia.razor`, from Move… on a "…" or the Actions) is titled "Move" with the item under it:
+  choose, then press Move (RV-29). "The top level" first (`aria-pressed`), then the media tree, where the item, what is
+  below it and every file are greyed out (`MediaTree.Selectable`: `aria-disabled`, ", can't be chosen", a click
+  chooses nothing; the line above says why and describes the tree); a status line says where it goes. Move saves the
+  stored item with its new parent, says "'{0}' moved" and closes with the item. The media service refuses a parent that
+  is a file for every caller (`media_parentNotFolder`).
+- **Move to recycle bin** on a media "…" asks with our confirm (the verb, not red; "Move 'Hackney' and everything in it
+  to the recycle bin?" for a folder; RV-334).
+- **The media picker** (`Trees/MediaTreeWithUpload.razor`, the Media Picker's and the Image Cropper's panel, RV-41) is
+  Umbraco's grid: the Media and Upload tabs and one footer, "{n} of {max} chosen" (a picker of more than one with a
+  maximum), Cancel and Choose. Media: the search (names, every folder, 250 ms after the last key, "3 items match.",
+  the match in bold; the path hidden), the folder's path as a breadcrumb from "Media", and the items as cards a
+  hundred at a time (a folder in the tree's order, a search by name; RV-332): a folder's card opens it, a file's is
+  chosen and unchosen (`aria-pressed`); a folder is chosen by its corner checkbox only when `AllowedMediaTypes` lists
+  Folder (RV-276). It opens at the top level with `Chosen` chosen. Files of a type the property doesn't take are
+  greyed out with "Greyed-out files are of a type that can't be chosen here." (a caller's own rule too, `Choosable`:
+  the Image Cropper's images it can't cut), and at `MaxAllowed` the files not chosen
+  are greyed out with the "remove one" line; a picker of one (`MaxAllowed` 1) moves its choice and shows no count. The
+  Upload tab is the upload above into the folder open on Media (Select folder changes it); when it is done the Media tab
+  shows that folder with the new files chosen up to the maximum. Choose closes the panel with the chosen items
+  (`List<Media>`: the picks first, then the new ones in the order chosen) and raises `ValueChanged` with each new one
+  (the Image Cropper's way, a picker of one image, RV-338); Cancel, Close and Escape change nothing. Images show as
+  pictures in the grid (RV-336, superseding RV-281's icons for the picker).
 
 ## Dialogs, confirms, notifications
 
@@ -1449,9 +1524,8 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   shared ones is (Sort, Change alias, Validation, Create language, Dictionary item, Add tab, Move, Change password,
   Update roles, Copy, Culture and hostnames, Public access, Add redirect, New sitemap), and those of Editors and Media
   (D465): every property editor's settings panel, the link panel (`ContentLinkDialog`, its two tabs), the navigation
-  editor's item and Sort panels, Move media, the media form in a panel (Create folder; on the page it is a form
-  without Cancel) and Upload media (`MultipleMediaUpload.ShowCancel`, set by the Upload menu: on a page or inside a
-  chooser the panel round it is not the upload's). Not forms: the panels that change nothing on Save (a media pick's
+  editor's item and Sort panels, Move media and Create folder (R6.4). Upload media is no form since R6.2: it uploads on
+  drop and its panel has Close only (`MultipleMediaUpload.ShowClose`, "Media" above). Not forms: the panels that change nothing on Save (a media pick's
   crops, which apply as they are made and close with Done; the tag manager, which saves each change at once; the
   choosers).
 - **A message** is a `TailwindAlert` (the name is kept; its colours are the theme's, `.zauber-alert`; its icon the

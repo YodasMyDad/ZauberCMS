@@ -15,6 +15,7 @@ UI programme p7b (2026-12-02, on `ui-p7b`, RV-390–RV-398; not an audit run): R
 UI programme p7c (2026-12-02, on `ui-p7c`, RV-350–RV-356; not an audit run): R7.6–R7.8, the users list, the user page and the role page. ZA-1120…ZA-1123 found on the way and fixed, each with its test. Tests: see the section below. Used: ZA-1120…ZA-1123, RV-350…RV-356 (ZA-1124…ZA-1134 and RV-357…RV-359 unused, skipped, not to be filled).
 UI programme P7a (2026-12-02, on `ui-p7a`, RV-340–RV-344; not an audit run): R7.1–R7.4, Global settings on the one editor surface and Languages, Dictionary and the audit log on the list pattern. ZA-1105 (a list editor's new value box kept the value added) found and fixed with its regression test. ZA-801 (named in the lane's brief) was already fixed in P3l (`fb0305ad`, below). Tests: see the section below. Used: ZA-1105, RV-340…RV-344 (ZA-1106…ZA-1119 and RV-345…RV-349 unused, skipped, not to be filled).
 UI programme p5a (2026-12-02, on `ui-p5a`, RV-310–RV-313; not an audit run): the content type workspace (R5.1–R5.3, R5.17, R5.19). ZA-1060 found while building R5.1 and fixed; ZA-1061…ZA-1066 found by the lane's fresh review of its diff and fixed before merge. Tests: see the section below. Used: ZA-1060…ZA-1066, RV-310…RV-313 (ZA-1067…ZA-1074 and RV-314…RV-319 unused, skipped, not to be filled).
+UI programme P6a (2026-12-02, on `ui-p6a`, RV-330–RV-338; not an audit run): R6.1, R6.2, R6.4, R6.6, the Media section. A fresh review of the lane's diff found ZA-1090 (a defect from before the lane, recorded and fixed with its test) and the lane's own slips, fixed before it ended. Used: ZA-1090, RV-330…RV-338 (ZA-1091…ZA-1104 and RV-339 unused).
 UI programme P3x (2026-12-02, on `ui-p3x`, RV-280–RV-286; not an audit run): the after-P3 comparison with the approved mock-ups (`pairs-p3`): ZA-1005…ZA-1018 (a1–a14) recorded, then fixed, each with its regression test; its notes N1–N5 decided the Umbraco way (RV-280–RV-284); RV-285 and RV-286 are two fixes' calls. Tests: see the section below. Used: ZA-1005…ZA-1018, RV-280…RV-286 (ZA-1019…ZA-1024 and RV-287…RV-289 unused, skipped, not to be filled).
 UI programme P3w (2026-12-02, on `ui-p3w`; not an audit run): P3's docs pass. ZA-987 (AdminUI.md and Services.md against the code: the content page's toasts, the user page's roles refusal, the audit rows' writers) and ZA-988 (P3's release notes: `ContentListView`'s break, new public parameters, the 230 text keys P3 added) fixed; the duplicates ZA-890 and ZA-900, and ZA-891, ZA-870 and ZA-840, noted. Tests: see the section below. Used: ZA-987, ZA-988 (ZA-1000…ZA-1004 unused, skipped, not to be filled).
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
@@ -221,6 +222,14 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   - **ZA-1066 (Low)**: Is element type's lock counted only an element type's blocks, or only a page type's pages, where
     the service refuses on any content of the type. It counts every row of the type either way. Test: by the code and
     `TypeEditorTests.Element_type_flip_refused_when_in_use`.
+- **UI programme P6a (2026-12-02, the Media section: ZA-1090; on `ui-p6a`).** Not an audit run.
+  - **ZA-1090 (Low)**: the upload's Select folder choice was undone by the next render of the page round it (the media
+    picker's Upload tab, re-drawn as its count changed): `MultipleMediaUpload` compared the `ParentId` given with the
+    folder last chosen, so the same `ParentId` given again counted as a new folder and the files went to it, not to
+    the one chosen (ZA-127's check). It keeps the `ParentId` given apart from the folder the files go to, and saves
+    to that id even while its folder loads. Fixed in `602316b6`; test
+    `MultipleMediaUploadFolderTests.ZA1090_select_folder_s_choice_stays_when_the_page_round_it_renders_again`, which
+    fails with the old comparison (run).
 - **UI programme P3x (2026-12-02, the after-P3 comparison with the mock-ups: ZA-1005…ZA-1018; on `ui-p3x`).** Not an
   audit run. The comparison of every P3 screen with its approved mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p3`,
   defects a1–a14 and notes N1–N5) found them; they were recorded open in `report.md` (`13242edf`), then fixed, each in

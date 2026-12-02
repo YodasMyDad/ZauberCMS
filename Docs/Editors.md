@@ -118,11 +118,13 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   an add or remove. `GetContentItems` / `GetMediaItems` / `GetUsers` do this for views. At its most items
   (`MaxAllowed`) a picker of one item replaces it ("Replace media", "Replace content"), and a picker of more disables
   its add button with a caption tied to it by `aria-describedby` ("You can pick up to 3 items: remove one to pick
-  another"; `PickerLimit`, ZP-026, D209), as Umbraco's pickers do. In the media panel (`MediaTreeWithUpload`, the
-  Media Picker's and the Image Cropper's) one click picks a file; a folder clicked opens it and sets the Upload tab's
-  folder, and is picked only by a Media Picker whose Allowed media types tick Folder (ZA-993). Its tree shows each item
-  by its type's icon, an image too (`MediaTree.Thumbnails="false"`, RV-281), as Umbraco's media tree does; the Media
-  section's tree shows an image's thumbnail (the default).
+  another"; `PickerLimit`, ZP-026, D209), as Umbraco's pickers do. The media panel (`MediaTreeWithUpload`, the Media
+  Picker's and the Image Cropper's; UI redesign R6.6) is Umbraco's grid of cards: a folder's card opens it (and sets the
+  Upload tab's folder), a file's is chosen up to the property's maximum (`MaxAllowed`), types it doesn't take are
+  greyed out with a line saying why, and a folder is chosen by its corner checkbox only when Allowed media types tick
+  Folder (ZA-993); search spans every folder. It opens with the picks chosen (`Chosen`) and Choose closes it with the
+  chosen items, the picks first: the Media Picker keeps each kept pick's crops and focal point by id. Images show as
+  pictures (RV-336); Docs/AdminUI.md "Media" has the rest.
 - **API keys** are stored by name, never by value (ZA-214, Roadmap D73): the API Key Picker and TinyMCE's settings
   keep the key's name, and the value is read on the server where it is used, with
   `IApiKeyService.GetPickedApiKeyAsync(value)` (a value stored before v5 is the key itself and comes back as it is;
@@ -135,7 +137,8 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   site. `ToValue<double|decimal|DateTime>` reads the invariant form first and the current culture's as a fallback,
   for values written before D31.
 - An editor that reads files with `InputFile` must copy each file when it is chosen (`StagedBrowserFile`, used by
-  `MultipleMediaUpload`): Blazor's `IBrowserFile` can't be read after the input's next change.
+  `MultipleMediaUpload`, which copies each file it takes before its queue saves them one at a time): Blazor's
+  `IBrowserFile` can't be read after the input's next change.
 - **In a block's label** (an element type's `{{alias}}`, [BlockListEditor.md](BlockListEditor.md) §9) a value is shown
   as its plain text (HTML removed, a JSON list's words joined, ids left out). An editor whose value means something
   else to a person (picked items, a code, a reference) implements `IBlockLabelValueFormatter` for its alias, as the
@@ -314,11 +317,11 @@ does on load; a colour in a `style` is written in the sanitiser's form (`rgba(�
   "Sort by" Name, A to Z or Z to A (ZA-571, ZP-281, D463, D464; the content Sort panel's `SortRows`). Both panels are
   forms with Cancel beside Save (D465); read-only (`NavigationItemEditor.ReadOnly`, a page in the recycle bin) the
   item panel shows the item to read (Open in new window as "On" or "Off", ZA-992) and Close.
-- The upload's Upload (its submit; "Save" before R3.17) and Clear are disabled with no file chosen (ZA-537). The upload
-  (`MultipleMediaUpload`, mock-up `editors/e05-d`'s look; R6.2 makes it upload on drop): the folder row (Select
-  folder, then the folder), the files chosen as picked-item cards with their size and Remove, the drop zone (the file
-  input laid over it, unseen, so a click opens the chooser and a drop lands on it; named "Choose files to upload or
-  drop them here") and what was refused in one alert. Attributes it does not declare go to its form.
+- The upload (`MultipleMediaUpload`, mock-up `editors/e05-d`; R6.2) uploads on drop: the folder row (Select folder,
+  then the folder), the drop zone (the file input laid over it, unseen, so a click opens the chooser and a drop lands
+  on it; named "Choose files to upload or drop them here"), "These files weren't added" with each refused file's
+  reason, and the queue (Waiting, Uploading…, Uploaded). There is no Upload or Clear button any more (ZA-537's), since
+  nothing is staged. Attributes it does not declare go to its root. Docs/AdminUI.md "Media" has its parameters.
 - The icon chooser (`ListMaterialIconsDialog`) matches its search in any case, names that start with it first and
   then those that contain it, a space standing for the names' underscore; it draws 200 icons at a time with "Show
   more" and says how many it found to a screen reader (ZA-538).
@@ -372,7 +375,8 @@ the value and settings types are in Core (`ZauberCMS.Core.Media.Models`), so a v
   (`editors_imageCropperMissing`), the stored address, Change image and Remove image (described by the warning) and a
   tile where the image was; no stage and no crops. Read-only: the name, the image with its focal point and the crop
   cards to read (disabled); no help, numbers or buttons. Choose and Change image open the media picker's panel
-  (`MediaTreeWithUpload`) with "For {property}" under its title.
+  (`MediaTreeWithUpload`) with "For {property}" under its title, as a picker of one image (R6.6): Choose hands the
+  image over.
 - The editor needs no `Scripts`/`Styles` entry: its module is imported from `_content/ZauberCMS.Components/` and its
   CSS is in the package's scoped stylesheet.
 - Three parameters let other screens use it on an image they give (D252, D253): `FixedImage` (no choosing, changing or
