@@ -33,6 +33,27 @@ public static class ContentUrl
     public static string? SiteRelative(Models.Content content) => SiteRelative(content.Url);
 
     /// <summary>
+    /// The URL of a navigation editor's item (ZA-941, UI redesign RV-255): an item linked to a page
+    /// (<see cref="Shared.Models.NavigationItem.ContentId"/>) is the page's link, <see cref="SiteRelative(Models.Content)"/>
+    /// of <paramref name="page"/> (<c>/about-us</c>), as Umbraco's multi URL picker links a page by its key and takes its
+    /// URL from the page; with the page not given (not found), or without a URL, the item's stored URL as a link on this
+    /// site, so a value stored before v5 without the slash (<c>about-us</c>) is <c>/about-us</c> too. A typed address
+    /// (no page) is returned as it was typed (<c>https://…</c>, <c>mailto:…</c>, <c>#top</c>).
+    /// </summary>
+    /// <param name="item">The navigation item.</param>
+    /// <param name="page">The page the item is linked to, read by its <c>ContentId</c>; null when it was not found.</param>
+    public static string? NavigationItemUrl(Shared.Models.NavigationItem item, Models.Content? page)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.ContentId == null)
+        {
+            return item.Url;
+        }
+
+        return (page == null ? null : SiteRelative(page)) ?? SiteRelative(item.Url) ?? item.Url;
+    }
+
+    /// <summary>
     /// A stored content URL as a link on this site (<c>blog</c> becomes <c>/blog</c>), or null when empty.
     /// A full http/https address is returned as it is; anything else (also <c>javascript:…</c>) becomes a path on
     /// this site, so the result is never a script address or another host.

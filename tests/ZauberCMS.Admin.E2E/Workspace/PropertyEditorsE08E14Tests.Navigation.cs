@@ -83,11 +83,14 @@ public partial class PropertyEditorsE08E14Tests
             Assert.Equal("https://www.instagram.com/fenwickhale", stored[0].Url);
             Assert.Null(stored[0].ContentId);
             Assert.Equal(site.Data.HomeId, stored[1].ContentId);
+            // A chosen page is stored as its link, not its stored URL ("home"), which an href reads as relative (ZA-941)
+            Assert.Equal("/home", stored[1].Url);
             Assert.Equal(["Team"], stored[1].Children.Select(i => i.Name));
 
             await ReloadAsync(page);
             await Assertions.Expect(rows).ToHaveTextAsync(["Instagram", "Home", "Team"]);
             await Assertions.Expect(editor.Locator(".zauber-navtree-url").First).ToHaveTextAsync("https://www.instagram.com/fenwickhale");
+            await Assertions.Expect(editor.Locator(".zauber-navtree-url").Nth(1)).ToHaveTextAsync("/home");
             // A page's icon and a link's
             await Assertions.Expect(editor.Locator(".rz-treenode-label > .rzi").First).ToHaveTextAsync("link");
             await Assertions.Expect(editor.Locator(".rz-treenode-label > .rzi").Nth(1)).ToHaveTextAsync("description");

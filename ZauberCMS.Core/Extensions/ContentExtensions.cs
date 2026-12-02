@@ -22,7 +22,9 @@ public static class ContentExtensions
 
 
     /// <summary>
-    /// Gets navigation items making sure picked content is up to date
+    /// Gets navigation items making sure picked content is up to date: an item linked to a page has the page's link now
+    /// (<c>/blog</c>, <see cref="Content.ContentUrl.NavigationItemUrl"/>), at every level, a value stored before v5 without
+    /// the slash too; under a path base write it with <c>NavigationManager.ToSiteUrl(item.Url)</c> (ZA-941).
     /// </summary>
     /// <param name="content"></param>
     /// <param name="alias"></param>
@@ -58,10 +60,10 @@ public static class ContentExtensions
             {
                 if (navigationItem.ContentId != null)
                 {
-                    if (dictContentItems.TryGetValue(navigationItem.ContentId.Value, out var newContent))
-                    {
-                        navigationItem.Url = newContent.Url;
-                    }
+                    // The page's link (/blog), or the stored URL as a link when the page is not found: a site writes it
+                    // into an href as it is (ZA-941, UI redesign RV-255)
+                    navigationItem.Url = Content.ContentUrl.NavigationItemUrl(navigationItem,
+                        dictContentItems.GetValueOrDefault(navigationItem.ContentId.Value));
                 }
             
                 // Recursively process children if they exist

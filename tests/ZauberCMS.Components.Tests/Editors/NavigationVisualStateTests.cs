@@ -13,6 +13,7 @@ using ZauberCMS.Components.Editors.Dialogs;
 using ZauberCMS.Components.Shared;
 using ZauberCMS.Components.Tests.Admin;
 using ZauberCMS.Components.Tests.Shared;
+using ZauberCMS.Components.Trees;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
@@ -352,6 +353,75 @@ public class NavigationVisualStateTests
                 Assert.Empty(rendered.FindAll(".zauber-navtree .rz-treenode-content-selected"));
             });
         }
+    }
+
+    // Bug (ZA-941): an item linked to a page showed, and next sent, the page's stored URL ("home"), not its link
+    // ("/home"), and only at the top level; a value stored that way before is shown and sent with the slash
+    [Fact]
+    public async Task ZA941_an_item_linked_to_a_page_is_the_page_s_link_at_every_level_old_values_too()
+    {
+        using var context = new AdminTestContext();
+        AdminRenderer.AddActionsMenuServices(context.Services);
+        var home = Guid.NewGuid();
+        var team = Guid.NewGuid();
+        context.Services.AddSingleton(Fake<IContentService>.Create((method, args) =>
+            method.Name == nameof(IContentService.GetContentAsync) && args![0] is GetContentParameters { Id: var id }
+                ? Task.FromResult(id == home ? new Content { Id = home, Name = "Home", Url = "home" }
+                    : id == team ? new Content { Id = team, Name = "Team", Url = "home/team" } : null)
+                : throw new InvalidOperationException($"{method.Name} was not expected")));
+        var dialogs = context.Render<RadzenDialog>();
+        var menu = context.Render<AdminContextMenu>();
+        // As stored before: each page's stored URL; one page gone; a typed address
+        var host = EditorHost.Render<NavigationProperty>(context, "Main navigation", JsonSerializer.Serialize(new List<NavigationItem>
+        {
+            new() { Name = "Home", Url = "home", ContentId = home, Children = [new() { Name = "Team", Url = "home/team", ContentId = team }] },
+            new() { Name = "Gone", Url = "blog/gone", ContentId = Guid.NewGuid() },
+            new() { Name = "Instagram", Url = "https://www.instagram.com/fenwickhale" }
+        }));
+
+        Assert.Equal(["/home", "/home/team", "/blog/gone", "https://www.instagram.com/fenwickhale"],
+            Rows(host.Rendered).Select(r => r.Url));
+
+        // The value the editor next sends (here a delete) has the links
+        await host.Rendered.Find("button[aria-label='Actions for Gone']").ClickAsync(new MouseEventArgs());
+        await ClickMenuItemAsync(menu, "Delete");
+        await dialogs.WaitForElement(".rz-dialog.zauber-dlg").QuerySelectorAll(".zauber-dlg-btns button")[1]
+            .ClickAsync(new MouseEventArgs());
+        host.Rendered.WaitForAssertion(() => Assert.Single(host.Changes));
+        var sent = JsonSerializer.Deserialize<List<NavigationItem>>(host.Changes[0])!;
+        Assert.Equal(["/home", "https://www.instagram.com/fenwickhale"], sent.Select(i => i.Url));
+        Assert.Equal("/home/team", Assert.Single(sent[0].Children).Url);
+    }
+
+    // Bug (ZA-941): a page chosen in the item panel set the item's URL to the page's stored URL ("about-us")
+    [Fact]
+    public async Task ZA941_a_page_chosen_in_the_item_panel_is_stored_as_its_link()
+    {
+        using var context = new AdminTestContext();
+        var opened = new List<ModalParameters>();
+        var modal = Fake<IModalService>.Create((method, args) =>
+        {
+            if (method.Name == nameof(IModalService.Show) && args is [string, ModalParameters parameters, ModalOptions])
+            {
+                opened.Add(parameters);
+                return Fake<IModalReference>.Create((_, _) => null);
+            }
+
+            throw new InvalidOperationException($"{method.Name} was not expected");
+        });
+        var item = new NavigationItem();
+        var editor = context.Render<CascadingValue<IModalService>>(p => p
+            .Add(c => c.Value, modal)
+            .AddChildContent<NavigationItemEditor>(e => e.Add(x => x.NavigationItem, item)));
+
+        editor.FindAll("button").Single(b => b.TextContent.Contains("Choose content", StringComparison.Ordinal)).Click();
+        var chosen = Assert.IsType<EventCallback<object>>(Assert.Single(opened).Single(p => p.Key == nameof(ContentTree.ValueChanged)).Value);
+        var page = new Content { Id = Guid.NewGuid(), Name = "About us", Url = "about-us" };
+        await editor.InvokeAsync(() => chosen.InvokeAsync(page));
+
+        Assert.Equal("/about-us", item.Url);
+        Assert.Equal(page.Id, item.ContentId);
+        Assert.Equal("/about-us", editor.Find("#navigationItemUrl").TextContent);
     }
 
     private static IElement ProjectsRow(IRenderedComponent<CascadingValue<IModalService>> rendered) =>

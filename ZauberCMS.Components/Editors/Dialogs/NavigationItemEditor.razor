@@ -1,4 +1,5 @@
 ﻿@using ZauberCMS.Core.Shared.Models
+@using ZauberCMS.Core.Content
 
 @* The navigation item panel (UI redesign R3.17, mock-ups editors/e09-b, e09-d; RV-34): the item's rows in one card,
    each described by its help. The URL row holds what sets the URL (Umbraco's link picker, link-picker-modal.element.ts
@@ -204,7 +205,9 @@
         if (value is Content content)
         {
             NavigationItem!.ContentId = content.Id;
-            NavigationItem.Url = content.Url;
+            // The page's link (/about-us), not its stored URL (about-us), which a site writing it into an href read as
+            // relative to the page it was on (ZA-941, RV-255)
+            NavigationItem.Url = ContentUrl.SiteRelative(content) ?? string.Empty;
             NavigationItem.Name = content.Name;
             _validation.ClearField(nameof(NavigationItem.Name));
             _validation.ClearField(nameof(NavigationItem.Url));
