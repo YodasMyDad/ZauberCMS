@@ -63,6 +63,7 @@
     public string Name { get => _name ?? _text["editors_codeEditor"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.CodeEditor";
     public string Icon { get; set; } = "code";
+    public string Category => "RichContent";
     public string Description { get => _description ?? _text["editors_codeEditorInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(CodeEditorPropertySettings);
     public bool FullWidth { get; set; }

@@ -73,6 +73,7 @@
     public string Name { get => _name ?? _text["editors_zauberEditor"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.ZauberRTE";
     public string Icon { get; set; } = "edit_note";
+    public string Category => "RichContent";
     public string Description { get => _description ?? _text["editors_zauberEditorInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(ZauberCMSEditorSettings);
     public List<string> Scripts { get; set; } = [];

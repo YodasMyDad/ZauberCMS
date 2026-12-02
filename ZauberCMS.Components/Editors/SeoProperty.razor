@@ -201,6 +201,7 @@
     public string Alias => "ZauberCMS.Seo";
     public string Description { get => _description ?? _text["editors_seoInfo"].Value; set => _description = value; }
     public string Icon => "show_chart";
+    public string Category => "Common";
     public Type? SettingsComponent { get; set; }
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];

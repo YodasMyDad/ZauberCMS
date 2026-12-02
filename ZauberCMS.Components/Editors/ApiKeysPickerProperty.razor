@@ -46,6 +46,7 @@ else
     public string Alias => "ZauberCMS.ApiKeyPicker";
     public string Description { get => _description ?? _text["editors_apiKeyPickerInfo"].Value; set => _description = value; }
     public string Icon => "api";
+    public string Category => "Pickers";
     public Type? SettingsComponent { get; set; }
 
     [Parameter] public string? Value { get; set; }

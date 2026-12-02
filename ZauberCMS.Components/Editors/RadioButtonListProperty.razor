@@ -46,6 +46,7 @@
     public string Name { get => _name ?? _text["editors_radioButtonList"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.RadioButtonList";
     public string Icon { get; set; } = "radio_button_checked";
+    public string Category => "Lists";
     public string Description { get => _description ?? _text["editors_radioButtonListInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(ListPropertySettings);
     public List<string> Scripts { get; set; } = [];

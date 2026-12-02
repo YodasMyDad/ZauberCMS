@@ -1,9 +1,14 @@
-﻿@using ZauberCMS.Core.Content.Interfaces
+@using ZauberCMS.Core.Content.Interfaces
 @using ZauberCMS.Core.Plugins
 
-@* Typing in the search only filters; a click or Enter on an editor adds it (ZA-316) *@
+@* The editor picker (UI redesign R5.4, R5.14; mock-ups types/t02-a, t02-b, t10-b; RV-10, RV-38): every editor,
+   ZauberCMS's and the site's, in groups by its category, groups and editors in name order under plain headings; the
+   search filters by name across every group and is focused as the panel opens. Typing only filters; a click or Enter
+   on an editor adds it (ZA-316). The panel says what it is for under its title, with its icon. *@
 <ItemChooser TItem="IContentProperty" Items="@Properties" Text="@(p => p.Name)" Description="@(p => p.Description)"
-             Icon="@(p => p.Icon)" SearchLabel="@L["structure_selectProperty"]" OnChoose="@OnPropertySelected"/>
+             Icon="@(p => p.Icon)" Group="@(p => EditorCategories.NameOf(p, L))" FocusSearch="true"
+             SearchLabel="@L["structure_selectProperty"]" ListLabel="@L["structure_propertyEditors"]"
+             OnChoose="@OnPropertySelected"/>
 
 @code {
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
@@ -18,7 +23,12 @@
     protected override void OnInitialized()
     {
         AllContentProperties = ExtensionManager.GetInstances<IContentProperty>(true);
-        Properties = AllContentProperties.Select(x => x.Value).OrderBy(x => x.Name).ToList();
+        Properties = AllContentProperties.Select(x => x.Value)
+            .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        // The panel's sub line and icon, whoever opened it (the type editor, a role's page)
+        BlazoredModal?.SetSubtitle(L["structure_addPropertyHelp"]);
+        BlazoredModal?.SetIcon("add");
     }
 
     private async Task OnPropertySelected(IContentProperty property)

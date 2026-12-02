@@ -53,6 +53,7 @@
     public string Name { get => _name ?? _text["editors_dropdownList"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.DropdownList";
     public string Icon { get; set; } = "arrow_drop_down";
+    public string Category => "Lists";
     public string Description { get => _description ?? _text["editors_dropdownListInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(ListPropertySettings);
     public List<string> Scripts { get; set; } = [];

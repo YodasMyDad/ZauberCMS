@@ -32,4 +32,13 @@ public interface IContentProperty
     /// (Docs/Editors.md "Editor contract").
     /// </summary>
     bool ReadOnly => false;
+
+    /// <summary>
+    /// The group the type editor's editor picker lists the editor under (UI redesign R5.14, Lee's B10; Umbraco's
+    /// property editor UIs have a <c>group</c>): one of the built-in groups, <c>Common</c>, <c>Lists</c>,
+    /// <c>Media</c>, <c>Pickers</c>, <c>RichContent</c> or <c>Structure</c>, shown in the admin's language, or a
+    /// group of the editor's own, shown as written. An editor that does not say is in Common, so an editor written
+    /// before it keeps working (Docs/Editors.md "Editor contract").
+    /// </summary>
+    string Category => "Common";
 }

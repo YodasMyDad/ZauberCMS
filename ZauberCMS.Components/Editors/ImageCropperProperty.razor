@@ -190,6 +190,7 @@
     public string Alias { get; set; } = ImageCropperValue.EditorAlias;
     public string Description { get => _description ?? _text["editors_imageCropperInfo"].Value; set => _description = value; }
     public string Icon { get; set; } = "crop";
+    public string Category => "Media";
     public Type? SettingsComponent { get; set; } = typeof(ImageCropperPropertySettings);
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];

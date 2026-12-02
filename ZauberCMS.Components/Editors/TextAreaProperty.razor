@@ -44,6 +44,7 @@
     public string Name { get => _name ?? _text["editors_textArea"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.TextArea";
     public string Icon { get; set; } = "notes";
+    public string Category => "Common";
     public string Description { get => _description ?? _text["editors_textAreaInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(TextContentSettings);
     public List<string> Scripts { get; set; } = [];

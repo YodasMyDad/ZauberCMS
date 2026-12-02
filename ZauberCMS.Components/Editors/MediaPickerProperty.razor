@@ -56,6 +56,7 @@
     public string Alias { get; set; } = "ZauberCMS.MediaPicker";
     public string Description { get => _description ?? _text["editors_mediaPickerInfo"].Value; set => _description = value; }
     public string Icon { get; set; } = "image";
+    public string Category => "Media";
     public Type? SettingsComponent { get; set; } = typeof(MediaPickerPropertySettings);
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];

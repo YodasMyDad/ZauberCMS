@@ -43,6 +43,7 @@
     public string Alias { get; set; } = "ZauberCMS.DatePicker";
     public string Description { get => _description ?? _text["editors_datePickerInfo"].Value; set => _description = value; }
     public string Icon { get; set; } = "calendar_today";
+    public string Category => "Pickers";
     public Type? SettingsComponent { get; set; } = typeof(DatePickerPropertySettings);
     private DateTime? DateValue { get; set; }
     

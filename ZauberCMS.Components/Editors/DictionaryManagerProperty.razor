@@ -34,6 +34,7 @@
     public string Name { get => _name ?? _text["editors_dictionaryManager"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.DictionaryManager";
     public string Icon { get; set; } = "dictionary";
+    public string Category => "Lists";
     public string Description { get => _description ?? _text["editors_dictionaryManagerInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; }
     public bool FullWidth { get; set; }

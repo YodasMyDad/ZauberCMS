@@ -252,6 +252,7 @@ else
     public List<string> Styles { get; set; } = [];
     public bool FullWidth { get; set; }
     public string Icon { get; set; } = "edit_note";
+    public string Category => "RichContent";
     public string Description { get => _description ?? _text["editors_radzenEditorInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(RichTextEditorSettings);
     

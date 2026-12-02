@@ -64,6 +64,7 @@ else if (_keyLoaded)
     public string Name { get => _name ?? _text["editors_googleMapPicker"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.GoogleMapPicker";
     public string Icon { get; set; } = "add_location";
+    public string Category => "Pickers";
     public string Description { get => _description ?? _text["editors_googleMapPickerInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(GoogleMapsPropertySettings);
     public List<string> Scripts { get; set; } = [];

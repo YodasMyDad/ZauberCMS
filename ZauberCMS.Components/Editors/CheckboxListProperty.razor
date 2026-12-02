@@ -68,6 +68,7 @@
     public string Name { get => _name ?? _text["editors_checkboxList"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.CheckboxList";
     public string Icon { get; set; } = "list";
+    public string Category => "Lists";
     public string Description { get => _description ?? _text["editors_checkboxListInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(ListPropertySettings);
     public List<string> Scripts { get; set; } = [];

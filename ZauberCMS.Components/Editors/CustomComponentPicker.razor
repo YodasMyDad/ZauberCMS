@@ -47,6 +47,7 @@ else
     public string Alias => "ZauberCMS.CustomComponentPicker";
     public string Description { get => _description ?? _text["editors_customComponentPickerInfo"].Value; set => _description = value; }
     public string Icon => "settings_ethernet";
+    public string Category => "Pickers";
     public Type? SettingsComponent { get; set; }
 
     [Parameter] public string? Value { get; set; } = string.Empty;

@@ -85,6 +85,7 @@
     public string Name { get => _name ?? _text["editors_navigationTree"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.NavigationTree";
     public string Icon { get; set; } = "account_tree";
+    public string Category => "Structure";
     public string Description { get => _description ?? _text["editors_navigationTreeInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; }
     public List<string> Scripts { get; set; } = [];

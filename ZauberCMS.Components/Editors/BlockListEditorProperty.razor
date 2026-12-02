@@ -95,6 +95,7 @@
     public string Alias { get; set; } = "ZauberCMS.BlockListEditor";
     public string Description { get => _description ?? _text["editors_blockListInfo"].Value; set => _description = value; }
     public string Icon { get; set; } = "format_align_justify";
+    public string Category => "Structure";
     public Type? SettingsComponent { get; set; } = typeof(BlockListEditorSettings);
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];

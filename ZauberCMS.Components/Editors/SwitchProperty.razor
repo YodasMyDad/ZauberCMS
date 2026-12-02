@@ -34,6 +34,7 @@
     public string Alias { get; set; } = "ZauberCMS.TrueFalse";
     public string Description { get => _description ?? _text["editors_trueFalseInfo"].Value; set => _description = value; }
     public string Icon { get; set; } = "tune";
+    public string Category => "Common";
     public Type? SettingsComponent { get; set; }
     private bool Selected { get; set; }
     public List<string> Scripts { get; set; } = [];

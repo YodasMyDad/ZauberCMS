@@ -35,6 +35,7 @@
     public string Name { get => _name ?? _text["editors_listManager"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.ListManager";
     public string Icon { get; set; } = "menu";
+    public string Category => "Lists";
     public string Description { get => _description ?? _text["editors_listManagerInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; }
 

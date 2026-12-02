@@ -353,4 +353,12 @@
     <value>The editor {0} could not be found, so it was skipped: it may have been removed.</value>
     <comment>Text of the structure_missingEditor toast. {0} = the editor's type name</comment>
   </data>
+  <data name="structure_addPropertyHelp" xml:space="preserve">
+    <value>Choose its editor. You name it on the row.</value>
+    <comment>Sub line of the Add property panel (the editor picker)</comment>
+  </data>
+  <data name="structure_propertyEditors" xml:space="preserve">
+    <value>Property editors</value>
+    <comment>Name of the editor picker's list of editors, for a screen reader</comment>
+  </data>
 </root>

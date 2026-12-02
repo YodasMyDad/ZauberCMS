@@ -60,6 +60,7 @@
     public string Alias { get; set; } = "ZauberCMS.ColourThemePicker";
     public string Description { get => _description ?? _text["editors_colourThemePickerInfo"].Value; set => _description = value; }
     public string Icon { get; set; } = "palette";
+    public string Category => "Pickers";
     public Type? SettingsComponent { get; set; } = typeof(ColourThemePickerPropertySettings);
 
     [Parameter] public string? Value { get; set; } = string.Empty;

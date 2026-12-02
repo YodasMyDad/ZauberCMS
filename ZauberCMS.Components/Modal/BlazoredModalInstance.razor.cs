@@ -225,6 +225,18 @@ public partial class BlazoredModalInstance : IDisposable
     }
 
     /// <summary>
+    /// ZauberCMS (UI redesign R5.4, R5.5): sets the icon in the tile before a side panel's title, or removes it (null or
+    /// empty), as <see cref="SetSubtitle"/> does for the sub line. A panel whose opener gave none draws its own (the
+    /// editor picker's "add", a property's settings' "settings").
+    /// </summary>
+    /// <param name="icon">A Material Symbols name.</param>
+    public void SetIcon(string? icon)
+    {
+        Icon = string.IsNullOrWhiteSpace(icon) ? null : icon;
+        StateHasChanged();
+    }
+
+    /// <summary>
     /// Closes the modal with a default Ok result />.
     /// </summary>
     public async Task CloseAsync() 

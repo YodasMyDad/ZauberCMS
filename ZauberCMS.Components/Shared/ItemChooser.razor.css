@@ -1,26 +1,116 @@
+/* The chooser (mock-ups types/t02-a, t02-b, t10-b; UI redesign R5.4): a search box with its icon, the status line,
+   then the items in a white box on the panel's canvas, in groups under plain headings when it has them */
 .zauber-item-chooser-search {
-    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-2);
+    box-sizing: border-box;
+    height: calc(var(--zauber-size-control-md) + var(--zauber-space-1));
+    padding-inline: var(--zauber-space-3);
+    border: var(--rz-border-width) solid var(--zauber-color-border-control);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface);
+    transition: border-color var(--zauber-motion-fast);
+}
+
+.zauber-item-chooser-search:hover {
+    border-color: var(--zauber-color-border-control-hover);
+}
+
+/* The box is the control: the ring round it while the search has the keyboard (guide §4.8) */
+.zauber-item-chooser-search:focus-within {
+    border-color: var(--zauber-color-focus);
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
+}
+
+::deep .zauber-item-chooser-search-icon {
+    flex: none;
+    font-size: var(--zauber-size-icon);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-item-chooser-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    color: var(--zauber-color-text);
+}
+
+.zauber-item-chooser-input::placeholder {
+    color: var(--zauber-color-text-secondary);
 }
 
 /* Kept in the page when empty (not display: none), so a screen reader hears it change */
 .zauber-item-chooser-status {
-    margin: var(--zauber-space-2) 0 0;
+    min-height: var(--zauber-space-5);
+    margin: var(--zauber-space-2) 0;
     font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
 }
 
+/* The white box the items sit in: the one list, or the groups */
+.zauber-item-chooser > .zauber-item-chooser-list,
+.zauber-item-chooser-groups {
+    padding: var(--zauber-space-1) var(--zauber-space-1) var(--zauber-space-2);
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-lg);
+    background-color: var(--zauber-color-surface);
+}
+
+/* An empty box (nothing matches) is not drawn: the status line says so */
+.zauber-item-chooser > .zauber-item-chooser-list:empty,
+.zauber-item-chooser-groups:empty {
+    display: none;
+}
+
+.zauber-item-chooser-group + .zauber-item-chooser-group {
+    margin-top: var(--zauber-space-1);
+    border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* A group's plain heading: the caption role, no count (RV-38) */
+.zauber-item-chooser-heading {
+    margin: 0;
+    padding: var(--zauber-space-3) var(--zauber-space-2) var(--zauber-space-icon-gap);
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    letter-spacing: 0.01em;
+    color: var(--zauber-color-text-secondary);
+}
+
+/* The items fill the panel's width in columns of at least 320px (one at a phone's width) */
 .zauber-item-chooser-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--zauber-size-label-column) + var(--zauber-space-10) + var(--zauber-space-4)), 100%), 1fr));
+    gap: calc(var(--zauber-space-1) / 2) var(--zauber-space-1);
     list-style: none;
-    margin: var(--zauber-space-2) 0 0;
+    margin: 0;
     padding: 0;
+}
+
+.zauber-item-chooser-list > li {
+    display: flex;
+    min-width: 0;
 }
 
 .zauber-item-chooser-item {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
-    gap: var(--zauber-space-2);
+    gap: var(--zauber-space-3);
+    box-sizing: border-box;
     width: 100%;
-    padding: var(--zauber-space-2);
-    border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+    min-width: 0;
+    min-height: calc(var(--zauber-size-control-md) + var(--zauber-space-4));
+    padding: var(--zauber-space-icon-gap) var(--zauber-space-3) var(--zauber-space-icon-gap) var(--zauber-space-2);
+    border-radius: var(--zauber-radius-md);
+    text-align: start;
+    transition: background-color var(--zauber-motion-fast);
 }
 
 /* The theme's row hover (the drop-down item's): base-100 was a light grey under the dark theme's light text */
@@ -28,12 +118,63 @@
     background-color: var(--zauber-color-surface-hover);
 }
 
+/* Inside the box, the ring drawn inside the row so the box does not clip it */
+.zauber-item-chooser-item:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: calc(var(--zauber-focus-width) * -1);
+}
+
+/* The editor's icon on a neutral tile (RV-282: no tint) */
+.zauber-item-chooser-tile {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-size-control-md);
+    height: var(--zauber-size-control-md);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+}
+
+::deep .zauber-item-chooser-icon {
+    font-size: var(--zauber-size-icon);
+}
+
 .zauber-item-chooser-text {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
+    min-width: 0;
+}
+
+.zauber-item-chooser-name {
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    font-weight: 500;
+    color: var(--zauber-color-text-title);
 }
 
 .zauber-item-chooser-description {
+    overflow: hidden;
     font: var(--zauber-type-small) var(--zauber-font-sans);
     color: var(--zauber-color-text-secondary);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* A phone (t10-b): a 44px search box, the groups straight on the sheet's canvas, one column */
+@media (max-width: 768px) {
+    .zauber-item-chooser-search {
+        height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-item-chooser-groups {
+        padding: 0 0 var(--zauber-space-2);
+        border: 0;
+        background: none;
+    }
+
+    .zauber-item-chooser-list {
+        gap: 0;
+    }
 }

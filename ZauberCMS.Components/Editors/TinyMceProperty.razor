@@ -76,6 +76,7 @@
     public string Name { get => _name ?? _text["editors_tinyMce"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.TinyMce";
     public string Icon { get; set; } = "edit_note";
+    public string Category => "RichContent";
     public string Description { get => _description ?? _text["editors_tinyMceInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(TinyMcePropertySettings);
     public List<string> Scripts { get; set; } = [];

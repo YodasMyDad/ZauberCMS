@@ -1306,4 +1306,28 @@
     <value>Insert an image from the media library.</value>
     <comment>Help under editors_rteImages</comment>
   </data>
+  <data name="editors_categoryCommon" xml:space="preserve">
+    <value>Common</value>
+    <comment>Group of property editors in the editor picker</comment>
+  </data>
+  <data name="editors_categoryLists" xml:space="preserve">
+    <value>Lists</value>
+    <comment>Group of property editors in the editor picker</comment>
+  </data>
+  <data name="editors_categoryMedia" xml:space="preserve">
+    <value>Media</value>
+    <comment>Group of property editors in the editor picker</comment>
+  </data>
+  <data name="editors_categoryPickers" xml:space="preserve">
+    <value>Pickers</value>
+    <comment>Group of property editors in the editor picker</comment>
+  </data>
+  <data name="editors_categoryRichContent" xml:space="preserve">
+    <value>Rich content</value>
+    <comment>Group of property editors in the editor picker</comment>
+  </data>
+  <data name="editors_categoryStructure" xml:space="preserve">
+    <value>Structure</value>
+    <comment>Group of property editors in the editor picker</comment>
+  </data>
 </root>

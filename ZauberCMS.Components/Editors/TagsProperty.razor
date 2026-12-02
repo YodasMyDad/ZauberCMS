@@ -55,6 +55,7 @@
     public string Name { get => _name ?? _text["editors_tags"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.Tags";
     public string Icon { get; set; } = "sell";
+    public string Category => "Common";
     public string Description { get => _description ?? _text["editors_tagsInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(TagPropertySettings);
     public List<string> Scripts { get; set; } = [];

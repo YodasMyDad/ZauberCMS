@@ -1,10 +1,16 @@
 @typeparam TItem
 @* A list to choose one item from: a search box over a list of buttons (ZA-316). Typing in the search box only
    filters the list; an item is chosen by clicking its button, or by Enter or Space on it, never by typing, as
-   Umbraco's pickers do. Used by the Add Property and element-type choosers; a plugin can use it for its own. *@
+   Umbraco's pickers do. Used by the Add Property and element-type choosers; a plugin can use it for its own.
+   Given Group, the items are in groups (UI redesign R5.4, R5.14; mock-ups types/t02-a, t02-b, t10-b; RV-38, as
+   Umbraco's property editor picker): one section per group under a plain heading, the groups in name order, the
+   items in the order given; a group with no item left by the search is not shown. *@
 <div class="zauber-item-chooser">
-    <input type="search" class="rz-textbox zauber-item-chooser-search" value="@_search" @oninput="OnSearch"
-           aria-label="@SearchLabel" placeholder="@L["general_search"]" aria-controls="@ListId" autocomplete="off"/>
+    <div class="zauber-item-chooser-search">
+        <RadzenIcon Icon="search" class="zauber-item-chooser-search-icon" aria-hidden="true"/>
+        <input @ref="_searchBox" type="search" class="zauber-item-chooser-input" value="@_search" @oninput="OnSearch"
+               aria-label="@SearchLabel" placeholder="@L["general_search"]" aria-controls="@ListId" autocomplete="off"/>
+    </div>
 
     @{ var visible = Filter(Items, Text, _search); }
     @* Said when the list changes as the search is typed: how many are left, or that nothing matches *@
@@ -15,31 +21,39 @@
         }
     </p>
 
-    <ul id="@ListId" class="zauber-item-chooser-list" aria-label="@(ListLabel ?? SearchLabel)">
-        @for (var i = 0; i < visible.Count; i++)
-        {
-            var item = visible[i];
-            var description = Description?.Invoke(item);
-            var descriptionId = string.IsNullOrWhiteSpace(description) ? null : $"{ListId}-d{i}";
-            var icon = Icon?.Invoke(item);
-            <li @key="item">
-                <button type="button" class="zauber-plain-button zauber-item-chooser-item"
-                        aria-describedby="@descriptionId" @onclick="() => ChooseAsync(item)">
-                    @if (!string.IsNullOrWhiteSpace(icon))
+    @if (Group == null)
+    {
+        <ul id="@ListId" class="zauber-item-chooser-list" aria-label="@(ListLabel ?? SearchLabel)">
+            @for (var i = 0; i < visible.Count; i++)
+            {
+                @ItemButton(visible[i], i)
+            }
+        </ul>
+    }
+    else
+    {
+        var index = 0;
+        var groupIndex = 0;
+        <div id="@ListId" class="zauber-item-chooser-groups" role="group" aria-label="@(ListLabel ?? SearchLabel)">
+            @foreach (var group in Grouped(visible, Group))
+            {
+                // No heading for the items without a group: an empty heading names nothing
+                var headingId = group.Key.Length == 0 ? null : $"{ListId}-g{groupIndex++}";
+                <section @key="group.Key" class="zauber-item-chooser-group" aria-labelledby="@headingId">
+                    @if (headingId != null)
                     {
-                        <RadzenIcon Icon="@icon" class="zauber-item-chooser-icon"/>
+                        <h3 class="zauber-item-chooser-heading" id="@headingId">@group.Key</h3>
                     }
-                    <span class="zauber-item-chooser-text">
-                        <span class="zauber-item-chooser-name">@Text(item)</span>
-                        @if (descriptionId != null)
+                    <ul class="zauber-item-chooser-list">
+                        @foreach (var item in group)
                         {
-                            <span class="zauber-item-chooser-description" id="@descriptionId">@description</span>
+                            @ItemButton(item, index++)
                         }
-                    </span>
-                </button>
-            </li>
-        }
-    </ul>
+                    </ul>
+                </section>
+            }
+        </div>
+    }
 </div>
 
 @code {
@@ -55,6 +69,16 @@
     /// <summary>A Material icon's name shown before the name.</summary>
     [Parameter] public Func<TItem, string?>? Icon { get; set; }
 
+    /// <summary>
+    /// The heading of the group an item is listed under (an h3: the chooser sits in a side panel under its h2 title).
+    /// Null, the default: one list with no groups. An item with no group is listed under an empty heading's group,
+    /// first.
+    /// </summary>
+    [Parameter] public Func<TItem, string?>? Group { get; set; }
+
+    /// <summary>True to put the focus in the search box when the chooser is first shown (a picker panel's first field).</summary>
+    [Parameter] public bool FocusSearch { get; set; }
+
     /// <summary>Raised when an item is chosen (a click, or Enter or Space on it).</summary>
     [Parameter] public EventCallback<TItem> OnChoose { get; set; }
 
@@ -67,8 +91,34 @@
     private readonly string _id = $"zauberChooser{Guid.NewGuid():N}";
     private string _search = string.Empty;
     private bool _choosing;
+    private ElementReference _searchBox;
 
     private string ListId => _id;
+
+    private RenderFragment ItemButton(TItem item, int i) => __builder =>
+    {
+        var description = Description?.Invoke(item);
+        var descriptionId = string.IsNullOrWhiteSpace(description) ? null : $"{ListId}-d{i}";
+        var icon = Icon?.Invoke(item);
+        <li @key="item">
+            <button type="button" class="zauber-plain-button zauber-item-chooser-item"
+                    aria-describedby="@descriptionId" @onclick="() => ChooseAsync(item)">
+                @if (!string.IsNullOrWhiteSpace(icon))
+                {
+                    <span class="zauber-item-chooser-tile" aria-hidden="true">
+                        <RadzenIcon Icon="@icon" class="zauber-item-chooser-icon"/>
+                    </span>
+                }
+                <span class="zauber-item-chooser-text">
+                    <span class="zauber-item-chooser-name">@Text(item)</span>
+                    @if (descriptionId != null)
+                    {
+                        <span class="zauber-item-chooser-description" id="@descriptionId" title="@description">@description</span>
+                    }
+                </span>
+            </button>
+        </li>
+    };
 
     /// <summary>The items whose <paramref name="text"/> contains <paramref name="search"/>, ignoring case and the
     /// spaces round it; every item for an empty search.</summary>
@@ -78,6 +128,32 @@
         return term.Length == 0
             ? items.ToList()
             : items.Where(item => text(item)?.Contains(term, StringComparison.CurrentCultureIgnoreCase) == true).ToList();
+    }
+
+    /// <summary>
+    /// <paramref name="items"/> by <paramref name="group"/>: the groups in name order (an item without a group first,
+    /// under an empty name), the items in each in the order given. Only groups with an item are returned.
+    /// </summary>
+    public static IReadOnlyList<IGrouping<string, TItem>> Grouped(IEnumerable<TItem> items, Func<TItem, string?> group) =>
+        items.GroupBy(item => group(item)?.Trim() ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !FocusSearch)
+        {
+            return;
+        }
+
+        try
+        {
+            await _searchBox.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The browser is gone, or the chooser with it: there is no focus to move
+        }
     }
 
     private void OnSearch(ChangeEventArgs e) => _search = e.Value?.ToString() ?? string.Empty;

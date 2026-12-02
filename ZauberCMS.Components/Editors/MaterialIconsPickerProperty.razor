@@ -58,6 +58,7 @@ else
     public string Alias { get; set; } = "ZauberCMS.MaterialIconPicker";
     public string Description { get => _description ?? _text["editors_materialIconPickerInfo"].Value; set => _description = value; }
     public string Icon { get; set; } = "insert_emoticon";
+    public string Category => "Pickers";
     public Type? SettingsComponent { get; set; }
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];

@@ -18,7 +18,7 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
 
 ## Editor contract
 
-- **Metadata** (`Name`, `Alias`, `Description`, `Icon`, `SettingsComponent`, `Scripts`, `Styles`, `FullWidth`) is read
+- **Metadata** (`Name`, `Alias`, `Description`, `Icon`, `Category`, `SettingsComponent`, `Scripts`, `Styles`, `FullWidth`) is read
   from an instance discovery builds (`ExtensionManager`: constructor injection, no `[Inject]` properties) —
   plain initialisers, or values from a constructor parameter. The built-in editors take
   `IStringLocalizer<ZauberText>` that way for `Name` and `Description` (keys `editors_*`, [AdminUI.md](AdminUI.md)
@@ -33,6 +33,13 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   constructors and no mark cannot be built by Blazor ("multiple constructors") or by discovery.
 - `Alias` must be globally unique (the "Add property" picker resolves by it). Third-party editors must not use the
   `ZauberCMS.` prefix.
+- **`Category`** (UI redesign R5.14, Lee's B10; RV-10): the group the type editor's editor picker lists the editor
+  under. A default member (`=> "Common"`), so an editor written before it compiles and is in Common. The built-in
+  groups are `Common`, `Lists`, `Media`, `Pickers`, `RichContent` and `Structure`, shown in the admin's language
+  (`editors_category*`); give one of them to join it, or a name of your own, shown as written (a group of its own in
+  the picker). The picker (`ListContentTypeProperties`, mock-ups `types/t02-a`, `t02-b`, `t10-b`) lists the groups
+  and the editors in name order under plain headings, its search matches names across every group, and a group with
+  no match is not shown. Its list is the shared `ItemChooser` with `Group` (a plugin's own chooser can group too).
 - Required `[Parameter]`s — `DynamicContentProperty` always passes them and throws if one is missing:
   `string? Value`, `EventCallback<string> ValueChanged`, `string? Settings`, `Content? Content`.
 - **Read-only** (ZP-260, Roadmap D460; Umbraco's property editor UIs take `readonly`): declare

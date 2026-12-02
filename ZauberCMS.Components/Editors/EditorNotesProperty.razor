@@ -55,6 +55,7 @@ else
     public string Name { get => _name ?? _text["editors_editorNotes"].Value; set => _name = value; }
     public string Alias { get; set; } = "ZauberCMS.EditorNotes";
     public string Icon { get; set; } = "format_align_justify";
+    public string Category => "RichContent";
     public string Description { get => _description ?? _text["editors_editorNotesInfo"].Value; set => _description = value; }
     public Type? SettingsComponent { get; set; } = typeof(EditorNotePropertySettings);
     public List<string> Scripts { get; set; } = [];
