@@ -230,7 +230,13 @@
     private string? _status;
     private Media? ParentFolder { get; set; }
     private IModalReference? Modal { get; set; }
-    private Guid? _loadedParentId;
+    // The ParentId last given, and the folder the files go into: that one, or the one Select folder chose since. A
+    // render of the page round it gives the same ParentId again, which leaves Select folder's choice as it is
+    // (ZA-1090); the files go to the id even while its folder loads, or when it can't (the service refuses a folder
+    // in the recycle bin)
+    private Guid? _givenParentId;
+    private bool _parentGiven;
+    private Guid? _folderId;
     private bool _busy;
     private bool _disposed;
     private string? _wiredTargetId;
@@ -241,23 +247,25 @@
     private string RootClass => (DropZone ? "zauber-upload" : "zauber-upload is-inline") +
         (AdditionalAttributes?.TryGetValue("class", out var extra) == true && extra is string { Length: > 0 } more ? $" {more}" : string.Empty);
 
-    private string FolderName => ParentFolder?.Name ?? L["general_media"].Value;
+    private string FolderName => ParentFolder?.Name ?? (_folderId == null ? L["general_media"].Value : string.Empty);
     private string QueueTitle => L.Plural("media_uploadQueue", _queue.Count, FolderName).Value;
 
     protected override async Task OnParametersSetAsync()
     {
-        // Only when the folder changes: every parent render used to reload it (ZA-127)
-        if (ParentId == _loadedParentId)
+        // Only when the folder given changes: every parent render used to reload it (ZA-127)
+        if (_parentGiven && ParentId == _givenParentId)
         {
             return;
         }
 
-        _loadedParentId = ParentId;
+        _parentGiven = true;
+        _givenParentId = _folderId = ParentId;
         ParentFolder = null;
-        if (ParentId != null)
+        if (ParentId is { } requested)
         {
-            var media = await MediaService.GetMediaAsync(new GetMediaParameters { Id = ParentId.Value });
-            if (media is { MediaType: MediaType.Folder })
+            var media = await MediaService.GetMediaAsync(new GetMediaParameters { Id = requested });
+            // Another folder asked for or chosen meanwhile: this answer is not its
+            if (_folderId == requested && media is { MediaType: MediaType.Folder })
             {
                 ParentFolder = media;
             }
@@ -301,7 +309,16 @@
                 _wiredTargetId = DropTargetId;
                 if (DropTargetId != null)
                 {
-                    DropTargetReference = await FilePasteModule.InvokeAsync<IJSObjectReference>("initializeDropTarget", DropTargetId, input);
+                    var target = await FilePasteModule.InvokeAsync<IJSObjectReference>("initializeDropTarget", DropTargetId, input);
+                    if (_disposed)
+                    {
+                        // Gone while it was wired: its listeners go too
+                        await target.InvokeVoidAsync("dispose");
+                        await target.DisposeAsync();
+                        return;
+                    }
+
+                    DropTargetReference = target;
                 }
             }
         }
@@ -352,7 +369,7 @@
         if (value is Media { MediaType: MediaType.Folder } media)
         {
             ParentFolder = media;
-            _loadedParentId = media.Id;
+            _folderId = media.Id;
         }
     }
 
@@ -469,9 +486,9 @@
     // drawing stops
     private async Task SaveQueueAsync()
     {
-        var folder = ParentFolder;
+        var folderId = _folderId;
         // The tree's cache of the folder's children, before saving, so it reads the new ones
-        TreeState.ClearChildCache(folder?.Id);
+        TreeState.ClearChildCache(folderId);
 
         var saved = new List<Media>();
         foreach (var file in _queue.ToList())
@@ -483,7 +500,7 @@
                 var result = await MediaService.SaveMediaAsync(new SaveMediaParameters
                 {
                     FileToSave = file.File,
-                    ParentFolderId = folder?.Id
+                    ParentFolderId = folderId
                 });
 
                 if (result is { Success: true, Entity: { } media })
@@ -512,9 +529,9 @@
         }
 
         // Ensure parent folder stays expanded if it was expanded
-        if (folder != null && TreeState.IsNodeExpanded(folder.Id))
+        if (folderId is { } expanded && TreeState.IsNodeExpanded(expanded))
         {
-            TreeState.NodeExpanded(folder.Id);
+            TreeState.NodeExpanded(expanded);
         }
 
         _status = null;

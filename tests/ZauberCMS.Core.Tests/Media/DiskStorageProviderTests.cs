@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Data.Interfaces;
@@ -42,7 +42,7 @@ public class DiskStorageProviderTests
         var tooLarge = await provider.CanUseFile(new FakeBrowserFile("site-survey.png", [0x89, 0x50, 0x4E, 0x47], limit + 1));
         var notAllowed = await provider.CanUseFile(new FakeBrowserFile("page.html", Encoding.UTF8.GetBytes("<html></html>")));
 
-        var megabytes = (limit / (1024d * 1024d)).ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
+        var megabytes = (limit / (1024d * 1024d)).ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
         Assert.Equal($"Larger than the {megabytes} MB limit.", Assert.Single(tooLarge.Messages).Message);
         Assert.Equal("This type of file isn't allowed.", Assert.Single(notAllowed.Messages).Message);
         Assert.False(tooLarge.Success);

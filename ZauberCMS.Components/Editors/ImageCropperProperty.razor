@@ -394,7 +394,10 @@
             { nameof(MediaTreeWithUpload.ValueChanged), EventCallback.Factory.Create<object>(this, OnMediaChosenAsync) },
             { nameof(MediaTreeWithUpload.MaxAllowed), 1 },
             { nameof(MediaTreeWithUpload.AllowedMediaTypes), new List<MediaType> { MediaType.Image } },
-            { nameof(MediaTreeWithUpload.OnlyImages), true }
+            { nameof(MediaTreeWithUpload.OnlyImages), true },
+            // An image the crop step can't cut (an SVG, a TIFF) is greyed out, not refused after the choice
+            { nameof(MediaTreeWithUpload.Choosable), new Func<Media, bool>(CanCrop) },
+            { nameof(MediaTreeWithUpload.Chosen), _media is { } current ? new List<Media> { current } : new List<Media>() }
         };
 
         var name = Host.InputName();

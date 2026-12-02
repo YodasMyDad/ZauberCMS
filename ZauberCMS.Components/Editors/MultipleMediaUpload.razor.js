@@ -80,6 +80,22 @@ export function initializeDropTarget(targetId, inputFile) {
         handOver(inputFile, e.dataTransfer.files);
     }
 
+    // A button of the page marked data-zauber-upload-choose (the folder's Upload, its empty state's Upload files) opens
+    // the chooser in the click itself: a browser opens it only from a user's click, and Safari not after the round
+    // trip .NET's handler would take. The click goes no further, so the button's own handler (the way when this
+    // script is not there) does not open it a second time
+    function onChoose(e) {
+        const button = e.target instanceof Element ? e.target.closest('[data-zauber-upload-choose]') : null;
+        if (!button || !target.contains(button)) {
+            return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        if (!inputFile.disabled) {
+            inputFile.click();
+        }
+    }
+
     function onPaste(e) {
         // Not while typing in a box: a pasted file there is the box's
         if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
@@ -93,6 +109,7 @@ export function initializeDropTarget(targetId, inputFile) {
     target.addEventListener('dragleave', onLeave);
     target.addEventListener('drop', onDrop);
     target.addEventListener('paste', onPaste);
+    target.addEventListener('click', onChoose, true);
     // A drag that ends outside the window (Escape, a drop elsewhere) never leaves the target
     window.addEventListener('dragend', clear);
 
@@ -103,6 +120,7 @@ export function initializeDropTarget(targetId, inputFile) {
             target.removeEventListener('dragleave', onLeave);
             target.removeEventListener('drop', onDrop);
             target.removeEventListener('paste', onPaste);
+            target.removeEventListener('click', onChoose, true);
             window.removeEventListener('dragend', clear);
             clear();
         }

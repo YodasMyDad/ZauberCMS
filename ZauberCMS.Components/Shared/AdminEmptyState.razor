@@ -1,4 +1,4 @@
-@* The empty state (UI-UX guide §7.9, Roadmap R3.3; mock-ups screens-05-12/s10-a, s09-c): a tile, a title that says
+﻿@* The empty state (UI-UX guide §7.9, Roadmap R3.3; mock-ups screens-05-12/s10-a, s09-c): a tile, a title that says
    what is empty ("No pages yet"), one line on why or what happens next, and at most one primary action, which is real.
    An action shows only when it has both its text and its handler, so a button that does nothing can't be drawn: no
    action at all is better than a fake one (an empty recycle bin keeps only its line, RV-28). The tile is the accent's
@@ -20,7 +20,7 @@
             @if (HasAction)
             {
                 <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="@ActionIcon" Text="@ActionText"
-                              Click="@OnAction"/>
+                              Click="@OnAction" @attributes="ActionAttributes"/>
             }
             @if (HasSecondaryAction)
             {
@@ -52,6 +52,10 @@
 
     /// <summary>What the primary action does; without it there is no button.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnAction { get; set; }
+
+    /// <summary>Other attributes for the primary action's button (a mark a page's script finds it by: the media
+    /// folder's Upload files, R6.2); none by default.</summary>
+    [Parameter] public IReadOnlyDictionary<string, object>? ActionAttributes { get; set; }
 
     /// <summary>A second, outlined action's text ("Create folder" beside Upload files; "Clear filter" alone); shown only with <see cref="OnSecondaryAction"/>.</summary>
     [Parameter] public string? SecondaryActionText { get; set; }

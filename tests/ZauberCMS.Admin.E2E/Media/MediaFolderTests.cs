@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
 
@@ -58,9 +58,15 @@ public class MediaFolderTests(AdminSite site)
         // The focus goes to the first new card
         await page.WaitForFunctionAsync("() => document.activeElement === document.querySelectorAll('.zauber-media-grid > li > .zauber-mcard')[100]");
 
+        // A change made elsewhere (an item added to the folder) loads the list again with every page shown, from the
+        // first: the second page is kept and the new item is in it, nothing drawn twice
+        await data.FolderAsync("Item 101", folder.Id);
+        await Assertions.Expect(Cards(page)).ToHaveCountAsync(102);
+        await Assertions.Expect(page.Locator(".zauber-media-more")).ToHaveCountAsync(0);
+
         // The table: the same items, and the choice is kept for the user in this browser
         await ViewButton(page, "Table").ClickAsync();
-        await Assertions.Expect(Rows(page)).ToHaveCountAsync(101);
+        await Assertions.Expect(Rows(page)).ToHaveCountAsync(102);
         await Assertions.Expect(Cards(page)).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator(".zauber-media-table thead th")).ToHaveTextAsync(
             [new System.Text.RegularExpressions.Regex(@"^\s*Name"), new("^Type$"), new("^Size$"), new(@"^\s*Last updated")]);

@@ -71,7 +71,7 @@
             }
         </div>
 
-        <AdminLoadRegion Name="@PlaceName" Loading="@_loading" Failed="@_failed"
+        <AdminLoadRegion Id="@_gridId" Name="@PlaceName" Loading="@_loading" Failed="@_failed"
                          ErrorTitle="@L["media_folderLoadFailed", PlaceName]" OnRetry="@ReloadAsync">
             <Skeleton>
                 <ul class="zauber-media-grid is-picker">
@@ -108,7 +108,7 @@
                 }
                 else
                 {
-                    <ul id="@_gridId" class="zauber-media-grid is-picker" aria-label="@L["media_gridLabel", PlaceName]">
+                    <ul class="zauber-media-grid is-picker" aria-label="@L["media_gridLabel", PlaceName]">
                         @foreach (var item in _items)
                         {
                             var isChosen = IsChosen(item);
@@ -191,6 +191,12 @@ else
     /// <summary>True to upload images only on the Upload tab (the Image Cropper).</summary>
     [Parameter] public bool OnlyImages { get; set; }
 
+    /// <summary>
+    /// A rule of the caller's for which files it can take, beside <see cref="AllowedMediaTypes"/> (the Image Cropper's:
+    /// an image it can cut); the others are greyed out with the same line. None: every file of an allowed type.
+    /// </summary>
+    [Parameter] public Func<Media, bool>? Choosable { get; set; }
+
     [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
 
     /// <summary>A hundred items at a time, as Umbraco's picker pages (media-picker-modal.element.ts:171) and the folder view.</summary>
@@ -223,7 +229,7 @@ else
     private bool Searching => _search.Trim().Length > 0;
     private bool IsFull => PickerLimit.IsFull(MaxAllowed, _chosen.Count);
     private bool FoldersChoosable => AllowedMediaTypes?.Contains(MediaType.Folder) == true;
-    private bool RestrictsTypes => AllowedMediaTypes?.Any(type => type != MediaType.Folder) == true;
+    private bool RestrictsTypes => AllowedMediaTypes?.Any(type => type != MediaType.Folder) == true || Choosable != null;
     private string PlaceName => _folder?.Name ?? L["general_media"].Value;
 
     private string ShowMoreText
@@ -246,7 +252,8 @@ else
     // Of a type the property takes: a file by its type (none ticked: any), a folder only when Folder is ticked
     private bool IsChoosable(Media item) => item.MediaType == MediaType.Folder
         ? FoldersChoosable
-        : PickerTypeFilter.Allows(AllowedMediaTypes?.Where(type => type != MediaType.Folder), item.MediaType);
+        : PickerTypeFilter.Allows(AllowedMediaTypes?.Where(type => type != MediaType.Folder), item.MediaType) &&
+          Choosable?.Invoke(item) != false;
 
     // Can be chosen now: of a type the property takes, and room for it (a picker of one moves its choice)
     private bool CanChoose(Media item) => IsChoosable(item) && (!Multiple || !IsFull);
@@ -287,15 +294,23 @@ else
     // A folder's card, or a place in the path: its items, from the first page
     private async Task OpenAsync(Media? folder)
     {
+        // A folder opened from the search's results: the search ends and its folder shows
+        _searchCancel?.Cancel();
+        _search = string.Empty;
         _folder = folder;
         _path = [];
+        var load = LoadAsync(1, append: false);
         if (folder != null && folder.Path.Where(id => id != folder.Id).ToList() is { Count: > 0 } above)
         {
             var places = await MediaService.QueryMediaAsync(new QueryMediaParameters { Ids = above, AmountPerPage = above.Count });
-            _path = above.Select(id => places.Items.FirstOrDefault(p => p.Id == id)).OfType<Media>().ToList();
+            // Another folder opened meanwhile: this path is not its
+            if (_folder == folder)
+            {
+                _path = above.Select(id => places.Items.FirstOrDefault(p => p.Id == id)).OfType<Media>().ToList();
+            }
         }
 
-        await LoadAsync(1, append: false);
+        await load;
     }
 
     private async Task LoadAsync(int page, bool append, int? pages = null)

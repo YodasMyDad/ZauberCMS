@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
@@ -147,6 +147,8 @@ public class MediaAccessibilityTests(AdminSite site)
         var order = new List<string>();
         for (var i = 0; i < 6; i++)
         {
+            // At a person's pace: Radzen's select bar decides on its server round trip whether a key is its own
+            await page.WaitForTimeoutAsync(200);
             await page.Keyboard.PressAsync("Tab");
             order.Add(await page.EvaluateAsync<string>("""
                 () => {
@@ -160,7 +162,7 @@ public class MediaAccessibilityTests(AdminSite site)
 
         // In order, each with its ring ("!" marks one without); the select bar's two may each be a stop
         var stops = order.Where((stop, i) => i == 0 || stop != order[i - 1]).Take(4).ToList();
-        Assert.Equal(["sort", "views", "upload", "card"], stops);
+        Assert.True(stops.SequenceEqual(["sort", "views", "upload", "card"]), "The stops: " + string.Join(", ", order));
         // Enter on a folder's card opens it
         await page.Locator($"[data-zauber-media-item=\"{inner.Id:D}\"]").FocusAsync();
         await page.Keyboard.PressAsync("Enter");

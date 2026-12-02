@@ -562,3 +562,41 @@ public class MediaTreeWithUploadVisualStateTests
         Assert.Equal(["Cancel", "Choose"], cut.FindAll(".zauber-footer-actions button").Select(MediaFixture.SpokenName));
     }
 }
+
+/// <summary>R6.2: the upload's folder (ZA-1090).</summary>
+public class MultipleMediaUploadFolderTests
+{
+    private static readonly MediaItem Studio = new() { Name = "Studio", MediaType = MediaType.Folder };
+
+    // ZA-1090: Select folder's choice was undone by the next render of the page round the upload (the media picker's
+    // panel, re-drawn as its count changed): the same ParentId given again counted as a new folder, so the files went
+    // to the folder given, not the one chosen
+    [Fact]
+    public async Task ZA1090_select_folder_s_choice_stays_when_the_page_round_it_renders_again()
+    {
+        using var context = MediaFixture.Context();
+        context.Services.AddSingleton<ZauberCMS.Core.Providers.ProviderService>();
+        var panel = new MediaPickerPropertyVisualStateTests.RecordingPanels();
+        RenderFragment Upload(int round) => builder =>
+        {
+            builder.OpenComponent<MultipleMediaUpload>(0);
+            builder.AddComponentParameter(1, nameof(MultipleMediaUpload.ParentId), (Guid?)MediaFixture.Folder.Id);
+            builder.AddComponentParameter(2, nameof(MultipleMediaUpload.EnableFolderSelection), true);
+            builder.AddComponentParameter(3, "data-round", round);
+            builder.CloseComponent();
+        };
+        var cut = context.Render<CascadingValue<IModalService>>(p => p
+            .Add(c => c.Value, panel.Service)
+            .Add(c => c.ChildContent, Upload(0)));
+        cut.WaitForAssertion(() => Assert.Equal("Hackney", MediaFixture.Name(cut.Find(".zauber-upload-where"))));
+
+        cut.FindAll("button").First(b => MediaFixture.SpokenName(b) == "Select folder").Click();
+        var chosen = Assert.Single(panel.Opened).Parameters.Get<EventCallback<object>>(nameof(MediaTree.ValueChanged));
+        await cut.InvokeAsync(() => chosen.InvokeAsync(Studio));
+        Assert.Equal("Studio", MediaFixture.Name(cut.Find(".zauber-upload-where")));
+
+        // The page round it renders again with the same folder given
+        cut.Render(p => p.Add(c => c.Value, panel.Service).Add(c => c.ChildContent, Upload(1)));
+        Assert.Equal("Studio", MediaFixture.Name(cut.Find(".zauber-upload-where")));
+    }
+}

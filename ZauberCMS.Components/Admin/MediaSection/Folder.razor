@@ -72,7 +72,7 @@
                             </Items>
                         </RadzenSelectBar>
                         <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="upload" Text="@L["general_upload"]"
-                                      class="zauber-media-upload" Click="@ChooseFilesAsync"/>
+                                      class="zauber-media-upload" Click="@ChooseFilesAsync" data-zauber-upload-choose=""/>
                     </div>
 
                     <MultipleMediaUpload @ref="_upload" ParentId="@FolderId" DropZone="false" DropTargetId="@_dropId"
@@ -117,7 +117,7 @@
                                         @* Upload files opens the chooser; the canvas takes a drop too (s10-a) *@
                                         <AdminEmptyState Icon="folder_open" Title="@L["media_folderEmpty", EditFolder?.Name ?? string.Empty]"
                                                          Text="@L["media_folderEmptyText", MaxFiles]" ActionText="@L["media_uploadFiles"]"
-                                                         ActionIcon="upload" OnAction="@ChooseFilesAsync"
+                                                         ActionIcon="upload" OnAction="@ChooseFilesAsync" ActionAttributes="@ChooseAttributes"
                                                          SecondaryActionText="@L["media_createFolder"]" SecondaryActionIcon="create_new_folder"
                                                          OnSecondaryAction="@CreateFolder"/>
                                     }
@@ -307,10 +307,17 @@
             return;
         }
 
-        _loadedFolderId = FolderId;
+        // Another folder may be asked for before this one has loaded (a quick Back or Forward): each step checks it
+        // is still the folder asked for, so a late answer never draws over the newer one
+        var folderId = _loadedFolderId = FolderId;
         // A folder in the recycle bin opens its item page, which shows it read-only with Restore; one not stored says
         // so and goes to the section's start (ZA-524): the page drew an empty folder for both
-        var folder = await MediaService.GetMediaAsync(new GetMediaParameters { Id = FolderId, IncludeDeleted = true });
+        var folder = await MediaService.GetMediaAsync(new GetMediaParameters { Id = folderId, IncludeDeleted = true });
+        if (folderId != FolderId)
+        {
+            return;
+        }
+
         if (folder == null)
         {
             NotificationService.ToastError(L["media_notFound"], L["media_notFoundDetail"]);
@@ -328,7 +335,13 @@
         _filter = string.Empty;
         _appliedFilter = string.Empty;
         _maxBytes = (await DataService.GetGlobalSettings()).MaxUploadFileSizeInBytes;
-        await ResolvePlaceAsync(folder);
+        var place = await PlaceAsync(folder);
+        if (folderId != FolderId)
+        {
+            return;
+        }
+
+        ShowPlace(place);
         // The first load waits for the choices kept in the browser (after the first render); a folder opened from
         // another one loads at once with the choices already read
         if (_preferencesRead)
@@ -394,25 +407,28 @@
         }
     }
 
+    private sealed record Place(string Meta, string BackUrl, string BackName);
+
     // Back to the folder above, or to the section's start for one at the top level; the meta line is the folder's
     // place, "Projects › Hackney", from its path (RV-27's ancestors, the folder itself last)
-    private async Task ResolvePlaceAsync(Media folder)
+    private async Task<Place> PlaceAsync(Media folder)
     {
-        _backUrl = Urls.AdminMediaBaseUrl;
-        _backName = L["sections_media"].Value;
         var ids = folder.Path.Where(id => id != folder.Id).Append(folder.Id).ToList();
         var places = ids.Count <= 1
             ? []
             : (await MediaService.QueryMediaAsync(new QueryMediaParameters { Ids = ids, AmountPerPage = ids.Count })).Items.ToList();
         var names = ids.Select(id => id == folder.Id ? folder.Name : places.FirstOrDefault(p => p.Id == id)?.Name)
             .Where(name => !string.IsNullOrWhiteSpace(name));
-        _meta = string.Join(" › ", names);
+        return folder.ParentId is { } parentId && places.FirstOrDefault(p => p.Id == parentId) is { } parent
+            ? new Place(string.Join(" › ", names), $"{Urls.AdminMediaFolder}/{parent.Id}", parent.Name ?? string.Empty)
+            : new Place(string.Join(" › ", names), Urls.AdminMediaBaseUrl, L["sections_media"].Value);
+    }
 
-        if (folder.ParentId is { } parentId && places.FirstOrDefault(p => p.Id == parentId) is { } parent)
-        {
-            _backUrl = $"{Urls.AdminMediaFolder}/{parent.Id}";
-            _backName = parent.Name ?? string.Empty;
-        }
+    private void ShowPlace(Place place)
+    {
+        _meta = place.Meta;
+        _backUrl = place.BackUrl;
+        _backName = place.BackName;
     }
 
     private void GoBack() => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(_backUrl));
@@ -432,11 +448,19 @@
         }
     }
 
+    // The page's upload buttons are opened by the upload's script in the click itself (a browser opens a file chooser
+    // only from a click; Safari not after a round trip); ChooseFilesAsync is the way when the script is not there
+    private static readonly IReadOnlyDictionary<string, object> ChooseAttributes =
+        new Dictionary<string, object> { ["data-zauber-upload-choose"] = string.Empty };
+
     private Task ChooseFilesAsync() => _upload?.ChooseFilesAsync() ?? Task.CompletedTask;
 
     // Bumped by every load: a load that ends after a later one was asked for (a filter typed on, an order, a page) is
     // not shown, so the list always matches the filter and the order shown
     private int _loadVersion;
+
+    // Loads from the first page now running: Show more waits for them, or its page would follow the old list
+    private int _fullLoads;
 
     private async Task LoadAsync(int page, bool append, int? pages = null)
     {
@@ -445,6 +469,7 @@
         if (!append)
         {
             _loading = true;
+            _fullLoads++;
         }
 
         try
@@ -492,6 +517,11 @@
         }
         finally
         {
+            if (!append)
+            {
+                _fullLoads--;
+            }
+
             if (version == _loadVersion)
             {
                 _loading = false;
@@ -506,7 +536,7 @@
 
     private async Task ShowMoreAsync()
     {
-        if (_showingMore)
+        if (_showingMore || _fullLoads > 0)
         {
             return;
         }
@@ -630,12 +660,33 @@
     private bool _reloading;
     private bool _reloadAgain;
 
+    /// <summary>
+    /// Whether a change of <paramref name="changed"/> (null: many items, a bin emptied) can change the page of
+    /// <paramref name="folder"/> showing <paramref name="shown"/>: the folder itself or one above it, an item in it
+    /// (new or moved in), or one it shows (moved out, renamed, binned).
+    /// </summary>
+    internal static bool PageChangedBy(Media? folder, IEnumerable<Media> shown, Media? changed) =>
+        folder == null || changed == null || changed.Id == folder.Id || changed.ParentId == folder.Id ||
+        folder.Path.Contains(changed.Id) || shown.Any(item => item.Id == changed.Id);
+
     private Task HandleMediaChanged(Media? media, string username)
         => InvokeAsync(async () =>
         {
+            // A change in another folder leaves this page as it is: no query for every file another upload saves
+            if (!PageChangedBy(EditFolder, _items, media))
+            {
+                return;
+            }
+
             // This folder (or one above it) went to the recycle bin or was deleted: to its parent while that is live
             // (Roadmap D223)
-            var now = await MediaService.GetMediaAsync(new GetMediaParameters { Id = FolderId, IncludeDeleted = true });
+            var folderId = FolderId;
+            var now = await MediaService.GetMediaAsync(new GetMediaParameters { Id = folderId, IncludeDeleted = true });
+            if (folderId != FolderId)
+            {
+                return;
+            }
+
             if (EntityPages.MediaPageLeaves(now))
             {
                 // A panel over it (Create folder) holds nothing that can still be saved (ZA-351)
@@ -648,7 +699,13 @@
             {
                 // Renamed or moved: the header says so
                 EditFolder = now;
-                await ResolvePlaceAsync(now);
+                var place = await PlaceAsync(now);
+                if (folderId != FolderId)
+                {
+                    return;
+                }
+
+                ShowPlace(place);
             }
 
             // Many files saved one after another (an upload's queue) load the list once each is done, not once each
@@ -686,7 +743,7 @@
             {
                 await _script.DisposeAsync();
             }
-            catch (JSDisconnectedException)
+            catch (Exception ex) when (IsScriptGone(ex))
             {
                 // The browser is gone, and the script with it
             }

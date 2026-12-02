@@ -100,7 +100,7 @@ public class DiskStorageProvider(
 
     // A size in megabytes as the limit is set (Global settings' maximum upload size): "20 MB", "1.5 MB"
     private string Megabytes(long bytes) =>
-        text["media_fileSizeMegabytes", (bytes / (1024d * 1024d)).ToString("0.#", System.Globalization.CultureInfo.CurrentCulture)];
+        text["media_fileSizeMegabytes", (bytes / (1024d * 1024d)).ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)];
 
     // Defence in depth on top of the extension allow-list: the name is chosen by the uploader, so the first
     // bytes are compared with what the extension promises (UploadContentCheck).
