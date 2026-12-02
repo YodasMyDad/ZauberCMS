@@ -135,7 +135,7 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   - **IP allow-list refusal (R8.6, `j07-a`):** when `GlobalSettings.AllowedAdminIpAddress` is set and refuses a GET or
     HEAD request to `/admin`, `AdminAccessMiddleware` re-executes the static SSR `/account/adminaddressrefused` page
     (`Urls.Account.AdminAddressRefused`, inside `IAccountLayout` / `BlankLayout`, outside `/admin` with no circuit) with
-    HTTP status 403 and `Cache-Control: private, no-store`, showing the visitor's remote address (after forwarded
+    HTTP status 403 and `Cache-Control: no-store`, showing the visitor's remote address (after forwarded
     headers) and a link to the home page; non-GET/HEAD requests keep a bare 403 (RV-523).
 - **The preview of a saved draft (R3.12).** `/admin/content/preview/{id}` and its frame `…/page` are Content's pages
   (`Admin/ContentSection/Preview/`, the folder's `[AuthorizeSection]`), but render static, outside the admin's
@@ -1731,19 +1731,25 @@ and a column on a list view.
 `zauber-components.css` with the admin's layout, and needs no Tailwind build. A plugin with a layout of its own links
 `_content/ZauberCMS.Components/css/zauber-theme.css` and `zauber-components.css` itself, after `RadzenTheme`.
 
-**The account pages and the installer** follow the same look (D364, D365, D507): the default account layout
+**The account pages and the installer** follow the same look (D364, D365, D507; R8.4, R8.5): the default account layout
 (`Pages/BlankLayout`) loads Radzen's Standard theme (`RadzenTheme`, D505; light, or dark when the admin was last left
 dark in that browser: `App.razor` writes `data-zauber-theme="dark"` on `<html>` then), `zauber-theme.css`,
-`zauber-components.css` and `account.css` (a card in the middle of the page, a label above each box, Radzen's text
-boxes and buttons), nothing from a CDN. ZauberCMS's own fallback views (`NotFound404`, `MissingView`, `NewSite`) use
-the same layout. The installer writes the same family into its inline stylesheet and serves the font itself
-([Installer.md](Installer.md)); its colours and sizes follow in the redesign's P8.
+`zauber-components.css`, `account.css`, `ZauberCMS.Components.bundle.scp.css`, and the progressive-enhancement
+Show password script (`js/account-password.js`), nothing from a CDN. It draws a two-column split layout — the bundled
+decorative `img/hat.jpg` (`alt=""`, hidden at `≤768px`) in `.zauber-account-art` on the left beside the 560px
+`.zauber-account-card` on the right, with the Zauber mark, labels above each box, and Radzen's text boxes and buttons.
+ZauberCMS's own fallback views (`NotFound404`, `MissingView`, `NewSite`) and the static IP allow-list refusal page
+(`AdminAddressRefused`, R8.6) use the same layout. The installer (R8.5, [Installer.md](Installer.md)) writes the same
+design tokens and font family into its inline stylesheet, serves Inter Variable itself, and uses a rail-and-sheet layout
+whose dark mode follows `ZauberAdminTheme` or `prefers-color-scheme: dark`.
 
 **A site's own account layout** (`Zauber:Identity:AccountLayout`, an `IAccountLayout`) is its own: the account pages'
 markup has no Bootstrap classes since Phase 10ui-1 (`rz-textbox`, `rz-button rz-primary`, `zauber-label`,
-`zauber-alert`, `zauber-account-*`). To give them the default look, link the stylesheets and wrap the body as
-`BlankLayout` does; `zauber-theme.css` and `account.css` set the page's `body` (type, colours; `account.css` also its
-margin), and most of `account.css` applies inside `.zauber-account`:
+`zauber-alert`, `zauber-account-*`). To give them the default split look, link the stylesheets (including
+`ZauberCMS.Components.bundle.scp.css` for scoped account page styles such as `AdminAddressRefused.razor.css`) and
+`js/account-password.js` (for the Show password toggle), and wrap the body as `BlankLayout` does; `zauber-theme.css`
+and `account.css` set the page's `body` (type, colours; `account.css` also its margin), and most of `account.css`
+applies inside `.zauber-account`:
 
 ```razor
 <HeadContent>
@@ -1751,12 +1757,20 @@ margin), and most of `account.css` applies inside `.zauber-account`:
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-theme.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-components.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/account.css"]"/>
+    <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]"/>
+    <script src="@Assets["_content/ZauberCMS.Components/js/account-password.js"]" defer></script>
 </HeadContent>
-<div class="zauber-account"><main class="zauber-account-card">@Body</main></div>
+<main class="zauber-account">
+    <div class="zauber-account-art" aria-hidden="true">
+        <img src="/images/sign-in.jpg" alt=""/>
+    </div>
+    <div class="zauber-account-card">@Body</div>
+</main>
 ```
 
-Or style those classes in the site's own stylesheet. A status message says its kind ("Error:") in words hidden by
-its own style, so it stays hidden without Radzen's theme.
+A site can replace the art image, override `.zauber-account` to drop the split, or style those classes in its own
+stylesheet. A status message says its kind ("Error:") in words hidden by its own style, so it stays hidden without
+Radzen's theme.
 
 **The guard** (D366, D406): `tests/ZauberCMS.Components.Tests/Admin/TypographyGuardTests` scans the admin's `.razor` and
 `.razor.css` files (`Admin`, `Editors`, `Seo`, `Shared`, `ContextMenus`, `Trees`, `Modal`; the account pages for the
