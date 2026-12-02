@@ -238,4 +238,8 @@
   <data name="media_usageMember" xml:space="preserve">
     <value>Member</value>
   </data>
+  <data name="media_uploadWaitForQueue" xml:space="preserve">
+    <value>Files are uploading: wait until they're done</value>
+    <comment>The folder's Upload button and the empty folder's Upload files while files upload (ZA-1268): why they take no more files now (their tooltip)</comment>
+  </data>
 </root>

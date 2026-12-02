@@ -39,26 +39,43 @@
             return;
         }
 
-        _loadedFor = ParentId;
-        Media = ParentId == null ? null : await MediaService.GetMediaAsync(new GetMediaParameters { Id = ParentId.Value });
+        var requested = _loadedFor = ParentId;
+        var media = requested == null ? null : await MediaService.GetMediaAsync(new GetMediaParameters { Id = requested.Value });
+        // Another folder asked for meanwhile (a quick Back): a late answer is not this page's folder (ZA-1264)
+        if (requested != ParentId)
+        {
+            return;
+        }
+
+        Media = media;
         _loaded = true;
     }
 
-    private void OnClick(RadzenSplitButtonItem? item)
+    private async Task OnClick(RadzenSplitButtonItem? item)
     {
         if (ModalService == null)
         {
             return;
         }
 
+        // The folder the page shows now: pressed while a new folder loads, the panel is for it, not the one before
+        // (ZA-1264)
+        var folder = ParentId == null ? null
+            : Media?.Id == ParentId ? Media
+            : await MediaService.GetMediaAsync(new GetMediaParameters { Id = ParentId.Value });
+        if (ParentId != null && folder?.Id != ParentId)
+        {
+            return;
+        }
+
         if (item?.Value == UploadValue)
         {
-            MediaPanels.Upload(ModalService, L, Media,
+            MediaPanels.Upload(ModalService, L, folder,
                 ParentId == null ? L["media_createMedia"] : L["contextMenus_uploadMedia"]);
         }
         else
         {
-            MediaPanels.CreateFolder(ModalService, L, Media);
+            MediaPanels.CreateFolder(ModalService, L, folder);
         }
     }
 }

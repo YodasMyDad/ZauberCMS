@@ -7288,6 +7288,13 @@ button.zauber-ws-icon:focus-visible {
   color: var(--zauber-color-text-title);
 }
 
+/* The folder's Upload and the empty state's Upload files while files upload (ZA-1268): aria-disabled, so the focus stays
+   on them, greyed as a disabled button (guide §6.1), their title saying why */
+.rz-button[data-zauber-upload-choose][aria-disabled="true"] {
+  opacity: var(--zauber-opacity-disabled);
+  cursor: not-allowed;
+}
+
 /* 768px and below (guide §10; s07-f, e05-g): the toolbar wraps (the filter across the row, then Upload, the order and
    Grid | Table as icons), two cards a row, 44px targets */
 @media (max-width: 768px) {

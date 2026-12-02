@@ -190,6 +190,12 @@
     [Parameter] public EventCallback<List<Media>> ValueChanged { get; set; }
 
     /// <summary>
+    /// Raised with true when files dropped or chosen start to be checked and saved, and with false when that is done
+    /// (<see cref="IsBusy"/>): a page's own Upload buttons say they wait meanwhile (ZA-1268).
+    /// </summary>
+    [Parameter] public EventCallback<bool> BusyChanged { get; set; }
+
+    /// <summary>
     /// For a caller that saves the files itself: raised with the files that passed the checks as soon as they are
     /// chosen, in place of saving them here (no queue is shown). Each is a temporary copy (<see cref="StagedBrowserFile"/>),
     /// deleted once the handler returns, so read it within the call.
@@ -248,7 +254,11 @@
         (AdditionalAttributes?.TryGetValue("class", out var extra) == true && extra is string { Length: > 0 } more ? $" {more}" : string.Empty);
 
     private string FolderName => ParentFolder?.Name ?? (_folderId == null ? L["general_media"].Value : string.Empty);
-    private string QueueTitle => L.Plural("media_uploadQueue", _queue.Count, FolderName).Value;
+
+    // The folder the running queue saves into, named as it started: a page that shows another folder since (the same
+    // upload on the next folder's page) still says where the files go (ZA-1266)
+    private string? _queueFolderName;
+    private string QueueTitle => L.Plural("media_uploadQueue", _queue.Count, _queueFolderName ?? FolderName).Value;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -417,9 +427,19 @@
 
         _busy = true;
         HoverClass = string.Empty;
+        // Where these files go, fixed now: the folder given or chosen may change while they upload (ZA-1266)
+        var folderId = _folderId;
         var staged = new List<StagedBrowserFile>();
         try
         {
+            if (BusyChanged.HasDelegate)
+            {
+                await BusyChanged.InvokeAsync(true);
+            }
+
+            _queueFolderName = folderId == null ? L["general_media"].Value
+                : ParentFolder?.Id == folderId ? ParentFolder.Name ?? string.Empty
+                : (await MediaService.GetMediaAsync(new GetMediaParameters { Id = folderId.Value }))?.Name ?? string.Empty;
             var maxBytes = (await DataService.GetGlobalSettings()).MaxUploadFileSizeInBytes;
             foreach (var file in e.GetMultipleFiles(MaxAllowedFiles))
             {
@@ -465,8 +485,8 @@
 
             if (_queue.Count > 0)
             {
-                _status = L.Plural("media_uploadStatus", _queue.Count, FolderName);
-                await SaveQueueAsync();
+                _status = L.Plural("media_uploadStatus", _queue.Count, _queueFolderName);
+                await SaveQueueAsync(folderId);
             }
         }
         finally
@@ -477,16 +497,20 @@
             }
 
             _queue.Clear();
+            _queueFolderName = null;
             _busy = false;
+            if (BusyChanged.HasDelegate && !_disposed)
+            {
+                await BusyChanged.InvokeAsync(false);
+            }
         }
     }
 
     // One file at a time, as before (and as Umbraco's dropzone): each row Waiting, Uploading…, then Uploaded. A save
     // that fails leaves the queue for the refused list. Runs on if the panel is closed meanwhile (RV-331): only the
     // drawing stops
-    private async Task SaveQueueAsync()
+    private async Task SaveQueueAsync(Guid? folderId)
     {
-        var folderId = _folderId;
         // The tree's cache of the folder's children, before saving, so it reads the new ones
         TreeState.ClearChildCache(folderId);
 

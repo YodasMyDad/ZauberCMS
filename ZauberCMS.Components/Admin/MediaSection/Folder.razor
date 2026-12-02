@@ -72,11 +72,11 @@
                             </Items>
                         </RadzenSelectBar>
                         <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="upload" Text="@L["general_upload"]"
-                                      class="zauber-media-upload" Click="@ChooseFilesAsync" data-zauber-upload-choose=""/>
+                                      class="zauber-media-upload" Click="@ChooseFilesAsync" @attributes="@ChooseAttributes"/>
                     </div>
 
                     <MultipleMediaUpload @ref="_upload" ParentId="@FolderId" DropZone="false" DropTargetId="@_dropId"
-                                         ShowFolder="false" MaxAllowedFiles="@MaxFiles"/>
+                                         ShowFolder="false" MaxAllowedFiles="@MaxFiles" BusyChanged="@OnUploadBusy"/>
 
                     <AdminLoadRegion Name="@(EditFolder?.Name ?? string.Empty)" Loading="@_loading" Failed="@_failed"
                                      ErrorTitle="@L["media_folderLoadFailed", EditFolder?.Name ?? string.Empty]" OnRetry="@ReloadAsync">
@@ -449,9 +449,22 @@
     }
 
     // The page's upload buttons are opened by the upload's script in the click itself (a browser opens a file chooser
-    // only from a click; Safari not after a round trip); ChooseFilesAsync is the way when the script is not there
-    private static readonly IReadOnlyDictionary<string, object> ChooseAttributes =
-        new Dictionary<string, object> { ["data-zauber-upload-choose"] = string.Empty };
+    // only from a click; Safari not after a round trip); ChooseFilesAsync is the way when the script is not there.
+    // While files upload they take no more (the upload ignores a pick or a drop then): each says so, aria-disabled so
+    // the focus stays on it, with its reason as its tooltip and description (ZA-1268, guide §2.1, §6.1)
+    private IReadOnlyDictionary<string, object> ChooseAttributes => _uploading
+        ? new Dictionary<string, object>
+        {
+            ["data-zauber-upload-choose"] = string.Empty,
+            ["aria-disabled"] = "true",
+            ["title"] = L["media_uploadWaitForQueue"].Value
+        }
+        : new Dictionary<string, object> { ["data-zauber-upload-choose"] = string.Empty };
+
+    // Files dropped or chosen here are being checked and saved
+    private bool _uploading;
+
+    private void OnUploadBusy(bool busy) => _uploading = busy;
 
     private Task ChooseFilesAsync() => _upload?.ChooseFilesAsync() ?? Task.CompletedTask;
 
@@ -660,6 +673,11 @@
     private bool _reloading;
     private bool _reloadAgain;
 
+    // This folder or one above it changed since the place was read (a rename up the path): the header reads it again
+    // (ZA-1267)
+    private bool _placeChanged;
+    private bool _disposed;
+
     /// <summary>
     /// Whether a change of <paramref name="changed"/> (null: many items, a bin emptied) can change the page of
     /// <paramref name="folder"/> showing <paramref name="shown"/>: the folder itself or one above it, an item in it
@@ -669,71 +687,113 @@
         folder == null || changed == null || changed.Id == folder.Id || changed.ParentId == folder.Id ||
         folder.Path.Contains(changed.Id) || shown.Any(item => item.Id == changed.Id);
 
+    // Not awaited by the save that raised it (ZA-1265): AppState awaits each handler in turn, so an upload's queue waited,
+    // file by file, for this page's reload of every page shown (and for every other circuit's showing the folder). The
+    // change is taken on the page's own dispatcher, and changes that come while a reload runs load it once more when
+    // that ends: a run of saves loads the list a few times, not once per file
     private Task HandleMediaChanged(Media? media, string username)
-        => InvokeAsync(async () =>
+    {
+        _ = FollowChangeAsync(media);
+        return Task.CompletedTask;
+    }
+
+    private async Task FollowChangeAsync(Media? media)
+    {
+        try
         {
-            // A change in another folder leaves this page as it is: no query for every file another upload saves
-            if (!PageChangedBy(EditFolder, _items, media))
-            {
-                return;
-            }
+            await InvokeAsync(() => OnMediaChangedAsync(media));
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or JSDisconnectedException or TaskCanceledException)
+        {
+            // The page or its circuit is gone
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The media folder {FolderId} could not follow a change", FolderId);
+        }
+    }
 
-            // This folder (or one above it) went to the recycle bin or was deleted: to its parent while that is live
-            // (Roadmap D223)
-            var folderId = FolderId;
-            var now = await MediaService.GetMediaAsync(new GetMediaParameters { Id = folderId, IncludeDeleted = true });
-            if (folderId != FolderId)
-            {
-                return;
-            }
+    private async Task OnMediaChangedAsync(Media? media)
+    {
+        // A change in another folder leaves this page as it is: no query for every file another upload saves
+        if (_disposed || !PageChangedBy(EditFolder, _items, media))
+        {
+            return;
+        }
 
-            if (EntityPages.MediaPageLeaves(now))
-            {
-                // A panel over it (Create folder) holds nothing that can still be saved (ZA-351)
-                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
-                    await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId)));
-                return;
-            }
+        // This folder or one above it (renamed, moved): its place in the header and Back are read again (ZA-1267)
+        _placeChanged |= media == null || EditFolder?.Path.Contains(media.Id) == true;
+        if (_reloading)
+        {
+            _reloadAgain = true;
+            return;
+        }
 
-            if (now != null && (now.Name != EditFolder?.Name || !now.Path.SequenceEqual(EditFolder?.Path ?? [])))
+        _reloading = true;
+        try
+        {
+            do
             {
-                // Renamed or moved: the header says so
-                EditFolder = now;
-                var place = await PlaceAsync(now);
-                if (folderId != FolderId)
+                _reloadAgain = false;
+                if (!await RefreshAsync())
                 {
                     return;
                 }
+            } while (_reloadAgain && !_disposed);
+        }
+        finally
+        {
+            _reloading = false;
+        }
 
-                ShowPlace(place);
-            }
-
-            // Many files saved one after another (an upload's queue) load the list once each is done, not once each
-            if (_reloading)
-            {
-                _reloadAgain = true;
-                return;
-            }
-
-            _reloading = true;
-            try
-            {
-                do
-                {
-                    _reloadAgain = false;
-                    await ReloadAsync();
-                } while (_reloadAgain);
-            }
-            finally
-            {
-                _reloading = false;
-            }
-
+        if (!_disposed)
+        {
             StateHasChanged();
-        });
+        }
+    }
+
+    // The folder as it is now, its place when it or a folder above it changed, then the list with the pages shown. False
+    // when the page leaves (the folder went to the recycle bin) or another folder is shown since
+    private async Task<bool> RefreshAsync()
+    {
+        // This folder (or one above it) went to the recycle bin or was deleted: to its parent while that is live
+        // (Roadmap D223)
+        var folderId = FolderId;
+        var now = await MediaService.GetMediaAsync(new GetMediaParameters { Id = folderId, IncludeDeleted = true });
+        if (folderId != FolderId || _disposed)
+        {
+            return false;
+        }
+
+        if (EntityPages.MediaPageLeaves(now))
+        {
+            // A panel over it (Create folder) holds nothing that can still be saved (ZA-351)
+            await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
+                await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId)));
+            return false;
+        }
+
+        if (now != null && (_placeChanged || now.Name != EditFolder?.Name || !now.Path.SequenceEqual(EditFolder?.Path ?? [])))
+        {
+            // Renamed or moved, or a folder above it renamed: the header and Back say so
+            _placeChanged = false;
+            EditFolder = now;
+            var place = await PlaceAsync(now);
+            if (folderId != FolderId)
+            {
+                return false;
+            }
+
+            ShowPlace(place);
+        }
+
+        await ReloadAsync();
+        return folderId == FolderId;
+    }
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         AppState.OnMediaChanged -= HandleMediaChanged;
         _filterDelay?.Cancel();
         _filterDelay?.Dispose();
