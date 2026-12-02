@@ -763,7 +763,7 @@ internal static class InstallerAssets
           }
         }
         @media (prefers-reduced-motion: reduce) {
-          html { --zauber-motion-fast: 0ms linear; --zauber-motion-spin: 0ms linear; }
+          :root { --zauber-motion-fast: 0ms linear; --zauber-motion-spin: 0ms linear; }
           .spin { animation: none; }
         }
         """;

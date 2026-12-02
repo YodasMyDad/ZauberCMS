@@ -738,7 +738,7 @@ textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid v
     --rz-duration-long: 0ms;
     --rz-skeleton-animation-duration: 0s;
   }
-  html { scroll-behavior: auto; }
+  html:root:has(body .rz-layout), html { scroll-behavior: auto; }
   /* Radzen 13.4.0 hard-coded transitions and animations not driven by --rz-* variables */
   .rz-switch .rz-switch-circle,
   .rz-switch .rz-switch-circle:before,
@@ -749,6 +749,8 @@ textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid v
   .rz-datatable-loading-content .rzi-circle-o-notch,
   .rz-progressbar-indeterminate .rz-progressbar-value:before,
   .rz-progressbar-indeterminate .rz-progressbar-value:after,
+  *[dir=rtl] .rz-progressbar-indeterminate .rz-progressbar-value:before,
+  *[dir=rtl] .rz-progressbar-indeterminate .rz-progressbar-value:after,
   .rz-progressbar-indeterminate .rz-progressbar-circular-value { animation: none; }
 }
 

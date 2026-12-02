@@ -178,7 +178,13 @@ public class InstallerPageTests
         var dark = json.RootElement.GetProperty("dark").EnumerateObject()
             .ToDictionary(p => "--zauber-" + p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
 
-        var blocks = Regex.Matches(InstallerAssets.Css, @"(?<selector>:root[^{]*)\{(?<body>[^{}]*)\}")
+        // Exclude the reduced-motion override block (ZA-1552: zeros motion tokens on :root) when checking light/dark token parity
+        var cssForTokenParity = Regex.Replace(
+            InstallerAssets.Css,
+            @"@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}",
+            string.Empty);
+
+        var blocks = Regex.Matches(cssForTokenParity, @"(?<selector>:root[^{]*)\{(?<body>[^{}]*)\}")
             .Where(m => Regex.IsMatch(m.Groups["body"].Value, @"--zauber-[a-z0-9-]+\s*:"))
             .ToList();
         Assert.Equal(3, blocks.Count);

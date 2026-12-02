@@ -87,6 +87,10 @@ public class MotionTests(AdminSite site)
         // Switch to ReducedMotion.Reduce
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ReducedMotion = ReducedMotion.Reduce });
 
+        // ZA-1551: html scroll-behavior must resolve to 'auto' (beating Radzen's :root:has(>body>*>.rz-layout) smooth scroll)
+        var scrollBehavior = await page.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).scrollBehavior");
+        Assert.Equal("auto", scrollBehavior);
+
         // Check workspace + shell elements (buttons, inputs, tree nodes, tabs, workspace header)
         var workspaceOffenders = await page.EvaluateAsync<string[]>(FindActiveMotionScript);
         Assert.True(workspaceOffenders.Length == 0,
@@ -105,7 +109,8 @@ public class MotionTests(AdminSite site)
                 '<span class="rz-skeleton rz-skeleton-pulse zauber-skel"></span>' +
                 '<span class="zauber-spin"></span>' +
                 '<div class="rz-tooltip">tip</div>' +
-                '<div class="rz-progressbar rz-progressbar-indeterminate"><div class="rz-progressbar-value"></div></div>';
+                '<div class="rz-progressbar rz-progressbar-indeterminate"><div class="rz-progressbar-value"></div></div>' +
+                '<div dir="rtl"><div class="rz-progressbar rz-progressbar-indeterminate"><div class="rz-progressbar-value"></div></div></div>';
               document.body.appendChild(host);
               const wave = getComputedStyle(host.querySelector('.rz-skeleton-wave'));
               const spin = getComputedStyle(host.querySelector('.zauber-spin'));
@@ -132,6 +137,8 @@ public class MotionTests(AdminSite site)
               const tip = getComputedStyle(host.querySelector('.rz-tooltip'));
               const progBefore = getComputedStyle(host.querySelector('.rz-progressbar-value'), '::before');
               const progAfter = getComputedStyle(host.querySelector('.rz-progressbar-value'), '::after');
+              const rtlProgBefore = getComputedStyle(host.querySelector('[dir="rtl"] .rz-progressbar-value'), '::before');
+              const rtlProgAfter = getComputedStyle(host.querySelector('[dir="rtl"] .rz-progressbar-value'), '::after');
               const result = {
                 waveAnim: wave.animationName,
                 waveBgImage: wave.backgroundImage,
@@ -139,7 +146,9 @@ public class MotionTests(AdminSite site)
                 spinAnim: spin.animationName,
                 tipTransDur: tip.transitionDuration,
                 progBeforeAnim: progBefore.animationName,
-                progAfterAnim: progAfter.animationName
+                progAfterAnim: progAfter.animationName,
+                rtlProgBeforeAnim: rtlProgBefore.animationName,
+                rtlProgAfterAnim: rtlProgAfter.animationName
               };
               host.remove();
               return result;
@@ -153,6 +162,9 @@ public class MotionTests(AdminSite site)
             $"Expected tooltip transition-duration 0s, got: {probeReduced.GetProperty("tipTransDur").GetString()}");
         Assert.Equal("none", probeReduced.GetProperty("progBeforeAnim").GetString());
         Assert.Equal("none", probeReduced.GetProperty("progAfterAnim").GetString());
+        // ZA-1559: RTL progressbar indeterminate animation-name must also resolve to none
+        Assert.Equal("none", probeReduced.GetProperty("rtlProgBeforeAnim").GetString());
+        Assert.Equal("none", probeReduced.GetProperty("rtlProgAfterAnim").GetString());
 
         // Check real RadzenSwitch on Info view (Hide from navigation switch)
         await page.Locator(".zauber-viewbar").GetByRole(AriaRole.Radio, new() { Name = "Info" }).ClickAsync();
@@ -253,14 +265,25 @@ public class MotionTests(AdminSite site)
                     return s;
                   })();
                   const btn = document.querySelector('.btn-primary');
+                  const rootStyle = getComputedStyle(document.documentElement);
+                  const bodyStyle = getComputedStyle(document.body);
                   return {
                     spinAnim: getComputedStyle(spin).animationName,
-                    btnTrans: btn ? getComputedStyle(btn).transitionDuration : 'missing'
+                    btnTrans: btn ? getComputedStyle(btn).transitionDuration : 'missing',
+                    rootMotionFast: rootStyle.getPropertyValue('--zauber-motion-fast').trim(),
+                    rootMotionSpin: rootStyle.getPropertyValue('--zauber-motion-spin').trim(),
+                    bodyMotionFast: bodyStyle.getPropertyValue('--zauber-motion-fast').trim(),
+                    bodyMotionSpin: bodyStyle.getPropertyValue('--zauber-motion-spin').trim()
                   };
                 }
                 """);
             Assert.Equal("none", instReduced.GetProperty("spinAnim").GetString());
             Assert.Equal("0s", instReduced.GetProperty("btnTrans").GetString());
+            // ZA-1552: Installer motion tokens must actually resolve to 0ms linear under Reduce
+            Assert.Equal("0ms linear", instReduced.GetProperty("rootMotionFast").GetString());
+            Assert.Equal("0ms linear", instReduced.GetProperty("rootMotionSpin").GetString());
+            Assert.Equal("0ms linear", instReduced.GetProperty("bodyMotionFast").GetString());
+            Assert.Equal("0ms linear", instReduced.GetProperty("bodyMotionSpin").GetString());
 
             await instPage.EmulateMediaAsync(new PageEmulateMediaOptions { ReducedMotion = ReducedMotion.NoPreference });
             var instNormal = await instPage.EvaluateAsync<JsonElement>("""
