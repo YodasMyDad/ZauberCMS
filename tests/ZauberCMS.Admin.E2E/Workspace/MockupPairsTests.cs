@@ -67,6 +67,26 @@ public class MockupPairsTests(AdminSite site)
             Assert.Equal(12, (await BoxAsync(back)).Y - (await BoxAsync(row)).Y, 1.0);
         }, FieldsAt390());
 
+    // ZA-1014 at 390 (e01-b, RV-285): the stepper's buttons are the decrease with "remove", then the increase with
+    // "add", each a 44x44 target
+    [Fact]
+    public Task ZA1014_at_390_the_stepper_is_minus_then_plus_44px_each() =>
+        WithEditorPageAsync("Stepper at 390", 390, 844, async page =>
+        {
+            var stepper = Group(page, "Quantity").Locator(".rz-numeric");
+            var down = stepper.Locator(".rz-numeric-down");
+            var up = stepper.Locator(".rz-numeric-up");
+            var downBox = await BoxAsync(down);
+            var upBox = await BoxAsync(up);
+            Assert.True(downBox.X < upBox.X, $"Down at {downBox.X}, Up at {upBox.X}: the decrease comes first");
+            Assert.Equal("\"remove\"", await GlyphAsync(down.Locator(".rzi")));
+            Assert.Equal("\"add\"", await GlyphAsync(up.Locator(".rzi")));
+            foreach (var box in new[] { downBox, upBox })
+            {
+                Assert.True(box.Width >= 44 && box.Height >= 44, $"a stepper button is {box.Width}x{box.Height}");
+            }
+        }, FieldsAt390());
+
     // ZA-1008: a closed drop-down's arrow is Material's expand_more chevron in text-secondary, its end 13px from the
     // box's edge, the plain one's (.zauber-dd, e10-a) and the chips one's (e02-a); Radzen drew a filled triangle in the
     // value's colour

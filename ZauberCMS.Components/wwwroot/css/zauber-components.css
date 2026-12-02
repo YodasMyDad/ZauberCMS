@@ -3969,10 +3969,11 @@ button.zauber-tree-load-more {
 }
 
 @media (max-width: 768px) {
+  /* Its buttons 44×44 inside its border: the box 46px high, as e01-b and e09-d draw it (ZA-1014) */
   .rz-numeric.zauber-num {
     grid-template-columns: minmax(0, 1fr) var(--zauber-size-touch-target) var(--zauber-size-touch-target);
     grid-template-rows: 1fr;
-    height: var(--zauber-size-touch-target);
+    height: calc(var(--zauber-size-touch-target) + var(--rz-border-width) * 2);
     min-width: calc(var(--zauber-size-label-column) - var(--zauber-space-8));
   }
 
@@ -3985,12 +3986,23 @@ button.zauber-tree-load-more {
     grid-row: 1;
   }
 
-  .zauber-num .rz-numeric-up {
+  /* "−" then "+", the decrease before the increase, as e01-b draws them (RV-285; ZA-1014): the same two buttons,
+     drawn as Radzen's .rzi-caret-down and .rzi-caret-up glyphs; out of the tab order (tabindex -1), so the visual order
+     moves no focus */
+  .zauber-num .rz-numeric-down {
     grid-column: 2;
   }
 
-  .zauber-num .rz-numeric-down {
+  .zauber-num .rz-numeric-up {
     grid-column: 3;
+  }
+
+  .zauber-num .rz-numeric-down .rzi-caret-down::before {
+    content: "remove";
+  }
+
+  .zauber-num .rz-numeric-up .rzi-caret-up::before {
+    content: "add";
   }
 }
 
