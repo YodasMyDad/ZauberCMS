@@ -1,37 +1,40 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ZauberCMS.Components.Editors.Models.TagPropertySettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_tagsAllowEditing"]" Description="@L["editors_tagsAllowEditingInfo"]" For="tagSettingsAllowTagEditing"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowTagEditing" InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_tagsAllowEditing"].Value }})" Name="tagSettingsAllowTagEditing" />
-    </CentreColumn>
-</EditorRow>
-
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_tagsList"]" Description="@L["editors_tagsListInfo"]"/>
-    </LeftColumn>
-    <CentreColumn>
-        <TagEditor />
-    </CentreColumn>
-</EditorRow>
-
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+@* The tags' settings (mock-up editor-settings/f10-o), on the one form pattern (R5.5). The site's tags are not this
+   property's settings: TagEditor saves an add, rename, move or removal at once, for the whole site, not with Save.
+   So they sit in a card of their own marked "Saved at once" (S5, RV-2), after the property's own settings. *@
+<PropertySettingsForm OnSave="Save">
+    <ChildContent>
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["editors_tagsAllowEditing"]" Description="@L["editors_tagsAllowEditingInfo"]" For="tagSettingsAllowTagEditing"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenSwitch @bind-Value="@Settings.AllowTagEditing" Name="tagSettingsAllowTagEditing"
+                              InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_tagsAllowEditing"].Value }})"/>
+            </CentreColumn>
+        </EditorRow>
+    </ChildContent>
+    <After>
+        <AdminBox Headline="@L["editors_tagsList"]" HeadlineLevel="3" HeadlineId="tagSettingsTagsHeading" Text="@L["editors_tagsListInfo"]"
+                  Body="AdminBoxBody.Padded" class="zauber-tabcard"
+                  role="region" aria-labelledby="tagSettingsTagsHeading">
+            <HeadlineAfter>
+                <RadzenBadge BadgeStyle="BadgeStyle.Info" Shade="Shade.Lighter" class="zauber-status-badge">@L["editors_tagsSavedAtOnce"]</RadzenBadge>
+            </HeadlineAfter>
+            <ChildContent>
+                <TagEditor/>
+            </ChildContent>
+        </AdminBox>
+    </After>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public TagPropertySettingsModel Settings { get; set; } = new();
-    
+
     protected override void OnInitialized()
     {
         Settings = this.GetPropertySettings();
@@ -41,5 +44,4 @@
     {
         await this.SavePropertySettings(Settings);
     }
-
 }

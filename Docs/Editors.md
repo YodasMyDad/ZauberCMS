@@ -151,14 +151,20 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   "Discard unsaved changes?" while the component's `Settings` (the interface's) differ, as JSON, both from the
   `SettingsModel` it was given and from what it held once it had loaded (so defaults filled in as it loads, such as
   an empty first row, are no change); a plugin's settings component gets this with nothing to add.
-- **The panel's look** (Roadmap D380, [AdminUI.md](AdminUI.md) "Typography and page layout"): each setting is an
-  `EditorRow` with a `PropertyInfo`, and the component is a form (ZP-231, D465): `<form @onsubmit="Save"
-  @onsubmit:preventDefault>` round its rows, ending in `<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() =>
-  BlazoredModal.RequestCloseAsync())"/>` (`[CascadingParameter] BlazoredModalInstance BlazoredModal`): the admin's one
-  Save (the primary button, the save icon, "Save") is the form's submit, so Enter in a box saves, and `Save` runs
-  `SavePropertySettings`; Cancel beside it asks "Discard unsaved changes?" after an edit. A plugin's settings component does
-  the same, so its panel looks and works like ZauberCMS's own (one with `<AdminFooterActions Save="Save"/>` still
-  works, without Enter or Cancel).
+- **The panel's look: one form pattern** (UI redesign R5.5; mock-ups `editor-settings/f10-*`; Roadmap D380, D465):
+  each setting is an `EditorRow` with a `PropertyInfo`, and every ZauberCMS settings component wraps its rows in
+  `PropertySettingsForm` (`ZauberCMS.Components.Editors.Settings`, public): `<PropertySettingsForm OnSave="Save">`
+  rows `</PropertySettingsForm>`, where `Save` runs `SavePropertySettings`. It is the form (Enter in a box saves), the
+  form's error summary (`Validation`, a `FormValidation`), the line saying whose settings these are with the
+  editor's chip (`PropertySettingsInfo`), the rows in one tab card, any cards after it (`After`; a notice before it,
+  `Before`), and the panel's footer: Cancel, which asks "Discard unsaved changes?" after an edit, then the primary
+  Save (`SaveText` for another verb). Two or more `Views` (names, with `@bind-View`) are underline tabs in the panel's
+  header band and the card is the chosen one's tab panel (the list editors' Settings and Data). The panel itself
+  (`ContentTypePropertySettingsEditor`) titles itself with the property's name, "<editor> settings" under it, and
+  says the settings belong to the property on its type (`OwnerName`, given by the opener), or for a composition's
+  property that they apply to every type that uses it. A plugin's settings component wraps its rows the same way
+  and looks and works like ZauberCMS's own; one that keeps its own `<form>` and `<AdminFooterActions
+  SaveSubmitsForm="true" Cancel="…"/>` still works, and the panel draws the line and chip above it.
 - **An editor's own text** uses the admin's roles, as the content editor's fields do: a hint under an input (a limit,
   "the most allowed", an unknown key) is `<p class="zauber-help">` with an id the input's `aria-describedby` names; a
   small fact (a size, an alias) `zauber-meta`; a name over a box `zauber-label`; a heading `AdminHeading`. Never
@@ -183,7 +189,12 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
 
 - List editors (checkbox, dropdown, radio) share `Editors/Models/ListPropertyBaseComponent.cs` and
   `Settings/ListPropertySettings.razor`; data sources via `IDataListSource`. The editors call `GetItemsAsync`
-  (default: `GetItems`); a source that queries a database implements `GetItemsAsync` (Phase 10).
+  (default: `GetItems`); a source that queries a database implements `GetItemsAsync` (Phase 10). The settings'
+  Data view (R5.5, `f10-j`, `f10-j-b`) is Manual data (the items: a name editors see and the value stored, Remove on
+  each, the new item and Add item last; an item with no name is left out on Save) or Datasource (the site's sources
+  by name, with Clear and the source's `Description`). It opens on what is saved, and saving Manual data drops the
+  data source, which the editors read first, so the typed items are what they list. The Tags settings' site tags are
+  in a card of their own marked "Saved at once": `TagEditor` saves each change at once, for the whole site.
 - Rich-text toolbar extensions: `Editors/ToolbarItems/`.
 - Block lists: [BlockListEditor.md](BlockListEditor.md).
 

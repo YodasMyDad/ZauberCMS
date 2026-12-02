@@ -1,36 +1,55 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ZauberCMS.Components.Editors.Models.TinyMcePropertySettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_tinyMceApiKey"]" Description="@L["editors_tinyMceApiKeyInfo"]"/>
-    </LeftColumn>
-    <CentreColumn>
-        <ApiKeysPickerProperty Value="@Settings.SelectedApiKey" 
-                               ValueChanged="@(value => Settings.SelectedApiKey = value)" />
-    </CentreColumn>
-</EditorRow>
-
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_tinyMceMenuBar"]" Description="@L["editors_tinyMceMenuBarInfo"]" For="tinyMceSettingsShowMenuBar"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.ShowMenuBar" InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_tinyMceMenuBar"].Value }})" Name="tinyMceSettingsShowMenuBar" />
-    </CentreColumn>
-</EditorRow>
-
-@if (Settings.ShowMenuBar)
-{
+@* TinyMCE's settings (mock-up editor-settings/f10-q), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save">
     <EditorRow>
         <LeftColumn>
-            <PropertyInfo Name="@L["editors_tinyMceMenuItems"]" Description="@L["editors_tinyMceMenuItemsInfo"]"/>
+            <PropertyInfo Name="@L["editors_tinyMceApiKey"]" Description="@L["editors_tinyMceApiKeyInfo"]"/>
         </LeftColumn>
         <CentreColumn>
-            <RadzenListBox @bind-Value="@Settings.SelectedMenuBar"
-                           Data="@Settings.MenuBarList"
+            <ApiKeysPickerProperty Value="@Settings.SelectedApiKey" 
+                                   ValueChanged="@(value => Settings.SelectedApiKey = value)" />
+        </CentreColumn>
+    </EditorRow>
+
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_tinyMceMenuBar"]" Description="@L["editors_tinyMceMenuBarInfo"]" For="tinyMceSettingsShowMenuBar"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Settings.ShowMenuBar" InputAttributes="@(new Dictionary<string,object>{ { "aria-label", L["editors_tinyMceMenuBar"].Value }})" Name="tinyMceSettingsShowMenuBar" />
+        </CentreColumn>
+    </EditorRow>
+
+    @if (Settings.ShowMenuBar)
+    {
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["editors_tinyMceMenuItems"]" Description="@L["editors_tinyMceMenuItemsInfo"]"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenListBox @bind-Value="@Settings.SelectedMenuBar"
+                               Data="@Settings.MenuBarList"
+                               FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                               FilterOperator="StringFilterOperator.StartsWith"
+                               AllowFiltering="true"
+                               Multiple="true"
+                               SelectAllText="@L["shared_selectAll"]"
+                               AllowClear="true"
+                               class="zauber-listbox"
+                               aria-label="@L["editors_tinyMceMenuItems"]"/>
+            </CentreColumn>
+        </EditorRow>   
+    }
+
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_tinyMceToolbarItems"]" Description="@L["editors_tinyMceToolbarItemsInfo"]"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenListBox @bind-Value="@Settings.SelectedToolBar"
+                           Data="@Settings.ToolBarList"
                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                            FilterOperator="StringFilterOperator.StartsWith"
                            AllowFiltering="true"
@@ -38,35 +57,12 @@
                            SelectAllText="@L["shared_selectAll"]"
                            AllowClear="true"
                            class="zauber-listbox"
-                           aria-label="@L["editors_tinyMceMenuItems"]"/>
+                           aria-label="@L["editors_tinyMceToolbarItems"]"/>
         </CentreColumn>
-    </EditorRow>   
-}
-
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_tinyMceToolbarItems"]" Description="@L["editors_tinyMceToolbarItemsInfo"]"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenListBox @bind-Value="@Settings.SelectedToolBar"
-                       Data="@Settings.ToolBarList"
-                       FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                       FilterOperator="StringFilterOperator.StartsWith"
-                       AllowFiltering="true"
-                       Multiple="true"
-                       SelectAllText="@L["shared_selectAll"]"
-                       AllowClear="true"
-                       class="zauber-listbox"
-                       aria-label="@L["editors_tinyMceToolbarItems"]"/>
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public TinyMcePropertySettingsModel Settings { get; set; } = new();

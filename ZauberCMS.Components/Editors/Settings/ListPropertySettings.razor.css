@@ -1,4 +1,136 @@
-/* Manual items or a data source: the choice a step above what it shows */
-::deep .zauber-list-source {
-    margin-bottom: var(--zauber-space-2);
+/* The list's items (mock-ups editor-settings/f10-j, f10-j-c; RV-34, RV-39): the E11 rows the key and value editor
+   draws (DictionaryEditor): one grid for every item, so the columns line up with the new item's and its Add item;
+   the rows are display: contents, their boxes the grid's cells */
+.zauber-list-items {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    gap: var(--zauber-space-2);
+    align-items: center;
+}
+
+.zauber-list-item {
+    display: contents;
+}
+
+/* The caption row: the columns' names */
+.zauber-list-items-head > span {
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    letter-spacing: 0.01em;
+    color: var(--zauber-color-text-secondary);
+}
+
+/* Each box's own name shows only when the rows stack (768px and below) */
+.zauber-list-items-label {
+    display: none;
+}
+
+.zauber-list-items-name ::deep .rz-textbox,
+.zauber-list-items-value ::deep .rz-textbox {
+    width: 100%;
+}
+
+.zauber-list-items-remove {
+    display: inline-flex;
+}
+
+/* The new item a step under the last one */
+.zauber-list-item.is-add:not(.is-first) > span:not(.zauber-list-items-label) {
+    margin-top: var(--zauber-space-2);
+}
+
+/* The data source's drop-down keeps a readable width beside Clear (f10-j-b); its description under it */
+.zauber-list-datasource {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--zauber-space-2);
+}
+
+::deep .zauber-list-datasource-choice {
+    width: calc(var(--zauber-space-10) * 5);
+    max-width: 100%;
+}
+
+.zauber-list-datasource-help {
+    margin: var(--zauber-space-2) 0 0;
+}
+
+/* 768px and below (f10-j-c): each item stacks, each box under its own name, Remove beside the name (Add item beside
+   the new value); a hairline between items; every box and button a 44px target (guide §10) */
+@media (max-width: 768px) {
+    .zauber-list-items {
+        display: block;
+    }
+
+    .zauber-list-item {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--zauber-size-touch-target);
+        grid-template-areas: "nl nl" "n x" "vl vl" "v v";
+        row-gap: var(--zauber-space-1);
+        column-gap: var(--zauber-space-2);
+        margin-top: var(--zauber-space-3);
+        padding-top: var(--zauber-space-3);
+        border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+    }
+
+    .zauber-list-item.is-first {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .zauber-list-item.is-add {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "nl nl" "n n" "vl vl" "v x";
+    }
+
+    .zauber-list-item.is-add:not(.is-first) > span:not(.zauber-list-items-label) {
+        margin-top: 0;
+    }
+
+    .zauber-list-item.zauber-list-items-head {
+        display: none;
+    }
+
+    .zauber-list-items-label {
+        display: block;
+        font: var(--zauber-type-caption) var(--zauber-font-sans);
+        color: var(--zauber-color-text-secondary);
+    }
+
+    .zauber-list-items-label.is-name {
+        grid-area: nl;
+    }
+
+    .zauber-list-items-name {
+        grid-area: n;
+    }
+
+    .zauber-list-items-label.is-value {
+        grid-area: vl;
+    }
+
+    .zauber-list-items-value {
+        grid-area: v;
+    }
+
+    .zauber-list-items-remove {
+        grid-area: x;
+    }
+
+    .zauber-list-items-name ::deep .rz-textbox,
+    .zauber-list-items-value ::deep .rz-textbox,
+    .zauber-list-items-remove ::deep .rz-button,
+    .zauber-list-datasource ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-list-items-remove ::deep .rz-button.rz-button-icon-only {
+        width: var(--zauber-size-touch-target);
+        min-width: var(--zauber-size-touch-target);
+    }
+
+    ::deep .zauber-list-datasource-choice {
+        width: 100%;
+    }
 }

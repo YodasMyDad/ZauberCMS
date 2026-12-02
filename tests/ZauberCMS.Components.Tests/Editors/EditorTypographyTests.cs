@@ -44,6 +44,13 @@ public class EditorTypographyTests
         Assert.All(panels, panel =>
         {
             var markup = File.ReadAllText(panel);
+            Assert.DoesNotContain("ButtonStyle.Success", markup);
+            // On the one form pattern (R5.5): PropertySettingsForm's footer is the form's (checked by ZP-231's tests)
+            if (markup.Contains("<PropertySettingsForm ", StringComparison.Ordinal))
+            {
+                return;
+            }
+
             // A form whose footer's Save is its submit, Cancel beside it (ZP-231, Roadmap D465)
             Assert.True(markup.Contains("<AdminFooterActions SaveSubmitsForm=\"true\" Cancel=\"@(() => BlazoredModal.RequestCloseAsync())\"/>", StringComparison.Ordinal),
                 $"{Path.GetFileName(panel)} saves with its own button: use <AdminFooterActions SaveSubmitsForm=\"true\" Cancel=\"…\"/> in its form");

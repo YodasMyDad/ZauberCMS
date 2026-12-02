@@ -3,76 +3,72 @@
 @using Microsoft.Extensions.DependencyInjection
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<EditorNotesSettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_noteTitle"]" Description="@L["editors_noteTitleInfo"]" For="noteSettingsTitle"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Title" class="zauber-full-width" Name="noteSettingsTitle" />
-    </CentreColumn>
-</EditorRow>
+@* The editor notes' settings (mock-up editor-settings/f10-f), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_noteTitle"]" Description="@L["editors_noteTitleInfo"]" For="noteSettingsTitle"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox @bind-Value="@Settings.Title" class="zauber-full-width" Name="noteSettingsTitle" />
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_noteText"]" Description="@L["editors_noteTextInfo"]"/>
-    </LeftColumn>
-    <CentreColumn>
-        @* Radzen's editor takes no name: its toolbar and text are a group named by the row's name. Its table tools
-           are named through TableStrings (ZA-350, D282) *@
-        <RadzenHtmlEditor @bind-Value="@Settings.Note" class="zauber-note-editor" role="group" aria-label="@L["editors_noteText"]"
-                          TableStrings="@_tableStrings" />
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_noteText"]" Description="@L["editors_noteTextInfo"]"/>
+        </LeftColumn>
+        <CentreColumn>
+            @* Radzen's editor takes no name: its toolbar and text are a group named by the row's name. Its table tools
+               are named through TableStrings (ZA-350, D282) *@
+            <RadzenHtmlEditor @bind-Value="@Settings.Note" class="zauber-note-editor" role="group" aria-label="@L["editors_noteText"]"
+                              TableStrings="@_tableStrings" />
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_noteBackground"]" Description="@L["editors_noteBackgroundInfo"]"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenColorPicker @bind-Value="@Settings.BackgroundColor" ShowHSV="true" ShowRGBA="true" ShowArrow="false" aria-label="@L["editors_noteBackground"]" />
-        @if (!Settings.BackgroundColor.IsNullOrWhiteSpace())
-        {
-            <div>
-                <RadzenButton Variant="Variant.Text"
-                              Size="ButtonSize.Small"
-                              Click=@(ClearColor) Text="@L["general_clear"]"
-                              ButtonStyle="ButtonStyle.Base" />
-            </div>
-        }
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_noteBackground"]" Description="@L["editors_noteBackgroundInfo"]"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenColorPicker @bind-Value="@Settings.BackgroundColor" ShowHSV="true" ShowRGBA="true" ShowArrow="false" aria-label="@L["editors_noteBackground"]" />
+            @if (!Settings.BackgroundColor.IsNullOrWhiteSpace())
+            {
+                <div>
+                    <RadzenButton Variant="Variant.Text"
+                                  Size="ButtonSize.Small"
+                                  Click=@(ClearColor) Text="@L["general_clear"]"
+                                  ButtonStyle="ButtonStyle.Base" />
+                </div>
+            }
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["general_icon"]" Description="@L["editors_noteIconInfo"]"/>
-    </LeftColumn>
-    <CentreColumn>
-        @* A button that opens the icon list, showing the icon chosen (Docs/AdminUI.md "Accessibility"): the one icon
-           chooser, as a type's and a role's, with a control's boundary (ZA-709) *@
-        <button type="button" class="zauber-plain-button zauber-type-icon zauber-icon-chooser"
-                title="@L["general_chooseIcon"]" aria-label="@L["general_chooseIcon"]" aria-haspopup="dialog" @onclick="@(SelectIcon)">
-            <RadzenIcon Icon="@(Settings.Icon)" class="zauber-icon-muted"/>
-        </button>
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["general_icon"]" Description="@L["editors_noteIconInfo"]"/>
+        </LeftColumn>
+        <CentreColumn>
+            @* A button that opens the icon list, showing the icon chosen (Docs/AdminUI.md "Accessibility"): the one icon
+               chooser, as a type's and a role's, with a control's boundary (ZA-709) *@
+            <button type="button" class="zauber-plain-button zauber-type-icon zauber-icon-chooser"
+                    title="@L["general_chooseIcon"]" aria-label="@L["general_chooseIcon"]" aria-haspopup="dialog" @onclick="@(SelectIcon)">
+                <RadzenIcon Icon="@(Settings.Icon)" class="zauber-icon-muted"/>
+            </button>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_noteInline"]" Description="@L["editors_noteInlineInfo"]" For="noteSettingsShowInline"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.ShowInline" Name="noteSettingsShowInline" />
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_noteInline"]" Description="@L["editors_noteInlineInfo"]" For="noteSettingsShowInline"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Settings.ShowInline" Name="noteSettingsShowInline" />
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Inject] public IModalService DialogService { get; set; } = null!;
     // Radzen's text bridge (D93), when the site has one: a site's translation of Radzen's own table tool titles
     [Inject] private IServiceProvider ServiceProvider { get; set; } = null!;

@@ -361,6 +361,32 @@ public class EditorPanelFixesTests
         Assert.Contains(buttons, b => b.Contains("type=\"button\"", StringComparison.Ordinal) && b.Contains("rz-base", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// True when <paramref name="source"/> is a panel on the one form pattern of a property's settings (UI redesign
+    /// R5.5): it gives its rows and its save to PropertySettingsForm, whose form, footer (Save its submit) and Cancel
+    /// (asking before edits go) are checked here; it has no form, footer or submit button of its own.
+    /// </summary>
+    internal static bool IsOnSettingsFormPattern(string source, string panel)
+    {
+        if (!source.Contains("<PropertySettingsForm ", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        Assert.Matches("<PropertySettingsForm OnSave=\"[A-Za-z]+\"", source);
+        Assert.DoesNotContain("<form", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("<AdminFooterActions", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("ButtonType.Submit", source, StringComparison.Ordinal);
+
+        var form = Source("Editors/Settings/PropertySettingsForm.razor");
+        Assert.Contains("<form class=\"zauber-settings-form\" @onsubmit=\"SubmitAsync\" @onsubmit:preventDefault>", form, StringComparison.Ordinal);
+        Assert.Contains("<AdminFooterActions SaveSubmitsForm=\"true\" SaveText=\"@SaveText\" Cancel=\"@CancelAsync\"/>", form, StringComparison.Ordinal);
+        Assert.Contains("Panel?.RequestCloseAsync()", form, StringComparison.Ordinal);
+        Assert.True(form.LastIndexOf("</form>", StringComparison.Ordinal) > form.LastIndexOf("<AdminFooterActions", StringComparison.Ordinal),
+            $"{panel}: PropertySettingsForm's footer is not inside its form");
+        return true;
+    }
+
     // Every editing side panel of these folders (Editors and MediaSection are 10ui-2d's)
     public static TheoryData<string> EditingPanels =>
     [
@@ -386,6 +412,10 @@ public class EditorPanelFixesTests
     public void ZP231_an_editing_panel_is_a_form_whose_footer_submits_with_cancel_beside_it(string panel)
     {
         var source = Source(panel);
+        if (IsOnSettingsFormPattern(source, panel))
+        {
+            return;
+        }
 
         Assert.Matches("<form @onsubmit=\"[A-Za-z]+\" @onsubmit:preventDefault>", source);
         Assert.Contains("<AdminFooterActions SaveSubmitsForm=\"true\" ", source, StringComparison.Ordinal);

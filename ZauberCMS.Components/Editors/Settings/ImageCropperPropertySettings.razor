@@ -6,25 +6,20 @@
    Umbraco's Image Cropper data type defines them. A refused save shows each message under its crop's field
    (Docs/AdminUI.md "Validation next to the field", Roadmap D232). *@
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<FormErrorSummary Validation="@_validation"/>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_imageCropperCrops"]" Description="@L["editors_imageCropperSettingsCropsInfo"]" LabelId="imageCropperSettingsCropsLabel"/>
-    </LeftColumn>
-    <CentreColumn>
-        <ImageCropDefinitionsEditor Crops="@Settings.Crops" IdPrefix="imageCropperSettings" LabelId="imageCropperSettingsCropsLabel"
-                                    Validation="@_validation"/>
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+@* On the one form pattern (R5.5; mock-up editor-settings/f10-h) *@
+<PropertySettingsForm OnSave="Save" Validation="@_validation">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_imageCropperCrops"]" Description="@L["editors_imageCropperSettingsCropsInfo"]" LabelId="imageCropperSettingsCropsLabel"/>
+        </LeftColumn>
+        <CentreColumn>
+            <ImageCropDefinitionsEditor Crops="@Settings.Crops" IdPrefix="imageCropperSettings" LabelId="imageCropperSettingsCropsLabel"
+                                        Validation="@_validation"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Inject] private IOptions<ImageResizeOptions> ResizeOptions { get; set; } = null!;

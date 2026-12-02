@@ -6183,3 +6183,116 @@ button.zauber-tree-load-more {
     display: inline;
   }
 }
+
+/* ---- A property's settings panel (UI redesign R5.5; mock-ups editor-settings/f10-*, types/t03-b, t03-c): the one form
+   pattern (PropertySettingsForm): the views as underline tabs in the panel's header band, the line saying whose
+   settings these are with the editor's chip, the tab card of rows, and the panel's footer ---- */
+/* The views (f10-i, f10-j): in the panel's white header band under its title, the hairline under them, as the media
+   picker's tabs (.zauber-media-picker-tabs) and a workspace's (.zauber-ws-tabs) */
+.zauber-panel-body > .zauber-settings-form > .zauber-settings-tabs {
+  width: auto;
+  margin: calc(var(--zauber-space-5) * -1) calc(var(--zauber-space-6) * -1) var(--zauber-space-5);
+  padding-inline: var(--zauber-space-6);
+  background: var(--zauber-color-surface);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* The band's hairline is the tabs' line: the tab strip (.rz-tabview-nav) draws none of its own */
+.zauber-panel-body > .zauber-settings-form > .zauber-settings-tabs .rz-tabview-nav {
+  border-bottom: 0;
+}
+
+.zauber-panel-frame:has(.zauber-settings-tabs) .zauber-panel-head {
+  border-bottom-color: transparent;
+}
+
+/* Whose settings these are (.zt-pinfo): the editor's chip, then the sentence in the small role */
+.zauber-settings-info {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2);
+  margin-bottom: var(--zauber-space-4);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-settings-info b {
+  font-weight: 600;
+  color: var(--zauber-color-text-title);
+}
+
+/* The editor as a chip (.zt-chip): its icon on the accent tile, its name in sentence case, its full alias (RV-38) */
+.zauber-editor-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+  box-sizing: border-box;
+  min-height: var(--zauber-size-control-md);
+  padding: var(--zauber-space-1) var(--zauber-space-3) var(--zauber-space-1) var(--zauber-space-icon-gap);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-md);
+  background-color: var(--zauber-color-surface-alt);
+}
+
+.zauber-editor-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--zauber-space-6) + var(--zauber-space-1) / 2);
+  height: calc(var(--zauber-space-6) + var(--zauber-space-1) / 2);
+  border-radius: var(--zauber-radius-md);
+  background-color: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-on-accent-tint);
+}
+
+.zauber-editor-chip-icon .rzi {
+  font-size: var(--zauber-space-4);
+}
+
+.zauber-editor-chip-name {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  font-weight: 500;
+  color: var(--zauber-color-text-title);
+}
+
+.zauber-editor-chip-alias {
+  margin-inline-start: auto;
+  font: var(--zauber-type-caption) var(--zauber-font-mono);
+  font-weight: 400;
+  color: var(--zauber-color-text-secondary);
+}
+
+/* A setting's number (f10-*): the stepper 120px wide, a place's 160px; at 768px and below the stepper's own 200px */
+.rz-numeric.zauber-num.zauber-settings-num {
+  width: calc(var(--zauber-space-10) * 2 - var(--zauber-space-2));
+}
+
+.rz-numeric.zauber-num.zauber-settings-num.is-wide {
+  width: calc(var(--zauber-space-10) * 2 + var(--zauber-space-7));
+}
+
+@media (max-width: 768px) {
+  .zauber-panel-body > .zauber-settings-form > .zauber-settings-tabs {
+    margin: calc(var(--zauber-space-3) * -1) calc(var(--zauber-space-3) * -1) var(--zauber-space-4);
+    padding-inline: var(--zauber-space-3);
+  }
+
+  .zauber-settings-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--zauber-space-2);
+  }
+
+  /* The list settings' "Where the items come from" (f10-j-c): 44px targets */
+  .zauber-list-source .rz-button {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  /* A list of choices' filter box (RadzenListBox AllowFiltering: TinyMCE's menus and toolbar items, f10-q) is a 44px
+     target, as every box at 768px and below: Radzen drew it about 20px high beside the select-all box (ZA-1075, axe
+     target-size) */
+  .zauber-listbox .rz-listbox-filter-container .rz-inputtext {
+    min-height: var(--zauber-size-touch-target);
+  }
+}

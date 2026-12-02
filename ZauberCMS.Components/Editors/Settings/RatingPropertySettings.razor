@@ -1,23 +1,20 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ZauberCMS.Components.Editors.Models.RatingPropertySettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_ratingStars"]" Description="@L["editors_ratingStarsInfo"]" For="ratingSettingsAmountOfStars"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.AmountOfStars" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_ratingStars"].Value } })" Name="ratingSettingsAmountOfStars"/>
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+@* The rating's settings (mock-up editor-settings/f10-m), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_ratingStars"]" Description="@L["editors_ratingStarsInfo"]" For="ratingSettingsAmountOfStars"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.AmountOfStars" class="zauber-num zauber-settings-num" Name="ratingSettingsAmountOfStars"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_ratingStars"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public string? SettingsModel { get; set; }
     public RatingPropertySettingsModel Settings { get; set; } = new();

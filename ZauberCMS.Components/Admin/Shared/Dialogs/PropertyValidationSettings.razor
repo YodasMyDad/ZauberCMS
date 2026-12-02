@@ -1,13 +1,13 @@
+﻿@using ZauberCMS.Components.Editors.Settings
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Core.Shared.Validation
 @* A property's validation, as Umbraco's property settings have it (Roadmap D271): required with a message of its
    own, and a regular expression (from a preset or typed) with a message of its own. The values are the property's
-   once Save is pressed; Cancel, Escape or the close button leave it as it was. A form, so Enter in a box is Save. *@
+   once Done is pressed; Cancel, Escape or the close button leave it as it was. A form on the one pattern (R5.5,
+   mock-up types/t03-b), so Enter in a box is Done; the panel names the property, "Validation" under it. *@
 @* "Discard changes?" before the panel's edits are dropped (ZP-040, Roadmap D260) *@
 <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-<form @onsubmit="DoneAsync" @onsubmit:preventDefault>
-    <FormErrorSummary Validation="@_validation"/>
-
+<PropertySettingsForm OnSave="DoneAsync" SaveText="@L["shared_validationDone"]" Validation="@_validation">
     <EditorRow>
         <LeftColumn>
             <PropertyInfo Name="@L["shared_valueRequired"]" Description="@L["shared_validationRequiredDescription"]"
@@ -61,11 +61,7 @@
                            class="zauber-full-width" aria-describedby="propertyValidationPatternMessageDescription"/>
         </CentreColumn>
     </EditorRow>
-
-    @* The panel's Cancel and Save in the footer's look and words (Docs/AdminUI.md "Typography and page layout"); Save
-       is the form's submit button, Cancel before it (ZP-231) *@
-    <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+</PropertySettingsForm>
 
 @code {
     /// <summary>The property whose validation is edited; it is changed when Save is pressed.</summary>
@@ -106,6 +102,16 @@
         _patternMessage = Property.ValidationPatternMessage;
         _preset = PresetOf(_pattern);
         CheckPattern();
+
+        // The property as the panel's title, "Validation" under it, with its icon (t03-b); without a name the
+        // opener's title stays
+        if (!string.IsNullOrWhiteSpace(Property.Name))
+        {
+            BlazoredModal?.SetTitle(Property.Name);
+            BlazoredModal?.SetSubtitle(L["shared_validation"]);
+        }
+
+        BlazoredModal?.SetIcon("rule");
     }
 
     /// <summary>The preset whose pattern is <paramref name="pattern"/>: none when empty, else custom.</summary>

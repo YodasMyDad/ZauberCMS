@@ -3,56 +3,52 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<MediaPickerSettings>
 @* A refused save shows each message under its crop's field (Docs/AdminUI.md "Validation next to the field", Roadmap D232) *@
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<FormErrorSummary Validation="@_validation"/>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]" For="mediaPickerSettingsMaxAllowed"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.MaxAllowed" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })" Name="mediaPickerSettingsMaxAllowed"/>
-    </CentreColumn>
-</EditorRow>
+@* The media picker's settings (mock-up editor-settings/f10-k), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save" Validation="@_validation">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]" For="mediaPickerSettingsMaxAllowed"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.MaxAllowed" class="zauber-num zauber-settings-num" Name="mediaPickerSettingsMaxAllowed"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_mediaTypes"]" Description="@L["editors_mediaTypesInfo"]" LabelId="mediaPickerSettingsMediaTypesLabel"/>
-    </LeftColumn>
-    <CentreColumn>
-        @* The list is a group named by the row's name: Radzen names a checkbox list by its Name only *@
-        <div role="group" aria-labelledby="mediaPickerSettingsMediaTypesLabel">
-            <RadzenCheckBoxList Orientation="Orientation.Vertical" Data="@Data" @bind-Value="@Settings.AllowedMediaTypes" TValue="MediaType" TextProperty="Name" ValueProperty="Value"/>
-        </div>
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_mediaTypes"]" Description="@L["editors_mediaTypesInfo"]" LabelId="mediaPickerSettingsMediaTypesLabel"/>
+        </LeftColumn>
+        <CentreColumn>
+            @* The list is a group named by the row's name: Radzen names a checkbox list by its Name only *@
+            <div role="group" aria-labelledby="mediaPickerSettingsMediaTypesLabel">
+                <RadzenCheckBoxList Orientation="Orientation.Vertical" Data="@Data" @bind-Value="@Settings.AllowedMediaTypes" TValue="MediaType" TextProperty="Name" ValueProperty="Value"/>
+            </div>
+        </CentreColumn>
+    </EditorRow>
 
-@* Crops and a focal point per pick (Roadmap D253), as Umbraco's Media Picker 3 configuration has them *@
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_mediaPickerSettingsLocalFocalPoint"]" Description="@L["editors_mediaPickerSettingsLocalFocalPointInfo"]" For="mediaPickerSettingsLocalFocalPoint"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.EnableLocalFocalPoint" Name="mediaPickerSettingsLocalFocalPoint"/>
-    </CentreColumn>
-</EditorRow>
+    @* Crops and a focal point per pick (Roadmap D253), as Umbraco's Media Picker 3 configuration has them *@
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_mediaPickerSettingsLocalFocalPoint"]" Description="@L["editors_mediaPickerSettingsLocalFocalPointInfo"]" For="mediaPickerSettingsLocalFocalPoint"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Settings.EnableLocalFocalPoint" Name="mediaPickerSettingsLocalFocalPoint"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_imageCropperCrops"]" Description="@L["editors_mediaPickerSettingsCropsInfo"]" LabelId="mediaPickerSettingsCropsLabel"/>
-    </LeftColumn>
-    <CentreColumn>
-        <ImageCropDefinitionsEditor Crops="@Settings.Crops" IdPrefix="mediaPickerSettingsCrop" LabelId="mediaPickerSettingsCropsLabel"
-                                    Validation="@_validation"/>
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_imageCropperCrops"]" Description="@L["editors_mediaPickerSettingsCropsInfo"]" LabelId="mediaPickerSettingsCropsLabel"/>
+        </LeftColumn>
+        <CentreColumn>
+            <ImageCropDefinitionsEditor Crops="@Settings.Crops" IdPrefix="mediaPickerSettingsCrop" LabelId="mediaPickerSettingsCropsLabel"
+                                        Validation="@_validation"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }

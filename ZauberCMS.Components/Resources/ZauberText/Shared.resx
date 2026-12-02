@@ -579,4 +579,28 @@
     <value>{0} media links now go to their new addresses: save to keep them.</value>
     <comment>Plural form. Text of the shared_mediaUpdated toast. {0} = the number of media links updated</comment>
   </data>
+  <data name="shared_removeTagTitle" xml:space="preserve">
+    <value>Remove the tag '{0}'?</value>
+    <comment>Title of the confirm before a tag is removed from the site. {0} = the tag</comment>
+  </data>
+  <data name="shared_removeTagText" xml:space="preserve">
+    <value>It is removed from the site at once, and from every page that has it. This can't be undone.</value>
+    <comment>Text of the confirm before a tag is removed from the site</comment>
+  </data>
+  <data name="shared_removeTag" xml:space="preserve">
+    <value>Remove tag</value>
+    <comment>Button of the confirm before a tag is removed from the site</comment>
+  </data>
+  <data name="shared_changeAliasWarningText" xml:space="preserve">
+    <value>Views and code read this property by its alias. Update them in the same release.</value>
+    <comment>Text under shared_changeAliasWarning in the Change alias panel</comment>
+  </data>
+  <data name="shared_changeAliasWas" xml:space="preserve">
+    <value>Was {0}.</value>
+    <comment>Help under the alias in the Change alias panel. {0} = the alias it had</comment>
+  </data>
+  <data name="shared_validationDone" xml:space="preserve">
+    <value>Done</value>
+    <comment>The validation panel's main button: the values go to the property, saved with its type</comment>
+  </data>
 </root>

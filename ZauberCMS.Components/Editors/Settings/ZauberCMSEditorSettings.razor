@@ -1,43 +1,39 @@
 @using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ZauberCMS.Components.Editors.Models.ZauberCMSEditorSettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_zauberHeight"]" Description="@L["editors_zauberHeightInfo"]" For="zauberEditorSettingsHeight"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Height" class="zauber-full-width" Placeholder="@L["editors_zauberHeightExample"]" Name="zauberEditorSettingsHeight" />
-    </CentreColumn>
-</EditorRow>
+@* The ZauberCMS rich text editor's settings (mock-up editor-settings/f10-r), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_zauberHeight"]" Description="@L["editors_zauberHeightInfo"]" For="zauberEditorSettingsHeight"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox @bind-Value="@Settings.Height" class="zauber-full-width" Placeholder="@L["editors_zauberHeightExample"]" Name="zauberEditorSettingsHeight"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_zauberToolbar"]" Description="@L["editors_zauberToolbarInfo"]" For="zauberEditorSettingsToolbarLayout"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenDropDown @bind-Value="@Settings.ToolbarLayout" 
-                        Data="@ToolbarLayouts" TextProperty="Text" ValueProperty="Value"
-                        class="zauber-full-width" Name="zauberEditorSettingsToolbarLayout" aria-label="@L["editors_zauberToolbar"]" />
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_zauberToolbar"]" Description="@L["editors_zauberToolbarInfo"]" For="zauberEditorSettingsToolbarLayout"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenDropDown @bind-Value="@Settings.ToolbarLayout"
+                            Data="@ToolbarLayouts" TextProperty="Text" ValueProperty="Value"
+                            class="zauber-full-width" Name="zauberEditorSettingsToolbarLayout" aria-label="@L["editors_zauberToolbar"]"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_zauberBase64"]" Description="@L["editors_zauberBase64Info"]" For="zauberEditorSettingsAllowBase64ImageUpload"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AllowBase64ImageUpload" Name="zauberEditorSettingsAllowBase64ImageUpload" />
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_zauberBase64"]" Description="@L["editors_zauberBase64Info"]" For="zauberEditorSettingsAllowBase64ImageUpload"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Settings.AllowBase64ImageUpload" Name="zauberEditorSettingsAllowBase64ImageUpload"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public ZauberCMSEditorSettingsModel Settings { get; set; } = new();

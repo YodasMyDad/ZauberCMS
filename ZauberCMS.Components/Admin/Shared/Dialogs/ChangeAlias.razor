@@ -1,34 +1,47 @@
-﻿@using ZauberCMS.Core.Shared.Models
-@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
+﻿@using ZauberCMS.Components.Editors.Settings
+@using ZauberCMS.Core.Shared.Models
+@* Change a property's alias (mock-up types/t03-c; UI redesign R5.5), on the one form pattern: the warning that views
+   and code read the property by its alias, then the alias, required, with the one it had under it. A form, so Enter
+   in the box changes it as the button does; Cancel beside it (ZP-231, Roadmap D443). The panel names the property
+   under its title. *@
 @* "Discard changes?" before the alias typed is dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => !string.Equals(_alias ?? string.Empty, PropertyType.Alias ?? string.Empty, StringComparison.Ordinal))"/>
-<div class="zauber-alias-warning">
-    <TailwindAlert Title="@L["shared_changeAliasWarning"]" Type="AlertType.Warning" />
-</div>
-
-<EditorRow>
-    <LeftColumn>
-        @* The name labels the box (ZA-540: it had no name, axe "label") *@
-        <PropertyInfo Name="@L["shared_changeAlias"]" For="propertyChangeAlias"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenTextBox class="zauber-full-width" Name="propertyChangeAlias" @bind-Value="@_alias"/>
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+<PropertySettingsForm OnSave="Save" SaveText="@L["shared_changeAlias"]">
+    <Before>
+        <TailwindAlert Type="AlertType.Warning" Title="@L["shared_changeAliasWarning"]" DefaultMessage="@L["shared_changeAliasWarningText"]"/>
+    </Before>
+    <ChildContent>
+        <EditorRow>
+            <LeftColumn>
+                @* The name labels the box (ZA-540: it had no name, axe "label") *@
+                <PropertyInfo Name="@L["general_alias"]" Required="true" For="propertyChangeAlias"
+                              Description="@(string.IsNullOrWhiteSpace(PropertyType.Alias) ? null : L["shared_changeAliasWas", PropertyType.Alias].Value)"
+                              DescriptionId="propertyChangeAliasHelp"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenTextBox class="zauber-full-width zauber-code" Name="propertyChangeAlias" @bind-Value="@_alias"
+                               spellcheck="false" autocomplete="off" aria-describedby="@(string.IsNullOrWhiteSpace(PropertyType.Alias) ? null : "propertyChangeAliasHelp")"/>
+            </CentreColumn>
+        </EditorRow>
+    </ChildContent>
+</PropertySettingsForm>
 
 @code {
     [Parameter, EditorRequired] public PropertyType PropertyType { get; set; } = null!;
-    
+
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-    
+
     // The alias typed: the property's own alias changes only on Save, which gives it back (ZA-412)
     private string? _alias;
 
-    protected override void OnInitialized() => _alias = PropertyType.Alias;
+    protected override void OnInitialized()
+    {
+        _alias = PropertyType.Alias;
+
+        // The property it is for under the title, with the panel's icon (t03-c)
+        BlazoredModal?.SetSubtitle(PropertyType.Name);
+        BlazoredModal?.SetIcon("edit");
+    }
 
     private async Task Save()
     {

@@ -283,7 +283,7 @@
     <value>Amount allowed</value>
   </data>
   <data name="editors_listChooseDataSource" xml:space="preserve">
-    <value>Choose available data sources:</value>
+    <value>Data source</value>
   </data>
   <data name="editors_listData" xml:space="preserve">
     <value>Data</value>
@@ -867,7 +867,7 @@
     <value>True/false</value>
   </data>
   <data name="editors_trueFalseInfo" xml:space="preserve">
-    <value>True/false picker (switch)</value>
+    <value>A true or false switch</value>
   </data>
   <data name="editors_zauberBase64" xml:space="preserve">
     <value>Allow Base64 upload</value>
@@ -1329,5 +1329,41 @@
   <data name="editors_categoryStructure" xml:space="preserve">
     <value>Structure</value>
     <comment>Group of property editors in the editor picker</comment>
+  </data>
+  <data name="editors_colours" xml:space="preserve">
+    <value>Colours</value>
+    <comment>Row of the colour theme picker's settings that lists the colours editors can choose</comment>
+  </data>
+  <data name="editors_coloursInfo" xml:space="preserve">
+    <value>Select a colour to remove it.</value>
+    <comment>Help under editors_colours</comment>
+  </data>
+  <data name="editors_listAmountAllowedInfo" xml:space="preserve">
+    <value>The most items an editor can pick. 0: no limit.</value>
+    <comment>Help under editors_listAmountAllowed</comment>
+  </data>
+  <data name="editors_listItems" xml:space="preserve">
+    <value>Items</value>
+    <comment>Row of the list settings' Data view that holds the items typed in</comment>
+  </data>
+  <data name="editors_listItemsHelp" xml:space="preserve">
+    <value>Editors see each item's name; its value is what is stored. Items with no name are left out when you save.</value>
+    <comment>Help under editors_listItems</comment>
+  </data>
+  <data name="editors_listNewName" xml:space="preserve">
+    <value>New name</value>
+    <comment>Name of the box for the new item's name, for a screen reader</comment>
+  </data>
+  <data name="editors_listNewValue" xml:space="preserve">
+    <value>New value</value>
+    <comment>Name of the box for the new item's value, for a screen reader</comment>
+  </data>
+  <data name="editors_valueOf" xml:space="preserve">
+    <value>Value of {0}</value>
+    <comment>Name of an item's value box, for a screen reader. {0} = the item's name</comment>
+  </data>
+  <data name="editors_tagsSavedAtOnce" xml:space="preserve">
+    <value>Saved at once</value>
+    <comment>Badge on the tags card of the Tags settings: changes to the site's tags are saved as they are made, not with Save</comment>
   </data>
 </root>

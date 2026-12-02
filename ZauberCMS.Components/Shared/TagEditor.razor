@@ -65,10 +65,21 @@
     {
         // Before the confirm takes the focus
         await RemovalFocus.RememberAsync(JS);
-        var delete = await DialogService.Confirm(L["general_areYouSure"], L["general_delete"], new ConfirmOptions { OkButtonText = L["general_yes"], CancelButtonText = L["general_no"] });
-        if (delete == true)
+        // The one confirm (guide §6.6): what goes and where, the verb on the button, in red as it can't be undone; it
+        // said "Are you sure?" with Yes and No (S5)
+        var name = item.TagName ?? string.Empty;
+        var delete = await DialogService.ConfirmAsync(new AdminConfirmOptions
         {
-            // Are you sure
+            Title = L["shared_removeTagTitle", name],
+            Text = L["shared_removeTagText"],
+            ConfirmText = L["shared_removeTag"],
+            CancelText = L["general_cancel"],
+            Danger = true,
+            Icon = "delete",
+            IconTone = AdminConfirmTone.Danger
+        });
+        if (delete)
+        {
             var result = await TagService.DeleteTagAsync(new DeleteTagParameters { Id = item.Id});
             if (result.Success)
             {

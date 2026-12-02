@@ -2,44 +2,41 @@
 @using ZauberCMS.Core.Content.Parameters
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ContentPickerSettings>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]" For="contentPickerSettingsMaxAllowed"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.MaxAllowed" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })" Name="contentPickerSettingsMaxAllowed"/>
-    </CentreColumn>
-</EditorRow>
+@* The content picker's settings (mock-up editor-settings/f10-a), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_maxAllowedItems"]" Description="@L["editors_maxAllowedItemsInfo"]" For="contentPickerSettingsMaxAllowed"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.MaxAllowed" class="zauber-num zauber-settings-num" Name="contentPickerSettingsMaxAllowed"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_maxAllowedItems"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_contentTypes"]" Description="@L["editors_contentTypesInfo"]" LabelId="contentPickerSettingsContentTypesLabel"/>
-    </LeftColumn>
-    <CentreColumn>
-        @* The list is a group named by the row's name: Radzen names a checkbox list by its Name only *@
-        <div role="group" aria-labelledby="contentPickerSettingsContentTypesLabel">
-            <RadzenCheckBoxList Orientation="Orientation.Vertical" Data="@Data" @bind-Value="@Settings.AllowedContentTypes" TValue="Guid" TextProperty="Name" ValueProperty="Id"/>
-        </div>
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_contentTypes"]" Description="@L["editors_contentTypesInfo"]" LabelId="contentPickerSettingsContentTypesLabel"/>
+        </LeftColumn>
+        <CentreColumn>
+            @* The list is a group named by the row's name: Radzen names a checkbox list by its Name only *@
+            <div role="group" aria-labelledby="contentPickerSettingsContentTypesLabel">
+                <RadzenCheckBoxList Orientation="Orientation.Vertical" Data="@Data" @bind-Value="@Settings.AllowedContentTypes" TValue="Guid" TextProperty="Name" ValueProperty="Id"/>
+            </div>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_rootContentOnly"]" Description="@L["editors_rootContentOnlyInfo"]" For="contentPickerSettingsOnlyRootContent"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.OnlyRootContent" Name="contentPickerSettingsOnlyRootContent" />
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_rootContentOnly"]" Description="@L["editors_rootContentOnlyInfo"]" For="contentPickerSettingsOnlyRootContent"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Settings.OnlyRootContent" Name="contentPickerSettingsOnlyRootContent"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public ContentPickerSettings Settings { get; set; } = new();
@@ -47,14 +44,15 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // The settings first, so the form holds them from its first render (the panel's "Discard changes?" compares
+        // against what it held once it had loaded)
+        Settings = this.GetPropertySettings();
         var contentTypes = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
         {
             OrderBy = GetContentTypesOrderBy.Name,
             AmountPerPage = 200
         });
         Data = contentTypes.Items;
-
-        Settings = this.GetPropertySettings();
     }
 
     private async Task Save()

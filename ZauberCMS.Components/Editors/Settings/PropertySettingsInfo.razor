@@ -1,0 +1,44 @@
+@using ZauberCMS.Core.Content.Interfaces
+@using ZauberCMS.Core.Shared.Models
+@* The line at the top of a property's settings panel (UI redesign R5.5; mock-ups editor-settings/f10-*): the editor as a
+   chip, its name in sentence case and its full alias (RV-38), then whose settings these are: the property on its type
+   only, or, for a composition's property, on the composition and every type that uses it (S4). Drawn by
+   PropertySettingsForm, or by the panel above a settings form that is not on the pattern. *@
+<div class="zauber-settings-info">
+    <span class="zauber-editor-chip">
+        @if (!string.IsNullOrWhiteSpace(Editor.Icon))
+        {
+            <span class="zauber-editor-chip-icon" aria-hidden="true"><RadzenIcon Icon="@Editor.Icon"/></span>
+        }
+        <span class="zauber-editor-chip-name">@Editor.Name</span>
+        <span class="zauber-editor-chip-alias">@Editor.Alias</span>
+    </span>
+    <span>@Sentence</span>
+</div>
+
+@code {
+    /// <summary>The property whose settings these are.</summary>
+    [Parameter, EditorRequired] public PropertyType Property { get; set; } = null!;
+
+    /// <summary>The property's editor.</summary>
+    [Parameter, EditorRequired] public IContentProperty Editor { get; set; } = null!;
+
+    /// <summary>The type (or role) the property is on; null when the panel's opener did not say.</summary>
+    [Parameter] public string? OwnerName { get; set; }
+
+    private RenderFragment Sentence
+    {
+        get
+        {
+            var property = string.IsNullOrWhiteSpace(Property.Name) ? Property.Alias ?? string.Empty : Property.Name;
+            var owner = string.IsNullOrWhiteSpace(OwnerName) ? null : OwnerName;
+            return (Property.IsFromComposition, owner) switch
+            {
+                (true, not null) => EmphasisedText.Format(L["structure_settingsBelongToComposition"], property, owner),
+                (true, null) => EmphasisedText.Format(L["structure_settingsBelongToCompositionProperty"], property),
+                (false, not null) => EmphasisedText.Format(L["structure_settingsBelongTo"], property, owner),
+                _ => EmphasisedText.Format(L["structure_settingsBelongToProperty"], property)
+            };
+        }
+    }
+}

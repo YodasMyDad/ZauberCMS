@@ -1,4 +1,0 @@
-/* The warning, a space-2 step above the alias (token values only, guide §5.1) */
-.zauber-alias-warning {
-    padding-bottom: var(--zauber-space-2);
-}

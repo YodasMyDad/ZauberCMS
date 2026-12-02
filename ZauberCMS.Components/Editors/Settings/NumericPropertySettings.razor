@@ -1,68 +1,66 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<NumericPropertySettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericMin"]" Description="@L["editors_numericMinInfo"]" For="numericSettingsMin"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.Min" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMin"].Value } })" Name="numericSettingsMin"/>
-    </CentreColumn>
-</EditorRow>
+@* The numeric text field's settings (mock-ups editor-settings/f10-l, f10-s), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_numericMin"]" Description="@L["editors_numericMinInfo"]" For="numericSettingsMin"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.Min" class="zauber-num zauber-settings-num" Name="numericSettingsMin"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMin"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericMax"]" Description="@L["editors_numericMaxInfo"]" For="numericSettingsMax"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.Max" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMax"].Value } })" Name="numericSettingsMax"/>
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_numericMax"]" Description="@L["editors_numericMaxInfo"]" For="numericSettingsMax"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.Max" class="zauber-num zauber-settings-num" Name="numericSettingsMax"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_numericMax"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericStep"]" Description="@L["editors_numericStepInfo"]" For="numericSettingsStep"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Step" class="zauber-full-width" Name="numericSettingsStep" />
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_numericStep"]" Description="@L["editors_numericStepInfo"]" For="numericSettingsStep"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox @bind-Value="@Settings.Step" class="zauber-full-width" Name="numericSettingsStep"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericPlaceholder"]" Description="@L["editors_numericPlaceholderInfo"]" For="numericSettingsPlaceholder"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Placeholder" class="zauber-full-width" Name="numericSettingsPlaceholder" />
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_numericPlaceholder"]" Description="@L["editors_numericPlaceholderInfo"]" For="numericSettingsPlaceholder"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox @bind-Value="@Settings.Placeholder" class="zauber-full-width" Name="numericSettingsPlaceholder"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericFormat"]" Description="@L["editors_numericFormatInfo"]" For="numericSettingsFormat"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenTextBox @bind-Value="@Settings.Format" class="zauber-full-width" Name="numericSettingsFormat" />
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_numericFormat"]" Description="@L["editors_numericFormatInfo"]" For="numericSettingsFormat"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenTextBox @bind-Value="@Settings.Format" class="zauber-full-width" Name="numericSettingsFormat"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_numericAlignRight"]" Description="@L["editors_numericAlignRightInfo"]" For="numericSettingsAlignRight"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.AlignRight" Name="numericSettingsAlignRight" />
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_numericAlignRight"]" Description="@L["editors_numericAlignRightInfo"]" For="numericSettingsAlignRight"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Settings.AlignRight" Name="numericSettingsAlignRight"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public NumericPropertySettingsModel Settings { get; set; } = new();
@@ -76,5 +74,4 @@
     {
         await this.SavePropertySettings(Settings);
     }
-
 }

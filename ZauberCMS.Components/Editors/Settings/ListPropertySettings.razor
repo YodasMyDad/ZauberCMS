@@ -1,104 +1,206 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Core.Content.Interfaces
+@using ZauberCMS.Core.Content.Models
 @using ZauberCMS.Core.Plugins
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ListPropertySettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<RadzenTabs TabPosition="TabPosition.Top" RenderMode="TabRenderMode.Client">
-    <Tabs>
-        <RadzenTabsItem Text="@L["general_settings"]">
+@* The checkbox, dropdown and radio button lists' settings (mock-ups editor-settings/f10-i, f10-j, f10-j-b, f10-j-c;
+   R5.5, RV-39), on the one form pattern with two views. Settings: how many items an editor may pick. Data: where the
+   items come from. Manual data is the items, each a name (what editors see) and a value (what is stored), a Remove on
+   each and the new item with Add item last (the E11 rows, RV-34); a data source is chosen from the site's
+   IDataListSource types, with Clear and the source's own description. The form opens on what is saved, and saving
+   Manual data drops a data source, which would otherwise still win over the items (ListPropertyBaseComponent). *@
+<PropertySettingsForm OnSave="Save" Views="@_views" @bind-View="_view">
+    @if (_view == 0)
+    {
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["editors_listAmountAllowed"]" Description="@L["editors_listAmountAllowedInfo"]" For="listSettingsMaxAmount"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenNumeric @bind-Value="@Settings.MaxAmount" Min="0" class="zauber-num zauber-settings-num" Name="listSettingsMaxAmount"
+                               InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_listAmountAllowed"].Value } })"/>
+            </CentreColumn>
+        </EditorRow>
+    }
+    else
+    {
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["editors_listItemsSource"]" LabelId="listSettingsSourceLabel"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenSelectBar TValue="bool" Size="ButtonSize.Small" @bind-Value="@_manual" class="zauber-list-source"
+                                 AriaLabel="@L["editors_listItemsSource"]">
+                    <Items>
+                        <RadzenSelectBarItem Value="true" Text="@L["editors_listManualData"]"/>
+                        <RadzenSelectBarItem Value="false" Text="@L["editors_listDataSource"]"/>
+                    </Items>
+                </RadzenSelectBar>
+            </CentreColumn>
+        </EditorRow>
+
+        @if (_manual)
+        {
             <EditorRow>
                 <LeftColumn>
-                    <PropertyInfo Name="@L["editors_listAmountAllowed"]" Description="@L["editors_maxAllowedItemsInfo"]" For="listSettingsMaxAmount"/>
+                    <PropertyInfo Name="@L["editors_listItems"]" Description="@L["editors_listItemsHelp"]"
+                                  LabelId="listSettingsItemsLabel" DescriptionId="listSettingsItemsHelp"/>
                 </LeftColumn>
                 <CentreColumn>
-                    <RadzenNumeric @bind-Value="@Settings.MaxAmount" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_listAmountAllowed"].Value } })" Name="listSettingsMaxAmount"/>
+                    <div class="zauber-list-items" role="group" aria-labelledby="listSettingsItemsLabel"
+                         aria-describedby="listSettingsItemsHelp" data-zauber-list>
+                        @* The columns' names for the eye; each box carries its own *@
+                        <div class="zauber-list-item zauber-list-items-head" aria-hidden="true">
+                            <span>@L["general_name"]</span><span>@L["general_value"]</span><span></span>
+                        </div>
+                        @for (var i = 0; i < Settings.Items.Count; i++)
+                        {
+                            var item = Settings.Items[i];
+                            var named = string.IsNullOrWhiteSpace(item.Name) ? null : item.Name;
+                            @* No @key: a removed row's place goes to the next, and its Remove keeps the focus *@
+                            <div class="@(i == 0 ? "zauber-list-item is-first" : "zauber-list-item")">
+                                <span class="zauber-list-items-label is-name" aria-hidden="true">@L["general_name"]</span>
+                                <span class="zauber-list-items-name">
+                                    <RadzenTextBox @bind-Value="@item.Name" aria-label="@L["general_name"]"/>
+                                </span>
+                                <span class="zauber-list-items-label is-value" aria-hidden="true">@L["general_value"]</span>
+                                <span class="zauber-list-items-value">
+                                    <RadzenTextBox @bind-Value="@item.Value"
+                                                   aria-label="@(named != null ? L["editors_valueOf", named] : L["general_value"])"/>
+                                </span>
+                                <span class="zauber-list-items-remove">
+                                    <IconButton Click="@(() => RemoveItemAsync(item))" Icon="delete" Variant="Variant.Outlined"
+                                                Label="@(named != null ? L["general_removeNamed", named] : L["general_remove"])"
+                                                data-zauber-remove="listItem"/>
+                                </span>
+                            </div>
+                        }
+                        @* Enter in the new item's boxes adds it, never saves the form (admin-accessibility.js) *@
+                        <div class="@(Settings.Items.Count == 0 ? "zauber-list-item is-add is-first" : "zauber-list-item is-add")">
+                            <span class="zauber-list-items-label is-name" aria-hidden="true">@L["general_name"]</span>
+                            <span class="zauber-list-items-name" data-zauber-enter-adds @onkeydown="OnNewItemKeyDown">
+                                <RadzenTextBox @bind-Value="@_newName" Immediate="true" aria-label="@L["editors_listNewName"]"
+                                               data-zauber-list-add="listItem"/>
+                            </span>
+                            <span class="zauber-list-items-label is-value" aria-hidden="true">@L["general_value"]</span>
+                            <span class="zauber-list-items-value" data-zauber-enter-adds @onkeydown="OnNewItemKeyDown">
+                                <RadzenTextBox @bind-Value="@_newValue" Immediate="true" aria-label="@L["editors_listNewValue"]"/>
+                            </span>
+                            <span class="zauber-list-items-remove">
+                                <RadzenButton Icon="add" Text="@L["editors_addItem"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                                              Click="@AddItem"/>
+                            </span>
+                        </div>
+                    </div>
                 </CentreColumn>
             </EditorRow>
-        </RadzenTabsItem>
-        <RadzenTabsItem Text="@L["editors_listData"]">
-            <RadzenSelectBar TValue="int" Size="ButtonSize.Small" @bind-Value="@SelectedDataSource" class="zauber-list-source"
-                             AriaLabel="@L["editors_listItemsSource"]">
-                <Items>
-                    <RadzenSelectBarItem Value="1" Text="@L["editors_listManualData"]" />
-                    <RadzenSelectBarItem Value="2" Text="@L["editors_listDataSource"]" />
-                </Items>
-            </RadzenSelectBar>
-            
-            @if (SelectedDataSource == 1)
-            {
-                <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-                    @foreach (var item in Settings.Items)
+        }
+        else
+        {
+            var source = DataListSources.FirstOrDefault(x => x.FullName == Settings.DataSource);
+            <EditorRow>
+                <LeftColumn>
+                    <PropertyInfo Name="@L["editors_listChooseDataSource"]" For="listSettingsDataSource"/>
+                </LeftColumn>
+                <CentreColumn>
+                    <div class="zauber-list-datasource">
+                        @* Radzen names a drop-down by its chosen text, not by the label: the name is given *@
+                        <RadzenDropDown @bind-Value="@Settings.DataSource" Data="@DataListSources" TextProperty="Name" ValueProperty="FullName"
+                                        Name="listSettingsDataSource" class="zauber-list-datasource-choice"
+                                        aria-label="@L["editors_listChooseDataSource"]"
+                                        aria-describedby="@(source != null ? "listSettingsDataSourceHelp" : null)"/>
+                        @if (!string.IsNullOrWhiteSpace(Settings.DataSource))
+                        {
+                            <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click="@ClearDatasource"
+                                          Text="@L["general_clear"]"/>
+                        }
+                    </div>
+                    @if (source != null && !string.IsNullOrWhiteSpace(source.Description))
                     {
-                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-                            <RadzenTextBox @bind-Value="@item.Name" Placeholder="@L["general_name"]" class="zauber-full-width" aria-label="@L["general_name"]"/>
-                            <RadzenTextBox @bind-Value="@item.Value" Placeholder="@L["general_value"]" class="zauber-full-width" aria-label="@L["general_value"]"/>
-                            <IconButton Click=@(_ => AddItem()) Icon="add" Label="@L["editors_addItem"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"/>
-                            <IconButton Click=@(_ => RemoveItem(item)) Icon="remove" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small"
-                                        Label="@(item.Name.IsNullOrWhiteSpace() ? L["general_remove"] : L["general_removeNamed", item.Name])"/>
-                        </RadzenStack>
+                        <p class="zauber-help zauber-list-datasource-help" id="listSettingsDataSourceHelp">@source.Description</p>
                     }
-                </RadzenStack>                
-            }
-            else
-            {
-                <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Left" AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-                    <RadzenLabel class="zauber-label" Text="@L["editors_listChooseDataSource"]" Component="DataSources"/>
-                    @* Radzen names a drop-down by its chosen text, not by the label: the name is given *@
-                    <RadzenDropDown @bind-Value="@Settings.DataSource" Data="@DataListSources" TextProperty="Name" ValueProperty="FullName" class="zauber-full-width" Name="DataSources"
-                                    aria-label="@L["editors_listChooseDataSource"]"/>
-                    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click="@ClearDatasource" Text="@L["general_clear"]"/>
-                </RadzenStack>
-            }
-        </RadzenTabsItem>
-    </Tabs>
-</RadzenTabs>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+                </CentreColumn>
+            </EditorRow>
+        }
+    }
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
     public ListPropertySettingsModel Settings { get; set; } = new();
     private List<IDataListSource> DataListSources { get; set; } = [];
-    private int SelectedDataSource { get; set; } = 1;
+    private IReadOnlyList<string> _views = [];
+    private int _view;
+
+    // Manual data (the items) or a data source. It opens on what is saved: a saved data source is the Datasource view
+    // (it opened on Manual data whatever was saved)
+    private bool _manual = true;
+    private string _newName = string.Empty;
+    private string _newValue = string.Empty;
 
     protected override void OnInitialized()
     {
+        _views = [L["general_settings"], L["editors_listData"]];
         var items = ExtensionManager.GetInstances<IDataListSource>(true);
-        DataListSources = items.Select(x => x.Value).ToList();
+        DataListSources = items.Select(x => x.Value).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         Settings = this.GetPropertySettings();
-        if (!Settings.Items.Any())
+        _manual = string.IsNullOrWhiteSpace(Settings.DataSource);
+    }
+
+    private async Task OnNewItemKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
         {
-            AddItem();
+            await AddItem();
         }
     }
 
-    private void AddItem()
+    // The new item goes last; an item with no name is left out (the help says so), as Save does
+    private Task AddItem()
     {
-        Settings.Items.Add(new DataListItem());
+        if (string.IsNullOrWhiteSpace(_newName))
+        {
+            return Task.CompletedTask;
+        }
+
+        Settings.Items.Add(new DataListItem { Name = _newName.Trim(), Value = _newValue });
+        _newName = string.Empty;
+        _newValue = string.Empty;
+        return Task.CompletedTask;
     }
-    
-    private void RemoveItem(DataListItem dataListItem)
+
+    private async Task RemoveItemAsync(DataListItem item)
     {
-        Settings.Items.Remove(dataListItem);
+        // The focus goes to the next item's Remove, else the previous one's, else the new name's box (ZA-318)
+        await RemovalFocus.RememberAsync(JS);
+        Settings.Items.Remove(item);
+        StateHasChanged();
+        await RemovalFocus.RestoreAsync(JS);
     }
-    
+
     private void ClearDatasource()
     {
-        Settings.DataSource = string.Empty;
+        Settings.DataSource = null;
     }
 
     private async Task Save()
     {
+        // A name typed in the new item and not added yet is kept, as if Add item was pressed
+        await AddItem();
         Settings.Items.RemoveWhere(x => x.Name.IsNullOrWhiteSpace());
+
+        // Manual data: no data source, which would still win over the items (ListPropertyBaseComponent)
+        if (_manual)
+        {
+            Settings.DataSource = null;
+        }
+
         await this.SavePropertySettings(Settings);
     }
 }

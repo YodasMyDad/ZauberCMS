@@ -1,43 +1,40 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<GoogleMapsSettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_mapLatitude"]" Description="@L["editors_mapLatitudeInfo"]" For="mapSettingsDefaultLat"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.DefaultLat" class="zauber-full-width" Name="mapSettingsDefaultLat" AriaLabel="@L["editors_mapLatitude"]" />
-    </CentreColumn>
-</EditorRow>
+@* The Google map's settings (mock-up editor-settings/f10-g), on the one form pattern (R5.5): where a new value starts *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_mapLatitude"]" Description="@L["editors_mapLatitudeInfo"]" For="mapSettingsDefaultLat"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.DefaultLat" class="zauber-num zauber-settings-num is-wide" Name="mapSettingsDefaultLat"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_mapLatitude"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_mapLongitude"]" Description="@L["editors_mapLongitudeInfo"]" For="mapSettingsDefaultLng"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.DefaultLng" class="zauber-full-width" Name="mapSettingsDefaultLng" AriaLabel="@L["editors_mapLongitude"]" />
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_mapLongitude"]" Description="@L["editors_mapLongitudeInfo"]" For="mapSettingsDefaultLng"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.DefaultLng" class="zauber-num zauber-settings-num is-wide" Name="mapSettingsDefaultLng"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_mapLongitude"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_mapZoom"]" Description="@L["editors_mapZoomInfo"]" For="mapSettingsZoomLevel"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.ZoomLevel" class="zauber-full-width" Min="0" Max="20" Step="1" Name="mapSettingsZoomLevel" AriaLabel="@L["editors_mapZoom"]"/>
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_mapZoom"]" Description="@L["editors_mapZoomInfo"]" For="mapSettingsZoomLevel"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.ZoomLevel" class="zauber-num zauber-settings-num" Min="0" Max="20" Step="1" Name="mapSettingsZoomLevel"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_mapZoom"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
-    [Inject] public IModalService DialogService { get; set; } = null!;
-    
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     

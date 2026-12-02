@@ -329,7 +329,8 @@ public class ReadOnlyEditorsAndSortTests
             "Admin/MediaSection/Dialogs/MoveMedia.razor"
         };
         foreach (var file in Directory.GetFiles(Path.Combine(ComponentsRoot(), "Editors", "Settings"), "*.razor")
-                     .Where(f => !f.EndsWith("ImageCropDefinitionsEditor.razor", StringComparison.Ordinal))
+                     .Where(f => !f.EndsWith("ImageCropDefinitionsEditor.razor", StringComparison.Ordinal) &&
+                                 !f.EndsWith("PropertySettingsInfo.razor", StringComparison.Ordinal))
                      .Order(StringComparer.Ordinal))
         {
             data.Add("Editors/Settings/" + Path.GetFileName(file));
@@ -343,10 +344,15 @@ public class ReadOnlyEditorsAndSortTests
     public void ZP231_an_editors_or_media_editing_panel_is_a_form_whose_footer_submits_with_cancel_beside_it(string panel)
     {
         var source = EditorPanelFixesTests.Source(panel);
+        // A settings form on the one pattern (R5.5): PropertySettingsForm's form, footer and Cancel, checked there
+        if (EditorPanelFixesTests.IsOnSettingsFormPattern(source, panel))
+        {
+            return;
+        }
 
-        Assert.Matches("<form @onsubmit=\"[A-Za-z]+\" @onsubmit:preventDefault>", source);
+        Assert.Matches("<form( class=\"[a-z-]+\")? @onsubmit=\"[A-Za-z]+\" @onsubmit:preventDefault>", source);
         Assert.Contains("SaveSubmitsForm=\"true\"", source, StringComparison.Ordinal);
-        Assert.Matches("Cancel=\"(@\\(\\(\\) => BlazoredModal\\.RequestCloseAsync\\(\\)\\)|Cancel)\"", source);
+        Assert.Matches("Cancel=\"(@\\(\\(\\) => BlazoredModal\\.RequestCloseAsync\\(\\)\\)|Cancel|@CancelAsync)\"", source);
         Assert.True(source.LastIndexOf("</form>", StringComparison.Ordinal) > source.LastIndexOf("<AdminFooterActions", StringComparison.Ordinal),
             $"{panel}: the footer is not inside the form");
         Assert.DoesNotContain("ButtonType.Submit", source, StringComparison.Ordinal);

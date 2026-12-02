@@ -361,4 +361,24 @@
     <value>Property editors</value>
     <comment>Name of the editor picker's list of editors, for a screen reader</comment>
   </data>
+  <data name="structure_editorSettings" xml:space="preserve">
+    <value>{0} settings</value>
+    <comment>Sub line of a property's settings panel. {0} = the editor's name, as 'Text box'</comment>
+  </data>
+  <data name="structure_settingsBelongTo" xml:space="preserve">
+    <value>These settings belong to {0} on {1} only.</value>
+    <comment>Line at the top of a property's settings panel. {0} = the property, {1} = its type or role</comment>
+  </data>
+  <data name="structure_settingsBelongToComposition" xml:space="preserve">
+    <value>These settings belong to {0} on {1}, and apply to every type that uses {1}.</value>
+    <comment>Line at the top of a composition property's settings panel. {0} = the property, {1} = the composition</comment>
+  </data>
+  <data name="structure_settingsBelongToProperty" xml:space="preserve">
+    <value>These settings belong to {0} only.</value>
+    <comment>Line at the top of a property's settings panel when its type is not known. {0} = the property</comment>
+  </data>
+  <data name="structure_settingsBelongToCompositionProperty" xml:space="preserve">
+    <value>These settings belong to {0}, and apply to every type that uses its composition.</value>
+    <comment>Line at the top of a composition property's settings panel when the composition is not known. {0} = the property</comment>
+  </data>
 </root>

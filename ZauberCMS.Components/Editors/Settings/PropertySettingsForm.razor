@@ -1,0 +1,107 @@
+@* The one form pattern of a property's settings panel (UI redesign R5.5; mock-ups editor-settings/f10-*, types/t03-b,
+   t03-c; guide §6.6, §6.14): a form (Enter in a box saves, ZP-231) holding, in order, the views as underline tabs in
+   the panel's header band (only when there are two or more), the form's error summary, the line saying whose settings
+   these are (in a property's settings panel), what goes before the card (a notice), one tab card of rows (EditorRow;
+   the label column at the panel's width, stacking under 700px, RV-19), any cards after it, and the panel's footer:
+   Cancel, which asks before edits are dropped, then the primary Save (or the verb given). Every ZauberCMS settings
+   form is one; a plugin's settings component wraps its rows in it to look and work the same (Docs/Editors.md
+   "Settings round-trip"). *@
+<form class="zauber-settings-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+    @if (Views is { Count: > 1 } views)
+    {
+        @* The tabs hold no content of their own (the workspace's zauber-ws-tabview): the card under them is the
+           selected tab's panel *@
+        <RadzenTabs id="@_tabsId" class="zauber-ws-tabview zauber-settings-tabs" AriaLabel="@ViewsLabel"
+                    SelectedIndex="@View" Change="@ViewChangedAsync">
+            <Tabs>
+                @foreach (var view in views)
+                {
+                    <RadzenTabsItem Text="@view"/>
+                }
+            </Tabs>
+        </RadzenTabs>
+    }
+    @if (Validation != null)
+    {
+        <FormErrorSummary Validation="@Validation"/>
+    }
+    @if (Context != null)
+    {
+        <PropertySettingsInfo Property="@Context.Property" Editor="@Context.Editor" OwnerName="@Context.OwnerName"/>
+    }
+    @Before
+    @if (Views is { Count: > 1 })
+    {
+        <AdminBox Body="AdminBoxBody.Rows" class="zauber-tabcard" role="tabpanel"
+                  aria-labelledby="@TabLabelId(View)">
+            @ChildContent
+        </AdminBox>
+    }
+    else
+    {
+        <AdminBox Body="AdminBoxBody.Rows" class="zauber-tabcard">
+            @ChildContent
+        </AdminBox>
+    }
+    @After
+    <AdminFooterActions SaveSubmitsForm="true" SaveText="@SaveText" Cancel="@CancelAsync"/>
+</form>
+
+@code {
+    /// <summary>The rows of the form's card: <c>EditorRow</c>s, each a <c>PropertyInfo</c> and its control.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Runs when the form is sent (Save, or Enter in a box): check, then save and close the panel.</summary>
+    [Parameter] public EventCallback OnSave { get; set; }
+
+    /// <summary>The primary button's verb when it is not "Save" ("Done", "Change alias").</summary>
+    [Parameter] public string? SaveText { get; set; }
+
+    /// <summary>The form's messages: shown as the summary above the card, each also under its field.</summary>
+    [Parameter] public FormValidation? Validation { get; set; }
+
+    /// <summary>What goes between the summary and the card: a notice about the whole form.</summary>
+    [Parameter] public RenderFragment? Before { get; set; }
+
+    /// <summary>Cards after the form's card (an <c>AdminBox</c> each, <c>HeadlineLevel="3"</c> in a panel).</summary>
+    [Parameter] public RenderFragment? After { get; set; }
+
+    /// <summary>The form's views, by name: two or more are underline tabs in the panel's header band.</summary>
+    [Parameter] public IReadOnlyList<string>? Views { get; set; }
+
+    /// <summary>The name of the views' tab list, for a screen reader ("Checkbox list settings").</summary>
+    [Parameter] public string? ViewsLabel { get; set; }
+
+    /// <summary>The index of the view shown; the card is that view's tab panel.</summary>
+    [Parameter] public int View { get; set; }
+
+    /// <summary>Raised when another view is chosen.</summary>
+    [Parameter] public EventCallback<int> ViewChanged { get; set; }
+
+    [CascadingParameter] private BlazoredModalInstance? Panel { get; set; }
+
+    // In a property's settings panel: whose settings these are; the panel draws no line of its own when this one does
+    [CascadingParameter] private PropertySettingsContext? Context { get; set; }
+
+    // Radzen names each tab "<tabs id>-tabpanel-<index>-label": the card that is the tab's panel is labelled by it
+    private readonly string _tabsId = $"settingsViews{Guid.NewGuid():N}";
+    private string TabLabelId(int index) => $"{_tabsId}-tabpanel-{index}-label";
+
+    protected override void OnInitialized()
+    {
+        if (Context != null)
+        {
+            Context.InfoShown = true;
+        }
+    }
+
+    private Task SubmitAsync() => OnSave.InvokeAsync();
+
+    private async Task ViewChangedAsync(int index)
+    {
+        View = index;
+        await ViewChanged.InvokeAsync(index);
+    }
+
+    private Task CancelAsync() => Panel?.RequestCloseAsync() ?? Task.CompletedTask;
+}

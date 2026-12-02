@@ -31,9 +31,6 @@
   <data name="general_all" xml:space="preserve">
     <value>All</value>
   </data>
-  <data name="general_areYouSure" xml:space="preserve">
-    <value>Are you sure?</value>
-  </data>
   <data name="general_back" xml:space="preserve">
     <value>Back</value>
   </data>

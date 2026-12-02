@@ -1,34 +1,30 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ZauberCMS.Components.Editors.Models.CodeEditorPropertySettingsModel>
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_codeHeight"]" Description="@L["editors_codeHeightInfo"]" For="codeSettingsHeight"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.Height" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_codeHeight"].Value } })" Name="codeSettingsHeight"/>
-    </CentreColumn>
-</EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_codeLanguage"]" Description="@L["editors_codeLanguageInfo"]" For="codeSettingsLanguage"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenDropDown 
-                        Data="@Settings.Languages"
-                        @bind-Value="@Settings.Language" 
-                        class="zauber-full-width" Name="codeSettingsLanguage" aria-label="@L["editors_codeLanguage"]"/>
-    </CentreColumn>
-</EditorRow>
+@* The code editor's settings (mock-up editor-settings/f10-c), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_codeHeight"]" Description="@L["editors_codeHeightInfo"]" For="codeSettingsHeight"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.Height" class="zauber-num zauber-settings-num" Name="codeSettingsHeight"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_codeHeight"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
 
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_codeLanguage"]" Description="@L["editors_codeLanguageInfo"]" For="codeSettingsLanguage"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenDropDown Data="@Settings.Languages" @bind-Value="@Settings.Language"
+                            class="zauber-full-width" Name="codeSettingsLanguage" aria-label="@L["editors_codeLanguage"]"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public CodeEditorPropertySettingsModel Settings { get; set; } = new();
@@ -42,5 +38,4 @@
     {
         await this.SavePropertySettings(Settings);
     }
-
 }

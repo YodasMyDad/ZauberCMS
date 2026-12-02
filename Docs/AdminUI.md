@@ -777,7 +777,9 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
 - **The content is drawn once.** The shell draws again as the stack changes; a panel's content is not handed its
   parameters again then (`ShieldedContent`), so a panel that sets itself up in `OnParametersSet` keeps what was typed
   in it when a picker opens over it. `BlazoredModalInstance.SetTitle` changes the title the panel and the panels over
-  it show, and `SetSubtitle` its sub line (Your account's, once a new name is saved).
+  it show, `SetSubtitle` its sub line (Your account's, once a new name is saved) and `SetIcon` the icon in its head
+  tile, so a panel whose opener gave none draws its own (the editor picker, a property's settings, Validation and
+  Change alias, R5.4, R5.5).
 
 - Dialog: `[CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = default!;` close with
   `BlazoredModal.CloseAsync(ModalResult.Ok(value))` / `BlazoredModal.CloseAsync(ModalResult.Cancel())`. Put dialogs in a `Dialogs/` folder.
@@ -955,7 +957,7 @@ the summary, so nothing is lost.
   the row shows the pattern it has) that opens a side panel (`Dialogs/PropertyValidationSettings`): Value Required
   and its message, a pattern (a preset, Umbraco's: an email address, a number, a URL, or one typed) and its
   message. A message written there is shown as written (plain text, any language); left empty, ZauberCMS's is shown in
-  the admin's language. A pattern .NET cannot read is marked as it is typed and refused by the panel's Save, and the type's save
+  the admin's language. A pattern .NET cannot read is marked as it is typed and refused by the panel's Done (its verb, R5.5, `t03-b`), and the type's save
   refuses one stored that way, under the row's button (`PropertyValidation(id)`). On the page and the user, the save
   refuses a value that does not match (`ValidateContent`, `ValidateUser`; Services.md "Validation"), and the host
   marks it as soon as the editor reports it: give `DynamicContentProperty` the property (`Property="@property"`), as
@@ -1812,7 +1814,9 @@ round it. All the text they add (`aria-label`, `title`, captions) is localised l
   `SelectAllText="@L["shared_selectAll"]"`, and the admin's script names the box with it.
 - **Choosers** (pick one of a list: Add Property, the element types): `ItemChooser<TItem>` (`Shared`), a search box
   over a list of buttons. Typing only filters (anywhere in the name, ignoring case; the count is said as it
-  changes); a click, Enter or Space on an item chooses it (ZA-316, D200). Not a `RadzenListBox`, whose type-ahead and
+  changes); a click, Enter or Space on an item chooses it (ZA-316, D200). With `Group` the items are in sections under
+  plain h3 headings, groups in name order, a group with no match hidden (the editor picker, R5.4, R5.14);
+  `FocusSearch` puts the focus in the search box as the chooser first shows. Not a `RadzenListBox`, whose type-ahead and
   arrow keys raise `Change` and would choose while the person is still typing.
 - **Colour pickers**: `RadzenColorPicker` with `ShowArrow="false"`: its arrow is a button inside the picker's own
   `role="button"` (nested-interactive); the swatch opens it with a click, Enter or Space (ZA-311).

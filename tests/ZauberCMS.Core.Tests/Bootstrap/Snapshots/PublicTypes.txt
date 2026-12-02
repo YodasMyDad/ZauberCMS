@@ -264,6 +264,8 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.ImageCropperProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.ListPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.MediaPickerPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.NumericPropertySettings
+ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.PropertySettingsForm
+ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.PropertySettingsInfo
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.RatingPropertySettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.RichTextEditorSettings
 ZauberCMS.Components: ZauberCMS.Components.Editors.Settings.TagPropertySettings

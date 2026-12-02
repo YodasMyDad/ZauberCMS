@@ -1,23 +1,20 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<TextContentSettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_textMaxLength"]" Description="@L["editors_textMaxLengthInfo"]" For="textSettingsMaxLength"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenNumeric @bind-Value="@Settings.MaxLength" class="zauber-full-width" InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_textMaxLength"].Value } })" Name="textSettingsMaxLength"/>
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+@* The text box's and the text area's settings (mock-up editor-settings/f10-p), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_textMaxLength"]" Description="@L["editors_textMaxLengthInfo"]" For="textSettingsMaxLength"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenNumeric @bind-Value="@Settings.MaxLength" class="zauber-num zauber-settings-num" Name="textSettingsMaxLength"
+                           InputAttributes="@(new Dictionary<string, object> { { "aria-label", L["editors_textMaxLength"].Value } })"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public TextContentSettingsModel Settings { get; set; } = new();
@@ -31,5 +28,4 @@
     {
         await this.SavePropertySettings(Settings);
     }
-
 }

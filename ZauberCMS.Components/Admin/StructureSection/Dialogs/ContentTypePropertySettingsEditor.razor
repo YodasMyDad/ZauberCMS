@@ -1,30 +1,58 @@
-﻿@using ZauberCMS.Core.Content.Interfaces
+﻿@using ZauberCMS.Components.Editors.Settings
+@using ZauberCMS.Core.Content.Interfaces
 @using ZauberCMS.Core.Shared.Models
 @using ZauberCMS.Core.Plugins
 
-@if (SettingsComponent != null)
+@* A property's settings panel (UI redesign R5.5; mock-ups editor-settings/f10-*): the property's name as its title,
+   "<editor> settings" under it, then the editor's settings component, which a form on the one pattern
+   (PropertySettingsForm) lays out with the editor's chip and whose settings these are. A settings component not on
+   the pattern (a plugin's own form) gets that line above it. Opened with the property, and the name of the type (or
+   role) it is on when the opener gives it. *@
+@if (SettingsComponent != null && _context != null)
 {
-    @* "Discard changes?" before the settings held in the panel are dropped (ZP-040): any settings component, a
-       plugin's too, by the settings it holds against the ones it was given (IContentPropertySettings<T>) *@
-    <UnsavedChangesGuard HasChanges="@(() => PropertySettingsChanges.Differ(_settings?.Instance, PropertyType.Settings, _loaded))"/>
-    <DynamicComponent @ref="_settings" Type="@SettingsComponent" Parameters="@SettingsParams" />
+    <CascadingValue Value="@_context" IsFixed="true">
+        @if (_infoHere)
+        {
+            <PropertySettingsInfo Property="@PropertyType" Editor="@_context.Editor" OwnerName="@OwnerName"/>
+        }
+        @* "Discard changes?" before the settings held in the panel are dropped (ZP-040): any settings component, a
+           plugin's too, by the settings it holds against the ones it was given (IContentPropertySettings<T>) *@
+        <UnsavedChangesGuard HasChanges="@(() => PropertySettingsChanges.Differ(_settings?.Instance, PropertyType.Settings, _loaded))"/>
+        <DynamicComponent @ref="_settings" Type="@SettingsComponent" Parameters="@SettingsParams"/>
+    </CascadingValue>
 }
 else
 {
-    @Message
+    <AdminBox Body="AdminBoxBody.Padded" class="zauber-tabcard">
+        <p class="zauber-help">@Message</p>
+    </AdminBox>
+    <AdminFooterActions>
+        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]"
+                      Click="@(() => BlazoredModal.RequestCloseAsync())"/>
+    </AdminFooterActions>
 }
 
 @code {
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
-    
+
     [Parameter] public PropertyType PropertyType { get; set; } = null!;
-    
+
+    /// <summary>
+    /// The name of the type (or role) the property is on: the panel says the settings belong to the property on it
+    /// (S4). Null: the line names the property only.
+    /// </summary>
+    [Parameter] public string? OwnerName { get; set; }
+
     private Dictionary<string, IContentProperty> AllContentTypeProperties { get; set; } = new();
     private Type? SettingsComponent { get; set; }
     private Dictionary<string, object> SettingsParams { get; set; } = new();
     private string? Message { get; set; }
     private DynamicComponent? _settings;
+    private PropertySettingsContext? _context;
+
+    // True when the settings component drew no line of its own (it is not on the pattern): the panel draws it
+    private bool _infoHere;
 
     // What the settings component held once it had loaded: defaults it fills in as it loads are no change
     private string? _loaded;
@@ -34,22 +62,37 @@ else
         if (firstRender)
         {
             _loaded = PropertySettingsChanges.Snapshot(_settings?.Instance);
+            if (_context is { InfoShown: false })
+            {
+                _infoHere = true;
+                StateHasChanged();
+            }
         }
     }
-    
+
     protected override void OnInitialized()
     {
         AllContentTypeProperties = ExtensionManager.GetInstances<IContentProperty>(true);
         if(PropertyType.Component != null && AllContentTypeProperties.TryGetValue(PropertyType.Component, out var contentProperty))
         {
+            // The panel's title is the property, its sub line the editor's settings (f10-*), whoever opened it
+            if (!string.IsNullOrWhiteSpace(PropertyType.Name))
+            {
+                BlazoredModal?.SetTitle(PropertyType.Name);
+            }
+
+            BlazoredModal?.SetSubtitle(L["structure_editorSettings", contentProperty.Name]);
+            BlazoredModal?.SetIcon("settings");
+
             if (contentProperty.SettingsComponent != null)
             {
                 SettingsComponent = contentProperty.SettingsComponent;
+                _context = new PropertySettingsContext(PropertyType, contentProperty, OwnerName);
                 SettingsParams = new Dictionary<string, object>
                 {
                     ["SettingsModel"] = PropertyType.Settings ?? string.Empty,
                     ["ValueChanged"] = EventCallback.Factory.Create<string>(this, OnSettingsValueChanged)
-                };   
+                };
             }
             else
             {

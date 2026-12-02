@@ -7369,6 +7369,49 @@ flows' panels and the pickers now draw as the mock-ups do. How the editors behav
   - TinyMCE's own text area, which shows while TinyMCE's script cannot load, is named by its property (RV-284).
   - No text key, public type, schema or setting changed.
 
+### UI redesign P5b — the editor picker and the property settings panel (R5.4, R5.5, R5.11, R5.14, R5.15, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-320–RV-328 in `Docs/ui-ux/ROADMAP.md`; its finding (ZA-1075) is in
+`.audit/history.md`. How the editors and their settings behave: [Editors.md](Editors.md) ("Editor contract",
+"Settings round-trip", "Variants"); the panels: [AdminUI.md](AdminUI.md).
+
+- **R5.4, R5.14**: the type editor's Add property panel lists every editor in groups by its category (Common, Lists,
+  Media, Pickers, Rich content, Structure), groups and editors in name order; the search, focused as the panel opens,
+  filters by name across every group; Cancel in its footer (`types/t02-a`, `t02-b`, `t10-b`).
+- **R5.5**: every editor's settings panel on one form pattern (`editor-settings/f10-*`): the property's name as the
+  title, "<editor> settings" under it, the editor's chip and whose settings these are, the rows in one card, Cancel
+  and Save; the list editors' Settings and Data as tabs, the Data view as rows with a data source's own description;
+  the Tags settings' site tags in their own "Saved at once" card; Validation (`t03-b`) and Change alias (`t03-c`) on
+  the same pattern.
+- **Release notes (D18):**
+  - `IContentProperty` gains `Category` (a default member, `=> "Common"`): an editor that does not set it is listed
+    in Common; set one of `Common`, `Lists`, `Media`, `Pickers`, `RichContent`, `Structure`, or a group of your own,
+    shown as written. Every built-in editor sets its own.
+  - New public types (in the `PublicApiTests` snapshot): `PropertySettingsForm` (the settings form pattern a plugin's
+    settings component can wrap its rows in) and `PropertySettingsInfo`. Added, nothing removed: `ItemChooser`
+    `Group` and `FocusSearch`; `BlazoredModalInstance.SetIcon`; `ContentTypePropertySettingsEditor.OwnerName`
+    (optional: the type or role the property is on, for the panel's line).
+  - A settings panel titles itself (the property's name, the editor's settings under it) whatever title its opener
+    gives; the Validation panel's button says Done (it said Save); Change alias's says Change alias.
+  - The list editors' settings open on what is saved: a saved data source opens in Datasource (it opened in Manual
+    data). Saving in Manual data clears the data source, so the editor lists the typed items (the source still won).
+    A name typed in the new item and not added is kept on Save; the empty first row is gone.
+  - The rich text editor's settings show the Images row (the Insert image tool's switch), which was left out.
+  - The Google map's default longitude is London's, `-0.1278` (it was `0.1278`, east of Greenwich): only a new
+    property starts there; a saved one keeps its value.
+  - Removing a tag from the site asks with the admin's red confirm ("Remove the tag …?", Remove tag), not "Are you
+    sure?" with Yes and No.
+  - At 768px and below a list of choices' filter box (TinyMCE's menus and toolbar items) is a 44px target (ZA-1075).
+  - Text keys: removed `general_areYouSure`. Changed: `editors_listChooseDataSource` ("Data source"),
+    `editors_trueFalseInfo` ("A true or false switch"). New: `editors_category{Common,Lists,Media,Pickers,RichContent,Structure}`,
+    `editors_colours`, `editors_coloursInfo`, `editors_listAmountAllowedInfo`, `editors_listItems`,
+    `editors_listItemsHelp`, `editors_listNewName`, `editors_listNewValue`, `editors_valueOf`,
+    `editors_tagsSavedAtOnce`, `editors_rteImages`, `editors_rteImagesInfo`, `structure_addPropertyHelp`,
+    `structure_propertyEditors`, `structure_editorSettings`, `structure_settingsBelongTo`,
+    `structure_settingsBelongToComposition`, `structure_settingsBelongToProperty`,
+    `structure_settingsBelongToCompositionProperty`, `shared_changeAliasWarningText`, `shared_changeAliasWas`,
+    `shared_validationDone`, `shared_removeTagTitle`, `shared_removeTagText`, `shared_removeTag`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

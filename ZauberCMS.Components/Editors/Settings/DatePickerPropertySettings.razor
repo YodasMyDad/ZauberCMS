@@ -1,50 +1,46 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<DatePickerPropertySettingsModel>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_dateMin"]" Description="@L["editors_dateMinInfo"]" For="MinDatePicker"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenDatePicker @bind-Value="@Settings.MinDate" Name="MinDatePicker" />
-    </CentreColumn>
-</EditorRow>
+@* The date picker's settings (mock-up editor-settings/f10-e), on the one form pattern (R5.5) *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_dateMin"]" Description="@L["editors_dateMinInfo"]" For="MinDatePicker"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenDatePicker @bind-Value="@Settings.MinDate" Name="MinDatePicker"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_dateMax"]" Description="@L["editors_dateMaxInfo"]" For="MaxDatePicker"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenDatePicker @bind-Value="@Settings.MaxDate" Name="MaxDatePicker" />
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_dateMax"]" Description="@L["editors_dateMaxInfo"]" For="MaxDatePicker"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenDatePicker @bind-Value="@Settings.MaxDate" Name="MaxDatePicker"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_dateTimeOnly"]" Description="@L["editors_dateTimeOnlyInfo"]" For="dateSettingsShowTimeOnly"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.ShowTimeOnly" Name="dateSettingsShowTimeOnly"/>
-    </CentreColumn>
-</EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_dateTimeOnly"]" Description="@L["editors_dateTimeOnlyInfo"]" For="dateSettingsShowTimeOnly"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Settings.ShowTimeOnly" Name="dateSettingsShowTimeOnly"/>
+        </CentreColumn>
+    </EditorRow>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_dateInline"]" Description="@L["editors_dateInlineInfo"]" For="dateSettingsInlineCalendar"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenSwitch @bind-Value="@Settings.InlineCalendar" Name="dateSettingsInlineCalendar"/>
-    </CentreColumn>
-</EditorRow>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_dateInline"]" Description="@L["editors_dateInlineInfo"]" For="dateSettingsInlineCalendar"/>
+        </LeftColumn>
+        <CentreColumn>
+            <RadzenSwitch @bind-Value="@Settings.InlineCalendar" Name="dateSettingsInlineCalendar"/>
+        </CentreColumn>
+    </EditorRow>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     public DatePickerPropertySettingsModel Settings { get; set; } = new();
@@ -58,5 +54,4 @@
     {
         await this.SavePropertySettings(Settings);
     }
-
 }

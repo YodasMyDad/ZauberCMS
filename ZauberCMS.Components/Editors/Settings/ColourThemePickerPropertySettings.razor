@@ -1,40 +1,45 @@
 ﻿@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentPropertySettings<ZauberCMS.Components.Editors.Models.ColourThemePickerSettings>
 
-@* A form: Enter in a box saves, Cancel beside Save asks before the settings are dropped (ZP-231, Roadmap D465) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["editors_addColour"]" Description="@L["editors_addColourInfo"]"/>
-    </LeftColumn>
-    <CentreColumn>
-        <ColourPickerProperty ValueChanged="@(s => OnColourPicked(s))"/>
-    </CentreColumn>
-</EditorRow>
+@* The colour theme picker's settings (mock-up editor-settings/f10-d), on the one form pattern (R5.5): a colour picked
+   is added to the colours editors can choose, which are a row of their own once there is one *@
+<PropertySettingsForm OnSave="Save">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["editors_addColour"]" Description="@L["editors_addColourInfo"]"/>
+        </LeftColumn>
+        <CentreColumn>
+            <ColourPickerProperty ValueChanged="@(s => OnColourPicked(s))"/>
+        </CentreColumn>
+    </EditorRow>
 
-@* Each colour is a button that removes it (Docs/AdminUI.md "Accessibility"); the swatch inside keeps the look. The
-   swatch's colour is the one value set on the element, a custom property its class reads (zauber-swatch,
-   zauber-components.css) *@
-<div class="zauber-swatches">
-    @foreach (var color in Settings.HexColours)
+    @if (Settings.HexColours.Count > 0)
     {
-        <button type="button" class="zauber-plain-button" title="@L["general_removeNamed", color]"
-                aria-label="@L["general_removeNamed", color]" @onclick="@(() => RemoveColour(color))">
-            <span class="zauber-swatch" style="--zc-swatch-colour: @(color)">
-                <RadzenIcon Icon="close" class="zauber-swatch-remove"/>
-            </span>
-        </button>
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["editors_colours"]" Description="@L["editors_coloursInfo"]" LabelId="colourThemeSettingsColoursLabel"/>
+            </LeftColumn>
+            <CentreColumn>
+                @* Each colour is a button that removes it (Docs/AdminUI.md "Accessibility"); the swatch inside keeps the
+                   look. The swatch's colour is the one value set on the element, a custom property its class reads
+                   (zauber-swatch, zauber-components.css) *@
+                <div class="zauber-swatches" role="group" aria-labelledby="colourThemeSettingsColoursLabel">
+                    @foreach (var color in Settings.HexColours)
+                    {
+                        <button type="button" class="zauber-plain-button" title="@L["general_removeNamed", color]"
+                                aria-label="@L["general_removeNamed", color]" @onclick="@(() => RemoveColour(color))">
+                            <span class="zauber-swatch" style="--zc-swatch-colour: @(color)">
+                                <RadzenIcon Icon="close" class="zauber-swatch-remove"/>
+                            </span>
+                        </button>
+                    }
+                </div>
+            </CentreColumn>
+        </EditorRow>
     }
-</div>
-
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
-</form>
+</PropertySettingsForm>
 
 @code {
-    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
-
-    [Inject] public IModalService DialogService { get; set; } = null!;
-
     [Parameter] public string? SettingsModel { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
@@ -59,5 +64,4 @@
     {
         Settings.HexColours.Remove(colour);
     }
-
 }

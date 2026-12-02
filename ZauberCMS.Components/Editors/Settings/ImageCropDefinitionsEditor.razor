@@ -36,13 +36,13 @@
                 <label class="zauber-label" for="@widthId">@L["editors_imageCropperSettingsWidth"]</label>
                 @* RadzenNumeric gives InputAttributes to its input, its other attributes to a wrapper *@
                 <RadzenNumeric TValue="int" @bind-Value="@crop.Width" Min="@Bounds.MinWidth" Max="@Bounds.MaxWidth" Name="@widthId"
-                               class="zauber-full-width" InputAttributes="@Named(L["editors_imageCropperSettingsWidthOf", named], widthId, widthField)"/>
+                               class="zauber-num zauber-settings-num" InputAttributes="@Named(L["editors_imageCropperSettingsWidthOf", named], widthId, widthField)"/>
                 <FieldMessage Validation="@Validation" For="@widthId" Field="@widthField"/>
             </RadzenStack>
             <RadzenStack Gap="var(--zauber-space-1)" class="zauber-crop-size">
                 <label class="zauber-label" for="@heightId">@L["editors_imageCropperSettingsHeight"]</label>
                 <RadzenNumeric TValue="int" @bind-Value="@crop.Height" Min="@Bounds.MinHeight" Max="@Bounds.MaxHeight" Name="@heightId"
-                               class="zauber-full-width" InputAttributes="@Named(L["editors_imageCropperSettingsHeightOf", named], heightId, heightField)"/>
+                               class="zauber-num zauber-settings-num" InputAttributes="@Named(L["editors_imageCropperSettingsHeightOf", named], heightId, heightField)"/>
                 <FieldMessage Validation="@Validation" For="@heightId" Field="@heightField"/>
             </RadzenStack>
             @* Level with the boxes, under a label's height: a message under a box must not move the row *@
