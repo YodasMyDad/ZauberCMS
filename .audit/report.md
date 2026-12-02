@@ -159,6 +159,14 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
 
+### ZA-845 [Low/Low] MobileShellTests' Ctrl+[ under a side panel test timed out once in a full E2E run
+- Where: `tests/ZauberCMS.Admin.E2E/Shell/MobileShellTests.cs:138-166` (`ZA718_ctrl_bracket_leaves_the_navigation_alone_while_a_side_panel_is_open`, 1440×900) · Category: test reliability · Since: 2026-12-01 (UI programme P3f's second full run on `ui-p3f`) · Roadmap: UI programme P3 (whoever owns the E2E harness)
+- Issue / Trigger: a 20 s timeout in one full run of two; it passes alone, twice, and in the other full run. It waits
+  for the account menu's "Your account" and the panel's first field right after the page loads; under the full run's
+  load a step can wait past 20 s.
+- Fix: find the step that waits (the run's trace), and wait for the account menu to be open before choosing its item.
+  Test: the test itself, in ten full runs in a row.
+
 ### ZA-842 [Medium/High] A move under a page whose type doesn't allow the page's type, or to the top level for a type not allowed there, is not refused
 - Where: `ZauberCMS.Core/Content/Services/ContentService.Save.cs` (`SaveContentAsync`: a changed `ParentId` is checked only against the page's own subtree, `:374-385` at `bfc4dff3`) · Category: C (data integrity) · Since: before the rework · Roadmap: UI programme, a Core task (or the next audit)
 - Issue / Trigger: the admin's Move panel greys those places out (R3.16, RV-171) and the old menu refused the top level
