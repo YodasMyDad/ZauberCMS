@@ -1286,8 +1286,8 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   chooser the panel round it is not the upload's). Not forms: the panels that change nothing on Save (a media pick's
   crops, which apply as they are made and close with Done; the tag manager, which saves each change at once; the
   choosers).
-- **A message** is a `TailwindAlert` (the name is kept; its colours are the theme's, `.zauber-alert`), or Radzen's
-  notifications.
+- **A message** is a `TailwindAlert` (the name is kept; its colours are the theme's, `.zauber-alert`; its icon the
+  tone's Material Symbols glyph, `error`, `check_circle`, `warning` or `info`, ZA-1010), or Radzen's notifications.
 - **Colours** are the theme's: `--rz-*` tokens, Radzen's `rz-color-*` and `rz-background-color-*` classes, never
   Tailwind's palette (`text-gray-500`, `bg-red-50`) or a hex, `rgb()` or named colour, so the dark theme works. A
   `var(--rz-…, #fallback)` is allowed. Links are the accent's text colour (`--rz-link-color` from

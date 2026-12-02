@@ -7347,6 +7347,28 @@ none, and the members it changed on the public types it already had are named ab
       `content_publishRefusedInRecycleBin`, `content_publishRefusedParentNotPublished`,
       `content_publishSkippedAncestorNotPublished`, `content_publishSkippedParentNotPublished`.
 
+### UI redesign P3x — the after-P3 comparison with the mock-ups (ZA-1005–ZA-1018, RV-280–RV-286, `Docs/ui-ux/ROADMAP.md`)
+
+The comparison of every P3 screen with its approved mock-up (`pairs-p3`) found fourteen defects, ZA-1005–ZA-1018,
+fixed here (`.audit/history.md`), and five notes, decided the Umbraco way (RV-280–RV-284); RV-285 and RV-286 are the
+calls two of the fixes made. Most of it is the admin's CSS: menus, fields at 768px and below, drop-downs, notices, the
+flows' panels and the pickers now draw as the mock-ups do. How the editors behave: [Editors.md](Editors.md).
+
+- **Release notes (D18):**
+  - New parameter: `MediaTree.Thumbnails` (default true). False shows an image by its type's icon, as a file is shown;
+    the media picker's panel (`MediaTreeWithUpload`) sets it, so its tree shows icons as Umbraco's media tree does
+    (RV-281). The Media section's tree is unchanged.
+  - `TailwindAlert` draws its icon as the tone's Material Symbols glyph (`<i class="… rzi zauber-alert-icon">`:
+    `error`, `check_circle`, `warning`, `info`) in place of an `<svg>`; a site's CSS for `svg.zauber-alert-icon` now
+    matches `.zauber-alert-icon` (ZA-1010).
+  - The code editor's Monaco themes are `zauber-vs` and `zauber-vs-dark` (Monaco's own with the tokens they drew under
+    4.5:1 in a design token's colour, RV-286); a site that sets a Monaco theme itself sets it after the editor is made.
+  - In the admin and the account pages: every closed drop-down's arrow is the grey `expand_more` chevron (ZA-1008); a
+    search box (`input type=search` with `rz-textbox`) draws no clear button of the browser's own (ZA-1017); a field
+    in a property row is 44px high at 768px and below, a text area 128px (ZA-1006).
+  - TinyMCE's own text area, which shows while TinyMCE's script cannot load, is named by its property (RV-284).
+  - No text key, public type, schema or setting changed.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

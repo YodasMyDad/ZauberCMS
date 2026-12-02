@@ -113,7 +113,9 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   its add button with a caption tied to it by `aria-describedby` ("You can pick up to 3 items: remove one to pick
   another"; `PickerLimit`, ZP-026, D209), as Umbraco's pickers do. In the media panel (`MediaTreeWithUpload`, the
   Media Picker's and the Image Cropper's) one click picks a file; a folder clicked opens it and sets the Upload tab's
-  folder, and is picked only by a Media Picker whose Allowed media types tick Folder (ZA-993).
+  folder, and is picked only by a Media Picker whose Allowed media types tick Folder (ZA-993). Its tree shows each item
+  by its type's icon, an image too (`MediaTree.Thumbnails="false"`, RV-281), as Umbraco's media tree does; the Media
+  section's tree shows an image's thumbnail (the default).
 - **API keys** are stored by name, never by value (ZA-214, Roadmap D73): the API Key Picker and TinyMCE's settings
   keep the key's name, and the value is read on the server where it is used, with
   `IApiKeyService.GetPickedApiKeyAsync(value)` (a value stored before v5 is the key itself and comes back as it is;
@@ -257,10 +259,16 @@ does on load; a colour in a `style` is written in the sanitiser's form (`rgba(�
 ## E08–E14 in the admin's design (UI redesign R3.17, mock-ups `editors/e08`–`e14`)
 
 - **TinyMCE** takes `skin` `oxide`/`oxide-dark` and `content_css` `default`/`dark` from the admin's theme and is made
-  again when the admin switches; **the code editor** (Monaco) is `vs` or `vs-dark` the same way (one theme for every
-  Monaco on the page), and is made only once the page's Monaco script has defined `monaco` (ZA-867: BlazorMonaco made it
-  too early on some full page loads, and the property showed its error). Both sit in one frame with the ring and the danger edge, as the rich text editors do (RV-191,
-  RV-192).
+  again when the admin switches; **the code editor** (Monaco) is `zauber-vs` or `zauber-vs-dark` the same way (one
+  theme for every Monaco on the page), and is made only once the page's Monaco script has defined `monaco` (ZA-867:
+  BlazorMonaco made it too early on some full page loads, and the property showed its error). Those two themes are
+  Monaco's `vs` and `vs-dark` with the tokens they drew under 4.5:1 (an HTML attribute's name, a comment in dark) in a
+  design token's colour, read from the page, so a site that sets the tokens sets them too; its script switches every
+  Monaco when the admin's mode changes (ZA-1013, RV-286; measured in `Docs/ui-ux/contrast.md`). Both sit in one frame
+  with the ring and the danger edge, as the rich text editors do (RV-191, RV-192). While TinyMCE's script cannot load
+  (no network, a blocked host, a CSP), TinyMCE.Blazor's own text area shows: a hidden label names it by the property,
+  and it is drawn in the input's colours; there is no "could not load" message, as Umbraco has none (RV-284). The
+  ZauberCMS editor draws a pressed tool outlined (Umbraco's `look="outline"`), not filled with the accent (RV-283).
 - **Navigation** (RV-199): a row's "…" has Create…, Sort children… (only with items under it), a separator and a red
   Delete that asks first; deleting the last item stores no value, so a required navigation refuses an empty one
   (ZA-866). A row opens its item and is never left selected (ZA-940, RV-258). An item linked to a page stores the

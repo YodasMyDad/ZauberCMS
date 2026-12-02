@@ -3,6 +3,7 @@
 Last full run: 5668365 (2026-11-25, full) · Last changed run: 7df8775c+wt (2026-11-29, Roadmap Phase 10ui-3: the final UI check, WCAG themes and one link colour) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: the .NET 11 set moved in Phase 12 (D4)
 Next free IDs: ZA-752, ZP-341, D508 (the UI programme's register goes on at RV-100; D505–D507 are the UI programme's P1 theme, 2026-12-01; D501–D504 are Phase 12, .NET 11, 2026-11-29; D500 is the existing-site installer, `ada1c299`). Phase 10ui-3 used D400…D406 (D407…D409, ZA-550…ZA-559 and ZP-240…ZP-249 unused, skipped, not to be filled). (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x, ZA-470…ZA-479 by 10y, ZA-480…ZA-489 by 10z, ZA-490…ZA-499 by 10y-2, ZA-500…ZA-509 by 10z-2, ZA-510…ZA-519 by 10ui-1, ZA-520…ZA-529 by 10ui-2a, ZA-530…ZA-539 by 10ui-2b, ZA-540…ZA-549 by 10ui-2c, ZA-560…ZA-569 by 10y-3, ZA-570…ZA-579 by 10ui-2d, ZA-580…ZA-589 by 10ui-2e, ZA-590…ZA-599 by 10ui-2f, ZA-600…ZA-609 by 10ui-2g, ZA-610…ZA-619 by 10ui-2h, ZA-620…ZA-629 by 10ui-2i, ZA-630…ZA-639 by 10ui-2j, ZA-640…ZA-649 by 10ui-2k; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x, ZP-160…ZP-169 by 10y, ZP-170…ZP-179 by 10z, ZP-180…ZP-189 by 10y-2, ZP-190…ZP-199 by 10z-2, ZP-200…ZP-209 by 10ui-1, ZP-210…ZP-219 by 10ui-2a, ZP-220…ZP-229 by 10ui-2b, ZP-230…ZP-239 by 10ui-2c, ZP-250…ZP-259 by 10y-3, ZP-260…ZP-269 by 10ui-2d, ZP-270…ZP-279 by 10ui-2e, ZP-280…ZP-289 by 10ui-2f, ZP-290…ZP-299 by 10ui-2g, ZP-300…ZP-309 by 10ui-2h, ZP-310…ZP-319 by 10ui-2i, ZP-320…ZP-329 by 10ui-2j, ZP-330…ZP-339 by 10ui-2k; D330…D339 by 10z, D340…D349 by 10y-2, D350…D359 by 10z-2, D360…D369 by 10ui-1, D370…D379 by 10ui-2a, D380…D389 by 10ui-2b, D390…D399 by 10ui-2c, D410…D419 by 10y-3, D420…D429 by 10ui-2d, D430…D439 by 10ui-2e, D440…D449 by 10ui-2f, D450…D459 by 10ui-2g, D460…D469 by 10ui-2h, D470…D479 by 10ui-2i, D480…D489 by 10ui-2j, D490…D499 by 10ui-2k) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x), ZA-470…ZA-473 (Phase 10y), ZA-480…ZA-486 (Phase 10z), ZA-490…ZA-492 (Phase 10y-2), ZA-510…ZA-519 (Phase 10ui-1), ZA-520…ZA-525 (Phase 10ui-2a), ZA-530…ZA-539 (Phase 10ui-2b), ZA-540…ZA-549 (Phase 10ui-2c), ZA-560…ZA-562 (Phase 10y-3), ZA-570…ZA-577 (Phase 10ui-2d), ZA-580…ZA-588 (Phase 10ui-2e), ZA-590…ZA-598 (Phase 10ui-2f), ZA-600…ZA-603 (Phase 10ui-2g), ZA-610…ZA-612 (Phase 10ui-2h), ZA-620…ZA-622 (Phase 10ui-2i), ZA-640 (Phase 10ui-2k), ZA-650…ZA-701 (UI programme P0, PB and P1), ZA-702…ZA-751 (UI programme P2) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469, ZA-474…ZA-479, ZA-487…ZA-489, ZA-493…ZA-499, ZA-500…ZA-509, ZA-526…ZA-529, ZA-563…ZA-569, ZA-578, ZA-579, ZA-589, ZA-599, ZA-604…ZA-609, ZA-613…ZA-619, ZA-623…ZA-639, ZA-641…ZA-649, ZA-550…ZA-559 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w; adopted and built in Phase 10z), ZP-160 (Phase 10y; adopted and built in Phase 10y-2), ZP-170 (Phase 10z; adopted and built in Phase 10z-2), ZP-180, ZP-181 (Phase 10y-2; adopted and built in Phase 10y-3), ZP-210, ZP-211 (Phase 10ui-2a; ZP-210 adopted and built in Phase 10ui-3, ZP-211 adopted and built in Phase 10ui-2d), ZP-230…ZP-232 (Phase 10ui-2c; ZP-232 adopted and built in Phase 10ui-2e, ZP-230 and ZP-231 in Phase 10ui-2f), ZP-260…ZP-262 (Phase 10ui-2d; ZP-260 adopted and built in Phase 10ui-2h, ZP-261 adopted and built in it, ZP-262 adopted and built in Phase 10ui-2i), ZP-270 (Phase 10ui-2e; adopted and built in Phase 10ui-2g), ZP-280 (Phase 10ui-2f; adopted and built in Phase 10ui-2i), ZP-281 (Phase 10ui-2f; adopted and built in Phase 10ui-2h), ZP-290 (Phase 10ui-2g; adopted and built in Phase 10ui-2j), ZP-340 (UI programme P2, open); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used), ZP-161…ZP-169 (Phase 10y), ZP-171…ZP-179 (Phase 10z), ZP-182…ZP-189 (Phase 10y-2), ZP-190…ZP-199 (Phase 10z-2, none used), ZP-200…ZP-209 (Phase 10ui-1, none used), ZP-212…ZP-219 (Phase 10ui-2a), ZP-220…ZP-229 (Phase 10ui-2b, none used), ZP-233…ZP-239 (Phase 10ui-2c), ZP-240…ZP-249 (Phase 10ui-3, none used), ZP-250…ZP-259 (Phase 10y-3, none used), ZP-263…ZP-269 (Phase 10ui-2d), ZP-271…ZP-279 (Phase 10ui-2e), ZP-282…ZP-289 (Phase 10ui-2f), ZP-291…ZP-299 (Phase 10ui-2g), ZP-300…ZP-309 (Phase 10ui-2h, none used), ZP-310…ZP-319 (Phase 10ui-2i, none used), ZP-320…ZP-329 (Phase 10ui-2j, none used), ZP-330…ZP-339 (Phase 10ui-2k, none used)
+After UI programme P3x (2026-12-02, on `ui-p3x`, RV-280–RV-286; not an audit run): the after-P3 comparison with the approved mock-ups (`pairs-p3`): ZA-1005…ZA-1018 recorded (`13242edf`), then fixed, each with its regression test; its five notes decided the Umbraco way (RV-280–RV-284). Used: ZA-1005…ZA-1018, RV-280…RV-286 (ZA-1019…ZA-1024 and RV-287…RV-289 unused, skipped, not to be filled).
 After UI programme P3s (2026-12-02, on `ui-p3s`, RV-255–RV-259; not an audit run): R3.17's follow-up and the toast copy pass. ZA-868 (a required List, Dictionary or component picker passed empty), ZA-940 (a navigation row left selected), ZA-941 (a page item stored as `home`, not `/home`) and ZA-781 (toast wording, with a guard over the calls) fixed, each with its regression test; ZA-942 decided the Umbraco way, the label stays above SEO's tabs ([history.md](history.md)). No new findings. Used: RV-255…RV-259 (ZA-950…ZA-959 and RV-260…RV-264 unused).
 After UI programme P3h (2026-12-01, on `ui-p3h`, RV-190–RV-199; not an audit run): R3.17 for E07–E14 and R3.18, the property editors E07–E14 and the rich text toolbar and its panels. ZA-654 fixed; ZA-860…ZA-867 and ZA-869 found and fixed, each with its regression test ([history.md](history.md)); ZA-868 (Medium) open. Used: ZA-860…ZA-869, RV-190…RV-199.
 After UI programme P2 part 2 (2026-12-01, on `ui-int` / `rework-2026`, RV-82–RV-99; not an audit run, each part reviewed by its own agents, then one integrated review of P2): the trees (R2.5–R2.8, R2.14, R2.15), the account menu and Your account (R2.10), and the review's fixes. Tests: the full run after P2, on `ui-int` at `3c7fedd2` (SQLite, PostgreSQL and SQL Server), 3426 tests: 3392 passed, 34 skipped (the 32 gated snapshot screens and the two ZA-472 tests), 0 failed; before it, the review fix pass at `234cdb5a`, release build 0 warnings, Components 898 passed, Core 1906 passed and E2E 115 passed, 0 failed (the gated snapshot tests and the providers that machine lacks skipped). After-P2 snapshots (`C:/Projects/ZauberCMS-artifacts/after-p2`, 32 screens): axe finds only ZA-654; their pairs with the mock-ups (`pairs-p2`) found five defects, ZA-742…ZA-746. ZA-651 fixed; ZA-702…ZA-705 and ZA-715…ZA-741 found and fixed, each with its regression test but ZA-733 (a race in a test) ([history.md](history.md)); ZA-742…ZA-751 found and fixed, each with its regression test (ZA-747 and ZA-751: keys pressed before a control's script came; ZA-748…ZA-750 found by the ZA-742…ZA-746 fix); RV-99; ZP-340 proposed. Open: ZA-654, ZA-713; ZA-472 stays open (P2b leaves its two tests skipped). Used: ZA-702…ZA-705, ZA-715…ZA-751, ZP-340. Next free IDs: ZA-752, ZP-341, D508
@@ -128,7 +129,7 @@ and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as 
 The UI programme's open findings are assigned in `Docs/ui-ux/ROADMAP.md`'s phases: ZA-713 to R8.2. ZA-654 was fixed in
 R3.18 (P3h, `872a45d1`); ZA-868, ZA-940, ZA-941 and ZA-781 in P3s (2 Dec), where ZA-942 was decided (RV-256);
 ZA-960–ZA-963, from the P3 review, in P3t, and its docs findings ZA-987 and ZA-988 in P3w (`history.md`). ZA-1005–ZA-1018,
-from the after-P3 comparison with the mock-ups (`pairs-p3`), are P3x's.
+from the after-P3 comparison with the mock-ups (`pairs-p3`), were fixed in P3x (`history.md`).
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
 verified: [history.md](history.md); the earlier after-phase status lines are in its run log.
@@ -154,105 +155,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   landmarks with the same name, so a screen reader's landmark list cannot tell the two pagers apart.
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
-
-### ZA-1005 [Low/High] A destructive menu item's icon is grey, not red
-- Where: `ZauberCMS.Components/wwwroot/css/zauber-components.css:3276-3280` (`.zauber-menu-item--danger … .rzi`, 0,3,0), `ContextMenus/ActionMenu.cs:74-77` · Radzen 13.4 `.rz-context-menu .rz-menu:not(.rz-profile-menu) .rz-navigation-item-link .rzi:not(…)` (0,6,0) · Category: E · Since: 2026-12-02 (the after-P3 comparison with the mock-ups, `pairs-p3` a1) · Roadmap: UI programme P3x
-- Issue / Trigger: every destructive item of a menu built on `ActionMenu` (a tree's "…", Actions, a bin row's "…", a
-  redirect's "…") draws its text in the danger colour and its icon in text-secondary (#555B6A / #A1A1AA), where
-  `c06-a`, `p08-c` and `p08-d` draw both #C62B3B / #FF6467 (guide §6.13).
-- Fix: the item sets Radzen's menu item colour variables (`--rz-menu-item-icon-color` and the hover ones) to
-  `color-danger-text`, so Radzen's own rule draws it red. Test: E2E, the icon's colour is the token's.
-
-### ZA-1006 [Low/High] At 768px and below a property's field is 36px and its text area 96px
-- Where: `zauber-components.css` the EditorRow ≤768 block (~`:578-590`); the 44px rule only in `.zauber-current-user-card` (`:2727`) · Category: E · Since: 2026-12-02 (`pairs-p3` a2) · Roadmap: UI programme P3x
-- Issue / Trigger: `02d`, `c17-e`, `e01-b` and `e09-d` draw a text box and a drop-down 44px and a text area 128px at
-  390 (`mockups/css/zauber-surface.css:121, 149`; guide §6.2, §10); built 36px and 96px, the Navigation item panel's
-  Name and URL too.
-- Fix: the EditorRow ≤768 block gives `.zauber-prop-editor`'s text box and drop-down `size-touch-target` and its text
-  area 128px; a value to read (`.zauber-ro`) keeps its height; the current-user card's own rule goes. Test: E2E at 390.
-
-### ZA-1007 [Low/High] At 768px and below the workspace header's first line is 4px short
-- Where: `zauber-components.css:1492-1496` (≤768 `.zauber-ws-row > .rz-button:first-child`) · Category: E · Since: 2026-12-02 (`pairs-p3` a3) · Roadmap: UI programme P3x
-- Issue / Trigger: the mock-ups give Back `margin-top: 4px` (`zauber-surface.css:126`), so the first line is 48px;
-  built, the title and everything under it sit 4px high on C02, C09 and C14 at 390.
-- Fix: Back's `space-1` top margin. Test: E2E, Back 12px below the row's top at 390.
-
-### ZA-1008 [Low/High] A closed drop-down shows Radzen's filled triangle in the value's colour
-- Where: `zauber-components.css:4400-4411` (only the chips variant styles `.rz-dropdown-trigger`); Radzen 13.4 `.rz-dropdown-trigger .rzi-chevron-down:before { content: "arrow_drop_down" }` · Category: E · Since: 2026-12-02 (`pairs-p3` a4) · Roadmap: UI programme P3x
-- Issue / Trigger: every RadzenDropDown (Culture and hostnames, Colours and Topics, link Target and Rel, Map key,
-  Sidebar, the rich text toolbar's Paragraph and Font) draws an 8×4 caret in `color-text`, 8px from its end; the
-  mock-ups draw Material's `expand_more` in text-secondary, 13px from the end (guide §6.2, `.zauber-dd`).
-- Fix: the trigger's glyph is `expand_more` in `color-text-secondary`, its end `space-3` in from the border (the
-  chips' too); the toolbar's in the tool's text colour, `space-2` in (`e07-a`). Test: E2E, the glyph, colour and place.
-
-### ZA-1009 [Low/High] The Save and publish menu's icon sits 8px too close to its text
-- Where: `zauber-components.css:1434-1440` (`.zauber-publish-item`, `gap: space-2`), `.zauber-publish-menu` · Category: E · Since: 2026-12-02 (`pairs-p3` a5) · Roadmap: UI programme P3x
-- Issue / Trigger: `03` and `c02-a` draw Radzen's menu item: the icon 16px before the text, the items 240px and the
-  menu 248px; built 8px and 240px.
-- Fix: the item's gap is `space-4`; the menu's minimum is its items' width, its padding outside it. Test: E2E.
-
-### ZA-1010 [Low/High] Inline notices are 4–6px short and their icons are filled
-- Where: `zauber-components.css:598` (`.zauber-alert`, 12px), `:657-660`, `.zauber-form-errors`, `.zauber-alert-compact`; `Shared/TailwindAlert.razor:43, 67-68` (Heroicons paths); `RecycledItemNotice.razor.css:4-7` · Category: E · Since: 2026-12-02 (`pairs-p3` a6) · Roadmap: UI programme P3x
-- Issue / Trigger: the mock-ups pad a notice 14px top and bottom (`.zauber-alert`: c11-b, p08-a, the validation
-  summary), a small one 10px (`.zeb-alert-sm`: e11-a, e13-a), and the bin notice's title has 2px under it; built 12px,
-  8px and none. The info, warning, error and success icons are filled Heroicons, where the mock-ups draw Material's
-  outlined `info`, `warning`, `error`. Colours are exact.
-- Fix: 14px (`space-3` and half a `space-1`) on `.zauber-alert` and the summary, 10px and a 10px gap on the compact
-  one, 2px under the bin notice's title; `TailwindAlert` draws the tone's Material Symbols glyph (outlined, the admin's
-  one icon set). Test: bUnit, the glyph; E2E, the padding.
-
-### ZA-1011 [Low/High] Sort children's "Sort by" bar is 57px, not 61px
-- Where: `zauber-components.css:5275` (`.zauber-flow-head`, 12px) against `.zauber-box-head` (`:1777`, 14px) · Category: E · Since: 2026-12-02 (`pairs-p3` a7) · Roadmap: UI programme P3x
-- Issue / Trigger: `c10-c` draws the bar as a box head, 14px above and below, so 61px; built 57px and every row under
-  it 4px high. Culture and hostnames' Domains head is the same row (`c12-a`, 52px).
-- Fix: the flow head pads as the box head. Test: E2E, the bar's height.
-
-### ZA-1012 [Low/High] Publish with descendants: the title sits 5px above its icon's centre, the summary's banner 4px low
-- Where: `zauber-components.css:3463-3476` (`.zauber-dlg-head`, no offset), `:3635-3640` (`.zauber-dlg-done`, a `space-1` top margin) · Category: E · Since: 2026-12-02 (`pairs-p3` a8) · Roadmap: UI programme P3x
-- Issue / Trigger: the mock-up pads the title 5px (`mockups/workspace/css/zauber-publish.css:17`), centring its first
-  line on the 36px lead (c19-a, c19-c, c19-d; at 390 everything under the two-line title moves with it, c19-e); its
-  summary banner has no top margin (c19-c, c19-f). The other confirms match their mock-ups.
-- Fix: `.zauber-dlg-run`'s title 5px down, the banner's margin 0. Test: E2E, the title's and the banner's places.
-
-### ZA-1013 [Medium/High] In light, the code editor draws an HTML attribute's name at 4.0:1
-- Where: `ZauberCMS.Components/Editors/CodeEditorProperty.razor:80` (Monaco's stock `vs`, `vs-dark`) · Category: E (D150) · Since: 2026-12-02 (`pairs-p3` a9; axe `color-contrast`, serious) · Roadmap: UI programme P3x
-- Issue / Trigger: Monaco's `vs` theme draws `attribute.name` (and `metatag.content.html`, `string.sql`) #FF0000 on
-  #FFFFFE, 4.0:1, and its greys (an annotation, an XML tag's) 3.95:1; `vs-dark` draws a comment 4.21:1 and an HTML
-  delimiter 4.22:1 on #1E1E1E. The mock-up draws #E50000 (`e08-a`).
-- Fix: our themes, `zauber-vs` and `zauber-vs-dark`, are Monaco's with those tokens in a design token's colour, read
-  from the page (the danger, secondary, accent and positive text), switched with the admin's tokens; measured in
-  `contrast.md` (RV-286). Test: E2E, every token Monaco draws is at least 4.5:1 in both themes.
-
-### ZA-1014 [Low/High] At 390 the numeric stepper's buttons are stacked chevrons, up then down
-- Where: `zauber-components.css:3956-3962` (≤768 `.zauber-num`) · Category: E · Since: 2026-12-02 (`pairs-p3` a10) · Roadmap: UI programme P3x
-- Issue / Trigger: `e01-b` draws "−" then "+", 44px each; built the up chevron then the down one. (`e09-d` draws the
-  chevrons up then down: one stepper, one way, RV-285.)
-- Fix: at 768px and below the decrease button first with `remove`, then the increase with `add`; the buttons are out
-  of the tab order, so no focus order changes. Test: E2E at 390.
-
-### ZA-1015 [Low/High] The navigation item panel's Sort order is a bare RadzenNumeric
-- Where: `ZauberCMS.Components/Editors/Dialogs/NavigationItemEditor.razor:89` (no `zauber-num`) · Category: E · Since: 2026-12-02 (`pairs-p3` a11) · Roadmap: UI programme P3x
-- Issue / Trigger: 228px wide with Radzen's small stacked arrows, 36px at 390; `e09-b` draws the 120px stepper and
-  guide §6.2 wants 44×44 buttons at 768px and below (`e09-d`, 200px).
-- Fix: the stepper class, 120px. Test: E2E, its width at 1440 and its buttons at 390.
-
-### ZA-1016 [Low/High] The picker panels' cards have no 1px edge
-- Where: `RadzenCard class="zauber-picker-box"` (`Editors/Dialogs/ContentPickerPanel.razor:52, 88`, `Trees/MediaTreeWithUpload.razor:17`), `zauber-components.css:4201` · Category: E · Since: 2026-12-02 (`pairs-p3` a12) · Roadmap: UI programme P3x
-- Issue / Trigger: Radzen 13.4 draws `--rz-card-border` on an outlined card only; `e04-b`, `e04-c` and `e05-i` draw
-  the content picker's results and tree and the media picker's tree with a #E4E6EB / #2F2F32 edge (as ZA-870).
-- Fix: `.rz-card.zauber-picker-box` draws `--rz-card-border`, as `.rz-card.zauber-box`. Test: E2E, its border.
-
-### ZA-1017 [Low/High] The content picker's search box shows the browser's own clear "×"
-- Where: `Editors/Dialogs/ContentPickerPanel.razor:16` (`type="search"`), `Shared/ItemChooser.razor:6` · Category: E · Since: 2026-12-02 (`pairs-p3` a13) · Roadmap: UI programme P3x
-- Issue / Trigger: Chromium draws its clear button in #3D68AE, no token, the same in dark; the mock-up draws none.
-- Fix: an admin search box (`.rz-textbox[type="search"]`) draws no cancel button; Escape still clears it. Test: E2E,
-  the box's end is its background.
-
-### ZA-1018 [Low/High] The media picker draws a 2px line under its tabs
-- Where: `zauber-components.css:4757` (`.zauber-panel-body > .zauber-media-picker-tabs`'s border) over the tab strip's own (`zauber-theme.css:531`) · Category: E · Since: 2026-12-02 (`pairs-p3` a14) · Roadmap: UI programme P3x
-- Issue / Trigger: the band's hairline and `.rz-tabview-nav`'s sit one on the other; `e05-i` draws 1px.
-- Fix: the tab strip draws none there, so the band's line is theirs, as the workspace's tabs (`.zauber-ws-tabs`).
-  Test: E2E, the strip's border is 0 and the band's 1px.
 
 ## Improvement proposals
 

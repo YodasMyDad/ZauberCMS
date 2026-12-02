@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P3x (2026-12-02, on `ui-p3x`, RV-280–RV-286; not an audit run): the after-P3 comparison with the approved mock-ups (`pairs-p3`): ZA-1005…ZA-1018 (a1–a14) recorded, then fixed, each with its regression test; its notes N1–N5 decided the Umbraco way (RV-280–RV-284); RV-285 and RV-286 are two fixes' calls. Tests: see the section below. Used: ZA-1005…ZA-1018, RV-280…RV-286 (ZA-1019…ZA-1024 and RV-287…RV-289 unused, skipped, not to be filled).
 UI programme P3w (2026-12-02, on `ui-p3w`; not an audit run): P3's docs pass. ZA-987 (AdminUI.md and Services.md against the code: the content page's toasts, the user page's roles refusal, the audit rows' writers) and ZA-988 (P3's release notes: `ContentListView`'s break, new public parameters, the 230 text keys P3 added) fixed; the duplicates ZA-890 and ZA-900, and ZA-891, ZA-870 and ZA-840, noted. Tests: see the section below. Used: ZA-987, ZA-988 (ZA-1000…ZA-1004 unused, skipped, not to be filled).
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
 UI programme P3t (2026-12-02, on `ui-p3t`, RV-265–RV-267; not an audit run): the P3 review's ZA-960 (a page under an unpublished page stayed live), ZA-961 (an unpublished page's restore: a block made again by the version's author), ZA-962 (a type alias change read every version whole) and ZA-963 (the preview asked a page's member roles) fixed. Tests: see the section below. Used: ZA-960…ZA-963, RV-265…RV-267 (ZA-975…ZA-979, RV-268 and RV-269 unused, skipped, not to be filled).
@@ -108,6 +109,81 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme P3x (2026-12-02, the after-P3 comparison with the mock-ups: ZA-1005…ZA-1018; on `ui-p3x`).** Not an
+  audit run. The comparison of every P3 screen with its approved mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p3`,
+  defects a1–a14 and notes N1–N5) found them; they were recorded open in `report.md` (`13242edf`), then fixed, each in
+  its own commit with its test. Its notes were decided the Umbraco way (RV-280–RV-284), and two fixes made a call
+  (RV-285, RV-286), in `Docs/ui-ux/ROADMAP.md`; the release notes in `Docs/Roadmap.md` ("UI redesign P3x"); the
+  behaviour in `Docs/Editors.md` and `Docs/AdminUI.md`; the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Every E2E test
+  below is in `MockupPairsTests` and was run against the code before its fix (the fixed files swapped for their
+  committed copies, ZA-1005…ZA-1018 and RV-283, RV-284 together; RV-281 with the picker's icon mode taken out) and
+  failed, 18 of 18. The fixed pairs are in `pairs-p3/fixed/`. Tests: release build 0 warnings; Components 1188 (1186 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` (the toast guard with them) and `PublicApiTests` 17 passed; the whole E2E project at `b39efbdc` 282 tests: 249 passed, 33 skipped (the gated snapshot screens and ZA-472), 0 failed; the gated snapshot suite (`ZAUBER_E2E_SNAPSHOTS=1`) 33 screens passed, axe 0 violations (132 runs) and the keyboard walk clean; the re-shot P3 states axe 0 violations (64 runs, E08 TinyMCE and the code editor included); `contrast.py --check` 116 pairs, 0 failures; `build_tokens.py --check` ok.
+  - **ZA-1005 (Low)**: a destructive item of every `ActionMenu` menu drew its icon in text-secondary: Radzen 13.4's
+    context menu rule (0,6,0) outranked `.zauber-menu-item--danger … .rzi` (0,3,0). The item sets Radzen's menu item
+    colour variables (`--rz-menu-item-icon-color` and the hover ones) to `color-danger-text`, so Radzen's own rule
+    draws it red at rest and under the pointer. Test: `ZA1005_a_destructive_menu_item_s_icon_is_in_the_danger_colour`
+    (light and dark). `59716878`.
+  - **ZA-1006 (Low)**: at 768px and below a property's text box and drop-down were 36px and its text area 96px; the
+    44px rule was the current-user card's only. The EditorRow block at 768px and below gives `.zauber-prop-editor`'s
+    text box and drop-down `size-touch-target` and its text area 128px (a value to read keeps its height), as
+    `zauber-surface.css` draws them; the card's own rule goes. Test:
+    `ZA1006_at_390_a_property_s_fields_are_44px_and_its_text_area_128px` (36px before). `e89284b8`; the review's
+    follow-up centres a drop-down's text in the taller box (Radzen lays it out as a column from the top; 4px high
+    before), `9d88e8bb`.
+  - **ZA-1007 (Low)**: at 768px and below the workspace header's first line was 44px, everything under it 4px high:
+    Back takes its `space-1` top margin. Test: `ZA1007_at_390_Back_sits_4px_down` (8px before). `bfb31f21`.
+  - **ZA-1008 (Low)**: every closed RadzenDropDown drew Radzen's `arrow_drop_down` triangle in the value's colour.
+    `.rz-dropdown-trigger` (and `.rz-multiselect-trigger`) draws `expand_more` in `color-text-secondary`, its end
+    `space-3` in from the border, the chips' too; the rich text toolbar's in the tool's colour, `space-2` in (`e07-a`).
+    Test: `ZA1008_a_closed_drop_down_s_arrow_is_the_grey_chevron_13px_from_its_end`. `9194b7d7`.
+  - **ZA-1009 (Low)**: the Save and publish menu's icon sat 8px before its text and the menu was 240px: the item's gap
+    is `space-4`, and the menu's minimum is its items' width (`box-sizing: content-box`), 248px with its padding. Test:
+    `ZA1009_the_publish_menu_s_icons_sit_16px_before_their_text` (240px before). `ccf874df`.
+  - **ZA-1010 (Low)**: inline notices padded 12px (the small one 8px) where the mock-ups draw 14px (10px), the bin
+    notice's title had no 2px under it, and `TailwindAlert`'s icons were filled Heroicons paths. `.zauber-alert` and
+    the validation summary pad `space-3` and half a `space-1`, the compact notice 10px with a 10px gap, the bin
+    notice's title has 2px under it, and `TailwindAlert` draws the tone's Material Symbols glyph (`error`,
+    `check_circle`, `warning`, `info`; a release note). Tests: bUnit
+    `AdminTypographyComponentsTests.ZA1010_a_notice_s_icon_is_the_outlined_glyph_of_its_tone`; E2E
+    `ZA1010_a_notice_is_padded_as_drawn` (12px before). `bc9dbb7c`.
+  - **ZA-1011 (Low)**: Sort children's "Sort by" bar was 57px: `.zauber-flow-head` pads as `.zauber-box-head`, so 61px,
+    and Culture and hostnames' Domains head 52px, as `c10-c` and `c12-a` draw them. Test:
+    `ZA1011_the_sort_by_bar_is_61px` (57px before). `7f543a5e`.
+  - **ZA-1012 (Low)**: Publish with descendants' title sat at the top of its 36px lead, 5px above its centre, and the
+    summary's banner 4px low. The run dialog's title is 5px down (c19-a; at 390 the body moves with the two-line title,
+    c19-e) and the banner has no top margin (c19-c, c19-f). Test:
+    `ZA1012_the_publish_dialog_s_title_is_centred_on_its_lead_and_the_summary_sits_at_the_top` (at 390 and 1440).
+    `7fbf8b3e`.
+  - **ZA-1013 (Medium)**: Monaco's `vs` drew an HTML attribute's name #FF0000 on #FFFFFE, 4.0:1 (axe `color-contrast`),
+    and `vs-dark` its HTML delimiters 4.22:1 on #1E1E1E. The editor's script defines `zauber-vs` and `zauber-vs-dark`,
+    Monaco's themes with the tokens they drew under 4.5:1 in a design token's colour read from the page, and switches
+    every Monaco when the admin's mode changes; `contrast.py` measures them on Monaco's backgrounds (116 pairs, 0
+    failures; RV-286). Tests: bUnit `CodeEditorVisualStateTests.ZA1013_monaco_is_made_in_our_theme_once_the_script_has_defined_it`;
+    E2E `ZA1013_the_code_editor_s_text_is_at_least_4_5_to_1` (light 4.00:1 and dark 4.22:1 before). `74338603`;
+    the review's follow-up takes our theme only once the script follows the switch, `b39efbdc`.
+  - **ZA-1014 (Low)**: at 390 the numeric stepper's buttons were the up then the down chevron, 42px high. At 768px and
+    below the decrease comes first with `remove`, then the increase with `add`, and the box is 46px so its buttons are
+    44×44 inside its border (`e01-b`; RV-285). Test: `ZA1014_at_390_the_stepper_is_minus_then_plus_44px_each`.
+    `64b1ab0e`.
+  - **ZA-1015 (Low)**: the navigation item panel's Sort order was a bare RadzenNumeric, 228px wide: it takes
+    `zauber-num`, 120px (`e09-b`), the stepper's 200px and 44px buttons at 390. Test:
+    `ZA1015_the_navigation_item_s_sort_order_is_the_stepper`. `b0a3a371`.
+  - **ZA-1016 (Low)**: the picker panels' cards had no edge (Radzen 13.4 draws `--rz-card-border` on an outlined card
+    only; the kind of ZA-870): `.rz-card.zauber-picker-box` draws it. Test:
+    `ZA1016_the_picker_panels_boxes_have_their_edge`. `d7fb35bc`.
+  - **ZA-1017 (Low)**: the content picker's search box showed Chromium's own clear button (#3D68AE, the same in dark):
+    `.rz-textbox[type="search"]` draws none (Escape still clears it). Test:
+    `ZA1017_the_search_box_draws_no_clear_button_of_the_browser_s` (74 pixels off the box's background before).
+    `716a3287`.
+  - **ZA-1018 (Low)**: the media picker drew a 2px line under its tabs, the band's and the tab strip's: the strip draws
+    none there. Test: `ZA1018_the_media_picker_has_one_line_under_its_tabs`. `ab86aa28`.
+  - **The notes** (RV-280–RV-284): N1, the footer breadcrumb's empty last crumb, kept as Umbraco draws it (RV-280); N2,
+    the media picker's tree shows icons (`MediaTree.Thumbnails`, RV-281, `7298084c`; test
+    `RV281_the_media_picker_s_tree_shows_icons_not_thumbnails`); N3, the side panel's head tile neutral everywhere,
+    unchanged (RV-282); N4, a pressed tool of the ZauberCMS editor outlined (RV-283, `2bed143f`; test
+    `RV283_a_pressed_tool_of_the_ZauberCMS_editor_is_outlined_not_filled`); N5, TinyMCE's fallback text area named by
+    its property, no could-not-load state (RV-284, `1fb3e586`, its id one per editor made in `b39efbdc`; test
+    `RV284_the_TinyMCE_fallback_text_area_is_named_by_its_property`).
 - **UI programme P3w (2026-12-02, P3's docs pass: ZA-987, ZA-988; on `ui-p3w`).** Not an audit run. Found by the
   fresh review of P3 at `a78a6384`, recorded in `report.md` (`2bbb8bd4`) and fixed here: docs, two code summaries and
   a test comment, no behaviour. The release notes in `Docs/Roadmap.md` ("UI redesign P3w"), `Docs/AdminUI.md`,
