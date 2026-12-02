@@ -185,6 +185,13 @@ else
     {
         if (data is ContentType content)
         {
+            // Folders only: a folder whose children are all types has none here, so it is not drawn open (the
+            // sidebar's tree may have it open)
+            if (FoldersOnly && !HasChildren(content))
+            {
+                return false;
+            }
+
             return (HasChildren(content) && content.ParentId == null) || TreeState.IsNodeExpanded(content.Id);
         }
 
