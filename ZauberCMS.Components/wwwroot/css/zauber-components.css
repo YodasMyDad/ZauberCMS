@@ -429,7 +429,7 @@ button:not(:disabled):hover > .zauber-swatch {
 }
 
 /* AdminBox: a card with a headline (Umbraco's uui-box), its 1px divider edge (guide §6.13, the mock-ups'
-   .rz-card.zauber-box). Radzen 13.4 draws --rz-card-border on an outlined card only, so a card (filled) had none (ZA-870; ZA-840 the same) */
+   .rz-card.zauber-box). Radzen 13.4 draws --rz-card-border on an outlined card only, so a card (filled) had none (ZA-870; ZA-840, ZA-891 the same) */
 .rz-card.zauber-box {
   border: var(--rz-card-border);
 }
@@ -1814,14 +1814,15 @@ button:not(:disabled):hover > .zauber-swatch {
 
 .zauber-info-col > .zauber-box + .zauber-box,
 .zauber-cmp > .zauber-box + .zauber-box,
-.zauber-cmp-versions .zauber-box + .zauber-box {
+.zauber-cmp-versions .zauber-box + .zauber-box,
+.zauber-current-user-cards > .zauber-box + .zauber-box {
   margin-top: 0;
 }
 
+/* At 768px and below a body of rows is space-4 in from the card's edges, as a tab card's; the head and a padded body
+   keep space-6 (the mock-ups' zauber-surface.css, a08-e) */
 @media (max-width: 768px) {
-  .zauber-box-head,
-  .zauber-box.has-body > .zauber-box-body,
-  .zauber-box.has-body > .zauber-box-body.is-padded {
+  .zauber-box.has-body > .zauber-box-body:not(.is-padded, .is-flush) {
     padding-inline: var(--zauber-space-4);
   }
 }
@@ -2653,58 +2654,45 @@ button:not(:disabled):hover > .zauber-swatch {
 
 /* ---- Your account (CurrentUserPanel, YourAdminLanguage; UI redesign R2.10, guide §7.1, mock-ups shell/a08-b…f): cards on
    the panel's canvas, each a form whose own button ends it; each field a row, its label and help in the label column
-   (size-label-column) and the field beside them, stacking when the card is narrower than 700px (RV-19: a container
-   query on the card's body, so the panel's width decides, not the window's). The look of guide §6.14's card and
-   property row, kept to this panel until P3 builds them as AdminBox and EditorRow. ---- */
+   and the field beside them. The cards are AdminBox with a body and the fields EditorRow (RV-94), which stack a row
+   narrower than 700px (RV-19); what follows is a08's own spacing on them, scoped to the panel's cards
+   (zauber-current-user-card). ---- */
 .zauber-current-user-cards {
   display: flex;
   flex-direction: column;
   gap: var(--zauber-space-5);
 }
 
-.zauber-current-user-card {
-  border: var(--rz-border-width) solid var(--zauber-color-divider);
-  border-radius: var(--zauber-radius-lg);
-  background: var(--zauber-color-surface);
+/* A card's head: space-3 over and under, its line space-1/2 under the heading (a08-b) */
+.zauber-current-user-card > .zauber-box-head {
+  padding-block: var(--zauber-space-3);
 }
 
-/* A card's heading (an h3 under the panel's h2) and its line, over a hairline */
-.zauber-current-user-card-head {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: calc(var(--zauber-space-1) / 2);
-  box-sizing: border-box;
-  min-height: calc(var(--zauber-space-9) + var(--zauber-space-1));
-  padding: var(--zauber-space-3) var(--zauber-space-6);
-  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
-}
-
-.zauber-current-user-card-head .zauber-group-title {
-  margin: 0;
+.zauber-current-user-card .zauber-box-head-text .zauber-help {
+  margin-top: calc(var(--zauber-space-1) / 2);
 }
 
 /* "You sign in with …": the address stands out, and a long one wraps instead of overflowing the card */
-.zauber-current-user-signin strong,
+.zauber-current-user-card .zauber-box-head .zauber-help strong,
 .zauber-current-user-note strong {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.zauber-current-user-signin strong {
+.zauber-current-user-card .zauber-box-head .zauber-help strong {
   color: var(--zauber-color-text-title);
 }
 
 /* ZA-744: a08-b's body is space-2 over and under, its first field a further space-5 down (28px). Here space-3 over a
    row's space-4 is the same 28px, and over the error summary's space-4 too (a08-d's space-5 over space-2); the body's
    space-2 under the form's button. The first field sat 24px down and the button 20px from the foot. */
-.zauber-current-user-card-body {
-  container-type: inline-size;
-  padding: var(--zauber-space-3) var(--zauber-space-6) var(--zauber-space-2);
+.zauber-box.zauber-current-user-card > .zauber-box-body:not(.is-padded) {
+  padding-top: var(--zauber-space-3);
 }
 
-.zauber-current-user-card-body.is-padded {
-  padding: var(--zauber-space-5) var(--zauber-space-6);
+/* a08 draws no hairline between a card's rows */
+.zauber-current-user-card .zauber-prop-row + .zauber-prop-row {
+  border-top: none;
 }
 
 /* The first card's line, over the way to the user's page in Users */
@@ -2718,32 +2706,15 @@ button:not(:disabled):hover > .zauber-swatch {
   margin-bottom: 0;
 }
 
-/* A field: its label (and help) in the label column, the field beside it */
-.zauber-current-user-row {
-  display: grid;
-  grid-template-columns: var(--zauber-size-label-column) minmax(0, 1fr);
-  column-gap: var(--zauber-space-7);
-  padding-block: var(--zauber-space-4);
-}
-
-.zauber-current-user-row-label {
-  padding-top: var(--zauber-space-2);
-}
-
-.zauber-current-user-row-label .zauber-label {
-  display: block;
-}
-
-.zauber-current-user-row-label .zauber-help {
-  margin-top: var(--zauber-space-1);
-}
-
-.zauber-current-user-row-editor {
-  min-width: 0;
+/* A card's form is its body's content, with no box of its own: the summary, the rows and the button are laid out as
+   the body's, as when the body was the form. A box would take the summary's margin over its top, and when a refusal
+   adds the summary the panel would keep the form in place instead of the field the user was at (scroll anchoring) */
+.zauber-current-user-card .zauber-box-body > form {
+  display: contents;
 }
 
 /* A form's error summary at the top of its fields (a08-d) */
-.zauber-current-user-card-body > .zauber-form-errors {
+.zauber-current-user-card form > .zauber-form-errors {
   margin: var(--zauber-space-4) 0 0;
 }
 
@@ -2778,25 +2749,8 @@ button:not(:disabled):hover > .zauber-swatch {
   padding-block: var(--zauber-space-1) var(--zauber-space-5);
 }
 
-@container (max-width: 699px) {
-  .zauber-current-user-row {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--zauber-space-2);
-  }
-
-  .zauber-current-user-row-label {
-    padding-top: 0;
-  }
-}
-
 /* At 768px and below every target is 44px (guide §10): a form's button and the way to Users take the card's width */
 @media (max-width: 768px) {
-  .zauber-current-user-card-head,
-  .zauber-current-user-card-body,
-  .zauber-current-user-card-body.is-padded {
-    padding-inline: var(--zauber-space-4);
-  }
-
   .zauber-current-user-actions .rz-button,
   .rz-button.zauber-current-user-open {
     flex: 1;
@@ -2804,8 +2758,8 @@ button:not(:disabled):hover > .zauber-swatch {
     min-height: var(--zauber-size-touch-target);
   }
 
-  .zauber-current-user-row-editor .rz-textbox,
-  .zauber-current-user-row-editor .rz-dropdown {
+  .zauber-current-user-card .zauber-prop-editor .rz-textbox,
+  .zauber-current-user-card .zauber-prop-editor .rz-dropdown {
     min-height: var(--zauber-size-touch-target);
   }
 }

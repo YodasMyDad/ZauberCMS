@@ -402,7 +402,7 @@ public class AccountMenuTests(AdminSite site)
         }
 
         // Saved: the name's region says so, the same element filled
-        var nameRegion = panel.Locator("section[aria-labelledby=current-user-name] [role=status]");
+        var nameRegion = panel.Locator("[role=region][aria-labelledby=current-user-name] [role=status]");
         var before = await nameRegion.ElementHandleAsync();
         await panel.Locator("input[name=CurrentUserName]").FillAsync("Sol Stated");
         await panel.GetByRole(AriaRole.Button, new() { Name = "Save name" }).ClickAsync();
@@ -487,9 +487,9 @@ public class AccountMenuTests(AdminSite site)
         // For each card body: how far its first field (the row's content) is below its top, and how far its button's
         // foot is above its foot
         var gaps = await page.Locator(Panel).EvaluateAsync<double[][]>("""
-            p => [...p.querySelectorAll('.zauber-current-user-card-body:not(.is-padded)')].map(b => {
+            p => [...p.querySelectorAll('.zauber-current-user-card > .zauber-box-body:not(.is-padded)')].map(b => {
               const body = b.getBoundingClientRect();
-              const field = b.querySelector('.zauber-current-user-row-label').getBoundingClientRect();
+              const field = b.querySelector('.zauber-prop-label').getBoundingClientRect();
               const buttons = b.querySelectorAll('.zauber-current-user-actions .rz-button');
               const button = buttons[buttons.length - 1].getBoundingClientRect();
               return [field.top - body.top, body.bottom - button.bottom];
@@ -518,9 +518,9 @@ public class AccountMenuTests(AdminSite site)
 
         var gaps = await page.Locator(Panel + " .zauber-form-errors").EvaluateAsync<double[]>("""
             s => {
-              const body = s.closest('.zauber-current-user-card-body').getBoundingClientRect();
+              const body = s.closest('.zauber-box-body').getBoundingClientRect();
               const summary = s.getBoundingClientRect();
-              const field = s.parentElement.querySelector('.zauber-current-user-row-label').getBoundingClientRect();
+              const field = s.parentElement.querySelector('.zauber-prop-label').getBoundingClientRect();
               return [summary.top - body.top, field.top - summary.bottom];
             }
             """);

@@ -190,6 +190,13 @@ public class InfoViewTests(AdminSite site)
                 "() => document.querySelector('[data-zauber-info-card=links]').getBoundingClientRect().top - " +
                 "document.querySelector('.zauber-ws-scroll').getBoundingClientRect().top");
             Assert.Equal(24, gap, 0.5);
+
+            // ZA-891: every card has its 1px divider edge (guide §6.13), the Info view's and the tab cards'
+            foreach (var card in new[] { Links, General, PageCard, ".zauber-tabcard[class*=zauber-box]" })
+            {
+                Assert.Equal("1px", await page.Locator(card).First.EvaluateAsync<string>("e => getComputedStyle(e).borderTopWidth"));
+            }
+
             await Assertions.Expect(general.Locator("[data-zauber-info=created]"))
                 .ToHaveTextAsync(new Regex("^\\d{1,2} \\w{3} \\d{4}, \\d{2}:\\d{2}\\s*by Ada Admin$"));
             await Assertions.Expect(general.Locator("[data-zauber-info=updated] .zauber-dl-sub")).ToHaveTextAsync("by Ada Admin");

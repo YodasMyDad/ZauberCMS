@@ -8,7 +8,7 @@
 @if (Body is { } body)
 {
     <RadzenCard @attributes="AdditionalAttributes" class="@CardClass">
-        @if (!string.IsNullOrEmpty(Headline) || !string.IsNullOrEmpty(Text) || HeaderActions != null)
+        @if (!string.IsNullOrEmpty(Headline) || !string.IsNullOrEmpty(Text) || TextContent != null || HeaderActions != null)
         {
             <div class="zauber-box-head">
                 <div class="zauber-box-head-text">
@@ -16,7 +16,11 @@
                     {
                         <AdminHeading Role="AdminHeadingRole.Box" Level="@HeadlineLevel" id="@HeadlineId">@Headline@HeadlineAfter</AdminHeading>
                     }
-                    @if (!string.IsNullOrEmpty(Text))
+                    @if (TextContent != null)
+                    {
+                        <p class="zauber-help">@TextContent</p>
+                    }
+                    else if (!string.IsNullOrEmpty(Text))
                     {
                         <p class="zauber-help">@Text</p>
                     }
@@ -61,6 +65,12 @@ else
     /// version"), in the help text's role.
     /// </summary>
     [Parameter] public string? Text { get; set; }
+
+    /// <summary>
+    /// With <see cref="Body"/>: the line under the headline as markup, in place of <see cref="Text"/> ("You sign in with
+    /// <b>ada@example.com</b>.", mock-up shell/a08-b).
+    /// </summary>
+    [Parameter] public RenderFragment? TextContent { get; set; }
 
     /// <summary>
     /// The one editor surface's card (UI-UX guide §6.14): the head over a hairline and the body laid out as this says.

@@ -9,38 +9,37 @@
 
 @if (_user != null)
 {
-    @* One card, one row (UI redesign R2.10, mock-up shell/a08-b): the label and its help in the label column, the
-       language beside them, Save language at the card's end, off with its reason until another language is picked *@
-    <section class="zauber-current-user-card" aria-labelledby="current-user-language">
+    @* One card, one row (UI redesign R2.10, mock-up shell/a08-b; AdminBox and EditorRow, RV-94): the label and its help
+       in the label column, the language beside them, Save language at the card's end, off with its reason until another
+       language is picked. A region named by the label, as the section it was *@
+    <AdminBox Body="AdminBoxBody.Rows" class="zauber-current-user-card" role="region" aria-labelledby="current-user-language">
         @* "Discard changes?" before a language picked and not saved is dropped (ZP-040) *@
         <UnsavedChangesGuard HasChanges="@(() => _picker?.HasChanged == true)"/>
-        <div class="zauber-current-user-card-body">
-            <div class="zauber-current-user-row">
-                <div class="zauber-current-user-row-label">
-                    @* The list is named by its own label (AdminLanguagePicker), the same words *@
-                    <span class="zauber-label" id="current-user-language">@L["users_adminLanguage"]</span>
-                    <p class="zauber-help" id="current-user-language-caption">@L["users_adminLanguageCaption"]</p>
-                </div>
-                <div class="zauber-current-user-row-editor">
-                    <AdminLanguagePicker @ref="_picker" User="@_user" Name="CurrentUserAdminLanguage" ShowLabel="false"
-                                         DescribedBy="current-user-language-caption" Disabled="@_busy"
-                                         OnChange="@(() => _error = null)"/>
-                </div>
+        <EditorRow>
+            <LeftColumn>
+                @* The list is named by its own label (AdminLanguagePicker), the same words *@
+                <span class="zauber-label" id="current-user-language">@L["users_adminLanguage"]</span>
+                <p class="zauber-help" id="current-user-language-caption">@L["users_adminLanguageCaption"]</p>
+            </LeftColumn>
+            <CentreColumn>
+                <AdminLanguagePicker @ref="_picker" User="@_user" Name="CurrentUserAdminLanguage" ShowLabel="false"
+                                     DescribedBy="current-user-language-caption" Disabled="@_busy"
+                                     OnChange="@(() => _error = null)"/>
+            </CentreColumn>
+        </EditorRow>
+        @if (_error != null)
+        {
+            <div role="alert" class="zauber-current-user-message">
+                <TailwindAlert Type="AlertType.Error" Title="@_error"/>
             </div>
-            @if (_error != null)
-            {
-                <div role="alert" class="zauber-current-user-message">
-                    <TailwindAlert Type="AlertType.Error" Title="@_error"/>
-                </div>
-            }
-            <div class="zauber-current-user-actions">
-                @* Off while the language picked is the one saved, and it says so (guide §2.1) *@
-                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["users_saveAdminLanguage"]"
-                              Disabled="@(_busy || !Changed)" Click="@SaveAsync"
-                              title="@(Changed ? null : L["users_saveAdminLanguageUnchanged"].Value)"/>
-            </div>
+        }
+        <div class="zauber-current-user-actions">
+            @* Off while the language picked is the one saved, and it says so (guide §2.1) *@
+            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["users_saveAdminLanguage"]"
+                          Disabled="@(_busy || !Changed)" Click="@SaveAsync"
+                          title="@(Changed ? null : L["users_saveAdminLanguageUnchanged"].Value)"/>
         </div>
-    </section>
+    </AdminBox>
 }
 
 @code {
