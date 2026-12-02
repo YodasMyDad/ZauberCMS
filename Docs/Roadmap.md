@@ -7641,6 +7641,12 @@ The decisions for this part are RV-290 onwards in `Docs/ui-ux/ROADMAP.md`; how i
   / `_other`, `content_blockListOverMax_one` / `_other`, `content_wrongBlockSettingsType`, `content_blockListWarning`;
   changed `content_disallowedBlockType` ("{0} isn't allowed in {1}. Delete this block before you change the list.",
   now the type's and the list's names; it was the list's alias).
+- **R4.7 in the editor:** the list's count above its blocks ("6 of 8 blocks", or "6 blocks"), its minimum beside Add
+  ("At least 2"); at its maximum Add and the insert points are left out and "Maximum of 8 blocks reached" says why. The
+  content page shows a refused list inside a block in its summary, headed by the block and the list, instead of the
+  "Not saved" toast; a refused property on a tab not shown is kept for its tab (the page switches to it), where it went
+  to the toast. Text keys: new `editors_blockCount_one` / `_other`, `editors_blockCountOfMax`, `editors_blockAtLeast`,
+  `editors_blockMaxReached_one` / `_other`.
 - **Content type delete:** deleting a type also takes it out of every Block List's `Blocks` rows (RB.6): a deleted
   element type's row goes, a deleted settings type leaves its rows without settings.
 - **R4.10e, the site and previews read settings (API):** new `GetBlockItems(alias, contentService)` (and the

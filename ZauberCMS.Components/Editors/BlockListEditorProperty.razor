@@ -10,25 +10,31 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 @implements IAsyncDisposable
 
-@* The Block List (UI redesign P4; guide §8; mock-ups blocklist/bl-00b, bl-01, bl-08): a bar with the one Expand all /
-   Collapse all toggle, the blocks as compact rows (BlockListItem) with the place to add a block before each one
-   (BlockListDropZone; none after the last), and Add block under them. A block is edited in a side panel, never here;
-   nothing is stored until the page is saved (Docs/BlockListEditor.md). At the nesting limit (BlockLimits.MaxDepth)
-   the list adds no block and says why (R4.13). *@
+@* The Block List (UI redesign P4; guide §8; mock-ups blocklist/bl-00b, bl-01, bl-08): a bar with the count of blocks
+   (R4.7) and the one Expand all / Collapse all toggle, the blocks as compact rows (BlockListItem) with the place to add
+   a block before each one (BlockListDropZone; none after the last), and Add block under them with the list's minimum.
+   A block is edited in a side panel, never here; nothing is stored until the page is saved (Docs/BlockListEditor.md).
+   At the nesting limit (BlockLimits.MaxDepth, R4.13) or the list's maximum (R4.7) the list adds no block and says
+   why. *@
 <div class="@ListClass" @ref="_root">
-    @if (State.Items.Any())
+    @* How many blocks the list holds, and its maximum (R4.7, bl-01): "6 of 8 blocks", or "6 blocks"; then the toggle *@
+    @if (State.Items.Any() || MaxBlocks != null)
     {
-        @* Read-only rows are always open (their previews, guide §8.9), so the toggle is left out *@
-        @if (!ReadOnly)
-        {
-            <div class="block-list-bar">
+        <div class="block-list-bar">
+            @CountText
+            @* Read-only rows are always open (their previews, guide §8.9), so the toggle is left out *@
+            @if (!ReadOnly && State.Items.Any())
+            {
                 <RadzenButton @ref="_bulkButton" class="block-list-bulk" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
                               Size="ButtonSize.Small" Icon="@(State.AnyExpanded ? "unfold_less" : "unfold_more")"
                               Text="@(State.AnyExpanded ? L["editors_collapseAll"] : L["editors_expandAll"])"
                               Click="ToggleAllAsync"/>
-            </div>
-        }
+            }
+        </div>
+    }
 
+    @if (State.Items.Any())
+    {
         <div class="block-list-items">
             @for (var i = 0; i < State.Items.Count; i++)
             {
@@ -38,7 +44,7 @@
                 @if (State.ContentTypes.TryGetValue(item.ContentTypeId, out var contentType))
                 {
                     @* Before each block (none after the last, guide §8.3): its insert point, or the drop place while a
-                       block is dragged *@
+                       block is dragged (at the list's maximum or the nesting limit only the drop place, R4.7, R4.13) *@
                     @if (!ReadOnly && (CanAdd || IsDragging))
                     {
                         <BlockListDropZone @key="@($"gap-{item.Id}")"
@@ -110,12 +116,23 @@
                 <span>@L["editors_blockDepthLimit", BlockLimits.MaxDepth]</span>
             </p>
         }
+        else if (MaxReached)
+        {
+            @* At the list's maximum Add and the insert points are left out, and this says why (R4.7, bl-00b "List full") *@
+            <p class="zauber-block-limit" role="status">
+                <RadzenIcon Icon="info"/><span>@L.Plural("editors_blockMaxReached", MaxBlocks!.Value)</span>
+            </p>
+        }
         else
         {
-            @* Add block: secondary, not full width (guide §8.3, bl-01) *@
+            @* Add block: secondary, not full width (guide §8.3, bl-01), with the list's minimum beside it (R4.7, bl-03) *@
             <div class="block-list-add">
                 <RadzenButton @ref="_addButton" Icon="add" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
                               Text="@AddLabel" Click="@(() => AddBlockAtAsync(State.Items.Count))"/>
+                @if (SettingsModel.MinBlocks is > 0 and var min)
+                {
+                    <span class="zauber-block-min">@L["editors_blockAtLeast", min]</span>
+                }
             </div>
         }
     }
@@ -213,8 +230,9 @@
     /// <summary>True at the nesting limit: a list in a block at level <see cref="BlockLimits.MaxDepth"/> adds none (R4.13).</summary>
     private bool DepthLimitReached => (Scope?.Depth ?? 0) >= BlockLimits.MaxDepth;
 
-    /// <summary>Whether blocks can be added here: insert points and Add block show.</summary>
-    private bool CanAdd => !ReadOnly && !DepthLimitReached;
+    /// <summary>Whether blocks can be added here: insert points and Add block show. Not at the nesting limit (R4.13) or
+    /// the list's maximum (R4.7); a move still drops.</summary>
+    private bool CanAdd => !ReadOnly && !DepthLimitReached && !MaxReached;
 
     /// <summary>Add block's text (bl-01, guide §8.3).</summary>
     private string AddLabel => L["editors_addBlock"];
@@ -222,6 +240,38 @@
     // What the list was loaded for: a new value from outside (a reload after a save) or a new scope loads it again
     private string? _loadedValue;
     private BlockListValue _listValue = BlockListValue.Empty;
+
+    // The list's maximum (R4.7; empty or under 1, none): at it no block is added, and saving more is refused
+    private int? MaxBlocks => SettingsModel.MaxBlocks is > 0 ? SettingsModel.MaxBlocks : null;
+    private bool MaxReached => MaxBlocks is { } max && State.Items.Count >= max;
+
+    // "6 of 8 blocks" with the count in bold (one text in the translation's order, the count marked), or "6 blocks"
+    private RenderFragment CountText => builder =>
+    {
+        const string marker = "\u0001";
+        var count = State.Items.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        builder.OpenElement(0, "span");
+        builder.AddAttribute(1, "class", "zauber-block-count");
+        if (MaxBlocks is not { } max)
+        {
+            builder.AddContent(2, L.Plural("editors_blockCount", State.Items.Count).Value);
+        }
+        else
+        {
+            var text = L["editors_blockCountOfMax", marker, max].Value;
+            var at = text.IndexOf(marker, StringComparison.Ordinal);
+            builder.AddContent(3, at < 0 ? text : text[..at]);
+            if (at >= 0)
+            {
+                builder.OpenElement(4, "b");
+                builder.AddContent(5, count);
+                builder.CloseElement();
+                builder.AddContent(6, text[(at + marker.Length)..]);
+            }
+        }
+
+        builder.CloseElement();
+    };
     private ContentEditScope? _loadedScope;
 
     // Preview copies (with the unsaved blocks inside each block), rebuilt when the list changes

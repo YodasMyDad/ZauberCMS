@@ -7388,3 +7388,38 @@ button.zauber-ws-icon:focus-visible {
     width: 100%;
   }
 }
+
+/* ---- The Block List's limits (UI redesign R4.7; bl-01, bl-03, bl-00b "List full"): the count above the blocks
+   ("6 of 8 blocks", the count in bold), the minimum beside Add, and at the maximum the line that takes Add's place ---- */
+.zauber-block-count-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--zauber-space-2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-block-count b {
+  font-weight: 600;
+  color: var(--zauber-color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.zauber-block-min {
+  margin-inline-start: var(--zauber-space-2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-block-limit {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-icon-gap);
+  margin: var(--zauber-space-2) 0 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-block-limit .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}

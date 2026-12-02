@@ -301,3 +301,11 @@ list inside a block. A list the save leaves as it was (stored before its rules w
 made; changing such a list asks it to keep them. A sort, move or restore (`ExcludePropertyData`) changes no list and
 warns only about types. The texts are `content_blockListUnderMin`, `content_blockListOverMax` (plural forms),
 `content_disallowedBlockType` and `content_wrongBlockSettingsType`.
+
+**In the editor.** Above its blocks the list says how many it holds, "6 of 8 blocks" (the count in bold) with a
+maximum, else "6 blocks"; its minimum is "At least 2" beside Add. At the maximum Add and the insert points are left out,
+not disabled (a move still drops between blocks), and "Maximum of 8 blocks reached" (`role="status"`) says why. The
+page's editor shows a refusal of its own list under the list and in the summary (a list on another tab switches to it);
+a refusal of a list inside a block has no field on the page, so it joins the summary headed by its block and list
+("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not saved" toast. Checking an open
+block's lists before the page is saved, and opening the block from the summary, are R4.6 and R4.14.

@@ -1239,7 +1239,10 @@ else if (!Loading)
             // A reason about a field (the URL) under it, on Info or its property tab, and in the summary; the others
             // (a parent page that isn't published, RV-225) in the "Not saved" toast, the one way a server's refusal
             // the form does not show is told (D232, guide §6.7, s12-f)
-            var others = _validation.Add(result.Messages).ToList();
+            // A property on a tab not shown keeps its message for when the tab is (a block list's count, R4.7)
+            var others = _validation.Add(result.Messages,
+                AllProperties.Select(x => ValidationFields.PropertyValue(x.Id)).ToList()).ToList();
+            others = await BlockListRefusalsToSummaryAsync(others);
             SelectFirstInvalidTab();
             _validation.FocusFirstError();
             NotificationService.ToastNotSaved(_validation, others, L);
@@ -1477,6 +1480,48 @@ else if (!Loading)
                 return;
             }
         }
+    }
+
+    // A list inside a block that the save refused (its count or a block's type, R4.7; keyed
+    // ValidationFields.BlockPropertyValue): the page has no field for it, so its message joins the summary, headed by
+    // the block and the list ("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not
+    // saved" toast. The rest are given back for the toast. (R4.6 and R4.14 make the item a link that opens the block.)
+    private async Task<List<ResultMessage>> BlockListRefusalsToSummaryAsync(List<ResultMessage> messages)
+    {
+        var inBlocks = messages.Where(m => m.MessageType == ResultMessageType.Error &&
+                                           ValidationFields.TryParseBlockPropertyValue(m.Field, out _, out _)).ToList();
+        if (inBlocks.Count == 0) return messages;
+
+        var summary = new ZauberCMS.Core.Shared.Validation.Models.ValidateResult();
+        foreach (var message in inBlocks)
+        {
+            ValidationFields.TryParseBlockPropertyValue(message.Field, out var blockId, out var propertyId);
+            var place = await BlockListPlaceAsync(blockId, propertyId);
+            summary.ErrorMessages.Add(place == null ? message.Message : L["shared_problemItem", place, message.Message]);
+        }
+
+        _validation.Add(summary);
+        return messages.Except(inBlocks).ToList();
+    }
+
+    // "Block › List": the block's name (its edit in this page's panels, else as stored) and its list's
+    private async Task<string?> BlockListPlaceAsync(Guid blockId, Guid propertyId)
+    {
+        var block = RootScope.GetDraft(blockId) ?? await ContentService.GetContentAsync(new GetContentParameters
+            { Id = blockId, IncludeUnpublished = true, IncludeUnpublishedContent = true, Cached = false });
+        if (block == null) return null;
+
+        var type = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = block.ContentTypeId });
+        var property = type?.ContentProperties.FirstOrDefault(p => p.Id == propertyId);
+        if (property == null && type?.CompositionIds.Count > 0)
+        {
+            var compositions = await ContentService.QueryContentTypesAsync(TabPropertyOrder.CompositionsOf(type));
+            property = compositions.Items.SelectMany(c => c.ContentProperties).FirstOrDefault(p => p.Id == propertyId);
+        }
+
+        var list = property?.Name ?? property?.Alias;
+        var name = block.UnpublishedContent?.JsonContent.Name ?? block.Name;
+        return list == null ? name : L["content_problemOnTab", name ?? string.Empty, list];
     }
 
     // ---- Save and preview (R3.12, RV-30, RV-156, RV-228; workspace/c17-a, c17-e) ----
