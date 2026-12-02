@@ -588,7 +588,7 @@ body { font-family: var(--zauber-font-sans); font-feature-settings: var(--zauber
 
 /* ---- Breadcrumb ---- */
 .rz-breadcrumb .rz-breadcrumb-item { font-size: 0.8125rem; color: var(--zauber-color-text-secondary); }
-.rz-breadcrumb .rz-link { color: var(--zauber-color-text-secondary); }
+.rz-breadcrumb .rz-link { display: inline-flex; align-items: center; min-height: var(--zauber-space-6); color: var(--zauber-color-text-secondary); }
 .rz-breadcrumb .rz-link:hover { color: var(--zauber-color-text-title); }
 .rz-breadcrumb .rz-label[aria-current] { color: var(--zauber-color-text-title); font-weight: 500; }
 

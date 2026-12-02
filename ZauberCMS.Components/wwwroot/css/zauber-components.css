@@ -2052,6 +2052,9 @@ button.zauber-ws-icon:hover {
 }
 
 .zauber-link-row .rz-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--zauber-space-6);
   min-width: 0;
   font-weight: 500;
   overflow-wrap: anywhere;
@@ -2122,6 +2125,7 @@ button.zauber-ws-icon:hover {
 .zauber-type-link {
   display: inline-flex;
   align-items: center;
+  min-height: var(--zauber-space-6);
   gap: var(--zauber-space-icon-gap);
   font-weight: 500;
 }
@@ -2991,6 +2995,7 @@ a.zauber-skip:focus-visible {
 
   .rz-header .zauber-brand,
   .rz-header .zauber-brand:hover {
+    min-height: var(--zauber-size-touch-target);
     margin-inline-end: 0;
     padding-inline: calc(var(--zauber-space-1) / 2) var(--zauber-space-2);
   }
@@ -6069,6 +6074,7 @@ button.zauber-tree-load-more {
 .zauber-list-sort {
   display: inline-flex;
   align-items: center;
+  min-height: var(--zauber-space-6);
   gap: var(--zauber-space-1);
   padding: 0;
   border: 0;
@@ -6110,6 +6116,7 @@ button.zauber-tree-load-more {
 .zauber-list-name {
   display: inline-flex;
   align-items: center;
+  min-height: var(--zauber-space-6);
   gap: var(--zauber-space-2);
   min-width: 0;
   max-width: 100%;
@@ -6118,6 +6125,12 @@ button.zauber-tree-load-more {
   color: var(--zauber-color-text-title);
   font-weight: 500;
   text-decoration: none;
+}
+
+.zauber-list-table .zauber-plain-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--zauber-space-6);
 }
 
 .zauber-list-name:hover {
@@ -6275,8 +6288,16 @@ button.zauber-tree-load-more {
   .zauber-place-top,
   .zauber-choice,
   .zauber-check,
-  .zauber-list-page {
+  .zauber-list-page,
+  .zauber-link-row .rz-link,
+  .zauber-type-link {
     min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-list-row-text .zauber-list-name,
+  .zauber-list-stack .zauber-plain-button {
+    min-height: var(--zauber-size-touch-target);
+    line-height: var(--zauber-size-touch-target);
   }
 
   .zauber-sort-cols,
@@ -6701,6 +6722,10 @@ button.zauber-ws-icon:focus-visible {
   .zauber-type-prop .zauber-prop-actions {
     flex-wrap: wrap;
     margin-inline-start: calc(var(--zauber-space-2) * -1);
+  }
+
+  .zauber-type-prop .rz-button {
+    min-height: var(--zauber-size-touch-target);
   }
 
   .zauber-type-prop .zauber-prop-actions .rz-button {
@@ -8035,6 +8060,8 @@ input[type="search"]::-webkit-search-cancel-button {
   white-space: nowrap;
   text-overflow: ellipsis;
   font: var(--zauber-type-label) var(--zauber-font-sans);
+  min-height: var(--zauber-space-6);
+  line-height: var(--zauber-space-6);
   color: var(--zauber-color-text-title);
   text-decoration: none;
 }
@@ -8214,6 +8241,11 @@ input[type="search"]::-webkit-search-cancel-button {
 
   .zauber-dash-list > li {
     padding-inline: var(--zauber-space-4);
+  }
+
+  .zauber-dash-row-name {
+    min-height: var(--zauber-size-touch-target);
+    line-height: var(--zauber-size-touch-target);
   }
 
   .zauber-dash-row-time {

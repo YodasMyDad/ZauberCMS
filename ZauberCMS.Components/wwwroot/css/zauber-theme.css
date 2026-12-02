@@ -699,7 +699,7 @@ textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid v
 
 /* ---- RadzenBreadcrumb: small, secondary; the current item in the title colour; a quiet slash between ---- */
 .rz-breadcrumb .rz-breadcrumb-item { font: var(--zauber-type-small) var(--zauber-font-sans); color: var(--zauber-color-text-secondary); }
-.rz-breadcrumb .rz-link { color: var(--zauber-color-text-secondary); }
+.rz-breadcrumb .rz-link { display: inline-flex; align-items: center; min-height: var(--zauber-space-6); color: var(--zauber-color-text-secondary); }
 .rz-breadcrumb .rz-link:hover { color: var(--zauber-color-text-title); }
 .rz-breadcrumb .rz-label[aria-current] { color: var(--zauber-color-text-title); font-weight: 500; }
 .rz-breadcrumb-item + .rz-breadcrumb-item::before { content: "/" / ""; padding-inline: var(--zauber-space-2); font: var(--zauber-type-small) var(--zauber-font-sans);

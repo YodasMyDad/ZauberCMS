@@ -511,11 +511,14 @@ internal static class InstallerAssets
         .check input {
           width: 18px;
           height: 18px;
-          margin: 1px 0 0;
+          margin: 3px 0 0;
           accent-color: var(--zauber-color-accent);
           cursor: pointer;
         }
         .check label {
+          display: inline-flex;
+          align-items: center;
+          min-height: var(--zauber-space-6);
           font: var(--zauber-type-label) var(--zauber-font-sans);
           color: var(--zauber-color-text-title);
           cursor: pointer;
@@ -735,8 +738,9 @@ internal static class InstallerAssets
             width: 100%;
             justify-content: center;
           }
-          .check { grid-template-columns: 24px minmax(0, 1fr); }
-          .check input { width: 24px; height: 24px; margin: -2px 0 0; }
+          .check { grid-template-columns: 24px minmax(0, 1fr); align-items: center; }
+          .check input { width: 24px; height: 24px; margin: 0; }
+          .check label { min-height: var(--zauber-size-touch-target); }
           .pw-toggle {
             right: 0;
             top: 0;

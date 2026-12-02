@@ -337,6 +337,9 @@
 }
 
 .zauber-panel-crumb {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--zauber-space-6);
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -492,6 +495,7 @@
     flex-direction: column;
     padding: var(--zauber-space-5) var(--zauber-space-6) var(--zauber-space-8);
     background-color: var(--zauber-color-canvas);
+    scroll-padding-top: var(--zauber-space-4);
     scroll-padding-bottom: calc(var(--zauber-size-workspace-footer) + var(--zauber-space-4));
 }
 

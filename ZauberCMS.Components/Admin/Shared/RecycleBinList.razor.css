@@ -99,6 +99,9 @@
 }
 
 .zauber-bin-link {
+    display: inline-block;
+    min-height: var(--zauber-space-6);
+    line-height: var(--zauber-space-6);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -261,6 +264,11 @@
         inline-size: 100%;
         block-size: 100%;
         border-radius: 0;
+    }
+
+    .zauber-bin-link {
+        min-height: var(--zauber-size-touch-target);
+        line-height: var(--zauber-size-touch-target);
     }
 
     .zauber-bin-sub {
