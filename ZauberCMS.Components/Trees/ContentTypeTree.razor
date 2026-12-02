@@ -10,9 +10,10 @@
 }
 else
 {
-<BaseTree
+<BaseTree @ref="_tree"
     T="ContentType"
     AriaLabel="@(AriaLabel ?? (OnlyCompositions ? L["trees_compositions"] : OnlyElementTypes ? L["trees_elementTypes"] : L["trees_contentTypes"]))"
+    AriaDescribedBy="@AriaDescribedBy"
     Data="@Roots"
     TreeAlias="@Alias"
     Expand="@OnExpandHandler"
@@ -22,13 +23,29 @@ else
     DisableContextMenu="DisableContextMenu"
     DisableSectionOnlyContextMenu="DisableSectionOnlyContextMenu"
     ShouldBeExpanded="@(e => ShouldBeExpanded(e))"
-    Template="@(TreeExtensions.CreateContentTypeTreeTemplate<object>())">
+    Template="@(TreeExtensions.CreateContentTypeTreeTemplate<object>(Selectable, L))">
 </BaseTree>
 }
 
 @code {
     /// <summary>The tree's accessible name, in the admin's language; without one the tree names itself (Docs/AdminUI.md "Accessibility").</summary>
     [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>The id of the text that says more about the tree (a picker's line on what it lists and greys out).</summary>
+    [Parameter] public string? AriaDescribedBy { get; set; }
+
+    /// <summary>
+    /// Folders only, each kind's own (the Move panel, R5.16, mock-up <c>types/t31-a</c>; Umbraco's move-to picker lists
+    /// folders only, <c>foldersOnly</c>): the types in them are left out.
+    /// </summary>
+    [Parameter] public bool FoldersOnly { get; set; }
+
+    /// <summary>
+    /// A picker's rule for what can be chosen (as <c>ContentTree.Selectable</c>; the Move panel greys out the moved
+    /// folder's own subtree): the others are greyed out, said as ", can't be chosen", their rows <c>aria-disabled</c>,
+    /// and choosing one changes nothing; their carets still open them. Null: everything can be chosen.
+    /// </summary>
+    [Parameter] public Func<ContentType, bool>? Selectable { get; set; }
 
     [Inject] public AppState AppState { get; set; } = null!;
 
@@ -59,6 +76,10 @@ else
     // Content types are few: the whole tree is loaded once and every level is read from it. The tree used to query
     // per expanded node and block the circuit on a query per node to draw the expand arrows (ZA-054).
     private ILookup<Guid?, ContentType> _byParent = Array.Empty<ContentType>().ToLookup(x => x.ParentId);
+    private BaseTree<ContentType>? _tree;
+
+    // What was chosen last: a greyed-out row chosen leaves it chosen (Selectable)
+    private object? _lastValue;
     private (bool, bool)? _loadedFor;
 
     // The types have been read once, so "none" is known and not just not loaded yet
@@ -73,6 +94,9 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        // The choice the caller shows (a picker's place, none once its top level is chosen) is the one a greyed-out
+        // row leaves chosen
+        _lastValue = Value;
         if (_loadedFor != (OnlyElementTypes, OnlyCompositions))
         {
             _loadedFor = (OnlyElementTypes, OnlyCompositions);
@@ -90,7 +114,7 @@ else
             OnlyCompositions = OnlyCompositions,
             OrderBy = GetContentTypesOrderBy.Name
         });
-        _byParent = all.Items.ToLookup(x => x.ParentId);
+        _byParent = all.Items.Where(x => !FoldersOnly || x.IsFolder).ToLookup(x => x.ParentId);
         _typesKnown = true;
     }
 
@@ -125,6 +149,20 @@ else
 
     private async Task OnChangeHandler()
     {
+        if (Value is ContentType refused && Selectable != null && !Selectable(refused))
+        {
+            // A greyed-out place: nothing is chosen, and what was chosen stays. Radzen keeps the node it selected
+            // whatever its value is set to, so the tree is drawn again from the value, where it is on the screen
+            Value = _lastValue;
+            if (_tree != null)
+            {
+                await _tree.RebuildAsync(refused.Id);
+            }
+
+            return;
+        }
+
+        _lastValue = Value;
         await ValueChanged.InvokeAsync(Value);
         if (Change.HasDelegate)
         {

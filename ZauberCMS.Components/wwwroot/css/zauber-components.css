@@ -6681,3 +6681,68 @@ button.zauber-ws-icon:focus-visible {
   font: var(--zauber-type-small) var(--zauber-font-sans);
   color: var(--zauber-color-text-secondary);
 }
+
+/* ---- R5.13, R5.16 (lane p5c): what holds a type delete back, in the refusal's alert (mock-ups types/t11-a,
+   t32-a…t32-d; the mock-ups' .z7-used, .zauber-ref, .ztb-pages, .ztb-note): a hairline box of rows, each an icon, the
+   name as a link (one line, cut with an ellipsis, the whole name in its tooltip), its kind or address under it, and
+   for a page how it holds the blocks as a status badge; at 768px and below the rows keep one line each ---- */
+.zauber-dlg-refs {
+  margin: var(--zauber-space-3) 0 var(--zauber-space-2);
+  padding: 0 var(--zauber-space-3);
+  list-style: none;
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  border-radius: var(--zauber-radius-md);
+}
+
+.zauber-dlg-refs > li {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  padding-block: var(--zauber-space-2);
+}
+
+.zauber-dlg-pages > li {
+  min-height: var(--zauber-space-9);
+}
+
+.zauber-dlg-refs > li + li {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-dlg-refs > li > .rzi {
+  flex: none;
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-dlg-ref-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.zauber-dlg-body .zauber-dlg-ref-name {
+  overflow: hidden;
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zauber-dlg-ref-meta {
+  overflow: hidden;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zauber-dlg-refs .zauber-status-badge {
+  flex: none;
+}
+
+.zauber-dlg-note {
+  margin: var(--zauber-space-2) 0 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}

@@ -50,8 +50,8 @@
     <comment>Content type editor: title of the icon side panel</comment>
   </data>
   <data name="structure_chooseWhereToMove" xml:space="preserve">
-    <value>Choose where to move {0} to in the tree structure below</value>
-    <comment>Move content type side panel. {0} = the content type's name</comment>
+    <value>Choose where to move {0} to in the tree structure below.</value>
+    <comment>Move panel of a type or folder (types/t31-a): the lede. {0} = the type's or folder's name, in bold</comment>
   </data>
   <data name="structure_compositions" xml:space="preserve">
     <value>Compositions</value>
@@ -125,17 +125,9 @@
     <value>Missing editor</value>
     <comment>Content type editor: summary of the notification for a property whose editor is missing</comment>
   </data>
-  <data name="structure_moveIntoFoldersOnly" xml:space="preserve">
-    <value>Content types can only be moved into folders</value>
-    <comment>Move content type side panel: a content type was picked as the target</comment>
-  </data>
   <data name="structure_noPropertySettings" xml:space="preserve">
     <value>No settings available for this property</value>
     <comment>Property settings side panel</comment>
-  </data>
-  <data name="structure_notAContentType" xml:space="preserve">
-    <value>This is not a content type</value>
-    <comment>Move content type side panel: the picked item is not a content type</comment>
   </data>
   <data name="structure_optionalDescription" xml:space="preserve">
     <value>Optional description</value>
@@ -552,5 +544,117 @@
   <data name="structure_settingsBelongToCompositionProperty" xml:space="preserve">
     <value>These settings belong to {0}, and apply to every type that uses its composition.</value>
     <comment>Line at the top of a composition property's settings panel when the composition is not known. {0} = the property</comment>
+  </data>
+  <data name="structure_moveFoldersOnly" xml:space="preserve">
+    <value>Only folders are listed: a type goes at the top level or in a folder.</value>
+    <comment>Move panel of a type or folder (types/t31-a): under the lede, why only folders are listed; the tree is described by it</comment>
+  </data>
+  <data name="structure_moveStatus" xml:space="preserve">
+    <value>{0} will be moved into {1}.</value>
+    <comment>Move panel of a type or folder (types/t31-a): the status line. {0} = the type's or folder's name; {1} = the folder chosen</comment>
+  </data>
+  <data name="structure_moveToTheTopLevel" xml:space="preserve">
+    <value>{0} will be moved to the top level.</value>
+    <comment>Move panel of a type or folder: the status line when The top level is chosen. {0} = the type's or folder's name</comment>
+  </data>
+  <data name="structure_chooseMovePlace" xml:space="preserve">
+    <value>Choose where {0} goes.</value>
+    <comment>Move panel of a type or folder: the status line before a place is chosen (Move is unavailable until then). {0} = the type's or folder's name</comment>
+  </data>
+  <data name="structure_moveTreeLabel" xml:space="preserve">
+    <value>Choose where to move {0}</value>
+    <comment>Move panel of a type or folder: the folders tree's name for screen readers. {0} = the type's or folder's name</comment>
+  </data>
+  <data name="structure_typeNotLoaded" xml:space="preserve">
+    <value>It was deleted or changed since the tree was drawn.</value>
+    <comment>Toast text (its title general_actionFailed): Move or Export on a type that is no longer there</comment>
+  </data>
+  <data name="structure_deleteRefusedTitle" xml:space="preserve">
+    <value>{0} can't be deleted yet</value>
+    <comment>Delete of a type, composition or folder that something still uses (types/t11-a, t32-a…t32-d): the alert's title, before any confirm. {0} = its name</comment>
+  </data>
+  <data name="structure_typeInUsePages_one" xml:space="preserve">
+    <value>{1} is used by one page.</value>
+    <comment>Plural form. Delete of a content type that pages use (types/t32-a). {0} = how many pages (not shown in English); {1} = the type's name, in bold</comment>
+  </data>
+  <data name="structure_typeInUsePages_other" xml:space="preserve">
+    <value>{1} is used by {0} pages.</value>
+    <comment>Plural form. Delete of a content type that pages use (types/t32-a). {0} = how many pages; {1} = the type's name, in bold</comment>
+  </data>
+  <data name="structure_typeInUseRecycled_one" xml:space="preserve">
+    <value>One of them is in the recycle bin.</value>
+    <comment>Plural form, after structure_typeInUsePages when the type has two or more pages. {0} = how many of them are in the recycle bin (not shown in English)</comment>
+  </data>
+  <data name="structure_typeInUseRecycled_other" xml:space="preserve">
+    <value>{0} of them are in the recycle bin.</value>
+    <comment>Plural form, after structure_typeInUsePages when the type has two or more pages (types/t32-a). {0} = how many of them are in the recycle bin</comment>
+  </data>
+  <data name="structure_typeInUseHelp_one" xml:space="preserve">
+    <value>Delete that page, and delete it from the recycle bin too, before you delete {1}.</value>
+    <comment>Plural form. Delete of a content type that pages use (types/t32-a): what to do. {0} = how many pages (not shown in English); {1} = the type's name</comment>
+  </data>
+  <data name="structure_typeInUseHelp_other" xml:space="preserve">
+    <value>Delete those pages, and delete them from the recycle bin too, before you delete {1}.</value>
+    <comment>Plural form. Delete of a content type that pages use (types/t32-a): what to do. {0} = how many pages (not shown in English); {1} = the type's name</comment>
+  </data>
+  <data name="structure_folderNotEmpty" xml:space="preserve">
+    <value>{0} isn't empty. Move the types in it somewhere else, or delete them, first.</value>
+    <comment>Delete of a folder that holds types or folders (types/t32-b). {0} = the folder's name, in bold</comment>
+  </data>
+  <data name="structure_elementTypeInUse_one" xml:space="preserve">
+    <value>Blocks of {1} are on one page. Remove those blocks first; a page in the recycle bin is deleted from there.</value>
+    <comment>Plural form. Delete of an element type whose blocks a page holds (types/t32-c). {0} = how many pages (not shown in English); {1} = the element type's name, in bold</comment>
+  </data>
+  <data name="structure_elementTypeInUse_other" xml:space="preserve">
+    <value>Blocks of {1} are on {0} pages. Remove those blocks first; a page in the recycle bin is deleted from there.</value>
+    <comment>Plural form. Delete of an element type whose blocks pages hold (types/t32-c). {0} = how many pages; {1} = the element type's name, in bold</comment>
+  </data>
+  <data name="structure_elementTypeInUseDraft" xml:space="preserve">
+    <value>Draft: the block is in the page's saved draft only.</value>
+    <comment>Delete of an element type in use (types/t32-c): under the pages, when one holds the blocks in its draft only</comment>
+  </data>
+  <data name="structure_compositionInUse_one" xml:space="preserve">
+    <value>{1} is used by one content type. Remove it from that type's Compositions (Settings view) first, then delete it.</value>
+    <comment>Plural form. Delete of a composition that a type uses (types/t11-a). {0} = how many types (not shown in English); {1} = the composition's name, in bold</comment>
+  </data>
+  <data name="structure_compositionInUse_other" xml:space="preserve">
+    <value>{1} is used by {0} content types. Remove it from their Compositions (Settings view) first, then delete it.</value>
+    <comment>Plural form. Delete of a composition that types use (types/t11-a). {0} = how many types; {1} = the composition's name, in bold</comment>
+  </data>
+  <data name="structure_compositionUnused" xml:space="preserve">
+    <value>No content types use it.</value>
+    <comment>The delete confirm of a composition no type uses (types/t11-b), under its text</comment>
+  </data>
+  <data name="structure_deleteTypeTitle" xml:space="preserve">
+    <value>Delete {0}?</value>
+    <comment>The delete confirm of a type, composition or folder (types/t11-b): its title. {0} = its name</comment>
+  </data>
+  <data name="structure_kindElementType" xml:space="preserve">
+    <value>Element type</value>
+    <comment>What kind of type a row is (a delete's refusal, the import's file card)</comment>
+  </data>
+  <data name="structure_kindComposition" xml:space="preserve">
+    <value>Composition</value>
+    <comment>What kind of type a row is (a delete's refusal, the import's file card)</comment>
+  </data>
+  <data name="structure_typesUsingIt" xml:space="preserve">
+    <value>Types that use {0}</value>
+    <comment>Delete of a composition in use (types/t11-a): the list's name for screen readers. {0} = the composition's name</comment>
+  </data>
+  <data name="structure_typesInFolder" xml:space="preserve">
+    <value>Types in {0}</value>
+    <comment>Delete of a folder that isn't empty (types/t32-b): the list's name for screen readers. {0} = the folder's name</comment>
+  </data>
+  <data name="structure_pagesWithBlocks" xml:space="preserve">
+    <value>Pages with {0} blocks</value>
+    <comment>Delete of an element type in use (types/t32-c): the list's name for screen readers. {0} = the element type's name</comment>
+  </data>
+  <data name="structure_typeInUseAllRecycled_one" xml:space="preserve">
+    <value>It is in the recycle bin.</value>
+    <comment>Plural form, after structure_typeInUsePages when every one of the type's pages is in the recycle bin. {0} = how many pages (not shown in English)</comment>
+  </data>
+  <data name="structure_typeInUseAllRecycled_other" xml:space="preserve">
+    <value>All of them are in the recycle bin.</value>
+    <comment>Plural form, after structure_typeInUsePages when every one of the type's pages is in the recycle bin. {0} = how many pages (not shown in English)</comment>
   </data>
 </root>

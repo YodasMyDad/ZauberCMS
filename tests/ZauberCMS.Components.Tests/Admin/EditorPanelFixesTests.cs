@@ -443,13 +443,13 @@ public class EditorPanelFixesTests
     [Fact]
     public void ZA591_the_move_content_type_panel_keeps_the_type_where_it_is_unless_a_folder_or_the_root_is_chosen()
     {
-        var menu = Source("ContextMenus/Structure/MoveContentTypeContextMenu.cs");
         var panel = Source("Admin/StructureSection/Dialogs/MoveContentType.razor");
 
-        // Save with no folder chosen gave Guid.Empty, the root: a type in a folder left it unasked
-        Assert.Contains("{ nameof(MoveContentType.ParentId), baseItem.ParentId! }", menu, StringComparison.Ordinal);
-        Assert.Contains("<TreeButton Icon=\"start\" Name=\"@L[\"content_moveToRoot\"]\" OnClick=\"SetAsRoot\"/>", panel, StringComparison.Ordinal);
-        Assert.Matches(@"SetAsRoot\(\)\s*\{\s*await BlazoredModal\.CloseAsync\(ModalResult\.Ok\(Guid\.Empty\)\);", panel);
+        // Save with no folder chosen gave Guid.Empty, the root: a type in a folder left it unasked. Since R5.16
+        // (types/t31-a) nothing moves until a place is chosen: Move is unavailable until then, and does nothing
+        Assert.Contains("SaveDisabled=\"@(!HasChoice)\"", panel, StringComparison.Ordinal);
+        Assert.Matches(@"MoveAsync\(\)\s*\{\s*if \(_moving \|\| !HasChoice\)\s*\{\s*return;", panel);
+        Assert.Contains("type.ParentId = _topLevel ? null : _chosen!.Id;", panel, StringComparison.Ordinal);
     }
 
     [Theory]

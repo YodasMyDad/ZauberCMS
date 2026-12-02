@@ -111,6 +111,7 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeEdi
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.ContentTypeReorder
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.AddTab
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ChangeTab
+ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ContentTypeDeleteRefusal
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ContentTypePropertySettingsEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.ListContentTypeProperties
 ZauberCMS.Components: ZauberCMS.Components.Admin.StructureSection.Dialogs.MoveContentType

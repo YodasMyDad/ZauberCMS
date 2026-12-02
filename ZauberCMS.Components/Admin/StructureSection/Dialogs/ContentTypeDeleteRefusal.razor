@@ -1,0 +1,103 @@
+@using ZauberCMS.Core
+@using ZauberCMS.Core.Content
+@using ZauberCMS.Core.Content.Models
+@* The body of a type delete refused before any red confirm (R5.13, R5.16; mock-ups types/t11-a, t32-a…t32-d; RV-39):
+   why, in a sentence with the name in bold, what to do, then what uses it: the types (a composition's, a folder's),
+   each a link to its page with its kind, or an element type's pages, each a link with its address (or "Recycle bin")
+   and how it holds the blocks as a status badge; a line says what Draft means when one is. In the confirm's dialog
+   (AdminConfirmOptions.Alert), with Close only. *@
+@if (Lede != null)
+{
+    <p class="zauber-dlg-text">@Lede</p>
+}
+@if (!string.IsNullOrWhiteSpace(Help))
+{
+    <p class="zauber-dlg-text">@Help</p>
+}
+@if (Types is { Count: > 0 })
+{
+    <ul class="zauber-dlg-refs" aria-label="@ListLabel">
+        @foreach (var type in Types)
+        {
+            <li @key="type.Id">
+                <RadzenIcon Icon="@TypeIcon(type)" aria-hidden="true"/>
+                <span class="zauber-dlg-ref-text">
+                    <a href="@NavigationManager.ToSiteUrl($"{Urls.AdminStructureUpdateContentType}/{type.Id}")"
+                       class="rz-link zauber-dlg-ref-name" title="@type.Name">@type.Name</a>
+                    <span class="zauber-dlg-ref-meta">@KindText(type)</span>
+                </span>
+            </li>
+        }
+    </ul>
+}
+@if (Pages is { Count: > 0 })
+{
+    <ul class="zauber-dlg-refs zauber-dlg-pages" aria-label="@ListLabel">
+        @foreach (var page in Pages)
+        {
+            <li @key="page.Id">
+                <RadzenIcon Icon="@(PageIcons?.GetValueOrDefault(page.ContentTypeId) ?? "description")" aria-hidden="true"/>
+                <span class="zauber-dlg-ref-text">
+                    <a href="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{page.Id}")"
+                       class="rz-link zauber-dlg-ref-name" title="@PageName(page)">@PageName(page)</a>
+                    <span class="zauber-dlg-ref-meta" title="@PagePlace(page)">@PagePlace(page)</span>
+                </span>
+                @switch (page.State)
+                {
+                    case ContentTypeUsageState.Live:
+                        <RadzenBadge BadgeStyle="BadgeStyle.Success" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_statusPublished"]</RadzenBadge>
+                        break;
+                    case ContentTypeUsageState.Draft:
+                        <RadzenBadge BadgeStyle="BadgeStyle.Warning" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_versionStatusDraft"]</RadzenBadge>
+                        break;
+                    default:
+                        <RadzenBadge BadgeStyle="BadgeStyle.Danger" Shade="Shade.Lighter" class="zauber-status-badge"><span class="zauber-dot" aria-hidden="true"></span>@L["content_statusInRecycleBin"]</RadzenBadge>
+                        break;
+                }
+            </li>
+        }
+    </ul>
+    @if (Pages.Any(p => p.State == ContentTypeUsageState.Draft))
+    {
+        <p class="zauber-dlg-note">@L["structure_elementTypeInUseDraft"]</p>
+    }
+}
+
+@code {
+    /// <summary>Why it can't be deleted, the name in bold.</summary>
+    [Parameter] public RenderFragment? Lede { get; set; }
+
+    /// <summary>What to do first, when the lede doesn't say it.</summary>
+    [Parameter] public string? Help { get; set; }
+
+    /// <summary>The types that hold it back (a composition's users, a folder's contents), in name order.</summary>
+    [Parameter] public IReadOnlyList<ContentType>? Types { get; set; }
+
+    /// <summary>The pages that hold an element type's blocks (<see cref="ContentTypeUsage.BlockPages"/>).</summary>
+    [Parameter] public IReadOnlyList<ContentTypeUsagePage>? Pages { get; set; }
+
+    /// <summary>The icons of <see cref="Pages"/>' content types, by type id.</summary>
+    [Parameter] public IReadOnlyDictionary<Guid, string>? PageIcons { get; set; }
+
+    /// <summary>The list's accessible name ("Types that use SEO", "Pages with Hero blocks").</summary>
+    [Parameter] public string? ListLabel { get; set; }
+
+    private static string TypeIcon(ContentType type) =>
+        type.IsFolder ? "folder" : string.IsNullOrWhiteSpace(type.Icon) ? "description" : type.Icon;
+
+    private string KindText(ContentType type) => type switch
+    {
+        { IsFolder: true } => L["general_folder"],
+        { IsComposition: true } => L["structure_kindComposition"],
+        { IsElementType: true } => L["structure_kindElementType"],
+        _ => L["content_contentType"]
+    };
+
+    private string PageName(ContentTypeUsagePage page) =>
+        string.IsNullOrWhiteSpace(page.Name) ? L["content_usageNoName"] : page.Name;
+
+    // Where the page is: its address, or the recycle bin
+    private string PagePlace(ContentTypeUsagePage page) => page.State == ContentTypeUsageState.RecycleBin
+        ? L["content_recycleBin"]
+        : ContentUrl.SiteRelative(page.Url) ?? "/";
+}

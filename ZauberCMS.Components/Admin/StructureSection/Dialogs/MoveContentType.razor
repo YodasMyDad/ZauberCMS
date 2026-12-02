@@ -1,85 +1,159 @@
-﻿@using ZauberCMS.Components.Admin.StructureSection.Navigation
-@* A form, so Enter in a box saves as Save does; Cancel beside it (ZP-231, Roadmap D443) *@
-<form @onsubmit="Save" @onsubmit:preventDefault>
-@* The instruction in the help role, not a heading: the panel's title is its heading (Roadmap D362) *@
-<p class="zauber-help" id="moveContentTypeInstruction">@(L["structure_chooseWhereToMove", Item.Name ?? string.Empty])</p>
-
-<EditorRow>
-    <CentreColumn>
-        @* The root, said as the content's Move says it: Save with nothing chosen leaves the type where it is (ZA-591) *@
-        @if (Item.ParentId != null)
-        {
-            <div class="zauber-tree-top">
-                <TreeButton Icon="start" Name="@L["content_moveToRoot"]" OnClick="SetAsRoot"/>
+﻿@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Shared
+@* Move a type or folder (R5.16; mock-up types/t31-a; RV-39, as the content's Move, R3.16, c10-b): choose a place, then
+   press Move; nothing moves before (today "Move to root" moved at once). "The top level" first, then the folders of the
+   item's own tree only, as Umbraco's move-to picker lists them (foldersOnly): a type goes at the top level or in a
+   folder. A folder can't go in itself or a folder under it: those are greyed out (ContentTypeTree.Selectable), so the
+   refusal comes before the button. Move runs here, busy as "Moving…": the panel closes and says so; a move the server
+   refuses closes it with the error toast. A form, so Enter moves as the button does (D443). *@
+<form @onsubmit="MoveAsync" @onsubmit:preventDefault>
+    <p class="zauber-flow-lede">@EmphasisedText.Format(L["structure_chooseWhereToMove"], Item.Name ?? string.Empty)</p>
+    <p class="zauber-flow-offhelp" id="@_offHelpId">@L["structure_moveFoldersOnly"]</p>
+    <RadzenCard class="zauber-box zauber-tabcard" role="group" aria-label="@L["content_places"]">
+        <div class="zauber-box-body zauber-places">
+            <button type="button" class="zauber-place-top" aria-pressed="@(_topLevel ? "true" : "false")"
+                    @onclick="ChooseTopLevel">
+                <RadzenIcon Icon="start" aria-hidden="true"/>
+                @L["content_theTopLevel"]
+            </button>
+            <div class="zauber-place-pick">
+                <ContentTypeTree Value="@_treeValue" ValueChanged="@OnTreeChanged" FoldersOnly="true"
+                                 OnlyElementTypes="@ElementTypes" OnlyCompositions="@Compositions"
+                                 DisableContextMenu="true" DisableSectionOnlyContextMenu="true"
+                                 Selectable="@CanTake" AriaLabel="@L["structure_moveTreeLabel", Item.Name ?? string.Empty]"
+                                 AriaDescribedBy="@_offHelpId"/>
             </div>
-        }
-        @* The tree is the group the instruction names (Roadmap D152, D155) *@
-        <div role="group" aria-labelledby="moveContentTypeInstruction">
-            @if (IsElementType)
-            {
-                <ElementTypesTree
-                    ValueChanged="OnValueChangedHandler"
-                    DisableContextMenu="@(true)"/>
-            }
-            else if (IsComposition)
-            {
-                <CompositionsTree
-                    ValueChanged="OnValueChangedHandler"
-                    DisableContextMenu="@(true)"/>
-            }
-            else
-            {
-                <ContentTypeTree
-                    ValueChanged="OnValueChangedHandler"
-                    DisableContextMenu="@(true)"/>
-            }
         </div>
-    </CentreColumn>
-</EditorRow>
+    </RadzenCard>
+    <p class="zauber-flow-status" role="status">@Status</p>
 
-<AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+    <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["general_move"]" SaveBusyText="@L["general_moving"]"
+                        IsBusy="@_moving" SaveDisabled="@(!HasChoice)" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>
 
-
 @code {
+    /// <summary>The type or folder to move.</summary>
     [Parameter, EditorRequired] public ContentType Item { get; set; } = null!;
+
+    /// <summary>No longer read: the item's own parent is where it is (<see cref="Item"/>).</summary>
+    [Obsolete("The panel reads the item's parent from Item; this is not read.")]
     [Parameter] public Guid? ParentId { get; set; }
+
+    /// <summary>The element types' tree (its folders); <see cref="Item"/>'s own kind when not set.</summary>
     [Parameter] public bool IsElementType { get; set; }
+
+    /// <summary>The compositions' tree (its folders); <see cref="Item"/>'s own kind when not set.</summary>
     [Parameter] public bool IsComposition { get; set; }
 
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
 
-    [Inject] NotificationService NotificationService { get; set; } = null!;
-    
-    private void OnValueChangedHandler(object value)
+    private readonly string _offHelpId = $"zauberMoveTypeOff{Guid.NewGuid():N}";
+
+    // What the tree shows chosen: the folder chosen, none while the top level is
+    private object? _treeValue;
+    private ContentType? _chosen;
+    private bool _topLevel;
+    private bool _moving;
+
+    // A folder's own subtree, itself included: it can't go there
+    private HashSet<Guid> _ownSubtree = [];
+
+    private bool ElementTypes => IsElementType || Item.IsElementType;
+    private bool Compositions => IsComposition || Item.IsComposition;
+
+    private bool HasChoice => _chosen != null || _topLevel;
+
+    // Once: a side panel hands its parameters in again on every render (ZA-411)
+    protected override async Task OnInitializedAsync()
     {
-        if (value is ContentType baseItem)
+        _ownSubtree = [Item.Id];
+        if (!Item.IsFolder)
         {
-            if (!baseItem.IsFolder)
-            {
-                NotificationService.ToastError(L["structure_moveIntoFoldersOnly"]);
-            }
-            else
-            {
-                if (baseItem.Id != Item.Id)
-                {
-                    ParentId = baseItem.Id;   
-                }   
-            }
+            return;
         }
-        else
+
+        // The folders below it, from every folder of its tree: few, read once
+        var folders = (await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
         {
-            NotificationService.ToastError(L["structure_notAContentType"]);
+            OnlyFolders = true, OnlyElementTypes = ElementTypes, OnlyCompositions = Compositions,
+            AmountPerPage = int.MaxValue
+        })).Items.ToLookup(x => x.ParentId);
+        var below = new Queue<Guid>([Item.Id]);
+        while (below.TryDequeue(out var id))
+        {
+            foreach (var child in folders[id].Where(child => _ownSubtree.Add(child.Id)))
+            {
+                below.Enqueue(child.Id);
+            }
         }
     }
 
-    private async Task Save()
+    private bool CanTake(ContentType folder) => !_ownSubtree.Contains(folder.Id);
+
+    private void OnTreeChanged(object? value)
     {
-        await BlazoredModal.CloseAsync(ModalResult.Ok(ParentId ?? Guid.Empty));
+        _treeValue = value;
+        if (value is ContentType { IsFolder: true } folder && CanTake(folder))
+        {
+            _chosen = folder;
+            _topLevel = false;
+        }
     }
 
-    private async Task SetAsRoot()
+    private void ChooseTopLevel()
     {
-        await BlazoredModal.CloseAsync(ModalResult.Ok(Guid.Empty));
+        // The folder chosen before is no longer selected: the tree's value goes from it to none
+        _treeValue = null;
+        _chosen = null;
+        _topLevel = true;
+    }
+
+    // Where it goes, or what to do first: Move is unavailable until a place is chosen, and this says why (guide §2.1)
+    private RenderFragment Status => _topLevel
+        ? EmphasisedText.Format(L["structure_moveToTheTopLevel"], Item.Name ?? string.Empty)
+        : _chosen != null
+            ? EmphasisedText.Format(L["structure_moveStatus"], Item.Name ?? string.Empty, _chosen.Name ?? string.Empty)
+            : EmphasisedText.Format(L["structure_chooseMovePlace"], Item.Name ?? string.Empty);
+
+    private async Task MoveAsync()
+    {
+        if (_moving || !HasChoice)
+        {
+            return;
+        }
+
+        _moving = true;
+        try
+        {
+            // The stored type, not the tree's copy: a save of an older copy that would delete content is refused
+            var type = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = Item.Id });
+            if (type == null)
+            {
+                NotificationService.ToastError(L["general_actionFailed"], L["structure_typeNotLoaded"]);
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+                return;
+            }
+
+            type.ParentId = _topLevel ? null : _chosen!.Id;
+            var result = await ContentService.SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = type });
+            NotificationService.ToastResult(result, L["content_movedNamed", type.Name ?? string.Empty], L);
+            if (!result.Success)
+            {
+                // Refused (a change made meanwhile): said in the error toast, with nothing moved
+                await BlazoredModal.CloseAsync(ModalResult.Cancel());
+                return;
+            }
+
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            await AppState.NotifyContentTypeChanged(result.Entity ?? type, user.GetUserName() ?? string.Empty);
+            await BlazoredModal.CloseAsync(ModalResult.Ok(result.Entity ?? type));
+        }
+        finally
+        {
+            _moving = false;
+        }
     }
 }

@@ -1,22 +1,21 @@
-﻿using Blazored.Modal;
-using Blazored.Modal.Services;
+﻿using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
 using ZauberCMS.Components.Admin.StructureSection.Dialogs;
 using ZauberCMS.Core;
-using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
-using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
-using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Shared;
 
 namespace ZauberCMS.Components.ContextMenus.Structure;
 
-public class MoveContentTypeContextMenu(NotificationService notificationService, IContentService contentService, IMembershipService membershipService, AppState appState, IStringLocalizer<ZauberText> text)
-    : ITreeContextMenu
+/// <summary>
+/// Moves a type or folder to the top level or a folder of its own tree (UI redesign R5.16, mock-up <c>types/t31-a</c>;
+/// RV-39): the Move panel lists folders only and moves when Move is pressed, saying so.
+/// </summary>
+public class MoveContentTypeContextMenu(IStringLocalizer<ZauberText> text) : ITreeContextMenu
 {
     public List<string> Sections { get; } = [];
 
@@ -34,53 +33,26 @@ public class MoveContentTypeContextMenu(NotificationService notificationService,
         return args.Value is ContentType;
     }
 
-    private IModalReference? Modal { get; set; }
-
-    public async Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e,
+    public Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e,
         NavigationManager navigationManager,
-        ContextMenuService contextMenuService, 
+        ContextMenuService contextMenuService,
         IModalService modalService)
     {
         contextMenuService.Close();
-        var baseItem = (ContentType)args.Value!;
-        
+        if (args.Value is not ContentType item)
+        {
+            return Task.CompletedTask;
+        }
+
+        // The panel moves it, says so and reloads the trees (AppState); its title is the verb, the item under it
         var parameters = new Dictionary<string, object>
         {
-            { nameof(MoveContentType.Item), baseItem },
-            // Where it is now: Save with no folder chosen leaves it there (it went to the root, ZA-591)
-            { nameof(MoveContentType.ParentId), baseItem.ParentId! },
-            { nameof(MoveContentType.IsElementType), baseItem.IsElementType },
-            { nameof(MoveContentType.IsComposition), baseItem.IsComposition }
+            { nameof(MoveContentType.Item), item },
+            { nameof(MoveContentType.IsElementType), item.IsElementType },
+            { nameof(MoveContentType.IsComposition), item.IsComposition }
         };
-
-        Modal = modalService.OpenSidePanel<MoveContentType>(text["contextMenus_moveContentType"], parameters);
-        var result = await Modal.Result;
-
-        if (result is { Confirmed: true, Data: Guid parentId })
-        {
-            if (parentId == Guid.Empty)
-            {
-                baseItem.ParentId = null;
-            }
-            else
-            {
-                baseItem.ParentId = parentId;
-            }
-
-            var user = await membershipService.GetCurrentUser();
-
-            var copyContentTypeResult = await contentService.SaveContentTypeAsync(new SaveContentTypeParameters
-                { ContentType = baseItem });
-            if (!copyContentTypeResult.Success)
-            {
-                notificationService.ToastMessages(copyContentTypeResult.Messages, text);
-            }
-            else
-            {
-                notificationService.ToastSuccess(text["content_movedNamed", baseItem.Name ?? string.Empty]);
-                await appState.NotifyContentTypeChanged(baseItem, user?.UserName ?? "Unknown");
-            }
-        }
+        modalService.OpenSidePanel<MoveContentType>(text["general_move"], item.Name, "drive_file_move", parameters);
+        return Task.CompletedTask;
     }
 
     public int SortOrder => -98;

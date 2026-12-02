@@ -317,7 +317,16 @@ public static class TreeExtensions
         builder.CloseElement();
     }
 
-    public static RenderFragment<T> CreateContentTypeTreeTemplate<T>() where T : class
+    public static RenderFragment<T> CreateContentTypeTreeTemplate<T>() where T : class =>
+        CreateContentTypeTreeTemplate<T>(null, null);
+
+    /// <summary>
+    /// As <see cref="CreateContentTypeTreeTemplate{T}()"/>, for a picker: a type or folder <paramref name="selectable"/>
+    /// refuses is greyed out (<see cref="TreeItemOffAttribute"/>) and said as ", can't be chosen" in the admin's
+    /// language (the Move panel's folders, R5.16).
+    /// </summary>
+    internal static RenderFragment<T> CreateContentTypeTreeTemplate<T>(Func<ContentType, bool>? selectable,
+        IStringLocalizer<ZauberText>? text) where T : class
     {
         return context => builder =>
         {
@@ -339,7 +348,21 @@ public static class TreeExtensions
                 // One line, cut with an ellipsis; the whole name in its tooltip (R2.5)
                 builder.AddAttribute(4, "class", "zauber-tree-name");
                 builder.AddAttribute(5, "title", content.Name);
-                builder.AddContent(6, content.Name); // the text
+                if (selectable != null && !selectable(content))
+                {
+                    // A place a picker can't choose: its row is aria-disabled, set by the tree's script from this mark
+                    builder.AddAttribute(6, TreeItemOffAttribute, "true");
+                }
+
+                builder.AddContent(7, content.Name); // the text
+                if (text != null && selectable != null && !selectable(content))
+                {
+                    builder.OpenElement(8, "span");
+                    builder.AddAttribute(9, "class", "rz-sr-only");
+                    builder.AddContent(10, text["editors_pickerCannotChoose"].Value);
+                    builder.CloseElement();
+                }
+
                 builder.CloseElement();
             }
         };

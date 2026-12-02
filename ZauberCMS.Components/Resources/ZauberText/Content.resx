@@ -273,10 +273,6 @@
     <value>You can restore it from the recycle bin.</value>
     <comment>The move-to-bin confirm's line under its title (content_moveToRecycleBinConfirm; s12-a)</comment>
   </data>
-  <data name="content_moveToRoot" xml:space="preserve">
-    <value>Move to root</value>
-    <comment>Move dialog: make the page a root page</comment>
-  </data>
   <data name="content_moveToTheTopLevel" xml:space="preserve">
     <value>{0} will be moved to the top level.</value>
     <comment>Move panel: the status line when The top level is chosen. {0} = the page's name</comment>
