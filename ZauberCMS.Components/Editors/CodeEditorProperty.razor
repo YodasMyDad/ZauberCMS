@@ -106,9 +106,11 @@
             if (await module.InvokeAsync<bool>("whenMonaco", 10_000))
             {
                 // Our theme for the admin's mode, its colours from the tokens; the script switches every Monaco when
-                // the admin's mode changes (data-zauber-theme), so nothing here has to
-                _zauberTheme = await module.InvokeAsync<string>("zauberTheme");
+                // the admin's mode changes (data-zauber-theme), so nothing here has to. Taken only once the script
+                // follows the switch: else Monaco's own themes and the switch here, as before
+                var theme = await module.InvokeAsync<string>("zauberTheme");
                 await module.InvokeVoidAsync("followAdminTheme");
+                _zauberTheme = theme;
             }
         }
         catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException)
