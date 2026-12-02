@@ -108,7 +108,8 @@ public class RolesTests(AdminSite site)
             await tools.GetByRole(AriaRole.Button, new() { Name = "Add tab" }).ClickAsync();
             var panel = page.Locator(Panel);
             await panel.Locator("input[name=tabName]").FillAsync("Address");
-            await panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+            // A new tab's panel names its button by what it does (R5.2, the shared Add tab panel)
+            await panel.GetByRole(AriaRole.Button, new() { Name = "Add tab", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".zauber-ws-tabs [role=tab]")).ToHaveTextAsync(["Sections", "Address"]);
             await Assertions.Expect(page.Locator(".zauber-ws-tabs [role=tab]").Nth(1)).ToHaveAttributeAsync("aria-selected", "true");
             var empty = page.Locator("[role=tabpanel]:not([hidden]) .zauber-empty");

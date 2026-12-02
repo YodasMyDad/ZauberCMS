@@ -6443,6 +6443,8 @@ button.zauber-tree-load-more {
   .zauber-listbox .rz-listbox-filter-container .rz-inputtext {
     min-height: var(--zauber-size-touch-target);
   }
+}
+
 /* ---- Users (UI redesign R7.6–R7.8; guide §7.10; mock-ups screens-05-12/s09-b, admin/p10-*, p04-*, p11-*, p12-*): a
    role's users list on the list view's pattern, the user and role pages on the one editor surface ---- */
 
@@ -6452,23 +6454,6 @@ button.zauber-tree-load-more {
   font: var(--zauber-type-small) var(--zauber-font-sans);
   color: var(--zauber-color-text-secondary);
   white-space: nowrap;
-/* ---- The content type workspace (R5.1–R5.3, R5.17, R5.19; guide §7.10; mock-ups types/t01-a, t07-a, t20-a, t20-b,
-   t21-a, s06-a). Content inside the shared surface only: the band, tabs, cards and rows are the surface's. ---- */
-
-/* The type's alias in the band's meta line: the lock, then the alias in the mono face (the old name-box alias, above,
-   sat over the name's box) */
-.zauber-ws-meta .zauber-alias {
-  position: static;
-  height: auto;
-  max-width: none;
-  min-width: 0;
-  gap: calc(var(--zauber-space-1) / 2);
-  pointer-events: auto;
-  font-family: var(--zauber-font-mono);
-  white-space: nowrap;
-}
-
-.zauber-alias-text {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -6549,6 +6534,31 @@ button.zauber-ws-icon:focus-visible {
   .zauber-users-roles .rz-chkbox-label {
     display: inline-flex;
     align-items: center;
+    min-height: var(--zauber-size-touch-target);
+  }
+}
+
+/* ---- The content type workspace (R5.1–R5.3, R5.17, R5.19; guide §7.10; mock-ups types/t01-a, t07-a, t20-a, t20-b,
+   t21-a, s06-a). Content inside the shared surface only: the band, tabs, cards and rows are the surface's. ---- */
+
+/* The type's alias in the band's meta line: the lock, then the alias in the mono face (the old name-box alias, above,
+   sat over the name's box) */
+.zauber-ws-meta .zauber-alias {
+  position: static;
+  height: auto;
+  max-width: none;
+  min-width: 0;
+  gap: calc(var(--zauber-space-1) / 2);
+  pointer-events: auto;
+  font-family: var(--zauber-font-mono);
+  white-space: nowrap;
+}
+
+.zauber-alias-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .zauber-alias .rz-button.zauber-alias-lock {
   width: var(--zauber-space-6);
   min-width: var(--zauber-space-6);
