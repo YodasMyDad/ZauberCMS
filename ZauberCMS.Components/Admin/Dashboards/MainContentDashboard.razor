@@ -16,10 +16,10 @@
    the site has no pages yet, then Your activity and Recent activity as card lists (5 rows initially, +5 via Show more).
    No RadzenDataGrid, no duplicate Pagination landmarks (ZA-713). *@
 <div class="zauber-dash zauber-content-dash">
-    <AdminBox Body="AdminBoxBody.Padded" class="zauber-dash-welcome">
-        <AdminHeading Role="AdminHeadingRole.Box" Level="2">@WelcomeHeading</AdminHeading>
+    <div class="zauber-dash-welcome">
+        <AdminHeading Role="AdminHeadingRole.Page" Level="2">@WelcomeHeading</AdminHeading>
         <p class="zauber-help">@L["dashboards_welcomeHelp"]</p>
-    </AdminBox>
+    </div>
 
     @if (_unpublishedCount > 0)
     {

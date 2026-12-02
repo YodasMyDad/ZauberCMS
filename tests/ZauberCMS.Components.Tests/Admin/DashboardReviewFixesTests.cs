@@ -615,6 +615,26 @@ public class DashboardReviewFixesTests
         Assert.Contains("var(--zauber-color-surface-hover)", match.Groups["body"].Value, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ZA1501_UnpublishedContentList_clears_panel_subtitle_when_load_fails()
+    {
+        using var context = new AdminTestContext();
+        context.Services.AddScoped<Blazored.Modal.Services.IModalService, Blazored.Modal.Services.ModalService>();
+        context.Services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+        {
+            nameof(IContentService.GetDataGridContentAsync) => Task.FromException<DataGridResult<Content>>(new InvalidOperationException("boom")),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        var host = context.Render<Blazored.Modal.CascadingBlazoredModal>();
+        var modalService = context.Services.GetRequiredService<Blazored.Modal.Services.IModalService>();
+        host.InvokeAsync(() => ZauberCMS.Core.Extensions.DialogExtensions.OpenSidePanel<UnpublishedContentList>(
+            modalService, "Unpublished content", "3 pages", "unpublished"));
+
+        host.WaitForAssertion(() => Assert.NotEmpty(host.FindAll(".zauber-load-error")));
+        Assert.Empty(host.FindAll(".zauber-panel-subtitle"));
+    }
+
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

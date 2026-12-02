@@ -434,6 +434,9 @@ html[data-zauber-theme="dark"] .zauber-account {
         min-height: var(--zauber-size-touch-target);
         inset-inline-end: 0;
         top: 0;
+        border: var(--rz-border-width) solid transparent;
+        background-clip: padding-box;
+        border-radius: var(--zauber-radius-md);
     }
 }
 

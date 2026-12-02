@@ -7944,8 +7944,8 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: var(--zauber-space-4);
 }
 
-/* Welcome card and Unpublished content card (s08-a, s08-c, s10-b) */
-.zauber-dash-welcome > .zauber-box-body.is-padded {
+/* Welcome block (directly on canvas, no card border: s08-a, s08-c, s10-b; ZA-1500) and Unpublished content card */
+.zauber-dash-welcome {
   display: flex;
   flex-direction: column;
   gap: var(--zauber-space-1);
@@ -8120,6 +8120,12 @@ input[type="search"]::-webkit-search-cancel-button {
   background: var(--zauber-color-surface-alt);
 }
 
+/* Desktop Media dashboard non-image file icons sit in a bordered 36x36 tile matching image thumbnails (p09-a, ZA-1502) */
+.zauber-media-dash-table .zauber-dash-row-icon {
+  border-radius: var(--zauber-radius-sm);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
 /* C13 Unpublished content panel (workspace/c13-a..c13-e) */
 .zauber-unpub-lede {
   margin: 0 0 var(--zauber-space-4);
@@ -8156,11 +8162,12 @@ input[type="search"]::-webkit-search-cancel-button {
   white-space: nowrap;
   text-overflow: ellipsis;
   font: var(--zauber-type-label) var(--zauber-font-sans);
-  color: var(--zauber-color-accent-text);
+  color: var(--zauber-color-text-title);
   text-decoration: none;
 }
 
 .zauber-unpub-link:hover {
+  color: var(--zauber-color-accent-text);
   text-decoration: underline;
   text-underline-offset: var(--zauber-size-underline);
 }

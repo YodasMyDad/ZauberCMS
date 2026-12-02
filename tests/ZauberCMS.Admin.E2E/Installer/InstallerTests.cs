@@ -503,12 +503,17 @@ public class InstallerTests(AdminSite site)
                      ?? @"C:\Projects\ZauberCMS-artifacts\after-p8\p8c";
         Directory.CreateDirectory(outDir);
 
-        async Task ShotAsync(IPage page, string name) =>
+        var axeLines = new List<string>();
+        async Task ShotAsync(IPage page, string name)
+        {
+            await AssertAxeCleanAsync(page, name);
+            axeLines.Add($"{name}: 0");
             await page.ScreenshotAsync(new PageScreenshotOptions
             {
                 Path = Path.Combine(outDir, name + ".png"),
                 FullPage = true
             });
+        }
 
         // 1. j05-a (SQLite), j05-b (SQL Server fields + tested), j05-c (PostgreSQL conn string failed)
         await using (var app = await ScratchInstallerSite.StartAsync(configuredDb: false))
@@ -682,6 +687,8 @@ public class InstallerTests(AdminSite site)
                 await ShotAsync(page, $"j05-n-too-many-attempts-{suffix}");
             }
         }
+
+        await File.WriteAllLinesAsync(Path.Combine(outDir, "axe-installer.txt"), axeLines, Ct);
     }
 
     private async Task<IBrowserContext> NewContextAsync(string baseUrl, int width, int height,
