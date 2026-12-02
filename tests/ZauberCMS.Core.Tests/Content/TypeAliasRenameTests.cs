@@ -1,6 +1,8 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
+using ZauberCMS.Core.Content.Services;
 using ZauberCMS.Core.Tests.Infrastructure;
 using static ZauberCMS.Core.Tests.Infrastructure.ContentBuilder;
 
@@ -213,6 +215,97 @@ public class TypeAliasRenameTests : IAsyncLifetime
         Assert.Equal("news", (await _build.StoredTypeAsync(news.Id)).Alias);
         Assert.Equal("news", (await _build.LoadAsync(page.Id)).ContentTypeAlias);
     }
+
+    // ZA-962: the versions are read a batch at a time, as their id and the snapshot column a pass rewrites, and that
+    // column alone is written back: more versions than a batch all take the new aliases, and nothing else of them
+    // changes (their property snapshots, which are never read, above all)
+    [Fact]
+    public async Task ZA962_every_version_of_many_takes_the_new_aliases_and_keeps_its_other_columns()
+    {
+        var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+        var article = await _build.TypeAsync("article", properties: [TextBox("heading"), BlockList("blocks")]);
+        var block = await _build.NewAsync(card, "Card", ("title", "live"));
+        var page = await _build.NewAsync(article, "News", ("heading", "live"), ("blocks", Ids(block)));
+        await _build.SaveTreeOkAsync(page, block);
+        var extra = ContentService.TypeAliasVersionBatch + 5;
+        var dateCreated = new DateTime(2026, 11, 1, 9, 30, 0, DateTimeKind.Utc);
+        await _site.QueryDatabaseAsync(async db =>
+        {
+            var first = await db.ContentVersions.AsNoTracking().FirstAsync(v => v.ContentId == page.Id, Ct);
+            for (var i = 0; i < extra; i++)
+            {
+                db.ContentVersions.Add(new ContentVersion
+                {
+                    ContentId = page.Id,
+                    VersionNumber = 100 + i,
+                    VersionName = $"Extra {i}",
+                    Comments = $"extra {i}",
+                    CreatedById = _site.CurrentUser.Id,
+                    DateCreated = dateCreated,
+                    Snapshot = JsonCopy(first.Snapshot),
+                    PropertySnapshots = JsonCopy(first.PropertySnapshots),
+                    BlockListSnapshots = JsonCopy(first.BlockListSnapshots),
+                    Tags = ["kept"],
+                    ContentSize = 1234
+                });
+            }
+
+            return await db.SaveChangesAsync(Ct);
+        });
+        var before = (await VersionsAsync(page.Id)).ToDictionary(v => v.Id);
+        Assert.Equal(extra + 1, before.Count);
+
+        using (var recorder = SaveHookRecorder.Start())
+        {
+            await ChangeAliasAsync(article.Id, "story");
+
+            // The save hooks see each version it writes, as the row it writes: its id, page and number, and the
+            // snapshot with the new alias; its property snapshots were never read
+            var written = recorder.Before<ContentVersion>(EntityState.Modified);
+            Assert.Equal(before.Keys.Order(), written.Select(v => v.Id).Order());
+            Assert.All(written, v =>
+            {
+                Assert.Equal(page.Id, v.ContentId);
+                Assert.Equal(before[v.Id].VersionNumber, v.VersionNumber);
+                Assert.Equal("story", v.Snapshot.ContentTypeAlias);
+                Assert.Empty(v.PropertySnapshots);
+            });
+        }
+
+        await ChangeAliasAsync(card.Id, "tile");
+
+        var after = await VersionsAsync(page.Id);
+        Assert.Equal(before.Count, after.Count);
+        foreach (var version in after)
+        {
+            var was = before[version.Id];
+            Assert.Equal("story", version.Snapshot.ContentTypeAlias);
+            Assert.All(version.BlockListSnapshots.Where(s => s.ContentId == block.Id),
+                s => Assert.Equal("tile", s.ContentSnapshot.ContentTypeAlias));
+            Assert.NotEmpty(version.BlockListSnapshots);
+            // The rest of the row as it was: the snapshots' other members and every other column
+            Assert.Equal(was.Snapshot.Name, version.Snapshot.Name);
+            Assert.Equal(JsonSerializer.Serialize(was.PropertySnapshots), JsonSerializer.Serialize(version.PropertySnapshots));
+            Assert.Equal(
+                JsonSerializer.Serialize(was.BlockListSnapshots.Select(s => s.PropertySnapshots)),
+                JsonSerializer.Serialize(version.BlockListSnapshots.Select(s => s.PropertySnapshots)));
+            Assert.Equal(was.ContentId, version.ContentId);
+            Assert.Equal(was.VersionNumber, version.VersionNumber);
+            Assert.Equal(was.VersionName, version.VersionName);
+            Assert.Equal(was.Comments, version.Comments);
+            Assert.Equal(was.CreatedById, version.CreatedById);
+            Assert.Equal(was.DateCreated, version.DateCreated);
+            Assert.Equal(was.Status, version.Status);
+            Assert.Equal(was.IsLatestDraft, version.IsLatestDraft);
+            Assert.Equal(was.IsCurrentPublished, version.IsCurrentPublished);
+            Assert.Equal(was.Tags, version.Tags);
+            Assert.Equal(was.ContentSize, version.ContentSize);
+        }
+
+        Assert.Contains(after, v => v.PropertySnapshots.Any(p => p.Value == "live"));
+    }
+
+    private static T JsonCopy<T>(T value) => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value))!;
 
     private async Task ChangeAliasAsync(Guid typeId, string alias)
     {

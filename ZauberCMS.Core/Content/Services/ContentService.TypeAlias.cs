@@ -13,7 +13,8 @@ public partial class ContentService
     /// Stages a change of the type's alias from <paramref name="stored"/>'s to <paramref name="newAlias"/> on what
     /// stores it (RB.8): the type's pages and blocks (recycled ones too), their stored drafts, and the version
     /// snapshots, a page's own and a block's in its page's versions. Staged on <paramref name="dbContext"/>, saved
-    /// with the type, so the save hooks see every row. The rows' <c>DateUpdated</c> stays: it is no edit of the page,
+    /// with the type, so the save hooks see every row (a version as its id, page, number and the snapshot written,
+    /// ZA-962). The rows' <c>DateUpdated</c> stays: it is no edit of the page,
     /// and an editor with it open saves it as usual (the save takes the type's alias then). Umbraco stores no type
     /// alias on content, only the type's id (<c>ContentDto</c>, and a block's <c>BlockItemData.ContentTypeKey</c>).
     /// </summary>
@@ -53,16 +54,26 @@ public partial class ContentService
         }
 
         // Versions hold their snapshots as JSON: found by the type's id in it, and checked member by member, as the
-        // id may be there for another reason. Every version is kept, a recycled or deleted item's too
-        foreach (var version in await dbContext.ContentVersions
-                     .WhereJsonColumnContains(nameof(ContentVersion.Snapshot), typeId)
-                     .AsTracking()
-                     .ToListAsync(cancellationToken))
+        // id may be there for another reason. Every version is kept, a recycled or deleted item's too. A version is
+        // read as its id and the one column a pass rewrites, a batch at a time, never whole (its property snapshots
+        // are the biggest column), and written back as that column alone (ZA-962)
+        var versions = new Dictionary<Guid, ContentVersion>();
+        foreach (var chunk in (await VersionIdsNamingAsync(dbContext, nameof(ContentVersion.Snapshot), typeId,
+                     cancellationToken)).Chunk(TypeAliasVersionBatch))
         {
-            if (version.Snapshot.ContentTypeId == typeId &&
-                !string.Equals(version.Snapshot.ContentTypeAlias, newAlias, StringComparison.Ordinal))
+            foreach (var row in await dbContext.ContentVersions.AsNoTracking()
+                         .Where(v => chunk.Contains(v.Id))
+                         .Select(v => new { v.Id, v.ContentId, v.VersionNumber, v.Snapshot })
+                         .ToListAsync(cancellationToken))
             {
-                version.Snapshot.ContentTypeAlias = newAlias;
+                if (row.Snapshot.ContentTypeId == typeId &&
+                    !string.Equals(row.Snapshot.ContentTypeAlias, newAlias, StringComparison.Ordinal))
+                {
+                    row.Snapshot.ContentTypeAlias = newAlias;
+                    var version = VersionToWrite(dbContext, versions, row.Id, row.ContentId, row.VersionNumber);
+                    version.Snapshot = row.Snapshot;
+                    dbContext.Entry(version).Property(nameof(ContentVersion.Snapshot)).IsModified = true;
+                }
             }
         }
 
@@ -71,17 +82,65 @@ public partial class ContentService
             return;
         }
 
-        foreach (var version in await dbContext.ContentVersions
-                     .WhereJsonColumnContains(nameof(ContentVersion.BlockListSnapshots), typeId)
-                     .AsTracking()
-                     .ToListAsync(cancellationToken))
+        foreach (var chunk in (await VersionIdsNamingAsync(dbContext, nameof(ContentVersion.BlockListSnapshots),
+                     typeId, cancellationToken)).Chunk(TypeAliasVersionBatch))
         {
-            foreach (var block in version.BlockListSnapshots.Where(s => s.ContentSnapshot.ContentTypeId == typeId &&
-                         !string.Equals(s.ContentSnapshot.ContentTypeAlias, newAlias, StringComparison.Ordinal)))
+            foreach (var row in await dbContext.ContentVersions.AsNoTracking()
+                         .Where(v => chunk.Contains(v.Id))
+                         .Select(v => new { v.Id, v.ContentId, v.VersionNumber, v.BlockListSnapshots })
+                         .ToListAsync(cancellationToken))
             {
-                block.ContentSnapshot.ContentTypeAlias = newAlias;
+                var changed = false;
+                foreach (var block in row.BlockListSnapshots.Where(s => s.ContentSnapshot.ContentTypeId == typeId &&
+                             !string.Equals(s.ContentSnapshot.ContentTypeAlias, newAlias, StringComparison.Ordinal)))
+                {
+                    block.ContentSnapshot.ContentTypeAlias = newAlias;
+                    changed = true;
+                }
+
+                if (changed)
+                {
+                    var version = VersionToWrite(dbContext, versions, row.Id, row.ContentId, row.VersionNumber);
+                    version.BlockListSnapshots = row.BlockListSnapshots;
+                    dbContext.Entry(version).Property(nameof(ContentVersion.BlockListSnapshots)).IsModified = true;
+                }
             }
         }
+    }
+
+    /// <summary>How many versions a type alias change reads at a time (ZA-962).</summary>
+    internal const int TypeAliasVersionBatch = 200;
+
+    /// <summary>The ids of the versions whose JSON column <paramref name="column"/> has <paramref name="typeId"/> in it.</summary>
+    private static Task<List<Guid>> VersionIdsNamingAsync(IZauberDbContext dbContext, string column, Guid typeId,
+        CancellationToken cancellationToken) =>
+        dbContext.ContentVersions.WhereJsonColumnContains(column, typeId)
+            .Select(v => v.Id)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>
+    /// The version <paramref name="id"/> as the type save writes it: a row attached with its id, page and number and
+    /// no other value read, so only the snapshot columns marked modified on it are written (<c>UPDATE … SET …</c>),
+    /// through <c>SaveChangesAndLog</c> with the type, whose save hooks see that row. One per version, for both passes.
+    /// </summary>
+    private static ContentVersion VersionToWrite(IZauberDbContext dbContext, Dictionary<Guid, ContentVersion> versions,
+        Guid id, Guid contentId, int versionNumber)
+    {
+        if (versions.TryGetValue(id, out var version))
+        {
+            return version;
+        }
+
+        // A version this context already tracks (nothing in the type save loads one now) is changed where it is
+        version = dbContext.ContentVersions.Local.FindEntry(id)?.Entity;
+        if (version == null)
+        {
+            version = new ContentVersion { Id = id, ContentId = contentId, VersionNumber = versionNumber };
+            dbContext.ContentVersions.Attach(version);
+        }
+
+        versions[id] = version;
+        return version;
     }
 
     /// <summary>
