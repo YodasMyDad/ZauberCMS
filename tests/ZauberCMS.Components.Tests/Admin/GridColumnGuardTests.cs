@@ -26,7 +26,8 @@ public class GridColumnGuardTests
                 .Select(m => (File: Path.GetRelativePath(root, file).Replace('\\', '/'), Tag: m.Value)))
             .ToList();
 
-        Assert.NotEmpty(columns); // the dictionary, languages, content list, domains and redirects grids have one
+        // None today: the dictionary, languages and redirects lists left Radzen's grid in P7 (R7.2, R7.3, R7.5), so no
+        // grid has such a column now; the rule stands for any grid a later change adds
         var open = columns
             .Where(c => !c.Tag.Contains("Sortable=\"false\"", StringComparison.Ordinal) ||
                         !c.Tag.Contains("Filterable=\"false\"", StringComparison.Ordinal))
