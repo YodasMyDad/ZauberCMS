@@ -247,6 +247,19 @@
         StateHasChanged();
     }
 
+    internal void ClearSection()
+    {
+        if (SectionAlias == null && string.IsNullOrEmpty(_sectionName) && TreeState.CurrentSection == null)
+        {
+            return;
+        }
+
+        SectionAlias = null;
+        _sectionName = string.Empty;
+        TreeState.CurrentSection = null;
+        StateHasChanged();
+    }
+
     private bool HasSection => !SectionAlias.IsNullOrWhiteSpace();
 
     // ---- The navigation drawer (R2.4) ----

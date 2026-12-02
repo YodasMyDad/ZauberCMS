@@ -228,4 +228,40 @@
     <value>Your current password</value>
     <comment>Your account panel: the label of the password field next to the new email address</comment>
   </data>
+  <data name="layout_goToSection" xml:space="preserve">
+    <value>Go to {0}</value>
+    <comment>Admin 404 and 403 pages: primary link back to a section's start; {0} = the section's name (e.g. Content)</comment>
+  </data>
+  <data name="layout_noPageAccess" xml:space="preserve">
+    <value>You don't have access to this page</value>
+    <comment>Admin 403 page: heading when a signed-in back-office user is refused an admin page outside a refused section (e.g. an admin-only page)</comment>
+  </data>
+  <data name="layout_noPageAccessDetail" xml:space="preserve">
+    <value>None of your roles gives you access to this page. If you need it, ask an administrator for access.</value>
+    <comment>Admin 403 page: detail text when a signed-in back-office user is refused an admin page outside a refused section</comment>
+  </data>
+  <data name="layout_noSectionAccess" xml:space="preserve">
+    <value>You don't have access to this section</value>
+    <comment>Admin 403 page (j06-b): heading when a signed-in back-office user is refused a section</comment>
+  </data>
+  <data name="layout_noSectionAccessDetail" xml:space="preserve">
+    <value>None of your roles opens {0}. If you need it, ask an administrator to give one of your roles access.</value>
+    <comment>Admin 403 page (j06-b): detail text naming the refused section in bold; {0} = the section's name</comment>
+  </data>
+  <data name="layout_noSectionAccessTitle" xml:space="preserve">
+    <value>No access to {0}</value>
+    <comment>Admin 403 page (j06-b): browser title; {0} = the refused section's name</comment>
+  </data>
+  <data name="layout_pageNotFound" xml:space="preserve">
+    <value>Page not found</value>
+    <comment>Admin 404 page (j06-a): heading and browser title when an address under /admin matches no route</comment>
+  </data>
+  <data name="layout_pageNotFoundDetail" xml:space="preserve">
+    <value>There's no admin page at this address in {0}. The link may be out of date.</value>
+    <comment>Admin 404 page (j06-a): detail text when the unknown address is under a section the user can open; {0} = the section's name</comment>
+  </data>
+  <data name="layout_pageNotFoundNoSectionDetail" xml:space="preserve">
+    <value>There's no admin page at this address. The link may be out of date.</value>
+    <comment>Admin 404 page (j06-a): detail text when the unknown address is under no section the user can open</comment>
+  </data>
 </root>

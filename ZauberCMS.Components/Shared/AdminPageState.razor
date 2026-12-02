@@ -9,7 +9,11 @@
         <RadzenIcon Icon="@Icon"/>
     </span>
     <AdminHeading Role="AdminHeadingRole.Page" Level="1">@Title</AdminHeading>
-    @if (!string.IsNullOrWhiteSpace(Text))
+    @if (TextContent != null)
+    {
+        <p class="zauber-page-state-text">@TextContent</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(Text))
     {
         <p class="zauber-page-state-text">@Text</p>
     }
@@ -31,6 +35,9 @@
 
     /// <summary>One line on why, or what to do.</summary>
     [Parameter] public string? Text { get; set; }
+
+    /// <summary>Rich inline text (e.g. a bold section name) in place of <see cref="Text"/>.</summary>
+    [Parameter] public RenderFragment? TextContent { get; set; }
 
     /// <summary>The link's text, "Go to Content"; shown only with <see cref="ActionUrl"/>.</summary>
     [Parameter] public string? ActionText { get; set; }

@@ -30,6 +30,8 @@ ZauberCMS.Components: ZauberCMS.Components.Account.Shared.RedirectNotAuthorized
 ZauberCMS.Components: ZauberCMS.Components.Account.Shared.RedirectToLogin
 ZauberCMS.Components: ZauberCMS.Components.Account.Shared.StatusMessage
 ZauberCMS.Components: ZauberCMS.Components.Admin.AdminIndex
+ZauberCMS.Components: ZauberCMS.Components.Admin.AdminNoAccess
+ZauberCMS.Components: ZauberCMS.Components.Admin.AdminNotFound
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentEditor
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentIndex
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentInfoRowMenu

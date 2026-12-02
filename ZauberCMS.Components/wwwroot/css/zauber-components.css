@@ -7919,3 +7919,9 @@ input[type="search"]::-webkit-search-cancel-button {
 .zauber-tabcard.zauber-tabcard-compact .zauber-box-body > .zauber-prop-row > .zauber-prop {
   padding-block: var(--zauber-space-3);
 }
+
+/* j06-b: bold section name inside AdminPageState text (.zws-state p b) */
+.zauber-page-state-text strong {
+  font-weight: 600;
+  color: var(--zauber-color-text-title);
+}

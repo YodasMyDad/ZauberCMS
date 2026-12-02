@@ -3,6 +3,8 @@
 public static class Urls
 {
     public const string AdminBaseUrl = "/admin";
+    /// <summary>Where a signed-in user with at least one admin section sees a refused admin address in the admin shell (R8.6, J06-b).</summary>
+    public const string AdminNoAccess = AdminBaseUrl + "/noaccess";
     public const string AdminUsersBaseUrl = AdminBaseUrl + "/users";
     public const string AdminMediaBaseUrl = AdminBaseUrl + "/media";
     public const string AdminContentBaseUrl = AdminBaseUrl + "/content";

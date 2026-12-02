@@ -326,6 +326,38 @@ public static class ZauberSetup
             options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
         });
         authBuilder.AddIdentityCookies();
+        // A signed-in user with at least one admin section who is refused an admin address via HTTP (from
+        // AdminAccessMiddleware or [AuthorizeSection] / [Authorize]) sees the admin no-access shell (j06-b, R8.6,
+        // RV-44) instead of /Account/AccessDenied. Users with no sections, preview pages (c17-c) and non-admin pages
+        // keep /Account/AccessDenied.
+        builder.Services.ConfigureApplicationCookie(options =>
+        {
+            var defaultAccessDenied = options.Events.OnRedirectToAccessDenied;
+            options.Events.OnRedirectToAccessDenied = async context =>
+            {
+                if (HttpMethods.IsGet(context.Request.Method) &&
+                    AdminAccess.IsAdminPath(context.Request.Path) &&
+                    !Content.ContentPreview.IsPreviewPath(context.Request.Path) &&
+                    !context.Request.Path.Equals(Urls.AdminNoAccess, StringComparison.OrdinalIgnoreCase) &&
+                    context.HttpContext.User.Identity?.IsAuthenticated == true)
+                {
+                    var backOfficeAccess = context.HttpContext.RequestServices.GetService<IBackOfficeAccessService>();
+                    if (backOfficeAccess != null)
+                    {
+                        var sections = await backOfficeAccess.GetSectionsAsync(context.HttpContext.User,
+                            context.HttpContext.RequestAborted);
+                        if (sections.Count > 0)
+                        {
+                            var refused = Uri.EscapeDataString(context.Request.Path.Value ?? string.Empty);
+                            context.Response.Redirect(context.Request.PathBase + $"{Urls.AdminNoAccess}?path={refused}");
+                            return;
+                        }
+                    }
+                }
+
+                await defaultAccessDenied(context);
+            };
+        });
 
         // Back-office access per section and role (Roadmap D38, D66-D68): the section policies are built by name
         // (SectionPolicies, [AuthorizeSection]), so a plugin's section needs no registration; the decision is

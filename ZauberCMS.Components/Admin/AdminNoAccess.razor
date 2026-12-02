@@ -1,0 +1,84 @@
+@attribute [Route(Urls.AdminNoAccess)]
+@attribute [AuthorizeSection]
+@layout SectionLayout
+@using Microsoft.AspNetCore.Components.Authorization
+@using ZauberCMS.Core.Membership.Middleware
+@using ZauberCMS.Core.Sections.Interfaces
+
+@* Admin 403 (UI redesign R8.6, RV-44; mock-up account/j06-b): a signed-in user with at least one admin section who is
+   refused an admin address sees the admin shell with only their allowed sections in the header (none current), no
+   sidebar, a lock tile, the refused section's name and a button back to their first section. *@
+<PageTitle>@(_refusedSection != null ? L["layout_noSectionAccessTitle", _refusedSection.Name] : L["layout_noPageAccess"])</PageTitle>
+
+@if (_loaded)
+{
+    <div class="zauber-ws">
+        <div class="zauber-ws-scroll">
+            @if (_refusedSection != null)
+            {
+                <AdminPageState Icon="lock"
+                                Title="@L["layout_noSectionAccess"]"
+                                ActionText="@(_firstSection != null ? L["layout_goToSection", _firstSection.Name].Value : null)"
+                                ActionUrl="@(_firstSection?.IndexUrl is { Length: > 0 } url ? NavigationManager.ToSiteUrl(url) : null)">
+                    <TextContent>@Bold(L["layout_noSectionAccessDetail"].Value, _refusedSection.Name)</TextContent>
+                </AdminPageState>
+            }
+            else
+            {
+                <AdminPageState Icon="lock"
+                                Title="@L["layout_noPageAccess"]"
+                                Text="@L["layout_noPageAccessDetail"]"
+                                ActionText="@(_firstSection != null ? L["layout_goToSection", _firstSection.Name].Value : null)"
+                                ActionUrl="@(_firstSection?.IndexUrl is { Length: > 0 } url ? NavigationManager.ToSiteUrl(url) : null)"/>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The refused admin path passed by the HTTP access-denied redirect.</summary>
+    [SupplyParameterFromQuery(Name = "path")] public string? QueryPath { get; set; }
+
+    /// <summary>The refused admin path passed directly when rendered in-circuit by <see cref="Account.Shared.RedirectNotAuthorized"/>.</summary>
+    [Parameter] public string? RefusedPath { get; set; }
+
+    [CascadingParameter] protected SectionLayout? Layout { get; set; }
+
+    [Inject] public IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+
+    private bool _loaded;
+    private ISection? _refusedSection;
+    private ISection? _firstSection;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Layout?.ClearSection();
+
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var allowed = await BackOfficeAccess.GetSectionsAsync(user);
+        _firstSection = allowed.Count > 0 ? allowed[0] : null;
+
+        var rawPath = !string.IsNullOrWhiteSpace(RefusedPath) ? RefusedPath : QueryPath;
+        if (!string.IsNullOrWhiteSpace(rawPath) && AdminAccess.IsAdminPath(rawPath))
+        {
+            var matched = BackOfficeAccess.GetSectionForPath(rawPath);
+            _refusedSection = matched != null && !allowed.Any(s =>
+                string.Equals(s.Alias, matched.Alias, StringComparison.OrdinalIgnoreCase))
+                ? matched
+                : null;
+        }
+        else
+        {
+            _refusedSection = null;
+        }
+
+        _loaded = true;
+    }
+
+    private static RenderFragment Bold(string text, string value)
+    {
+        var parts = text.Split("{0}", 2);
+        return @<text>@(parts[0])<strong>@value</strong>@(parts.Length > 1 ? parts[1] : string.Empty)</text>;
+    }
+}
