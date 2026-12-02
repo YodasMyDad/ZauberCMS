@@ -101,6 +101,15 @@ public partial class TypeEditorTests
 
             Assert.Equal(place[0], place[1], 1);
             Assert.Equal(place[2] + 6, place[3], 1);
+
+            // ZA-1525 (t35-d): the name box keeps its container's width instead of growing 8px past it via
+            // .zauber-name-field's flex-grow: 1 into the -8px margin-inline-start; its text still aligns with the alias
+            var widths = await sub.EvaluateAsync<double[]>(
+                "sub => { const box = sub.querySelector('.zauber-ws-name-box').getBoundingClientRect(); " +
+                "const input = sub.querySelector('input.zauber-name-input').getBoundingClientRect(); " +
+                "return [box.width, input.width, box.left - input.left]; }");
+            Assert.Equal(widths[0], widths[1], 1);
+            Assert.Equal(8, widths[2], 1);
         }
         finally
         {

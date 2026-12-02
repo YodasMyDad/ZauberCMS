@@ -8290,3 +8290,12 @@ input[type="search"]::-webkit-search-cancel-button {
     animation: none;
   }
 }
+
+/* ---- P9b: workspace name input keeps its container width (ZA-1525, t35-d) ---- */
+/* .zauber-name-field sets flex: 1 1 auto; inside .zauber-ws-name-box (display: flex), that grew the input by +8px into
+   the negative margin-inline-start, making the bordered focus/error box 8px wider than drawn on t35-d. Keep flex-grow 0
+   (as zauber-surface.css draws .zauber-name-input) so the box stays its container's width and its text aligns with the
+   alias below. */
+.zauber-ws-name-box > .rz-textbox.zauber-name-input {
+  flex: 0 1 auto;
+}
