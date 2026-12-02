@@ -7128,6 +7128,52 @@ The decisions are RV-265–RV-267 in `Docs/ui-ux/ROADMAP.md`, the findings in `.
   - An editor who may open Content but is not in a page's member role (Public access) now sees that page's preview,
     where the frame said "access denied" (ZA-963); the live page still refuses them. A site that renders
     `EntryPage` with `PreviewContentId` from a page of its own checks access there, as the admin's preview route does.
+### UI redesign P3s — R3.17's follow-up and the toast copy pass (ZA-868, ZA-940–ZA-942, ZA-781, `Docs/ui-ux/ROADMAP.md`)
+
+The decisions are RV-255–RV-259 in `Docs/ui-ux/ROADMAP.md`, the findings in `.audit/history.md`; how the editors
+behave: [Editors.md](Editors.md); the navigation items on the front end: [FrontEnd.md](FrontEnd.md).
+
+- **Release notes (D18):**
+  - **Behaviour change (ZA-941, RV-255):** a navigation item linked to a page stores the page's link (`/about-us`),
+    not the page's stored URL (`about-us`), which an `href` read as relative to the page it was on (from
+    `/blog/my-post`, `about-us` went to `/blog/about-us`). `NavigationItems()` gives every page item's link at every
+    level, a value stored before without the slash too; the editor shows it so and stores it with the slash when it
+    next sends its value (no stored value is rewritten on its own). A site that put the `/` in front of `item.Url`
+    itself must stop; under a path base write `NavigationManager.ToSiteUrl(item.Url)`. A typed address is unchanged.
+    New: `ContentUrl.NavigationItemUrl(item, page)`.
+  - **Behaviour change (ZA-868, RV-257):** a required property whose value is an empty JSON list or object (`[]`,
+    `{}`) is refused as empty (`PropertyPatterns.IsMissing`), as Umbraco's mandatory check does: a required List,
+    Dictionary, component picker, checkbox list, multiple drop-down, Tags or Block List, or a site's own list editor,
+    saved empty before. The component picker's Clear stores `[]` (it stored `"null"`).
+  - A navigation row that opened its item is no longer left `aria-selected` (ZA-940).
+  - Not changed (ZA-942, RV-256): a full-width property, SEO's included, keeps its label above the editor.
+  - **Toast text (ZA-781, RV-259):** every toast's title says what happened to what ("'Home' saved", "'Shop' not
+    sorted", "Global settings saved", "Recycle bin emptied"), its text at most one sentence; a refusal's reason is the
+    text under a title that says what failed (it was the title). A refused password is one toast with Identity's
+    reasons one a line (it was one toast per reason); Sort on an empty media folder is an information toast, "Nothing
+    to sort in '{0}'" (it was a warning, "Hmmmm"). A site's or language pack's translation of a removed key no longer
+    applies; translate the new one.
+  - **Breaking (v5), text keys removed:** `contextMenus_partiallyCompleted`, `contextMenus_nothingToSort`,
+    `contextMenus_folderHasNoChildrenToSort`, `contextMenus_mediaMoved`, `contextMenus_contentTypeMoved`,
+    `shared_actionsItemNotFound`, `shared_mediaUpdatedDetail_one`/`_other`, `editors_selectMaxAmount`,
+    `editors_imageCropperNotAnImage`, `editors_linksUpdatedDetail_one`/`_other`,
+    `editors_deletedItemsRemovedDetail_one`/`_other`, `editors_blockChangesNotKeptDetail`, `settings_saved`,
+    `settings_deleted`, `media_saved`, `media_itemNotFound`, `seo_domainIsLocalhost`, `users_userDeleted`,
+    `content_itemError`, `content_restoreFailed`, `content_restoreVersionError`, `structure_missingEditorDetail`.
+    **Changed in place** (quotes and case, the same words): `users_saved` and `structure_contentTypeSaved` ("'{0}'
+    saved"), `content_pageDeletedBy`, `structure_contentTypeDeletedBy`, `users_roleDeletedBy`, `users_userDeletedBy`
+    ("'{0}' was deleted by {1}"), `content_pageBinnedBy`. **New:** `contextMenus_recycleBinEmptied`,
+    `contextMenus_recycleBinNotEmptied`, `contextMenus_recycleBinPartlyEmptied`, `contextMenus_itemNotSorted`,
+    `contextMenus_nothingToSortIn`, `contextMenus_itemNotMovedToRecycleBin`, `contextMenus_itemNotDeleted`,
+    `shared_tagNotAdded`, `shared_tagNotRenamed`, `shared_tagNotSorted`, `shared_itemNotFound`,
+    `shared_itemNotFoundDetail`, `shared_mediaUpdatedText_one`/`_other`, `editors_tooManySelected`,
+    `editors_selectAtMost`, `editors_cannotCrop`, `editors_cropImageTypes`, `editors_linksUpdatedText_one`/`_other`,
+    `editors_deletedItemsRemovedText_one`/`_other`, `editors_blockChangesNotKeptText`, `settings_globalSettingsSaved`,
+    `settings_itemDeleted`, `media_itemSaved`, `media_notFound`, `media_notFoundDetail`, `seo_sitemapDomainIsLocal`,
+    `seo_sitemapDomainIsLocalText`, `users_notAddedToRole`, `users_userNotChanged`, `users_passwordNotUpdated`,
+    `users_rolesNotUpdated`, `content_changesNotCleared`, `content_versionNotRestored`, `structure_missingEditorText`.
+    `content_movedNamed` ("'{0}' moved") also names a moved media item or content type, `contextMenus_itemDeleted` a
+    deleted user.
 
 ## Open questions for the owner
 

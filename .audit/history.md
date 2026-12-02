@@ -11,6 +11,7 @@ one line at the top of the run log.
 
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
 UI programme P3t (2026-12-02, on `ui-p3t`, RV-265–RV-267; not an audit run): the P3 review's ZA-960 (a page under an unpublished page stayed live), ZA-961 (an unpublished page's restore: a block made again by the version's author), ZA-962 (a type alias change read every version whole) and ZA-963 (the preview asked a page's member roles) fixed. Tests: see the section below. Used: ZA-960…ZA-963, RV-265…RV-267 (ZA-975…ZA-979, RV-268 and RV-269 unused, skipped, not to be filled).
+UI programme P3s (2026-12-02, on `ui-p3s`, RV-255–RV-259; not an audit run): R3.17's follow-up and the toast copy pass: ZA-868 (a required List, Dictionary or component picker passed empty), ZA-940 (a navigation row left selected), ZA-941 (a page item stored as `home`, not `/home`) and ZA-781 (toast wording, and a guard over the calls) fixed; ZA-942 decided the Umbraco way (the label stays above SEO's tabs). Tests: see the section below. Used: RV-255…RV-259 (ZA-950…ZA-959 and RV-260…RV-264 unused).
 UI programme P3r (2026-12-02, on `ui-p3r`, RV-250; not an audit run): ZA-921 (a new page, a move or a copy under a page in the recycle bin) fixed. Tests: see the section below. Used: RV-250 (ZA-930…ZA-934 and RV-251…RV-254 unused, skipped, not to be filled).
 UI programme P3q (2026-12-02, on `ui-p3q`, RV-245–RV-248; not an audit run): R3.22's rest (a binned page read-only in the content workspace, Back to the bin's page); ZA-915 (a new page where its type isn't allowed is refused), ZA-916 (Restore to another place greys out refusing places), ZA-917 (the preview test's waits) and ZA-920 (an unpublished page's restore writes a version) fixed; ZA-921 (a new page or a move under a binned page) found and left open. Used: ZA-920, ZA-921, RV-245…RV-248 (ZA-922…ZA-929 and RV-249 unused, skipped, not to be filled).
 UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Unpublish takes the stored page off the site with no validation and no save of the editor's edits. Tests at `2a81e068`: release build 0 warnings; the full Core suite on SQLite, PostgreSQL and SQL Server, 2550 passed, 0 skipped, 0 failed; Components 940 passed, 2 skipped (ZA-472); E2E `ContentWorkspaceTests`, `TreeActionsTests`, `PublishTests`, `ContentActionsMenuTests` 51 passed. ZA-902 fixed. Used: none of ZA-910…ZA-914 (unused, skipped, not to be filled); RV-235 (RV-236…RV-239 unused).
@@ -194,6 +195,65 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     moment swapped their entries (`refs/stash` is shared by every worktree). Restored from the stash commit and checked
     against the lead's saved patch; no `git stash` from then on.
 
+- **UI programme P3s (2026-12-02, ZA-868, ZA-940, ZA-941, ZA-942, ZA-781; on `ui-p3s`).** Not an audit run. The
+  decisions (RV-255–RV-259) in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3s"),
+  the rules in `Docs/Editors.md` ("Value required", navigation, List and Dictionary), `Docs/FrontEnd.md`
+  (`NavigationItems`) and `Docs/AdminUI.md`, the guide's §6.14 full-width row and its §17 row. Tests: release build 0
+  warnings; Components 1152 (1150 passed, 2 skipped: ZA-472); Core on SQLite, the content classes
+  (`ZauberCMS.Core.Tests.Content.*`, the provider variants left out: no query changed) 340 passed and
+  `ZauberTextResourceTests`, `PublicApiTests`, `PropertyPatternTests`, `FieldValidationTests` and `PluralTests` 130
+  passed; the whole E2E project at `28e359bc`, 261 tests: 228 passed, 33 skipped (the gated snapshot screens and
+  ZA-472), 0 failed.
+  - **ZA-940 (Low)**: a navigation row that opened its item stayed `aria-selected="true"` with Radzen's selected class
+    after its panel closed, when the panel's result came back at once: the editor cleared the tree's value, but
+    Radzen's node keeps its own selected state until its `Selected` changes. The row is drawn chosen once more, then
+    with none, so Radzen unselects the node however soon the panel closed (RV-258; Umbraco's link items are not
+    selectable). Tests: bUnit `NavigationVisualStateTests.ZA940_*` (4: a click and Enter, a panel that closes at once
+    and one that closes later, twice each), the click closing at once failing before the fix; the E2E
+    `PropertyEditorsE08E14Tests.Navigation_saves_and_reloads` checks no row is selected after each close. `aed77fd7`.
+  - **ZA-941 (Medium)**: a page chosen in the navigation editor was stored, and shown, as its stored URL (`home`), not
+    its link (`/home`), and only the top level was re-synced from its page; a site writing `item.Url` into an `href`
+    got a relative link. `ContentUrl.NavigationItemUrl(item, page)` (new, public) is the one rule: a linked page's
+    link, with the page not found its stored URL as a link on this site, a typed address as typed. The item panel's
+    Choose content stores it, the editor re-syncs every level as it opens and `NavigationItems()` returns it, so a
+    value stored before without the slash reads as `/home` and is stored with it when the editor next sends its value
+    (RV-255, Umbraco's multi URL picker links a page by its key; release note). Tests: Core `NavigationItemUrlTests`
+    (11: old and new stored values, a page gone, typed addresses, `NavigationItems()` at every level, which failed
+    before), bUnit `NavigationVisualStateTests.ZA941_*` (the pick, the re-sync of old values at every level and the
+    value sent next; both failed before), E2E `Navigation_saves_and_reloads` reads Home's stored URL `/home` (it read
+    `home` before). `ed1c3258`.
+  - **ZA-868 (Medium)**: a required List, Dictionary or component picker passed the page's check while empty: each
+    stores `[]` or `{}` once its last entry goes, and the required check read that as a value; the component picker's
+    Clear stored `"null"`. `PropertyPatterns.IsMissing` counts an empty JSON list or object (white space ignored) as
+    no value for every editor, as Umbraco's `RequiredValidator` does with `DetectIsEmptyJson` (RV-257); the editors
+    keep storing `[]`/`{}` (a site reading a list keeps an empty one); the picker's Clear stores `[]`. Tests: Core
+    `PropertyPatternTests.ZA868_*` (the values, and a page with the three editors empty refused under each, passing
+    with an entry each), bUnit `ListManagerVisualStateTests`, `DictionaryManagerVisualStateTests` and
+    `CustomComponentPickerVisualStateTests` `.ZA868_*` (the last entry removed by Remove, a chip's remove and Clear is
+    missing to the check), each failing before the fix. `694fc44f`.
+  - **ZA-942 (Low)**: decided, not changed: a full-width SEO row shows the property's label above SEO's own tabs, as
+    the guide's §6.14 rule says and `editors/e13-a` does not draw. Umbraco 17's property layout always draws the
+    label, above the editor with label on top, and no property editor can hide it (its editor manifest has no such
+    option; v13's `HideLabel` is gone), so the label stays and no `HideLabel` member is added to `IContentProperty`
+    (RV-256; the guide's row says where the build differs from `e13-a`). Test: E2E
+    `PropertyEditorsE08E14Tests.Seo_saves_and_reloads` pins the row (the label first, "SEO", then the editor with its
+    tabs across the card). `9873a3c2`.
+  - **ZA-781 (Low)**: toasts whose words broke the toast rule (guide §6.7): a title that said nothing of what
+    (`general_success`/`general_error` as a call's own title, "Saved", "Deleted", "Hmmmm"), a service's or Identity's
+    message as the title, a title of two sentences or a question, texts of two sentences, and "{0} Saved". One copy
+    pass (RV-259): each title says what happened to what, the item's name quoted where the call has it ("'Shop' not
+    sorted", "'boss' not deleted", "'{0}' saved"), else the thing ("Global settings saved", "Recycle bin emptied",
+    "Password not updated"); a refusal or a service's message is the text under it (several one a line, as "Not
+    saved"); every text one sentence; an empty media folder's Sort is Info, "Nothing to sort in '{0}'". 37 new keys,
+    25 removed once unused, the quote and case fixes in place (release note). The guard
+    `ZauberTextResourceTests.ZA781_a_toast_says_what_happened_to_what_in_a_title_of_one_line_and_at_most_one_sentence`
+    reads every `Toast*` call's keys from Components' source and holds their English to the rule, with a short
+    allow-list of approved texts, each with its reason; with the 37 changed files put back as they were it failed on
+    every case the finding lists, and it fails on an excuse nothing needs any more. Tests: the guard; Core
+    `EmptyRecycleBinMenuTests.ZA781_emptying_the_content_bin_says_recycle_bin_emptied_and_how_many`; bUnit
+    `EditorPanelFixesTests.ZA781_a_page_the_sort_could_not_save_is_named_in_the_toast_with_the_reason`; E2E
+    `WorkspaceKeysTests` reads "'…' saved" for a user, role and content type and "Global settings saved";
+    `EditorAndMediaFixesTests` and `RestoreAndDeleteActionsTests` updated for the new words. `ff3092b8`, `28e359bc`.
 - **UI programme P3r (2026-12-02, ZA-921; on `ui-p3r`).** Not an audit run. The decision (RV-250) in
   `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3r"), the rule in `Docs/Services.md`
   "Deletes" (where a page may go), the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; the

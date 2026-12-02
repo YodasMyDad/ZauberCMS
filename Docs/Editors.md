@@ -78,10 +78,12 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   ones do), a group or a button takes the danger edge the guide draws. Put `class="zauber-editor-states"` on the
   editor's root element and the host draws no line of its own beside it; without it the host's line stays (D231).
   Read-only shows the value as text (`zauber-ro`; `multi` for several lines), never a disabled control.
-- **"Value required"** is checked by `PropertyPatterns.IsMissing(property, value)` (Core): an empty value, or, for the
-  switch (`ZauberCMS.TrueFalse`), one that is off, so a required switch must be on, as Umbraco's mandatory toggle
-  (RV-181, ZA-851). An editor that clears its value reports an empty one: the number and the rating do (ZA-850,
-  ZA-852).
+- **"Value required"** is checked by `PropertyPatterns.IsMissing(property, value)` (Core): an empty value, an empty
+  JSON list or object (`[]`, `{}`, white space ignored: what an editor that stores a list or a map writes once its last
+  entry goes, as Umbraco's mandatory check reads a JSON value; ZA-868, RV-257), or, for the switch
+  (`ZauberCMS.TrueFalse`), one that is off, so a required switch must be on, as Umbraco's mandatory toggle (RV-181,
+  ZA-851). An editor that clears its value reports an empty one: the number and the rating do (ZA-850, ZA-852); a list
+  editor may store `[]` or `{}` and still be refused when required.
 - **A picker's picks** are shown with the one picked-item card (RV-182): `PickedItemCard` (`ZauberCMS.Components.Shared`:
   `Name`, `Meta`, `Icon` or `ImageUrl`, `Draft`, `ReadOnly`, `ShowHandle`, `MoveUp`, `MoveDown`, `Open`, `Remove`, and
   `Actions` for buttons of its own, first), a list of them with drag and Move up/down as `PickedItemList<TItem>`, and
@@ -261,10 +263,14 @@ does on load; a colour in a `style` is written in the sanitiser's form (`rgba(�
   RV-192).
 - **Navigation** (RV-199): a row's "…" has Create…, Sort children… (only with items under it), a separator and a red
   Delete that asks first; deleting the last item stores no value, so a required navigation refuses an empty one
-  (ZA-866).
+  (ZA-866). A row opens its item and is never left selected (ZA-940, RV-258). An item linked to a page stores the
+  page's link (`/about-us`, `ContentUrl.NavigationItemUrl`), not its stored URL (`about-us`): the item panel's Choose
+  content writes it, and the editor re-syncs every level from the page as it opens, so a value stored before without
+  the slash is shown, and next sent, with it (ZA-941, RV-255). A typed address is kept as typed.
 - **List and Dictionary** (RV-198): Add sits after the values, Enter adds (it no longer saves the page, ZA-864); a value
   already in the list, a key already used or no key is refused under its box with what was typed kept (ZA-860,
-  ZA-861). An empty one still stores `[]`, which the required check reads as a value (ZA-868, open).
+  ZA-861). An empty one stores `[]` (or `{}`), which the required check reads as no value (ZA-868, RV-257); so does
+  the component picker, whose Clear stored `"null"`.
 - **Google Maps** is not loaded without an API key: the warning alert says one is needed, the stored place stays
   (RV-196). **SEO**: the meta description takes more than 160 characters and warns, as the title does (ZA-862, RV-198).
 - **Editor notes**: a background colour in the settings picks the nearest alert tone by hue (danger, warning, positive,

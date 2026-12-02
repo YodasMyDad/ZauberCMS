@@ -220,7 +220,7 @@ rather than render a 404, so the built-in page is sent; that shows in the log as
 | `GetImageCropperAsync` / `GetImageCropper` | Image Cropper values (`ImageCropperValue`), below "Images and crops" |
 | `GetContentItems` / `GetContent` | Content picker values: the pages a visitor is served, so one unpublished, in the recycle bin or under a page that is (ZA-960) is left out |
 | `GetUsers` / `GetUser` | User picker values |
-| `NavigationItems`, `Content.Url` | Menus and links (`Content.Url` is the stored form, `blog`; `NavigationManager.ToSiteUrl(content)` gives the link, `/blog`, or `/site/blog` under a path base; `ContentUrl.SiteRelative(content)` is the site path `/blog`; the `Url()` extension is obsolete, D57) |
+| `NavigationItems`, `Content.Url` | Menus and links (`NavigationItems(alias, contentService)` gives the navigation editor's items with each page item's `Url` the page's link now, `/blog`, at every level, a value stored before without the slash too; under a path base write `NavigationManager.ToSiteUrl(item.Url)`; ZA-941. `Content.Url` is the stored form, `blog`; `NavigationManager.ToSiteUrl(content)` gives the link, `/blog`, or `/site/blog` under a path base; `ContentUrl.SiteRelative(content)` is the site path `/blog`; the `Url()` extension is obsolete, D57) |
 
 Use `Cached = true` on every `QueryContentAsync`/`GetContentAsync` on the request path.
 

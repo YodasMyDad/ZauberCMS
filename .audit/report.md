@@ -3,6 +3,7 @@
 Last full run: 5668365 (2026-11-25, full) · Last changed run: 7df8775c+wt (2026-11-29, Roadmap Phase 10ui-3: the final UI check, WCAG themes and one link colour) · Mode: fix
 Build: PASS · Warnings: 0 (warnings are errors since Phase 11b) · Vulnerable packages: 0 · Outdated majors: the .NET 11 set moved in Phase 12 (D4)
 Next free IDs: ZA-752, ZP-341, D508 (the UI programme's register goes on at RV-100; D505–D507 are the UI programme's P1 theme, 2026-12-01; D501–D504 are Phase 12, .NET 11, 2026-11-29; D500 is the existing-site installer, `ada1c299`). Phase 10ui-3 used D400…D406 (D407…D409, ZA-550…ZA-559 and ZP-240…ZP-249 unused, skipped, not to be filled). (merged: ZA-350…ZA-399 by the five parallel parts 10m, 10n, 10o, 10p, 10q; ZA-400…ZA-409 by 10r, ZA-410…ZA-419 by 10s, ZA-420…ZA-429 by 10t, ZA-430…ZA-439 by 10u, ZA-440…ZA-449 by 10v, ZA-450…ZA-459 by 10w, ZA-460…ZA-469 by 10x, ZA-470…ZA-479 by 10y, ZA-480…ZA-489 by 10z, ZA-490…ZA-499 by 10y-2, ZA-500…ZA-509 by 10z-2, ZA-510…ZA-519 by 10ui-1, ZA-520…ZA-529 by 10ui-2a, ZA-530…ZA-539 by 10ui-2b, ZA-540…ZA-549 by 10ui-2c, ZA-560…ZA-569 by 10y-3, ZA-570…ZA-579 by 10ui-2d, ZA-580…ZA-589 by 10ui-2e, ZA-590…ZA-599 by 10ui-2f, ZA-600…ZA-609 by 10ui-2g, ZA-610…ZA-619 by 10ui-2h, ZA-620…ZA-629 by 10ui-2i, ZA-630…ZA-639 by 10ui-2j, ZA-640…ZA-649 by 10ui-2k; ZP-090…ZP-099 by 10r, ZP-100…ZP-109 by 10s, ZP-110…ZP-119 by 10t, ZP-120…ZP-129 by 10u, ZP-130…ZP-139 by 10v, ZP-140…ZP-149 by 10w, ZP-150…ZP-159 by 10x, ZP-160…ZP-169 by 10y, ZP-170…ZP-179 by 10z, ZP-180…ZP-189 by 10y-2, ZP-190…ZP-199 by 10z-2, ZP-200…ZP-209 by 10ui-1, ZP-210…ZP-219 by 10ui-2a, ZP-220…ZP-229 by 10ui-2b, ZP-230…ZP-239 by 10ui-2c, ZP-250…ZP-259 by 10y-3, ZP-260…ZP-269 by 10ui-2d, ZP-270…ZP-279 by 10ui-2e, ZP-280…ZP-289 by 10ui-2f, ZP-290…ZP-299 by 10ui-2g, ZP-300…ZP-309 by 10ui-2h, ZP-310…ZP-319 by 10ui-2i, ZP-320…ZP-329 by 10ui-2j, ZP-330…ZP-339 by 10ui-2k; D330…D339 by 10z, D340…D349 by 10y-2, D350…D359 by 10z-2, D360…D369 by 10ui-1, D370…D379 by 10ui-2a, D380…D389 by 10ui-2b, D390…D399 by 10ui-2c, D410…D419 by 10y-3, D420…D429 by 10ui-2d, D430…D439 by 10ui-2e, D440…D449 by 10ui-2f, D450…D459 by 10ui-2g, D460…D469 by 10ui-2h, D470…D479 by 10ui-2i, D480…D489 by 10ui-2j, D490…D499 by 10ui-2k) — numbering goes on above every used and held ID, for both · Umbraco reference: not yet compared (first run with lenses G and H to come) · Used: ZA-001…ZA-219, ZA-230…ZA-235, ZA-250…ZA-253, ZA-260…ZA-264, ZA-270, ZA-271, ZA-280…ZA-284, ZA-290…ZA-298, ZA-300…ZA-309, ZA-310…ZA-319 (Phase 10i), ZA-320…ZA-329 (Phase 10j; ZA-321 dropped), ZA-330…ZA-335 (Phase 10k), ZA-340 (Phase 10l), ZA-350, ZA-351 (Phase 10m), ZA-360…ZA-369 (Phase 10n), ZA-370…ZA-379 (Phase 10o; ZA-371 dropped), ZA-380…ZA-387 (Phase 10p), ZA-390…ZA-397 (Phase 10q), ZA-400…ZA-409 (Phase 10r), ZA-410…ZA-417 (Phase 10s), ZA-420…ZA-429 (Phase 10t), ZA-430…ZA-439 (Phase 10u), ZA-440, ZA-441 (Phase 10v), ZA-450…ZA-459 (Phase 10w), ZA-460, ZA-461 (Phase 10x), ZA-470…ZA-473 (Phase 10y), ZA-480…ZA-486 (Phase 10z), ZA-490…ZA-492 (Phase 10y-2), ZA-510…ZA-519 (Phase 10ui-1), ZA-520…ZA-525 (Phase 10ui-2a), ZA-530…ZA-539 (Phase 10ui-2b), ZA-540…ZA-549 (Phase 10ui-2c), ZA-560…ZA-562 (Phase 10y-3), ZA-570…ZA-577 (Phase 10ui-2d), ZA-580…ZA-588 (Phase 10ui-2e), ZA-590…ZA-598 (Phase 10ui-2f), ZA-600…ZA-603 (Phase 10ui-2g), ZA-610…ZA-612 (Phase 10ui-2h), ZA-620…ZA-622 (Phase 10ui-2i), ZA-640 (Phase 10ui-2k), ZA-650…ZA-701 (UI programme P0, PB and P1), ZA-702…ZA-751 (UI programme P2) · Unused (skipped, not to be filled): ZA-220…ZA-229, ZA-236…ZA-249, ZA-254…ZA-259, ZA-265…ZA-269, ZA-272…ZA-279, ZA-285…ZA-289, ZA-299, ZA-336…ZA-339, ZA-341…ZA-349, ZA-352…ZA-359, ZA-388, ZA-389, ZA-398, ZA-399, ZA-418, ZA-419, ZA-442…ZA-449, ZA-462…ZA-469, ZA-474…ZA-479, ZA-487…ZA-489, ZA-493…ZA-499, ZA-500…ZA-509, ZA-526…ZA-529, ZA-563…ZA-569, ZA-578, ZA-579, ZA-589, ZA-599, ZA-604…ZA-609, ZA-613…ZA-619, ZA-623…ZA-639, ZA-641…ZA-649, ZA-550…ZA-559 · Proposals used: ZP-001…ZP-003, ZP-010 (Phase 10h-1; adopted and built in Phase 10k), ZP-020…ZP-026 (Phase 10i; ZP-022, ZP-024, ZP-026 adopted and built in Phase 10m, ZP-025 in Phase 10n, ZP-021 in Phase 10o, ZP-023 in Phase 10p, ZP-020 in Phase 10q), ZP-030, ZP-031 (the Phase 10h audit), ZP-032, ZP-033 (Phase 10j, adopted in 10l), ZP-040, ZP-041 (Phase 10m; ZP-040 adopted and built in Phase 10s, ZP-041 in Phase 10u), ZP-070…ZP-072 (Phase 10p; adopted and built in Phase 10t), ZP-080, ZP-081 (Phase 10q; adopted and built in Phase 10r), ZP-120 (Phase 10u; adopted in part and built in Phase 10x), ZP-140, ZP-141 (Phase 10w; adopted and built in Phase 10z), ZP-160 (Phase 10y; adopted and built in Phase 10y-2), ZP-170 (Phase 10z; adopted and built in Phase 10z-2), ZP-180, ZP-181 (Phase 10y-2; adopted and built in Phase 10y-3), ZP-210, ZP-211 (Phase 10ui-2a; ZP-210 adopted and built in Phase 10ui-3, ZP-211 adopted and built in Phase 10ui-2d), ZP-230…ZP-232 (Phase 10ui-2c; ZP-232 adopted and built in Phase 10ui-2e, ZP-230 and ZP-231 in Phase 10ui-2f), ZP-260…ZP-262 (Phase 10ui-2d; ZP-260 adopted and built in Phase 10ui-2h, ZP-261 adopted and built in it, ZP-262 adopted and built in Phase 10ui-2i), ZP-270 (Phase 10ui-2e; adopted and built in Phase 10ui-2g), ZP-280 (Phase 10ui-2f; adopted and built in Phase 10ui-2i), ZP-281 (Phase 10ui-2f; adopted and built in Phase 10ui-2h), ZP-290 (Phase 10ui-2g; adopted and built in Phase 10ui-2j), ZP-340 (UI programme P2, open); unused (skipped, not to be filled): ZP-004…ZP-009, ZP-011…ZP-019, ZP-027…ZP-029, ZP-042…ZP-049, ZP-050…ZP-059, ZP-060…ZP-069, ZP-073…ZP-079, ZP-090…ZP-099 (Phase 10r, none used), ZP-100…ZP-109 (Phase 10s, none used), ZP-110…ZP-119 (Phase 10t, none used), ZP-121…ZP-129 (Phase 10u), ZP-130…ZP-139 (Phase 10v, none used), ZP-142…ZP-149 (Phase 10w), ZP-150…ZP-159 (Phase 10x, none used), ZP-161…ZP-169 (Phase 10y), ZP-171…ZP-179 (Phase 10z), ZP-182…ZP-189 (Phase 10y-2), ZP-190…ZP-199 (Phase 10z-2, none used), ZP-200…ZP-209 (Phase 10ui-1, none used), ZP-212…ZP-219 (Phase 10ui-2a), ZP-220…ZP-229 (Phase 10ui-2b, none used), ZP-233…ZP-239 (Phase 10ui-2c), ZP-240…ZP-249 (Phase 10ui-3, none used), ZP-250…ZP-259 (Phase 10y-3, none used), ZP-263…ZP-269 (Phase 10ui-2d), ZP-271…ZP-279 (Phase 10ui-2e), ZP-282…ZP-289 (Phase 10ui-2f), ZP-291…ZP-299 (Phase 10ui-2g), ZP-300…ZP-309 (Phase 10ui-2h, none used), ZP-310…ZP-319 (Phase 10ui-2i, none used), ZP-320…ZP-329 (Phase 10ui-2j, none used), ZP-330…ZP-339 (Phase 10ui-2k, none used)
+After UI programme P3s (2026-12-02, on `ui-p3s`, RV-255–RV-259; not an audit run): R3.17's follow-up and the toast copy pass. ZA-868 (a required List, Dictionary or component picker passed empty), ZA-940 (a navigation row left selected), ZA-941 (a page item stored as `home`, not `/home`) and ZA-781 (toast wording, with a guard over the calls) fixed, each with its regression test; ZA-942 decided the Umbraco way, the label stays above SEO's tabs ([history.md](history.md)). No new findings. Used: RV-255…RV-259 (ZA-950…ZA-959 and RV-260…RV-264 unused).
 After UI programme P3h (2026-12-01, on `ui-p3h`, RV-190–RV-199; not an audit run): R3.17 for E07–E14 and R3.18, the property editors E07–E14 and the rich text toolbar and its panels. ZA-654 fixed; ZA-860…ZA-867 and ZA-869 found and fixed, each with its regression test ([history.md](history.md)); ZA-868 (Medium) open. Used: ZA-860…ZA-869, RV-190…RV-199.
 After UI programme P2 part 2 (2026-12-01, on `ui-int` / `rework-2026`, RV-82–RV-99; not an audit run, each part reviewed by its own agents, then one integrated review of P2): the trees (R2.5–R2.8, R2.14, R2.15), the account menu and Your account (R2.10), and the review's fixes. Tests: the full run after P2, on `ui-int` at `3c7fedd2` (SQLite, PostgreSQL and SQL Server), 3426 tests: 3392 passed, 34 skipped (the 32 gated snapshot screens and the two ZA-472 tests), 0 failed; before it, the review fix pass at `234cdb5a`, release build 0 warnings, Components 898 passed, Core 1906 passed and E2E 115 passed, 0 failed (the gated snapshot tests and the providers that machine lacks skipped). After-P2 snapshots (`C:/Projects/ZauberCMS-artifacts/after-p2`, 32 screens): axe finds only ZA-654; their pairs with the mock-ups (`pairs-p2`) found five defects, ZA-742…ZA-746. ZA-651 fixed; ZA-702…ZA-705 and ZA-715…ZA-741 found and fixed, each with its regression test but ZA-733 (a race in a test) ([history.md](history.md)); ZA-742…ZA-751 found and fixed, each with its regression test (ZA-747 and ZA-751: keys pressed before a control's script came; ZA-748…ZA-750 found by the ZA-742…ZA-746 fix); RV-99; ZP-340 proposed. Open: ZA-654, ZA-713; ZA-472 stays open (P2b leaves its two tests skipped). Used: ZA-702…ZA-705, ZA-715…ZA-751, ZP-340. Next free IDs: ZA-752, ZP-341, D508
 After UI programme P2 part 1 (2026-12-01, on `ui-int` / `rework-2026`, RV-62–RV-81; not an audit run, each part reviewed by its own agents): R3.1, the one side-panel shell, moved into P2 (RV-48); R2.1–R2.4 and R2.13, the header on its ink, landmarks and a skip link, the sidebar's frame and the drawer at 768 and below; the status colours from the P1 review. Tests: the full suite on `ui-int` at `dfdacf97` (SQLite, PostgreSQL and SQL Server), 3288 tests: 3259 passed, 29 skipped (the 27 gated snapshot screens, two of them K04's new ones, and the two ZA-472 tests), 0 failed; release build 0 warnings. ZA-714's tests came after it (`f92c5a0c`) and pass on PostgreSQL and SQL Server. ZA-657 fixed; ZA-706…ZA-712 and ZA-714 found and fixed, each with its regression test ([history.md](history.md)); ZA-713 (Low) recorded for R8.2. Open: ZA-651, ZA-654, ZA-713; ZA-472 stays open. Used: ZA-706…ZA-714 (ZA-702…ZA-705 held by P2b). Next free IDs: ZA-715, ZP-340, D508
@@ -124,9 +125,9 @@ recorded it and Phase 10y-2 kept it, D341; ZA-390, as Phase 10q recorded it, was
 10p did, in Phase 10t, ZA-405, as Phase 10r did, in Phase 10v, ZA-350, ZA-361 and ZA-387 in Phase 10u, ZA-351, ZA-360
 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y). ZA-611 and ZA-612 were fixed in Phase 10ui-2k. There is no Backlog
 (owner, 2026-11-27).
-The UI programme's open findings are assigned in `Docs/ui-ux/ROADMAP.md`'s phases: ZA-713 to R8.2, ZA-868 and
-ZA-940–ZA-942 to R3.17's follow-up. ZA-654 was fixed in R3.18 (P3h, `872a45d1`); ZA-960–ZA-963, from the P3
-review, in P3t (`history.md`).
+The UI programme's open findings are assigned in `Docs/ui-ux/ROADMAP.md`'s phases: ZA-713 to R8.2. ZA-654 was fixed in
+R3.18 (P3h, `872a45d1`); ZA-868, ZA-940, ZA-941 and ZA-781 in P3s (2 Dec), where ZA-942 was decided (RV-256);
+ZA-960–ZA-963, from the P3 review, in P3t (`history.md`).
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
 verified: [history.md](history.md); the earlier after-phase status lines are in its run log.
@@ -152,80 +153,6 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   landmarks with the same name, so a screen reader's landmark list cannot tell the two pagers apart.
 - Fix: each pager named after its grid, in the dashboard's rebuild. Test: axe on C01 with the best-practice rules
   reports no `landmark-unique`, seen failing first.
-
-### ZA-868 [Medium/High] A required List, Dictionary or component picker passes the page's check while it is empty
-- Where: `ZauberCMS.Core/Content/Validation/ValidateContent.cs:51` (the required check: a stored value that is not blank passes) · `ZauberCMS.Components/Editors/ListManagerProperty.razor`, `DictionaryManagerProperty.razor`, `CustomComponentPicker.razor` (each stores `[]` or `{}` once its last entry goes) · Category: C · Since: before the rework · Roadmap: UI programme R3.17's follow-up, or P5 (property validation)
-- Issue / Trigger: an editor that stores a JSON list writes `[]` when its last value is removed, and the required check
-  reads `[]` as a value, so a required List, Dictionary or component picker saves empty. Found by P3h (1 Dec) fixing the
-  same in the navigation editor (ZA-866), which now stores no value once its last item goes; the other editors were not
-  changed in P3h.
-- Fix: the required check treats an empty JSON array or object as no value (Umbraco's mandatory check on a multiple
-  text string counts its items), or each editor stores nothing when it is empty, as the navigation editor now does.
-  Test: a required List, Dictionary and component picker whose last entry is removed are refused on save, seen failing
-  first.
-
-### ZA-940 [Low/High] A navigation row that opened its item stays `aria-selected="true"`
-- Where: `ZauberCMS.Components/Editors/NavigationProperty.razor` (`OnChange`: the row opens its item, then `Selection = null`, ZA-865) · Radzen 13.4 `RadzenTreeItem` (keeps its own selected state when the tree's `Value` goes back to null) · `ZauberCMS.Components/wwwroot/css/zauber-components.css` (`.zauber-navtree .rz-treenode-content-selected` drawn as any row) · Category: E (D150) · Since: 2026-12-01 (UI programme P3h, R3.17 E09; reported by P3h, logged at the lead's merge) · Roadmap: UI programme, R3.17's follow-up
-- Issue / Trigger: a row of the navigation editor clicked (or Enter): its item's panel opens and the editor clears the
-  tree's value so the row opens again next time, but Radzen's node keeps `aria-selected="true"` and
-  `rz-treenode-content-selected` until another row is chosen (seen in a bUnit render at the merge, 2 Dec: after the
-  panel closed, the Projects row still had both). The CSS draws a selected row as any other, so a sighted editor
-  sees nothing, but a screen reader reads that row as selected in a tree that has no selection (WCAG 4.1.2's state).
-- Fix: no row of this tree is ever chosen: open the item from the row's own click and Enter (its template) rather
-  than the tree's `Change`, or clear the node's state if Radzen gives a way (with ZA-472's report to Radzen). Test:
-  bUnit, after a row opens its item and the panel closes no row has `aria-selected="true"`, seen failing first.
-
-### ZA-941 [Medium/High] A page chosen in the navigation editor is stored as its URL's stored form (`home`), not its link (`/home`)
-- Where: `ZauberCMS.Components/Editors/Dialogs/NavigationItemEditor.razor:195` (`ContentPicked`: `NavigationItem.Url = content.Url`) and `ZauberCMS.Components/Editors/NavigationProperty.razor:150` (the re-sync as the editor opens, the same) · Category: C · Since: before the rework (the navigation picker, `602888b4`); shown in the row since P3h's E09 draws the URL after the name (reported by P3h, logged at the lead's merge) · Roadmap: UI programme, R3.17's follow-up
-- Issue / Trigger: "Choose content" in a navigation item, and every open of the editor for an item linked to a page,
-  sets the item's URL to `Content.Url`, which is the page's address as stored, without slashes (`home`,
-  `blog/my-post`; `Content.cs` says so), not its link (`ContentUrl.SiteRelative`: `/home`, `/blog/my-post`). The row
-  shows `home` beside a typed item's `/team`, and a site that writes `item.Url` into an `href` gets a relative link,
-  which from `/blog/my-post` goes to `/blog/home`. P3h saw it with the root page (Home); every page chosen is the same.
-- Fix: both places store `ContentUrl.SiteRelative(content)`; an item stored before is put right by the same re-sync
-  when the editor next sends its value. A release note: a site that adds the `/` itself must stop. Test: bUnit, a
-  chosen page's item is `/about-us` and its row shows it; E2E `PropertyEditorsE08E14Tests.Navigation_saves_and_reloads`
-  reads Home's stored URL, seen failing first.
-
-### ZA-942 [Low/Medium] A full-width SEO row shows the property's label above SEO's own tabs, which `editors/e13-a` doesn't draw
-- Where: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor:447-451` (every row gets its `PropertyInfo`; Full width only puts it above), `ZauberCMS.Components/Shared/EditorRow.razor`, `ZauberCMS.Components/Editors/SeoProperty.razor` (`FullWidth` on by default) · Category: E (UI guide §6.14, mock-up `editors/e13-a`) · Since: 2026-12-01 (UI programme P3h, R3.17 E13; reported by P3h, logged at the lead's merge) · Roadmap: UI programme, R3.17's follow-up
-- Issue / Trigger: a page with an SEO property: the row shows the property's name and description, then SEO's tabs
-  (Fields, Sitemap, SEO checker) under them. `e13-a` draws the SEO row full width with its tabs at the top and no
-  label; the guide's §6.14 row says a full-width property has its label above, so the two disagree and the build
-  follows the guide. The page reads "SEO" twice over: the label, then the tabs that are the editor.
-- Fix: an editor that brings its own header says so and its row draws no visible label (Umbraco's data editors have
-  `HideLabel`), the property's name still naming the editor for a screen reader; SEO says so; the guide's §6.14 row
-  gets the exception. A new member on `IContentProperty` needs a default (rule 2). Test: bUnit, an SEO row has no
-  visible label and its tabs are named by the property; a full-width text property keeps its label.
-
-### ZA-781 [Low/Medium] Toasts whose words break the toast rule: a title that does not say what happened, or more than one sentence
-- Where: the toasts routed through `AdminToast` in R3.2 (file:line at `1fe9ccb9`, under `ZauberCMS.Components/`) · Category: E (UI guide §6.7) · Since: 2026-12-01 (UI programme P3c, R3.2) · Roadmap: UI programme, a copy task after R3.2 (new keys, then the English `.resx`)
-- Issue / Trigger: guide §6.7 wants a title that says what happened and to what ("'Home' saved") and at most one
-  sentence. R3.2 kept every toast's words (no new keys); these break the rule:
-  - a title that says nothing of what: `general_success` (`ContextMenus/RecycleBinMenus/DeleteAllContentContextMenu.cs:102`,
-    the bin's count in the text), `general_error` with a service's messages as the text (`ContextMenus/ContentMenus/SortContentContextMenu.cs:66`,
-    `ContextMenus/SectionNavGroups/SortRootContentContextMenu.cs:67`, `Shared/TagEditor.razor:56, 94, 137`,
-    `Editors/Models/ListPropertyBaseComponent.cs:95`), `settings_saved` "Saved" (`Admin/SettingsSection/GlobalSettings.razor:269`),
-    `media_saved` "Saved" (`Admin/MediaSection/Dialogs/UpdateMediaForm.razor:575`), `settings_deleted` "Deleted"
-    (`Admin/SettingsSection/Languages.razor:193`, `LanguageDictionaries.razor:171`), `contextMenus_sorry` "Sorry"
-    (`SortRootContentContextMenu.cs:47`), `contextMenus_nothingToSort` "Hmmmm" (`SortContentContextMenu.cs:45`,
-    `ContextMenus/MediaMenus/SortMediaContextMenu.cs:46`; R3.16 replaces it with the Sort panel's empty state);
-  - a service's or Identity's messages as the title (`ContextMenus/MediaMenus/DeleteMediaContextMenu.cs:52`,
-    `Admin/UsersSection/RoleEditor.razor:613`, `Admin/UsersSection/UserEditor.razor:361, 412`);
-  - two sentences or more: the titles `media_itemNotFound` (`UpdateMediaForm.razor:384`, `Admin/MediaSection/Folder.razor:115`)
-    and `shared_actionsItemNotFound` (`Admin/Shared/EntityActionsMenu.razor:194`), a question as a title
-    (`seo_domainIsLocalhost`, `Seo/Dialogs/NewSitemap.razor:179`), and the texts `editors_linksUpdatedDetail`,
-    `editors_deletedItemsRemovedDetail` (`Editors/ZauberCMSEditorProperty.razor:228, 234`),
-    `editors_blockChangesNotKeptDetail` (`Editors/BlockListEditorProperty.razor:542`), `shared_mediaUpdatedDetail`
-    (`Core/Media/Services/MediaValidationService.cs:108`), `structure_missingEditorDetail`
-    (`Admin/StructureSection/ContentTypeEditor.razor:658`);
-  - "{0} Saved" with a capital and no quotes (`structure_contentTypeSaved`, `users_saved`), where the content page says
-    "'{0}' saved".
-  `trees_actionFailedDetail` ("The action could not be completed. The error has been logged.") is two sentences but
-  is the approved `s12-a` text, so it stays.
-- Fix: one copy pass: each title names what happened to what (the item's name where the call has it), each text one
-  sentence; new keys where the words change, the old ones removed. Test: a guard over the `Toast*` calls' keys, or a
-  test per changed toast.
 
 ## Improvement proposals
 

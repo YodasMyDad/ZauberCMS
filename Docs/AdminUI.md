@@ -1223,7 +1223,8 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   editor surface (UI-UX guide §6.14, R3.5): the label in the 240px column (`size-label-column`), the editor beside it,
   the row's actions (`RightColumn`) at the end, a hairline between rows (`.zauber-prop`). Its outer element is a
   container, so a row narrower than 700px stacks the label above the editor (RV-19), and every row does at 768px and
-  below; `FullWidth` puts the label above and the editor across. The old column sizes (`LeftColumnSize`,
+  below; `FullWidth` puts the label above and the editor across, SEO's row too (Umbraco's label on top: no editor
+  hides its label, RV-256). The old column sizes (`LeftColumnSize`,
   `CentreColumnSize`, `RightColumnSize`) are obsolete and ignored.
 - **A property editor** is drawn inside that field, so it uses the same roles: a hint under its input in the help
   role, a fact in the meta role, its own dialogs with the panel title and `AdminFooterActions`; its settings panel
