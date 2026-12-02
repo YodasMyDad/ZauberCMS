@@ -8,7 +8,8 @@ namespace ZauberCMS.Admin.E2E.Workspace;
 /// browser, saved, and shown again after a reload with the value it saved. Each test makes its own type and page under
 /// Legal (<see cref="EditorTestPage"/>), so the class runs with the tests that add pages (TreeDataChangesCollection),
 /// never beside one that counts the sample site's pages. Each group of editors adds its own file; this part declares the
-/// primary constructor and the collection. The lead folds the class into <c>PropertyEditorsTests</c> at the merge.
+/// primary constructor and the collection. It stays its own class beside <c>PropertyEditorsTests</c> (E01–E06, one
+/// page of all fifteen editors): these editors each need their own type, settings and page.
 /// </summary>
 [Collection(TreeDataChangesCollection.Name)]
 public partial class PropertyEditorsE08E14Tests(AdminSite site)

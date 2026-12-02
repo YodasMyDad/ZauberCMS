@@ -70,6 +70,8 @@ public sealed class EditorTestPage
                 }
             }), "Type"));
         made.TypeId = type.Id;
+        // Legal takes the sample's Content pages only, and a save refuses a page its parent's type doesn't allow (ZA-915)
+        await site.Data.AllowUnderLegalAsync(type.Id);
 
         var content = new ContentItem
         {

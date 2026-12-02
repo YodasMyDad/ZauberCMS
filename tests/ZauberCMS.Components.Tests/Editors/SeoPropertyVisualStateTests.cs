@@ -4,6 +4,8 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Tests.Shared;
+using ZauberCMS.Core.Media.Interfaces;
+using ZauberCMS.Core.Media.Services;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Seo.Models;
 
@@ -98,6 +100,8 @@ public class SeoPropertyVisualStateTests
     {
         var context = new AdminTestContext();
         context.Services.AddSingleton<ExtensionManager>();
+        // The media picker in the SEO editor writes its thumbnails through the site's writer of image addresses
+        context.Services.AddSingleton<IImageUrlGenerator, ImageResizeUrlGenerator>();
         context.Services.AddSingleton(Fake<IModalService>.Create((method, _) =>
             throw new InvalidOperationException($"{method.Name} was not expected")));
         context.Services.AddSingleton(Fake<IHttpClientFactory>.Create((method, _) =>
