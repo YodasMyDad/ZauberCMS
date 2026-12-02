@@ -443,7 +443,89 @@ public class TypeFlowsTests(AdminSite site)
         }
     }
 
+    // ---- Keyboard (guide §14.2): each panel and dialog of the flows works from the keyboard alone ----
+
+    [Fact]
+    public async Task Type_flows_by_keyboard()
+    {
+        var suffix = Suffix();
+        var folder = await SaveTypeAsync(new ContentType { Name = $"Keys folder {suffix}", Alias = $"keysFolder{suffix}", IsFolder = true, Icon = "folder" });
+        var type = await SaveTypeAsync(new ContentType { Name = $"Keys type {suffix}", Alias = $"keysType{suffix}", ParentId = folder.Id });
+        Guid? imported = null;
+        try
+        {
+            var json = await site.Data.AsAdministratorAsync(sp => sp.GetRequiredService<IContentService>().ExportContentTypeAsync(type.Alias!));
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/structure");
+            await SidebarTree.ExpandAsync(page, SidebarTree.Row(page, folder.Name!));
+
+            // Move: The top level by Enter, then Tab to Move and Enter
+            await OpenMenuAsync(page, type.Name!);
+            await SidebarTree.ChooseAsync(page, "Move…");
+            var panel = await SidebarTree.PanelAsync(page);
+            var top = panel.Locator(".zauber-place-top");
+            await top.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(top).ToHaveAttributeAsync("aria-pressed", "true");
+            var move = panel.GetByRole(AriaRole.Button, new() { Name = "Move", Exact = true });
+            await TabToAsync(page, move);
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
+            Assert.Null((await GetTypeAsync(type.Id))!.ParentId);
+
+            // A refusal: Close has the focus, Enter closes it
+            await OpenMenuAsync(page, "Feature block");
+            await SidebarTree.ChooseAsync(page, "Delete");
+            await Assertions.Expect(Dialog(page).Locator(".zauber-dlg-btns button")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(Dialog(page)).ToHaveCountAsync(0);
+
+            // Import: the chooser is a Tab stop; the file read, the card has the focus, then Remove, Cancel, Import
+            await DeleteTypesAsync(type.Id);
+            await AdminPage.GotoAsync(page, "/admin/structure");
+            panel = await OpenImportAsync(page, "Content types");
+            var input = panel.Locator("input[type=file]");
+            await TabToAsync(page, input);
+            await input.SetInputFilesAsync(new FilePayload
+            {
+                Name = "keys.json", MimeType = "application/json", Buffer = System.Text.Encoding.UTF8.GetBytes(json!)
+            });
+            await Assertions.Expect(panel.Locator(".zauber-import-file")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Remove keys.json" })).ToBeFocusedAsync();
+            var import = panel.GetByRole(AriaRole.Button, new() { Name = "Import", Exact = true });
+            await TabToAsync(page, import);
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator(".zauber-toasts > .zauber-toast")).ToContainTextAsync($"'{type.Name}' imported");
+            imported = (await site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<IContentService>()
+                .QueryContentTypesAsync(new QueryContentTypesParameters { WhereClause = x => x.Alias == type.Alias })).Items.Single())).Id;
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await DeleteTypesAsync(type.Id);
+            if (imported is { } id)
+            {
+                await DeleteTypesAsync(id);
+            }
+
+            await DeleteTypesAsync(folder.Id);
+        }
+    }
+
     // ---- helpers ----
+
+    // Tab (at most 15 times) until the target has the focus: it is reached in the page's order
+    private static async Task TabToAsync(IPage page, ILocator target)
+    {
+        for (var i = 0; i < 15 && !await target.EvaluateAsync<bool>("e => e === document.activeElement"); i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+        }
+
+        await Assertions.Expect(target).ToBeFocusedAsync();
+    }
 
     // Axe once a dialog's or panel's opening (and a button's hover fade) has finished: a colour read mid-fade fails
     private static async Task AxeAsync(IPage page)
