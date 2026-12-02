@@ -71,6 +71,20 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   property's pattern are checked on the value the editor reports, as stored (the save, and the host as soon as
   `ValueChanged` is raised), with the message under the editor; an editor needs nothing for that. A pattern suits an
   editor whose value is the text typed; on a JSON value it matches the JSON.
+- **States** (UI redesign R3.17, `Docs/ui-ux/UI-UX-GUIDE.md` §6.2, §7.6; RV-180): an editor draws its own error state:
+  a box marks itself `aria-invalid` (`Host.InputAttributes`, `Host.AriaInvalid`, `Host.DescribedBy`, as the built-in
+  ones do), a group or a button takes the danger edge the guide draws. Put `class="zauber-editor-states"` on the
+  editor's root element and the host draws no line of its own beside it; without it the host's line stays (D231).
+  Read-only shows the value as text (`zauber-ro`; `multi` for several lines), never a disabled control.
+- **"Value required"** is checked by `PropertyPatterns.IsMissing(property, value)` (Core): an empty value, or, for the
+  switch (`ZauberCMS.TrueFalse`), one that is off, so a required switch must be on, as Umbraco's mandatory toggle
+  (RV-181, ZA-851). An editor that clears its value reports an empty one: the number and the rating do (ZA-850,
+  ZA-852).
+- **A picker's picks** are shown with the one picked-item card (RV-182): `PickedItemCard` (`ZauberCMS.Components.Shared`:
+  `Name`, `Meta`, `Icon` or `ImageUrl`, `Draft`, `ReadOnly`, `ShowHandle`, `MoveUp`, `MoveDown`, `Open`, `Remove`, and
+  `Actions` for buttons of its own, first), a list of them with drag and Move up/down as `PickedItemList<TItem>`, and
+  Add or Replace as `PickerAddButton` (dashed; `Invalid`, `Disabled` with the line it is `DescribedBy`). A plugin's
+  picker uses them to look and behave as the content and media pickers do.
 - `Content` is **null** when the editor renders for User/Role properties — handle it.
 - `SettingsComponent = null` → admin shows "No settings available".
 - `Scripts`/`Styles` are emitted on every `/admin` page; use `_content/{AssemblyName}/…` paths.
@@ -321,3 +335,20 @@ Umbraco's Media Picker 3 "local crops": a picked image can carry its own focal p
   with the cropper (`FixedImage`, no crops); it is stored in the item's `ExtendedData` (`FocalPoint`) and saved with
   the page. Crops of the image follow it wherever it is used: a pick without its own, `media.GetCropUrl(width,
   height)`, the Open Graph image.
+
+## Content Picker (`ZauberCMS.ContentPicker`, UI redesign R3.17, R3.19)
+
+- The value is a JSON array of page ids, in the order shown (D30). Each pick is a `PickedItemCard`: the type's icon,
+  the name with "Draft" when the page isn't published, its address on the site (`ContentUrl.SiteRelative`), then Move
+  up, Move down (with two or more), Open (the page's editor in a new tab, so this page keeps its changes) and Remove.
+  Add content (Replace content for a picker of one) opens the panel; at the editor's maximum it is disabled and the
+  line under it says why (`editors_pickerFull`).
+- The panel (`ContentPickerPanel`, `ZauberCMS.Components.Editors.Dialogs`; RV-183, mock-ups `editors/e04-b`–`e04-d`)
+  opens with the picks chosen. A search by name (`QueryContentAsync`, drafts too, never blocks or the recycle bin)
+  replaces the tree as it is typed; a click (Enter, Space) chooses or unchooses a page in the tree or the results, up
+  to the maximum ("2 of 3 chosen"); a picker of one moves its one choice. Pages the settings rule out are greyed out,
+  not hidden, with one line above saying why: a type not in Allowed content types (none ticked is any type, RV-49), or
+  below the top level with Only root content. Choose writes the chosen pages, the picks first in their order and the
+  new ones after in the order chosen; Cancel, Close and Escape change nothing.
+- The tree marks what a picker chooses through `ContentTree`'s `Chosen` (a tick and ", chosen") and `Choosable`
+  (greyed out and ", can't be chosen"; its caret still opens it), which a plugin's picker can use too.

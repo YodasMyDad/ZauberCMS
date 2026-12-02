@@ -7011,6 +7011,43 @@ The plan's decisions for this part are RV-215–RV-224 in `Docs/ui-ux/ROADMAP.md
   `content_byUser`, `content_contentType`, `content_statusInRecycleBin`, `content_versions`, `content_versionActions`, `content_versionsRange`,
   `content_versionPagesLabel`, `content_previousPage`, `content_nextPage`, `content_pageNumber`, `content_changes`,
   `content_noChangesBetweenVersionsHelp`.
+### UI redesign P3g — property editors E01–E06 and the content picker panel (R3.17 in part, R3.19, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-180–RV-186 in `Docs/ui-ux/ROADMAP.md`; its findings ZA-850–ZA-856 (all
+fixed) are in `.audit/history.md`.
+
+- **R3.17, E01–E06**: the text, text area, numeric, switch, rating, drop-down, check box list, radio list, tags, date,
+  colour, colour theme, content picker, media picker and image cropper editors as `editors/e01`–`e06`, with the one
+  picked-item card. **R3.19**: the content picker's panel with search and several chosen at once.
+- **Release notes (D18):**
+  - **A required switch (`ZauberCMS.TrueFalse`) must be on** to save the page or user, as Umbraco's mandatory toggle:
+    off is empty (ZA-851). A page saved with a required switch off is refused until it is turned on or the property is
+    no longer required. The check is `PropertyPatterns.IsMissing`, which a site's own validator can call.
+  - An empty number stays empty (it showed 0, ZA-850); a rating cleared to no stars stores an empty value, no longer
+    "0" (ZA-852), so a required rating needs a star. A view that reads the rating should read empty as none.
+  - The text box and text area always show the counter under them, "46 / 70", in place of "Max length: 70". Every
+    editor shows its value as text while read-only (a page in the recycle bin), never a disabled control.
+  - The drop-down and Tags show every chosen one as a chip (Radzen turned more than four, or the maximum, into
+    "N items selected", ZA-855); "Max allowed" is under the box. The date shows no time unless it is set to (ZA-856).
+    The colour picker shows its colour's hex (`#0433FF`) beside the swatch; the stored value is unchanged.
+  - The content picker chooses in a panel: search by name, several pages at once up to its maximum, pages it can't
+    take greyed out with a line saying why. The toasts it showed for a type not allowed or a page below the top level
+    are gone. The picks are cards with Draft, Move up, Move down, Open (a new tab) and Remove.
+  - The media picker: the same cards (a thumbnail, the size, kind and file size); a media item already picked is not
+    added again (ZA-853); the Upload tab uploads into the folder clicked in the tree (it uploaded to the top level,
+    ZA-854) and its button reads "Upload". The image cropper shows its crops beside the image.
+  - A built-in editor in error draws its own danger edge, so the host's line beside it is gone for them; a plugin's
+    editor keeps the line, or drops it by putting `zauber-editor-states` on its root element (`Docs/Editors.md`).
+  - New public types (in the `PublicApiTests` snapshot): `PickedItemCard`, `PickedItemList<TItem>` and
+    `PickerAddButton` (`ZauberCMS.Components.Shared`), `ContentPickerPanel` (`ZauberCMS.Components.Editors.Dialogs`).
+    New members: `ContentTree.Chosen` and `Choosable`, `SortableList<T>` takes other attributes for its element,
+    `PropertyPatterns.IsMissing` and `PropertyPatterns.SwitchEditorAlias`.
+  - **Breaking (v5):** text keys removed: `editors_maxLength`, `editors_contentTypeNotAllowed`. New keys:
+    `editors_characterCount`, `editors_characterCountLabel`, `editors_switchOn`, `editors_switchOff`,
+    `editors_ratingValue`, `editors_pickedDraft`, `general_openNamed`, `editors_searchContent`,
+    `editors_searchResults`, `editors_pickerTypesNotAllowed`, `editors_pickerChosen_*`, `editors_pickerPanelFor`,
+    `editors_pickerPanelMax_*`, `editors_pickerChosenItem`, `editors_pickerCannotChoose`, `editors_datePickerOpen`,
+    `editors_mediaDimensions`, `editors_fileSize*`, `editors_orDropThemHere`, `editors_dropFilesHere`.
 
 ## Open questions for the owner
 
