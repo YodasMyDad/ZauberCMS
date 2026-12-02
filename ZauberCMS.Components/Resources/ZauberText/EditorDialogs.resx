@@ -68,9 +68,9 @@
     <value>Manual</value>
     <comment>Link dialog tab for typing a URL by hand (the other tab is Content)</comment>
   </data>
-  <data name="editorDialogs_navigationItemId" xml:space="preserve">
-    <value>ID: {0}</value>
-    <comment>{0} = the navigation item's ID</comment>
+  <data name="editorDialogs_navigationItemLinked" xml:space="preserve">
+    <value>Linked to a page: the URL follows the page when it moves.</value>
+    <comment>Line under a navigation item's URL when it is a chosen page's</comment>
   </data>
   <data name="editorDialogs_navigationItemNameDescription" xml:space="preserve">
     <value>The name of the navigation item.</value>

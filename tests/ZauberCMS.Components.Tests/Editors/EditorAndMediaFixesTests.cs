@@ -257,7 +257,8 @@ public class EditorAndMediaFixesTests
         {
             var input = site.Renderer.Elements().Single(e => e.Name == "input" && e["name"] == box);
             Assert.Equal("true", input["aria-invalid"]);
-            Assert.Equal($"{box}-error", input["aria-describedby"]);
+            // The message, then the box's help (R3.17, e09-d)
+            Assert.Equal($"{box}-error {box}-help", input["aria-describedby"]);
             var message = site.Renderer.Elements().Single(e => e["id"] == $"{box}-error");
             Assert.Equal("zauber-field-message", message["class"]);
             Assert.Contains(site.Renderer.Elements(), e => e.Text.Contains($"The {label} field is required", StringComparison.Ordinal));

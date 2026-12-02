@@ -47,7 +47,8 @@ public class P2ReviewFixesTests
         var editor = context.Render<CascadingValue<IModalService>>(p => p
             .Add(c => c.Value, modal)
             .AddChildContent<NavigationItemEditor>());
-        editor.Find("button[aria-label=\"Choose content\"]").Click();
+        // Choose content: a labelled button on the URL row (R3.17, e09-d)
+        editor.FindAll("button").Single(b => b.TextContent.Contains("Choose content", StringComparison.Ordinal)).Click();
 
         // Every other picker opens its tree without the "…" and "+" (ContentPickerProperty, the Move and Copy
         // dialogs): a picker's row offered Publish, and its "+" left the page

@@ -1,72 +1,105 @@
 ﻿@using ZauberCMS.Core.Shared.Models
 
-@* Enter in a box saves, as before; the messages are each under their field, tied to its box (ZA-537, Roadmap D232).
-   A form with Cancel beside its submit Save (ZP-231, D443); read-only (a page in the recycle bin, D460) it shows the
-   item to read and Close *@
+@* The navigation item panel (UI redesign R3.17, mock-ups editors/e09-b, e09-d; RV-34): the item's rows in one card,
+   each described by its help. The URL row holds what sets the URL (Umbraco's link picker, link-picker-modal.element.ts
+   331-380): a typed address and Choose content, or a chosen page's URL to read with Remove the linked page and a line
+   saying the URL follows the page. Enter in a box saves, as before; the messages are each under their field, tied to its
+   box, and the summary above the card says how many (ZA-537, Roadmap D232). A form with Cancel beside its submit Save
+   (ZP-231, D443); read-only (a page in the recycle bin, D460) the item's values to read (guide §6.2) and Close. The
+   caller gives the panel its title, the item's name under it and the item's icon (NavigationProperty). *@
 <EditForm Model="NavigationItem" OnSubmit="Save">
     <FormErrorSummary Validation="@_validation"/>
     @* "Discard changes?" before the item's edits are dropped (ZP-040) *@
     <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
-    <EditorRow>
-        <LeftColumn>
-            <PropertyInfo Name="@L["general_name"]" Description="@L["editorDialogs_navigationItemNameDescription"]" For="navigationItemName"/>
-        </LeftColumn>
-        <CentreColumn>
-            @if (NavigationItem?.ContentId != null)
-            {
-                <div class="zauber-meta">@L["editorDialogs_navigationItemId", NavigationItem.Id]</div>
-            }
-            <div class="zauber-row zauber-row-between">
-                <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="zauber-full-width" Name="navigationItemName" ReadOnly="@ReadOnly"
-                               @bind-Value:after="@(() => _validation.ClearField(nameof(NavigationItem.Name)))"
-                               @attributes="@_validation.InputAttributes("navigationItemName", nameof(NavigationItem.Name))"/>
-                @if (!ReadOnly && NavigationItem?.ContentId != null)
-                {
-                    <IconButton Icon="remove_circle_outline" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="RemoveContent"
-                                Label="@L["editorDialogs_removeLinkedPage"]"/>
-                }
-                else if (!ReadOnly)
-                {
-                    <IconButton Icon="add_circle_outline" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Click="OpenContentPicker"
-                                Label="@L["editorDialogs_chooseContent"]"/>
-                }
-            </div>
-            <FieldMessage Validation="@_validation" For="navigationItemName" Field="@nameof(NavigationItem.Name)"/>
-        </CentreColumn>
-    </EditorRow>
+    <AdminBox class="zauber-tabcard">
+        <div class="zauber-box-body">
+            <EditorRow>
+                <LeftColumn>
+                    <PropertyInfo Name="@L["general_name"]" Description="@L["editorDialogs_navigationItemNameDescription"]" Required="true"
+                                  For="@(ReadOnly ? null : NameId)" LabelId="@($"{NameId}-label")" DescriptionId="@($"{NameId}-help")"/>
+                </LeftColumn>
+                <CentreColumn>
+                    @if (ReadOnly)
+                    {
+                        <div id="@NameId" class="zauber-ro" role="textbox" aria-readonly="true" aria-labelledby="@($"{NameId}-label")"
+                             aria-describedby="@($"{NameId}-help")">@NavigationItem!.Name</div>
+                    }
+                    else
+                    {
+                        <RadzenTextBox @bind-Value="@NavigationItem!.Name" class="zauber-full-width" Name="@NameId"
+                                       @bind-Value:after="@(() => _validation.ClearField(nameof(NavigationItem.Name)))"
+                                       @attributes="@_validation.InputAttributes(NameId, nameof(NavigationItem.Name), $"{NameId}-help")"/>
+                        <FieldMessage Validation="@_validation" For="@NameId" Field="@nameof(NavigationItem.Name)"/>
+                    }
+                </CentreColumn>
+            </EditorRow>
 
-    <EditorRow>
-        <LeftColumn>
-            <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_navigationItemUrlDescription"]" For="navigationItemUrl"/>
-        </LeftColumn>
-        <CentreColumn>
-            <RadzenTextBox @bind-Value="@NavigationItem!.Url" class="zauber-full-width" Name="navigationItemUrl" ReadOnly="@(ReadOnly || NavigationItem?.ContentId != null)"
-                           @bind-Value:after="@(() => _validation.ClearField(nameof(NavigationItem.Url)))"
-                           @attributes="@_validation.InputAttributes("navigationItemUrl", nameof(NavigationItem.Url))"/>
-            <FieldMessage Validation="@_validation" For="navigationItemUrl" Field="@nameof(NavigationItem.Url)"/>
-        </CentreColumn>
-    </EditorRow>
+            <EditorRow>
+                <LeftColumn>
+                    <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_navigationItemUrlDescription"]" Required="true"
+                                  For="@(UrlIsText ? null : UrlId)" LabelId="@($"{UrlId}-label")" DescriptionId="@($"{UrlId}-help")"/>
+                </LeftColumn>
+                <CentreColumn>
+                    <div class="zauber-navitem-url">
+                        @if (UrlIsText)
+                        {
+                            @* A chosen page's URL is the page's (it follows the page), so it is read, not typed *@
+                            <div id="@UrlId" class="zauber-ro" role="textbox" aria-readonly="true" aria-labelledby="@($"{UrlId}-label")"
+                                 aria-describedby="@UrlDescribedBy">@NavigationItem!.Url</div>
+                            @if (!ReadOnly)
+                            {
+                                <RadzenButton @ref="_removeContent" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="link_off"
+                                              Text="@L["editorDialogs_removeLinkedPage"]" Click="@RemoveContent"/>
+                            }
+                        }
+                        else
+                        {
+                            <RadzenTextBox @ref="_url" @bind-Value="@NavigationItem!.Url" class="zauber-full-width" Name="@UrlId"
+                                           @bind-Value:after="@(() => _validation.ClearField(nameof(NavigationItem.Url)))"
+                                           @attributes="@_validation.InputAttributes(UrlId, nameof(NavigationItem.Url), $"{UrlId}-help")"/>
+                            <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="link"
+                                          Text="@L["editorDialogs_chooseContent"]" Click="@OpenContentPicker"/>
+                        }
+                    </div>
+                    @if (NavigationItem?.ContentId != null)
+                    {
+                        <p id="@($"{UrlId}-linked")" class="zauber-navitem-linked">
+                            <RadzenIcon Icon="link" aria-hidden="true"/><span>@L["editorDialogs_navigationItemLinked"]</span>
+                        </p>
+                    }
+                    <FieldMessage Validation="@_validation" For="@UrlId" Field="@nameof(NavigationItem.Url)"/>
+                </CentreColumn>
+            </EditorRow>
 
+            <EditorRow>
+                <LeftColumn>
+                    <PropertyInfo Name="@L["editorDialogs_sortOrder"]" Description="@L["editorDialogs_navigationItemSortOrderDescription"]"
+                                  For="@(ReadOnly ? null : SortOrderId)" LabelId="@($"{SortOrderId}-label")"/>
+                </LeftColumn>
+                <CentreColumn>
+                    @if (ReadOnly)
+                    {
+                        <div id="@SortOrderId" class="zauber-ro" role="textbox" aria-readonly="true"
+                             aria-labelledby="@($"{SortOrderId}-label")">@NavigationItem!.SortOrder</div>
+                    }
+                    else
+                    {
+                        @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
+                        <RadzenNumeric @bind-Value="@NavigationItem!.SortOrder" Name="@SortOrderId" AriaLabel="@L["editorDialogs_sortOrder"]"/>
+                    }
+                </CentreColumn>
+            </EditorRow>
 
-    <EditorRow>
-        <LeftColumn>
-            <PropertyInfo Name="@L["editorDialogs_sortOrder"]" Description="@L["editorDialogs_navigationItemSortOrderDescription"]" For="navigationItemSortOrder"/>
-        </LeftColumn>
-        <CentreColumn>
-            @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
-            <RadzenNumeric @bind-Value="@NavigationItem!.SortOrder" Name="navigationItemSortOrder" AriaLabel="@L["editorDialogs_sortOrder"]"
-                           ReadOnly="@ReadOnly" ShowUpDown="@(!ReadOnly)"/>
-        </CentreColumn>
-    </EditorRow>
-
-    <EditorRow>
-        <LeftColumn>
-            <PropertyInfo Name="@L["editorDialogs_openInNewWindow"]" Description="@L["editorDialogs_openInNewWindowDescription"]" For="navigationItemOpenInNewWindow"/>
-        </LeftColumn>
-        <CentreColumn>
-            <RadzenSwitch @bind-Value="@NavigationItem!.OpenInNewWindow" Name="navigationItemOpenInNewWindow" ReadOnly="@ReadOnly"/>
-        </CentreColumn>
-    </EditorRow>
+            <EditorRow>
+                <LeftColumn>
+                    <PropertyInfo Name="@L["editorDialogs_openInNewWindow"]" Description="@L["editorDialogs_openInNewWindowDescription"]" For="navigationItemOpenInNewWindow"/>
+                </LeftColumn>
+                <CentreColumn>
+                    <RadzenSwitch @bind-Value="@NavigationItem!.OpenInNewWindow" Name="navigationItemOpenInNewWindow" ReadOnly="@ReadOnly"/>
+                </CentreColumn>
+            </EditorRow>
+        </div>
+    </AdminBox>
 
     @if (ReadOnly)
     {
@@ -88,18 +121,34 @@
     [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
 
     /// <summary>
-    /// True to show the item to read (Roadmap D460: the navigation editor of a page in the recycle bin): its boxes are
-    /// read-only, no page is chosen or removed, and the panel closes with Close, not Save.
+    /// True to show the item to read (Roadmap D460: the navigation editor of a page in the recycle bin): its values are
+    /// text, no page is chosen or removed, and the panel closes with Close, not Save.
     /// </summary>
     [Parameter] public bool ReadOnly { get; set; }
 
     // The item's [ZauberRequired] messages read the admin's language from the services (D130)
     [Inject] private IServiceProvider Services { get; set; } = null!;
 
+    // The boxes' names (their ids): each box's label, help and message are named after it
+    private const string NameId = "navigationItemName";
+    private const string UrlId = "navigationItemUrl";
+    private const string SortOrderId = "navigationItemSortOrder";
+
     // The panel's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
 
     private IModalReference? Modal { get; set; }
+
+    // The URL is read, not typed: a chosen page's, or any in a read-only panel
+    private bool UrlIsText => ReadOnly || NavigationItem?.ContentId != null;
+
+    private string UrlDescribedBy => NavigationItem?.ContentId != null ? $"{UrlId}-help {UrlId}-linked" : $"{UrlId}-help";
+
+    // Where the focus goes once the URL row has changed what it holds: the button gone with it was focused
+    private RadzenTextBox? _url;
+    private RadzenButton? _removeContent;
+    private bool _focusUrl;
+    private bool _focusRemove;
 
     protected override void OnInitialized()
     {
@@ -120,6 +169,8 @@
         NavigationItem!.ContentId = null;
         NavigationItem.Url = string.Empty;
         NavigationItem.Name = string.Empty;
+        // Remove is gone: the URL's box, which takes its place, has the focus
+        _focusUrl = true;
     }
 
     private void OpenContentPicker()
@@ -145,9 +196,32 @@
             NavigationItem.Name = content.Name;
             _validation.ClearField(nameof(NavigationItem.Name));
             _validation.ClearField(nameof(NavigationItem.Url));
+            // Choose content is gone: Remove the linked page, in its place, has the focus
+            _focusRemove = true;
         }
 
         return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (_focusUrl && _url != null)
+            {
+                _focusUrl = false;
+                await _url.Element.FocusAsync();
+            }
+            else if (_focusRemove && _removeContent != null)
+            {
+                _focusRemove = false;
+                await _removeContent.Element.FocusAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            // The browser is gone: there is no focus to move
+        }
     }
 
     private async Task Save()
