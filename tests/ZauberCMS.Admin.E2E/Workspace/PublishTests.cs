@@ -125,6 +125,82 @@ public class PublishTests(AdminSite site)
         }
     }
 
+    // c19-b, ZA-901: while it runs the dialog says so, page by page: its running title, the progress over the bar, the
+    // verb busy, no Cancel. On SQLite the work never yielded, so the dialog kept its question until the summary
+    [Fact]
+    public async Task Publish_with_descendants_shows_its_progress()
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+        var top = await site.Data.CreatePageAsync($"Progress branch {suffix}", site.Data.LegalId);
+        for (var i = 0; i < 12; i++)
+        {
+            await site.Data.CreatePageAsync($"Progress draft {i} {suffix}", top.Id, published: false);
+        }
+
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await OpenAsync(context, top.Id);
+            var dialog = await OpenDialogAsync(page);
+            var include = dialog.GetByRole(AriaRole.Checkbox, new() { Name = "Include unpublished pages" });
+            await include.ClickAsync();
+            await Assertions.Expect(include).ToBeCheckedAsync();
+
+            // Every state the dialog shows is recorded as it is drawn, however short
+            await page.EvaluateAsync("""
+                () => {
+                  window.__zauberSeen = [];
+                  const dialog = document.querySelector('.rz-dialog.zauber-dlg-run');
+                  const note = () => {
+                    const progress = dialog.querySelector('.zauber-dlg-progress');
+                    if (!progress) return;
+                    const bar = dialog.querySelector('[role=progressbar]');
+                    window.__zauberSeen.push({
+                      title: dialog.querySelector('.zauber-page-title')?.textContent.trim(),
+                      text: progress.querySelector('[role=status] span')?.textContent.trim(),
+                      valueText: bar?.getAttribute('aria-valuetext'),
+                      label: bar?.getAttribute('aria-label'),
+                      buttons: [...dialog.querySelectorAll('.zauber-dlg-btns button')].map(b => b.textContent.trim()),
+                      busy: dialog.querySelector('.zauber-dlg-btns button')?.getAttribute('aria-busy')
+                    });
+                  };
+                  new MutationObserver(note).observe(dialog, { subtree: true, childList: true, characterData: true, attributes: true });
+                }
+                """);
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Publish with descendants" }).ClickAsync();
+            await Assertions.Expect(dialog.Locator(".zauber-dlg-done > span")).ToHaveTextAsync(
+                $"Progress branch {suffix} and 12 pages under it published", new() { Timeout = 30000 });
+
+            var seen = await page.EvaluateAsync<Seen[]>("() => window.__zauberSeen");
+            Assert.NotEmpty(seen);
+            Assert.All(seen, s =>
+            {
+                Assert.Equal($"Publishing 'Progress branch {suffix}' and the pages under it", s.Title);
+                Assert.Equal("Publishing progress", s.Label);
+                Assert.Equal("true", s.Busy);
+                Assert.DoesNotContain("Cancel", s.Buttons);
+            });
+            var pages = seen.Select(s => s.Text).Where(t => !string.IsNullOrEmpty(t)).Distinct().ToList();
+            Assert.Contains(pages, t => System.Text.RegularExpressions.Regex.IsMatch(t!, @"^Publishing page \d+ of 13…$"));
+            Assert.Contains(seen, s => s.ValueText is { } v && System.Text.RegularExpressions.Regex.IsMatch(v, @"^\d+ of 13 pages$"));
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(top.Id);
+        }
+    }
+
+    // One state the dialog was drawn in while it ran
+    private sealed class Seen
+    {
+        public string? Title { get; set; }
+        public string? Text { get; set; }
+        public string? ValueText { get; set; }
+        public string? Label { get; set; }
+        public string[] Buttons { get; set; } = [];
+        public string? Busy { get; set; }
+    }
+
     // c19-e, c19-f: at 390 the dialog is full width at the top, its buttons stacked full width, the verb on top
     [Fact]
     public async Task Publish_with_descendants_is_full_width_at_the_top_at_390()

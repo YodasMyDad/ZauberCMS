@@ -720,8 +720,11 @@ else if (!Loading)
         </ChildContent>
     </AdminFooterActions>;
 
-    /// <summary>An item of the ▾ menu by Save and publish: its text, its icon and what it does.</summary>
-    private sealed record PublishMenuItem(string Text, string Icon, Func<Task> Run);
+    /// <summary>
+    /// An item of the ▾ menu by Save and publish: its text, its icon and what it does; Saves when it saves the page
+    /// itself, so the footer's buttons wait while it runs (an item that opens a dialog leaves them as they are under it)
+    /// </summary>
+    private sealed record PublishMenuItem(string Text, string Icon, Func<Task> Run, bool Saves = true);
 
     // The ▾ menu's items, only the real ones (RV-24): Publish with descendants… (R3.13, c19) first, on every saved page;
     // then Clear changes when a saved draft sits over the published page (R3.21, c02-a), and Unpublish last, when the
@@ -736,7 +739,7 @@ else if (!Loading)
                 return items;
             }
 
-            items.Add(new PublishMenuItem(L["content_publishWithDescendants"], "public", PublishWithDescendantsAsync));
+            items.Add(new PublishMenuItem(L["content_publishWithDescendants"], "public", PublishWithDescendantsAsync, Saves: false));
 
             if (WorkingCopy.UnpublishedContentId != null)
             {
@@ -1417,7 +1420,7 @@ else if (!Loading)
     private async Task RunPublishMenuItemAsync(PublishMenuItem item)
     {
         _publishMenuOpen = false;
-        _saving = true;
+        _saving = item.Saves;
         // The focus goes back to the ▾, as a menu's does when it closes (to Save and publish if the item takes the ▾ away)
         await InvokeFooterScriptAsync("focusToggle", _publishGroup);
         try
@@ -1603,7 +1606,7 @@ else if (!Loading)
         {
             // Asked for here, not injected: a host that renders the editor without the publishing services still can
             var publishing = (IContentPublishingService)Services.GetService(typeof(IContentPublishingService))!;
-            result = await publishing.PublishContentWithDescendantsAsync(new PublishContentWithDescendantsParameters
+            var parameters = new PublishContentWithDescendantsParameters
             {
                 ContentId = contentId,
                 IncludeUnpublished = _includeUnpublished,
@@ -1611,7 +1614,10 @@ else if (!Loading)
                     at.Current, at.Total,
                     L["content_publishDescendantsProgress", at.Current, at.Total],
                     L["content_publishDescendantsProgressValue", at.Current, at.Total])))
-            });
+            };
+            // Off the circuit's thread, so the dialog draws each page's progress as it is reported (the confirm
+            // marshals it back) also where the database's calls never yield, as SQLite's (ZA-901)
+            result = await Task.Run(() => publishing.PublishContentWithDescendantsAsync(parameters));
 
             if (result.Entity is { } done && done.Published.Count > 0)
             {
@@ -1715,7 +1721,8 @@ else if (!Loading)
         return ancestorIds.Select(id => ancestors.GetValueOrDefault(id)).FirstOrDefault(a => a is { } x && (!x.Published || x.Deleted));
     }
 
-    // A progress that reports on the caller's thread at once (the service's progress reaches the confirm as it comes)
+    // A progress that reports on the reporting thread at once (the service's progress reaches the confirm as it comes,
+    // which draws it on the circuit's)
     private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
     {
         public void Report(T value) => report(value);

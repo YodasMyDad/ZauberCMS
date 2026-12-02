@@ -40,7 +40,7 @@
                     <span class="zauber-dlg-progress-value" aria-hidden="true">@($"{Percent}%")</span>
                 </div>
                 <RadzenProgressBar Value="@Percent" Max="100" ShowValue="false"
-                                   aria-label="@Options?.ProgressLabel"
+                                   AriaLabel="@Options?.ProgressLabel"
                                    aria-valuetext="@(_progress?.ValueText ?? $"{Percent}%")"/>
             </div>
         </div>
@@ -156,6 +156,9 @@
         AdminConfirmResult result;
         try
         {
+            // The running face is drawn before the work starts, and each progress as it is reported: work that never
+            // yields (SQLite's "async" calls complete at once) would otherwise show nothing until it ends (ZA-901)
+            await Task.Yield();
             result = await run(new ProgressSink(this));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
