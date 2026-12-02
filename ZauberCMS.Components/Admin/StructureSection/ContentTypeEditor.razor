@@ -808,8 +808,10 @@
                                 }
                             }
                         }
-                        else if (!ContentType.IsComposition && !tab.IsCompositionTab)
+                        else if (ContentType.IsComposition || !tab.IsCompositionTab)
                         {
+                            @* An own tab with nothing on it, a composition's own page's too (t30-c); a composition's tab
+                               shown on a type is the composition's to fill *@
                             <AdminEmptyState Icon="tab" Title="@L["structure_emptyTab"]" Text="@L["structure_emptyTabHint"]"
                                              ActionText="@L["structure_addProperty"]" ActionIcon="add" OnAction="@AddProperty"
                                              SecondaryActionText="@L["structure_deleteThisTab"]" SecondaryActionIcon="delete"
@@ -1171,10 +1173,15 @@
             var contentTypeToCopy = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = CopyContentTypeId.Value });
             if (contentTypeToCopy != null)
             {
+                // An unsaved copy (t30-f, RV-39): "Copy of Article", its alias made from that name and following it until
+                // the first save (TY-12; it was "CopyOf" + the alias, "CopyOfarticle"), new dates and no one yet
                 ContentType = contentTypeToCopy;
                 ContentType.Name = L["structure_copyOf", contentTypeToCopy.Name ?? string.Empty];
-                ContentType.Alias = string.Concat("CopyOf", contentTypeToCopy.Alias);
+                ContentType.Alias = _slugHelper.GenerateSlug(ContentType.Name);
                 ContentType.Id = Guid.NewGuid().NewSequentialGuid();
+                ContentType.DateCreated = DateTime.UtcNow;
+                ContentType.DateUpdated = DateTime.UtcNow;
+                ContentType.LastUpdatedById = null;
                 // Its own tabs and properties too: a type with a composition and its copy had two properties of one id (ZA-454)
                 ContentTypeTabs.GiveNewIds(ContentType);
             }
@@ -1487,6 +1494,13 @@
                 }
 
                 break;
+        }
+
+        // A new type opens with one "Content" tab, so Add property works at once (R5.7, RV-16; t30-a…t30-c); a folder
+        // has no properties
+        if (!contentType.IsFolder)
+        {
+            contentType.Tabs.Add(new Tab { Name = L["structure_defaultTabName"], SortOrder = 1 });
         }
 
         return contentType;

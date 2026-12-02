@@ -587,6 +587,13 @@ type, the pages its blocks are on), read again when another type is saved; its D
 types. A type page open when a composition it uses is saved (`AppState.OnContentTypeChanged`) takes that composition's
 properties and tabs as saved, keeping its own unsaved edits (COMP-12).
 
+**Create, copy and folders (R5.7; mock-ups `types/t30-a`…`t30-f`; RV-402).** A new content type, element type or
+composition opens with one "Content" tab, so Add property works at once. Copy… opens an unsaved copy, "Copy of {name}",
+its alias made from that name and following it until the first save. Create folder… (a folder's "…", each caption's
+"…" and "+") opens `Dialogs/CreateTypeFolderPanel` through `StructurePanels.CreateFolder`: one Name row, the folder made
+in that tree (its alias from the name, a number added when another type has it), the trees reloaded with its parent
+opened; the `Urls.AdminStructureCreateFolder*` addresses still open the folder page, which shows Details only.
+
 **Structure: delete, move, export and import (UI redesign R5.13, R5.16, R5.18; mock-ups `types/t11-*`, `t31-a`,
 `t32-*`, `t36-*`; RV-370–RV-375).** `DeleteContentTypeContextMenu` reads what holds an item back before it asks: a
 content type's pages (`QueryContentTypesParameters.IncludeUsage`: its pages, those in the recycle bin counted), an

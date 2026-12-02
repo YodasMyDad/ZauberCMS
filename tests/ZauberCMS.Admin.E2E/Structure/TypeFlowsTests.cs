@@ -443,6 +443,244 @@ public class TypeFlowsTests(AdminSite site)
         }
     }
 
+    // ---- R5.7: create, copy and folders (t30-a…t30-f) ----
+
+    public static TheoryData<string, string, int> Kinds => new()
+    {
+        { "Content types", "Create content type…", 4 },
+        { "Element types", "Create element type…", 2 },
+        { "Compositions", "Create composition…", 2 }
+    };
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task Create_each_kind_and_add_a_property(string caption, string create, int views)
+    {
+        var suffix = Suffix();
+        Guid? created = null;
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/structure");
+            await page.Locator($".rz-sidebar button[aria-label=\"Create in {caption}\"]").ClickAsync();
+            await SidebarTree.ChooseAsync(page, create);
+            await page.Locator(NameBox).WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(page);
+
+            // A new type opens with one "Content" tab in the empty tab state (t30-a…t30-c), its views, no Actions
+            await Assertions.Expect(page.Locator(".zauber-ws-head [role=tab]")).ToHaveTextAsync(["Content"]);
+            await Assertions.Expect(page.Locator(".zauber-ws-inner .zauber-empty")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator(".zauber-ws-head .zauber-viewbar [role=radio]")).ToHaveCountAsync(views);
+            await Assertions.Expect(page.Locator(".zauber-ws-head [data-zauber-actions]")).ToHaveCountAsync(0);
+            var name = $"Made {caption} {suffix}";
+            await page.Locator(NameBox).FillAsync(name);
+            await Assertions.Expect(page.Locator(AliasText)).ToHaveTextAsync(Alias(name));
+
+            // Add property works at once: no "add a tab first"
+            await page.Locator(".zauber-ws-head .zauber-ws-tools").GetByRole(AriaRole.Button, new() { Name = "Add property", Exact = true }).ClickAsync();
+            var panel = await SidebarTree.PanelAsync(page);
+            await panel.GetByText("Text box", new() { Exact = true }).First.ClickAsync();
+            var rows = page.Locator(".zauber-ws-inner .zauber-type-prop");
+            await Assertions.Expect(rows).ToHaveCountAsync(1);
+            await rows.Locator("input.zauber-type-prop-name").FillAsync("Title");
+            await page.Locator("[data-zauber-save]").ClickAsync();
+            await AdminPage.WaitForUrlAsync(page, url => url.Contains("/admin/structure/updatecontentype/", StringComparison.OrdinalIgnoreCase));
+            created = Guid.Parse(page.Url[(page.Url.LastIndexOf('/') + 1)..]);
+
+            var stored = (await GetTypeAsync(created.Value))!;
+            Assert.Equal(Alias(name), stored.Alias);
+            Assert.Equal(caption == "Element types", stored.IsElementType);
+            Assert.Equal(caption == "Compositions", stored.IsComposition);
+            var tab = Assert.Single(stored.Tabs, t => !t.IsSystemTab);
+            Assert.Equal("Content", tab.Name);
+            var property = Assert.Single(stored.ContentProperties);
+            Assert.Equal(("Title", "title", tab.Alias), (property.Name, property.Alias, property.TabAlias));
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            if (created is { } id)
+            {
+                await DeleteTypesAsync(id);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Create_folder_from_panel()
+    {
+        var suffix = Suffix();
+        var parent = await SaveTypeAsync(new ContentType { Name = $"Flow parent {suffix}", Alias = $"flowParent{suffix}", IsFolder = true, Icon = "folder" });
+        var made = new List<Guid>();
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/structure");
+
+            // From the caption's "+" (t30-d): the panel says where it goes, the name box has the focus
+            await page.Locator(".rz-sidebar button[aria-label=\"Create in Element types\"]").ClickAsync();
+            await SidebarTree.ChooseAsync(page, "Create folder…");
+            var panel = await SidebarTree.PanelAsync(page);
+            await Assertions.Expect(panel.Locator("h2")).ToContainTextAsync("Create folder");
+            await Assertions.Expect(panel.Locator(".zauber-panel-subtitle")).ToHaveTextAsync("in Element types");
+            await Assertions.Expect(panel.Locator(".zauber-flow-lede")).ToHaveTextAsync("The new folder goes in Element types.");
+            var nameBox = panel.Locator("input[name=createTypeFolderName]");
+            await Assertions.Expect(nameBox).ToBeFocusedAsync();
+            var buttons = panel.Locator(".zauber-footer-actions button");
+            await Assertions.Expect(buttons).ToHaveCountAsync(2);
+            await Assertions.Expect(buttons.First).ToHaveTextAsync("Cancel");
+            await Assertions.Expect(buttons.Last).ToHaveAccessibleNameAsync("Create folder");
+            await AxeAsync(page);
+
+            // No name: the summary and the message under the box, no toast, nothing made
+            await buttons.Last.ClickAsync();
+            await Assertions.Expect(panel.Locator(".zauber-field-message")).ToContainTextAsync("You cannot leave the name empty");
+            await Assertions.Expect(nameBox).ToHaveAttributeAsync("aria-invalid", "true");
+            await Assertions.Expect(page.Locator(".zauber-toasts > .zauber-toast")).ToHaveCountAsync(0);
+
+            // Named, Enter creates it: the panel closes, says so, and the tree shows it
+            await nameBox.FillAsync($"Flow made {suffix}");
+            await nameBox.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator(".zauber-toasts > .zauber-toast")).ToContainTextAsync($"'Flow made {suffix}' created");
+            await Assertions.Expect(SidebarTree.Row(page, $"Flow made {suffix}")).ToBeVisibleAsync();
+            var top = await TypeByAliasAsync($"flowMade{suffix}");
+            made.Add(top.Id);
+            Assert.True(top is { IsFolder: true, IsElementType: true, IsComposition: false, ParentId: null });
+
+            // From a folder's "…": in that folder; a name another type's alias has gets a number
+            await OpenMenuAsync(page, parent.Name!);
+            await SidebarTree.ChooseAsync(page, "Create folder…");
+            panel = await SidebarTree.PanelAsync(page);
+            await Assertions.Expect(panel.Locator(".zauber-panel-subtitle")).ToHaveTextAsync($"in {parent.Name}");
+            await panel.Locator("input[name=createTypeFolderName]").FillAsync(parent.Name!);
+            await panel.Locator(".zauber-footer-actions button").Last.ClickAsync();
+            await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
+            var inner = await TypeByAliasAsync($"flowParent{suffix}2");
+            made.Add(inner.Id);
+            Assert.True(inner is { IsFolder: true, IsElementType: false });
+            Assert.Equal(parent.Id, inner.ParentId);
+            // Its parent opened in the tree, so it shows
+            await Assertions.Expect(page.Locator($".rz-sidebar .zauber-tree-name[title=\"{parent.Name}\"]")).ToHaveCountAsync(2);
+
+            // The folder's page: no views, Details only (t30-e; a folder had the Compositions list, R5.7's bug)
+            await AdminPage.GotoAsync(page, $"/admin/structure/updatecontentype/{inner.Id}");
+            await page.Locator(NameBox).WaitForAsync();
+            await Assertions.Expect(page.Locator(".zauber-ws-head .zauber-viewbar")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator(".zauber-ws-inner .zauber-tabcard h2")).ToHaveTextAsync(["Details"]);
+            await Assertions.Expect(page.Locator(".zauber-ws-head [data-zauber-actions]")).ToBeVisibleAsync();
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            made.Reverse();
+            await DeleteTypesAsync([.. made, parent.Id]);
+        }
+    }
+
+    [Fact]
+    public async Task Copy_type_keeps_compositions()
+    {
+        var suffix = Suffix();
+        var shared = await SaveTypeAsync(Composition($"Flow kept {suffix}", $"flowKept{suffix}", ("Kept title", $"keptTitle{suffix}")));
+        var tab = new Tab { Name = "Content", SortOrder = 1 };
+        var editor = new ZauberCMS.Components.Editors.TextProperty();
+        var original = await SaveTypeAsync(new ContentType
+        {
+            Name = $"Flow original {suffix}", Alias = $"flowOriginal{suffix}", Icon = "article", CompositionIds = [shared.Id],
+            Tabs = [tab, .. new ContentType().Tabs],
+            ContentProperties =
+            [
+                new PropertyType
+                {
+                    Name = "Intro", Alias = "intro", Component = editor.GetType().FullName, ComponentAlias = editor.Alias,
+                    TabId = tab.Id, TabAlias = tab.Alias, SortOrder = 1
+                }
+            ]
+        });
+        Guid? copy = null;
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, "/admin/structure");
+            await OpenMenuAsync(page, original.Name!);
+            await SidebarTree.ChooseAsync(page, "Copy…");
+            await page.Locator(NameBox).WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(page);
+
+            // An unsaved copy (t30-f): "Copy of …", every tab and property, the composition's row kept, no Actions
+            await Assertions.Expect(page.Locator(NameBox)).ToHaveValueAsync($"Copy of {original.Name}");
+            await Assertions.Expect(page.Locator(".zauber-ws-inner .zauber-type-prop:not(.is-inherited) input.zauber-type-prop-name")).ToHaveValueAsync("Intro");
+            await Assertions.Expect(page.Locator(".zauber-ws-inner .zauber-type-prop.is-inherited input.zauber-type-prop-name")).ToHaveValueAsync("Kept title");
+            await Assertions.Expect(page.Locator(".zauber-ws-head [data-zauber-actions]")).ToHaveCountAsync(0);
+            await page.Locator("[data-zauber-save]").ClickAsync();
+            await AdminPage.WaitForUrlAsync(page, url => url.Contains("/admin/structure/updatecontentype/", StringComparison.OrdinalIgnoreCase));
+            copy = Guid.Parse(page.Url[(page.Url.LastIndexOf('/') + 1)..]);
+
+            // Stored as a type of its own with the composition, the property's alias kept under a new id
+            var stored = (await GetTypeAsync(copy.Value))!;
+            Assert.NotEqual(original.Id, stored.Id);
+            Assert.Equal([shared.Id], stored.CompositionIds);
+            var property = Assert.Single(stored.ContentProperties);
+            Assert.Equal("intro", property.Alias);
+            Assert.DoesNotContain(property.Id, original.ContentProperties.Select(p => p.Id));
+            await Assertions.Expect(page.Locator(".zauber-ws-inner .zauber-type-prop.is-inherited input.zauber-type-prop-name")).ToHaveValueAsync("Kept title");
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            if (copy is { } id)
+            {
+                await DeleteTypesAsync(id);
+            }
+
+            await DeleteTypesAsync(original.Id, shared.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Copy_alias_follows_name()
+    {
+        var suffix = Suffix();
+        var original = await SaveTypeAsync(new ContentType { Name = $"Flow source {suffix}", Alias = $"flowSource{suffix}", Icon = "article" });
+        Guid? copy = null;
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, $"/admin/structure/copycontentype/{original.Id}");
+            await page.Locator(NameBox).WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(page);
+
+            // The copy's alias is made from its name, and follows it until the first save (TY-12; was "CopyOf" + alias)
+            await Assertions.Expect(page.Locator(AliasText)).ToHaveTextAsync(Alias($"Copy of {original.Name}"));
+            var renamed = $"Flow renamed copy {suffix}";
+            await page.Locator(NameBox).FillAsync(renamed);
+            await Assertions.Expect(page.Locator(AliasText)).ToHaveTextAsync(Alias(renamed));
+            await page.Locator("[data-zauber-save]").ClickAsync();
+            await AdminPage.WaitForUrlAsync(page, url => url.Contains("/admin/structure/updatecontentype/", StringComparison.OrdinalIgnoreCase));
+            copy = Guid.Parse(page.Url[(page.Url.LastIndexOf('/') + 1)..]);
+            Assert.Equal(Alias(renamed), (await GetTypeAsync(copy.Value))!.Alias);
+
+            // Saved: the alias stays when the name changes again
+            await page.Locator(NameBox).FillAsync($"Flow other name {suffix}");
+            await Assertions.Expect(page.Locator(AliasText)).ToHaveTextAsync(Alias(renamed));
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            if (copy is { } id)
+            {
+                await DeleteTypesAsync(id);
+            }
+
+            await DeleteTypesAsync(original.Id);
+        }
+    }
+
     // ---- R5.12: a composition's Used by (t08-a, t08-b) and COMP-12 ----
 
     [Fact]
@@ -637,6 +875,23 @@ public class TypeFlowsTests(AdminSite site)
     }
 
     private static string Suffix() => Guid.NewGuid().ToString("N")[..6];
+
+    private const string NameBox = ".zauber-ws-head input.zauber-name-input";
+    private const string AliasText = ".zauber-ws-head .zauber-ws-meta .zauber-alias .zauber-alias-text";
+
+    // The alias the type page makes from a name (RV-311: camel case)
+    private static string Alias(string name) => new ZauberCMS.Core.Extensions.SlugHelper(new ZauberCMS.Core.Extensions.SlugHelper.Config
+    {
+        CharacterReplacements = new Dictionary<string, string> { { " ", "" } },
+        UseCamelCase = true
+    }).GenerateSlug(name);
+
+    private Task<ContentType> TypeByAliasAsync(string alias) =>
+        site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<IContentService>().QueryContentTypesAsync(
+            new QueryContentTypesParameters
+            {
+                IncludeFolders = true, IncludeElementTypes = true, IncludeCompositions = true, WhereClause = x => x.Alias == alias
+            })).Items.Single());
 
     // A type's page, drawn
     private static async Task OpenTypeAsync(IPage page, Guid id)

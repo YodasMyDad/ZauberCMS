@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Admin.StructureSection;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Extensions;
@@ -37,8 +38,9 @@ public class CreateContentTypeFolderContextMenu(IStringLocalizer<ZauberText> tex
             return Task.CompletedTask;
         }
 
+        // The Create folder panel in this folder (R5.7, mock-up types/t30-d), where the folder page opened
         contextMenuService.Close();
-        navigationManager.NavigateTo(navigationManager.ToSiteUrl($"{Urls.AdminStructureCreateFolderWithParent}/{contentType.Id}"));
+        StructurePanels.CreateFolder(modalService, text, contentType);
         return Task.CompletedTask;
     }
 

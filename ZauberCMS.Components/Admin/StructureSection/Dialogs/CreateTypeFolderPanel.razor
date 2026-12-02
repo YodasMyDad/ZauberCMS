@@ -1,0 +1,155 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Shared
+@using ZauberCMS.Core.Shared.Services
+@* Create folder in Structure (UI redesign R5.7; guide §7.10; RV-39, RV-402; mock-up types/t30-d; Umbraco's folder
+   create modal, core/tree/folder/modal/folder-modal-element-base.ts): a side panel titled "Create folder" with "in
+   {place}" under it (StructurePanels), the lede saying where it goes, one Name row, and the footer's Cancel and Create
+   folder. A name left empty is refused by the type validators: the summary and the message under the box, no toast.
+   Created, the panel closes, a toast says "'{0}' created" and the tree shows it, its parent opened. The folder's alias
+   is made from its name, a number added when another type has that alias (a folder's alias is never shown to type).
+   A form, so Enter creates as the button does. *@
+<form @onsubmit="CreateAsync" @onsubmit:preventDefault>
+    <p class="zauber-flow-lede">@EmphasisedText.Format(L["structure_createFolderLede"], PlaceName)</p>
+    <FormErrorSummary Validation="@_validation"/>
+    <AdminBox Body="AdminBoxBody.Rows" class="zauber-tabcard">
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["general_name"]" For="@NameField" Required="true"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenTextBox @ref="_nameBox" class="zauber-full-width" Name="@NameField" @bind-Value="_name"
+                               @bind-Value:after="@(() => _validation.ClearField(nameof(ContentType.Name)))"
+                               @attributes="@_validation.InputAttributes(NameField, NameFields)"/>
+                <FieldMessage Validation="@_validation" For="@NameField" Fields="@NameFields"/>
+            </CentreColumn>
+        </EditorRow>
+    </AdminBox>
+    <AdminFooterActions SaveSubmitsForm="true" SaveText="@L["structure_createFolder"]" SaveBusyText="@L["structure_creatingFolder"]"
+                        IsBusy="@_creating" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
+</form>
+
+@code {
+    [CascadingParameter] BlazoredModalInstance BlazoredModal { get; set; } = null!;
+    [Inject] public NotificationService NotificationService { get; set; } = null!;
+    [Inject] public ValidateService<ContentType> ValidateService { get; set; } = null!;
+    [Inject] public AppState AppState { get; set; } = null!;
+    [Inject] public TreeState TreeState { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
+
+    /// <summary>The folder the new folder goes into; none: the top level of its tree.</summary>
+    [Parameter] public Guid? ParentId { get; set; }
+
+    /// <summary>Where it goes, as the lede names it: the parent folder's name, else the tree's ("Content types").</summary>
+    [Parameter, EditorRequired] public string PlaceName { get; set; } = string.Empty;
+
+    /// <summary>A folder of the element types' tree.</summary>
+    [Parameter] public bool IsElementType { get; set; }
+
+    /// <summary>A folder of the compositions' tree.</summary>
+    [Parameter] public bool IsComposition { get; set; }
+
+    private const string NameField = "createTypeFolderName";
+    private static readonly string[] NameFields = [nameof(ContentType.Name), nameof(ContentType.Alias)];
+    private readonly FormValidation _validation = new();
+    private RadzenTextBox? _nameBox;
+    private string _name = string.Empty;
+    private bool _creating;
+
+    private static readonly SlugHelper AliasMaker = new(new SlugHelper.Config
+    {
+        CharacterReplacements = new Dictionary<string, string> { { " ", "" } },
+        UseCamelCase = true
+    });
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The name box takes the focus as the panel opens (t30-d)
+        if (firstRender && _nameBox != null)
+        {
+            try
+            {
+                await _nameBox.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+            {
+                // The browser is gone: there is nothing to focus
+            }
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (_creating)
+        {
+            return;
+        }
+
+        var name = _name.Trim();
+        var folder = new ContentType
+        {
+            Name = name, IsFolder = true, Icon = "folder", ParentId = ParentId, IsElementType = IsElementType,
+            IsComposition = IsComposition
+        };
+        _validation.Clear();
+        // The validators' reasons (a name left empty) under the box and in the summary: no toast (guide §6.7)
+        if (!await ValidateService.CanSave(folder, _validation, notify: false))
+        {
+            _validation.FocusFirstError();
+            return;
+        }
+
+        _creating = true;
+        try
+        {
+            folder.Alias = await FreeAliasAsync(AliasMaker.GenerateSlug(name));
+            var result = await ContentService.SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = folder });
+            if (result.Success)
+            {
+                // Its parent opened, so the tree shows it when it reloads
+                if (ParentId is { } parentId)
+                {
+                    TreeState.NodeExpanded(parentId);
+                }
+
+                var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.Name ?? string.Empty;
+                await AppState.NotifyContentTypeSaved(result.Entity ?? folder, user);
+                NotificationService.ToastSuccess(L["structure_folderCreated", name]);
+                await BlazoredModal.CloseAsync(ModalResult.Ok(result.Entity ?? folder));
+                return;
+            }
+
+            // A reason about the name or its alias under the box; the others in "Not saved"
+            var others = _validation.Add(result.Messages).ToList();
+            _validation.FocusFirstError();
+            NotificationService.ToastNotSaved(_validation, others, L);
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+
+    // The alias made from the name, or with the first number that makes it one no type has ("pages2"): every type's alias
+    // is one of a kind, folders' too, and the panel has no alias box to change it in
+    private async Task<string> FreeAliasAsync(string alias)
+    {
+        var taken = (await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
+            {
+                IncludeFolders = true, IncludeElementTypes = true, IncludeCompositions = true, AmountPerPage = int.MaxValue,
+                WhereClause = x => x.Alias != null && x.Alias.StartsWith(alias)
+            })).Items.Select(x => x.Alias).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!taken.Contains(alias))
+        {
+            return alias;
+        }
+
+        var number = 2;
+        while (taken.Contains($"{alias}{number}"))
+        {
+            number++;
+        }
+
+        return $"{alias}{number}";
+    }
+}
