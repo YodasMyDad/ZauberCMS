@@ -2,3 +2,8 @@
 .zauber-code-editor ::deep .monaco-editor-container {
     height: var(--zc-code-editor-height);
 }
+
+/* As high before Monaco is drawn in it, so the page does not move when it is (ZA-867) */
+.zauber-code-editor {
+    min-height: var(--zc-code-editor-height);
+}

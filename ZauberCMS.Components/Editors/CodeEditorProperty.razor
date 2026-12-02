@@ -20,7 +20,11 @@
     else
     {
         <div class="zauber-code-editor" style="--zc-code-editor-height: @(SettingsModel.Height)px">
-            <StandaloneCodeEditor @ref="_editor" OnDidChangeModelContent="@(e => OnChangeEditor(e))" ConstructionOptions="EditorConstructionOptions" />
+            @* Made once Monaco is in the page (ZA-867): its script defines it a moment after the page loads *@
+            @if (_monacoReady)
+            {
+                <StandaloneCodeEditor @ref="_editor" OnDidChangeModelContent="@(e => OnChangeEditor(e))" ConstructionOptions="EditorConstructionOptions" />
+            }
         </div>
     }
 </div>
@@ -74,6 +78,39 @@
 
     // Monaco's theme for the admin's: one for every Monaco on the page, as Monaco has one
     private string MonacoTheme => ZauberCMS.Components.Admin.Layout.AdminTheme.IsDark(ThemeService.Theme) ? "vs-dark" : "vs";
+
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Editors/CodeEditorProperty.razor.js";
+
+    // ZA-867: BlazorMonaco makes its editor in its first OnAfterRender, and does nothing while the page's Monaco script
+    // (editor.main.js, loaded by the page) has not yet defined monaco; its next call then failed ("Couldn't find the
+    // editor"), and the editor showed its error. The editor is drawn once monaco is there (or after 10 s, as before)
+    private bool _monacoReady;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_monacoReady || ReadOnly)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            await module.InvokeAsync<bool>("whenMonaco", 10_000);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException)
+        {
+            // The browser is gone: there is nothing to draw
+            return;
+        }
+        catch (JSException)
+        {
+            // The script did not load: the editor is drawn as before, and says so itself if Monaco is missing
+        }
+
+        _monacoReady = true;
+        StateHasChanged();
+    }
 
     protected override void OnInitialized()
     {
