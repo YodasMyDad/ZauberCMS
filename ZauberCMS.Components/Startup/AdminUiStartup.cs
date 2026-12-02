@@ -1,7 +1,10 @@
 using Blazored.Modal;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.JSInterop;
 using Radzen;
 using ZauberCMS.Components.Admin.Layout;
 using ZauberCMS.Components.Shared;
@@ -29,8 +32,14 @@ internal sealed class AdminUiStartup : IStartupPlugin
         services.AddScoped<MediaValidationService>();
         // "Discard changes?" before unsaved changes are dropped (ZA-317); a site may ask its own way
         services.TryAddScoped<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
-        // A page whose item is gone, or that was just saved, leaves without the question (ZA-351)
-        services.TryAddScoped<UnsavedChangesNavigation>();
+        // Circuit connection state so out-of-band AppState delete navigations defer while disconnected (ZA-1351)
+        services.AddScoped<CircuitConnectionState>();
+        services.AddScoped<CircuitHandler, CircuitConnectionHandler>();
+        // A page whose item is gone, or that was just saved, leaves without the question (ZA-351, ZA-1351)
+        services.TryAddScoped<UnsavedChangesNavigation>(sp => new UnsavedChangesNavigation(
+            sp.GetRequiredService<NavigationManager>(),
+            sp.GetRequiredService<IJSRuntime>(),
+            sp.GetService<CircuitConnectionState>()));
         // The page open in the editor with unsaved changes, for the content tree's dot (R2.8)
         services.TryAddScoped<ZauberCMS.Components.Admin.ContentSection.UnsavedContentState>();
         // The pages a tree's or the Actions menu's item is running on, for their editor (ZA-725)

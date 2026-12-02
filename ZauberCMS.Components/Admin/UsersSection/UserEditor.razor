@@ -170,8 +170,12 @@ else if (Access != null && User != null)
         AppState.OnUserChanged += HandleUsersChanged;
     }
 
+    private bool _disposed;
+
     public void Dispose()
     {
+        _disposed = true;
+        UnsavedChanges.CancelPendingNavigation(this);
         AppState.OnUserChanged -= HandleUsersChanged;
     }
 
@@ -182,12 +186,12 @@ else if (Access != null && User != null)
     /// </summary>
     private Task HandleUsersChanged(User? changed, string username) => InvokeAsync(async () =>
     {
-        if (UserId is not { } id || User == null || changed?.Id != id)
+        if (_disposed || UserId is not { } id || User == null || changed?.Id != id)
         {
             return;
         }
 
-        if (await MembershipService.GetUserAsync(new GetUserParameters { Id = id }) != null || UserId != id)
+        if (await MembershipService.GetUserAsync(new GetUserParameters { Id = id }) != null || _disposed || UserId != id || User == null)
         {
             return;
         }
@@ -198,9 +202,9 @@ else if (Access != null && User != null)
             NotificationService.ToastWarning(L["users_userDeletedBy", User.UserName ?? string.Empty, username]);
         }
 
-        // Without "Discard changes?": nothing on the page can be saved any more (ZA-351)
+        // Without "Discard changes?": nothing on the page can be saved any more (ZA-351, ZA-1351)
         User = null;
-        await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
+        await UnsavedChanges.NavigateOutOfBandWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl), this);
     });
 
     private Guid? LoadedUserId { get; set; }

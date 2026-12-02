@@ -42,6 +42,7 @@ else
 
     // No page is stored at the address: the editor says so in place (c02-c), and so does the title
     private bool _missing;
+    private bool _disposed;
     private bool ShowListView { get; set; }
 
     protected override void OnInitialized()
@@ -54,6 +55,11 @@ else
 
     private Task HandleContentSaved(Content? content, string username) => InvokeAsync(() =>
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         if (content != null && content.Id == ContentId && content.Name != _title)
         {
             _title = content.Name;
@@ -98,20 +104,25 @@ else
     private Task HandleContentDeleted(Content? deleted, string username) => InvokeAsync(async () =>
     {
         // Every delete anywhere reaches every open page: only one that can concern this page reads it again
-        if (ContentId is not { } id || !EntityPages.DeleteConcerns(id, Content?.Path, deleted))
+        if (_disposed || ContentId is not { } id || !EntityPages.DeleteConcerns(id, Content?.Path, deleted))
         {
             return;
         }
 
         var now = await ContentService.GetContentAsync(new GetContentParameters
             { Id = id, IncludeUnpublished = true, IncludeDeleted = true });
-        if (ContentId != id || !EntityPages.ContentPageLeaves(id, now, deleted))
+        if (_disposed || ContentId != id || !EntityPages.ContentPageLeaves(id, now, deleted))
         {
             return;
         }
 
         // Someone else's delete: say why the page went (ZA-375)
         var me = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.GetUserName();
+        if (_disposed || ContentId != id)
+        {
+            return;
+        }
+
         var name = now?.Name ?? Content?.Name ?? string.Empty;
         if (EntityPages.ByAnotherUser(username, me))
         {
@@ -120,22 +131,27 @@ else
                 : L["content_pageBinnedBy", name, username]);
         }
 
-        // Without "Discard changes?": the page's edits, and its block panels', cannot be saved any more (ZA-351)
-        await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
-            await EntityPages.ContentPageAfterDeleteAsync(ContentService, now?.ParentId ?? Content?.ParentId)));
+        var afterDelete = await EntityPages.ContentPageAfterDeleteAsync(ContentService, now?.ParentId ?? Content?.ParentId);
+        if (_disposed || ContentId != id)
+        {
+            return;
+        }
+
+        // Without "Discard changes?": the page's edits, and its block panels', cannot be saved any more (ZA-351, ZA-1351)
+        await UnsavedChanges.NavigateOutOfBandWithoutAskingAsync(NavigationManager.ToSiteUrl(afterDelete), this);
     });
 
     // The page as stored, for the list view's header and the path the delete handler checks (a Move changes it)
     private Task HandleContentChanged(Content? changed, string username) => InvokeAsync(async () =>
     {
-        if (ContentId is not { } id || changed?.Id != id)
+        if (_disposed || ContentId is not { } id || changed?.Id != id)
         {
             return;
         }
 
         var now = await ContentService.GetContentAsync(new GetContentParameters
             { Id = id, IncludeUnpublished = true, IncludeDeleted = true });
-        if (ContentId == id && now != null)
+        if (!_disposed && ContentId == id && now != null)
         {
             // A list-view page just restored from its read-only page goes back to its list view (D421)
             if (Content?.Deleted == true && !now.Deleted)
@@ -150,6 +166,8 @@ else
 
     public void Dispose()
     {
+        _disposed = true;
+        UnsavedChanges.CancelPendingNavigation(this);
         AppState.OnContentDeleted -= HandleContentDeleted;
         AppState.OnContentChanged -= HandleContentChanged;
         AppState.OnContentSaved -= HandleContentSaved;

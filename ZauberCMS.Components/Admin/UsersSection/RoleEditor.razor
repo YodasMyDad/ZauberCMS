@@ -231,8 +231,12 @@ else if (Access != null && Role != null)
         AppState.OnUserChanged += HandleUsersChanged;
     }
 
+    private bool _disposed;
+
     public void Dispose()
     {
+        _disposed = true;
+        UnsavedChanges.CancelPendingNavigation(this);
         AppState.OnUserChanged -= HandleUsersChanged;
     }
 
@@ -243,12 +247,12 @@ else if (Access != null && Role != null)
     /// </summary>
     private Task HandleUsersChanged(User? changed, string username) => InvokeAsync(async () =>
     {
-        if (RoleId is not { } id || Role == null || Access is not { Allowed: true })
+        if (_disposed || RoleId is not { } id || Role == null || Access is not { Allowed: true })
         {
             return;
         }
 
-        if (await MembershipService.GetRoleAsync(new GetRoleParameters { Id = id }) != null || RoleId != id)
+        if (await MembershipService.GetRoleAsync(new GetRoleParameters { Id = id }) != null || _disposed || RoleId != id || Role == null)
         {
             return;
         }
@@ -259,9 +263,9 @@ else if (Access != null && Role != null)
             NotificationService.ToastWarning(L["users_roleDeletedBy", Role.Name ?? string.Empty, username]);
         }
 
-        // Without "Discard changes?": nothing on the page can be saved any more (ZA-351)
+        // Without "Discard changes?": nothing on the page can be saved any more (ZA-351, ZA-1351)
         Role = null;
-        await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
+        await UnsavedChanges.NavigateOutOfBandWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl), this);
     });
 
     private bool IsLoaded { get; set; }

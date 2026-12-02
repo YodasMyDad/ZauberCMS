@@ -769,9 +769,14 @@
 
         if (EntityPages.MediaPageLeaves(now))
         {
-            // A panel over it (Create folder) holds nothing that can still be saved (ZA-351)
-            await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
-                await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId)));
+            var afterDelete = await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId);
+            if (_disposed || folderId != FolderId)
+            {
+                return false;
+            }
+
+            // A panel over it (Create folder) holds nothing that can still be saved (ZA-351, ZA-1351)
+            await UnsavedChanges.NavigateOutOfBandWithoutAskingAsync(NavigationManager.ToSiteUrl(afterDelete), this);
             return false;
         }
 
@@ -781,7 +786,7 @@
             _placeChanged = false;
             EditFolder = now;
             var place = await PlaceAsync(now);
-            if (folderId != FolderId)
+            if (_disposed || folderId != FolderId)
             {
                 return false;
             }
@@ -790,12 +795,13 @@
         }
 
         await ReloadAsync();
-        return folderId == FolderId;
+        return !_disposed && folderId == FolderId;
     }
 
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        UnsavedChanges.CancelPendingNavigation(this);
         AppState.OnMediaChanged -= HandleMediaChanged;
         _filterDelay?.Cancel();
         _filterDelay?.Dispose();

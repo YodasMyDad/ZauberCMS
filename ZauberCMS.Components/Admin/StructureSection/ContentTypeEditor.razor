@@ -1314,8 +1314,12 @@
         AppState.OnContentTypeChanged += HandleContentTypeChanged;
     }
 
+    private bool _disposed;
+
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
+        UnsavedChanges.CancelPendingNavigation(this);
         AppState.OnContentTypeChanged -= HandleContentTypeChanged;
         if (_script != null)
         {
@@ -1355,7 +1359,7 @@
     private Task HandleContentTypeChanged(ContentType? changed, string username) => InvokeAsync(async () =>
     {
         // A page for a new type has nothing stored
-        if (ContentTypeId is not { } id || !_stored.IsRemembered)
+        if (_disposed || ContentTypeId is not { } id || !_stored.IsRemembered)
         {
             return;
         }
@@ -1370,12 +1374,20 @@
             if (ContentType.CompositionIds.Contains(changed.Id))
             {
                 await RefreshCompositionsAsync();
+                if (_disposed)
+                {
+                    return;
+                }
             }
 
             if (load == _load && ContentType.IsComposition &&
                 (changed.CompositionIds.Contains(id) || _usedBy.Any(type => type.Id == changed.Id)))
             {
                 await LoadUsedByAsync();
+                if (_disposed)
+                {
+                    return;
+                }
             }
 
             StateHasChanged();
@@ -1383,15 +1395,15 @@
         }
 
         var stored = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = id });
-        if (ContentTypeId != id || !_stored.IsRemembered)
+        if (_disposed || ContentTypeId != id || !_stored.IsRemembered)
         {
-            // Another type opened meanwhile
+            // Another type opened meanwhile, or this page was disposed
             return;
         }
 
         if (stored == null)
         {
-            await LeaveDeletedAsync(username);
+            await LeaveDeletedAsync(id, username);
             return;
         }
 
@@ -1413,8 +1425,8 @@
         StateHasChanged();
     });
 
-    // Deleted from the Actions menu, the tree or by someone else: nothing on the page can be saved any more (ZA-351)
-    private async Task LeaveDeletedAsync(string username)
+    // Deleted from the Actions menu, the tree or by someone else: nothing on the page can be saved any more (ZA-351, ZA-1351)
+    private async Task LeaveDeletedAsync(Guid id, string username)
     {
         var me = AuthState?.User.Identity?.Name;
         if (EntityPages.ByAnotherUser(username, me))
@@ -1427,7 +1439,12 @@
                       await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = folderId }) != null
             ? $"{Urls.AdminStructureUpdateContentType}/{folderId}"
             : Urls.AdminStructureBaseUrl;
-        await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(leaveTo));
+        if (_disposed || ContentTypeId != id)
+        {
+            return;
+        }
+
+        await UnsavedChanges.NavigateOutOfBandWithoutAskingAsync(NavigationManager.ToSiteUrl(leaveTo), this);
     }
 
     // The stored type read again, on the tab that was open; asked first when the page has unsaved edits

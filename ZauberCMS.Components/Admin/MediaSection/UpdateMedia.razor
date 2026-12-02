@@ -20,6 +20,8 @@
     
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
+    private bool _disposed;
+
     protected override void OnInitialized()
     {
         Layout?.SetSection(Constants.Sections.MediaSection);
@@ -30,19 +32,32 @@
         => InvokeAsync(async () =>
         {
             // Leave when this item is gone: binned or deleted on its own, or with a folder above it; for its folder
-            // while that is live (Roadmap D223). Without "Discard changes?": nothing is left to save (ZA-351). An item
-            // already in the bin (shown read-only, D421) stays when something else is deleted
-            if (MediaId is { } id &&
-                await MediaService.GetMediaAsync(new GetMediaParameters { Id = id, IncludeDeleted = true }) is var now &&
-                EntityPages.MediaPageLeaves(id, now, media))
+            // while that is live (Roadmap D223). Without "Discard changes?": nothing is left to save (ZA-351, ZA-1351).
+            // An item already in the bin (shown read-only, D421) stays when something else is deleted
+            if (_disposed || MediaId is not { } id)
             {
-                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(
-                    await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId)));
+                return;
             }
+
+            var now = await MediaService.GetMediaAsync(new GetMediaParameters { Id = id, IncludeDeleted = true });
+            if (_disposed || MediaId != id || !EntityPages.MediaPageLeaves(id, now, media))
+            {
+                return;
+            }
+
+            var afterDelete = await EntityPages.MediaPageAfterDeleteAsync(MediaService, now?.ParentId);
+            if (_disposed || MediaId != id)
+            {
+                return;
+            }
+
+            await UnsavedChanges.NavigateOutOfBandWithoutAskingAsync(NavigationManager.ToSiteUrl(afterDelete), this);
         });
 
     public void Dispose()
     {
+        _disposed = true;
+        UnsavedChanges.CancelPendingNavigation(this);
         AppState.OnMediaDeleted -= HandleMediaDeleted;
     }
 }
