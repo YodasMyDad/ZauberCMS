@@ -134,6 +134,40 @@ public class ContentCreatedByTests : IAsyncLifetime
         Assert.Equal(_site.CurrentUser.Id, await StoredCreatorAsync(page.Id));
     }
 
+    // ZA-961: a block a version restore makes again is created by whoever restores, not by the version's author, on
+    // a published page's path (its draft's save) and on an unpublished page's (the row) alike
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ZA961_a_block_a_restore_makes_again_is_created_by_the_user_who_restores(bool published)
+    {
+        var block = await _build.NewAsync(_card, "Card", ("title", "first"));
+        var page = await _build.NewAsync(_pageType, "Home", ("heading", "first"), ("blocks", Ids(block)));
+        page.Published = published;
+        await _build.SaveTreeOkAsync(page, block);
+        var firstVersion = (await _build.WithVersioningService(s => s.GetContentVersionsAsync(
+            new QueryContentVersionsParameters { ContentId = page.Id }, Ct))).Items.MinBy(v => v.VersionNumber)!;
+        Assert.Equal(_site.CurrentUser.Id, firstVersion.CreatedById);
+        var edited = await _build.LoadAsync(page.Id);
+        SetValue(edited, "blocks", "[]");
+        await _build.SaveTreeOkAsync(edited);
+        // Gone, so the restore makes it again rather than updating it
+        Assert.False(await _build.ExistsAsync(block.Id));
+
+        var restorer = await _site.CreateUserAsync("restorer");
+        _site.SignIn(restorer);
+        var restored = await _build.WithVersioningService(s => s.PublishVersionAsync(
+            new PublishContentVersionParameters { VersionId = firstVersion.Id, PublishedByUserId = restorer.Id }, Ct));
+        Assert.True(restored.Success, TestSite.Describe(restored.Messages));
+        if (published)
+        {
+            await _site.PublishSavedAsync(page.Id);
+        }
+
+        Assert.Equal(restorer.Id, await StoredCreatorAsync(block.Id));
+        Assert.Equal(_site.CurrentUser.Id, await StoredCreatorAsync(page.Id));
+    }
+
     private async Task<(ZauberCMS.Core.Content.Models.Content Page, ZauberCMS.Core.Content.Models.Content Block)>
         CreatePageWithBlockAsync()
     {

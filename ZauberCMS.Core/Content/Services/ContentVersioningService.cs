@@ -10,6 +10,7 @@ using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Shared.Models;
@@ -241,8 +242,12 @@ public class ContentVersioningService(
         // Restore block list content from snapshots. The version's blocks are what the content holds now: their
         // pending drafts go (they were edits of what this replaces), and blocks only the replaced values used are
         // deleted. A block whose element type was deleted since is left out, with a warning (ZA-603).
+        // A block made again is created by the user who restores, as the save records on a published page's path
+        // (R3.11, ZA-961): the same accessor, of this scope
+        var restorer = await scope.ServiceProvider.GetRequiredService<ICurrentUserAccessor>()
+            .GetUserAsync(cancellationToken);
         var (omittedBlocks, blockWarnings, _) = await RestoreBlockListContentAsync(dbContext, version, content,
-            asDraft: false, cancellationToken);
+            asDraft: false, restorer?.Id, cancellationToken);
         var restoredBlockIds = version.BlockListSnapshots.Where(s => s.ContentSnapshot.IsNestedContent &&
                                                                       !omittedBlocks.Contains(s.ContentId))
             .Select(s => s.ContentId).ToHashSet();
@@ -363,8 +368,9 @@ public class ContentVersioningService(
             await CurrentAliasesAsync(dbContext, page.ContentTypeId, cancellationToken),
             property => page.PropertyData.Remove(property));
         page.InvalidateContentValuesCache();
+        // The save records who creates a block it makes (StageContentAsync), whatever the copy says
         var (_, blockWarnings, blocks) = await RestoreBlockListContentAsync(dbContext, version, page,
-            asDraft: true, cancellationToken);
+            asDraft: true, createdById: null, cancellationToken);
 
         var userName = parameters.PublishedByUserId == null
             ? null
@@ -985,12 +991,13 @@ public class ContentVersioningService(
     /// The version's blocks as they were, for the restore of <paramref name="content"/>. On the row path
     /// (<paramref name="asDraft"/> false) each block's row is updated on the context, or added when it is gone; for a
     /// draft (<see cref="RestoreAsDraftAsync"/>) they are untracked copies for <see cref="SaveContentParameters.Blocks"/>
-    /// and nothing is staged. Returns the blocks left out (their element type is gone, or the block they belong to
-    /// was), a warning for each, and the restored blocks.
+    /// and nothing is staged. A block added again is created by <paramref name="createdById"/>, the user who restores
+    /// (the draft's save sets its own). Returns the blocks left out (their element type is gone, or the block they
+    /// belong to was), a warning for each, and the restored blocks.
     /// </summary>
     private async Task<(HashSet<Guid> Omitted, List<ResultMessage> Warnings, List<Models.Content> Blocks)>
         RestoreBlockListContentAsync(IZauberDbContext dbContext, ContentVersion version, Models.Content content,
-            bool asDraft, CancellationToken cancellationToken)
+            bool asDraft, Guid? createdById, CancellationToken cancellationToken)
     {
         // Cache valid ContentTypeProperty IDs per ContentType so schema-drift filtering doesn't N+1.
         // Each with its alias now: a value is restored under it, not the snapshot's (RB.2, COMP-4)
@@ -1139,8 +1146,9 @@ public class ContentVersioningService(
                     SortOrder = blockListSnapshot.ContentSnapshot.SortOrder,
                     DateCreated = DateTime.UtcNow,
                     LastUpdatedById = version.CreatedById,
-                    // Made again by the restore, recorded as the user it records as the block's last editor (R3.11)
-                    CreatedById = version.CreatedById,
+                    // Made again by the restore, so created by the user who restores, as a save creates it (R3.11,
+                    // ZA-961); its values are the version's, so its last editor stays the version's author
+                    CreatedById = createdById,
                     Deleted = false
                 };
 
