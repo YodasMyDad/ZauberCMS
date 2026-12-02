@@ -102,6 +102,49 @@ public class MediaService(
             return result;
         }
 
+        // A file this save writes, and the file the item had before it (ZA-1260): once the item is stored with the new
+        // file the old one goes, with its resized copies, as Umbraco removes a replaced file; when the save fails the new
+        // one goes and the item handed in gets its file's fields back. A file left on disk with no row pointing at it
+        // would be served to anyone, outside the restricted list, and no delete would ever remove it.
+        var file = new FileReplacement(parameters.MediaToSave);
+        try
+        {
+            return await SaveItemAsync(dbContext, parameters, user, file, cancellationToken);
+        }
+        finally
+        {
+            if (!file.Stored && file.Written != null)
+            {
+                await RemoveUnstoredFileAsync(dbContext, file, parameters.MediaToSave);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The file a media save writes and the item's file before it, so a replaced file goes once the item is stored and
+    /// a file written for a save that failed goes too (ZA-1260).
+    /// </summary>
+    private sealed class FileReplacement(Models.Media? item)
+    {
+        // The item's file fields as handed in: the storage provider sets them on that item, and a failed save puts them back
+        public readonly (string? Url, long FileSize, Models.MediaType Type, long Width, long Height, string? Name) Before =
+            item == null ? default : (item.Url, item.FileSize, item.MediaType, item.Width, item.Height, item.Name);
+
+        /// <summary>The address of the file this save wrote.</summary>
+        public string? Written { get; set; }
+
+        /// <summary>The address of the item's file before this save (an update).</summary>
+        public string? Previous { get; set; }
+
+        /// <summary>The item is stored with the file written.</summary>
+        public bool Stored { get; set; }
+    }
+
+    private async Task<HandlerResult<Models.Media>> SaveItemAsync(IZauberDbContext dbContext,
+        SaveMediaParameters parameters, User? user, FileReplacement file, CancellationToken cancellationToken)
+    {
+        var result = new HandlerResult<Models.Media>();
+
         // If we are either creating a new file or over writing the current one
         if (parameters.FileToSave != null)
         {
@@ -118,6 +161,8 @@ public class MediaService(
             {
                 return result;
             }
+
+            file.Written = result.Entity?.Url;
         }
         else if (parameters.MediaToSave != null)
         {
@@ -156,6 +201,7 @@ public class MediaService(
                     }
 
                     var storedParentId = dbMedia.ParentId;
+                    file.Previous = dbMedia.Url;
                     result.Entity.MapTo(dbMedia);
                     dbMedia.Deleted = false;
                     result.Entity.Deleted = false;
@@ -190,8 +236,18 @@ public class MediaService(
                     }
                     // The audit row goes in the change's own save, so a vetoed or failed save leaves none (ZA-880)
                     user.StageAudit(result.Entity, result.Entity.Name, AuditExtensions.AuditAction.Update, dbContext);
-                    result = await dbContext.SaveChangesAndLog(result.Entity, result, cacheService, extensionManager,
-                        cancellationToken);
+
+                    // A new file in place of another (ZA-1260): the old file goes with the change, after the row is
+                    // written and before the commit, as a permanent delete's files do; one that can't be removed rolls
+                    // the change back. One that another item still points at stays. A file written over the old one
+                    // (the same address) is already the new one.
+                    var replaced = await ReplacedFileAsync(dbContext, dbMedia.Id, file, cancellationToken);
+                    result = replaced == null
+                        ? await dbContext.SaveChangesAndLog(result.Entity, result, cacheService, extensionManager,
+                            cancellationToken)
+                        : await SaveInTransactionAsync(dbContext, result.Entity, result, cancellationToken,
+                            saved => RemoveReplacedFileAsync(replaced, saved));
+                    file.Stored = result.Success;
                     if (result.Success)
                     {
                         await appState.NotifyMediaSaved(dbMedia, user?.UserName ?? string.Empty);
@@ -225,6 +281,7 @@ public class MediaService(
                 user.StageAudit(result.Entity, result.Entity.Name, AuditExtensions.AuditAction.Create, dbContext);
                 result = await dbContext.SaveChangesAndLog(result.Entity, result, cacheService, extensionManager,
                     cancellationToken);
+                file.Stored = result.Success;
                 if (result.Success)
                 {
                     await appState.NotifyMediaSaved(result.Entity, user?.UserName ?? string.Empty);
@@ -238,6 +295,87 @@ public class MediaService(
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The item's old file when this save replaces it (ZA-1260): a file was written at another address, and no other
+    /// item (a binned one included) points at the old one. Null when nothing is to be removed.
+    /// </summary>
+    private static async Task<string?> ReplacedFileAsync(IZauberDbContext dbContext, Guid id, FileReplacement file,
+        CancellationToken cancellationToken)
+    {
+        if (file.Written == null || file.Previous.IsNullOrWhiteSpace() ||
+            NormaliseMediaPath(file.Previous) == NormaliseMediaPath(file.Written))
+        {
+            return null;
+        }
+
+        return await FileUsedByAnotherAsync(dbContext, file.Previous!, id, cancellationToken) ? null : file.Previous;
+    }
+
+    /// <summary>Removes the file a stored item no longer has; false, with the reason, rolls the change back.</summary>
+    private async Task<bool> RemoveReplacedFileAsync(string url, HandlerResult<Models.Media> result)
+    {
+        try
+        {
+            await providerService.StorageProvider!.DeleteFile(url);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "The replaced media file {Url} could not be removed from storage", url);
+            result.AddMessage(text["media_replacedFileNotRemoved", url], ResultMessageType.Error);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// After a save that failed (ZA-1260): the file it wrote goes, unless it is the item's own file (written over it at
+    /// the same address) or another item points at it, and the item handed in gets its file's fields back, so a form
+    /// shows the file it had, not one that is not stored.
+    /// </summary>
+    private async Task RemoveUnstoredFileAsync(IZauberDbContext dbContext, FileReplacement file, Models.Media? item)
+    {
+        if (item != null)
+        {
+            (item.Url, item.FileSize, item.MediaType, item.Width, item.Height, item.Name) = file.Before;
+        }
+
+        var written = file.Written!;
+        var previous = file.Previous ?? file.Before.Url;
+        if (!previous.IsNullOrWhiteSpace() && NormaliseMediaPath(previous) == NormaliseMediaPath(written))
+        {
+            return;
+        }
+
+        try
+        {
+            if (!await FileUsedByAnotherAsync(dbContext, written, item?.Id, CancellationToken.None))
+            {
+                await providerService.StorageProvider!.DeleteFile(written);
+            }
+        }
+        catch (Exception ex)
+        {
+            // The save's own failure is what the caller hears about; this one is for the log
+            logger.LogError(ex, "The media file {Url}, written for a save that failed, could not be removed from storage",
+                written);
+        }
+    }
+
+    /// <summary>Whether a media item other than <paramref name="id"/> (one in the recycle bin too) points at the file.</summary>
+    private static async Task<bool> FileUsedByAnotherAsync(IZauberDbContext dbContext, string url, Guid? id,
+        CancellationToken cancellationToken)
+    {
+        // Stored URLs may differ in a leading slash or the slash direction: look for each form, compare normalised
+        var core = url.Replace('\\', '/').TrimStart('/');
+        var forms = new[] { url, core, "/" + core }.Distinct().ToList();
+        var normalised = NormaliseMediaPath(url);
+        var others = await dbContext.Medias.AsNoTracking()
+            .Where(x => x.Id != id && x.Url != null && forms.Contains(x.Url))
+            .Select(x => x.Url!)
+            .ToListAsync(cancellationToken);
+        return others.Any(other => NormaliseMediaPath(other) == normalised);
     }
 
     /// <summary>

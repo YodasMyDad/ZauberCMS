@@ -115,4 +115,8 @@
     <value>{0} MB</value>
     <comment>A size in megabytes in media_fileTooLargeLimit; {0} = the number ("20", "1.5")</comment>
   </data>
+  <data name="media_replacedFileNotRemoved" xml:space="preserve">
+    <value>The file '{0}' this item had could not be removed from storage, so the new file was not saved. Try again.</value>
+    <comment>A media save that replaces the item's file, refused (ZA-1260): the old file must go with the change, or it would still be served outside the restricted list; {0} = the old file's URL</comment>
+  </data>
 </root>
