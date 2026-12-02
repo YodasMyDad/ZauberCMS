@@ -39,7 +39,9 @@ public class ImageCropperTests(AdminSite site)
         try
         {
             await MakeAsync(made);
-            await using var context = await site.NewContextAsync(1440, 900);
+            // 640 high: since the crops sit beside the image (R3.17, mock-up editors/e06-a) the page and the panel are
+            // shorter, and at 900 neither scrolled, so the test could not see a key scroll them
+            await using var context = await site.NewContextAsync(1440, 640);
             var page = await context.NewPageAsync();
             page.Dialog += (_, dialog) => _ = dialog.AcceptAsync();
             var script = await HeldScript.HoldAsync(page, "/Editors/ImageCropperProperty.");
