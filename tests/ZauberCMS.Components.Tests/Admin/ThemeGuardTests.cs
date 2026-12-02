@@ -50,10 +50,11 @@ public class ThemeGuardTests
         var theme = WithoutComments(ReadCss("zauber-theme.css"));
         var tokenBlock = theme[..theme.IndexOf("@font-face", StringComparison.Ordinal)];
         var blocks = Regex.Matches(tokenBlock, @"(?<selector>:root[^{]*)\{(?<body>[^{}]*)\}").ToList();
-        Assert.Equal(3, blocks.Count);
+        Assert.Equal(4, blocks.Count);
         Assert.Equal(":root", blocks[0].Groups["selector"].Value.Trim());
         Assert.Equal(":root[data-zauber-theme=\"dark\"]", blocks[1].Groups["selector"].Value.Trim());
-        Assert.Equal(":root", blocks[2].Groups["selector"].Value.Trim());
+        Assert.Equal(":root:not([data-zauber-theme=\"light\"])", blocks[2].Groups["selector"].Value.Trim());
+        Assert.Equal(":root", blocks[3].Groups["selector"].Value.Trim());
 
         // The ramp leaves a step the --rz-* map sets (base-200: color-divider) to the map (build_tokens.py)
         var mapped = MappedRampSteps(radzen);
@@ -72,7 +73,8 @@ public class ThemeGuardTests
 
         AssertSameDeclarations(expectedLight, Declarations(blocks[0].Groups["body"].Value), "the light tokens");
         AssertSameDeclarations(expectedDark, Declarations(blocks[1].Groups["body"].Value), "the dark tokens");
-        AssertSameDeclarations(radzen, Declarations(blocks[2].Groups["body"].Value), "the --rz-* map");
+        AssertSameDeclarations(expectedDark, Declarations(blocks[2].Groups["body"].Value), "the system-dark tokens");
+        AssertSameDeclarations(radzen, Declarations(blocks[3].Groups["body"].Value), "the --rz-* map");
     }
 
     /// <summary>
@@ -87,10 +89,10 @@ public class ThemeGuardTests
         var theme = WithoutComments(ReadCss("zauber-theme.css"));
         var tokenBlock = theme[..theme.IndexOf("@font-face", StringComparison.Ordinal)];
         var blocks = Regex.Matches(tokenBlock, @"(?<selector>:root[^{]*)\{(?<body>[^{}]*)\}").ToList();
-        var map = Declarations(blocks[2].Groups["body"].Value).ToDictionary(d => d.Property, d => d.Value);
+        var map = Declarations(blocks[3].Groups["body"].Value).ToDictionary(d => d.Property, d => d.Value);
 
         Assert.Equal("var(--zauber-color-divider)", map["--rz-base-200"]);
-        foreach (var block in blocks.Take(2))
+        foreach (var block in blocks.Take(3))
         {
             var mode = Declarations(block.Groups["body"].Value).Select(d => d.Property).ToHashSet();
             foreach (var mapped in map.Keys.Where(k => k.StartsWith("--rz-base-", StringComparison.Ordinal)))

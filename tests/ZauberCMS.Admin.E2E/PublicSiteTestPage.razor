@@ -1,0 +1,7 @@
+@page "/e2e-public-page"
+@* A plain static front-end page outside BlankLayout, with Blazor enhanced navigation active, used by AccountTests
+   (ZA-1480) to verify navigating via a normal link into /Account/* loads account-password.js cleanly. *@
+<main>
+    <h1>Public test page</h1>
+    <a href="/Account/Login">Log in from public page</a>
+</main>

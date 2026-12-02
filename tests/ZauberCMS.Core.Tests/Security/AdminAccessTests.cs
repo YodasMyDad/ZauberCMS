@@ -357,6 +357,18 @@ public class AdminAccessTests : IAsyncLifetime
         Assert.Equal("allow", siteHeader);
     }
 
+    [Fact]
+    public async Task ZA1480_An_account_response_refuses_enhanced_navigation_so_account_scripts_run()
+    {
+        var (loginHeader, loginPassedOn) = await EnhancedNavigationHeaderAsync("/Account/Login");
+        var (registerHeader, registerPassedOn) = await EnhancedNavigationHeaderAsync("/account/register");
+
+        Assert.True(loginPassedOn);
+        Assert.True(registerPassedOn);
+        Assert.Null(loginHeader);
+        Assert.Null(registerHeader);
+    }
+
     /// <summary>The <c>blazor-enhanced-nav</c> response header once the response starts, after an endpoint that
     /// accepted the enhanced navigation (as Blazor's does).</summary>
     private async Task<(string? Header, bool PassedOn)> EnhancedNavigationHeaderAsync(string path)

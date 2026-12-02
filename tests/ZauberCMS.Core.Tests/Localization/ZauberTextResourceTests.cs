@@ -253,6 +253,7 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Core/Extensions/AuditExtensions.cs: Misc action on", // an audit description
         "ZauberCMS.Core/Installer/Components/InstallerPage.razor: ZauberCMS", // the product's name
         "ZauberCMS.Core/Installer/Components/InstallerAssets.cs: Segoe UI", // the stylesheet's font names
+        "ZauberCMS.Core/Installer/Components/InstallerAssets.cs: Segoe UI Mono",
         "ZauberCMS.Core/Installer/Components/InstallerAssets.cs: Helvetica Neue",
         "ZauberCMS.Core/Installer/Components/InstallerAssets.cs: Cascadia Mono",
         // The public constant keeps the English; the form shows shared_validatorFailed

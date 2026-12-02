@@ -33,6 +33,19 @@ internal class AdminAccessMiddleware(RequestDelegate next, ILogger<AdminAccessMi
     {
         if (!AdminAccess.IsAdminPath(context.Request.Path))
         {
+            // Account pages render in BlankLayout with progressive-enhancement scripts (account-password.js) in
+            // HeadContent; arriving from a public site page via Blazor enhanced navigation would patch the DOM
+            // without running newly inserted scripts (ZA-1480). Stripping this header makes blazor.web.js load
+            // /Account/* as a full page, matching /admin (ZA-096).
+            if (context.Request.Path.StartsWithSegments("/Account", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.OnStarting(static state =>
+                {
+                    ((HttpResponse)state).Headers.Remove(AdminAccess.EnhancedNavigationHeader);
+                    return Task.CompletedTask;
+                }, context.Response);
+            }
+
             await next(context);
             return;
         }

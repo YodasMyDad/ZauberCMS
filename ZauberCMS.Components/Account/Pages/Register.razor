@@ -50,9 +50,9 @@
         else if (AuthState?.User.Identity?.IsAuthenticated == true)
         {
             <StatusMessage ResultMessages="@ResultMessages"/>
-            <p class="zauber-account-text">
-                <a href="@NavigationManager.ToSiteUrl(Urls.ApiLogout)" data-enhance-nav="false">@L["account_logOutHere"]</a>
-            </p>
+            <ul class="zauber-account-linklist">
+                <li><a href="@NavigationManager.ToSiteUrl(Urls.ApiLogout)" data-enhance-nav="false">@L["account_logOutHere"]</a></li>
+            </ul>
         }
         else
         {

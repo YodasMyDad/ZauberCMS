@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 using ZauberCMS.Components.Tests.Shared;
@@ -156,5 +158,56 @@ public class InstallerPageTests
         Assert.Equal(3, items.Length);
         Assert.Equal(["done", "current", "todo"], RailStates(doc));
         Assert.Equal("step", items[1].GetAttribute("aria-current"));
+    }
+
+    // ZA-1483: every --zauber-* token emitted in InstallerAssets.Css must match Docs/ui-ux/tokens/tokens.json
+    // across light, explicit dark, and system prefers-color-scheme dark blocks.
+    [Fact]
+    public void ZA1483_installer_css_tokens_match_tokens_json()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "ZauberCMS.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory.FullName, "Docs", "ui-ux", "tokens", "tokens.json")));
+        var light = json.RootElement.GetProperty("light").EnumerateObject()
+            .ToDictionary(p => "--zauber-" + p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        var dark = json.RootElement.GetProperty("dark").EnumerateObject()
+            .ToDictionary(p => "--zauber-" + p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+
+        var blocks = Regex.Matches(InstallerAssets.Css, @"(?<selector>:root[^{]*)\{(?<body>[^{}]*)\}")
+            .Where(m => Regex.IsMatch(m.Groups["body"].Value, @"--zauber-[a-z0-9-]+\s*:"))
+            .ToList();
+        Assert.Equal(3, blocks.Count);
+        Assert.Equal(":root", blocks[0].Groups["selector"].Value.Trim());
+        Assert.Equal(":root[data-zauber-theme=\"dark\"]", blocks[1].Groups["selector"].Value.Trim());
+        Assert.Equal(":root:not([data-zauber-theme=\"light\"])", blocks[2].Groups["selector"].Value.Trim());
+
+        static void AssertTokensMatch(string body, Dictionary<string, string> expected, string blockName)
+        {
+            var mismatches = new List<string>();
+            foreach (Match m in Regex.Matches(body, @"(?<name>--zauber-[a-z0-9-]+)\s*:\s*(?<val>[^;]+);"))
+            {
+                var name = m.Groups["name"].Value;
+                var val = Regex.Replace(m.Groups["val"].Value.Trim(), @"\s+", " ");
+                if (!expected.TryGetValue(name, out var want))
+                {
+                    mismatches.Add($"{blockName}: {name} does not exist in tokens.json");
+                }
+                else if (val != want)
+                {
+                    mismatches.Add($"{blockName}: {name} = '{val}', expected '{want}'");
+                }
+            }
+
+            Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
+        }
+
+        AssertTokensMatch(blocks[0].Groups["body"].Value, light, "light");
+        AssertTokensMatch(blocks[1].Groups["body"].Value, dark, "dark");
+        AssertTokensMatch(blocks[2].Groups["body"].Value, dark, "system-dark");
     }
 }

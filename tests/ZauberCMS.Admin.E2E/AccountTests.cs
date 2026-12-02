@@ -65,8 +65,12 @@ public class AccountTests(AdminSite site)
         await Assertions.Expect(page.Locator("h1.zauber-page-title")).ToHaveTextAsync("Log in");
         await Assertions.Expect(page.Locator(".zauber-account-lede")).ToHaveTextAsync(SampleSite.SiteName);
         await Assertions.Expect(page.Locator(".zauber-alert-warning")).ToContainTextAsync("You are already logged in.");
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Log out" })).ToBeVisibleAsync();
+        var logoutLink = page.GetByRole(AriaRole.Link, new() { Name = "Log out" });
+        await Assertions.Expect(logoutLink).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("form")).ToHaveCountAsync(0);
+        // ZA-1481: standalone "Log out" link meets 44px touch target height (WCAG 2.5.8 & guide §10)
+        var logoutBox = (await logoutLink.BoundingBoxAsync())!;
+        Assert.True(logoutBox.Height >= 44, $"Expected Log out link height >= 44px, got {logoutBox.Height}px");
     }
 
     [Fact]
@@ -208,6 +212,103 @@ public class AccountTests(AdminSite site)
             await noJsPage.GotoAsync("/Account/Login");
             await Assertions.Expect(noJsPage.Locator("#password")).ToBeVisibleAsync();
             await Assertions.Expect(noJsPage.Locator(".zauber-account-pw button")).ToHaveCountAsync(0);
+        }
+
+        // 5. ZA-1480: arriving on /Account/Login via a normal link from a public front-end page (non-BlankLayout)
+        // and then navigating to /Account/Register still runs account-password.js, injects the toggle exactly once,
+        // toggles on a single click, and never double-binds enhancedload on window.load.
+        await WithRegistrationOpenAsync(async () =>
+        {
+            await using var navContext = await site.NewContextAsync(1440, 900, signedIn: false);
+            var navPage = await navContext.NewPageAsync();
+            await navPage.AddInitScriptAsync("""
+                (() => {
+                    window.__zauberEnhancedBindings = 0;
+                    const origDefine = Object.defineProperty;
+                    let blazorVal;
+                    Object.defineProperty(window, 'Blazor', {
+                        configurable: true,
+                        get() { return blazorVal; },
+                        set(v) {
+                            if (v && typeof v.addEventListener === 'function' && !v.__zauberWrapped) {
+                                const origAdd = v.addEventListener.bind(v);
+                                v.addEventListener = function (type, listener, opts) {
+                                    if (type === 'enhancedload') { window.__zauberEnhancedBindings++; }
+                                    return origAdd(type, listener, opts);
+                                };
+                                v.__zauberWrapped = true;
+                            }
+                            blazorVal = v;
+                        }
+                    });
+                })();
+                """);
+
+            await navPage.GotoAsync("/e2e-public-page");
+            await navPage.GetByRole(AriaRole.Link, new() { Name = "Log in from public page" }).ClickAsync();
+            await AdminPage.WaitForUrlAsync(navPage, url => new Uri(url).AbsolutePath.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase));
+
+            var loginToggles = navPage.Locator(".zauber-account-pw button[aria-controls=\"password\"]");
+            await Assertions.Expect(loginToggles).ToHaveCountAsync(1);
+            await loginToggles.ClickAsync();
+            await Assertions.Expect(navPage.Locator("#password")).ToHaveAttributeAsync("type", "text");
+
+            // Account-password.js binds enhancedload at most once (even after window load fires)
+            var bindings = await navPage.EvaluateAsync<int>("() => window.__zauberEnhancedBindings");
+            Assert.True(bindings <= 1, $"Expected enhancedload bound at most once, got {bindings}");
+
+            await navPage.GetByRole(AriaRole.Link, new() { Name = "Register as a new user" }).ClickAsync();
+            await AdminPage.WaitForUrlAsync(navPage, url => new Uri(url).AbsolutePath.Equals("/Account/Register", StringComparison.OrdinalIgnoreCase));
+            var regToggles = navPage.Locator(".zauber-account-pw button[aria-controls=\"password\"]");
+            await Assertions.Expect(regToggles).ToHaveCountAsync(1);
+            await regToggles.ClickAsync();
+            await Assertions.Expect(navPage.Locator("#password")).ToHaveAttributeAsync("type", "text");
+        });
+    }
+
+    // ZA-1482: SSR account and fallback pages follow prefers-color-scheme: dark when no ZauberAdminTheme cookie is set,
+    // and honour an explicit light cookie over system dark (matching the installer).
+    [Fact]
+    public async Task Account_pages_follow_system_dark_scheme_without_cookie()
+    {
+        // System dark, NO ZauberAdminTheme cookie -> dark theme
+        await using (var darkNoCookie = await site.Browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            BaseURL = site.BaseUrl,
+            ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            ColorScheme = ColorScheme.Dark,
+            ReducedMotion = ReducedMotion.Reduce
+        }))
+        {
+            var page = await darkNoCookie.NewPageAsync();
+            await page.GotoAsync("/Account/Login");
+            Assert.Null(await page.Locator("html").GetAttributeAsync("data-zauber-theme"));
+            Assert.Equal("rgb(9, 9, 11)",
+                await page.EvaluateAsync<string>("() => getComputedStyle(document.body).backgroundColor"));
+            Assert.Equal("rgb(24, 24, 27)",
+                await page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('.zauber-account-card')).backgroundColor"));
+            Assert.Equal("dark",
+                await page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('.zauber-account')).colorScheme"));
+            await AssertAxeCleanAsync(page, "/Account/Login (system dark, no cookie)");
+        }
+
+        // System dark WITH explicit light cookie -> light theme wins
+        await using (var lightOverride = await site.Browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            BaseURL = site.BaseUrl,
+            ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            ColorScheme = ColorScheme.Dark,
+            ReducedMotion = ReducedMotion.Reduce
+        }))
+        {
+            await lightOverride.AddCookiesAsync([AdminThemes.Cookie(site.BaseUrl, "standard")]);
+            var page = await lightOverride.NewPageAsync();
+            await page.GotoAsync("/Account/Login");
+            await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-zauber-theme", "light");
+            Assert.Equal("rgb(244, 245, 247)",
+                await page.EvaluateAsync<string>("() => getComputedStyle(document.body).backgroundColor"));
+            Assert.Equal("rgb(255, 255, 255)",
+                await page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('.zauber-account-card')).backgroundColor"));
         }
     }
 

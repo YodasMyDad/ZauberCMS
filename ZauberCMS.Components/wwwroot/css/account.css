@@ -28,6 +28,12 @@ html[data-zauber-theme="dark"] .zauber-account {
     color-scheme: dark;
 }
 
+@media (prefers-color-scheme: dark) {
+    html:not([data-zauber-theme="light"]) .zauber-account {
+        color-scheme: dark;
+    }
+}
+
 .zauber-account-art {
     position: relative;
     overflow: hidden;

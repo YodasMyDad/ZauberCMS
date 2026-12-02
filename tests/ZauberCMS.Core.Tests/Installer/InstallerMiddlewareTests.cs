@@ -539,6 +539,8 @@ public class InstallerMiddlewareTests : IAsyncLifetime
         Assert.Contains("data-pw-unique=\"4\"", body);
         Assert.Contains("Passwords must be at least 12 characters.", body);
         Assert.Contains("Passwords must use at least 4 different characters.", body);
+        // ZA-1483: visible rules hint under the Password label must also disclose RequiredUniqueChars > 1
+        Assert.Contains("At least 4 different characters.", body);
     }
 
     [Theory]

@@ -286,6 +286,14 @@
   <data name="installer_passwordSymbol" xml:space="preserve">
     <value>At least one symbol.</value>
   </data>
+  <data name="installer_passwordUniqueChars_one" xml:space="preserve">
+    <value>At least {0} different character.</value>
+    <comment>Plural form. {0} = the fewest different characters required; the password rules are one sentence each, shown together</comment>
+  </data>
+  <data name="installer_passwordUniqueChars_other" xml:space="preserve">
+    <value>At least {0} different characters.</value>
+    <comment>Plural form. {0} = the fewest different characters required; the password rules are one sentence each, shown together</comment>
+  </data>
   <data name="installer_passwordUppercase" xml:space="preserve">
     <value>At least one uppercase letter.</value>
   </data>

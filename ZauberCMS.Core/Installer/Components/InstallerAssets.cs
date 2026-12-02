@@ -92,7 +92,7 @@ internal static class InstallerAssets
           --zauber-color-focus: #3B55E6;
           --zauber-font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
           --zauber-font-features: "cv11", "ss01";
-          --zauber-font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+          --zauber-font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
           --zauber-type-display: 600 24px/32px;
           --zauber-type-body: 400 14px/20px;
           --zauber-type-label: 500 14px/20px;

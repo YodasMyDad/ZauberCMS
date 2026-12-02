@@ -596,6 +596,11 @@ internal class InstallerMiddleware(
             rules.Add(text["installer_passwordSymbol"]);
         }
 
+        if (options.RequiredUniqueChars > 1)
+        {
+            rules.Add(text.Plural("installer_passwordUniqueChars", options.RequiredUniqueChars));
+        }
+
         return string.Join(" ", rules);
     }
 

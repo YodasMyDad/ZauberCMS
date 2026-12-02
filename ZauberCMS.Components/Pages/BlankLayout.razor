@@ -11,8 +11,13 @@
        buttons and text boxes; the dark one when the admin was last left dark), the admin's tokens and type roles, the
        account split layout, and the small progressive-enhancement script for Show password. *@
     <RadzenTheme Theme="@ThemeName"/>
+    @if (!HasThemeCookie)
+    {
+        @* No ZauberAdminTheme cookie: follow the OS dark preference without JS, matching the installer (ZA-1482) *@
+        <link rel="stylesheet" href="@Assets["_content/Radzen.Blazor/css/standard-dark-base.css"]" media="(prefers-color-scheme: dark)"/>
+    }
     @* The tokens, Inter and the selector layer, then ZauberCMS's classes with the type roles (D506, D507): dark when
-       App.razor sets data-zauber-theme="dark" on <html> from the same cookie *@
+       App.razor sets data-zauber-theme="dark" on <html> from the cookie, or from prefers-color-scheme when no cookie is set *@
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-theme.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-components.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/account.css"]"/>
@@ -20,7 +25,7 @@
     <script src="@Assets["_content/ZauberCMS.Components/js/account-password.js"]" defer></script>
 </HeadContent>
 
-<main class="zauber-account">
+<main class="zauber-account" data-enhance-nav="false">
     <div class="zauber-account-art" aria-hidden="true">
         <img src="@Assets["_content/ZauberCMS.Components/img/hat.jpg"]" alt=""/>
     </div>
@@ -50,7 +55,9 @@
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
     // The admin's theme, light or dark as its toggle last left it in this browser (the cookie App.razor reads, ZA-319).
-    private string ThemeName => ThemeNameFor(HttpContext?.Request.Cookies[AdminTheme.CookieName]);
+    private string? ThemeCookie => HttpContext?.Request.Cookies[AdminTheme.CookieName];
+    private bool HasThemeCookie => !string.IsNullOrEmpty(ThemeCookie);
+    private string ThemeName => ThemeNameFor(ThemeCookie);
 
     /// <summary>Radzen's Standard theme, dark only when the cookie means it: no other value reaches the component.</summary>
     internal static string ThemeNameFor(string? themeCookie) => AdminTheme.FromCookie(themeCookie);

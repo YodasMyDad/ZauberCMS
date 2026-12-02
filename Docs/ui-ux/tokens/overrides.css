@@ -186,6 +186,65 @@
   --rz-base-900: #09090B;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-zauber-theme="light"]) {
+    --zauber-color-canvas: #09090B;
+    --zauber-color-surface: #18181B;
+    --zauber-color-surface-alt: #1C1C1F;
+    --zauber-color-surface-raised: #1C1C1F;
+    --zauber-color-surface-hover: #27272A;
+    --zauber-color-divider: rgba(255,255,255,0.1);
+    --zauber-color-border-control: #71717A;
+    --zauber-color-border-control-hover: #A1A1AA;
+    --zauber-color-text-title: #FAFAFA;
+    --zauber-color-text: #E4E4E7;
+    --zauber-color-text-secondary: #A1A1AA;
+    --zauber-color-text-tertiary: #8B8B94;
+    --zauber-color-text-disabled: #63636B;
+    --zauber-color-accent: #4A63E8;
+    --zauber-color-accent-hover: #3F59DA;
+    --zauber-color-accent-pressed: #3650CC;
+    --zauber-color-accent-text: #8C9EFF;
+    --zauber-color-accent-tint: #27272A;
+    --zauber-color-on-accent-tint: #FAFAFA;
+    --zauber-color-positive: #13804B;
+    --zauber-color-positive-hover: #0F7343;
+    --zauber-color-positive-pressed: #0D6B3E;
+    --zauber-color-positive-text: #5FD394;
+    --zauber-color-positive-tint: #1A2E25;
+    --zauber-color-on-positive-tint: #8EE3B4;
+    --zauber-color-danger: #D0384A;
+    --zauber-color-danger-hover: #B92E3F;
+    --zauber-color-danger-text: #FF6467;
+    --zauber-color-danger-tint: #342124;
+    --zauber-color-on-danger-tint: #FFB3BA;
+    --zauber-color-warning: #F5B454;
+    --zauber-color-warning-tint: #332B22;
+    --zauber-color-on-warning-tint: #F8CD86;
+    --zauber-color-header-bg: #09090B;
+    --zauber-color-header-text: #A1A1AA;
+    --zauber-color-header-text-active: #FAFAFA;
+    --zauber-color-header-hover: #18181B;
+    --zauber-color-header-indicator: #4A63E8;
+    --zauber-color-focus: #7185F4;
+    --zauber-color-focus-on-dark: #7185F4;
+    --zauber-color-scrim: rgba(0,0,0,0.6);
+    --zauber-elevation-1: 0 1px 2px rgba(0,0,0,0.4);
+    --zauber-elevation-2: 0 0 0 1px rgba(255,255,255,0.1), 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.3);
+    --zauber-elevation-3: 0 24px 64px -12px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1);
+    /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */
+    --rz-base-50: #FAFAFA;
+    --rz-base-100: #E4E4E7;
+    --rz-base-300: #A1A1AA;
+    --rz-base-400: #8B8B94;
+    --rz-base-500: #71717A;
+    --rz-base-600: #3F3F46;
+    --rz-base-700: #27272A;
+    --rz-base-800: #18181B;
+    --rz-base-900: #09090B;
+  }
+}
+
 /* Radzen variables -> Zauber tokens (same for both modes; the tokens change underneath) */
 :root {
   --rz-badge-border-radius: var(--zauber-radius-sm);

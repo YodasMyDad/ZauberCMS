@@ -57,8 +57,11 @@
         }
     }
 
+    var enhancedBound = false;
+
     function bindEnhancedLoad() {
-        if (window.Blazor && typeof window.Blazor.addEventListener === "function") {
+        if (!enhancedBound && window.Blazor && typeof window.Blazor.addEventListener === "function") {
+            enhancedBound = true;
             window.Blazor.addEventListener("enhancedload", enhancePasswordFields);
         }
     }

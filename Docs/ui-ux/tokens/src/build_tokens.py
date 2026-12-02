@@ -57,10 +57,13 @@ def build(tokens, layer):
     out += ["  --rz-base-%s: %s;" % (k, v) for k, v in ramp["light"].items() if k not in mapped]
     out += ["}", "", ':root[data-zauber-theme="dark"] {']
     # Dark mode sets only the tokens whose value differs from light.
-    out += ["  --zauber-%s: %s;" % (k, dark[k]) for k in light if dark[k] != light[k]]
-    out.append("  /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */")
-    out += ["  --rz-base-%s: %s;" % (k, v) for k, v in ramp["dark"].items() if k not in mapped]
-    out += ["}", "", "/* Radzen variables -> Zauber tokens (same for both modes; the tokens change underneath) */", ":root {"]
+    dark_decls = ["  --zauber-%s: %s;" % (k, dark[k]) for k in light if dark[k] != light[k]]
+    dark_decls.append("  /* Radzen neutral ramp, re-pointed at the Zauber neutrals (a step the --rz-* map sets is left to it) */")
+    dark_decls += ["  --rz-base-%s: %s;" % (k, v) for k, v in ramp["dark"].items() if k not in mapped]
+    out += dark_decls
+    out += ["}", "", "@media (prefers-color-scheme: dark) {", '  :root:not([data-zauber-theme="light"]) {']
+    out += ["  " + line for line in dark_decls]
+    out += ["  }", "}", "", "/* Radzen variables -> Zauber tokens (same for both modes; the tokens change underneath) */", ":root {"]
     out += ["  %s: %s;" % (k, tokens["radzen"][k]) for k in sorted(tokens["radzen"])]
     out += ["}", "", layer]
     return "\n".join(out)

@@ -84,11 +84,13 @@
 
     // The admin's theme for this request: AdminTheme.Light or AdminTheme.Dark
     private string ThemeName { get; set; } = AdminTheme.Light;
+    private bool HasThemeCookie { get; set; }
 
-    // data-zauber-theme on <html>: "light" or "dark" in the admin. Elsewhere only "dark", for a browser whose admin was
-    // left dark: the account pages and ZauberCMS's fallback views (the account layout) load zauber-theme.css, which
-    // switches on it, and a site page that does not load it is unchanged. The light tokens need no attribute.
-    private string? TokenMode => IsAdmin || AdminTheme.IsDark(ThemeName) ? AdminTheme.TokenMode(ThemeName) : null;
+    // data-zauber-theme on <html>: "light" or "dark" in the admin, and on any page when the browser carries an explicit
+    // ZauberAdminTheme cookie (so an explicit light cookie overrides prefers-color-scheme: dark on account pages,
+    // matching the installer; ZA-1482). With no cookie outside the admin, omit the attribute so account and fallback
+    // pages follow @media (prefers-color-scheme: dark) and front-end pages stay untouched.
+    private string? TokenMode => IsAdmin || HasThemeCookie ? AdminTheme.TokenMode(ThemeName) : null;
 
     private List<string> PageScripts { get; set; } = [];
     private List<string> PageStyles { get; set; } = [];
@@ -103,6 +105,7 @@
         // load keeps a dark admin dark, without a light first paint (ZA-319). No WCAG file (Roadmap D505). Read on
         // every page: the account pages are in the admin's look, dark too (TokenMode).
         var cookie = HttpContext?.Request.Cookies[AdminTheme.CookieName];
+        HasThemeCookie = !string.IsNullOrEmpty(cookie);
         ThemeName = AdminTheme.FromCookie(cookie);
         if (!IsAdmin)
         {
