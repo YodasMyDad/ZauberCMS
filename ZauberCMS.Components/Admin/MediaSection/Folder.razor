@@ -60,7 +60,9 @@
                         <span class="zauber-media-toolbar-gap"></span>
                         @if (_view == GridView)
                         {
-                            <RadzenDropDown TValue="GetMediaOrderBy" Data="@Orders" TextProperty="@nameof(OrderChoice.Text)"
+                            @* The seven orders all shown, as s07-h draws the menu: Radzen's own popup is 200px high,
+                               which cut the list at five and a half (ZA-1277) *@
+                            <RadzenDropDown TValue="GetMediaOrderBy" Data="@Orders" TextProperty="@nameof(OrderChoice.Text)" PopupStyle=""
                                             ValueProperty="@nameof(OrderChoice.Order)" Value="@_order" ValueChanged="@OrderChangedAsync"
                                             class="zauber-media-sort" aria-label="@L["shared_sortBy"]"/>
                         }

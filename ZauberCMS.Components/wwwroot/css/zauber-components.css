@@ -2933,6 +2933,12 @@ a.zauber-skip:focus-visible {
   outline: none;
 }
 
+/* A side panel takes the focus itself as it opens (D154), the start of its Tab order: it is not a control, so it draws
+   no ring (the browser's own ran round the whole panel opened from an address, g06-d; ZA-1279) */
+[role="dialog"][data-zauber-panel][tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* The sections could not be read (A10, R2.13): in the links' place, the inline error of guide §7.9 (the danger tint,
    an icon, what failed) with Try again on the surface */
 .zauber-sections-failed {
@@ -5600,8 +5606,9 @@ button.zauber-tree-load-more {
   margin-bottom: var(--zauber-space-4);
 }
 
-/* A panel's notice a step (space-5) above its first card (guide §6.6) */
-.zauber-panel-body .zauber-alert {
+/* A panel's notice a step (space-5) above its first card (guide §6.6); its error summary too (g06-b; ZA-1279) */
+.zauber-panel-body .zauber-alert,
+.zauber-panel-body .zauber-form-errors {
   margin-bottom: var(--zauber-space-5);
 }
 
@@ -5661,11 +5668,26 @@ button.zauber-tree-load-more {
   background: none;
 }
 
-/* Chosen: the tree's selected row (tint, weight 500) */
+/* Chosen: the tree's selected row (tint, weight 500, the accent bar and its icon in the tint's text; g07-b, ZA-1279) */
 .zauber-place-top[aria-pressed="true"] {
+  position: relative;
   background: var(--zauber-color-accent-tint);
   color: var(--zauber-color-on-accent-tint);
   font-weight: 500;
+}
+
+.zauber-place-top[aria-pressed="true"] .rzi {
+  color: var(--zauber-color-on-accent-tint);
+}
+
+.zauber-place-top[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset-block: calc((var(--zauber-size-tree-row) - var(--zauber-size-icon)) / 2);
+  inset-inline-start: 0;
+  width: var(--zauber-size-indicator);
+  border-radius: 0 var(--zauber-radius-sm) var(--zauber-radius-sm) 0;
+  background: var(--zauber-color-accent);
 }
 
 .zauber-place-top + .zauber-place-pick {
@@ -5684,6 +5706,11 @@ button.zauber-tree-load-more {
 .zauber-tree .rz-treenode-content:has([data-zauber-tree-off]) .zauber-tree-name,
 .zauber-tree .rz-treenode-content:has([data-zauber-tree-off]) .zauber-icon-muted {
   color: var(--zauber-color-text-disabled);
+}
+
+/* An image's thumbnail fades as its name greys (media/g07-a, g07-b; ZA-1279) */
+.zauber-tree .rz-treenode-content:has([data-zauber-tree-off]) .zauber-tree-thumb {
+  opacity: var(--zauber-opacity-disabled);
 }
 
 /* Create's content types (C08): Umbraco's create options, as rows in auto-fill columns; the column minimum is the
@@ -7019,10 +7046,15 @@ button.zauber-ws-icon:focus-visible {
   align-items: center;
   justify-content: center;
   aspect-ratio: 4 / 3;
+  overflow: hidden;
   background: var(--zauber-color-surface-alt);
 }
 
+/* Laid over the box, so an image of another shape (a square, a tall one) is cut to 4:3 and never grows its card and
+   its row (s07-a, e05-b; ZA-1276) */
 .zauber-mcard-img > img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -7231,7 +7263,7 @@ button.zauber-ws-icon:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--zauber-space-1);
+  gap: var(--zauber-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -7241,7 +7273,7 @@ button.zauber-ws-icon:focus-visible {
 
 .zauber-media-path li + li::before {
   content: "/";
-  margin-inline-end: var(--zauber-space-1);
+  margin-inline-end: var(--zauber-space-2);
   color: var(--zauber-color-text-tertiary);
 }
 
@@ -7295,9 +7327,31 @@ button.zauber-ws-icon:focus-visible {
   cursor: not-allowed;
 }
 
+/* The folder's filter, as s07-a draws it (320px: five of space-10; ZA-1277) */
+.zauber-media-toolbar .zauber-list-search {
+  width: calc(var(--zauber-space-10) * 5);
+}
+
 /* 768px and below (guide §10; s07-f, e05-g): the toolbar wraps (the filter across the row, then Upload, the order and
    Grid | Table as icons), two cards a row, 44px targets */
 @media (max-width: 768px) {
+  /* The folder's band: Create folder ▾ on a row of its own under Actions and Edit, its ▾ a 44px target (s07-f; ZA-1277) */
+  .zauber-ws-actions:has(> .rz-splitbutton) {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .zauber-ws-actions .rz-splitbutton .rz-splitbutton-menubutton {
+    min-width: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  /* The picker's search, a 44px target (e05-g; ZA-1279) */
+  .zauber-picker-search > .rz-textbox {
+    min-height: var(--zauber-size-touch-target);
+  }
+
   .zauber-media-toolbar .zauber-list-search {
     flex: 1 1 100%;
   }

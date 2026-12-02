@@ -73,7 +73,7 @@
     justify-content: center;
     gap: var(--zauber-space-2);
     min-height: calc(var(--zauber-space-10) * 2);
-    padding: var(--zauber-space-5) var(--zauber-space-6);
+    padding: var(--zauber-space-6);
     border: var(--rz-border-width) dashed var(--zauber-color-border-control);
     border-radius: var(--zauber-radius-lg);
     background: var(--zauber-color-surface);
@@ -103,8 +103,9 @@
     box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
 }
 
+/* The other drop zones' icon (size-icon-lg; g05-f, ZA-1278) */
 .zauber-mfile-drop ::deep .zauber-mfile-drop-icon {
-    font-size: var(--zauber-size-icon);
+    font-size: var(--zauber-size-icon-lg);
     color: var(--zauber-color-text-secondary);
 }
 
@@ -153,4 +154,9 @@
     .zauber-mfile-picture {
         padding: var(--zauber-space-4);
     }
+}
+
+/* In Info the recycle bin's notice is one step over the two columns (k07-b), where Details has its two (k07-a; ZA-1278) */
+.zauber-ws-form.is-info ::deep .zauber-recycled-notice {
+    margin-bottom: 0;
 }

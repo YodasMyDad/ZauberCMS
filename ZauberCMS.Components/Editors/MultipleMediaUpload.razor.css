@@ -2,12 +2,25 @@
    the drop zone, what was refused, then the queue, a step apart. The drop zone is a dashed box in the control's border
    colour on the surface, its icon, a button's look for "Choose files to upload" and "or drop them here"; the file input
    is laid over the whole zone, unseen, so a click opens the chooser and a drop lands on it. The zone shows the input's
-   focus, the accent while files are dragged over it, and is dimmed while the queue runs. In its own panel the zone is
+   focus, the accent while files are dragged over it, and stays as drawn while the queue runs (its input disabled).
+   160px high in all, its padding and edge included (g06-c, e05-d; ZA-1279). In its own panel the zone is
    in a card (g06-c). Token values only */
 .zauber-upload {
     display: flex;
     flex-direction: column;
-    gap: var(--zauber-space-4);
+    gap: var(--zauber-space-3);
+}
+
+/* Its notices are its parts, the column's step apart: a panel's notice margin (guide §6.6) is not added to it (g06-c,
+   e05-d; ZA-1279) */
+.zauber-upload ::deep .zauber-alert {
+    margin-block: 0;
+}
+
+/* Select folder while files upload: aria-disabled with its reason, greyed as a disabled button (guide §6.1; ZA-1279) */
+.zauber-upload-folder ::deep .rz-button[aria-disabled="true"] {
+    opacity: var(--zauber-opacity-disabled);
+    cursor: not-allowed;
 }
 
 /* On the folder view (no zone of its own) the alerts and the queue are the page column's own parts, a step apart as
@@ -54,6 +67,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--zauber-space-2);
+    box-sizing: border-box;
     min-height: calc(var(--zauber-space-10) * 2.5);
     padding: var(--zauber-space-6);
     border: var(--rz-border-width) dashed var(--zauber-color-border-control);

@@ -29,8 +29,11 @@
         <div class="zauber-upload-folder">
             @if (EnableFolderSelection)
             {
+                @* While files upload it takes no other folder: aria-disabled, so the focus stays, with why as its tooltip
+                   (guide §2.1, §6.1; e05-d draws it as it is; ZA-1279) *@
                 <RadzenButton Click="@(() => AddMedia())" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
-                              Icon="drive_file_move" Text="@L["editors_selectFolder"]" Disabled="@_busy"/>
+                              Icon="drive_file_move" Text="@L["editors_selectFolder"]"
+                              aria-disabled="@(_busy ? "true" : null)" title="@(_busy ? L["media_uploadWaitForQueue"].Value : null)"/>
             }
             @if (ParentFolder != null)
             {
@@ -361,6 +364,11 @@
 
     private void AddMedia()
     {
+        if (_busy)
+        {
+            return;
+        }
+
         // Folders only; the tree loads them a page at a time with their expand arrows (Roadmap D26)
         var parameters = new Dictionary<string, object>
         {

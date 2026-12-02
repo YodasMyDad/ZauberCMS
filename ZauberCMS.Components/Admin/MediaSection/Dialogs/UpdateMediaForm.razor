@@ -90,7 +90,7 @@ else
                         @if (Loaded)
                         {
                             @* The view's parts a step apart (as the content workspace's), an empty summary taking no step *@
-                            <div class="zauber-ws-form">
+                            <div class="@(HasDetails && !_showInfo ? "zauber-ws-form" : "zauber-ws-form is-info")">
                             @* Validation next to the field (Roadmap D232): the summary over the card, each message under its field *@
                             <FormErrorSummary Validation="@_validation"/>
                             @* An item in the recycle bin opens read-only, with Restore (ZA-524, Roadmap D421) *@
@@ -260,7 +260,7 @@ else
                             <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl($"{Urls.AdminMediaFolder}/{folder.Id}")" Text="@folder.Name"/>
                         }
                         <RadzenBreadCrumbItem>
-                            <span class="rz-label" title="@Media.Name">@Media.Name</span>
+                            <span class="rz-label" title="@Media.Name" aria-current="page">@Media.Name</span>
                         </RadzenBreadCrumbItem>
                     </RadzenBreadCrumb>
                 </Breadcrumb>

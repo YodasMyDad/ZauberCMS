@@ -7,7 +7,9 @@
 @if (_loaded && (ParentId == null || Media is { MediaType: MediaType.Folder }))
 {
     @* Radzen names the main part "Button" and the arrow "Open" unless told (D151) *@
+    @* The ▾ every s07 page draws (expand_more, as the content footer's publish toggle; ZA-1277), not Radzen's caret *@
     <RadzenSplitButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="create_new_folder" Click="@OnClick"
+                       DropDownIcon="expand_more"
                        Text="@L["media_createFolder"]" ButtonAriaLabel="@L["media_createFolder"]"
                        OpenAriaLabel="@L["media_createOptions"]">
         <ChildContent>

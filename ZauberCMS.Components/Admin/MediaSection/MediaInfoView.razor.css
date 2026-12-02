@@ -2,8 +2,9 @@
    or member, its icon in a 32px tile, the name as a link with "Page" or "Member" under it, and "In the recycle bin" at
    the end; a hairline between rows; one line when nothing uses the item. The rest of the view is the content Info
    view's (.zauber-info*, .zauber-link-row, .zauber-dl in zauber-components.css). Tokens only. */
+/* A step above and below the rows, as a card body (zauber-surface.css .zauber-box-body; g05-b, k07-b; ZA-1278) */
 .zauber-mref-body {
-    padding-inline: var(--zauber-space-6);
+    padding: var(--zauber-space-2) var(--zauber-space-6);
 }
 
 .zauber-mref-list {
