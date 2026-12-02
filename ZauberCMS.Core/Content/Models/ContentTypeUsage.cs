@@ -28,4 +28,12 @@ public class ContentTypeUsage
     /// them, or a block that is itself unreached). Deleting the element type deletes them.
     /// </summary>
     public int UnreachedBlocks { get; set; }
+
+    /// <summary>
+    /// An element type's pages that hold its blocks, each once with how it holds them (its saved values, only its
+    /// pending draft, or it is in the recycle bin; a page that holds one block live and another in its draft is live):
+    /// live first, then draft only, then the recycle bin, each by name. What a delete refusal names (UI redesign R5.16,
+    /// mock-up <c>types/t32-c</c>). Empty for any other kind of type.
+    /// </summary>
+    public List<ContentTypeUsagePage> BlockPages { get; set; } = [];
 }

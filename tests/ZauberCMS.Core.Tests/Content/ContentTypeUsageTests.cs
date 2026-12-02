@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Content.Services;
 using ZauberCMS.Core.Data;
@@ -70,6 +71,56 @@ public class ContentTypeUsageTests : IAsyncLifetime
         Assert.Equal(0, usage.Pages);
         var pages = result.Items.Single(t => t.Id == pageType.Id).Usage!;
         Assert.Equal((4, 1), (pages.Pages, pages.RecycledPages));
+    }
+
+    // UI redesign R5.16 (mock-up types/t32-c): the refusal of an element type in use names its pages, each with its URL
+    // and how it holds the blocks, live first, then draft only, then the recycle bin
+    [Fact]
+    public async Task Element_type_usage_names_its_pages_with_their_state()
+    {
+        var card = await _build.TypeAsync("card", isElementType: true, properties: [TextBox("title")]);
+        var pageType = await _build.TypeAsync("page", properties: [BlockList("blocks")]);
+
+        // Careers holds one block live and a second one in its draft only: live, once
+        var careersBlock = await _build.NewAsync(card, "Careers block");
+        var careers = await _build.NewAsync(pageType, "Careers", ("blocks", Ids(careersBlock)));
+        careers.Url = "careers";
+        await _build.SaveTreeOkAsync(careers, careersBlock);
+        var careersDraftBlock = await _build.NewAsync(card, "Careers draft block");
+        var careersDraft = await _build.LoadAsync(careers.Id);
+        SetValue(careersDraft, "blocks", Ids(careersBlock, careersDraftBlock));
+        Assert.True((await _build.SaveTreeAsync(careersDraft, [careersDraftBlock], draftOnly: true)).Success);
+
+        // About holds one in its draft only
+        var about = await _build.NewAsync(pageType, "About", ("blocks", "[]"));
+        about.Url = "about";
+        await _build.SaveTreeOkAsync(about);
+        var aboutBlock = await _build.NewAsync(card, "About block");
+        var aboutDraft = await _build.LoadAsync(about.Id);
+        SetValue(aboutDraft, "blocks", Ids(aboutBlock));
+        Assert.True((await _build.SaveTreeAsync(aboutDraft, [aboutBlock], draftOnly: true)).Success);
+
+        // Archive is in the recycle bin
+        var archiveBlock = await _build.NewAsync(card, "Archive block");
+        var archive = await _build.NewAsync(pageType, "Archive", ("blocks", Ids(archiveBlock)));
+        await _build.SaveTreeOkAsync(archive, archiveBlock);
+        Assert.True((await _build.WithContentService(s => s.DeleteContentAsync(
+            new DeleteContentParameters { ContentId = archive.Id, MoveToRecycleBin = true }, Ct))).Success);
+
+        var result = await _build.WithContentService(s => s.QueryContentTypesAsync(new QueryContentTypesParameters
+        {
+            Ids = [card.Id, pageType.Id], IncludeElementTypes = true, IncludeUsage = true
+        }, Ct));
+
+        var pages = result.Items.Single(t => t.Id == card.Id).Usage!.BlockPages;
+        Assert.Equal(
+            [
+                (careers.Id, "Careers", "careers", ContentTypeUsageState.Live),
+                (about.Id, "About", "about", ContentTypeUsageState.Draft),
+                (archive.Id, "Archive", (string?)null, ContentTypeUsageState.RecycleBin)
+            ],
+            pages.Select(p => (p.Id, p.Name!, p.Id == archive.Id ? null : p.Url, p.State)));
+        Assert.Empty(result.Items.Single(t => t.Id == pageType.Id).Usage!.BlockPages);
     }
 
     // Found in review: the usage (and the element-type delete) ran one full scan of the stored values per unreached

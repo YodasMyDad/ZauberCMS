@@ -311,6 +311,7 @@ public partial class ContentService
         var reachByType = reached.GroupBy(r => typeOf[r.Key])
             .ToDictionary(g => g.Key, g => g.Select(r => r.Value.Reach).ToList());
         var unreachedByType = unreached.GroupBy(id => typeOf[id]).ToDictionary(g => g.Key, g => g.Count());
+        var pagesByType = await BlockPagesAsync(dbContext, reached, typeOf, cancellationToken);
         foreach (var type in types)
         {
             var count = byType.GetValueOrDefault(type.Id);
@@ -322,9 +323,52 @@ public partial class ContentService
                 usage.DraftBlocks = reaches.Count(r => r == BlockReach.Draft);
                 usage.RecycledBlocks = reaches.Count(r => r == BlockReach.RecycleBin);
                 usage.UnreachedBlocks = unreachedByType.GetValueOrDefault(type.Id);
+                usage.BlockPages = pagesByType.GetValueOrDefault(type.Id) ?? [];
             }
 
             type.Usage = usage;
         }
+    }
+
+    /// <summary>
+    /// Each element type's pages that hold its blocks (<see cref="ContentTypeUsage.BlockPages"/>), each page once with
+    /// the strongest way it holds one (live, then draft, then the recycle bin), in that order and by name, with its URL
+    /// and type (one query for every page).
+    /// </summary>
+    private static async Task<Dictionary<Guid, List<ContentTypeUsagePage>>> BlockPagesAsync(IZauberDbContext dbContext,
+        Dictionary<Guid, BlockOwner> reached, Dictionary<Guid, Guid> typeOf, CancellationToken cancellationToken)
+    {
+        if (reached.Count == 0)
+        {
+            return [];
+        }
+
+        var pageIds = reached.Values.Select(o => o.PageId).Distinct().ToList();
+        var pages = new Dictionary<Guid, (string? Url, Guid ContentTypeId)>();
+        foreach (var chunk in pageIds.Chunk(500))
+        {
+            foreach (var page in await dbContext.Contents.AsNoTracking()
+                         .Where(c => chunk.Contains(c.Id))
+                         .Select(c => new { c.Id, c.Url, c.ContentTypeId })
+                         .ToListAsync(cancellationToken))
+            {
+                pages[page.Id] = (page.Url, page.ContentTypeId);
+            }
+        }
+
+        return reached.GroupBy(r => typeOf[r.Key]).ToDictionary(g => g.Key, g => g
+            .Select(r => r.Value)
+            .GroupBy(o => o.PageId)
+            .Select(p => p.OrderBy(o => o.Reach).First())
+            .OrderBy(o => o.Reach)
+            .ThenBy(o => o.PageName, StringComparer.CurrentCultureIgnoreCase)
+            .Select(o => new ContentTypeUsagePage(o.PageId, o.PageName, pages.GetValueOrDefault(o.PageId).Url,
+                pages.GetValueOrDefault(o.PageId).ContentTypeId, o.Reach switch
+            {
+                BlockReach.Live => ContentTypeUsageState.Live,
+                BlockReach.Draft => ContentTypeUsageState.Draft,
+                _ => ContentTypeUsageState.RecycleBin
+            }))
+            .ToList());
     }
 }

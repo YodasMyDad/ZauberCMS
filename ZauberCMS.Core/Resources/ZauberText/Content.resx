@@ -35,9 +35,6 @@
     <value>{0} was changed by someone else since it was opened. Reload it and make the changes again.</value>
     <comment>{0} = the page's name</comment>
   </data>
-  <data name="content_compositionInUse" xml:space="preserve">
-    <value>Unable to delete, because there are content types using this composition, remove it first</value>
-  </data>
   <data name="content_compositionInUseStaysOne" xml:space="preserve">
     <value>Content types use this composition, so it has to stay a composition. Take it off those types first.</value>
     <comment>Saving a composition with "composition" turned off while types use it (it would delete their values of its properties): refused, nothing is saved</comment>
@@ -332,6 +329,14 @@
   <data name="content_placeRefusedParentInBin" xml:space="preserve">
     <value>{0} can't go under {1}, because {1} is in the recycle bin: restore it first</value>
     <comment>A move, copy, restore to another place or new page under a page that is in the recycle bin (ZA-921): refused, nothing is saved (the page would be live under one that is not, in neither tree). The admin never offers it (its pickers list live pages), so a plugin's or a site's code meets it. {0} = the page's name; {1} = the name of the binned page it was to go under</comment>
+  </data>
+  <data name="content_compositionInUse_one" xml:space="preserve">
+    <value>{1} can't be deleted: the type {2} uses it. Take it off that type first.</value>
+    <comment>Plural form. Deleting a composition that a type uses (Roadmap R5.13): nothing is deleted. {0} = how many types (not shown in English); {1} = the composition's name; {2} = the type's name. English's one is only 1, so it leaves the number out; where your language's one has other numbers too, write {0}</comment>
+  </data>
+  <data name="content_compositionInUse_other" xml:space="preserve">
+    <value>{1} can't be deleted: {0} types use it ({2}). Take it off those types first.</value>
+    <comment>Plural form. Deleting a composition that types use (Roadmap R5.13): nothing is deleted. {0} = how many types; {1} = the composition's name; {2} = the types' names, separated by commas (content_usageNamesAndMore when there are more)</comment>
   </data>
   <data name="content_propertyAliasUsedByComposition" xml:space="preserve">
     <value>'{0}' already has a property with the alias '{1}'. Give this property another alias.</value>

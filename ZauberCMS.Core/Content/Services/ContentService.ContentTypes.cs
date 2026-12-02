@@ -9,6 +9,7 @@ using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Content.Mapping;
 using ZauberCMS.Core.Data;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Plugins;
 using ZauberCMS.Core.Settings;
 using ZauberCMS.Core.Shared.Models;
@@ -746,12 +747,18 @@ public partial class ContentService
         {
             if (contentType.IsComposition)
             {
-                // Whether any type uses it, not every one of them loaded (RB.7, COMP-12)
-                if (await dbContext.ContentTypes.WhereHasCompositionsUsing(parameters.ContentTypeId)
-                        .AnyAsync(x => !x.IsComposition && x.Id != parameters.ContentTypeId, cancellationToken))
+                // The types that use it, by name (the first five, then how many more), as the admin's refusal names
+                // them before it asks (R5.13, mock-up types/t11-a): the safety net for a caller that did not look first
+                // (RB.7, COMP-12). Names only, not the types
+                var usedBy = await dbContext.ContentTypes.WhereHasCompositionsUsing(parameters.ContentTypeId)
+                    .Where(x => !x.IsComposition && x.Id != parameters.ContentTypeId)
+                    .OrderBy(x => x.Name).ThenBy(x => x.Id)
+                    .Select(x => x.Name)
+                    .ToListAsync(cancellationToken);
+                if (usedBy.Count > 0)
                 {
                     handlerResult.Success = false;
-                    handlerResult.AddMessage(text["content_compositionInUse"], ResultMessageType.Warning);
+                    handlerResult.AddMessage(CompositionInUseMessage(contentType, usedBy), ResultMessageType.Warning);
                     return handlerResult;
                 }
             }
@@ -790,6 +797,22 @@ public partial class ContentService
 
         handlerResult.AddMessage(text["content_deleteContentTypeNotFound"], ResultMessageType.Warning);
         return handlerResult;
+    }
+
+    /// <summary>
+    /// The refusal of a composition delete while types use it: the types by name (the first five, then how many more),
+    /// as the element type's refusal names its pages (R5.13).
+    /// </summary>
+    private string CompositionInUseMessage(ContentType composition, List<string?> usedBy)
+    {
+        var named = usedBy.Take(5).Select(n => n.IsNullOrWhiteSpace() ? text["content_usageNoName"].Value : n!).ToList();
+        var names = string.Join(", ", named);
+        if (usedBy.Count > named.Count)
+        {
+            names = text.Plural("content_usageNamesAndMore", usedBy.Count - named.Count, names).Value;
+        }
+
+        return text.Plural("content_compositionInUse", usedBy.Count, composition.Name ?? string.Empty, names).Value;
     }
 
     /// <summary>
