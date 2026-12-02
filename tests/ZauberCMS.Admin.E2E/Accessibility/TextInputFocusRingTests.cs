@@ -81,10 +81,52 @@ public class TextInputFocusRingTests(AdminSite site)
         Assert.True(missing.Count == 0, "No 2px focus ring at a 2px offset:\n" + string.Join("\n", missing));
     }
 
+    // ZA-1342: a drop-down and a colour box reached by Tab draw the ring too (the keyboard pass of lane p5g's panels)
+    [Fact]
+    public async Task ZA1342_a_drop_down_and_a_colour_box_draw_the_ring_on_keyboard_focus()
+    {
+        var type = await SettingsTypes.MakeAsync(site, "Focus ring choices",
+            ("Sidebar", new TinyMceProperty(), new TinyMcePropertySettingsModel()),
+            ("Accent", new ColourThemePickerProperty(), new ColourThemePickerSettings()));
+        var missing = new List<string>();
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, $"/admin/structure/updatecontentype/{type.Id}");
+            await AdminPage.WaitForLoadedAsync(page);
+            var panel = page.Locator("[data-zauber-panel]");
+            foreach (var (property, control, what) in new[] { ("Sidebar", ".rz-dropdown", "drop-down"), ("Accent", ".rz-colorpicker", "colour box") })
+            {
+                await page.GetByRole(AriaRole.Button, new() { Name = $"Edit the settings of {property}", Exact = true }).ClickAsync();
+                await AdminPage.WaitForLoadedAsync(page);
+                var target = panel.Locator(control).First;
+                for (var tries = 0; tries < 8 && !await target.EvaluateAsync<bool>("e => e === document.activeElement"); tries++)
+                {
+                    await page.Keyboard.PressAsync("Tab");
+                }
+
+                await CheckAsync(page, target, null, what, missing);
+                await panel.GetByRole(AriaRole.Button, new() { Name = "Cancel", Exact = true }).ClickAsync();
+                await Assertions.Expect(panel).ToHaveCountAsync(0);
+            }
+        }
+        finally
+        {
+            await SettingsTypes.DeleteAsync(site, type.Id);
+        }
+
+        Assert.True(missing.Count == 0, "No 2px focus ring at a 2px offset:" + Environment.NewLine + string.Join(Environment.NewLine, missing));
+    }
+
     // Focus the input; the ring is on it, or on its box (the number box rings its whole box while its input has the focus)
     private static async Task CheckAsync(IPage page, ILocator input, ILocator? ringed, string what, List<string> missing)
     {
-        await input.FocusAsync();
+        if (!await input.EvaluateAsync<bool>("e => e === document.activeElement"))
+        {
+            await input.FocusAsync();
+        }
+
         await Assertions.Expect(input).ToBeFocusedAsync();
         var ring = await (ringed ?? input).EvaluateAsync<string[]>(
             "e => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.outlineOffset, s.outlineColor]; }");

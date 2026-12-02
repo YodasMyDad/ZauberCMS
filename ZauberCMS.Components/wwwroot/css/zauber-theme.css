@@ -619,6 +619,13 @@ textarea[aria-invalid="true"]:focus { outline: var(--zauber-focus-width) solid v
   --rz-input-focus-outline-offset: var(--rz-outline-offset);
 }
 .rz-listbox-filter-container .rz-inputtext:focus-visible { outline: var(--rz-outline-focus); outline-offset: var(--rz-outline-offset); }
+/* ZA-1342: a drop-down's and a colour box's keyboard focus draws the same ring: Radzen's focus rules for them draw
+   --rz-input-focus-outline too (and outrank the colour editor's own ring), set here only while the focus is the
+   keyboard's, as a button's */
+.rz-dropdown:focus-visible, .rz-multiselect:focus-visible, .rz-colorpicker:focus-visible {
+  --rz-input-focus-outline: var(--rz-outline-focus);
+  --rz-input-focus-outline-offset: var(--rz-outline-offset);
+}
 
 /* ---- RadzenBadge: a small pill, sentence case ---- */
 .rz-badge { border-radius: var(--zauber-radius-full); }
