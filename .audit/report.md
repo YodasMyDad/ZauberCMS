@@ -188,13 +188,15 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   sentence; new keys where the words change, the old ones removed. Test: a guard over the `Toast*` calls' keys, or a
   test per changed toast.
 
-### ZA-783 [Low/Low] TreeTests' section actions test failed once in a full E2E run
-- Where: `tests/ZauberCMS.Admin.E2E/Trees/TreeTests.cs:139-170` (`Each_section_has_its_actions_where_the_mock_ups_put_them`) · Category: test reliability · Since: 2026-12-01 (UI programme P3c's runs on `ui-p3c`) · Roadmap: UI programme P3 (whoever owns the E2E harness)
-- Issue / Trigger: one failure (in 296 ms) in about thirty full E2E runs on `ui-p3c`; it passes alone and in every
-  other run. It counts the head's and captions' buttons right after one element of the sidebar appears, so a sidebar
-  still drawing its parts can give a wrong count.
-- Fix: wait for the counts (`Assertions.Expect(...).ToHaveCountAsync`) instead of reading them once. Test: the test
-  itself, in ten full runs in a row.
+### ZA-871 [Low/Low] The D94 guard fails on `ContentEditor.razor`: form field names read as hard-coded text
+- Where: `ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor:248, 332, 385, 397, 411, 451, 526` (at `bfc4dff3`) · Category: test reliability / localisation (D94) · Since: 2026-12-01 (on `rework-2026` at `bfc4dff3`, after the P3a merge's restructure of the page) · Roadmap: UI programme P3, the content workspace lane (`ui-p3e`)
+- Issue / Trigger: `ZauberTextResourceTests.D94_the_converted_folders_keep_no_hard_coded_text` fails: it reports the
+  editor's `Name="Name"`, `Name="Url"`, `Name="HideFromNavigation"`, `Name="ContentDateCreated"`,
+  `Name="contentEditorView"` (form field names, not reader text), `PropertyInfo Name="@property.Name"` and the
+  breadcrumb's `"..."` (a truncation: reader text, should be "…" from the text files or CSS). Found running the guard
+  for P3i, which changes no line of the file.
+- Fix: the field names into the guard's `NotText` (or `nameof`), the breadcrumb's truncation by CSS (`text-overflow`,
+  as the footer breadcrumb's last name ends, RV-27) or a key. Test: the guard itself.
 
 ## Improvement proposals
 

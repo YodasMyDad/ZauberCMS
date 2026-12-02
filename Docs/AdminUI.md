@@ -435,25 +435,37 @@ of the item's `LevelsTo` to its node, and drops a level when its node closes, as
 carry no property values: a context menu that needs them loads the item by id. A level that mixes item types sets
 `Text = TreeExtensions.TreeNodeText(L)`, not `TextProperty` (Radzen reads it as the first item's type).
 
-Recycle bins: Content has `RecycleBinTree`, Media has `MediaRecycleBinTree` (`Admin/MediaSection/Navigation/`).
-Both load through the same tree-level methods with `InRecycleBin = true` (ZA-156): the top of the bin (items whose
-parent is not binned) a page at a time, most recently binned first, with "Show more"; a binned page or folder opens to
-show what is in the bin below it. Restore of an item whose parent is still in the bin, or gone, asks where to put it
-(ZP-262, Roadmap D470; Umbraco's Restore offers another location): a side panel, `Admin/Shared/Dialogs/RestoreToPlace`
-(public), says where it was and offers the live tree (the pages, or the media folders) and the top level (not for a
-page whose type is not allowed at the root, as Move refuses it), says the choice in a polite status and saves only
-once one is made; the item comes back there with what went to the bin with it, each with its new path. The bin's
-Restore and the item page's do the same (`RecycleBinRestore`, internal); without a place the service still refuses
-("Restore the parent … first"), and a media place must be a live folder, not the item or one below it. A permanent
-delete removes the item and everything below it.
-Both set `DisableSectionOnlyContextMenu`, so only menus listing their `TreeAlias` show there — a section-wide menu
-(`Sections = [MediaSection]`, such as Delete or Move) never acts on a binned item. A plugin menu for binned media
-adds `Constants.Sections.Trees.MediaRecycleBinTree` to its `TreeAlias`; the item is the `Media` (root:
-`TreeStub` with `Constants.Guids.MediaRecycleBinRootId`). In the content bin the item is a `TreeBranch` (its `Id` is
-the page's; root: `TreeStub` with `Constants.Guids.RecycleBinRootId`), at any depth; the "Show more" row is a
-`TreeLoadMore`. The built-in actions are in `ContextMenus/MediaRecycleBinMenus/` and `ContextMenus/RecycleBinMenus/`.
-An item in either bin opens (click, Enter) its page, read-only with Restore ("An item in the recycle bin, an item not
-stored" below, D421; the media bin's items opened nothing before, ZP-261).
+Recycle bins (UI redesign R3.22, RV-200–RV-207): each is a page, `/admin/content/recyclebin` and
+`/admin/media/recyclebin` (`Urls.AdminContentRecycleBin`, `AdminMediaRecycleBin`; `Admin/Shared/RecycleBinList`), in its
+section's folder so the section's access applies (D66; recycled media is served only to users who may open Media),
+opened from the link at the foot of the Content and Media sidebars (`Admin/Layout/RecycleBinLink`): its count is what
+is at the top of the bin (`TreeLevel.TotalItems` with `InRecycleBin = true`, `Take = 1`; no badge when empty), kept up
+to date on `AppState`'s content and media changes, and it is the current page on the bin's page and on a binned item's.
+The page lists the top of the bin through the same tree-level methods (ZA-156), most recently binned first, 50 a page
+with Radzen's pager, Name and Last updated, no sorting; an item with others below it opens them in its row (each level
+loaded whole); at 768px and below the rows are a list. Its header has the title only, Empty recycle bin (a light red
+button) while the bin has items, and an "Actions" menu only when an item is for the bin's top level. An empty bin is
+the empty state with its help line. `RecycleBinTree` and `MediaRecycleBinTree` are obsolete and no longer in the
+sidebar (they are not `ISectionNav` any more).
+Restore of an item whose parent is still in the bin, or gone, asks where to put it (ZP-262, Roadmap D470; Umbraco's
+Restore offers another location): a side panel, `Admin/Shared/Dialogs/RestoreToPlace` (public, `p08-b`), says where it
+was and offers the live tree (the pages, or the media folders) in a box with the top level (not for a page whose type
+is not allowed at the root, as Move refuses it), says the choice in a polite status and restores only once one is
+made; the item comes back there with what went to the bin with it, each with its new path. The bin's Restore and the
+item page's do the same (`RecycleBinRestore`, internal); without a place the service still refuses ("Restore the parent
+… first"), and a media place must be a live folder, not the item or one below it. Delete removes the item and
+everything below it, after our confirm ("Delete '{0}'?", what goes, a red Delete; C15); Empty recycle bin asks
+"Empty recycle bin?" (`RecycleBinEmpty`, internal, for the button and the root's tree items alike).
+**A plugin's items in a bin** are tree context menus for the bin's tree alias, as before: each row's "…" on the bin
+page is the `ITreeContextMenu` items that list `Constants.Sections.Trees.RecycleBinTree` (or `MediaRecycleBinTree`),
+never a section's (`Sections = [MediaSection]` items, such as Delete or Move, never act on a binned item), given the
+item as the bin's tree gave it: in the content bin a `TreeBranch` (its `Id` the page's) at any depth, in the media bin
+the `Media`; a binned item's page has the same items in its Actions. An item for the bin's top-level node (`args.Value`
+a `TreeStub` with `Constants.Guids.RecycleBinRootId` or `MediaRecycleBinRootId`) shows in the bin page header's
+"Actions" menu, which shows only when there is one; the built-in Empty recycle bin items opt out of it
+(`ShowInActionsMenu => false`), since the page has the button. The built-in actions are in
+`ContextMenus/MediaRecycleBinMenus/` and `ContextMenus/RecycleBinMenus/`. An item in either bin opens (its name on
+the bin page) its page, read-only with Restore ("An item in the recycle bin, an item not stored" below, D421).
 
 **The Actions menu on a page (Roadmap D220–D224, Umbraco's workspace "Actions").** The content page (the editor and
 the list view) and the media pages (an item and a folder) have an "Actions" button in their header,
@@ -468,7 +480,7 @@ interface member, true: the built-in Refresh items are the only ones that set it
 `public virtual bool ShowInActionsMenu => true;` on the base and override it. An item whose constructor or
 `[Authorize]` check throws is left out of the trees and the menus and logged once (ZA-374). The item the actions get
 (`args.Value`) is the stored one, read when the menu opens, as the tree gives it: a live `Content` or `Media`; a page
-in the content recycle bin (opened from the bin's tree) as the bin's `TreeBranch`, with the bin's items only
+in the content recycle bin (opened from the bin's page) as the bin's `TreeBranch`, with the bin's items only
 (Restore, Delete), as the bin's tree has them; never the page's unsaved copy, so an action changes what is stored.
 `args.ClientX`/`ClientY` are where the menu opens. After an action the page shows what is stored: the content
 editor reloads on the change (its breadcrumb shows a page's new place after a Move), the list view reloads its

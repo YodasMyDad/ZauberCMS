@@ -6832,6 +6832,40 @@ empty and failed regions", "Unsaved changes" and the footer under "Typography an
   - New text keys `content_notFoundTitle`, `content_notFoundText`, `content_goToContent`, `content_publishing`,
     `content_publishOptions`, `shared_saveShortcutKeys`, `shared_saveShortcutHint`, `shared_keepEditing`,
     `shared_discard`.
+### UI redesign P3 — the recycle bin's link and pages (R3.22, R3.16's C14 and C15, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-200–RV-207 in `Docs/ui-ux/ROADMAP.md`; its findings ZA-783 and ZA-870 are
+in `.audit/history.md`, ZA-871 in `.audit/report.md`. How a plugin's items reach a bin: [AdminUI.md](AdminUI.md)
+"Recycle bins".
+
+- **R3.22**: the recycle bin is a page, `/admin/content/recyclebin` and `/admin/media/recyclebin`, opened from a link
+  pinned to the foot of the Content and Media sidebars with a count; the bins are no longer trees in the sidebar.
+- **C14, C15**: the recycled-item notice and Restore to a chosen place as the mock-ups draw them; Delete in a bin asks
+  with our confirm.
+- **Release notes (D18):**
+  - The recycle bins moved out of the sidebar's trees to their own pages, each in its section (the section's access
+    applies). A plugin's `ITreeContextMenu` for `RecycleBinTree` or `MediaRecycleBinTree` keeps working: its items show
+    in each row's "…" on the bin page, given the item as the tree gave it (a `TreeBranch` in the content bin, the
+    `Media` in the media bin), and an item for the bin's top-level node (`TreeStub` with `RecycleBinRootId` or
+    `MediaRecycleBinRootId`) shows in the page header's "Actions" menu.
+  - **Obsolete:** `RecycleBinTree` and `MediaRecycleBinTree` (`[Obsolete]`; they go in a later major version). They no
+    longer implement `ISectionNav`, so they are not in the sidebar; a site that placed one itself still can.
+  - `DeleteAllContentContextMenu` and `EmptyMediaRecycleBinContextMenu` set `ShowInActionsMenu` to false (the bin page
+    has Empty recycle bin as a button). Empty recycle bin asks "Empty recycle bin?" with a red "Empty recycle bin"; a
+    bin's Delete asks "Delete '…'?" with what goes and a red Delete (it was Yes and No, and media's item was "Delete
+    permanently").
+  - Every `AdminBox` card has its 1px divider edge, as the mock-ups draw it (ZA-870: Radzen drew none on a filled
+    card). A plugin page's boxes get it too.
+  - `RecycledItemNotice` is the warning notice with the bin's icon and Restore inside it (a polite status), and
+    Restore to a chosen place shows the places in a box, the names in bold, and Restore for its button.
+  - New public types (in the `PublicApiTests` snapshot): `ContentRecycleBin`, `MediaRecycleBin` (the pages),
+    `RecycleBinList`, `RecycleBinLink`. New constants `Urls.AdminContentRecycleBin`, `Urls.AdminMediaRecycleBin`.
+  - **Breaking (v5):** text keys removed: `contextMenus_deleteAll`, `contextMenus_deletePermanently`,
+    `contextMenus_deleteItem` (a site's translation of them is no longer read); `contextMenus_deletePermanentlyConfirm`
+    reworded. New keys `contextMenus_deletePermanentlyTitle`, `contextMenus_deletePermanentlyConfirmWithChildren`,
+    `contextMenus_emptyRecycleBinTitle`, `layout_recycleBinItems_one`/`_other`, `shared_pagerNavigation`,
+    `shared_pagerNext`, `shared_pagerPrevious`, `shared_pagerRange`, `shared_recycleBinEmptyContentHelp`,
+    `shared_recycleBinEmptyMediaHelp`, `shared_recycleBinExpand`, `shared_restorePlaces`.
 
 ## Open questions for the owner
 

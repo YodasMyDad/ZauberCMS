@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P3i (2026-12-01, on `ui-p3i`, RV-200–RV-207; not an audit run): R3.22, the recycle bin link and pages; R3.16's C14 (the recycled-item notice, Restore to a chosen place) and C15 (the Delete confirm). ZA-783 and ZA-870 fixed; ZA-871 open. Tests at `01540764`: release build 0 warnings; E2E 205 (172 passed, 33 skipped: the gated snapshot screens and the wave-2 test), 0 failed. Used: ZA-870, ZA-871.
 UI programme P3j (2026-12-01, on `ui-p3j`, RV-140–RV-145; not an audit run): the backend of R3.6 (a publish needs every page above it published), R3.10 (Restore saves, never publishes; the redirects that point to a page) and R3.13 (publish with descendants, SB2). Tests: the full Core suite on SQLite, PostgreSQL and SQL Server, 2481 passed, 0 failed, 0 skipped; E2E `TreeActionsTests` 31 passed; release build 0 warnings; the template smoke test passed. ZA-800 fixed; ZA-801 open. Next free IDs in this range: ZA-802, RV-146
 UI programme P3k (2026-12-01, on `ui-p3k`, RV-150–RV-156; not an audit run): SB1, the preview of a page's saved draft at `/admin/content/preview/{id}` (R3.12's route and tab; the footer's button is R3.6's lane). Tests at `71802734`: release build 0 warnings; Core 2421 (1973 passed, 448 skipped: the providers this machine was not given), Components 904 (902 passed, 2 skipped: ZA-472) and the E2E suite 191 (159 passed, 32 skipped: the gated snapshot screens), 0 failed; the template smoke test passed (at `114d5ab3`). ZA-810 found and fixed. Used: ZA-810. Next free in the P3k range: ZA-811
 UI programme P3d (2026-12-01, on `ui-p3d`, RV-130–RV-133; not an audit run): RB.8, a type's alias change reaches its pages, blocks, drafts and versions; R3.11's backend, `Content.CreatedById` with the migration `AddContentCreatedById`. Tests: the full Core suite at `98346bb4` on SQLite, PostgreSQL and SQL Server, 2389 passed, 0 failed, 0 skipped; release build 0 warnings; the template smoke test passed. ZA-790 fixed. Next free IDs in this range: ZA-791, RV-134
@@ -120,6 +121,22 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `A_hook_that_refuses_the_audit_row_stops_the_user_delete_it_belongs_to` (3 DBs), failing before. `fb41231a`. Left
     as they are: the account changes in `MembershipService.Profile.cs`, which Identity's `UserManager` saves, not
     `SaveChangesAndLog`, so their row follows the stored change in a save of its own.
+- **UI programme P3i (2026-12-01, R3.22 and R3.16's C14 and C15; on `ui-p3i`).** Not an audit run. The account in
+  `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-200–RV-207) in `Docs/ui-ux/ROADMAP.md`, the release notes in
+  `Docs/Roadmap.md` ("UI redesign P3 — the recycle bin's link and pages"), `Docs/AdminUI.md` "Recycle bins". Tests at
+  `01540764`: release build 0 warnings; E2E 205, 172 passed, 33 skipped (the gated snapshot screens, the wave-2
+  test), 0 failed, with `RecycleBinPageTests` (5), `ContentRestoreFlowTests` (2) and
+  `TreeTests.Bin_count_updates_after_delete_and_restore` in it.
+  - **ZA-783 (Low)**: `TreeTests.Each_section_has_its_actions_where_the_mock_ups_put_them` counted the sidebar head's
+    and captions' buttons once, as soon as one of its parts was drawn. Each count is now an
+    `Assertions.Expect(...).ToHaveCountAsync` (or `ToHaveTextAsync`), which waits. Test: the test itself, run ten
+    times in a row on its own and in the full E2E run. `dc3ce77e`.
+  - **ZA-870 (Low)** found comparing the bin pages with `p08-h` and `p08-b`: an `AdminBox` (a filled `RadzenCard`) had
+    no edge, since Radzen 13.4 draws `--rz-card-border` on an outlined card only, against guide §6.13 and the mock-ups'
+    `.rz-card.zauber-box` (1px `color-divider`); every box in the admin (the content workspace's tab cards,
+    dashboards, settings, side panels' boxes) was edgeless. `.rz-card.zauber-box` draws it. Test:
+    `RecycleBinPageTests.Lists_nested_restores_and_empties` reads the empty bin card's border, 0px before the fix.
+    `c68a0d2c`.
 - **UI programme P3j (2026-12-01, the backend of R3.6, R3.10 and R3.13; on `ui-p3j`).** Not an audit run. The
   account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-140–RV-145) in `Docs/ui-ux/ROADMAP.md`, the release
   notes in `Docs/Roadmap.md` ("UI redesign P3 — publishing"). Tests: release build 0 warnings; the full Core suite at `dedc088f` (with `RedirectAuditTests` on the three providers) on SQLite, PostgreSQL (Docker) and SQL Server (local), 2481 passed, 0 failed, 0 skipped, with `ContentPublishTests` (7 a provider), `PublishDescendantsTests` (10), `ContentVersionRestoreTests` (5, now on all three), `RedirectsToContentTests` (4) and `RedirectAuditTests` (1) in it; after the doublecheck fix (`a76211c6`) those five and `PublicApiTests` again on the three, 90 passed; the admin E2E `TreeActionsTests` (Release), 31 passed, none changed (no test published under an unpublished page); the template smoke test passed. The restore tests that relied on a restore publishing (`ContentIntegrityTests.ZA075_…`, renamed `…_replaces_the_draft`, two in `ContentTreeSaveTests`, and the ones in `PropertyAliasRenameTests`, `TypeAliasRenameTests`, `ContentLanguageTests` and `ContentVersionRestoreTests`) publish the saved draft first, and the block, alias and language ones run on both paths (a published and an unpublished page).
