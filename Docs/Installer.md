@@ -89,13 +89,22 @@ result is the same whichever one runs:
 The pages are Razor components rendered to a string with `HtmlRenderer` (`Installer/Components/`), not routable
 pages: no router, no layout, no static files, no interactivity. Style and script are inline and allowed by a
 per-response CSP nonce (and the font by `font-src 'self'`). Forms carry an antiforgery token; POSTs are limited to 20 per address per 5 minutes.
-They are in the admin's type and look (Roadmap D365, owner 2026-11-28: "consistent fonts and UI through
-everything"): the admin's family, Inter (which Radzen.Blazor ships; D507), at the address the admin's theme loads it from
-(`/_content/Radzen.Blazor/fonts/InterVariable.woff2`), which the middleware serves itself from the site's web root
-before the install (the one file it serves; `font-src 'self'` in its CSP; without the file the system's sans-serif
-is used); the heading one step above the admin's page title, labels and help at the admin's 14px, the admin's
-button roles with their labels in sentence case (a filled primary button, an outlined secondary one, a text one; UI
-guide §6.1), and Radzen material's colours written into the inline stylesheet (`InstallerAssets`).
+They are in the admin's design system and look (Roadmap D365, D506, D507; UI redesign R8.5, `account/j05-a`–`j05-o`): a
+left rail on the header tokens (`color-header-bg`, `color-header-text`, `color-header-text-active`, and the `color-spark`
+wand mark and current-step star; done steps show a filled dot and a visually hidden `, done` suffix, collapsing to a
+top band of dots with only the current step named at `≤768px`) beside a centred 560px sheet on `color-surface`. The
+inline stylesheet (`InstallerAssets`) carries the installer's token subset (Inter Variable, which Radzen.Blazor ships
+and the middleware serves itself from the web root at `/_content/Radzen.Blazor/fonts/InterVariable.woff2` — the one
+file it serves, falling back to system sans-serif without it; the type tokens, 44px fields with help under the label,
+choice cards with visible radios, inline SVG notice, password eye and select chevron icons, and sentence-case buttons
+with Back on the left and the secondary and primary actions on the right, stacking primary-first at `≤768px`). Dark mode
+follows `prefers-color-scheme: dark` when no theme cookie is present, and honours the admin's `ZauberAdminTheme` cookie
+(`standard-dark` or `material-dark` → dark, any other value → light) when set. On the **Create the administrator** step,
+the inline script validates all configured `Zauber:Identity:Password*` rules on Continue and Enter (showing localised
+errors inline under `#admin-password` with `role="alert"` and `aria-invalid="true"`, keeping focus on the input and
+re-checking live on input, while keeping server-side Identity validation as the backstop; ZA-1400), and the final
+Install button switches to an `"Installing…"` busy state without setting `disabled`. Without JavaScript, every setup
+part renders on one page and the database provider fields still toggle via CSS `:has()`.
 The components and `InstallerPageModel` are public only because Razor components are; they are not an
 extension point. Their text, and the installer's messages (`InstallService`, `DatabaseSetupParameters`), are
 ZauberCMS's text (area `Installer`, `ZauberCMS.Core/Resources/ZauberText/Installer.resx`; Roadmap D95, D121), in

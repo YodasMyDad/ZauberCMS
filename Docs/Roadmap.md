@@ -8352,6 +8352,40 @@ editor settings and contract: [Editors.md](Editors.md); validation and clipboard
   - **Components `General.resx` — added (1):** `general_done`.
   - **Components `Shared.resx` — added (2):** `shared_discardChanges`, `shared_stay`.
 
+### UI redesign P8c — installer redesign (R8.5, RV-510–RV-511, `Docs/ui-ux/ROADMAP.md`)
+
+Redesigned the pre-install experience (`ZauberCMS.Core/Installer/`, `account/j05-a`–`j05-o`) on ZauberCMS's design
+tokens while keeping zero static-file or CDN dependencies before install (D365, D506, D507) and preserving ZA-1400's
+Administrator-step password validation.
+
+- **Rail-and-sheet layout & dark mode (RV-510):** left rail on the header tokens (`color-header-bg`,
+  `color-header-text`, `color-header-text-active`, `color-spark` wand mark and current-step star; done steps carry a
+  filled dot and visually hidden `, done` suffix; collapses at `≤768px` to a top band of dots with only the current step
+  named visually) beside a centred 560px sheet on `color-surface`. Dark mode follows `prefers-color-scheme: dark` when
+  no `ZauberAdminTheme` cookie is set, and honours `ZauberAdminTheme` (`standard-dark` / `material-dark` → dark, any
+  other value → light) when present.
+- **Controls, notices & accessibility:**
+  - Replaced the text `"Show"` / `"Hide"` password buttons (`InstallerDatabaseStep.razor`, `InstallerSetupStep.razor`)
+    with an in-box icon button (`aria-controls`, `aria-label`/`title` switching between `"Show password"` and
+    `"Hide password"`, inline SVG eye/eye-off, 44×44px target at `≤768px`).
+  - Moved field help text directly under its `<label>` (above the control), showed visible radio buttons on choice
+    cards, styled the language `<select>` with an inline chevron SVG under `default-src 'none'` CSP, put Back
+    (tertiary) on the left and `"Test the connection"` (secondary) + primary action on the right (stacking primary-first
+    and full-width at `≤768px`), and added the `"Installing…"` busy state (`aria-busy`/`aria-disabled`, never `disabled`)
+    on the final Install button.
+  - Failed `"Test the connection"` notices now use `role="alert"` (success stays `role="status"`).
+  - Preserved ZA-1400's client-side Identity password-rule validation on Continue/Enter with inline error under
+    `#admin-password` and added real-browser E2E coverage (`InstallerTests.ZA1400_administrator_step_validates_password_before_continuing`).
+- **Bug fix (ZA-1435, RV-511):** `InstallerPage.PaneState` now checks `InstallerPageModel.IsInstalled` (internal) so
+  `"Installed with warnings"` (`j05-l`) marks every rail step done despite `MessageIsProblem = true`, and
+  `"Too many attempts"` (`j05-n`) with a configured database marks only Database done and keeps Administrator–Review to
+  do.
+- **Public API:** no new public types or breaking member changes (`IsInstalled` and `Theme` on `InstallerPageModel` are
+  internal).
+- **Text resources (`ZauberCMS.Core/Resources/ZauberText/Installer.resx`):**
+  - **Added (4):** `installer_hidePassword`, `installer_installing`, `installer_showPassword`, `installer_stepDone`.
+  - **Removed (2):** `installer_hide`, `installer_show`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),
