@@ -447,16 +447,17 @@ public partial class ContentService
         var refused = false;
         foreach (var owner in walk.Nodes.Select(n => n.Values).Prepend(root))
         {
-            foreach (var (value, property, _) in await tree.GetReferencesAsync(owner, cancellationToken))
+            foreach (var property in (await tree.GetNestedPropertiesAsync(owner.ContentTypeId, cancellationToken)).Values)
             {
-                // An empty value is a list with no blocks (a new page's untouched list counts for its minimum)
-                if (!IsBlockListEditor(property.Property) ||
-                    (!BlockListValue.TryParse(value.Value, out var list) && !string.IsNullOrWhiteSpace(value.Value)))
+                if (!IsBlockListEditor(property.Property))
                 {
                     continue;
                 }
 
-                list ??= BlockListValue.Empty;
+                // An absent or unparseable value is a list with no blocks (ZA-1356, RV-290)
+                var rawValue = owner.PropertyData
+                    .FirstOrDefault(p => p.ContentTypePropertyId == property.Property.Id)?.Value;
+                var list = BlockListValue.Parse(rawValue);
 
                 var problems = FindBlockListProblems(BlockListConfiguration.Read(property.Property.Settings), list,
                     id => nodes.TryGetValue(id, out var node) ? node.Values.ContentTypeId : null);

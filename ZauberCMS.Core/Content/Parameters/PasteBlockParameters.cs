@@ -31,4 +31,11 @@ public class PasteBlockParameters
 
     /// <summary>The editor's unsaved blocks (every open level's edit scope, the nearest first).</summary>
     public IReadOnlyCollection<Models.Content> Drafts { get; set; } = [];
+
+    /// <summary>
+    /// The root page being edited, when known (including a new page not stored yet or one with unsaved block edits):
+    /// walked with <see cref="Drafts"/> to count its blocks against <see cref="BlockLimits.MaxBlocks"/>. Null falls
+    /// back to climbing from <see cref="OwnerId"/>.
+    /// </summary>
+    public Models.Content? RootContent { get; set; }
 }

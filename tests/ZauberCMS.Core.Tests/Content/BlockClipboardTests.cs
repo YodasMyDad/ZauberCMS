@@ -589,6 +589,129 @@ public class BlockClipboardTests : IAsyncLifetime
             Assert.Single(refusedGarbage.Messages, m => m.MessageType == ResultMessageType.Error).Message);
     }
 
+    [Fact]
+    public async Task Paste_enforces_nested_min_blocks_when_property_is_absent_or_malformed()
+    {
+        var requiredItems = ContentBuilder.BlockList("items", _item.Id);
+        requiredItems.Settings = JsonSerializer.Serialize(new
+        {
+            AllowedElementTypeIds = new[] { _item.Id }, MinBlocks = 1
+        });
+        var minSection = await _build.TypeAsync("minSection", isElementType: true,
+            properties: [ContentBuilder.TextBox("heading"), requiredItems]);
+        var itemsProp = (await _build.StoredTypeAsync(minSection.Id)).ContentProperties.Single(p => p.Alias == "items");
+        var allowMinSection = JsonSerializer.Serialize(new { AllowedElementTypeIds = new[] { minSection.Id } });
+
+        // Absent property key in row.Values
+        var absentId = Guid.NewGuid();
+        var absentEntry = new BlockClipboardEntry
+        {
+            BlockId = absentId, ContentTypeId = minSection.Id, Label = "MinSec",
+            Blocks = [new BlockClipboardBlock { Id = absentId, ContentTypeId = minSection.Id, Name = "MinSec", Published = true }]
+        };
+        AssertRefused(await PasteAsync(absentEntry, allowMinSection),
+            "MinSec › items: This list needs at least 1 block. Add 1 more.");
+
+        // Malformed non-empty value on Block List property
+        var malformedId = Guid.NewGuid();
+        var malformedEntry = new BlockClipboardEntry
+        {
+            BlockId = malformedId, ContentTypeId = minSection.Id, Label = "MinSec",
+            Blocks =
+            [
+                new BlockClipboardBlock
+                {
+                    Id = malformedId, ContentTypeId = minSection.Id, Name = "MinSec", Published = true,
+                    Values = { [itemsProp.Id] = "{}" }
+                }
+            ]
+        };
+        AssertRefused(await PasteAsync(malformedEntry, allowMinSection),
+            "MinSec › items: This list needs at least 1 block. Add 1 more.");
+    }
+
+    [Fact]
+    public async Task Paste_counts_unsaved_page_blocks_and_new_pages_against_block_limit()
+    {
+        var itemsProperty = (await _build.StoredTypeAsync(_section.Id)).ContentProperties.Single(p => p.Alias == "items");
+
+        BlockClipboardEntry BuildSectionCopy(int itemCount)
+        {
+            var secId = Guid.NewGuid();
+            var ids = Enumerable.Range(0, itemCount).Select(_ => Guid.NewGuid()).ToList();
+            return new BlockClipboardEntry
+            {
+                BlockId = secId, ContentTypeId = _section.Id, Label = "Big",
+                Blocks =
+                [
+                    new BlockClipboardBlock
+                    {
+                        Id = secId, ContentTypeId = _section.Id, Name = "Big", Published = true,
+                        Values = { [itemsProperty.Id] = new BlockListValue(ids.Select(id => new BlockListEntry(id))).ToJson() }
+                    },
+                    .. ids.Select(id => new BlockClipboardBlock { Id = id, ContentTypeId = _item.Id, Published = true })
+                ]
+            };
+        }
+
+        // Build 3,000 unsaved blocks (1 section + 2,999 items) held on a page
+        var unsavedItems = Enumerable.Range(0, 2999).Select(_ => new ContentItem
+        {
+            ContentTypeId = _item.Id, ContentTypeAlias = _item.Alias, IsNestedContent = true, Published = true
+        }).ToList();
+        var unsavedSection = new ContentItem
+        {
+            ContentTypeId = _section.Id, ContentTypeAlias = _section.Alias, IsNestedContent = true, Published = true,
+            PropertyData =
+            [
+                new ContentPropertyValue
+                {
+                    Alias = "items", ContentTypePropertyId = itemsProperty.Id,
+                    Value = new BlockListValue(unsavedItems.Select(i => new BlockListEntry(i.Id))).ToJson()
+                }
+            ]
+        };
+        foreach (var item in unsavedItems)
+        {
+            item.RelatedContentId = unsavedSection.Id;
+        }
+
+        // (a) Saved page with 0 DB blocks, but unsaved page draft in Drafts holds 3,000 blocks
+        var savedPage = await NewPageAsync(_page);
+        await _build.SaveTreeOkAsync(savedPage);
+        var editedPage = await _build.LoadAsync(savedPage.Id);
+        ContentBuilder.SetValue(editedPage, "blocks", new BlockListValue([new BlockListEntry(unsavedSection.Id)]).ToJson());
+        List<ContentItem> savedPageDrafts = [editedPage, unsavedSection, .. unsavedItems];
+
+        var copy2001 = BuildSectionCopy(2000); // 1 section + 2,000 items = 2,001 blocks -> 3,000 + 2,001 = 5,001 > 5,000
+        var refusedSaved = await PasteAsync(copy2001, _pageListSettings, ownerId: savedPage.Id, drafts: savedPageDrafts);
+        Assert.False(refusedSaved.Success);
+        Assert.StartsWith("This page has more blocks than can be saved",
+            Assert.Single(refusedSaved.Messages, m => m.MessageType == ResultMessageType.Error).Message);
+
+        // (b) Brand-new unsaved page (not in DB) passed in Drafts holds 3,000 blocks
+        var newPage = await NewPageAsync(_page, new BlockListEntry(unsavedSection.Id));
+        List<ContentItem> newPageDrafts = [newPage, unsavedSection, .. unsavedItems];
+        var refusedNew = await PasteAsync(copy2001, _pageListSettings, ownerId: newPage.Id, drafts: newPageDrafts);
+        Assert.False(refusedNew.Success);
+        Assert.StartsWith("This page has more blocks than can be saved",
+            Assert.Single(refusedNew.Messages, m => m.MessageType == ResultMessageType.Error).Message);
+
+        // (c) Brand-new unsaved page passed via RootContent (with OwnerId = null) holds 3,000 blocks
+        List<ContentItem> blockOnlyDrafts = [unsavedSection, .. unsavedItems];
+        var refusedRoot = await PasteAsync(copy2001, _pageListSettings, ownerId: null, drafts: blockOnlyDrafts,
+            rootContent: newPage);
+        Assert.False(refusedRoot.Success);
+        Assert.StartsWith("This page has more blocks than can be saved",
+            Assert.Single(refusedRoot.Messages, m => m.MessageType == ResultMessageType.Error).Message);
+
+        // (d) Exactly 5,000 blocks total (3,000 existing + 2,000 pasted) succeeds
+        var copy2000 = BuildSectionCopy(1999);
+        var fits = await PasteAsync(copy2000, _pageListSettings, ownerId: null, drafts: blockOnlyDrafts,
+            rootContent: newPage);
+        Assert.True(fits.Success, TestSite.Describe(fits.Messages));
+    }
+
     // ---- helpers ----
 
     /// <summary>A published page with one section block that holds two items.</summary>
@@ -615,14 +738,15 @@ public class BlockClipboardTests : IAsyncLifetime
     }
 
     private async Task<HandlerResult<PastedBlock>> PasteAsync(BlockClipboardEntry entry, string listSettings,
-        int listCount = 0, int level = 1, Guid? ownerId = null, string listName = "blocks")
+        int listCount = 0, int level = 1, Guid? ownerId = null, string listName = "blocks",
+        IReadOnlyCollection<ContentItem>? drafts = null, ContentItem? rootContent = null)
     {
         using var scope = _site.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<IBlockClipboardService>().PasteBlockAsync(
             new PasteBlockParameters
             {
                 Entry = entry, ListSettings = listSettings, ListCount = listCount, Level = level, OwnerId = ownerId,
-                ListName = listName
+                ListName = listName, Drafts = drafts ?? [], RootContent = rootContent
             }, Ct);
     }
 

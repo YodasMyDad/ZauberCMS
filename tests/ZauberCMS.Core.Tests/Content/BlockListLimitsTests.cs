@@ -163,6 +163,60 @@ public class BlockListLimitsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Missing_or_malformed_block_list_property_still_enforces_minimum()
+    {
+        var page = await PageTypeAsync(Rules(min: 1), "absentMinPage");
+
+        // New page with NO ContentPropertyValue row at all for 'blocks'
+        var absentPage = await _build.NewAsync(page, "NoRow", ("heading", "Hi"));
+        var absentResult = await _build.SaveTreeAsync(absentPage, []);
+        Assert.False(absentResult.Success);
+        var absentMsg = Assert.Single(absentResult.Messages, m => m.MessageType == ResultMessageType.Error);
+        Assert.Equal(ValidationFields.PropertyValue(ListProperty(page).Id), absentMsg.Field);
+        Assert.Equal("This list needs at least 1 block. Add 1 more.", absentMsg.Message);
+
+        // New page with a malformed non-empty string on 'blocks'
+        var malformedPage = await _build.NewAsync(page, "Malformed", ("blocks", "{}"));
+        var malformedResult = await _build.SaveTreeAsync(malformedPage, []);
+        Assert.False(malformedResult.Success);
+        var malformedMsg = Assert.Single(malformedResult.Messages, m => m.MessageType == ResultMessageType.Error);
+        Assert.Equal(ValidationFields.PropertyValue(ListProperty(page).Id), malformedMsg.Field);
+        Assert.Equal("This list needs at least 1 block. Add 1 more.", malformedMsg.Message);
+
+        // New nested block whose Block List property has MinBlocks = 1 and NO ContentPropertyValue row
+        var children = ContentBuilder.BlockList("children");
+        children.Settings = Rules(min: 1);
+        var container = await _build.TypeAsync("absentMinContainer", isElementType: true, properties: [children]);
+        var hostPageType = await PageTypeAsync(null, "absentMinHost");
+        var block = await _build.NewAsync(container, "Container");
+        var hostPage = await _build.NewAsync(hostPageType, "Host", ("blocks", ContentBuilder.Ids(block)));
+        var nestedResult = await _build.SaveTreeAsync(hostPage, [block]);
+        Assert.False(nestedResult.Success);
+        var nestedMsg = Assert.Single(nestedResult.Messages, m => m.MessageType == ResultMessageType.Error);
+        Assert.Equal(ValidationFields.BlockPropertyValue(block.Id, container.ContentProperties.Single(p => p.Alias == "children").Id),
+            nestedMsg.Field);
+        Assert.Equal("This list needs at least 1 block. Add 1 more.", nestedMsg.Message);
+
+        // Unchanged legacy page saved before the Block List property had MinBlocks (and with no PropertyData row) still warns (RV-290)
+        var legacyType = await _build.TypeAsync("legacyAbsentPage", properties: [ContentBuilder.TextBox("heading")]);
+        var legacyPage = await _build.NewAsync(legacyType, "Legacy", ("heading", "Before"));
+        await _build.SaveTreeOkAsync(legacyPage);
+
+        var storedLegacy = await _build.StoredTypeAsync(legacyType.Id);
+        var addedList = ContentBuilder.BlockList("blocks");
+        addedList.Settings = Rules(min: 1);
+        storedLegacy.ContentProperties.Add(addedList);
+        Assert.True((await _build.SaveTypeAsync(storedLegacy)).Success);
+
+        var reloaded = await _build.LoadAsync(legacyPage.Id);
+        ContentBuilder.SetValue(reloaded, "heading", "After");
+        var legacySave = await _build.SaveTreeAsync(reloaded, []);
+        Assert.True(legacySave.Success, TestSite.Describe(legacySave.Messages));
+        Assert.Contains(legacySave.Messages, m => m.MessageType == ResultMessageType.Warning &&
+            m.Message == "blocks: This list needs at least 1 block. Add 1 more.");
+    }
+
+    [Fact]
     public async Task A_sort_or_move_warns_only_about_types()
     {
         var page = await PageTypeAsync(null);

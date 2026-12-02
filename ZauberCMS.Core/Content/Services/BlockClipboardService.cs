@@ -285,8 +285,9 @@ internal sealed class BlockClipboardService(
             return Refused(result, text.Plural("content_tooManyBlocks", BlockLimits.MaxBlocks));
         }
 
-        if (parameters.OwnerId is { } ownerId &&
-            await CountPageBlocksAsync(tree, ownerId, DraftsById(parameters.Drafts), cancellationToken) is { } count &&
+        if ((parameters.RootContent != null || parameters.OwnerId != null) &&
+            await CountPageBlocksAsync(tree, parameters.RootContent, parameters.OwnerId, DraftsById(parameters.Drafts),
+                cancellationToken) is { } count &&
             count + reached.Count > BlockLimits.MaxBlocks)
         {
             return Refused(result, text.Plural("content_tooManyBlocks", BlockLimits.MaxBlocks));
@@ -332,16 +333,19 @@ internal sealed class BlockClipboardService(
     {
         foreach (var owner in owners)
         {
-            foreach (var (value, property, _) in await tree.GetReferencesAsync(owner, cancellationToken))
+            foreach (var property in (await tree.GetNestedPropertiesAsync(owner.ContentTypeId, cancellationToken)).Values)
             {
-                if (!ContentService.IsBlockListEditor(property.Property) ||
-                    (!BlockListValue.TryParse(value.Value, out var list) && !string.IsNullOrWhiteSpace(value.Value)))
+                if (!ContentService.IsBlockListEditor(property.Property))
                 {
                     continue;
                 }
 
+                var rawValue = owner.PropertyData
+                    .FirstOrDefault(p => p.ContentTypePropertyId == property.Property.Id)?.Value;
+                var list = BlockListValue.Parse(rawValue);
+
                 var problems = ContentService.FindBlockListProblems(BlockListConfiguration.Read(property.Property.Settings),
-                    list ?? BlockListValue.Empty,
+                    list,
                     id => reachedIds.Contains(id) && contents.TryGetValue(id, out var block) ? block.ContentTypeId : null);
                 if (problems.Count == 0) continue;
 
@@ -433,23 +437,29 @@ internal sealed class BlockClipboardService(
     }
 
     /// <summary>
-    /// How many blocks the page that <paramref name="ownerId"/> is on (or is) holds, as stored with its drafts and the
-    /// edit's unsaved blocks; null when it is not stored yet (a new page holds only what the edit made).
+    /// How many blocks the page holds, as stored with its drafts and the edit's unsaved blocks (ZA-1357): walks
+    /// <paramref name="rootContent"/> directly when supplied, else climbs from <paramref name="ownerId"/> and walks a
+    /// page draft in <paramref name="drafts"/> (even for an unsaved new page) before falling back to the stored page.
     /// </summary>
-    private static async Task<int?> CountPageBlocksAsync(NestedContentTree tree, Guid ownerId,
-        Dictionary<Guid, Models.Content> drafts, CancellationToken cancellationToken)
+    private static async Task<int?> CountPageBlocksAsync(NestedContentTree tree, Models.Content? rootContent,
+        Guid? ownerId, Dictionary<Guid, Models.Content> drafts, CancellationToken cancellationToken)
     {
-        var id = ownerId;
+        if (rootContent != null)
+        {
+            var walk = await tree.WalkAsync(rootContent, drafts, useStoredDrafts: true, cancellationToken);
+            return walk.Truncated ? BlockLimits.MaxBlocks : walk.Ids.Count;
+        }
+
+        if (ownerId is not { } id) return null;
         for (var hop = 0; hop <= BlockLimits.MaxDepth + 1; hop++)
         {
-            var item = drafts.GetValueOrDefault(id) ?? (await tree.LoadAsync([id], cancellationToken)).GetValueOrDefault(id);
+            var fromDrafts = drafts.TryGetValue(id, out var draft);
+            var item = fromDrafts ? draft : (await tree.LoadAsync([id], cancellationToken)).GetValueOrDefault(id);
             if (item == null) return null;
             if (!item.IsNestedContent)
             {
-                var stored = (await tree.LoadAsync([item.Id], cancellationToken)).GetValueOrDefault(item.Id);
-                if (stored == null) return null;
-                var walk = await tree.WalkAsync(NestedContentTree.WithStoredDraft(stored), drafts, useStoredDrafts: true,
-                    cancellationToken);
+                var page = fromDrafts ? item : NestedContentTree.WithStoredDraft(item);
+                var walk = await tree.WalkAsync(page, drafts, useStoredDrafts: true, cancellationToken);
                 return walk.Truncated ? BlockLimits.MaxBlocks : walk.Ids.Count;
             }
 
