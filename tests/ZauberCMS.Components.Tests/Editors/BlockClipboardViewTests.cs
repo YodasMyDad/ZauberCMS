@@ -111,6 +111,53 @@ public class BlockClipboardViewTests
         Assert.False(catalogue.Find(".zauber-catalogue-panel").HasAttribute("hidden"));
     }
 
+    [Fact]
+    public void Missing_content_type_does_not_show_leading_dot_in_meta()
+    {
+        using var context = new AdminTestContext();
+        var orphanWithSource = Copy(Quote, "Orphan quote", "Visiting the studio");
+        var orphanNoSource = Copy(Faq, "Orphan faq", null);
+        var view = context.Render<BlockClipboardView>(p => p
+            .Add(x => x.Entries, [orphanWithSource, orphanNoSource])
+            .Add(x => x.ContentTypes, new Dictionary<Guid, ContentType>())
+            .Add(x => x.ListName, "Page sections"));
+
+        var metas = view.FindAll(".zauber-clipboard-meta").Select(m => m.TextContent).ToList();
+        Assert.Equal(2, metas.Count);
+        Assert.False(metas[0].TrimStart().StartsWith('·'), $"Meta must not start with a middle dot: '{metas[0]}'");
+        Assert.Equal("from Visiting the studio", metas[0]);
+        Assert.Equal(string.Empty, metas[1]);
+    }
+
+    [Fact]
+    public void Removing_last_copy_and_identical_labels_announce_in_mounted_live_region()
+    {
+        using var context = new AdminTestContext();
+        context.Services.AddSingleton(Fake<IBlockClipboardStore>.Create((method, _) => method.Name switch
+        {
+            nameof(IBlockClipboardStore.RemoveAsync) => Task.CompletedTask,
+            _ => null
+        }));
+
+        var first = Copy(Quote, "Block one", "Page A");
+        var second = Copy(Quote, "Block one", "Page B");
+        var catalogue = Catalogue(context, [first, second], onClipboard: true);
+
+        // Remove first copy with label "Block one"
+        catalogue.FindAll("button[aria-label='Remove \\'Block one\\' from the clipboard']")[0].Click();
+        var live = catalogue.Find("[role=status][aria-live=polite]");
+        var firstAnnouncement = live.TextContent;
+        Assert.Equal("Block one removed from the clipboard", firstAnnouncement.Trim());
+
+        // Remove second (last) copy with the identical label: the Clipboard tab unmounts, yet the live region stays
+        // mounted and changes text (trailing NBSP toggle) so screen readers announce it again
+        catalogue.Find("button[aria-label='Remove \\'Block one\\' from the clipboard']").Click();
+        Assert.Empty(catalogue.FindAll(".zauber-catalogue-tabs"));
+        var liveAfterLast = catalogue.Find("[role=status][aria-live=polite]");
+        Assert.Equal("Block one removed from the clipboard", liveAfterLast.TextContent.Trim());
+        Assert.NotEqual(firstAnnouncement, liveAfterLast.TextContent);
+    }
+
     private static Task RemoveRecorded(object?[]? args, List<Guid> removed)
     {
         removed.AddRange((IReadOnlyCollection<Guid>)args![0]!);

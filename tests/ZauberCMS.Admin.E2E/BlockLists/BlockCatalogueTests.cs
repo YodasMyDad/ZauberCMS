@@ -62,8 +62,16 @@ public class BlockCatalogueTests(AdminSite site)
             await Assertions.Expect(search).ToHaveAttributeAsync("placeholder", "Search 3 block types");
             await Assertions.Expect(catalogue.Locator(".zauber-catalogue-card")).ToHaveCountAsync(3);
 
+            // Typed with zero delay (ZA-1350): every character is preserved over InteractiveServer, no dropped keys
+            await search.PressSequentiallyAsync("quote", new() { Delay = 0 });
+            await Assertions.Expect(search).ToHaveValueAsync("quote");
+            await Assertions.Expect(catalogue.Locator(".zauber-catalogue-card")).ToHaveCountAsync(1);
+            await search.FillAsync(string.Empty);
+            await Assertions.Expect(catalogue.Locator(".zauber-catalogue-card")).ToHaveCountAsync(3);
+
             // Typed: only the types whose name or description has it; Down to the first card, Enter chooses it
-            await page.Keyboard.TypeAsync("quo");
+            await page.Keyboard.TypeAsync("quo", new() { Delay = 0 });
+            await Assertions.Expect(search).ToHaveValueAsync("quo");
             await Assertions.Expect(catalogue.Locator(".zauber-catalogue-card")).ToHaveCountAsync(1);
             await page.Keyboard.PressAsync("ArrowDown");
             await Assertions.Expect(catalogue.Locator(".zauber-catalogue-card").First).ToBeFocusedAsync();

@@ -1,6 +1,7 @@
 ﻿@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Media.Parameters
 @using ZauberCMS.Core.Content.Interfaces
 @using Microsoft.Extensions.DependencyInjection
 @implements IAsyncDisposable
@@ -33,9 +34,10 @@
     <div class="zauber-catalogue" @ref="_root">
         <div class="zauber-catalogue-search">
             <RadzenIcon Icon="search" class="zauber-catalogue-search-icon" aria-hidden="true"/>
-            <input @ref="_searchBox" type="search" class="zauber-catalogue-input" value="@_search"
-                   @oninput="OnSearch" aria-label="@L["editors_searchBlockTypesLabel"]"
-                   placeholder="@L.Plural("editors_searchBlockTypes", _types.Count)" aria-controls="@ResultsId"
+            <input @ref="_searchBox" type="search" class="zauber-catalogue-input" @bind="_search" @bind:event="oninput"
+                   aria-label="@L["editors_searchBlockTypesLabel"]"
+                   placeholder="@(_loaded ? L.Plural("editors_searchBlockTypes", _types.Count).Value : L["editors_searchBlockTypesLabel"].Value)"
+                   aria-controls="@ResultsId"
                    autocomplete="off" data-zauber-catalogue-search=""/>
         </div>
 
@@ -93,6 +95,9 @@
                                 OnPaste="@PasteAsync" OnRemove="@RemoveCopyAsync" OnClear="@ClearClipboardAsync"/>
         </div>
     }
+
+    @* Kept mounted outside HasClipboard so removing the last copy or clearing the clipboard still announces (ZA-1376) *@
+    <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
 
     @if (InPanel)
     {
@@ -169,6 +174,7 @@ else
     private List<BlockClipboardEntry> _clipboard = [];
     private int _tab;
     private bool _focusSearch;
+    private string _announcement = string.Empty;
     private readonly string _tabsId = $"zauberCatalogueTabs{Guid.NewGuid():N}";
 
     private bool HasClipboard => _clipboard.Count > 0;
@@ -296,12 +302,25 @@ else
 
         if (ElementTypesOnly is true)
         {
-            foreach (var contentType in _types)
+            var coverIds = _types
+                .Where(t => t.MediaId != null && t.MediaId != Guid.Empty)
+                .Select(t => t.MediaId!.Value)
+                .Distinct()
+                .ToList();
+            if (coverIds.Count > 0)
             {
-                if (contentType.MediaId != null && contentType.MediaId != Guid.Empty)
+                var mediaResult = await MediaService.QueryMediaAsync(new QueryMediaParameters
                 {
-                    var coverImage = await MediaService.GetMedia(contentType.MediaId);
-                    if (coverImage != null) _covers[contentType.Id] = coverImage;
+                    Ids = coverIds,
+                    AmountPerPage = coverIds.Count
+                });
+                var mediaById = mediaResult.Items.ToDictionary(m => m.Id);
+                foreach (var contentType in _types)
+                {
+                    if (contentType.MediaId is { } mediaId && mediaById.TryGetValue(mediaId, out var coverImage))
+                    {
+                        _covers[contentType.Id] = coverImage;
+                    }
                 }
             }
 
@@ -363,8 +382,6 @@ else
         return groups;
     }
 
-    private void OnSearch(ChangeEventArgs e) => _search = e.Value?.ToString() ?? string.Empty;
-
     // Clear search (bl-15): every type again, and the focus back in the search box
     private async Task ClearSearchAsync()
     {
@@ -425,6 +442,7 @@ else
         }
 
         _clipboard.RemoveAll(e => e.Id == entry.Id);
+        Announce(L["editors_clipboardRemoved", entry.Label]);
         LeaveEmptyClipboard();
     }
 
@@ -446,8 +464,12 @@ else
         }
 
         _clipboard.Clear();
+        Announce(L["editors_clipboardCleared"]);
         LeaveEmptyClipboard();
     }
+
+    private void Announce(string message) =>
+        _announcement = _announcement == message ? message + "\u00A0" : message;
 
     private void LeaveEmptyClipboard()
     {

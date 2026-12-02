@@ -47,8 +47,10 @@ public class ListContentTypesTests
         }));
         context.Services.AddSingleton(Fake<IMediaService>.Create((method, args) => method.Name switch
         {
-            nameof(IMediaService.GetMediaAsync) => Task.FromResult(
-                covers.FirstOrDefault(c => c.Id == ((GetMediaParameters)args![0]!).Id)),
+            nameof(IMediaService.QueryMediaAsync) => Task.FromResult(new PaginatedList<MediaItem>
+            {
+                Items = covers.Where(c => ((QueryMediaParameters)args![0]!).Ids.Contains(c.Id)).ToList()
+            }),
             _ => throw new InvalidOperationException($"{method.Name} was not expected")
         }));
 
@@ -165,5 +167,60 @@ public class ListContentTypesTests
         catalogue.FindAll("button").Single(b => b.TextContent.Trim() == "Clear search").Click();
         Assert.Equal(2, catalogue.FindAll(".zauber-catalogue-card").Count);
         Assert.Equal("group", catalogue.Find(".zauber-catalogue-results").GetAttribute("role"));
+    }
+
+    [Fact]
+    public void Covers_load_in_one_batched_query_and_placeholder_does_not_flash_zero_before_load()
+    {
+        using var context = new AdminTestContext();
+        var cover1 = new MediaItem { Id = Guid.NewGuid(), Name = "Hero cover", Url = "/media/hero.png" };
+        var cover2 = new MediaItem { Id = Guid.NewGuid(), Name = "Quote cover", Url = "/media/quote.png" };
+        var hero = Type("Hero", cover: cover1.Id, icon: "panorama");
+        var quote = Type("Quote", cover: cover2.Id, icon: "format_quote");
+        var plain = Type("Plain", icon: "notes");
+
+        var mediaGate = new TaskCompletionSource<PaginatedList<MediaItem>>();
+        var queryCalls = 0;
+        List<Guid>? queriedIds = null;
+        int queriedAmount = 0;
+
+        context.Services.AddSingleton(Fake<IContentService>.Create((method, args) => method.Name switch
+        {
+            nameof(IContentService.QueryContentTypesAsync) => Task.FromResult(new PaginatedList<ContentType>
+            {
+                Items = ((QueryContentTypesParameters)args![0]!).OnlyFolders ? [] : [hero, plain, quote]
+            }),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+        context.Services.AddSingleton(Fake<IMediaService>.Create((method, args) => method.Name switch
+        {
+            nameof(IMediaService.QueryMediaAsync) => RecordQuery((QueryMediaParameters)args![0]!),
+            nameof(IMediaService.GetMediaAsync) => throw new InvalidOperationException("Covers must be batched with QueryMediaAsync, not N+1 GetMediaAsync"),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        Task<PaginatedList<MediaItem>> RecordQuery(QueryMediaParameters p)
+        {
+            queryCalls++;
+            queriedIds = p.Ids.ToList();
+            queriedAmount = p.AmountPerPage;
+            return mediaGate.Task;
+        }
+
+        var catalogue = context.Render<ListContentTypes>(p => p
+            .Add(x => x.ElementTypesOnly, true)
+            .Add(x => x.ListName, "Page sections"));
+
+        // While loading, the placeholder must not flash "Search 0 block types"
+        var loadingPlaceholder = catalogue.Find("input[type=search]").GetAttribute("placeholder") ?? string.Empty;
+        Assert.DoesNotContain("0", loadingPlaceholder, StringComparison.Ordinal);
+
+        mediaGate.SetResult(new PaginatedList<MediaItem> { Items = [cover1, cover2] });
+        catalogue.WaitForAssertion(() => Assert.Equal(2, catalogue.FindAll(".zauber-catalogue-cover img").Count));
+
+        Assert.Equal(1, queryCalls);
+        Assert.Equal(2, queriedAmount);
+        Assert.Equal(new HashSet<Guid> { cover1.Id, cover2.Id }, queriedIds!.ToHashSet());
+        Assert.Equal("Search 3 block types", catalogue.Find("input[type=search]").GetAttribute("placeholder"));
     }
 }

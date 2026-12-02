@@ -44,8 +44,6 @@
             <span>@L["editors_clipboardKept"]</span>
         </div>
     }
-
-    <div class="zauber-visually-hidden" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
 </div>
 
 @code {
@@ -77,12 +75,18 @@
 
     private readonly Dictionary<Guid, RadzenButton> _pasteButtons = new();
     private Guid? _focus;
-    private string _announcement = string.Empty;
 
     private string Meta(BlockClipboardEntry entry, ContentType? type)
     {
         var typeName = type?.Name ?? string.Empty;
-        return string.IsNullOrWhiteSpace(entry.SourceName) ? typeName : L["editors_clipboardEntryMeta", typeName, entry.SourceName];
+        if (string.IsNullOrWhiteSpace(entry.SourceName))
+        {
+            return typeName;
+        }
+
+        return string.IsNullOrWhiteSpace(typeName)
+            ? L["editors_clipboardEntryFrom", entry.SourceName].Value
+            : L["editors_clipboardEntryMeta", typeName, entry.SourceName].Value;
     }
 
     // A copy's ×: the focus goes to the next copy's Paste, else the one before (none left, the catalogue moves it)
@@ -90,7 +94,6 @@
     {
         var index = Entries.ToList().FindIndex(e => e.Id == entry.Id);
         _focus = index + 1 < Entries.Count ? Entries[index + 1].Id : index > 0 ? Entries[index - 1].Id : null;
-        _announcement = L["editors_clipboardRemoved", entry.Label];
         await OnRemove.InvokeAsync(entry);
     }
 

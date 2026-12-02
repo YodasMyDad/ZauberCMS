@@ -1805,4 +1805,12 @@
     <value>Each switch shows or hides one toolbar button for {0} on {1}. 26 buttons, all on by default.</value>
     <comment>The line at the top of the Radzen rich text editor's settings panel, in place of "These settings belong to…" (editor-settings/f10-n). {0} = the property's name, in bold, {1} = the type's name</comment>
   </data>
+  <data name="editors_clipboardCleared" xml:space="preserve">
+    <value>Clipboard cleared</value>
+    <comment>Said to screen readers after Clear clipboard removes the listed copies (UI redesign R4.9, ZA-1376)</comment>
+  </data>
+  <data name="editors_clipboardEntryFrom" xml:space="preserve">
+    <value>from {0}</value>
+    <comment>A copy's meta line in the Clipboard tab when its block type is not loaded or has been deleted (ZA-1381). {0} = the page it was copied from</comment>
+  </data>
 </root>
