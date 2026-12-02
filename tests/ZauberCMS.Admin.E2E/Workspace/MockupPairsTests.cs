@@ -43,6 +43,20 @@ public class MockupPairsTests(AdminSite site)
         await Assertions.Expect(danger.Locator(".rz-navigation-item-text")).ToHaveCSSAsync("color", red);
     }
 
+    // ZA-1006 at 390 (02d, c17-e, e01-b): a property's text box and drop-down are 44px targets and its text area 128px;
+    // at 1440 they keep the desktop's 36px
+    [Fact]
+    public Task ZA1006_at_390_a_property_s_fields_are_44px_and_its_text_area_128px() =>
+        WithEditorPageAsync("Fields at 390", 390, 844, async page =>
+        {
+            Assert.Equal(44, await HeightAsync(Group(page, "Title text").Locator("input.rz-textbox")), 1.0);
+            Assert.Equal(44, await HeightAsync(Group(page, "Map key").Locator(".rz-dropdown")), 1.0);
+            Assert.Equal(128, await HeightAsync(Group(page, "Summary").Locator("textarea")), 1.0);
+
+            await page.SetViewportSizeAsync(1440, 900);
+            await Assertions.Expect(Group(page, "Title text").Locator("input.rz-textbox")).ToHaveCSSAsync("height", "36px");
+        }, FieldsAt390());
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after

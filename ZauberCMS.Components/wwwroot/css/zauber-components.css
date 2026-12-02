@@ -588,6 +588,17 @@ button:not(:disabled):hover > .zauber-swatch {
   .zauber-prop-actions {
     justify-content: flex-start;
   }
+
+  /* Every field a 44px target and a text area 128px high (guide §6.2, §10; mock-ups 02d, c17-e, e01-b, e09-d and
+     zauber-surface.css's ≤768 .zauber-prop-editor rules; ZA-1006). A value to read (.zauber-ro) keeps its own height */
+  .zauber-prop-editor .rz-textbox:not(.zauber-ro),
+  .zauber-prop-editor .rz-dropdown {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-prop-editor .rz-textarea:not(.zauber-ro) {
+    min-height: calc(var(--zauber-space-10) * 2);
+  }
 }
 
 /* TailwindAlert and the account pages' StatusMessage: an in-page notice in the tone's tint, its text colour and a
@@ -2721,11 +2732,6 @@ button:not(:disabled):hover > .zauber-swatch {
   .rz-button.zauber-current-user-open {
     flex: 1;
     width: 100%;
-    min-height: var(--zauber-size-touch-target);
-  }
-
-  .zauber-current-user-card .zauber-prop-editor .rz-textbox,
-  .zauber-current-user-card .zauber-prop-editor .rz-dropdown {
     min-height: var(--zauber-size-touch-target);
   }
 }
