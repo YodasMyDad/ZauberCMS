@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
@@ -126,6 +126,8 @@ public class BlockSettingsTests(AdminSite site)
                 .ClickAsync();
             var link = page.Locator(".zauber-form-errors a").First;
             await Assertions.Expect(link).ToContainTextAsync("The studio");
+            // The settings field is named after "Settings" (R4.6, R4.18: the path to a settings field)
+            await Assertions.Expect(link).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("The studio › Settings › Anchor$"));
             await Assertions.Expect(page.Locator(".zauber-form-errors")).ToContainTextAsync("Anchor is required");
             await link.ClickAsync();
             panel = await LevelAsync(page);

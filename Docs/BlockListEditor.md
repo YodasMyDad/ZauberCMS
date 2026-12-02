@@ -150,8 +150,9 @@ One scope, one DbContext, one transaction:
    Then each Block List's own rules (§12): a list the save changes that breaks them is refused under the list. With
    `ValidateBlocks` (UI redesign R4.18, off by default) every block and settings row the new values reach is checked
    by the discovered `IValidate<Content>`, as its panel checks it: a required value, a pattern, a site's own rules
-   (not a block's name, which has no box). Each problem is an error keyed `ValidationFields.BlockPropertyValue(row,
-   property)` (`Guid.Empty` for one about the row), the lists' refusals with them, and nothing is saved. Removed blocks
+   (not a block's name, which has no box). Each problem is an error keyed `ValidationFields.BlockPropertyValue(block,
+   property)` (`Guid.Empty` for one about the block; a settings row's under its block, with the settings field's
+   property, as its panel keeps it), the lists' refusals with them, and nothing is saved. Removed blocks
    are not reached, so they are not checked. It reads nothing per block: the walk has each row's values (the caller's
    drafts, else the stored drafts), each type's properties are read once (`ValidateContent.PropertiesOfType`), and a
    tree over the 5,000-block cap was refused before. `CheckBlocksOnly` stops here and stores nothing.

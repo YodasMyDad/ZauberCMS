@@ -28,8 +28,8 @@ public sealed partial class ContentEditScope
     // since, which hides an older entry further up
     private readonly Dictionary<Guid, IReadOnlyList<BlockProblem>> _problems = new();
 
-    // The blocks each block with problems sits in, from the page down (a settings row's ends with its block): which
-    // rows say "Contains problems" and which lists count it (UI redesign R4.6)
+    // The blocks each block with problems sits in, from the page down: which rows say "Contains problems" and which
+    // lists count it (UI redesign R4.6)
     private readonly Dictionary<Guid, IReadOnlyList<Guid>> _ancestors = new();
 
     // The block lists of this scope's editor, by the property they edit (UI redesign R4.14)
@@ -220,9 +220,8 @@ public sealed partial class ContentEditScope
     }
 
     /// <summary>
-    /// As <see cref="SetProblems(Guid, IReadOnlyList{BlockProblem})"/>, for a block or settings row this scope's editor
-    /// is not open on (the page's save, R4.18): <paramref name="ancestors"/> are the blocks it sits in from the page
-    /// down, a settings row's ending with its block.
+    /// As <see cref="SetProblems(Guid, IReadOnlyList{BlockProblem})"/>, for a block this scope's editor is not open on
+    /// (the page's save, R4.18): <paramref name="ancestors"/> are the blocks it sits in, from the page down.
     /// </summary>
     internal void SetProblems(Guid blockId, IReadOnlyList<BlockProblem> problems, IReadOnlyList<Guid> ancestors)
     {
@@ -239,8 +238,7 @@ public sealed partial class ContentEditScope
     /// </summary>
     internal Guid? BlockId { get; set; }
 
-    // The blocks of the panels this scope sits in, from the page down; with this scope's own block when the row is
-    // another (its settings row, R4.10d), never the row itself
+    // The blocks of the panels this scope sits in, from the page down, never the block itself
     private List<Guid> ChainAncestors(Guid rowId)
     {
         var ids = new List<Guid>();
@@ -272,15 +270,14 @@ public sealed partial class ContentEditScope
     }
 
     /// <summary>
-    /// Whether a block or settings row inside <paramref name="blockId"/> (at any depth) has problems, as this scope sees
-    /// them: its row says "Contains problems" (R4.6, bl-27). <paramref name="settingsId"/>, the block's own settings row,
-    /// is the block's own problem, not one inside it.
+    /// Whether a block inside <paramref name="blockId"/> (at any depth) has problems, as this scope sees them: its row
+    /// says "Contains problems" (R4.6, bl-27).
     /// </summary>
-    internal bool ContainsProblems(Guid blockId, Guid? settingsId = null) =>
-        Problems.Keys.Any(id => id != blockId && id != settingsId && AncestorsOf(id).Contains(blockId));
+    internal bool ContainsProblems(Guid blockId) =>
+        Problems.Keys.Any(id => id != blockId && AncestorsOf(id).Contains(blockId));
 
     /// <summary>
-    /// How many problems <paramref name="blocks"/> have, theirs and those of every block and settings row inside them,
+    /// How many problems <paramref name="blocks"/> have, theirs and those of every block inside them,
     /// as this scope sees them: a list's "N problems in these blocks" and its tab's count (R4.6, bl-27, bl-28).
     /// </summary>
     internal int ProblemCountWithin(IReadOnlyCollection<Guid> blocks)

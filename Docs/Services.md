@@ -657,8 +657,8 @@ by the services (as Umbraco's `ContentService` does not): an import or a site's 
 check every block and settings row the item's new values reach, opened in the editor or not, with the discovered
 `IValidate<Content>` (a property's Required and pattern through `ValidateContent`, and a site's own validators), as the
 admin checks a block in its panel. One with a problem refuses the save: nothing is stored, and each problem is an error
-keyed `ValidationFields.BlockPropertyValue(blockOrSettingsRowId, propertyId)` (`Guid.Empty` for one about the row as a
-whole), with the Block Lists' own refusals (BlockListEditor.md §12). A block the values no longer reach is not
+keyed `ValidationFields.BlockPropertyValue(blockId, propertyId)` (`Guid.Empty` for one about the block as a whole; a
+settings row's under its block, with the settings field's property), with the Block Lists' own refusals (BlockListEditor.md §12). A block the values no longer reach is not
 checked, and a block's name is not (a block has no name box). The check reads nothing per block: the save's walk has
 every row's values, one query a level, and each type's properties are read once for the run
 (`ValidateContent.PropertiesOfType`, internal); a tree over the 5,000-block cap is refused before. It is off by

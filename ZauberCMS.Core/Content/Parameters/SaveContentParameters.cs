@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Shared.Models;
 
@@ -36,8 +36,8 @@ public class SaveContentParameters
     /// Check every block the item's values reach, and each block's settings row, with the discovered
     /// <c>IValidate&lt;Content&gt;</c> (a property's Required and pattern, and a site's own validators), as the admin
     /// checks a block in its panel, and refuse the save while one has a problem: nothing is stored, and each problem is
-    /// an error keyed <c>ValidationFields.BlockPropertyValue(rowId, propertyId)</c> (the block's or settings row's id;
-    /// <see cref="System.Guid.Empty"/> for one about the row as a whole). Blocks the values no longer reach are not
+    /// an error keyed <c>ValidationFields.BlockPropertyValue(blockId, propertyId)</c> (<see cref="System.Guid.Empty"/>
+    /// for one about the block as a whole; a settings row's under its block, with the settings field's property). Blocks the values no longer reach are not
     /// checked. Off by default: code that saves content (an import, a starter kit, a site's own code) is not checked,
     /// as the item's own values are not (Docs/Services.md "Validation"); the admin's editor, the tree's Publish and
     /// publish with descendants set it (UI redesign R4.18). Ignored with <see cref="ExcludePropertyData"/>.

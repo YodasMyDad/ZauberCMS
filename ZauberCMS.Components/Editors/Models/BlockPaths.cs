@@ -10,11 +10,8 @@ namespace ZauberCMS.Components.Editors.Models;
 /// </summary>
 internal static class BlockPaths
 {
-    /// <summary>
-    /// One step down: the block list (its property's id on the item that holds it) and the block in it. The last step
-    /// to a block's settings row (R4.10d) names the block, with <paramref name="SettingsId"/> the row's id.
-    /// </summary>
-    internal sealed record Step(Guid PropertyId, Guid BlockId, Guid? SettingsId = null);
+    /// <summary>One step down: the block list (its property's id on the item that holds it) and the block in it.</summary>
+    internal sealed record Step(Guid PropertyId, Guid BlockId);
 
     /// <summary>
     /// The steps from <paramref name="from"/> down to <paramref name="target"/>, or null when none of its block lists
@@ -39,19 +36,12 @@ internal static class BlockPaths
                         continue;
                     }
 
-                    foreach (var entry in list.Entries)
+                    foreach (var id in list.ContentIds)
                     {
-                        var id = entry.ContentId;
                         List<Step> steps = [.. path, new Step(value.ContentTypePropertyId, id)];
                         if (id == target)
                         {
                             return steps;
-                        }
-
-                        if (entry.SettingsId == target)
-                        {
-                            // A block's settings row: the way is to its block (R4.18 keys its problems by the row)
-                            return [.. path, new Step(value.ContentTypePropertyId, id, target)];
                         }
 
                         if (seen.Add(id))
@@ -103,6 +93,20 @@ internal static class BlockPaths
     /// with its compositions'; <paramref name="labelOf"/> a block's label at its place (its template's, else its name,
     /// else its place in words).
     /// </summary>
+    // The settings row the item's Block Lists give the block, if any
+    private static Guid? SettingsIdOf(Content holder, Guid blockId)
+    {
+        foreach (var value in holder.PropertyData)
+        {
+            if (BlockListValue.TryParse(value.Value, out var list) && list?.SettingsIdOf(blockId) is { } settingsId)
+            {
+                return settingsId;
+            }
+        }
+
+        return null;
+    }
+
     internal static async Task<string> LabelAsync(Content from, IReadOnlyList<Step> steps, Guid? field,
         Func<IReadOnlyCollection<Guid>, Task<IReadOnlyDictionary<Guid, Content>>> load,
         Func<Guid, Task<IReadOnlyList<PropertyType>>> typeOf,
@@ -112,8 +116,8 @@ internal static class BlockPaths
     {
         var names = new List<string>();
         var owner = from;
-        var settingsId = steps.Count > 0 ? steps[^1].SettingsId : null;
-        var blocks = await load([.. steps.Select(s => s.BlockId), .. settingsId is { } id ? [id] : Array.Empty<Guid>()]);
+        var holder = from;
+        var blocks = await load(steps.Select(s => s.BlockId).ToList());
         foreach (var step in steps)
         {
             if (ReferenceEquals(owner, from))
@@ -132,23 +136,25 @@ internal static class BlockPaths
                 ? list.ContentIds.ToList().IndexOf(step.BlockId)
                 : 0;
             names.Add(await labelOf(block, Math.Max(index, 0)));
+            holder = owner;
             owner = block;
-        }
-
-        if (settingsId is { } rowId && blocks.TryGetValue(rowId, out var settings))
-        {
-            // A field of the block's settings: "… › Hero › Settings › Background"
-            if (!string.IsNullOrEmpty(settingsName))
-            {
-                names.Add(settingsName);
-            }
-
-            owner = settings;
         }
 
         if (field is { } fieldId && fieldId != Guid.Empty)
         {
             var property = (await typeOf(owner.ContentTypeId)).FirstOrDefault(p => p.Id == fieldId);
+            if (property == null && !ReferenceEquals(owner, from) && SettingsIdOf(holder, owner.Id) is { } settingsId &&
+                (await load([settingsId])).TryGetValue(settingsId, out var settings))
+            {
+                // A field of the block's settings (R4.10d keeps its problem under the block): "… › The studio ›
+                // Settings › Anchor"
+                property = (await typeOf(settings.ContentTypeId)).FirstOrDefault(p => p.Id == fieldId);
+                if (property != null && !string.IsNullOrEmpty(settingsName))
+                {
+                    names.Add(settingsName);
+                }
+            }
+
             if (property != null)
             {
                 names.Add(property.Name ?? property.Alias ?? string.Empty);

@@ -76,7 +76,7 @@
                                    Lifted="@(_lifted?.Id == item.Id)"
                                    NotAllowed="@IsNotAllowed(item)"
                                    Problems="@OwnProblems(item)"
-                                   ContainsProblems="@(Scope?.ContainsProblems(item.Id, _listValue.SettingsIdOf(item.Id)) == true)"
+                                   ContainsProblems="@(Scope?.ContainsProblems(item.Id) == true)"
                                    HelpId="@_helpId"
                                    OnEdit="OpenBlockAtAsync"
                                    ShowSettings="@(SettingsTypeOf(item) != null)"
@@ -335,14 +335,10 @@
             .DistinctBy(type => type.Id);
 
     /// <summary>
-    /// A block's own problems (R4.6, R4.12): its fields' and its settings row's (R4.10d), as the list's scope sees them.
+    /// A block's own problems (R4.6, R4.12): its fields' and its settings' (R4.10d keeps them under the block), as the
+    /// list's scope sees them.
     /// </summary>
-    private int OwnProblems(Content item)
-    {
-        if (Scope == null) return 0;
-        var count = Scope.ProblemsOf(item.Id).Count;
-        return _listValue.SettingsIdOf(item.Id) is { } settingsId ? count + Scope.ProblemsOf(settingsId).Count : count;
-    }
+    private int OwnProblems(Content item) => Scope?.ProblemsOf(item.Id).Count ?? 0;
 
     /// <summary>The problems of the list's blocks and every block inside them (R4.6, "N problems in these blocks").</summary>
     private int ProblemsWithin => Scope == null || State.Items.Count == 0
@@ -1090,9 +1086,8 @@
     private void ForgetProblemsOf(Guid blockId)
     {
         if (Scope == null || Scope.IsClosed) return;
-        var settingsId = _listValue.SettingsIdOf(blockId);
         foreach (var id in Scope.Problems.Keys
-                     .Where(id => id == blockId || id == settingsId || Scope.AncestorsOf(id).Contains(blockId)).ToList())
+                     .Where(id => id == blockId || Scope.AncestorsOf(id).Contains(blockId)).ToList())
         {
             Scope.SetProblems(id, [], Scope.AncestorsOf(id));
         }

@@ -75,9 +75,13 @@ else if (!IsPage && HasWorkspace)
                 {
                     <div hidden="@ShowsSettings">@TabCards</div>
                     <div hidden="@(!ShowsSettings)">
-                        @* The settings' own summary: a refused Done puts the focus on their first field in error *@
+                        @* The settings' own summary: a refused Done puts the focus on their first field in error (opened
+                           with problems, its fields and tab counts say so until then, R4.6) *@
                         <CascadingValue Value="@_settingsForm.Validation" IsFixed="true">
-                            <FormErrorSummary/>
+                            @if (_doneRefused)
+                            {
+                                <FormErrorSummary/>
+                            }
                             @TabCardsOf(_settingsForm)
                         </CascadingValue>
                     </div>
@@ -1308,6 +1312,7 @@ else if (!Loading)
         // Then its settings (R4.10d): with a problem the Settings view shows it, on the tab of its first field
         if (HasSettingsView && !await ValidateService.CanSave(_settings!, _settingsForm.Validation, notify: false))
         {
+            _doneRefused = true;
             _settingsForm.SelectFirstInvalidTab();
             ChangeView(true);
             return;
@@ -1477,12 +1482,17 @@ else if (!Loading)
 
         foreach (var problem in EditScope.ProblemsOf(WorkingCopy.Id))
         {
-            if (problem.PropertyId != Guid.Empty && AllProperties.Exists(p => p.Id == problem.PropertyId))
+            // Its settings' fields on the Settings view's form (R4.10d), its own on its Content view's
+            var validation = problem.PropertyId == Guid.Empty ? null
+                : AllProperties.Exists(p => p.Id == problem.PropertyId) ? _validation
+                : HasSettingsView && _settingsForm.Properties.Exists(p => p.Id == problem.PropertyId) ? _settingsForm.Validation
+                : null;
+            if (validation != null)
             {
                 var field = ValidationFields.PropertyValue(problem.PropertyId);
-                if (!_validation.MessagesFor(field).Contains(problem.Message))
+                if (!validation.MessagesFor(field).Contains(problem.Message))
                 {
-                    _validation.AddFieldError(field, problem.Message);
+                    validation.AddFieldError(field, problem.Message);
                 }
             }
             else if (!_validation.SummaryMessages.Contains(problem.Message))
@@ -2023,10 +2033,8 @@ else if (!Loading)
             await AddBlockFieldAsync(steps, blockId, propertyId, message.Message);
             if (!found.TryGetValue(blockId, out var entry))
             {
-                // The blocks it sits in: a settings row's end with its block, a block's stop before itself
-                var ancestors = steps[^1].SettingsId == blockId
-                    ? steps.Select(s => s.BlockId).ToList()
-                    : steps.Take(steps.Count - 1).Select(s => s.BlockId).ToList();
+                // The blocks it sits in, from the page down
+                var ancestors = steps.Take(steps.Count - 1).Select(s => s.BlockId).ToList();
                 entry = ([], ancestors);
                 found[blockId] = entry;
             }

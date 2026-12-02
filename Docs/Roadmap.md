@@ -8050,7 +8050,7 @@ on the server, every block it reaches, opened or not. How it works: [BlockListEd
   - New members: `SaveContentParameters.ValidateBlocks` and `SaveContentParameters.CheckBlocksOnly` (Core, public);
     `FieldErrorCount.Extra`; `BlockListItem.ContainsProblems`. Internal: `ContentEditScope.BlockId`, `AncestorsOf`,
     `ContainsProblems`, `ProblemCountWithin`, `ClearChecked`, `BlockProblem.Checked`, `BlockPaths.ReachedAsync`,
-    `BlockPaths.Step.SettingsId`, `ValidateContent.PropertiesOfType`. `ValidateContent` reads a type once per item as
+    `ValidateContent.PropertiesOfType`; `BlockPaths.LabelAsync` names a settings field after "Settings". `ValidateContent` reads a type once per item as
     before when it is not given one.
   - Text keys added: `Editors.resx` `editors_blockContainsProblems`, `editors_blockListProblems_one`/`_other`; Core
     `Content.resx` `content_blockProblemsOnPage`. None removed.

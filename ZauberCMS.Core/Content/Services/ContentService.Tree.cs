@@ -146,7 +146,7 @@ public partial class ContentService
         // Every block the new values reach, opened in the editor or not, checked as its panel checks it (R4.18): with the
         // lists' refusals, so one answer says all of them
         var blocksValid = !parameters.ValidateBlocks ||
-                          await ValidateBlocksAsync(dbContext, newTree, handlerResult, cancellationToken);
+                          await ValidateBlocksAsync(dbContext, root, newTree, handlerResult, cancellationToken);
         if (!listsKept || !blocksValid)
         {
             return handlerResult;
@@ -497,13 +497,13 @@ public partial class ContentService
     /// Checks each block and settings row of <paramref name="walk"/> (what the new values reach, never a removed block)
     /// with the discovered <see cref="IValidate{T}"/> of <see cref="Models.Content"/>, as the admin checks a block in its
     /// panel (UI redesign R4.18, Lee's B5): each problem an error keyed
-    /// <see cref="ValidationFields.BlockPropertyValue"/>(the row, its property), <see cref="Guid.Empty"/> for one about
-    /// the row as a whole. A block has no name to give in the editor (R4.4), so a message about its name is not one;
+    /// <see cref="ValidationFields.BlockPropertyValue"/>(the block, its property), <see cref="Guid.Empty"/> for one about
+    /// the block as a whole; a settings row's under its block, with the settings field's property (R4.10d). A block has no name to give in the editor (R4.4), so a message about its name is not one;
     /// it is left out. Nothing more is read per block: the walk has every row's values (the caller's drafts, else the
     /// stored drafts), and each type's properties are read once for the run. False when one has a problem.
     /// </summary>
-    private async Task<bool> ValidateBlocksAsync(IZauberDbContext dbContext, NestedContentTree.Walk walk,
-        HandlerResult<Models.Content> handlerResult, CancellationToken cancellationToken)
+    private async Task<bool> ValidateBlocksAsync(IZauberDbContext dbContext, Models.Content root,
+        NestedContentTree.Walk walk, HandlerResult<Models.Content> handlerResult, CancellationToken cancellationToken)
     {
         if (walk.Nodes.Count == 0)
         {
@@ -536,6 +536,26 @@ public partial class ContentService
             validateContent.PropertiesOfType = PropertiesOfType;
         }
 
+        // A settings row's problems are its block's, with the settings field's property, as the block's panel keeps them
+        // (R4.10d): the block a settings row belongs to, from the Block List values the walk read
+        var blockOfSettings = new Dictionary<Guid, Guid>();
+        foreach (var item in walk.Nodes.Select(n => n.Values).Prepend(root))
+        {
+            foreach (var value in item.PropertyData)
+            {
+                if (value.Value?.TrimStart().StartsWith('[') != true ||
+                    !BlockListValue.TryParse(value.Value, out var list) || list == null)
+                {
+                    continue;
+                }
+
+                foreach (var entry in list.Entries.Where(e => e.SettingsId != null))
+                {
+                    blockOfSettings.TryAdd(entry.SettingsId!.Value, entry.ContentId);
+                }
+            }
+        }
+
         var valid = true;
         foreach (var node in walk.Nodes)
         {
@@ -555,19 +575,20 @@ public partial class ContentService
             }
 
             valid = false;
+            var rowId = blockOfSettings.GetValueOrDefault(node.Id, node.Id);
             var properties = await PropertiesOfType(node.Values.ContentTypeId) ?? [];
             foreach (var problem in problems)
             {
                 var propertyId = properties.FirstOrDefault(p => ValidationFields.PropertyValue(p.Id) == problem.Field)?.Id
                                  ?? Guid.Empty;
                 handlerResult.AddMessage(problem.Message, ResultMessageType.Error,
-                    ValidationFields.BlockPropertyValue(node.Id, propertyId));
+                    ValidationFields.BlockPropertyValue(rowId, propertyId));
             }
 
             foreach (var message in found.ErrorMessages.Distinct())
             {
                 handlerResult.AddMessage(message, ResultMessageType.Error,
-                    ValidationFields.BlockPropertyValue(node.Id, Guid.Empty));
+                    ValidationFields.BlockPropertyValue(rowId, Guid.Empty));
             }
         }
 

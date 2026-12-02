@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Core.Content.Interfaces;
@@ -16,7 +16,7 @@ namespace ZauberCMS.Core.Tests.Content;
 /// The whole tree of a page's blocks checked on the server when it is saved (UI redesign R4.18, Lee's B5, L-13): with
 /// <see cref="SaveContentParameters.ValidateBlocks"/> every block the page's values reach, opened in the editor or not,
 /// and each block's settings row, is checked by the discovered validators as its panel checks it, each problem keyed to
-/// the block and its field; a block the values no longer reach is not; code that saves without asking is not checked
+/// the block and its field (a settings row's to its block); a block the values no longer reach is not; code that saves without asking is not checked
 /// (updates are safe); <see cref="SaveContentParameters.CheckBlocksOnly"/> answers without storing anything; publish
 /// with descendants checks them too. A page "Visiting" holds a Section, whose FAQ holds a Link at level 3 whose Title is
 /// required.
@@ -127,7 +127,7 @@ public class BlockTreeValidationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_settings_rows_problem_is_keyed_to_the_settings_row()
+    public async Task A_settings_rows_problem_is_keyed_to_its_block()
     {
         var tree = await TreeAsync(linkTitle: "Getting here", settingsStyle: "");
         await _build.SaveTreeOkAsync(tree.Page, tree.Blocks);
@@ -136,7 +136,8 @@ public class BlockTreeValidationTests : IAsyncLifetime
 
         Assert.False(result.Success);
         var problem = Assert.Single(result.Messages, m => m.MessageType == ResultMessageType.Error);
-        Assert.Equal(ValidationFields.BlockPropertyValue(tree.Settings!.Id,
+        // Under its block, with the settings field's property, as the block's panel keeps a settings problem (R4.10d)
+        Assert.Equal(ValidationFields.BlockPropertyValue(tree.Link.Id,
             _linkSettings.ContentProperties.Single(p => p.Alias == "style").Id), problem.Field);
         Assert.Equal("style is required", problem.Message);
     }
