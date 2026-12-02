@@ -75,7 +75,8 @@
                                    NestedBlocks="@NestedBlocksOf(item)"
                                    Lifted="@(_lifted?.Id == item.Id)"
                                    NotAllowed="@IsNotAllowed(item)"
-                                   Problems="@(Scope?.ProblemsOf(item.Id).Count ?? 0)"
+                                   Problems="@OwnProblems(item)"
+                                   ContainsProblems="@(Scope?.ContainsProblems(item.Id, _listValue.SettingsIdOf(item.Id)) == true)"
                                    HelpId="@_helpId"
                                    OnEdit="OpenBlockAtAsync"
                                    ShowSettings="@(SettingsTypeOf(item) != null)"
@@ -158,6 +159,16 @@
                 }
             </div>
         }
+    }
+
+    @* How many problems its blocks have, theirs and those inside them (R4.6, bl-27, bl-28): left in their panels, or
+       found by the page's save (R4.18); each block's row says which *@
+    @if (!ReadOnly && ProblemsWithin is > 0 and var problems)
+    {
+        <p class="block-list-problems">
+            <RadzenIcon Icon="error" aria-hidden="true"/>
+            <span>@L.Plural("editors_blockListProblems", problems)</span>
+        </p>
     }
 
     @* What a move, an add or a removal did, for screen readers (the list changes where the focus is not) *@
@@ -322,6 +333,31 @@
             .Select(item => State.ContentTypes.GetValueOrDefault(item.ContentTypeId))
             .OfType<ContentType>()
             .DistinctBy(type => type.Id);
+
+    /// <summary>
+    /// A block's own problems (R4.6, R4.12): its fields' and its settings row's (R4.10d), as the list's scope sees them.
+    /// </summary>
+    private int OwnProblems(Content item)
+    {
+        if (Scope == null) return 0;
+        var count = Scope.ProblemsOf(item.Id).Count;
+        return _listValue.SettingsIdOf(item.Id) is { } settingsId ? count + Scope.ProblemsOf(settingsId).Count : count;
+    }
+
+    /// <summary>The problems of the list's blocks and every block inside them (R4.6, "N problems in these blocks").</summary>
+    private int ProblemsWithin => Scope == null || State.Items.Count == 0
+        ? 0
+        : Scope.ProblemCountWithin(State.Items.Select(x => x.Id).ToHashSet());
+
+    /// <summary>What a child row of an open block says when it, or a block inside it, has problems (R4.6, bl-07).</summary>
+    private string? ChildProblemText(Guid childId)
+    {
+        if (Scope == null) return null;
+        var own = Scope.ProblemsOf(childId).Count;
+        return own > 0 ? L.Plural("editors_blockProblems", own).Value
+            : Scope.ContainsProblems(childId) ? L["editors_blockContainsProblems"].Value
+            : null;
+    }
 
     /// <summary>The list's name in its messages: the property's name, as its row labels it (else its alias).</summary>
     private string ListName => !string.IsNullOrWhiteSpace(Host?.PropertyName) ? Host!.PropertyName!
@@ -624,27 +660,37 @@
             ? @<ul class="block-list-children" aria-label="@L["editors_nestedBlocks"]">
                   @foreach (var child in nested)
                   {
+                      var problem = ReadOnly ? null : ChildProblemText(child.Id);
                       <li @key="child.Id">
                           @if (ReadOnly)
                           {
                               <a role="button" tabindex="0" href="#" class="block-list-child"
                                  @onclick="@(() => OpenChildAsync(item, child.Id))" @onclick:preventDefault
-                                 @onkeydown="@(e => OpenChildByKeyAsync(e, item, child.Id))">@ChildContent(child)</a>
+                                 @onkeydown="@(e => OpenChildByKeyAsync(e, item, child.Id))">@ChildContent(child, null)</a>
                           }
                           else
                           {
-                              <button type="button" class="zauber-plain-button block-list-child"
-                                      @onclick="@(() => OpenChildAsync(item, child.Id))">@ChildContent(child)</button>
+                              <button type="button" class="@(problem == null ? "zauber-plain-button block-list-child" : "zauber-plain-button block-list-child is-error")"
+                                      @onclick="@(() => OpenChildAsync(item, child.Id))">@ChildContent(child, problem)</button>
                           }
                       </li>
                   }
               </ul>
             : null;
 
-    private static RenderFragment ChildContent(NestedBlock child) => @<text>
-        <RadzenIcon Icon="@child.Icon" aria-hidden="true"/>
+    // A child row: its type's icon, label and type name; with problems (R4.6, bl-07) the error icon and what they are in
+    // the type name's place, in words, never the colour alone
+    private static RenderFragment ChildContent(NestedBlock child, string? problem) => @<text>
+        <RadzenIcon Icon="@(problem == null ? child.Icon : "error")" aria-hidden="true"/>
         <span class="block-list-child-name zauber-truncate" title="@child.Label">@child.Label</span>
-        <span class="block-list-child-type">@child.TypeName</span>
+        @if (problem == null)
+        {
+            <span class="block-list-child-type">@child.TypeName</span>
+        }
+        else
+        {
+            <span class="block-list-child-problem">@problem</span>
+        }
     </text>;
 
     // A child's link (R4.14): its container opens in its panel, and the child's panel over it
@@ -1023,7 +1069,9 @@
         index = State.Items.FindIndex(x => x.Id == content.Id);
         if (!confirmed || index < 0) return;
 
-        // Only the list changes; the save deletes the block (and the blocks inside it) once nothing lists it
+        // Only the list changes; the save deletes the block (and the blocks inside it) once nothing lists it. Its
+        // problems, and those inside it, go with it: no row says "Contains problems" for what is gone (R4.6)
+        ForgetProblemsOf(content.Id);
         State = State.DeleteItem(content.Id);
         _itemRefs.Remove(content.Id);
         _children.Remove(content.Id);
@@ -1036,6 +1084,18 @@
         // The value first: a save made while the labels are written saves the list as it is shown
         await NotifyChanges();
         await RefreshLabelsAsync(LabelShowsPlace);
+    }
+
+    // In this list's scope, so a Cancel of the panel it is in brings them back with the block
+    private void ForgetProblemsOf(Guid blockId)
+    {
+        if (Scope == null || Scope.IsClosed) return;
+        var settingsId = _listValue.SettingsIdOf(blockId);
+        foreach (var id in Scope.Problems.Keys
+                     .Where(id => id == blockId || id == settingsId || Scope.AncestorsOf(id).Contains(blockId)).ToList())
+        {
+            Scope.SetProblems(id, [], Scope.AncestorsOf(id));
+        }
     }
 
     /// <summary>Moves the block at <paramref name="index"/> one place up (-1) or down (1): its menu's Move up and Move

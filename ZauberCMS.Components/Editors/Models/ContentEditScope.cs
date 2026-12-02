@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using ZauberCMS.Core.Content.Mapping;
 using ZauberCMS.Core.Content.Models;
 
@@ -27,6 +27,10 @@ public sealed partial class ContentEditScope
     // The problems of blocks left with errors (UI redesign R4.12): by block id, an empty list for a block left valid
     // since, which hides an older entry further up
     private readonly Dictionary<Guid, IReadOnlyList<BlockProblem>> _problems = new();
+
+    // The blocks each block with problems sits in, from the page down (a settings row's ends with its block): which
+    // rows say "Contains problems" and which lists count it (UI redesign R4.6)
+    private readonly Dictionary<Guid, IReadOnlyList<Guid>> _ancestors = new();
 
     // The block lists of this scope's editor, by the property they edit (UI redesign R4.14)
     private readonly Dictionary<Guid, IBlockListOpener> _lists = new();
@@ -101,6 +105,11 @@ public sealed partial class ContentEditScope
         foreach (var (id, problems) in _problems)
         {
             Parent._problems[id] = problems;
+        }
+
+        foreach (var (id, ancestors) in _ancestors)
+        {
+            Parent._ancestors[id] = ancestors;
         }
 
         Close();
@@ -207,6 +216,100 @@ public sealed partial class ContentEditScope
         ArgumentNullException.ThrowIfNull(problems);
         ThrowIfClosed();
         _problems[blockId] = problems;
+        _ancestors[blockId] = ChainAncestors(blockId);
+    }
+
+    /// <summary>
+    /// As <see cref="SetProblems(Guid, IReadOnlyList{BlockProblem})"/>, for a block or settings row this scope's editor
+    /// is not open on (the page's save, R4.18): <paramref name="ancestors"/> are the blocks it sits in from the page
+    /// down, a settings row's ending with its block.
+    /// </summary>
+    internal void SetProblems(Guid blockId, IReadOnlyList<BlockProblem> problems, IReadOnlyList<Guid> ancestors)
+    {
+        ArgumentNullException.ThrowIfNull(problems);
+        ArgumentNullException.ThrowIfNull(ancestors);
+        ThrowIfClosed();
+        _problems[blockId] = problems;
+        _ancestors[blockId] = ancestors;
+    }
+
+    /// <summary>
+    /// The block the editor with this scope is open on (a block panel's), set by that editor once it has loaded it; null
+    /// for the page's. The blocks of this scope and those it sits in are where a problem recorded here sits (R4.6).
+    /// </summary>
+    internal Guid? BlockId { get; set; }
+
+    // The blocks of the panels this scope sits in, from the page down; with this scope's own block when the row is
+    // another (its settings row, R4.10d), never the row itself
+    private List<Guid> ChainAncestors(Guid rowId)
+    {
+        var ids = new List<Guid>();
+        for (var scope = this; scope != null; scope = scope.Parent)
+        {
+            if (scope.BlockId is { } id)
+            {
+                ids.Insert(0, id);
+            }
+        }
+
+        if (ids.Count > 0 && ids[^1] == rowId)
+        {
+            ids.RemoveAt(ids.Count - 1);
+        }
+
+        return ids;
+    }
+
+    /// <summary>The blocks <paramref name="rowId"/> sits in, from the page down, as last recorded with its problems.</summary>
+    internal IReadOnlyList<Guid> AncestorsOf(Guid rowId)
+    {
+        for (var scope = this; scope != null; scope = scope.Parent)
+        {
+            if (scope._ancestors.TryGetValue(rowId, out var ancestors)) return ancestors;
+        }
+
+        return [];
+    }
+
+    /// <summary>
+    /// Whether a block or settings row inside <paramref name="blockId"/> (at any depth) has problems, as this scope sees
+    /// them: its row says "Contains problems" (R4.6, bl-27). <paramref name="settingsId"/>, the block's own settings row,
+    /// is the block's own problem, not one inside it.
+    /// </summary>
+    internal bool ContainsProblems(Guid blockId, Guid? settingsId = null) =>
+        Problems.Keys.Any(id => id != blockId && id != settingsId && AncestorsOf(id).Contains(blockId));
+
+    /// <summary>
+    /// How many problems <paramref name="blocks"/> have, theirs and those of every block and settings row inside them,
+    /// as this scope sees them: a list's "N problems in these blocks" and its tab's count (R4.6, bl-27, bl-28).
+    /// </summary>
+    internal int ProblemCountWithin(IReadOnlyCollection<Guid> blocks)
+    {
+        if (blocks.Count == 0) return 0;
+        return Problems.Where(p => blocks.Contains(p.Key) || AncestorsOf(p.Key).Any(blocks.Contains))
+            .Sum(p => p.Value.Count);
+    }
+
+    /// <summary>
+    /// Drops the problems the server's check found (<see cref="BlockProblem.Checked"/>) from this scope: the page's
+    /// save asks again (R4.18). Problems recorded in a block's panel stay.
+    /// </summary>
+    internal void ClearChecked()
+    {
+        foreach (var (id, problems) in _problems.ToList())
+        {
+            if (!problems.Any(p => p.Checked)) continue;
+            var kept = problems.Where(p => !p.Checked).ToList();
+            if (kept.Count > 0)
+            {
+                _problems[id] = kept;
+            }
+            else
+            {
+                _problems.Remove(id);
+                _ancestors.Remove(id);
+            }
+        }
     }
 
     /// <summary>The problems <paramref name="blockId"/> was last left with, in this scope or the scopes it sits in.</summary>
@@ -264,6 +367,7 @@ public sealed partial class ContentEditScope
         IsClosed = true;
         _drafts.Clear();
         _problems.Clear();
+        _ancestors.Clear();
         _lists.Clear();
         _settled.TrySetResult();
     }

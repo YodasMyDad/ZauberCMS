@@ -1,4 +1,4 @@
-/* The block list (UI redesign P4; guide §8; mock-ups blocklist/bl-00b, bl-01, bl-08; the mock-ups' .zbl, .zbl-bar,
+﻿/* The block list (UI redesign P4; guide §8; mock-ups blocklist/bl-00b, bl-01, bl-08; the mock-ups' .zbl, .zbl-bar,
    .zbl-count, .zbl-list, .zbl-children, .zbl-add, .zbl-limit, .zbl-err): the bar with the count and Expand all /
    Collapse all, the rows 8px apart (the places between them are BlockListDropZone), Add block under them with the
    minimum, or the line that says why there is none. A preview that is not in a shadow root (no stylesheets set) is kept
@@ -104,6 +104,23 @@
     color: var(--zauber-color-text-tertiary);
 }
 
+/* A child with problems, or a block inside it (R4.6, bl-07): the danger tint, the error icon and the words in the type
+   name's place */
+.block-list-child.is-error {
+    background-color: var(--zauber-color-danger-tint);
+    color: var(--zauber-color-on-danger-tint);
+}
+
+.block-list-child.is-error ::deep .rzi {
+    color: var(--zauber-color-danger-text);
+}
+
+.block-list-child-problem {
+    flex: none;
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-on-danger-tint);
+}
+
 /* Add block: secondary, not full width, a step under the last block (bl-01) */
 .block-list-add {
     display: flex;
@@ -192,4 +209,20 @@
     .block-list-add ::deep .rz-button {
         min-height: var(--zauber-size-touch-target);
     }
+}
+
+/* The list's problems, under Add (R4.6, bl-27, bl-28: "1 problem in these blocks"): the field message's look */
+.block-list-problems {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--zauber-space-icon-gap);
+    margin: var(--zauber-space-2) 0 0;
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-danger-text);
+    --rz-icon-size: var(--zauber-space-4);
+}
+
+.block-list-problems ::deep .rzi {
+    flex: none;
+    color: var(--zauber-color-danger-text);
 }

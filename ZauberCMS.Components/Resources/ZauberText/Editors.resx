@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -1700,5 +1700,17 @@
   <data name="editors_blockView" xml:space="preserve">
     <value>Block view</value>
     <comment>The name of a block panel's Content | Settings switch (UI redesign R4.10d, bl-20): a block whose type has a settings type</comment>
+  </data>
+  <data name="editors_blockContainsProblems" xml:space="preserve">
+    <value>Contains problems</value>
+    <comment>Badge on a block's row, and the end of an open block's child row, when a block inside it (at any depth) has problems (UI redesign R4.6, guide §8.7, bl-07, bl-27)</comment>
+  </data>
+  <data name="editors_blockListProblems_one" xml:space="preserve">
+    <value>{0} problem in these blocks</value>
+    <comment>Under a block list whose blocks, or blocks inside them, have a problem (UI redesign R4.6, bl-28). {0} = how many problems</comment>
+  </data>
+  <data name="editors_blockListProblems_other" xml:space="preserve">
+    <value>{0} problems in these blocks</value>
+    <comment>Under a block list whose blocks, or blocks inside them, have problems (UI redesign R4.6, bl-27). {0} = how many problems</comment>
   </data>
 </root>

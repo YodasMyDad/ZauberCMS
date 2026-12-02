@@ -568,7 +568,8 @@ else if (!Loading)
                 <RadzenTabsItem>
                     <Template Context="tabContext">
                         @tab.Name
-                        <FieldErrorCount Fields="@form.PropertyValueFields(tab)" Validation="@form.Validation"/>
+                        <FieldErrorCount Fields="@form.PropertyValueFields(tab)" Validation="@form.Validation"
+                                         Extra="@(ReferenceEquals(form, _form) ? BlockProblemsIn(tab) : 0)"/>
                     </Template>
                 </RadzenTabsItem>
             }
@@ -917,6 +918,7 @@ else if (!Loading)
             await LoadItemAsync();
             await LoadSettingsAsync();
             RememberSavedValues();
+            ShowBlockProblems();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -1290,10 +1292,13 @@ else if (!Loading)
             return;
         }
 
-        if (!await ValidateService.CanSave(WorkingCopy!, _validation, notify: false))
+        // Its own fields, its own lists' counts with them (a nested list is the block's value, R4.6, bl-29)
+        var valid = await ValidateService.CanSave(WorkingCopy!, _validation, notify: false);
+        if (AddListCountProblems() | !valid)
         {
             ChangeView(false);
             SelectFirstInvalidTab();
+            _validation.FocusFirstError();
             return;
         }
 
@@ -1423,9 +1428,9 @@ else if (!Loading)
     }
 
     // The block's problems: each field's message with its property (the block's own fields: a nested block's are its
-    // own), and the messages about the block as a whole
+    // own), the messages about the block as a whole, and its own lists' counts (R4.6, bl-29)
     private List<BlockProblem> ProblemsOf(ZauberCMS.Core.Shared.Validation.Models.ValidateResult found) =>
-        ProblemsOf(found, AllProperties);
+        [.. ProblemsOf(found, AllProperties), .. ListCountProblems().Select(p => new BlockProblem(p.PropertyId, p.Message))];
 
     private static List<BlockProblem> ProblemsOf(ZauberCMS.Core.Shared.Validation.Models.ValidateResult found,
         IReadOnlyList<PropertyType> properties)
@@ -1437,6 +1442,96 @@ else if (!Loading)
             .ToList();
         problems.AddRange(found.ErrorMessages.Select(m => new BlockProblem(Guid.Empty, m)));
         return problems;
+    }
+
+    // ---- A block's problems in its panel (UI redesign R4.6, R4.18; bl-28, bl-29) ----
+
+    // Each block list's value as the panel opened it: a list changed in the panel (or one of a new block) is held to its
+    // minimum and maximum, one left as it was only warns when the page is saved (R4.7's rule, RV-464)
+    private readonly Dictionary<Guid, string?> _listValuesAtLoad = new();
+    private bool _newBlock;
+
+    // Once a block's panel has loaded: its scope knows which block it is on, so what is recorded there sits under it
+    // (R4.6); the problems it was left with, or the page's save found (R4.18), show on its fields and its tab counts,
+    // so a summary link opens it with its field marked (bl-29)
+    private void ShowBlockProblems()
+    {
+        if (IsBlockList != true || EditScope == null || WorkingCopy == null || !HasWorkspace)
+        {
+            return;
+        }
+
+        EditScope.BlockId = WorkingCopy.Id;
+        _newBlock = ReferenceEquals(Content, _ownContent) && ContentId == null;
+        _listValuesAtLoad.Clear();
+        foreach (var value in WorkingCopy.PropertyData)
+        {
+            _listValuesAtLoad[value.ContentTypePropertyId] = value.Value;
+        }
+
+        foreach (var problem in EditScope.ProblemsOf(WorkingCopy.Id))
+        {
+            if (problem.PropertyId != Guid.Empty && AllProperties.Exists(p => p.Id == problem.PropertyId))
+            {
+                var field = ValidationFields.PropertyValue(problem.PropertyId);
+                if (!_validation.MessagesFor(field).Contains(problem.Message))
+                {
+                    _validation.AddFieldError(field, problem.Message);
+                }
+            }
+            else if (!_validation.SummaryMessages.Contains(problem.Message))
+            {
+                _validation.AddError(problem.Message);
+            }
+        }
+    }
+
+    // The block's own lists against their minimum and maximum (R4.6, R4.7, bl-29): a list changed in this panel, or
+    // any list of a new block, that breaks them is the block's own problem, said under it with the server's words
+    private List<(Guid PropertyId, string Message)> ListCountProblems()
+    {
+        var problems = new List<(Guid, string)>();
+        if (IsBlockList != true || WorkingCopy == null || IsReadOnly)
+        {
+            return problems;
+        }
+
+        foreach (var property in AllProperties.Where(p => string.Equals(p.ComponentAlias,
+                     ZauberCMS.Core.Content.Services.BlockListNestedContentReferenceProvider.BlockListEditorAlias,
+                     StringComparison.OrdinalIgnoreCase)))
+        {
+            var value = WorkingCopy.PropertyData.FirstOrDefault(v => v.ContentTypePropertyId == property.Id)?.Value;
+            if (!_newBlock && string.Equals(value ?? string.Empty,
+                    _listValuesAtLoad.GetValueOrDefault(property.Id) ?? string.Empty, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var settings = property.Settings.FromJson<BlockListEditorSettingsModel>();
+            var count = BlockListValue.TryParse(value, out var list) && list != null ? list.ContentIds.Count() : 0;
+            if (settings.MinBlocks is > 0 and var min && count < min)
+            {
+                problems.Add((property.Id, L.Plural("content_blockListUnderMin", min, min - count).Value));
+            }
+            else if (settings.MaxBlocks is > 0 and var max && count > max)
+            {
+                problems.Add((property.Id, L.Plural("content_blockListOverMax", max, count - max).Value));
+            }
+        }
+
+        return problems;
+    }
+
+    // The lists' count problems under them, for Done (R4.6, bl-29); true when there was one
+    private bool AddListCountProblems()
+    {
+        var problems = ListCountProblems();
+        foreach (var (propertyId, message) in problems)
+        {
+            _validation.AddFieldError(ValidationFields.PropertyValue(propertyId), message);
+        }
+
+        return problems.Count > 0;
     }
 
     // Close all (the ×, bl-13, bl-16): every block panel of the stack closes, the top one first. When any has unsaved
@@ -1554,12 +1649,18 @@ else if (!Loading)
         // no toast (guide §6.7)
         _refusedOnPublish = kind == SaveKind.Publish;
         _blockFields = [];
+        _blockFieldLists.Clear();
+        // What the server's check of the blocks found last time is asked again (R4.18)
+        RootScope.ClearChecked();
         var valid = await ValidateService.CanSave(WorkingCopy, _validation, notify: false);
 
         // Blocks left with problems (R4.12) that the page's values still reach refuse it too, each in the summary as
         // the path to its field, a link that opens the block panels down to it (R4.14, bl-27)
         if (await AddBlockProblemsAsync() | !valid)
         {
+            // Refused here: the server is asked too, storing nothing, about the blocks never opened (R4.18) and the
+            // lists' rules (R4.7), so one summary has every problem (bl-27)
+            await AddServerCheckAsync();
             SelectFirstInvalidTab();
             _validation.FocusFirstError();
             return false;
@@ -1580,12 +1681,13 @@ else if (!Loading)
                 break;
         }
 
-        // The page and every block edited below it, in one save
+        // The page and every block edited below it, in one save; every block it reaches checked, opened or not (R4.18)
         var result = await ContentService.SaveContentAsync(new SaveContentParameters
         {
             Content = WorkingCopy,
             Blocks = RootScope.Drafts.ToList(),
-            SaveUnpublishedOnly = saveOnly
+            SaveUnpublishedOnly = saveOnly,
+            ValidateBlocks = true
         });
 
         if (!result.Success)
@@ -1777,7 +1879,46 @@ else if (!Loading)
         if (IsBlockList != true && _validation.IsInvalid(nameof(Content.Url)))
         {
             _showInfo = true;
+            return;
         }
+
+        // Only blocks' problems: the tab whose list holds the first, so its row in error takes the focus (R4.6, bl-27)
+        var first = _blockFields.FirstOrDefault(f => _validation.IsInvalid(f.Field));
+        if (first != null && _blockFieldLists.TryGetValue(first.Field, out var listId))
+        {
+            for (var i = 0; i < tabs.Count; i++)
+            {
+                if (AllProperties.Exists(p => p.Id == listId && p.TabAlias == tabs[i].Alias))
+                {
+                    _showInfo = false;
+                    SelectedTabIndex = i;
+                    return;
+                }
+            }
+        }
+    }
+
+    // The problems of the blocks a tab's block lists hold, at any depth, as this editor's scope sees them: its count
+    // includes them (R4.6, bl-27, bl-28; a block's own fields are the panel's own)
+    private int BlockProblemsIn(Tab tab)
+    {
+        if (WorkingCopy == null)
+        {
+            return 0;
+        }
+
+        var scope = CurrentScope;
+        var blocks = new HashSet<Guid>();
+        foreach (var property in AllProperties.Where(p => p.TabAlias == tab.Alias))
+        {
+            var value = WorkingCopy.PropertyData.FirstOrDefault(v => v.ContentTypePropertyId == property.Id)?.Value;
+            if (value?.TrimStart().StartsWith('[') == true && BlockListValue.TryParse(value, out var list) && list != null)
+            {
+                blocks.UnionWith(list.ContentIds);
+            }
+        }
+
+        return blocks.Count == 0 ? 0 : scope.ProblemCountWithin(blocks);
     }
 
     // ---- The summary of a refused save (R3.8, RV-37, RV-226; 03-workspace-content-validation, blocklist/bl-27) ----
@@ -1858,20 +1999,86 @@ else if (!Loading)
                                            ValidationFields.TryParseBlockPropertyValue(m.Field, out _, out _)).ToList();
         if (inBlocks.Count == 0) return messages;
 
+        var found = new Dictionary<Guid, (List<BlockProblem> Problems, IReadOnlyList<Guid> Ancestors)>();
         foreach (var message in inBlocks)
         {
             ValidationFields.TryParseBlockPropertyValue(message.Field, out var blockId, out var propertyId);
             var steps = await BlockPaths.FindAsync(WorkingCopy!, blockId, LoadBlocksAsync);
             if (steps == null)
             {
-                _validation.AddError(message.Message);
+                if (!_validation.SummaryMessages.Contains(message.Message))
+                {
+                    _validation.AddError(message.Message);
+                }
+
                 continue;
             }
 
             await AddBlockFieldAsync(steps, blockId, propertyId, message.Message);
+            if (!found.TryGetValue(blockId, out var entry))
+            {
+                // The blocks it sits in: a settings row's end with its block, a block's stop before itself
+                var ancestors = steps[^1].SettingsId == blockId
+                    ? steps.Select(s => s.BlockId).ToList()
+                    : steps.Take(steps.Count - 1).Select(s => s.BlockId).ToList();
+                entry = ([], ancestors);
+                found[blockId] = entry;
+            }
+
+            entry.Problems.Add(new BlockProblem(propertyId, message.Message, Checked: true));
+        }
+
+        // Kept in the page's scope beside those a panel left, so the rows, the lists and the tabs mark them (R4.6) and a
+        // panel opens with them on its fields; the next save asks the server again (ClearChecked)
+        foreach (var (rowId, (problems, ancestors)) in found)
+        {
+            var kept = RootScope.ProblemsOf(rowId)
+                .Where(p => !problems.Exists(n => n.PropertyId == p.PropertyId && n.Message == p.Message)).ToList();
+            RootScope.SetProblems(rowId, [.. kept, .. problems], ancestors);
         }
 
         return messages.Except(inBlocks).ToList();
+    }
+
+    // The server's check of the page's blocks, storing nothing (R4.18): when the page's save is refused here (its own
+    // fields, a block left with problems), the blocks never opened and the lists' rules join the same summary. A reason
+    // that is no field's (a copy changed since) is the save's to say
+    private async Task AddServerCheckAsync()
+    {
+        HandlerResult<Content> check;
+        try
+        {
+            check = await ContentService.SaveContentAsync(new SaveContentParameters
+            {
+                Content = WorkingCopy!,
+                Blocks = RootScope.Drafts.ToList(),
+                ValidateBlocks = true,
+                CheckBlocksOnly = true
+            });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The refusal stands on what was found here; the save asks again
+            Logger.LogWarning(ex, "The blocks of {ContentId} could not be checked", WorkingCopy?.Id);
+            return;
+        }
+
+        if (check.Success)
+        {
+            return;
+        }
+
+        var errors = check.Messages.Where(m => m.MessageType == ResultMessageType.Error && m.Field != null).ToList();
+        var pageFields = AllProperties.Select(x => ValidationFields.PropertyValue(x.Id)).ToHashSet(StringComparer.Ordinal);
+        foreach (var message in errors.Where(m => pageFields.Contains(m.Field!)))
+        {
+            if (!_validation.MessagesFor(message.Field!).Contains(message.Message))
+            {
+                _validation.AddFieldError(message.Field!, message.Message);
+            }
+        }
+
+        await BlockListRefusalsToSummaryAsync(errors);
     }
 
     // ---- Blocks' problems and the way to them (UI redesign R4.12, R4.14; bl-27, bl-28, bl-29) ----
@@ -1879,18 +2086,16 @@ else if (!Loading)
     // The summary's items for blocks' fields (FormErrorSummaryField.Opens), after the page's own
     private List<FormErrorSummaryField> _blockFields = [];
 
+    // The page's list each block field's path starts in, for the tab to show (R4.6)
+    private readonly Dictionary<string, Guid> _blockFieldLists = new(StringComparer.Ordinal);
+
     // Each block left with problems (R4.12) that the page's values still reach: its problems join the page's summary,
     // each as the path to its field. A block removed since is not reached, so its problems no longer count
     private async Task<bool> AddBlockProblemsAsync()
     {
-        foreach (var (blockId, problems) in RootScope.Problems)
+        foreach (var (blockId, steps, problems) in await BlockPaths.ReachedAsync(WorkingCopy!, RootScope.Problems,
+                     LoadBlocksAsync))
         {
-            var steps = await BlockPaths.FindAsync(WorkingCopy!, blockId, LoadBlocksAsync);
-            if (steps == null)
-            {
-                continue;
-            }
-
             foreach (var problem in problems)
             {
                 await AddBlockFieldAsync(steps, blockId, problem.PropertyId, problem.Message);
@@ -1909,11 +2114,16 @@ else if (!Loading)
         {
             var label = await BlockPaths.LabelAsync(WorkingCopy!, steps, propertyId == Guid.Empty ? null : propertyId,
                 LoadBlocksAsync, PropertiesOfTypeAsync, BlockLabelAsync,
-                (before, after) => L["content_problemOnTab", before, after]);
+                (before, after) => L["content_problemOnTab", before, after], L["general_settings"]);
             _blockFields.Add(new FormErrorSummaryField(field, label) { Opens = true });
+            _blockFieldLists[field] = steps[0].PropertyId;
         }
 
-        _validation.AddFieldError(field, message);
+        // Said once, whether a panel left it or the server found it too
+        if (!_validation.MessagesFor(field).Contains(message))
+        {
+            _validation.AddFieldError(field, message);
+        }
     }
 
     // Blocks by id for a path: this edit's own first (the panels' drafts), the rest as stored, a stored draft applied,

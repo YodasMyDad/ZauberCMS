@@ -1,11 +1,13 @@
-namespace ZauberCMS.Components.Editors.Models;
+﻿namespace ZauberCMS.Components.Editors.Models;
 
 /// <summary>
 /// A problem a block was left with (UI redesign R4.12: Back, a peek, a crumb or Close all's Keep leave a block panel
 /// with its errors): the property it is about (<see cref="Guid.Empty"/> for one about the block as a whole) and its
 /// message. Kept in the <see cref="ContentEditScope"/>, so it commits and rolls back with the block's values.
+/// <paramref name="Checked"/>: found by the server's check of the page's blocks (R4.18) rather than in the block's
+/// panel; the page's next save asks again, so those are dropped first (<see cref="ContentEditScope.ClearChecked"/>).
 /// </summary>
-internal sealed record BlockProblem(Guid PropertyId, string Message);
+internal sealed record BlockProblem(Guid PropertyId, string Message, bool Checked = false);
 
 /// <summary>
 /// Where a block panel goes once it shows (UI redesign R4.14): the block to reach, this panel's own or one inside it,

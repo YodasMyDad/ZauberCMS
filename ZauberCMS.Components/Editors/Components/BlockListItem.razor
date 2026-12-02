@@ -1,4 +1,4 @@
-@using Microsoft.Extensions.Logging
+﻿@using Microsoft.Extensions.Logging
 @using ZauberCMS.Components.ContextMenus
 @using ZauberCMS.Core.Content.Models
 
@@ -66,10 +66,17 @@
 
         @if (Problems > 0)
         {
-            @* Left with problems (Back, a peek, Close all's Keep; R4.12, bl-28): how many, said to its Edit; the page's save
-               is refused until they are fixed *@
+            @* Left with problems (Back, a peek, Close all's Keep; R4.12, bl-28), or found by the page's save (R4.18): how
+               many, said to its Edit; the page's save is refused until they are fixed *@
             <span class="block-list-item-error" id="@ProblemsId">
                 <RadzenIcon Icon="error" aria-hidden="true"/><span>@L.Plural("editors_blockProblems", Problems)</span>
+            </span>
+        }
+        else if (ContainsProblems)
+        {
+            @* A block inside it has problems, at any depth (R4.6, guide §8.7, bl-27): its own count wins when it has one *@
+            <span class="block-list-item-error" id="@ProblemsId">
+                <RadzenIcon Icon="error" aria-hidden="true"/><span>@L["editors_blockContainsProblems"]</span>
             </span>
         }
         @if (NotAllowed)
@@ -111,6 +118,7 @@
                               Variant="Variant.Text" Size="ButtonSize.Small" draggable="false"
                               aria-label="@L["editors_editItem", Name]"
                               aria-describedby="@StatusIds"
+                              data-zauber-invalid="@(HasProblems ? "true" : null)"
                               title="@L["general_edit"]"
                               Click="HandleEdit"
                               @onkeydown="@(e => HandleRowKey(e, FocusTarget.Edit))"/>
@@ -195,6 +203,15 @@
     /// </summary>
     [Parameter] public int Problems { get; set; }
 
+    /// <summary>
+    /// True when a block inside this one, at any depth, has problems (R4.6, guide §8.7, bl-27): the row has a danger edge
+    /// and says "Contains problems", unless it has problems of its own, whose count it says.
+    /// </summary>
+    [Parameter] public bool ContainsProblems { get; set; }
+
+    // Marked in error: after a refused save the first such row's Edit takes the focus (R4.6, bl-27)
+    private bool HasProblems => Problems > 0 || ContainsProblems;
+
     /// <summary>True while the block is lifted from the keyboard (its handle pressed, R4.15).</summary>
     [Parameter] public bool Lifted { get; set; }
 
@@ -255,7 +272,7 @@
         "block-list-item",
         Expanded ? "is-open" : null,
         Content.Published ? null : "is-unpublished",
-        NotAllowed || Problems > 0 ? "is-error" : null,
+        NotAllowed || HasProblems ? "is-error" : null,
         IsDragging ? "is-dragsource" : null,
         Lifted ? "is-lifted" : null,
         ReadOnly ? "is-readonly" : null
@@ -272,7 +289,7 @@
     private string? StatusIds =>
         string.Join(' ', new[]
             {
-                Problems > 0 ? ProblemsId : null, NotAllowed ? NotAllowedId : null, Content.Published ? null : UnpublishedId
+                HasProblems ? ProblemsId : null, NotAllowed ? NotAllowedId : null, Content.Published ? null : UnpublishedId
             }
             .Where(id => id != null)) is { Length: > 0 } ids ? ids : null;
     private string BodyId => $"blockBody{Content.Id:N}";

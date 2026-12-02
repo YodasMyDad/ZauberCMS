@@ -1,4 +1,4 @@
-using ZauberCMS.Core.Content.Models;
+﻿using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Components.Editors.Models;
@@ -10,8 +10,11 @@ namespace ZauberCMS.Components.Editors.Models;
 /// </summary>
 internal static class BlockPaths
 {
-    /// <summary>One step down: the block list (its property's id on the item that holds it) and the block in it.</summary>
-    internal sealed record Step(Guid PropertyId, Guid BlockId);
+    /// <summary>
+    /// One step down: the block list (its property's id on the item that holds it) and the block in it. The last step
+    /// to a block's settings row (R4.10d) names the block, with <paramref name="SettingsId"/> the row's id.
+    /// </summary>
+    internal sealed record Step(Guid PropertyId, Guid BlockId, Guid? SettingsId = null);
 
     /// <summary>
     /// The steps from <paramref name="from"/> down to <paramref name="target"/>, or null when none of its block lists
@@ -36,12 +39,19 @@ internal static class BlockPaths
                         continue;
                     }
 
-                    foreach (var id in list.ContentIds)
+                    foreach (var entry in list.Entries)
                     {
+                        var id = entry.ContentId;
                         List<Step> steps = [.. path, new Step(value.ContentTypePropertyId, id)];
                         if (id == target)
                         {
                             return steps;
+                        }
+
+                        if (entry.SettingsId == target)
+                        {
+                            // A block's settings row: the way is to its block (R4.18 keys its problems by the row)
+                            return [.. path, new Step(value.ContentTypePropertyId, id, target)];
                         }
 
                         if (seen.Add(id))
@@ -65,6 +75,27 @@ internal static class BlockPaths
     }
 
     /// <summary>
+    /// The problems among <paramref name="problems"/> (by block or settings row, as a scope keeps them) that
+    /// <paramref name="from"/>'s values still reach, each with the way to it (R4.6, R4.12): a block removed since, or one
+    /// inside it, no longer counts, so it never refuses the page's save.
+    /// </summary>
+    internal static async Task<List<(Guid RowId, List<Step> Steps, IReadOnlyList<BlockProblem> Problems)>> ReachedAsync(
+        Content from, IReadOnlyDictionary<Guid, IReadOnlyList<BlockProblem>> problems,
+        Func<IReadOnlyCollection<Guid>, Task<IReadOnlyDictionary<Guid, Content>>> load)
+    {
+        var reached = new List<(Guid, List<Step>, IReadOnlyList<BlockProblem>)>();
+        foreach (var (rowId, rowProblems) in problems)
+        {
+            if (rowProblems.Count > 0 && await FindAsync(from, rowId, load) is { } steps)
+            {
+                reached.Add((rowId, steps, rowProblems));
+            }
+        }
+
+        return reached;
+    }
+
+    /// <summary>
     /// The names along <paramref name="steps"/> from <paramref name="from"/>, then <paramref name="field"/>'s: the page's
     /// list's property name, each block's label in its list, … and the field's name, joined by <paramref name="join"/>
     /// ("Page sections › Before you visit › Is the studio step-free? › Getting here › Link", bl-27: the lists inside the
@@ -76,11 +107,13 @@ internal static class BlockPaths
         Func<IReadOnlyCollection<Guid>, Task<IReadOnlyDictionary<Guid, Content>>> load,
         Func<Guid, Task<IReadOnlyList<PropertyType>>> typeOf,
         Func<Content, int, Task<string>> labelOf,
-        Func<string, string, string> join)
+        Func<string, string, string> join,
+        string? settingsName = null)
     {
         var names = new List<string>();
         var owner = from;
-        var blocks = await load(steps.Select(s => s.BlockId).ToList());
+        var settingsId = steps.Count > 0 ? steps[^1].SettingsId : null;
+        var blocks = await load([.. steps.Select(s => s.BlockId), .. settingsId is { } id ? [id] : Array.Empty<Guid>()]);
         foreach (var step in steps)
         {
             if (ReferenceEquals(owner, from))
@@ -100,6 +133,17 @@ internal static class BlockPaths
                 : 0;
             names.Add(await labelOf(block, Math.Max(index, 0)));
             owner = block;
+        }
+
+        if (settingsId is { } rowId && blocks.TryGetValue(rowId, out var settings))
+        {
+            // A field of the block's settings: "… › Hero › Settings › Background"
+            if (!string.IsNullOrEmpty(settingsName))
+            {
+                names.Add(settingsName);
+            }
+
+            owner = settings;
         }
 
         if (field is { } fieldId && fieldId != Guid.Empty)
