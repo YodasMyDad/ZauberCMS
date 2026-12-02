@@ -12,7 +12,11 @@ Static SSR Razor components rendered by the catch-all route. Reference implement
    The lookup normalises the slug with `ContentUrl.Normalize` (lower case, no slashes around it; empty = the root
    page), so `/About-Us/` finds `about-us` on every database. Only pages that are published, not in the recycle
    bin and not blocks are served — also as a domain root or an internal-redirect target — and the `Children` it
-   loads follow the same rule. Blocks have no URL.
+   loads follow the same rule. Blocks have no URL. A page is served only when every page above it is published and
+   not in the recycle bin too (ZA-960, RV-265), as Umbraco's published cache serves no document whose ancestor path
+   isn't published: unpublishing a page takes the pages under it off the site with it, though each keeps its own
+   published state, and publishing it again brings them back. When two pages have the URL, the first in tree order
+   whose path is live is served. The check is one query over the path's ids, cached with the lookup.
    A page with an internal redirect (`InternalRedirectId`) shows the page it points at under its own address, as
    Umbraco's `umbracoInternalRedirectId` does. Code that wants the page itself, such as a layout that lists the root
    page's children when the root shows another page, sets `GetContentFromRequestParameters.IgnoreInternalRedirect`;
@@ -63,7 +67,8 @@ It is ZauberCMS's form of Umbraco's `IContentFinder`; Umbraco's last-chance find
   `GetContentFromRequestAsync`) does the URL lookup only and does not ask the finders again, so a finder that maps
   an old address to a new one can look the new one up without starting itself over.
 - A result names the page by id (`new ContentFinderResult(page)` or `(page.Id)`). ZauberCMS loads that page again
-  as the URL lookup would, and serves it only when it is published, not in the recycle bin and not a block (its
+  as the URL lookup would, and serves it only when it is published, not in the recycle bin, not a block and not under
+  a page that is unpublished or in the recycle bin (its
   internal redirect is followed unless the lookup sets `IgnoreInternalRedirect`, role restrictions apply as usual);
   otherwise the next finder is asked. So a finder
   cannot show an unpublished page, and unpublishing the page takes every address it served off the site.
@@ -213,7 +218,7 @@ rather than render a 404, so the built-in page is sent; that shows in the log as
 | `GetMediaItems` / `GetMedia` | Media picker values |
 | `GetMediaWithCropsAsync` | Media picker values with each pick's crops (`MediaWithCrops`), below "Images and crops" |
 | `GetImageCropperAsync` / `GetImageCropper` | Image Cropper values (`ImageCropperValue`), below "Images and crops" |
-| `GetContentItems` / `GetContent` | Content picker values |
+| `GetContentItems` / `GetContent` | Content picker values: the pages a visitor is served, so one unpublished, in the recycle bin or under a page that is (ZA-960) is left out |
 | `GetUsers` / `GetUser` | User picker values |
 | `NavigationItems`, `Content.Url` | Menus and links (`Content.Url` is the stored form, `blog`; `NavigationManager.ToSiteUrl(content)` gives the link, `/blog`, or `/site/blog` under a path base; `ContentUrl.SiteRelative(content)` is the site path `/blog`; the `Url()` extension is obsolete, D57) |
 
@@ -407,7 +412,9 @@ public access. Views need no change:
   the site's analytics (a layout reads it from the cascaded `EntryModel.Content`).
 - `GetBlocks(alias, contentService)` gives each block as its saved draft and leaves out a block switched off, at every
   level. Everything else the page reads is live: other pages, children lists, links, navigation, pickers, media. A
-  link in the frame goes to the live site.
+  link in the frame goes to the live site. A page under an unpublished page is previewed as any other: the live
+  path rule (ZA-960) is the live site's, and so is the page's member check (Public access): the preview's route lets
+  in only the users who may open Content, who preview every page whatever its roles (ZA-963).
 - No domain applies (the preview is on the admin's address): the page's language is its own, else the nearest set
   above it, else the site's default. An internal redirect is followed, to that page's saved draft.
 - The frame's page is a sandboxed same-site frame (Umbraco's: scripts, forms; no pop-ups or top-level navigation),

@@ -137,7 +137,10 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   host, port, query string or spelling of the path (ZA-187, D64), so every host on no domain shares one entry and a
   visitor cannot grow the cache by making addresses up. Under the Content prefix, at most 5 minutes (the key carries
   a 5-minute time window); a lookup that finds no page is not cached (`GetSetCachedItemAsync` with `shouldCache`). Domain, content
-  type, role and language saves clear the Content prefix too: the cached page holds its type, roles and language. A
+  type, role and language saves clear the Content prefix too: the cached page holds its type, roles and language. The
+  live path check (a page is served only when every page above it is published and not in the recycle bin, ZA-960,
+  RV-265) is part of the entry, one query over the path's ids when it is made; every content save, publish, unpublish,
+  move and recycle clears the prefix, so it never outlives a change above the page. A
   language whose culture changes also clears the Domain and LanguageDictionary prefixes and takes Global Settings'
   default language with it when it was that language (D433). Its language keys and the default-language fallback are applied outside that cache, so dictionary
   and settings changes show at once. `GetBlocks` (without pending changes), `GetMedia`/`GetMediaItems` and
@@ -308,7 +311,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   an `IBeforeEntitySave<Content>` veto stops it and leaves no row. No field validation runs (a page with an empty
   required field can be taken off) and nothing a caller has open is saved; the values, blocks and tag links stay as
   stored, a saved draft stays a draft over the page (Umbraco keeps the edited version current), and no version is
-  made. The pages under it are left as they are. A page not found, a block or a page in the recycle bin fails
+  made. The pages under it keep their own published state, as Umbraco leaves them, and are not served while it is
+  unpublished (the live path rule, ZA-960); publishing it again brings them back. A page not found, a block or a page
+  in the recycle bin fails
   (`content_notFound`); one already unpublished succeeds with nothing written. The tree's Unpublish and the editor's
   ▾ Unpublish both call it (`ContentPublishing.UnpublishAsync`) after the Content section check (D27).
 - Drafts (`UnpublishedContent`): `SaveUnpublishedOnly` stores one; a save with property data publishes over it and
@@ -348,7 +353,8 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   audit row in the same save and a draft version commented "Restored from version N"; the live page, its blocks, tag
   links and published version stay until the draft is published ("Published, with changes",
   `UnpublishedContentId`). An unpublished page gets the version on its row, discards the pending drafts of the page
-  and its blocks, deletes blocks the version does not have, and writes an audit row through `SaveChangesAndLog`; once
+  and its blocks, deletes blocks the version does not have (a block gone since is made again, created by the user who
+  restores, as on the published page's path; ZA-961), and writes an audit row through `SaveChangesAndLog`; once
   that is committed it writes a draft version commented "Restored from version N" too, as every save writes a version,
   so the newest version (the history's Current) is what the page holds (ZA-920, RV-248). Retention (D25): the daily job keeps the newest
   `Zauber:ContentVersionsToKeep` versions of each page (default 50; 0 keeps all) plus its published version and
@@ -462,7 +468,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   code reads. A type save that changes the alias writes the new one to the type's pages and blocks (recycled ones too),
   their stored drafts and the version snapshots (an item's own, and a block's in its page's versions, found by the
   type's id in their JSON), in the type save's transaction: the save hooks see those rows, and their `DateUpdated`
-  stays. It reads every version that names the type, so on a large site it is a slow save. A save takes the type's
+  stays. The versions that name the type are read a batch at a time as their id and the snapshot column a pass
+  rewrites (never their property snapshots), and only that column is written back (ZA-962); a version's save hooks
+  see that row: its id, page, number and the rewritten snapshot. A save takes the type's
   alias now (a copy opened before the change sends the old one), and a version restore gives a block its type's alias
   now. A changed alias another type has is refused (ZA-790), as a new type's is. A site's own block view keeps the
   alias it declares: change it with the type.
@@ -540,7 +548,7 @@ start-up and does nothing else.
 | Key | Job | What it does |
 | --- | --- | --- |
 | `Zauber:Jobs:DailyCleanup` | `DailyJob` (Core) | First run five minutes after start-up, then daily: audit rows older than 90 days, orphaned related-content links, page versions beyond `ContentVersionsToKeep`; then the one-off steps after an update (below). Writes to the shared database. |
-| `Zauber:Jobs:SitemapGenerator` | `SitemapGeneratorService` (Components) | At start-up, every six hours, at once on the server where the Sitemaps page changed a sitemap, and within two minutes of a change saved on another server (the stored list's `DateUpdated`, D484): writes each sitemap set up in the admin to an XML file at the top of this server's web root, leaves out a page restricted to members (on the page or under an ancestor, D482), and removes the files it wrote that no sitemap names any more (deleted or renamed; D451). Those files are not static web assets (D480). |
+| `Zauber:Jobs:SitemapGenerator` | `SitemapGeneratorService` (Components) | At start-up, every six hours, at once on the server where the Sitemaps page changed a sitemap, and within two minutes of a change saved on another server (the stored list's `DateUpdated`, D484): writes each sitemap set up in the admin to an XML file at the top of this server's web root, leaves out a page restricted to members (on the page or under an ancestor, D482) and a page under one that is not published or is in the recycle bin (ZA-960), and removes the files it wrote that no sitemap names any more (deleted or renamed; D451). Those files are not static web assets (D480). |
 
 Several servers on one database: keep `DailyCleanup` on one server and turn it off on the others (like Umbraco's
 scheduled jobs, which run on its "scheduling publisher" server only). Keep `SitemapGenerator` on wherever the
@@ -548,7 +556,8 @@ sitemap file is served from: on each server, or on one when the web root is shar
 the files it wrote per server and web root (a `GlobalData` row `SeoSitemapFiles:{machine}:{hash of the web root}`,
 D451, saved before a file's first write), so each server removes its own copies. The others notice the stored list's
 `DateUpdated` within two minutes and run then, as well as at the six-hourly run (D484). A page that has roles of its
-own, or sits under a page that has, is left out of the file (D482). The files are not part of the site's static web
+own, or sits under a page that has, is left out of the file (D482), and so is one under a page that is unpublished or
+in the recycle bin, which the front end doesn't serve (ZA-960). The files are not part of the site's static web
 assets: `ZauberCMS.targets` keeps a top-level `wwwroot/*.xml` the project did not name out of the build, so removing
 one answers 404 and a published site does not ship a stale copy (D480). It
 never writes over or removes a file it did not write: a site's own file of a sitemap's name is left and that sitemap

@@ -7104,6 +7104,30 @@ The decisions are RV-275 and RV-276 in `Docs/ui-ux/ROADMAP.md`, the findings in 
     `editors_ratingValue`. Each is now plural forms, `…_one` and `…_other`, read with the total as the count: the
     total is `{0}` and the other number `{1}` ("{1} of {0} pages"), so the noun agrees with it (ZA-986, RV-275). A
     site's translation of the removed keys is no longer read; write the forms instead, the placeholders swapped.
+### UI redesign P3t — the P3 review's fixes: pages under an unpublished page, restore, type alias, preview (ZA-960–ZA-963, `Docs/ui-ux/ROADMAP.md`)
+
+The decisions are RV-265–RV-267 in `Docs/ui-ux/ROADMAP.md`, the findings in `.audit/history.md`; how it works:
+[FrontEnd.md](FrontEnd.md) "Request flow" and [Services.md](Services.md) "Unpublishing" and the front-end hot path.
+
+- **Release notes (D18):**
+  - **Behaviour change a site will notice (ZA-960, RV-265):** a page is served only when every page above it is
+    published and not in the recycle bin, as Umbraco serves it. Unpublishing a page now takes the pages under it off
+    the site too: their addresses answer 404 (the site's not-found page, or a content finder's answer), the sitemap
+    leaves them out, and `GetContentItems` / `GetContent` (the content picker helpers, the user's too) drop them,
+    where before they stayed live under a page that was not. Each keeps its own published state, so publishing the
+    page again brings them all back; nothing is saved on them. An internal redirect to such a page is not followed,
+    and a content finder that names one moves on to the next. A site that unpublished a section page to hide only
+    that page, and kept the pages under it live on purpose, sets the section page's `HideFromNavigation` (or an
+    internal redirect) and publishes it again. The preview is unchanged: it shows drafts, wherever the page is.
+  - A version restore of an unpublished page that makes a block again records the user who restores as its creator
+    (`Content.CreatedById`), as the published page's restore and the release note of "Created by on content" say
+    (ZA-961); it was the version's author.
+  - A type alias change reads and writes far less on a site with many versions (ZA-962): a version's
+    `IBeforeEntitySave<ContentVersion>` / `IAfterEntitySave<ContentVersion>` hook in that save sees the row as it is
+    written, its id, page, number and the rewritten snapshot, not its other columns.
+  - An editor who may open Content but is not in a page's member role (Public access) now sees that page's preview,
+    where the frame said "access denied" (ZA-963); the live page still refuses them. A site that renders
+    `EntryPage` with `PreviewContentId` from a page of its own checks access there, as the admin's preview route does.
 
 ## Open questions for the owner
 

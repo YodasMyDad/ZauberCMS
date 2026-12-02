@@ -10,6 +10,7 @@ one line at the top of the run log.
 ## Run log
 
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
+UI programme P3t (2026-12-02, on `ui-p3t`, RV-265–RV-267; not an audit run): the P3 review's ZA-960 (a page under an unpublished page stayed live), ZA-961 (an unpublished page's restore: a block made again by the version's author), ZA-962 (a type alias change read every version whole) and ZA-963 (the preview asked a page's member roles) fixed. Tests: see the section below. Used: ZA-960…ZA-963, RV-265…RV-267 (ZA-975…ZA-979, RV-268 and RV-269 unused, skipped, not to be filled).
 UI programme P3r (2026-12-02, on `ui-p3r`, RV-250; not an audit run): ZA-921 (a new page, a move or a copy under a page in the recycle bin) fixed. Tests: see the section below. Used: RV-250 (ZA-930…ZA-934 and RV-251…RV-254 unused, skipped, not to be filled).
 UI programme P3q (2026-12-02, on `ui-p3q`, RV-245–RV-248; not an audit run): R3.22's rest (a binned page read-only in the content workspace, Back to the bin's page); ZA-915 (a new page where its type isn't allowed is refused), ZA-916 (Restore to another place greys out refusing places), ZA-917 (the preview test's waits) and ZA-920 (an unpublished page's restore writes a version) fixed; ZA-921 (a new page or a move under a binned page) found and left open. Used: ZA-920, ZA-921, RV-245…RV-248 (ZA-922…ZA-929 and RV-249 unused, skipped, not to be filled).
 UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Unpublish takes the stored page off the site with no validation and no save of the editor's edits. Tests at `2a81e068`: release build 0 warnings; the full Core suite on SQLite, PostgreSQL and SQL Server, 2550 passed, 0 skipped, 0 failed; Components 940 passed, 2 skipped (ZA-472); E2E `ContentWorkspaceTests`, `TreeActionsTests`, `PublishTests`, `ContentActionsMenuTests` 51 passed. ZA-902 fixed. Used: none of ZA-910…ZA-914 (unused, skipped, not to be filled); RV-235 (RV-236…RV-239 unused).
@@ -149,6 +150,50 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     content page's form saving on submit with Enter submitting it 400 ms later (the version count failed, 3 against
     2, where the old toast count passed), and the own reload's "changed elsewhere" warning with the test's first toast
     checks taken out (the new check failed alone). `f1f2d455`.
+- **UI programme P3t (2026-12-02, ZA-960–ZA-963, the P3 review's fixes; on `ui-p3t`).** Not an audit run. The
+  decisions (RV-265–RV-267) in `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3t"),
+  the rules in `Docs/FrontEnd.md` "Request flow" and "Preview of a saved draft", `Docs/Services.md` (the front-end hot
+  path, "Unpublishing", versions, the type alias change, the sitemap job) and `Docs/AdminUI.md`, the row in
+  `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; the full Core suite at `de9ca58d` on SQLite, PostgreSQL (Docker) and SQL Server (local),
+  2659 passed, 0 skipped, 0 failed (PostgreSQL 524, SQL Server 524, SQLite and the provider-free rest 1611), and
+  `LivePathTests` again after `0dd687a9`, 27 passed; Components 1139 passed, 2 skipped (ZA-472); E2E `PreviewTests`,
+  `SmokeTests`, `PublishTests`, `ContentWorkspaceTests`, `TreeActionsTests`, `ContentActionsMenuTests` and
+  `InfoViewTests` 67 passed; `tests/template-smoke.ps1` passed.
+  - **ZA-960 (Medium)**: `UnpublishContentAsync` takes one row off, and the live lookup checked only the page's own
+    `Published && !Deleted`, so every published page under an unpublished one stayed live, in the sitemap and in the
+    content picker helpers. A page is now served only when every page above it is published and not in the recycle
+    bin, as Umbraco's published cache (`DocumentCacheService.GetContentCacheNodeFromRepo`,
+    `PublishStatusService.HasPublishedAncestorPath`; RV-265): `GetContentFromRequestAsync` takes the pages that may be
+    live at the address and serves the first whose path is live (`FirstOnLivePathAsync`, one query over the
+    ancestors' ids, `ContentPublishRules.FindNotLiveAsync`), cached with the entry under the Content prefix that every
+    content save clears; an internal redirect's target and a content finder's page by the same rule; the sitemap
+    leaves such pages out (one query for the run) and `GetContentItems` / `GetContent` (a user's too) drop them. The
+    pages keep their own state, so publishing the page again brings them back; the preview is unchanged. Not changed:
+    `QueryContentAsync`, `GetContentAsync`, `NavigationItems`, `ToSiteUrl` (RV-265 says why). Tests: `LivePathTests`
+    (9 a provider: a child, a grandchild, back once republished, a cached entry cleared by the parent's unpublish, a
+    parent in the bin, an internal redirect, a content finder, two pages with one URL, the preview unchanged, the
+    picker helpers) and `SitemapFilesTests.ZA960_*` (1 a provider), all failing before the fix on SQLite. `421e14c2`.
+  - **ZA-961 (Low)**: a restore of an unpublished page that made a block again recorded the version's author as its
+    `CreatedById`; it is the user who restores now (the scope's `ICurrentUserAccessor`, as the published page's
+    restore saves it). Its `LastUpdatedById` stays the version's author: its values are the version's. Test:
+    `ContentCreatedByTests.ZA961_*` (published and not, each provider), the unpublished case failing before the fix.
+    `c57c7d7c`.
+  - **ZA-962 (Low)**: a type alias change loaded every version naming the type whole (its property snapshots) and
+    tracked, in one list, inside the type save's transaction. It now reads the ids, then a batch of 200 at a time as
+    the id, page, number and the one snapshot column a pass rewrites, and writes that column alone (an attached row
+    with only it modified, through `SaveChangesAndLog`, so the save hooks still see each version; RV-266). Test:
+    `TypeAliasRenameTests.ZA962_*` (each provider: 206 versions, every one takes the new aliases and keeps its other
+    columns, the hooks see rows with no property snapshots read; that last part failing before the fix), and RB.8's
+    tests green. `610dece5`.
+  - **ZA-963 (Low)**: the preview ran the page's member check (`EntryPage.MayView`), so an Editor not in a page's
+    member role saw "access denied" in the frame; with `PreviewContentId` set it is not asked (the route already lets
+    only Content's users in; RV-267, a difference from Umbraco, kept). Test:
+    `RestrictedPageViewTests.ZA963_*` (an Editor sees the protected page's preview and is still sent to access denied
+    on the live page), failing before the fix. `de9ca58d`.
+  - Not a finding: while the work was under way, a `git stash` in this worktree and one in `ui-p3u`'s at the same
+    moment swapped their entries (`refs/stash` is shared by every worktree). Restored from the stash commit and checked
+    against the lead's saved patch; no `git stash` from then on.
+
 - **UI programme P3r (2026-12-02, ZA-921; on `ui-p3r`).** Not an audit run. The decision (RV-250) in
   `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3r"), the rule in `Docs/Services.md`
   "Deletes" (where a page may go), the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; the

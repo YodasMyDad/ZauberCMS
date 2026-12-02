@@ -120,7 +120,8 @@ Umbraco's user groups, first step: which roles may open each section. Start node
 - **The preview of a saved draft (R3.12).** `/admin/content/preview/{id}` and its frame `…/page` are Content's pages
   (`Admin/ContentSection/Preview/`, the folder's `[AuthorizeSection]`), but render static, outside the admin's
   interactive mode and error boundary (`App.razor`, `Routes.razor`: `ContentPreview.IsPreviewPath`), as the site's pages
-  do. Signed out, the sign-in page comes back to the preview; without Content, `/account/accessdenied`. Both are
+  do. Signed out, the sign-in page comes back to the preview; without Content, `/account/accessdenied`. With Content, a
+  page's member roles (Public access) are not asked: they are the live page's check (ZA-963, RV-267). Both are
   `no-store` and `noindex`. A plugin opens a page's preview with `ContentPreview.Url(id)` through
   `NavigationManager.ToSiteUrl`, in the tab `ContentPreview.WindowName(id)` (one per page); nothing else to register.
   What a site's views see in it: [FrontEnd.md](FrontEnd.md) "Preview of a saved draft".
@@ -603,8 +604,9 @@ editor's validators (`ValidateService<Content>`) and saves it with `SaveContentA
 which writes the audit row and the version). Unpublish, the tree's and the editor's ▾ alike, is
 `IContentPublishingService.UnpublishContentAsync` (ZA-902, RV-235, as Umbraco's): only the stored page's published state
 changes, with no field validation, so a page with an empty required field can be taken off; a saved draft stays a draft,
-and the audit row ("… Unpublished …") is written in the same change. Both raise `AppState.NotifyContentSaved`, so the
-trees and an open editor reload.
+and the audit row ("… Unpublished …") is written in the same change. The pages under it stay published but are not
+served until it is published again (ZA-960, [FrontEnd.md](FrontEnd.md) "Request flow"). Both raise
+`AppState.NotifyContentSaved`, so the trees and an open editor reload.
 
 **Tree states** (R2.5, R2.8). A page not published as stored (never published, or a saved draft over it) has its name
 in italics in the secondary text colour, said as ", draft" or ", published, with changes"; a page with public access
