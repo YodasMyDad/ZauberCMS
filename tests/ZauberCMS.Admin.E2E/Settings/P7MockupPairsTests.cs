@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
@@ -6,16 +5,13 @@ using ZauberCMS.Admin.E2E.Users;
 using ZauberCMS.Admin.E2E.Workspace;
 using ZauberCMS.Components.Editors;
 using ZauberCMS.Core;
-using ZauberCMS.Core.Seo.Interfaces;
-using ZauberCMS.Core.Seo.Models;
-using ZauberCMS.Core.Seo.Parameters;
 
 namespace ZauberCMS.Admin.E2E.Settings;
 
 /// <summary>
 /// The after-P7 comparison with the approved mock-ups (UI programme P7x, `pairs-p7`): each defect it found (ZA-1243 to
 /// ZA-1257), checked by the computed style or the place the mock-up draws. Every test failed before its fix. The tests
-/// that need a role, a user, a redirect or a page of their own make them and remove them; the page goes under Legal,
+/// that need a role, a user or a page of their own make them and remove them; the page goes under Legal,
 /// so they run with the tests that add pages (TreeDataChangesCollection).
 /// </summary>
 [Collection(TreeDataChangesCollection.Name)]
@@ -195,32 +191,23 @@ public class P7MockupPairsTests(AdminSite site)
     }
 
     // ZA-1251: the regex note is a step (space-3) under its switch (p24-c: 8px), and in the list the To URL is space-1
-    // further from its arrow (p24-a: 9px from the arrow against 12)
+    // further from its arrow (p24-a: 9px from the arrow against 12). The sample's redirects and a new one's panel, so
+    // no redirect is added beside SeoTests (which reads the newest)
     [Fact]
     public async Task ZA1251_the_redirect_s_regex_note_and_arrow_are_spaced_as_drawn()
     {
-        const string from = "^/e2e-p7x-regex/.*";
-        var saved = await site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<ISeoService>().SaveRedirectAsync(
-            new SaveRedirectParameters { Redirect = new SeoRedirect { Name = "E2E regex", FromUrl = from, ToUrl = "/journal", IsRegex = true } })).Entity!);
-        try
-        {
-            await using var context = await site.NewContextAsync(1440, 900);
-            var page = await context.NewPageAsync();
-            await AdminPage.GotoAsync(page, "/admin/seo/redirects");
-            var row = page.Locator(".zauber-list-wide tbody tr").Filter(new() { Has = page.Locator($"button[title=\"{from}\"]") });
-            Assert.Equal("4px", await StyleAsync(row.Locator(".zauber-seo-to-arrow"), "margin-right"));
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await context.NewPageAsync();
+        await AdminPage.GotoAsync(page, "/admin/seo/redirects");
+        var row = page.Locator(".zauber-list-wide tbody tr").Filter(new() { Has = page.Locator("button[title=\"/old-about\"]") });
+        Assert.Equal("4px", await StyleAsync(row.Locator(".zauber-seo-to-arrow"), "margin-right"));
 
-            await row.Locator($"button[title=\"{from}\"]").ClickAsync();
-            var panel = await SidebarTree.PanelAsync(page);
-            var note = panel.Locator(".zauber-redirect-regex-help");
-            await note.WaitForAsync();
-            Assert.Equal("12px", await StyleAsync(note, "margin-top"));
-        }
-        finally
-        {
-            await site.Data.AsAdministratorAsync(async sp =>
-                (await sp.GetRequiredService<ISeoService>().DeleteRedirectAsync(new DeleteRedirectParameters { Id = saved.Id })).Success);
-        }
+        await page.Locator(".zauber-ws-actions").GetByRole(AriaRole.Button, new() { Name = "Create redirect" }).ClickAsync();
+        var panel = await SidebarTree.PanelAsync(page);
+        await panel.Locator(".rz-switch:has(input[name=redirectIsRegex])").ClickAsync();
+        var note = panel.Locator(".zauber-redirect-regex-help");
+        await note.WaitForAsync();
+        Assert.Equal("12px", await StyleAsync(note, "margin-top"));
     }
 
     // ZA-1252: the sitemap's content types are the checkbox list (its header on surface-alt, a bordered filter: p25-b),
@@ -262,6 +249,10 @@ public class P7MockupPairsTests(AdminSite site)
             Assert.Equal(20, (await BoxAsync(address)).Y - (strip.Y + strip.Height), 1.0);
             var label = seo.Locator("[role=tabpanel]:not([hidden]) .zauber-prop-label").First;
             Assert.Equal("8px", await StyleAsync(label, "padding-top"));
+
+            // At 390 the row stacks its label over its box, as every row: no top there
+            await page.SetViewportSizeAsync(390, 844);
+            await Assertions.Expect(label).ToHaveCSSAsync("padding-top", "0px");
         }
         finally
         {

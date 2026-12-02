@@ -7618,6 +7618,19 @@ button.zauber-ws-icon:focus-visible {
   padding-top: var(--zauber-space-2);
 }
 
+/* ...but not once such a row stacks its label over its box (a narrow row, 768px and below), as every row */
+@container (max-width: 699px) {
+  .zauber-prop.is-full .zauber-prop:not(.is-full) > .zauber-prop-label {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .zauber-prop.is-full .zauber-prop:not(.is-full) > .zauber-prop-label {
+    padding-top: 0;
+  }
+}
+
 /* ZA-1245: a text area in a row as the mock-ups' (zauber-surface.css .rz-textarea): the body's 20px line and space-2
    over and under, so two lines are 58px (p03-e) */
 .zauber-prop-editor .rz-textarea {
