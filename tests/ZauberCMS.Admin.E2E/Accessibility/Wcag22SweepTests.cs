@@ -46,6 +46,7 @@ public class Wcag22SweepTests(AdminSite site)
             await WaitContentWorkspaceAsync(page, null!);
             await page.Locator(".zauber-viewbar").GetByRole(AriaRole.Radio, new() { Name = "Info" }).ClickAsync();
             await page.Locator("[data-zauber-info-card=links] .zauber-link-row").First.WaitForAsync();
+            await page.Locator("[data-zauber-info-card=history] .zauber-history").WaitForAsync();
             await AdminPage.WaitForLoadedAsync(page);
         }),
         new("Unpublished content list", _ => "/admin/content", async (page, _) =>
@@ -247,7 +248,19 @@ public class Wcag22SweepTests(AdminSite site)
               for (const c of containers) {
                 if (!isVisible(c)) continue;
                 if (c.clientWidth > 0 && c.scrollWidth > c.clientWidth + 1) {
-                  culprits.push(`container ${describe(c)} (scrollW=${Math.round(c.scrollWidth)}, clientW=${Math.round(c.clientWidth)})`);
+                  const cr = c.getBoundingClientRect();
+                  let widest = '';
+                  let maxRight = cr.right;
+                  for (const child of c.querySelectorAll('*')) {
+                    const cs = getComputedStyle(child);
+                    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                    const r = child.getBoundingClientRect();
+                    if (r.right > maxRight + 1) {
+                      maxRight = r.right;
+                      widest = ` [widest=${describe(child)} right=${Math.round(r.right)} w=${Math.round(r.width)}]`;
+                    }
+                  }
+                  culprits.push(`container ${describe(c)} (scrollW=${Math.round(c.scrollWidth)}, clientW=${Math.round(c.clientWidth)})${widest}`);
                 }
               }
 

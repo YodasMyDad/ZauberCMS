@@ -2118,6 +2118,13 @@ button.zauber-ws-icon:hover {
   color: var(--zauber-color-text-title);
 }
 
+/* ZA-1550: long status badges (e.g. "Published · draft changes") wrap inside narrow 320px <dd> columns without affecting 390px+ */
+.zauber-dl dd .rz-badge {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+
 .zauber-dl-sub {
   display: block;
   font: var(--zauber-type-small) var(--zauber-font-sans);
