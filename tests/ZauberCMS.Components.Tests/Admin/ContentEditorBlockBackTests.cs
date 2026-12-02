@@ -253,6 +253,33 @@ public class ContentEditorBlockBackTests
         host.WaitForAssertion(() => Assert.Empty(host.FindAll(".zauber-form-errors")));
     }
 
+    [Fact]
+    public async Task ZA1367_Close_all_dialog_focuses_Stay_and_loads_AdminConfirm_focus_hold()
+    {
+        using var site = new BlockPanels();
+        var dialogsHost = site.Context.Render<Radzen.Blazor.RadzenDialog>();
+        var root = ContentEditScope.CreateRoot();
+        var level1 = site.Block("Before you visit", "Before you visit");
+        var scope1 = root.BeginChild();
+        await site.OpenAsync(level1, scope1);
+        await site.TypeTitleAsync("Edited");
+
+        var closing = site.Host.Find("[data-zauber-panel] .bm-close").ClickAsync(new MouseEventArgs());
+        var dialog = dialogsHost.WaitForElement(".rz-dialog.zauber-dlg");
+        var stay = dialog.QuerySelectorAll(".zauber-dlg-btns .rz-button")[0];
+
+        // Focus starts on Stay via FocusAsync and AdminConfirm.razor.js holds focus inside the dialog (ZA-1367)
+        Assert.Contains(site.Context.JSInterop.Invocations, inv =>
+            inv.Identifier == "import" &&
+            inv.Arguments.Any(a => a is string s && s.EndsWith("AdminConfirm.razor.js", StringComparison.Ordinal)));
+        var focus = site.Context.JSInterop.VerifyFocusAsyncInvoke();
+        Assert.Equal(stay.GetAttribute("blazor:elementReference"), ((ElementReference)focus.Arguments[0]!).Id);
+
+        await stay.ClickAsync(new MouseEventArgs());
+        await closing.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        Assert.False(scope1.IsClosed);
+    }
+
     /// <summary>
     /// Block panels on the side-panel shell, each a <see cref="ContentEditor"/> in block mode as the list opens it, with
     /// an element type whose Title is required.

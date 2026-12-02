@@ -337,3 +337,70 @@ export function focusField(cards, propertyId, triesLeft = 20) {
         setTimeout(() => focusField(cards, propertyId, triesLeft - 1), 50);
     }
 }
+
+// Traps Tab / Shift+Tab inside the "Close all block panels?" dialog and returns focus to the top panel's close button
+// when closed via Stay or Escape (ZA-1367).
+export function trapCloseAllDialog(stay) {
+    if (!(stay instanceof HTMLElement)) {
+        return;
+    }
+
+    const dialog = stay.closest('.rz-dialog');
+    const wrapper = dialog ? dialog.closest('.rz-dialog-wrapper') : null;
+    if (!dialog || !wrapper) {
+        return;
+    }
+
+    const isTop = () => {
+        const wrappers = document.querySelectorAll('.rz-dialog-wrapper');
+        return wrappers[wrappers.length - 1] === wrapper;
+    };
+
+    const focusables = () => Array.from(dialog.querySelectorAll(fieldControls)).filter(shown);
+
+    const onKeyDown = e => {
+        if (!dialog.isConnected || !isTop() || e.key !== 'Tab') {
+            return;
+        }
+
+        const items = focusables();
+        if (items.length === 0) {
+            e.preventDefault();
+            return;
+        }
+
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey && (active === first || !dialog.contains(active))) {
+            e.preventDefault();
+            e.stopPropagation();
+            last.focus();
+        } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+            e.preventDefault();
+            e.stopPropagation();
+            first.focus();
+        }
+    };
+
+    const observer = new MutationObserver(() => {
+        if (dialog.isConnected) {
+            return;
+        }
+
+        observer.disconnect();
+        document.removeEventListener('keydown', onKeyDown, true);
+
+        const active = document.activeElement;
+        if (!active || active === document.body || active === document.documentElement || !active.isConnected) {
+            const panels = document.querySelectorAll('[data-zauber-panel]:not([data-zauber-panel-closing])');
+            const topClose = panels.length > 0 ? panels[panels.length - 1].querySelector('.bm-close') : null;
+            if (topClose && shown(topClose)) {
+                topClose.focus({ preventScroll: true });
+            }
+        }
+    });
+
+    document.addEventListener('keydown', onKeyDown, true);
+    observer.observe(document.body, { childList: true, subtree: true });
+}

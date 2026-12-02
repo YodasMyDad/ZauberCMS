@@ -214,9 +214,25 @@ public partial class NestedBlocksTests
             await Assertions.Expect(buttons.Nth(1)).ToHaveClassAsync(new System.Text.RegularExpressions.Regex(@"\brz-danger\b"));
             var axe = await AxeReport.RunAsync(page);
             Assert.True(axe.Count == 0, "Close all's question:\n" + string.Join("\n", axe.Select(v => $"{v.Rule}: {v.Help}")));
+
+            // Tab and Shift+Tab stay trapped inside the dialog (Shift+Tab from Stay wraps to Keep changes,
+            // Tab from Keep changes wraps to Stay, ZA-1367)
+            await page.Keyboard.PressAsync("Shift+Tab");
+            await Assertions.Expect(buttons.Nth(2)).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(buttons.Nth(0)).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(buttons.Nth(1)).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(buttons.Nth(2)).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(buttons.Nth(0)).ToBeFocusedAsync();
+
+            // Escape closes as Stay and returns focus to the panel's close button (ZA-1367)
             await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(confirm).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(3);
+            await Assertions.Expect(close).ToBeFocusedAsync();
 
             // Keep changes: every level is kept, the top first, and the page holds them all, unsaved
             await close.ClickAsync();

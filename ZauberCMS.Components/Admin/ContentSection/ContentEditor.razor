@@ -1650,51 +1650,31 @@ else if (!Loading)
         .Cast<BlockLevel>()
         .ToList();
 
-    // "Close all block panels?" (bl-16, bl-17): the admin confirm's look, with three answers; true to keep, false to
-    // discard, null to stay. The focus starts on Stay, and Escape is Stay
+    // "Close all block panels?" (bl-16, bl-17; ZA-1367): the admin confirm's look, with three answers; true to keep,
+    // false to discard, null to stay. The focus starts on Stay, traps Tab/Shift+Tab, and Escape returns focus to ×
     private async Task<bool?> AskCloseAllAsync()
     {
-        object? answer = await DialogService.OpenAsync(L["editors_closeAllBlocksTitle"], dialogs => CloseAllQuestion(dialogs),
-            new Radzen.DialogOptions
+        object? answer = await DialogService.OpenAsync<CloseAllBlockPanelsConfirm>(L["editors_closeAllBlocksTitle"],
+            options: new Radzen.DialogOptions
             {
-                // The question draws its own title; the dialog is named by it
+                // CloseAllBlockPanelsConfirm draws its own title and focuses Stay with AdminConfirm.razor.js
                 ShowTitle = false,
                 ShowClose = false,
                 AriaLabel = L["editors_closeAllBlocksTitle"],
                 CloseDialogOnEsc = true,
                 CloseDialogOnOverlayClick = false,
-                AutoFocusFirstElement = true,
+                AutoFocusFirstElement = false,
                 Width = "var(--zauber-size-dialog)",
                 CssClass = AdminConfirmExtensions.DialogClass,
                 WrapperCssClass = "zauber-dlg-wrap"
             });
         return answer switch
         {
-            CloseAllAnswer.Keep => true,
-            CloseAllAnswer.Discard => false,
+            CloseAllBlockPanelsAnswer.Keep => true,
+            CloseAllBlockPanelsAnswer.Discard => false,
             _ => null
         };
     }
-
-    private enum CloseAllAnswer { Stay, Discard, Keep }
-
-    private RenderFragment CloseAllQuestion(Radzen.DialogService dialogs) => @<text>
-        <div class="zauber-dlg-head">
-            <span class="zauber-dlg-lead is-warning" aria-hidden="true"><RadzenIcon Icon="edit_note"/></span>
-            <AdminHeading Role="AdminHeadingRole.Page" Level="2">@L["editors_closeAllBlocksTitle"]</AdminHeading>
-        </div>
-        <div class="zauber-dlg-body is-inset">
-            <p class="zauber-dlg-text">@L["editors_closeAllBlocksText"]</p>
-        </div>
-        <div class="zauber-dlg-btns">
-            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["shared_stay"]"
-                          Click="@(() => dialogs.Close(CloseAllAnswer.Stay))"/>
-            <RadzenButton ButtonStyle="ButtonStyle.Danger" Variant="Variant.Filled" Text="@L["shared_discardChanges"]"
-                          Click="@(() => dialogs.Close(CloseAllAnswer.Discard))"/>
-            <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["editors_keepChanges"]"
-                          Click="@(() => dialogs.Close(CloseAllAnswer.Keep))"/>
-        </div>
-    </text>;
 
     // This editor as a level of the block panel stack (the side-panel shell's ISidePanelLevel): the page's name as the
     // breadcrumb's first crumb, its level's chip, Back keeping its changes and the × closing every block panel
