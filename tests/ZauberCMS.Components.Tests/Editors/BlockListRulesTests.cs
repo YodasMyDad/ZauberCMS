@@ -227,4 +227,64 @@ public class BlockListRulesTests
         RenderList(context, new BlockListEditorSettingsModel(), []);
         Assert.Equal(int.MaxValue, requestedPageSize);
     }
+
+    [Fact]
+    public void Empty_list_shows_empty_box_without_count_bar_and_read_only_shows_quiet_text()
+    {
+        using var context = new AdminTestContext();
+        BlockListKeyboardTests.AddListServices(context.Services, []);
+
+        // Editable empty list with MaxBlocks: no floating "0 of 8 blocks" bar, dashed empty box with view_agenda & outlined Add
+        var plain = RenderList(context, new BlockListEditorSettingsModel { MaxBlocks = 8 }, []);
+        Assert.Empty(plain.FindAll(".block-list-bar"));
+        var empty = plain.Find(".block-list-empty");
+        Assert.Equal("view_agenda", empty.QuerySelector(".block-list-empty-icon .rzi")!.TextContent.Trim());
+        Assert.Equal("No blocks yet", empty.QuerySelector(".block-list-empty-title")!.TextContent.Trim());
+        Assert.Empty(empty.QuerySelectorAll(".block-list-empty-text"));
+        var addButton = empty.QuerySelector(".block-list-add .rz-button")!;
+        Assert.Contains("rz-variant-outlined", addButton.ClassName);
+        Assert.Equal("Add block", addButton.QuerySelector(".rz-button-text")!.TextContent.Trim());
+
+        // Editable empty list with MinBlocks = 1 and MinBlocks = 2: singular/plural minimum help line
+        var min1 = RenderList(context, new BlockListEditorSettingsModel { MinBlocks = 1 }, []);
+        Assert.Equal("Add at least 1 block.", min1.Find(".block-list-empty .block-list-empty-text").TextContent.Trim());
+        var min2 = RenderList(context, new BlockListEditorSettingsModel { MinBlocks = 2 }, []);
+        Assert.Equal("Add at least 2 blocks.", min2.Find(".block-list-empty .block-list-empty-text").TextContent.Trim());
+
+        // Editable empty list at depth 20: depth limit message replaces empty box & Add
+        var deep = RenderList(context, new BlockListEditorSettingsModel { MinBlocks = 1 }, [], depth: BlockLimits.MaxDepth);
+        Assert.Empty(deep.FindAll(".block-list-empty"));
+        Assert.Empty(deep.FindAll(".block-list-add"));
+        Assert.Single(deep.FindAll(".block-list-limit"));
+
+        // Read-only empty list (recycle bin): quiet .zauber-ro text, no blank void, no count bar
+        var ro = RenderList(context, new BlockListEditorSettingsModel(), [], readOnly: true);
+        Assert.Empty(ro.FindAll(".block-list-bar"));
+        Assert.Empty(ro.FindAll(".block-list-empty"));
+        Assert.Empty(ro.FindAll(".block-list-add"));
+        Assert.Equal("No blocks yet", ro.Find(".zauber-ro").TextContent.Trim());
+
+        // Read-only empty list with a compatible clipboard entry also shows Paste inside the empty box when editable
+        using var clipContext = new AdminTestContext();
+        BlockListKeyboardTests.AddListServices(clipContext.Services, []);
+        var copy = new BlockClipboardEntry
+        {
+            BlockId = Guid.NewGuid(),
+            ContentTypeId = BlockListKeyboardTests.FaqTypeId,
+            Label = "Copied FAQ",
+            Blocks = [new BlockClipboardBlock { Id = Guid.NewGuid(), ContentTypeId = BlockListKeyboardTests.FaqTypeId }]
+        };
+        clipContext.Services.AddSingleton(Fake<ZauberCMS.Core.Content.Interfaces.IBlockClipboardStore>.Create((m, _) =>
+            m.Name == nameof(ZauberCMS.Core.Content.Interfaces.IBlockClipboardStore.GetEntriesAsync)
+                ? Task.FromResult<IReadOnlyList<BlockClipboardEntry>>([copy]) : null));
+        clipContext.Services.AddSingleton(Fake<ZauberCMS.Core.Content.Interfaces.IBlockClipboardService>.Create((_, _) => null));
+
+        var withPaste = RenderList(clipContext, new BlockListEditorSettingsModel(), []);
+        withPaste.WaitForAssertion(() =>
+        {
+            var buttons = withPaste.FindAll(".block-list-empty .block-list-add .rz-button-text")
+                .Select(b => b.TextContent.Trim()).ToList();
+            Assert.Equal(["Add block", "Paste"], buttons);
+        });
+    }
 }

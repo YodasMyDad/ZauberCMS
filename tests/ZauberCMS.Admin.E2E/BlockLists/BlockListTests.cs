@@ -100,4 +100,46 @@ public partial class BlockListTests(AdminSite site)
             await samples.DeleteAsync();
         }
     }
+
+    [Fact]
+    public async Task Empty_list_shows_empty_box_and_binned_empty_list_shows_read_only_text()
+    {
+        var samples = new BlockListSamples(site);
+        try
+        {
+            var card = await samples.ElementTypeAsync("Card");
+            var pageType = await samples.PageTypeAsync("Empty blocks page", new { MinBlocks = 1, MaxBlocks = 8 });
+            var editable = await samples.PageAsync(pageType, "Empty editable", []);
+            var binned = await samples.PageAsync(pageType, "Empty binned", []);
+            await RecycleBin.BinPage.BinAsync(site, binned.Id);
+
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+
+            // Editable empty list: no "0 of 8 blocks" bar, dashed empty box with heading, minimum line and outlined Add
+            await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{editable.Id}");
+            await AdminPage.WaitForLoadedAsync(page);
+            var list = page.Locator(".block-list-editor").First;
+            await Assertions.Expect(list.Locator(".block-list-bar")).ToHaveCountAsync(0);
+            var empty = list.Locator(".block-list-empty");
+            await Assertions.Expect(empty).ToBeVisibleAsync();
+            await Assertions.Expect(empty.Locator(".block-list-empty-title")).ToHaveTextAsync("No blocks yet");
+            await Assertions.Expect(empty.Locator(".block-list-empty-text")).ToHaveTextAsync("Add at least 1 block.");
+            await Assertions.Expect(empty.Locator(AddButton)).ToHaveCountAsync(1);
+            await AdminPage.AssertNoErrorAsync(page);
+
+            // Binned (read-only) empty list: quiet .zauber-ro text instead of a blank void
+            await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{binned.Id}");
+            await AdminPage.WaitForLoadedAsync(page);
+            list = page.Locator(".block-list-editor").First;
+            await Assertions.Expect(list.Locator(".block-list-bar")).ToHaveCountAsync(0);
+            await Assertions.Expect(list.Locator(".block-list-empty")).ToHaveCountAsync(0);
+            await Assertions.Expect(list.Locator(".zauber-ro")).ToHaveTextAsync("No blocks yet");
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await samples.DeleteAsync();
+        }
+    }
 }

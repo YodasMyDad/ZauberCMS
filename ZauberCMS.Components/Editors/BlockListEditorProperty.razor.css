@@ -235,3 +235,49 @@
 .block-list-add {
     flex-wrap: wrap;
 }
+
+/* Empty editable block list (ZA-1374; bl-09, bl-09x, RV-475; mock-up .zbl-empty) */
+.block-list-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--zauber-space-3);
+    padding: var(--zauber-space-6);
+    border: var(--rz-border-width) dashed var(--zauber-color-border-control);
+    border-radius: var(--zauber-radius-lg);
+    background-color: var(--zauber-color-surface-alt);
+}
+
+.block-list-empty-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-size-control-md);
+    height: var(--zauber-size-control-md);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+    --rz-icon-size: var(--zauber-size-icon);
+}
+
+.block-list-empty-title {
+    margin: 0;
+    font: var(--zauber-type-heading) var(--zauber-font-sans);
+    color: var(--zauber-color-text-title);
+}
+
+.block-list-empty-text {
+    margin: 0;
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.block-list-empty .block-list-add {
+    margin-top: 0;
+}
+
+.block-list-empty-ro {
+    margin: 0;
+    color: var(--zauber-color-text-secondary);
+}

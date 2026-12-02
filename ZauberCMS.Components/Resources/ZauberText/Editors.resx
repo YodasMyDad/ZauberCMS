@@ -1813,4 +1813,16 @@
     <value>from {0}</value>
     <comment>A copy's meta line in the Clipboard tab when its block type is not loaded or has been deleted (ZA-1381). {0} = the page it was copied from</comment>
   </data>
+  <data name="editors_noBlocksYet" xml:space="preserve">
+    <value>No blocks yet</value>
+    <comment>Empty Block List heading and read-only empty text (ZA-1374; bl-09, bl-09x, RV-475)</comment>
+  </data>
+  <data name="editors_blockListEmptyMin_one" xml:space="preserve">
+    <value>Add at least {0} block.</value>
+    <comment>Plural form. Minimum help line inside an empty Block List (ZA-1374; bl-09, RV-475). {0} = the minimum</comment>
+  </data>
+  <data name="editors_blockListEmptyMin_other" xml:space="preserve">
+    <value>Add at least {0} blocks.</value>
+    <comment>Plural form. Minimum help line inside an empty Block List (ZA-1374; bl-09, RV-475). {0} = the minimum</comment>
+  </data>
 </root>

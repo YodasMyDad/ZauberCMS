@@ -20,8 +20,9 @@
    At the nesting limit (BlockLimits.MaxDepth, R4.13) or the list's maximum (R4.7) the list adds no block and says
    why. *@
 <div class="@ListClass" @ref="_root">
-    @* How many blocks the list holds, and its maximum (R4.7, bl-01): "6 of 8 blocks", or "6 blocks"; then the toggle *@
-    @if (State.Items.Any() || MaxBlocks != null)
+    @* How many blocks the list holds, and its maximum (R4.7, bl-01): "6 of 8 blocks", or "6 blocks"; then the toggle.
+       Hidden when the list is empty (ZA-1374, bl-09: no floating "0 of 8 blocks" bar over an empty list) *@
+    @if (State.Items.Any())
     {
         <div class="block-list-bar">
             @{ var count = CountText(); }
@@ -133,7 +134,15 @@
         }
     }
 
-    @if (!ReadOnly)
+    @if (ReadOnly)
+    {
+        @if (!State.Items.Any())
+        {
+            @* Read-only empty list (ZA-1374, guide §6.2): quiet read-only text rather than a blank void *@
+            <p class="zauber-ro block-list-empty-ro">@L["editors_noBlocksYet"]</p>
+        }
+    }
+    else
     {
         @if (DepthLimitReached)
         {
@@ -150,6 +159,28 @@
                 <RadzenIcon Icon="info" aria-hidden="true"/>
                 <span>@L.Plural("editors_blockMaxReached", MaxBlocks!.Value)</span>
             </p>
+        }
+        else if (!State.Items.Any())
+        {
+            @* Empty editable block list (ZA-1374; bl-09, bl-09x, RV-475): dashed box with view_agenda icon, generic
+               heading, optional minimum line, and outlined secondary Add (+ optional Paste) inside .block-list-add *@
+            <div class="block-list-empty">
+                <span class="block-list-empty-icon" aria-hidden="true"><RadzenIcon Icon="view_agenda"/></span>
+                <p class="block-list-empty-title">@L["editors_noBlocksYet"]</p>
+                @if (SettingsModel.MinBlocks is > 0 and var min)
+                {
+                    <p class="block-list-empty-text">@L.Plural("editors_blockListEmptyMin", min)</p>
+                }
+                <div class="block-list-add">
+                    <RadzenButton @ref="_addButton" Icon="add" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                                  Text="@AddLabel" Click="@(() => AddBlockAtAsync(0))"/>
+                    @if (CanPaste)
+                    {
+                        <RadzenButton Icon="content_paste" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                                      Text="@L["editors_paste"]" Click="@PasteAtEndAsync"/>
+                    }
+                </div>
+            </div>
         }
         else
         {
