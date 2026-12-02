@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme p7f (2026-12-02, lane p7f on `ui-p7f`, RV-410–RV-415; not an audit run): the P7 review's fixes, ZA-1210…ZA-1220 (the D68 check asked again at the write, the users list's stale role and Show more, Delete on a role you may delete, the users' paging test, the sitemaps' repeated root, Show more after an edit or a delete, the SEO Stop's focus, the confirm's alert, AdminUI.md) and ZA-1221 (a flaky axe run, the same as ZA-1207), each with its regression test. Used: ZA-1210…ZA-1221, RV-410…RV-415 (ZA-1222…ZA-1229 and RV-416…RV-419 unused, skipped, not to be filled).
 UI programme p5c (2026-12-02, lane p5c on `ui-p5c`, RV-370–RV-375; not an audit run): R5.13, R5.16 (the Move panel and the delete refusals; its property and tab confirms left), R5.18, the type deletes, Move, Export and Import. ZA-1150 (a file that isn't JSON threw out of the type import, named in R5.18) and ZA-1151 (a merge left a 768px block of zauber-components.css open, met while taking the lane's shots) fixed, each with its regression test. Used: ZA-1150, ZA-1151, RV-370…RV-375 (ZA-1152…ZA-1164 and RV-376…RV-379 unused, skipped, not to be filled).
 UI programme P4, merge lane p4m (2026-12-02, on `ui-p4m`, RV-405–RV-407; not an audit run): lanes p4b and p4a brought together, with the integration they left (R4.7 on the redesigned rows, the Not allowed row, the settings form on R5.5's pattern). ZA-1205 (nested rows read only the ids format) and ZA-1206 (the sample FAQ preview read its list as ids) found in the merge and fixed with their tests. ZA-1207 (a flaky axe check on the languages page, also on the base) fixed in its test. Used: ZA-1205…ZA-1207, RV-405…RV-407 (ZA-1208, ZA-1209 and RV-408, RV-409 unused, skipped, not to be filled)
 UI programme P5b (2026-12-02, lane p5b on `ui-p5b`, RV-320–RV-328; not an audit run): the editor picker and the property settings panels (R5.4, R5.5, R5.11, R5.14, R5.15). ZA-1075 found by the lane's axe test and fixed with it. Used: ZA-1075, RV-320…RV-328 (ZA-1076…ZA-1089 and RV-329 unused).
@@ -118,6 +119,61 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme p7f (2026-12-02, the P7 review's fixes: ZA-1210…ZA-1221; on `ui-p7f`).** Not an audit run. The
+  fresh review of P7 (`review-p7/users-findings.md`, `settings-seo-findings.md`): all eleven findings checked in the
+  code at `af009fbf` and found as written (ZA-1214's cause is more than the review saw, below), recorded (`db5845b0`),
+  then fixed, each with a regression test that fails without its fix; ZA-1221 is a flaky test the lanes met (the P4
+  merge lane fixed the same as ZA-1207: the lead keeps one). The decisions are RV-410–RV-415 in
+  `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign p7f"), the behaviour in
+  `Docs/AdminUI.md`, the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; Components (bUnit) 1254: 1252 passed, 2 skipped (ZA-472); Core `ProviderQueryTests`, `PublicApiTests`, `ZauberTextResourceTests`, `SectionAccessTests` on SQLite, PostgreSQL (Docker) and SQL Server (MORPHEUS), 161 passed; the whole E2E project after the rebase on `971713d2`, 394: 358 passed, 35 skipped (the gated snapshot suite), 1 failed once (`UsersTreeTests.Role_opens_users_list_and_admin_has_no_menu`, the run's first test, its menu not shown within 20 s under the other lanes' load) and passed on three reruns with the Users and Roles classes.
+  - **ZA-1210 (Medium)**: Change password asked `CanEditUserAsync` only when its panel opened, and both Deletes only
+    before their confirm, then wrote with no fresh check: a user made an administrator (or given a section the editor
+    lacks, or the editor's Users taken away) while it was open was changed or deleted anyway. The panel asks right
+    before the reset and both delete items again once confirmed (RV-410). Tests:
+    `UsersReviewFixesTests.ZA1210_a_role_delete_…`, `ZA1210_a_user_delete_…`, `ZA1210_a_password_whose_access_goes_…`
+    (allowed when opened, refused at the write: nothing written). `92f55aee`.
+  - **ZA-1211 (Medium)**: the users list set the role after its awaits whoever was at the address then: two roles chosen
+    quickly in the tree, the first one's read ending last, showed its name, users and Edit role at the second's address
+    for good. A read for an address no longer shown is dropped, and a page of users is kept only for the role shown.
+    Test: `UsersReviewFixesTests.ZA1211_a_role_read_that_ends_after_another_role_was_opened_is_not_shown`. `afdbef4b`.
+  - **ZA-1212 (Low)**: Delete was offered on every role but Admin, so a non-administrator on a role they are not in had
+    an item that always refused (dead UI, RV-350), in the Users tree and the users list's Actions. Shown only where the
+    access service's rule for what is shown allows (`CanGiveRole`, RV-411). Tests:
+    `UsersReviewFixesTests.ZA1212_delete_is_offered_on_a_role_the_signed_in_user_is_in_or_to_an_administrator_only`,
+    `RestoreAndDeleteActionsTests.ZP280_…` (an administrator's). `92f55aee`.
+  - **ZA-1213 (Low)**: a change anywhere reloaded only the users list's first page shown, dropping the rows Show more
+    added (and a focused link in them). A reload reads every page shown in one query (`ListPages.PagesQuery`, RV-412).
+    Tests: `UsersReviewFixesTests.ZA1213_a_change_made_anywhere_keeps_the_users_show_more_added`, `…pages_shown_are_read_…`.
+    `afdbef4b`.
+  - **ZA-1214 (Low)**: the users' paging test passed with `MembershipService`'s `.ThenBy(p => p.Id)` removed. Two causes:
+    it compared sets, and the default users query includes the roles in split-query mode, for which EF orders by the
+    id after the date anyway. The users are saved in the reverse of the database's id order, the pages compared with
+    that order exactly, and a site's own query (`QueryUsersParameters.Query`, nothing included) is paged too, where only
+    the `ThenBy` orders the ties. Fails without it on SQLite and PostgreSQL (SQL Server's clustered key orders it
+    regardless). Test: itself (`ProviderQueryTests.R7_6_…`, three providers). `9d93f029`.
+  - **ZA-1215 (Low)**: a users test was named for an access-service call it did not check; renamed
+    `R7_7_RolesOf_is_the_user_signed_in_with_their_stored_roles_and_id`. `9d93f029`.
+  - **ZA-1216 (Medium)**: a stored sitemap list with two sitemaps for one website root (ZA-427's leftover) could not be
+    drawn on the Sitemaps page (rows keyed by the root: "More than one sibling … has the same key value") and the repeat
+    could not be deleted. Every read keeps the first for each root (`SeoSitemapList.OnePerRoot`, RV-413). Tests:
+    `SitemapListTests.ZA1216_a_repeated_website_root_is_read_once_…`, `ZA1216_the_sitemaps_page_draws_…`. `808a45d0`.
+  - **ZA-1217 (Medium)**: after "Show N more", an edit or a delete reloaded one page in the dictionary, the redirects and
+    the list view (P3's), so the rows went and the focus went to the wrong row or to Create. A reload reads the whole
+    pages shown (`ListPages.ReloadTake`, RV-412). Tests: `ListReloadTests.ZA1217_a_redirect_deleted_…` (the next row's
+    "…" given to the focus), `ZA1217_a_dictionary_item_deleted_or_edited_…`,
+    `ContentListViewTests.ZA1217_a_change_after_show_more_keeps_the_rows_it_added`. `9e6dd4e3`.
+  - **ZA-1218 (Low)**: pressing the SEO checker's Stop, or the run ending while it had the focus, dropped the focus.
+    Run takes it (`AdminStateButton.FocusAsync`, RV-414). Tests: `SeoCheckerTests.ZA1218_…` (three ways), E2E
+    `SeoTests.Page_checker_stop_by_keyboard_gives_the_focus_to_run` (with `HeldSeoCheck`). `28e220ba`.
+  - **ZA-1219 (Low)**: an `AdminConfirmOptions.Alert` with `Danger` or `RunAsync` had no focused button (red, or run as
+    a confirm that stays open). An alert reads neither (RV-415; public API, a release note). Test:
+    `ConfirmDialogTests.ZA1219_…` (three cases). `b53f49fc`.
+  - **ZA-1220 (Low)**: `Docs/AdminUI.md` still named Redirects and Sitemaps as lists not yet redrawn; they are with the
+    list pattern now, and no list is left on the old shape. The docs commit.
+  - **ZA-1221 (Low)**: `LanguagesTests` ran axe while the confirm was still fading in (Radzen's `rz-dialog-open-opacity`),
+    so under load a different test failed each rerun on a part-transparent button's contrast; it waits for the
+    dialog's animations to end, as the classes that run axe over a popup do. The same as ZA-1207 (P4 merge lane).
+    `b0ab54ec`.
 - **UI programme p5c (2026-12-02, R5.13, R5.16, R5.18: ZA-1150, ZA-1151; on `ui-p5c`).** Not an audit run. The
   decisions are RV-370–RV-375 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P5c"),
   the behaviour in `Docs/AdminUI.md` "Structure: delete, move, export and import" and `Docs/Services.md`.

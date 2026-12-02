@@ -18,7 +18,8 @@ namespace ZauberCMS.Components.ContextMenus.UsersMenus;
 
 /// <summary>
 /// Deletes a role from its node under Roles in the Users tree and from the role page's Actions (ZP-280, Roadmap D473;
-/// Umbraco's user group entity actions include Delete). Not offered on the Admin role, which nobody deletes (D68);
+/// Umbraco's user group entity actions include Delete). Not offered on the Admin role, which nobody deletes (D68), nor
+/// on a role the signed-in user may not delete (ZA-1212: <see cref="IBackOfficeAccessService.CanGiveRole"/>);
 /// asked first, naming it, after <see cref="IBackOfficeAccessService.CanDeleteRoleAsync"/> (someone who manages Users
 /// deletes only a role they are in), asked again once the answer is yes (ZA-1210), and the service refuses a role
 /// pages or media are restricted to. The role's open page leaves for the Users section (D223).

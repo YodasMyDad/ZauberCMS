@@ -184,7 +184,9 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   `Admin`) and give a role only sections they can open; can make a new role with those sections, and is put in it
   (as Umbraco puts a group's maker in the group), so they can go on managing and giving it. The pages ask
   `CanEditUserAsync`, `CanSetUserRolesAsync`, `CanEditRoleAsync`, `CanSaveRoleAsync`, `CanDeleteRoleAsync` before
-  each change (D27: the services do not check), and the dialogs disable what cannot be given. The `Admin` role
+  each change (D27: the services do not check), at the write itself and not only when a panel or confirm opens (the
+  Change password panel before the reset, each Delete once confirmed, Update roles once chosen; ZA-1210), and the
+  dialogs disable what cannot be given. The `Admin` role
   cannot be renamed or deleted by anyone (`IMembershipService` refuses, as it refuses removing the last
   administrator). No role that pages or media are restricted to can be deleted (it would open them to everyone,
   ZA-202); the role page asks before it deletes.
@@ -515,8 +517,9 @@ Users trees (ZP-280, Roadmap D473; Umbraco's entity actions include Delete for d
 so it is in the trees' menus and these pages' Actions, and the pages have no Delete button of their own:
 `DeleteContentTypeContextMenu` (`ContextMenus/Structure`: a type, element type, composition or folder; Structure access
 asked first), `DeleteRoleContextMenu` and `DeleteUserContextMenu` (`ContextMenus/UsersMenus`: a role's node under
-Roles, never Admin, after `CanDeleteRoleAsync`; the `User` the user page gives, after `CanEditUserAsync`, D68). Each asks
-first, naming the item, and shows the service's reason when it refuses (a role pages are restricted to, your own
+Roles, never Admin and only on a role the signed-in user may delete, `CanGiveRole` from their sign-in, then
+`CanDeleteRoleAsync`; the `User` the user page gives, after `CanEditUserAsync`, D68). Each asks the access service
+again once the answer is yes (ZA-1210, RV-410) and asks first, naming the item, and shows the service's reason when it refuses (a role pages are restricted to, your own
 account, the last administrator). A type's delete says what holds it back before it asks (below, "Structure: delete,
 move, export and import"). A page whose item is deleted, from its Actions,
 the tree or by someone else, leaves without asking, as D223's content pages do: the content type page for its folder
@@ -576,7 +579,8 @@ refuses the flip too (`content_elementTypeChangeInUse`, in the "Not saved" toast
 content type's pages (`QueryContentTypesParameters.IncludeUsage`: its pages, those in the recycle bin counted), an
 element type's pages that hold its blocks (`ContentTypeUsage.BlockPages`, each once with its address and how it holds
 them: live, draft only, recycle bin), a composition's types (`UsingCompositionId`), a folder's contents (any kind). Any
-of those is said in the admin's confirm as a short alert (`AdminConfirmOptions.Alert`: Close only, focused; body
+of those is said in the admin's confirm as a short alert (`AdminConfirmOptions.Alert`: Close only, the primary role
+and focused, `Danger` and `RunAsync` not read on it, ZA-1219; body
 `ContentTypeDeleteRefusal`, each type or page a link); only an item nothing holds back gets the red confirm. The
 service refuses the same deletes as the safety net, a composition's naming its types. `MoveContentType` (the Move
 panel) lists "The top level" and then the folders of the item's own tree only (`ContentTypeTree.FoldersOnly`), a
@@ -709,7 +713,9 @@ There are no user nodes. The installer gives the Admin role `admin_panel_setting
 **A role's users list** (`UsersList.razor`, R7.6, I02; the list view's pattern, as `ContentListView`): the band has
 the role's icon, its name as the h1 and "Role · {n} users" (the role's count, not the filter's), Edit role (only for a
 role the signed-in user may change, `CanEditRoleAsync`, RV-350) and the role's Actions (the Users tree's items for the
-role node, so a plugin's item for a role shows there too; the Admin role has none, so no button). One filter box over
+role node, so a plugin's item for a role shows there too; the Admin role has none, and Delete shows only on a role the
+user may delete, RV-411, so a role they are not in has no button). A role read for an address no longer shown (two
+roles chosen quickly in the tree, which reuses the page) is dropped (ZA-1211). One filter box over
 username and email (`QueryUsersParameters.SearchTerm`, which matches either, case-insensitive on every provider),
 no column filters or sorting; the users newest updated first, 50 a page on the server (`PageIndex`, no cap), with
 the pager; at 768px and below the stacked list with "Show 50 more". A role nobody has says so with no action
@@ -720,7 +726,8 @@ the pager; at 768px and below the stacked list with "Show 50 more". A role nobod
 the name box with "Last updated …" under it, Update roles (its own panel, which saves the page and the roles at once,
 then shows the stored user with the new roles' tabs) and the user's Actions: the Users tree's items for the stored
 `User`, which are `ChangePasswordContextMenu` ("Change password…": for the signed-in user it opens Your account,
-else the Change password panel after `CanEditUserAsync`) and `DeleteUserContextMenu` (never on your own account),
+else the Change password panel after `CanEditUserAsync`, which the panel asks again before it sets the password,
+ZA-1210) and `DeleteUserContextMenu` (never on your own account),
 and any plugin's. The page Actions menu is drawn as a tree's menu (`ActionMenu`: the item's name as its title row,
 the parts, the destructive item last in red; RV-353). When the user's roles have tabs they sit in the band,
 "Account" first, then each role's tabs, by role name and then by the role's tab order (ZA-1120); without them there
@@ -869,7 +876,8 @@ Settings › SEO (guide §7.5 C16, §7.10 H07–H09; mock-ups `admin/p23-*`–`p
   the checks run, one at a time, each result shown as it comes as one of Umbraco's health-check rows (a status tile,
   the check's name with its kind as screen-reader text, its message and extra lines), a skeleton row for the next
   check. An address that is not a full http(s) address is the field's error (`aria-invalid`, the focus on the box);
-  a page that cannot be loaded, the time running out or Stop is the notice above the results.
+  a page that cannot be loaded, the time running out or Stop is the notice above the results. Stop goes when the run
+  ends: when it was pressed or had the focus, Run beside it takes the focus (`AdminStateButton.FocusAsync`, ZA-1218).
 - **What a check is given** (`ISeoCheck`, an extension point): the address, the fetched HTML and the page being
   checked. The panel gives the page as stored (with its values; the menu loads it through `IContentService`) and the
   property's tab its page; the SEO checker page checks any address and gives **none** (`content` is `null` there), so
@@ -891,7 +899,9 @@ Settings › SEO (guide §7.5 C16, §7.10 H07–H09; mock-ups `admin/p23-*`–`p
   is the service's message under To URL (`seo_redirectLoop`).
 - **Sitemaps** (`SeoSitemaps.razor`): Create sitemap in the header; Name (the button that opens it), Website root and
   File; a row "…" with Delete (our confirm, `seo_deleteSitemapTitle`); no sorting or pages (a sitemap a website root
-  at most); the empty state. **The sitemap panel** (`Dialogs/NewSitemap.razor`, "Create sitemap" or "Edit sitemap"
+  at most: a stored list with a repeated root, which a released version could save, ZA-427, reads the first stored
+  for it everywhere, the page, each change and the generator, so the next change saves the list without the repeat;
+  `SeoSitemapList.OnePerRoot`, ZA-1216); the empty state. **The sitemap panel** (`Dialogs/NewSitemap.razor`, "Create sitemap" or "Edit sitemap"
   with the name under it): Website root (a root page, required), then Domain (a warning under it while it holds
   localhost; it was a toast after Save), Name (required; its help names the file as it is typed, "/sitemap.xml") and
   Content types (required; page types only: no element types, compositions or folders, ZA-1183). Save waits for a
@@ -1030,7 +1040,9 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
 - **A short alert** (guide §6.6 "confirms and short alerts"; R7.2, `admin/p20-a`): `Alert = true` on
   `AdminConfirmOptions` shows only the verb (`ConfirmText`, "Close"), primary and focused, no Cancel; the title says
   what is so ("Welsh (United Kingdom) can't be deleted"), `Text` why (the service's reason). For a refusal that is a
-  sentence to read and changed nothing (a language in use; `types/t11-a`), in place of a toast.
+  sentence to read and changed nothing (a language in use; `types/t11-a`), in place of a toast. An alert only tells:
+  `Danger` and `RunAsync` are not read on it, so its one button is never red, starts nothing and always has the
+  focus (ZA-1219, RV-415).
 - **A confirm that stays open for what it starts** (R3.13, guide §6.6, `workspace/c19-*`, RV-227): `Body` adds to the
   question (a name in bold, an option such as a check box: a component of its own, so it draws its own clicks);
   `RunAsync` (`Func<IProgress<AdminConfirmProgress>, Task<AdminConfirmResult>>`) is what the verb starts. The confirm
@@ -1442,17 +1454,18 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
 - **A page** starts with `<AdminPageHeader Title="…" Icon="…" Description="…">` and its `Actions` (Create, Add, the
   item's `EntityActionsMenu`) at the end of the same row: the title is the page's `<h1>` (Umbraco's workspace
   header). An editor gives its name box as `TitleContent`; its `Title` is then the h1 for screen readers only.
-  The shapes in use (Phase 10ui-2c, D390, D391): a **list or settings page** not yet redrawn (Redirects, Sitemaps) has
-  its title and its nav item's icon, Create in `Actions` and the grid in an `AdminBox`, named with the title and each
-  row's name a `GridRowName` ("Accessibility", Grids, D432). The redrawn lists (the content list view, R3.16;
-  Languages, Dictionary and the audit log, R7.2–R7.4) are the **list pattern** (guide §6.5): the workspace header band
+  The shapes in use (Phase 10ui-2c, D390, D391): the lists (the content list view, R3.16; Languages, Dictionary and
+  the audit log, R7.2–R7.4; Redirects and Sitemaps, R7.5; a role's users, R7.6) are the **list pattern** (guide §6.5;
+  no list is left on the old shape, the grid in an `AdminBox`, ZA-1220): the workspace header band
   (`.zauber-ws-head`: the icon tile, the title as the h1, Create in `.zauber-ws-actions`), one toolbar filter
   (`.zauber-list-search`, filtered on the server after 500 ms; Settings builds the grid filter string with
   `SettingsFilters.Contains`, the typed text a literal), then `.zauber-list-table` (named with the title, sortable
   headers as `.zauber-list-sort` buttons with `aria-sort`) and at 768px and below `.zauber-list-stack`, a row's actions
   in its "…" (`SettingsRowMenu` in Settings: "Actions for {0}", Delete in red after the title row, the focus to the
   next row's "…" after a delete), the empty and no-match states (`AdminEmptyState`, Clear filter) and the
-  `.zauber-list-pager`; a date in a list that is read as a time is `AdminDateText` ("Today, 09:12"); a **section's start page** has
+  `.zauber-list-pager`; at 768px and below "Show N more", and a list that loads again (a change made anywhere, a
+  row's panel closed, a row deleted) reads every page it shows, from its first row, in one query (`ListPages`), so
+  the rows Show more added stay and the focus stays on them or goes to the next row (ZA-1213, ZA-1217); a date in a list that is read as a time is `AdminDateText` ("Today, 09:12"); a **section's start page** has
   the section's name, Create in `Actions` and its dashboards as tabs in one `AdminBox` (`SectionDashboards`), each
   dashboard's parts headed `AdminHeading` (h2); an **editor** (the content type, role and user pages) puts the header
   inside its `EditForm` (Enter in the name box saves, the name's message shows under it; the summary stays first).

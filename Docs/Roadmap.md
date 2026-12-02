@@ -7821,6 +7821,38 @@ the two sections above. How it works: [BlockListEditor.md](BlockListEditor.md) �
   - The sample site's FAQ preview reads its list through `BlockListValue` (ZA-1206; `Docs/FrontEnd.md` "Blocks").
   - No schema or setting changed.
 
+### UI redesign p7f — the P7 review's fixes (ZA-1210–ZA-1221, RV-410–RV-415, `Docs/ui-ux/ROADMAP.md`)
+
+The P7 review's eleven findings on the Users, Settings and SEO pages, and a flaky test the lanes met; the decisions are
+RV-410–RV-415 in `Docs/ui-ux/ROADMAP.md`, the findings in `.audit/history.md`, the behaviour in
+[AdminUI.md](AdminUI.md) ("Access", Users, "SEO pages", the list pattern, the confirm).
+
+- **Release notes (D18):**
+  - **Behaviour change (ZA-1210, RV-410):** the Change password panel (`Admin/UsersSection/Dialogs/ChangePassword`)
+    asks `IBackOfficeAccessService.CanEditUserAsync` again right before it sets the password, and `DeleteUserContextMenu`
+    and `DeleteRoleContextMenu` ask again once their confirm is answered yes: a change the editor may no longer make
+    (the user made an administrator meanwhile, the editor's Users access taken away) is refused ("Password not
+    updated" or "'{0}' not deleted", with the reason) where it was made. A plugin that opens the Change password panel
+    itself gets the check too; a site's own access service is the one asked.
+  - **Behaviour change (ZA-1212, RV-411):** `DeleteRoleContextMenu` shows only on a role the signed-in user may delete
+    (an administrator any but Admin, anyone else a role they are in), through `IBackOfficeAccessService.CanGiveRole`
+    on their sign-in, so a site that replaced that rule sees it here too. A non-administrator no longer sees Delete on
+    a role they are not in (the item always refused it), in the Users tree, the role's users list or its page.
+  - **Behaviour change (ZA-1213, ZA-1217, RV-412):** after "Show N more", the content list view
+    (`ContentListView`), the dictionary, the SEO redirects and a role's users list keep the rows they show when they
+    load again (a change made anywhere, a row's panel closed, a row deleted); they went back to one page.
+  - **Behaviour change (ZA-1216, RV-413):** a stored sitemap list with two sitemaps for one website root (which an
+    earlier version could save, ZA-427) reads as the first of them, on the Sitemaps page, for each change and for
+    the sitemap generator; the next change saves the list without the repeat, and the repeat's file is no longer
+    written (the generator removes it as a file no sitemap names). The Sitemaps page could not be shown with one.
+  - **Behaviour change (ZA-1219, RV-415):** `AdminConfirmOptions.Alert` no longer reads `Danger` or `RunAsync`: an
+    alert's one button is always the primary verb, focused, and starts nothing. Set together they drew a red button
+    with nothing focused, or ran `RunAsync` as a confirm that stays open.
+  - **Behaviour change (ZA-1218, RV-414):** on the SEO checker, when Stop goes (pressed, or the run ending while it
+    has the focus) Run takes the focus.
+  - **New public member:** `AdminStateButton.FocusAsync()` gives the button the keyboard focus (additive).
+  - No text key added or removed, no schema or setting changed.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),
