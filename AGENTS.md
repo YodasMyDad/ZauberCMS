@@ -287,7 +287,7 @@ and how it was verified: [.audit/history.md](.audit/history.md).
 | Services, parameter classes, caching, results, audit, events | [Docs/Services.md](Docs/Services.md) |
 | Entities, mappings, migrations, provider gotchas | [Docs/Data.md](Docs/Data.md) |
 | Front-end views, layouts, blocks, helpers, routing | [Docs/FrontEnd.md](Docs/FrontEnd.md) |
-| Admin sections, nav, trees, context menus, dialogs, dashboards, accessibility (WCAG 2.1 AA, D150) | [Docs/AdminUI.md](Docs/AdminUI.md) |
+| Admin sections, nav, trees, context menus, dialogs, dashboards, accessibility (WCAG 2.2 AA, D150, D508) | [Docs/AdminUI.md](Docs/AdminUI.md) |
 | Admin text, translations, a site's own language for the admin | [Docs/AdminUI.md](Docs/AdminUI.md) "Localisation" |
 | Property editors and their settings | [Docs/Editors.md](Docs/Editors.md) |
 | Block list editor (nesting, previews, persistence, versions) | [Docs/BlockListEditor.md](Docs/BlockListEditor.md) |

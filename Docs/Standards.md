@@ -114,9 +114,9 @@ removed line is a breaking change for the release notes.
 - Admin UI: Radzen components + the shared building blocks (`EditorRow`, `PropertyInfo`, `TreeButton`, `IconButton`,
   `ItemChooser`, `UnsavedChangesGuard`, `OpenSidePanel`, the toast helper `AdminToast`; `AdminPageHeader`, `AdminBox`,
   `AdminHeading`, `AdminFooterActions` and the type roles of `zauber-components.css` (D507), never an inline style, a raw heading, a
-  Tailwind utility, `!important` or a hard-coded colour, and buttons from the vocabulary: `TypographyGuardTests`). See [AdminUI.md](AdminUI.md). The admin, the installer and the account
-  pages meet WCAG 2.1 AA (Roadmap D150): every control is named and reached with the keyboard, as
-  [AdminUI.md](AdminUI.md) "Accessibility" says; `AccessibilityGuardTests` checks icon buttons and click handlers.
+  Tailwind utility, `!important` or a hard-coded colour, and buttons from the vocabulary: `TypographyGuardTests`). See [AdminUI.md](AdminUI.md). The admin, the installer, the account
+  pages and the site fallback views meet WCAG 2.2 AA (Roadmap D150, D508): every control is named and reached with the keyboard, as
+  [AdminUI.md](AdminUI.md) "Accessibility" says; `AccessibilityGuardTests` checks icon buttons and click handlers, and `Wcag22SweepTests`, `MotionTests` and `KeyboardJourneyTests` verify WCAG 2.2 AA end to end.
 - Text a person reads (admin, installer, account pages, Core messages shown to them) is never a literal: it is
   `L["area_name"]` / `IStringLocalizer<ZauberText>` with the English in the area's `.resx` (D37, D90–D97; the rules
   and area table are [AdminUI.md](AdminUI.md) "Localisation"; a guard test checks the converted folders).

@@ -2055,13 +2055,20 @@ ZauberCMS's own files when the tests run, the warning a site's and a plugin's wh
 `ServiceCollection` registers the text too (every component has `L`): `AdminRenderer.AddImportedServices` in
 `tests/ZauberCMS.Components.Tests/Shared` does it, with the Core services `_Imports.razor` injects.
 
-## Accessibility (Roadmap D150–D156)
+## Accessibility (Roadmap D150–D156, D508)
 
-The admin, the installer and the account pages aim at **WCAG 2.1 AA**, as Umbraco's back office does (D150): every
-control is reached and used with the keyboard, says what it is and what it is called to a screen reader, and shows
-where the focus is. Radzen's own keyboard and screen-reader support is used where it exists (trees, menus, the
+The admin, the installer, the account pages and the site fallback views meet **WCAG 2.2 AA** (D150, D508): every
+control is reached and used with the keyboard, says what it is and what it is called to a screen reader, and shows a
+2px focus ring (`--zauber-focus-width`, `--zauber-color-focus`) that is never obscured by sticky headers or footers
+(WCAG 2.4.11; `scroll-padding-*` on scroll containers). Interactive targets are at least 24×24 CSS px at desktop and
+44×44 CSS px at `max-width: 768px` (WCAG 2.5.8), screens reflow at 320 CSS px without horizontal page overflow
+(WCAG 1.4.10; grids and tab bars scroll inside their own boxes), dragging actions have keyboard and single-pointer
+alternatives (WCAG 2.5.7), and `prefers-reduced-motion: reduce` zeros every transition and animation and turns off
+skeleton shimmer (`zauber-theme.css`, `zauber-components.css`, `BlazoredModalInstance.razor.css`, `InstallerAssets.cs`,
+and SortableJS instances). Radzen's own keyboard and screen-reader support is used where it exists (trees, menus, the
 context menu, tabs, grids, drop-downs, Radzen's dialogs); the rules below cover what ZauberCMS and plugins build
-round it. All the text they add (`aria-label`, `title`, captions) is localised like any other (`L["…"]`).
+round it. All the text they add (`aria-label`, `title`, captions) is localised like any other (`L["…"]`). Checked end
+to end by `Wcag22SweepTests`, `MotionTests` and `KeyboardJourneyTests` (zero axe-core WCAG 2.2 AA violations).
 
 - **Icon-only buttons have a name (D151).** Use `<IconButton Icon="delete" Label="@L["general_delete"]" Click="…"/>`
   (`Shared/IconButton.razor`): the label is the button's `aria-label` and its tooltip. It takes RadzenButton's
