@@ -258,11 +258,13 @@ public partial class MembershipService
 
         query = parameters.OrderBy switch
         {
-            GetRolesOrderBy.Name => query.OrderBy(p => p.Name),
-            GetRolesOrderBy.NameDescending => query.OrderByDescending(p => p.Name),
-            GetRolesOrderBy.DateCreated => query.OrderBy(p => p.DateCreated),
-            GetRolesOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated),
-            _ => query.OrderByDescending(p => p.DateCreated)
+            GetRolesOrderBy.Name => query.OrderBy(p => p.Name).ThenBy(p => p.Id),
+            GetRolesOrderBy.NameDescending => query.OrderByDescending(p => p.Name).ThenBy(p => p.Id),
+            GetRolesOrderBy.DateCreated => query.OrderBy(p => p.DateCreated).ThenBy(p => p.Id),
+            GetRolesOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated).ThenBy(p => p.Id),
+            GetRolesOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated).ThenBy(p => p.Id),
+            GetRolesOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated).ThenBy(p => p.Id),
+            _ => query.OrderByDescending(p => p.DateCreated).ThenBy(p => p.Id)
         };
 
         return await query.ToPaginatedListAsync(parameters.PageIndex, parameters.AmountPerPage, cancellationToken);

@@ -212,8 +212,9 @@ public partial class ContentService(
         }
 
         result.Count = await query.CountAsync(cancellationToken);
-        result.Items = await query.Skip(parameters.Skip).Take(parameters.Take)
-            .ToListAsync(cancellationToken: cancellationToken);
+        result.Items = parameters.Take > 0
+            ? await query.Skip(parameters.Skip).Take(parameters.Take).ToListAsync(cancellationToken: cancellationToken)
+            : [];
         return result;
     }
 

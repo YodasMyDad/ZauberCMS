@@ -289,13 +289,13 @@
     {
         try
         {
-            // Real total count without loading 100 rows' PropertyData (R8.2)
-            var result = await ContentService.QueryContentAsync(new QueryContentParameters
+            // Real total count without fetching rows, PropertyData, or UnpublishedContent (R8.2, ZA-1469)
+            var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
             {
                 OnlyUnpublished = true,
-                AmountPerPage = 1
+                Take = 0
             });
-            _unpublishedCount = result.TotalItems;
+            _unpublishedCount = result.Count;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

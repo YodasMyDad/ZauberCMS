@@ -9,6 +9,7 @@ using ZauberCMS.Components.Admin.MediaSection.Buttons;
 using ZauberCMS.Components.Tests.Shared;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Content.Parameters;
 using ZauberCMS.Core.Localization;
 using ZauberCMS.Core.Media.Interfaces;
 using ZauberCMS.Core.Media.Models;
@@ -149,8 +150,6 @@ public class ContentAndMediaTests
     [Fact]
     public async Task The_content_dashboards_unpublished_count_is_a_button_described_by_its_help()
     {
-        var unpublished = new Content { Name = "Draft page" };
-
         var html = await AdminRenderer.RenderAsync<MainContentDashboard>(services =>
         {
             services.AddRadzenComponents();
@@ -161,11 +160,11 @@ public class ContentAndMediaTests
                 nameof(IMembershipService.GetCurrentUserAsync) => Task.FromResult<User?>(null),
                 _ => throw new InvalidOperationException($"{method.Name} was not expected")
             }));
-            services.AddSingleton(Fake<IContentService>.Create((method, _) => method.Name switch
+            services.AddSingleton(Fake<IContentService>.Create((method, args) => method.Name switch
             {
+                nameof(IContentService.GetDataGridContentAsync) when args?[0] is DataGridContentParameters { OnlyUnpublished: true, Take: 0 } =>
+                    Task.FromResult(new DataGridResult<Content> { Count = 1, Items = [] }),
                 nameof(IContentService.GetDataGridContentAsync) => Task.FromResult(new DataGridResult<Content>()),
-                nameof(IContentService.QueryContentAsync) =>
-                    Task.FromResult(new PaginatedList<Content> { Items = [unpublished], TotalItems = 1 }),
                 nameof(IContentService.QueryContentTypesAsync) =>
                     Task.FromResult(new PaginatedList<ContentType>()),
                 _ => throw new InvalidOperationException($"{method.Name} was not expected")
