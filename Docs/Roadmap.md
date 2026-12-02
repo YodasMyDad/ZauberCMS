@@ -8003,6 +8003,28 @@ read. How it works: [BlockListEditor.md](BlockListEditor.md) §1, §3, §5, §7,
     `ContentPropertyForm` (one item's tabs, properties, values and validation, taken out of `ContentEditor`).
   - Text keys added: `Editors.resx` `editors_blockView` ("Block view"). None removed.
 
+### UI redesign P7x — the after-P7 comparison with the mock-ups (ZA-1240–ZA-1258, RV-430–RV-436, `Docs/ui-ux/ROADMAP.md`)
+
+Every P7 screen shot against its approved mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p7`), its defects fixed, its
+open calls decided (RV-430–RV-436), the lead's two extra items (a role property's panels, a flaky SEO test); the
+findings in `.audit/history.md`, the confirm's focus in [AdminUI.md](AdminUI.md).
+
+- **Release notes (D18):**
+  - **Behaviour change (ZA-1258):** a confirm (`AdminConfirm`) whose focus-holding script starts after the person has
+    already moved on in it (Tab to the verb on a slow connection) leaves the focus there; it moved it back to Cancel,
+    so their Enter cancelled.
+  - **Behaviour change (ZA-1241, ZA-1242):** on a role's page, a property's Move to another tab panel is "Move to
+    another tab" with the property's name under it, the lede naming the role, and the property's own tab listed but not
+    to be chosen; its Settings panel says "These settings belong to {property} on {role} only." (as the type editor's).
+  - **Behaviour change (ZA-1257):** on a role's tab the first property has no Move up and the last no Move down.
+  - **Look (ZA-1243–ZA-1256):** the settings, SEO and users pages measure as their mock-ups (spacing, a stepper on
+    Global settings' numbers, the dictionary key at 13px, the row "…" menus end-aligned under their buttons, the
+    sidebar's group captions, a side panel's summary and footer, the sitemap's content types as the checkbox list,
+    the SEO property's tab rows, the users' checkboxes, small tab tools on a role); "User not found" and "Role not
+    found" show `person_off`. A site's own CSS over `zauber-components.css` classes may see these.
+  - No public type or member added or removed, no text key added or removed, no schema or setting changed.
+    `EntityActionsMenu.razor.js` has a new export, `anchorEnd` (internal script).
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

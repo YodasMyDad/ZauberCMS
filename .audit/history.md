@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P7x (2026-12-02, lane p7x on `ui-p7x`, RV-430–RV-436; not an audit run): the after-P7 comparison with the approved mock-ups (`pairs-p7`): ZA-1240 (the snapshot suite's users list at 768px and below), ZA-1243…ZA-1257 (the pairs' defects), and the lead's items ZA-1241, ZA-1242 (a role property's panels) and ZA-1258 (a confirm took a moved-on focus back to Cancel: the SEO redirect test's flake), each fixed with its regression test. Used: ZA-1240…ZA-1258, RV-430…RV-436 (ZA-1259 and RV-437…RV-439 unused, skipped, not to be filled).
 UI programme p7f (2026-12-02, lane p7f on `ui-p7f`, RV-410–RV-415; not an audit run): the P7 review's fixes, ZA-1210…ZA-1220 (the D68 check asked again at the write, the users list's stale role and Show more, Delete on a role you may delete, the users' paging test, the sitemaps' repeated root, Show more after an edit or a delete, the SEO Stop's focus, the confirm's alert, AdminUI.md) and ZA-1221 (a flaky axe run, the same as ZA-1207), each with its regression test. Used: ZA-1210…ZA-1221, RV-410…RV-415 (ZA-1222…ZA-1229 and RV-416…RV-419 unused, skipped, not to be filled).
 UI programme p6b (2026-12-02, lane p6b on `ui-p6b`, RV-380–RV-385; not an audit run): R6.3, the media item workspace, and R6.4's last part (the old Create folder addresses). ZA-1166 (a media use inside a block named the block) fixed with its test; ZA-1165 (a view bar keeps the first Tab) found and left open in `report.md` (its fix is shared by every workspace). A fresh review of the lane's diff found its own slips (Details removed while Info showed, Info given the unsaved item, the focus after Remove, a binned image with no file, the "first 100" line at exactly 100, a block no page holds dropped), fixed in `dc0cacb9` with tests. Used: ZA-1165, ZA-1166, RV-380…RV-385 (ZA-1167…ZA-1179 and RV-386…RV-389 unused, skipped, not to be filled).
 UI programme p5d (2026-12-02, lane p5d on `ui-p5d`, RV-400–RV-404; not an audit run): R5.6, R5.7, R5.12 and R5.16's last part, the type page's Structure and Settings views, a composition's Used by, create, copy and folders. ZA-1195 and ZA-1196 (lane p5a's two leftovers) recorded and fixed, each with a regression test seen failing first. Used: ZA-1195, ZA-1196, RV-400…RV-404 (ZA-1197…ZA-1204 unused, skipped, not to be filled).
@@ -129,6 +130,73 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     confirm's danger Delete over the Edit tab panel). `AxeReport` now waits for every timed animation on the page
     to end first (not a spinner's, which runs for ever, nor a scroll-driven one). Test: that test, 3 runs, and the
     accessibility, languages and nested block classes.
+- **UI programme P7x (2026-12-02, the after-P7 comparison with the mock-ups: ZA-1240…ZA-1258; on `ui-p7x`).** Not an
+  audit run. Every P7 screen (R7.1–R7.8's mock-ups, 71 states, light and dark) was shot from the base `e9ce38b8` and
+  paired with its mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p7`, README with each pair's verdict); the
+  differences no decision covered were fixed, each with a test that failed before its fix (`P7MockupPairsTests`
+  16 of 16, `RolesTests` and `ConfirmTests` one each), the open calls decided as RV-430–RV-436
+  (`Docs/ui-ux/ROADMAP.md`); the release notes in `Docs/Roadmap.md` ("UI redesign P7x"); the confirm's focus in
+  `Docs/AdminUI.md`; the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. The findings were fixed in the lane, not left open. The fixed pairs (`pairs-p7/fixed/`) were measured again by a
+  fresh agent, whose two finds were fixed too (`dc5d5cf9`, `29885433`). Tests: release build 0 warnings; bUnit 1274 (1272 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` and `PublicApiTests` 17 passed; the whole E2E project at `cfb235a7` 425 tests: 385 passed, 39 skipped, 1 failed (`ImageCropperTests.ZA854_…`, "the test's data was not all removed: the media folder", under the full run's load; passed 3 of 3 alone; not P7, for the lead); after `dc5d5cf9`, `29885433`, `8a1c0ec4` the users, settings, SEO, confirm, editor and pairs classes again: all passed; the gated snapshot suite 35 screens passed, axe 0; the capture class 286 axe runs, 0 violations; 84 keyboard journeys clean but the list box's ring the walk does not read (RV-435).
+  - **ZA-1240 (Low)**: the gated snapshot suite's I02 (a role's users) waited for the table's rows, which R7.6 hides
+    at 768px and below: it timed out at 390 and 768 and shot nothing there. It waits for the table's visible rows or
+    the stacked list's. Test: the gated suite's I02 at 390 and 768. `46d05870`.
+  - **ZA-1241 (Low)**: a role property's Move to another tab panel was "Change tab" with the tabs only: no property
+    name under the title, no lede naming the role, the property's own tab choosable. `RoleEditor.ChangeTab` passes what
+    the type editor's does (title, sub line, icon, `CurrentTabAlias` by the property's tab, `PropertyName`,
+    `TypeName`). **ZA-1242 (Low)**: its Settings panel named no owner; it passes `OwnerName` (the role's name).
+    Test: `RolesTests.A_role_property_s_move_and_settings_panels_name_the_property_and_the_role` (failed before:
+    "Change tab"). `ac417693`.
+  - **ZA-1243 (Low)**: Global settings' two numbers were bare `RadzenNumeric`, not the one stepper (`zauber-num`;
+    `p06-a`, guide §6.2). Test: `P7MockupPairsTests.ZA1243_…` (1440 and 390). `ad88e74d`.
+  - **ZA-1244 (Low)**: the dictionary key was 14px; `p03-d`, `p03-e` draw 13px. Test: `ZA1244_…`. `ad88e74d`.
+  - **ZA-1245 (Low)**: at 768px and below a card's first row started 4px high (`p06-c`, `p20-e`, `p04-h`), and a row's
+    two-line text area was 56px against 58 (`p03-e`). Test: `ZA1245_…`. `ad88e74d`.
+  - **ZA-1246 (Low)**: at 768px and below the selected tab's 2px underline showed one pixel: the tab strip scrolls and
+    so clips it, and the tab overhangs it by 1px. Test: `ZA1246_…`. `ad88e74d`.
+  - **ZA-1247 (Low)**: the list pager padded 8px with its pages 4px apart (drawn 10 and 2); a stacked row's "…" was
+    space-2 from the card's edge (drawn space-4); the audit log's stacked rows overrode the shared 64px row. Test:
+    `ZA1247_…`. `ad88e74d`.
+  - **ZA-1248 (Low)**: a settings list's row "…" menu was anchored on the row's inline wrapper (its foot 9px above
+    the button's) at the button's start, and Radzen pushed it left past the card; it opens a step under the button,
+    its end on the button's end (`p20-c`; `EntityActionsMenu.razor.js` `anchorEnd`, additive). Test: `ZA1248_…`.
+    `ad88e74d`; at 768px and below it answered for the table's hidden button too and opened the menu off the window:
+    a button with no box has no anchor (the test at 390 too), `dc5d5cf9`.
+  - **ZA-1249 (Low)**: the sidebar's first group caption sat 12px high and each later one 8px low (the mock-ups'
+    `.zauber-group-title` is a space-3 step under what is above it). Every section with captions. Test: `ZA1249_…`.
+    `ad88e74d`.
+  - **ZA-1250 (Low)**: a side panel's summary sat space-4 above its card (guide §6.6: space-5) and its footer's
+    buttons were 8px apart (the panel shell's `.zp-foot`: 12, 8 at 768px). Every side panel. Test: `ZA1250_…`.
+    `ad88e74d`.
+  - **ZA-1251 (Low)**: the redirect panel's regex note sat 8px under its switch (drawn 12) and the redirects table's
+    To URL 9px from its arrow (drawn 12). Test: `ZA1251_…`. `ad88e74d`.
+  - **ZA-1252 (Low)**: the sitemap's content types had Radzen's bare filter in a 38px head (`p25-b`), and the keyboard
+    pass found the filter showing its focus by its border's colour alone; it is the checkbox list, whose filter takes
+    the text box's ring. Test: `ZA1252_…`. `ad88e74d`.
+  - **ZA-1253 (Low)**: in the SEO property's checker tab the address row sat 16px low (the tab strip's step on top of
+    the row's) and its label 8px high (the full-width row's `padding-top: 0` reached the rows inside it; `p26-b`).
+    Test: `ZA1253_…`. `ad88e74d`; the self-review found the fix outranking the stacking rules (8px over a stacked
+    label at 390): it goes there too, the test at 390 as well, `8a1c0ec4`.
+  - **ZA-1254 (Low)**: the user page's "Last updated" icon was 20px, its band 2px taller than drawn. Test:
+    `ZA1254_…`. `ad88e74d`.
+  - **ZA-1255 (Low)**: the section and role checkboxes kept Radzen's inner stack's gap (16px between sections, a 36px
+    pitch, boxes 8px above their names), a section the editor can't give was in the text colour, and the Update roles
+    and Change password cards were plain boxes (`p04-c`, `p04-d`, `p04-f`, `p12-d`). Test: `ZA1255_…`. `ad88e74d`;
+    the 36px items then sat 8px under the "Sections" label (the list's space-2 top, for 20px boxes): no top, the
+    limit line a space-2 step under them, the test checking the row on the label's line, `29885433`.
+  - **ZA-1256 (Low)**: a role's tab tools were md buttons (36px; at 390 they wrapped), and "User not found" showed
+    `search_off` where `p11-c` draws `person_off` ("Role not found" copies it). Test: `ZA1256_…`. `ad88e74d`.
+  - **ZA-1257 (Low)**: on a role's tab the first property's Move up and the last's Move down were live and did nothing
+    (dead UI, guide §2.1); the type editor's bounds are passed. Test: `ZA1257_…`. `ad88e74d`.
+  - **ZA-1258 (Medium)**: `AdminConfirm` focuses Cancel as it is drawn, then loads and starts its focus-holding
+    script, which took the focus back to Cancel whenever it was elsewhere: a keyboard user who had already pressed Tab
+    to the verb on a slow circuit was moved back, and their Enter cancelled. Under the full E2E run's load,
+    `SeoTests.Redirect_deleted_by_keyboard_gives_the_focus_to_the_next_row` saw its row stay (rework-2026 `8c57ae11`).
+    The script leaves a focus already in the confirm where it is. Test:
+    `ConfirmTests.ZA1258_a_focus_moved_on_before_the_confirm_s_script_comes_stays_where_it_is` (the script's request
+    held until after the Tab; failed before); SeoTests run several times beside other E2E classes, passed.
+    `dc2ef827`.
+
 - **UI programme p7f (2026-12-02, the P7 review's fixes: ZA-1210…ZA-1221; on `ui-p7f`).** Not an audit run. The
   fresh review of P7 (`review-p7/users-findings.md`, `settings-seo-findings.md`): all eleven findings checked in the
   code at `af009fbf` and found as written (ZA-1214's cause is more than the review saw, below), recorded (`db5845b0`),

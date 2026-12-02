@@ -1086,7 +1086,8 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   and Unpublish are not red); `Icon` is the optional lead icon, in the danger tone with `Danger`, else the
   information tone, or `IconTone` (`AdminConfirmTone`: Danger, Warning, Info). The focus starts on Cancel (RV-32)
   and stays in the confirm while it is open, even when the menu it was chosen from hands it back, then goes back to
-  what opened it (`AdminConfirm.razor.js`, ZA-770);
+  what opened it (`AdminConfirm.razor.js`, ZA-770); a focus already moved on in the confirm when that script starts
+  (Tab to the verb on a slow circuit) is left where it is (ZA-1258);
   at 768px and below it is a sheet at the bottom with the verb on top. The tree's Move to recycle bin uses it; the
   other confirms move onto it screen by screen (R3.16, R3.22 and the rest).
 - **A short alert** (guide §6.6 "confirms and short alerts"; R7.2, `admin/p20-a`): `Alert = true` on
