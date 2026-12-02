@@ -395,6 +395,37 @@ public class MockupPairsTests(AdminSite site)
             await Assertions.Expect(panel.Locator(".zauber-tree-thumb")).ToHaveCountAsync(0);
         }, Pickers());
 
+    // RV-283: a pressed tool of the ZauberCMS editor (the paragraph's alignment, Bold in bold text) is Umbraco's
+    // outline look: no fill, the control's edge, the title colour; the package filled it with the accent
+    [Fact]
+    public async Task RV283_a_pressed_tool_of_the_ZauberCMS_editor_is_outlined_not_filled()
+    {
+        var made = await EditorTestPage.CreateAsync(site, "Pressed tools",
+            new EditorTestProperty("Introduction", "introduction", new ZauberCMSEditorProperty(), null, "<p>Fenwick Hale.</p>"));
+        IBrowserContext? context = null;
+        try
+        {
+            context = await site.NewContextAsync(1440, 900);
+            var page = await OpenAsync(context, made.PageId);
+            var pressed = Group(page, "Introduction").Locator(".rte-toolbar-btn[aria-pressed=true]").First;
+            await pressed.WaitForAsync();
+
+            Assert.Equal("rgba(0, 0, 0, 0)", await StyleAsync(pressed, "backgroundColor"));
+            Assert.Equal(await TokenColourAsync(page, "--zauber-color-text-title"), await StyleAsync(pressed, "color"));
+            Assert.Equal(await TokenColourAsync(page, "--zauber-color-border-control") + " 0px 0px 0px 1px inset",
+                await StyleAsync(pressed, "boxShadow"));
+        }
+        finally
+        {
+            if (context != null)
+            {
+                await context.DisposeAsync();
+            }
+
+            await made.RemoveAsync();
+        }
+    }
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after

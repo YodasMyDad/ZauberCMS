@@ -5277,6 +5277,20 @@ button.zauber-tree-load-more {
   font-weight: 500;
 }
 
+/* A pressed tool (aria-pressed, .rte-btn-active: the alignment the text has, Bold in bold text, the dark theme
+   switch while it is on) in Umbraco's outline look (its Tiptap toolbar's look="outline" for an active tool): no fill,
+   the control's edge, the title colour; the package filled it with the accent, so the paragraph's own alignment shone
+   at rest (RV-283) */
+.zauber-zrte .zauber-rte .rte-toolbar-btn:is([aria-pressed="true"], .rte-btn-active) {
+  background-color: transparent;
+  color: var(--zauber-color-text-title);
+  box-shadow: inset 0 0 0 var(--rz-border-width) var(--zauber-color-border-control);
+}
+
+.zauber-zrte .zauber-rte .rte-toolbar-btn:is([aria-pressed="true"], .rte-btn-active):hover:not(:disabled) {
+  background-color: var(--zauber-color-surface-hover);
+}
+
 /* TinyMCE (.tox-tinymce in .zauber-tinymce): its frame; its own blue outline round the edit area (oxide's
    .tox-edit-area::before) is off, the ring is round the whole editor */
 .zauber-tinymce .tox.tox-tinymce {
