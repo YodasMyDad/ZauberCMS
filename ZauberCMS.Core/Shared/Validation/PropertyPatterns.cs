@@ -132,21 +132,36 @@ public static class PropertyPatterns
     public const string SwitchEditorAlias = "ZauberCMS.TrueFalse";
 
     /// <summary>
-    /// True when <paramref name="value"/> does not give a required <paramref name="property"/> a value: it is empty, or,
-    /// for the switch (<see cref="SwitchEditorAlias"/>), off. A required switch must be on, as Umbraco's mandatory
-    /// toggle (<c>TrueFalseValueRequiredValidator</c>; ZA-851): once turned off its value "False" was not empty, so it
-    /// passed.
+    /// True when <paramref name="value"/> does not give a required <paramref name="property"/> a value: it is empty, an
+    /// empty JSON list or object (<c>[]</c>, <c>{}</c>, white space ignored), or, for the switch
+    /// (<see cref="SwitchEditorAlias"/>), off. An editor that stores a list or a map writes <c>[]</c> or <c>{}</c> once
+    /// its last entry goes (List, Dictionary, the component picker), which passed as a value (ZA-868); Umbraco's
+    /// mandatory check counts an empty JSON value as empty (<c>RequiredValidator.ValidateRequired</c>,
+    /// <c>DetectIsEmptyJson</c>). A required switch must be on, as Umbraco's mandatory toggle
+    /// (<c>TrueFalseValueRequiredValidator</c>; ZA-851): once turned off its value "False" was not empty, so it passed.
     /// </summary>
     public static bool IsMissing(PropertyType property, string? value)
     {
         ArgumentNullException.ThrowIfNull(property);
-        if (value.IsNullOrWhiteSpace())
+        if (value.IsNullOrWhiteSpace() || IsEmptyJson(value))
         {
             return true;
         }
 
         return string.Equals(property.ComponentAlias, SwitchEditorAlias, StringComparison.OrdinalIgnoreCase) &&
                bool.TryParse(value.Trim(), out var on) && !on;
+    }
+
+    // An empty JSON list or object, white space ignored ("[ ]", "{\n}"), as Umbraco's DetectIsEmptyJson reads it
+    private static bool IsEmptyJson(string value)
+    {
+        var text = value.AsSpan().Trim();
+        if (text.Length < 2 || !((text[0] == '[' && text[^1] == ']') || (text[0] == '{' && text[^1] == '}')))
+        {
+            return false;
+        }
+
+        return text[1..^1].IsWhiteSpace();
     }
 
     /// <summary>

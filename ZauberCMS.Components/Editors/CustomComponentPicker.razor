@@ -99,7 +99,9 @@ else
             return;
         }
 
-        Value = JsonSerializer.Serialize(SelectedValues);
+        // Clear leaves Radzen's value null: stored as no components ("[]"), as removing the last chip stores it, not
+        // "null", which the page's required check took for a value (ZA-868)
+        Value = JsonSerializer.Serialize(SelectedValues ?? []);
         await ValueChanged.InvokeAsync(Value);
     }
 }

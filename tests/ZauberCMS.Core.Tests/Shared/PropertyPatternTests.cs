@@ -149,6 +149,63 @@ public class PropertyPatternTests : IAsyncLifetime
         Assert.Equal(fromEditor, fromTree);
     }
 
+    // ZA-868: an editor that stores a list or a map writes "[]" or "{}" once its last entry goes, which passed the
+    // required check as a value; an empty JSON list or object is no value (Umbraco's DetectIsEmptyJson), white space
+    // ignored, and anything in it is one
+    [Theory]
+    [InlineData("[]", true)]
+    [InlineData("{}", true)]
+    [InlineData(" [ ] ", true)]
+    [InlineData("{\r\n}", true)]
+    [InlineData("[\"Amara Okafor\"]", false)]
+    [InlineData("{\"Phone\":\"020 7946 0000\"}", false)]
+    [InlineData("[", false)]
+    [InlineData("[x]", false)]
+    [InlineData("Plain text", false)]
+    public void ZA868_an_empty_json_list_or_object_is_no_value(string value, bool missing) =>
+        Assert.Equal(missing, PropertyPatterns.IsMissing(new PropertyType { ComponentAlias = "ZauberCMS.ListManager" }, value));
+
+    [Fact]
+    public async Task ZA868_a_required_list_dictionary_or_component_picker_left_empty_is_refused()
+    {
+        var team = new PropertyType
+        {
+            Name = "Project team", Alias = "team", Component = "ZauberCMS.Components.Editors.ListManagerProperty",
+            ComponentAlias = "ZauberCMS.ListManager", IsRequired = true
+        };
+        var contacts = new PropertyType
+        {
+            Name = "Contacts", Alias = "contacts", Component = "ZauberCMS.Components.Editors.DictionaryManagerProperty",
+            ComponentAlias = "ZauberCMS.DictionaryManager", IsRequired = true
+        };
+        var sidebar = new PropertyType
+        {
+            Name = "Sidebar", Alias = "sidebar", Component = "ZauberCMS.Components.Editors.CustomComponentPicker",
+            ComponentAlias = "ZauberCMS.CustomComponentPicker", IsRequired = true
+        };
+        var type = await SaveTypeAsync(new ContentType { Name = "Project", Alias = "project", ContentProperties = [team, contacts, sidebar] });
+
+        // Each editor's value once its last entry was removed
+        var page = new ZauberCMS.Core.Content.Models.Content { Name = "Riverside", ContentTypeId = type.Id };
+        page.PropertyData.Add(new ContentPropertyValue { ContentTypePropertyId = team.Id, Alias = "team", Value = "[]" });
+        page.PropertyData.Add(new ContentPropertyValue { ContentTypePropertyId = contacts.Id, Alias = "contacts", Value = "{}" });
+        page.PropertyData.Add(new ContentPropertyValue { ContentTypePropertyId = sidebar.Id, Alias = "sidebar", Value = "[]" });
+
+        Assert.Equal(
+            [
+                (ValidationFields.PropertyValue(team.Id), "Project team is required"),
+                (ValidationFields.PropertyValue(contacts.Id), "Contacts is required"),
+                (ValidationFields.PropertyValue(sidebar.Id), "Sidebar is required")
+            ],
+            (await ValidatePageAsync(page)).FieldErrors.Select(x => (x.Field, x.Message)));
+
+        // With an entry each, the page passes
+        page.PropertyData[0].Value = "[\"Amara Okafor\"]";
+        page.PropertyData[1].Value = "{\"Phone\":\"020 7946 0000\"}";
+        page.PropertyData[2].Value = "[\"Site.Components.ContactForm\"]";
+        Assert.Empty((await ValidatePageAsync(page)).FieldErrors);
+    }
+
     [Fact]
     public async Task A_compositions_pattern_is_checked_on_the_page()
     {

@@ -7,6 +7,8 @@ using ZauberCMS.Components.Tests.Accessibility;
 using ZauberCMS.Components.Tests.Shared;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Plugins;
+using ZauberCMS.Core.Shared.Models;
+using ZauberCMS.Core.Shared.Validation;
 
 namespace ZauberCMS.Components.Tests.Editors;
 
@@ -53,6 +55,23 @@ public class CustomComponentPickerVisualStateTests
         Assert.Equal("Contact form, Office map", host.Rendered.Find(".zauber-ro").TextContent);
         Assert.Empty(host.Rendered.FindAll(".rz-dropdown"));
         Assert.Empty(host.Rendered.FindAll("button"));
+    });
+
+    // Bug (ZA-868): with its last component removed (its chip's remove, or Clear) the picker stored "[]", which the
+    // page's required check took for a value
+    [Theory]
+    [InlineData(".rz-chip button")]
+    [InlineData(".rz-dropdown-clear-icon")]
+    public void ZA868_a_required_picker_whose_last_component_is_removed_is_refused(string remove) => WithProbes(context =>
+    {
+        var host = EditorHost.Render<CustomComponentPicker>(context, "Sidebar",
+            JsonSerializer.Serialize(new[] { typeof(SidebarContactForm).FullName }));
+
+        host.Rendered.Find(remove).Click();
+
+        var sent = host.Changes[^1];
+        Assert.True(PropertyPatterns.IsMissing(
+            new PropertyType { ComponentAlias = "ZauberCMS.CustomComponentPicker", IsRequired = true }, sent), sent);
     });
 
     private static void WithProbes(Action<AdminTestContext> test)

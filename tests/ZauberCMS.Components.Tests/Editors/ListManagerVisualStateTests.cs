@@ -6,6 +6,8 @@ using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Shared;
 using ZauberCMS.Components.Tests.Admin;
 using ZauberCMS.Components.Tests.Shared;
+using ZauberCMS.Core.Shared.Models;
+using ZauberCMS.Core.Shared.Validation;
 
 namespace ZauberCMS.Components.Tests.Editors;
 
@@ -16,6 +18,8 @@ namespace ZauberCMS.Components.Tests.Editors;
 /// </summary>
 public class ListManagerVisualStateTests
 {
+    private static readonly string[] OneValue = ["Amara Okafor"];
+
     private static readonly string Team = JsonSerializer.Serialize(new[] { "Amara Okafor", "Tom Fenwick", "Priya Hale" });
 
     [Fact]
@@ -130,6 +134,20 @@ public class ListManagerVisualStateTests
         host.Rendered.Find(".zauber-list-add button").Click();
         Assert.Equal(changes, host.Changes.Count);
         Assert.Empty(host.Rendered.FindAll(".zauber-field-message"));
+    }
+
+    // Bug (ZA-868): with its last value removed the list stored "[]", which the page's required check took for a value
+    [Fact]
+    public void ZA868_a_required_list_whose_last_value_is_removed_is_refused()
+    {
+        using var context = new AdminTestContext();
+        var host = EditorHost.Render<ListManagerProperty>(context, "Project team", JsonSerializer.Serialize(OneValue));
+
+        host.Rendered.Find("li.zauber-list-row button[aria-label='Remove Amara Okafor']").Click();
+
+        var sent = host.Changes[^1];
+        Assert.Equal("[]", sent);
+        Assert.True(PropertyPatterns.IsMissing(new PropertyType { ComponentAlias = "ZauberCMS.ListManager", IsRequired = true }, sent));
     }
 
     [Fact]

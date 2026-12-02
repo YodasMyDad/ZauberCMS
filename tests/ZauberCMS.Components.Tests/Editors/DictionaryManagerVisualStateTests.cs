@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Components.Web;
 using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Tests.Admin;
 using ZauberCMS.Components.Tests.Shared;
+using ZauberCMS.Core.Shared.Models;
+using ZauberCMS.Core.Shared.Validation;
 
 namespace ZauberCMS.Components.Tests.Editors;
 
@@ -22,6 +24,22 @@ public class DictionaryManagerVisualStateTests
         ["Completed"] = "2025",
         ["Floor area"] = "142 m²"
     });
+
+    // Bug (ZA-868): with its last pair removed the dictionary stored "{}", which the page's required check took for a
+    // value
+    [Fact]
+    public void ZA868_a_required_dictionary_whose_last_pair_is_removed_is_refused()
+    {
+        using var context = new AdminTestContext();
+        var host = EditorHost.Render<DictionaryManagerProperty>(context, "Project facts",
+            JsonSerializer.Serialize(new Dictionary<string, string> { ["Client"] = "Private client" }));
+
+        host.Rendered.Find(".zauber-kv-remove button[aria-label='Remove Client']").Click();
+
+        var sent = host.Changes[^1];
+        Assert.Equal("{}", sent);
+        Assert.True(PropertyPatterns.IsMissing(new PropertyType { ComponentAlias = "ZauberCMS.DictionaryManager", IsRequired = true }, sent));
+    }
 
     [Fact]
     public void Default_a_key_and_value_box_per_pair_with_remove_then_the_new_pair_and_add()
