@@ -155,6 +155,53 @@ public class BlockSettingsEditTests
         Assert.False(first.Opened.IsCompleted);
     }
 
+    [Fact]
+    public async Task ZA1364_Shared_composition_between_block_and_settings_keeps_problems_and_view_targeting_separate()
+    {
+        using var site = new SettingsPanels(shareComposition: true);
+        var root = ContentEditScope.CreateRoot();
+        var level1 = site.Block("Before you visit");
+        var level2 = site.Block("The studio");
+        var scope1 = root.BeginChild();
+        var first = await site.OpenAsync(level1, scope1, settingsTypeId: null);
+        var scope2 = scope1.BeginChild();
+        var (second, _) = await site.OpenAsync(level2, scope2, site.SettingsTypeId);
+
+        // Content's shared property is filled ("Studio shared"), Settings' shared property is left empty (required).
+        await site.TypeInViewAsync(inSettings: false, site.SharedId, "Studio shared");
+        await site.Host.Find("button[aria-label='Back to the level above, keeping changes']").ClickAsync(new MouseEventArgs());
+        await second;
+
+        // Reopen level 2: Settings' problem MUST be attached to Settings' input, NEVER Content's (ZA-1364).
+        var reopenScope = scope1.BeginChild();
+        var (_, _) = await site.OpenAsync(scope1.GetDraft(level2.Id)!, reopenScope, site.SettingsTypeId,
+            settings: scope1.Drafts.FirstOrDefault(d => d.ContentTypeId == site.SettingsTypeId));
+        var contentShared = site.InputInView(inSettings: false, site.SharedId);
+        var settingsShared = site.InputInView(inSettings: true, site.SharedId);
+        Assert.NotEqual("true", contentShared.GetAttribute("aria-invalid"));
+        Assert.Equal("true", settingsShared.GetAttribute("aria-invalid"));
+
+        // Opening with a Content target for the shared property MUST stay on Content (not switch to Settings).
+        var targetScope = root.BeginChild();
+        targetScope.Target = new BlockTarget(level2.Id, site.SharedId, InSettings: false);
+        await site.OpenAsync(level2, targetScope, site.SettingsTypeId);
+        var radios = site.Host.FindAll("[data-zauber-panel]")[^1].QuerySelectorAll(".zauber-panel-titlebar [role='radio']");
+        Assert.Equal("true", radios[0].GetAttribute("aria-checked"));
+
+        // Opening with a Settings target for the shared property MUST switch to Settings.
+        var settingsTargetScope = root.BeginChild();
+        settingsTargetScope.Target = new BlockTarget(level2.Id, site.SharedId, InSettings: true);
+        await site.OpenAsync(level2, settingsTargetScope, site.SettingsTypeId);
+        var settingsRadios = site.Host.FindAll("[data-zauber-panel]")[^1].QuerySelectorAll(".zauber-panel-titlebar [role='radio']");
+        Assert.Equal("true", settingsRadios[1].GetAttribute("aria-checked"));
+
+        // Recorded problem on scope1 carries InSettings = true
+        var problem = Assert.Single(scope1.ProblemsOf(level2.Id));
+        Assert.True(problem.InSettings);
+        Assert.Equal(site.SharedId, problem.PropertyId);
+        Assert.False(first.Opened.IsCompleted);
+    }
+
     /// <summary>
     /// Block panels on the side-panel shell, each a <see cref="ContentEditor"/> in block mode as the list opens it: an
     /// element type with a Title on its Content tab, and a settings type with an Anchor on its Layout tab.
@@ -165,13 +212,30 @@ public class BlockSettingsEditTests
         private readonly ContentType _settingsType;
         private readonly System.Reflection.Assembly?[] _scanned = AssemblyManager.Assemblies.ToArray();
 
-        public SettingsPanels()
+        public SettingsPanels(bool shareComposition = false)
         {
             AssemblyManager.SetAssemblies([typeof(TextProperty).Assembly, typeof(Content).Assembly]);
             _type = Type("Image gallery", "imageGallery", "Content", TitleId, "Title", "title", isElement: true);
             // Its Anchor is required: a settings problem (R4.10d, R4.12)
             _settingsType = Type("Section settings", "sectionSettings", "Layout", AnchorId, "Anchor", "anchor", isElement: true,
-                required: true);
+                required: !shareComposition);
+
+            if (shareComposition)
+            {
+                // Shared composition property (same PropertyType.Id on both block type and settings type, ZA-1364)
+                var contentTab = _type.Tabs[0];
+                _type.ContentProperties.Add(new PropertyType
+                {
+                    Id = SharedId, Name = "Shared", Alias = "shared", TabId = contentTab.Id, TabAlias = contentTab.Alias,
+                    IsRequired = true, Component = typeof(TextProperty).FullName, ComponentAlias = new TextProperty().Alias
+                });
+                var settingsTab = _settingsType.Tabs[0];
+                _settingsType.ContentProperties.Add(new PropertyType
+                {
+                    Id = SharedId, Name = "Shared", Alias = "shared", TabId = settingsTab.Id, TabAlias = settingsTab.Alias,
+                    IsRequired = true, Component = typeof(TextProperty).FullName, ComponentAlias = new TextProperty().Alias
+                });
+            }
 
             AdminRenderer.AddActionsMenuServices(Context.Services);
             Context.Services.AddSingleton<IModalService, ModalService>();
@@ -196,6 +260,7 @@ public class BlockSettingsEditTests
         public IRenderedComponent<CascadingBlazoredModal> Host { get; }
         public Guid TitleId { get; } = Guid.NewGuid();
         public Guid AnchorId { get; } = Guid.NewGuid();
+        public Guid SharedId { get; } = Guid.NewGuid();
         public Guid SettingsTypeId => _settingsType.Id;
 
         public Content Block(string title)
@@ -294,6 +359,17 @@ public class BlockSettingsEditTests
         /// <summary>Types <paramref name="value"/> in the top panel's field of <paramref name="propertyId"/>.</summary>
         public Task TypeAsync(Guid propertyId, string value) =>
             Host.FindAll($"[data-zauber-panel] [data-zauber-property='{propertyId}'] input")[^1].ChangeAsync(new ChangeEventArgs { Value = value });
+
+        /// <summary>The input for <paramref name="propertyId"/> in the top panel's Content (index 0) or Settings (index 1) view.</summary>
+        public AngleSharp.Dom.IElement InputInView(bool inSettings, Guid propertyId)
+        {
+            var top = Host.FindAll("[data-zauber-panel]")[^1];
+            var view = top.QuerySelectorAll(".zauber-ws-panels > div")[inSettings ? 1 : 0];
+            return view.QuerySelector($"[data-zauber-property='{propertyId}'] input")!;
+        }
+
+        public Task TypeInViewAsync(bool inSettings, Guid propertyId, string value) =>
+            InputInView(inSettings, propertyId).ChangeAsync(new ChangeEventArgs { Value = value });
 
         /// <summary>The top panel's Done.</summary>
         public AngleSharp.Dom.IElement Done() => FooterButton("Done");

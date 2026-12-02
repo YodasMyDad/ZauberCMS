@@ -1406,11 +1406,11 @@ else if (!Loading)
             return true;
         }
 
-        // The settings' problems are the block's too, each with its settings property (R4.10d)
+        // The settings' problems are the block's too, each marked InSettings so shared compositions stay distinct (R4.10d, ZA-1364)
         var problems = ProblemsOf(found);
         if (foundInSettings != null)
         {
-            problems.AddRange(ProblemsOf(foundInSettings, _settingsForm.Properties));
+            problems.AddRange(ProblemsOf(foundInSettings, _settingsForm.Properties, inSettings: true));
         }
 
         KeepIn(scope, problems);
@@ -1456,14 +1456,14 @@ else if (!Loading)
         [.. ProblemsOf(found, AllProperties), .. ListCountProblems().Select(p => new BlockProblem(p.PropertyId, p.Message))];
 
     private static List<BlockProblem> ProblemsOf(ZauberCMS.Core.Shared.Validation.Models.ValidateResult found,
-        IReadOnlyList<PropertyType> properties)
+        IReadOnlyList<PropertyType> properties, bool inSettings = false)
     {
         var problems = found.FieldErrors
             .Select(e => new BlockProblem(
                 properties.FirstOrDefault(p => ValidationFields.PropertyValue(p.Id) == e.Field)?.Id ?? Guid.Empty,
-                e.Message))
+                e.Message, InSettings: inSettings))
             .ToList();
-        problems.AddRange(found.ErrorMessages.Select(m => new BlockProblem(Guid.Empty, m)));
+        problems.AddRange(found.ErrorMessages.Select(m => new BlockProblem(Guid.Empty, m, InSettings: inSettings)));
         return problems;
     }
 
@@ -1501,21 +1501,44 @@ else if (!Loading)
         foreach (var problem in EditScope.ProblemsOf(WorkingCopy.Id))
         {
             // Remember lists that already carried a problem on load so Done/Back cannot silently clear them (ZA-1363)
-            if (problem.PropertyId != Guid.Empty && AllProperties.Exists(p => p.Id == problem.PropertyId))
+            if (!problem.InSettings && problem.PropertyId != Guid.Empty && AllProperties.Exists(p => p.Id == problem.PropertyId))
             {
                 _listProblemsAtLoad.Add(problem.PropertyId);
             }
-            // Its settings' fields on the Settings view's form (R4.10d), its own on its Content view's
-            var validation = problem.PropertyId == Guid.Empty ? null
-                : AllProperties.Exists(p => p.Id == problem.PropertyId) ? _validation
-                : HasSettingsView && _settingsForm.Properties.Exists(p => p.Id == problem.PropertyId) ? _settingsForm.Validation
-                : null;
+
+            // Its settings' fields on the Settings view's form (R4.10d), its own on its Content view's.
+            // When block and settings share a composition (same PropertyType.Id), InSettings routes directly (ZA-1364).
+            FormValidation? validation;
+            if (problem.PropertyId == Guid.Empty)
+            {
+                validation = null;
+            }
+            else if (problem.InSettings)
+            {
+                validation = HasSettingsView && _settingsForm.Properties.Exists(p => p.Id == problem.PropertyId)
+                    ? _settingsForm.Validation
+                    : null;
+            }
+            else
+            {
+                validation = AllProperties.Exists(p => p.Id == problem.PropertyId) ? _validation
+                    : HasSettingsView && _settingsForm.Properties.Exists(p => p.Id == problem.PropertyId) ? _settingsForm.Validation
+                    : null;
+            }
+
             if (validation != null)
             {
                 var field = ValidationFields.PropertyValue(problem.PropertyId);
                 if (!validation.MessagesFor(field).Contains(problem.Message))
                 {
                     validation.AddFieldError(field, problem.Message);
+                }
+            }
+            else if (problem.InSettings && HasSettingsView)
+            {
+                if (!_settingsForm.Validation.SummaryMessages.Contains(problem.Message))
+                {
+                    _settingsForm.Validation.AddError(problem.Message);
                 }
             }
             else if (!_validation.SummaryMessages.Contains(problem.Message))
@@ -1998,11 +2021,13 @@ else if (!Loading)
 
     // A summary link was chosen: the tab (or Info) its field is on is shown; the summary then focuses the field. A
     // block's field opens the block panels down to it (R4.14, bl-27)
-    private void ShowField(string field)
+    private void ShowField(string field) => ShowField(field, inSettings: null);
+
+    private void ShowField(string field, bool? inSettings)
     {
-        if (ValidationFields.TryParseBlockPropertyValue(field, out var blockId, out var propertyId))
+        if (TryParseBlockFieldKey(field, out var blockId, out var propertyId, out var targetInSettings))
         {
-            GoToBlock(new BlockTarget(blockId, propertyId == Guid.Empty ? null : propertyId));
+            GoToBlock(new BlockTarget(blockId, propertyId == Guid.Empty ? null : propertyId, targetInSettings));
             return;
         }
 
@@ -2012,10 +2037,32 @@ else if (!Loading)
             return;
         }
 
-        // A block's settings field shows its Settings view on the field's tab, any other field its Content view (R4.10d)
+        // A block's settings field shows its Settings view on the field's tab, any other field its Content view (R4.10d).
+        // Honour InSettings when known so a shared composition between block and settings never switches views wrongly (ZA-1364).
         if (HasSettingsView)
         {
-            ChangeView(_settingsForm.ShowField(field));
+            if (inSettings == true)
+            {
+                _settingsForm.ShowField(field);
+                ChangeView(true);
+                return;
+            }
+
+            if (inSettings == false)
+            {
+                if (AllProperties.Exists(p => ValidationFields.PropertyValue(p.Id) == field))
+                {
+                    ChangeView(false);
+                }
+                else
+                {
+                    ChangeView(_settingsForm.ShowField(field));
+                }
+            }
+            else
+            {
+                ChangeView(_settingsForm.ShowField(field));
+            }
         }
 
         var tabs = VisibleTabs;
@@ -2030,6 +2077,43 @@ else if (!Loading)
         }
     }
 
+    // Settings-aware block field keys for the page's summary and server-refusal parser (ZA-1364).
+    // Once Core's ValidationFields.BlockSettingsPropertyValue and 4-arg TryParseBlockPropertyValue (p4f1) merge,
+    // delegate directly to those methods here.
+    private static string BlockFieldKey(Guid blockId, Guid propertyId, bool inSettings) =>
+        inSettings
+            ? $"Blocks[{blockId:D}].Settings.PropertyData[{propertyId:D}].Value"
+            : ValidationFields.BlockPropertyValue(blockId, propertyId);
+
+    private static bool TryParseBlockFieldKey(string? field, out Guid blockId, out Guid propertyId, out bool inSettings)
+    {
+        if (ValidationFields.TryParseBlockPropertyValue(field, out blockId, out propertyId))
+        {
+            inSettings = false;
+            return true;
+        }
+
+        inSettings = false;
+        const string blocks = "Blocks[";
+        const string middle = "].Settings.PropertyData[";
+        const string end = "].Value";
+        if (field != null && field.StartsWith(blocks, StringComparison.Ordinal) &&
+            field.EndsWith(end, StringComparison.Ordinal))
+        {
+            var inner = field[blocks.Length..^end.Length];
+            var split = inner.IndexOf(middle, StringComparison.Ordinal);
+            if (split > 0 && Guid.TryParse(inner[..split], out blockId) &&
+                Guid.TryParse(inner[(split + middle.Length)..], out propertyId))
+            {
+                inSettings = true;
+                return true;
+            }
+        }
+
+        blockId = propertyId = Guid.Empty;
+        return false;
+    }
+
     // A list inside a block that the save refused (its count or a block's type, R4.7; keyed
     // ValidationFields.BlockPropertyValue): the page has no field for it, so it joins the summary as the path to it
     // ("Page sections › Our services › Tabs: This list needs at least 2 blocks. Add 1 more.", bl-27), a link that opens
@@ -2037,13 +2121,13 @@ else if (!Loading)
     private async Task<List<ResultMessage>> BlockListRefusalsToSummaryAsync(List<ResultMessage> messages)
     {
         var inBlocks = messages.Where(m => m.MessageType == ResultMessageType.Error &&
-                                           ValidationFields.TryParseBlockPropertyValue(m.Field, out _, out _)).ToList();
+                                           TryParseBlockFieldKey(m.Field, out _, out _, out _)).ToList();
         if (inBlocks.Count == 0) return messages;
 
         var found = new Dictionary<Guid, (List<BlockProblem> Problems, IReadOnlyList<Guid> Ancestors)>();
         foreach (var message in inBlocks)
         {
-            ValidationFields.TryParseBlockPropertyValue(message.Field, out var blockId, out var propertyId);
+            TryParseBlockFieldKey(message.Field, out var blockId, out var propertyId, out var inSettings);
             var steps = await BlockPaths.FindAsync(WorkingCopy!, blockId, LoadBlocksAsync);
             if (steps == null)
             {
@@ -2055,7 +2139,7 @@ else if (!Loading)
                 continue;
             }
 
-            await AddBlockFieldAsync(steps, blockId, propertyId, message.Message);
+            await AddBlockFieldAsync(steps, blockId, propertyId, message.Message, inSettings);
             if (!found.TryGetValue(blockId, out var entry))
             {
                 // The blocks it sits in, from the page down
@@ -2064,7 +2148,7 @@ else if (!Loading)
                 found[blockId] = entry;
             }
 
-            entry.Problems.Add(new BlockProblem(propertyId, message.Message, Checked: true));
+            entry.Problems.Add(new BlockProblem(propertyId, message.Message, Checked: true, InSettings: inSettings));
         }
 
         // Kept in the page's scope beside those a panel left, so the rows, the lists and the tabs mark them (R4.6) and a
@@ -2072,7 +2156,7 @@ else if (!Loading)
         foreach (var (rowId, (problems, ancestors)) in found)
         {
             var kept = RootScope.ProblemsOf(rowId)
-                .Where(p => !problems.Exists(n => n.PropertyId == p.PropertyId && n.Message == p.Message)).ToList();
+                .Where(p => !problems.Exists(n => n.PropertyId == p.PropertyId && n.InSettings == p.InSettings && n.Message == p.Message)).ToList();
             RootScope.SetProblems(rowId, [.. kept, .. problems], ancestors);
         }
 
@@ -2137,7 +2221,7 @@ else if (!Loading)
         {
             foreach (var problem in problems)
             {
-                await AddBlockFieldAsync(steps, blockId, problem.PropertyId, problem.Message);
+                await AddBlockFieldAsync(steps, blockId, problem.PropertyId, problem.Message, problem.InSettings);
             }
         }
 
@@ -2146,14 +2230,15 @@ else if (!Loading)
 
     // A problem of a block's field (or of the block, Guid.Empty): its message under the block's field key, and the
     // summary's link to it named by its path, "Page sections › Before you visit › Getting here › Link"
-    private async Task AddBlockFieldAsync(List<BlockPaths.Step> steps, Guid blockId, Guid propertyId, string message)
+    private async Task AddBlockFieldAsync(List<BlockPaths.Step> steps, Guid blockId, Guid propertyId, string message,
+        bool inSettings = false)
     {
-        var field = ValidationFields.BlockPropertyValue(blockId, propertyId);
+        var field = BlockFieldKey(blockId, propertyId, inSettings);
         if (!_blockFields.Exists(f => f.Field == field))
         {
             var label = await BlockPaths.LabelAsync(WorkingCopy!, steps, propertyId == Guid.Empty ? null : propertyId,
                 LoadBlocksAsync, PropertiesOfTypeAsync, BlockLabelAsync,
-                (before, after) => L["content_problemOnTab", before, after], L["general_settings"]);
+                (before, after) => L["content_problemOnTab", before, after], L["general_settings"], inSettings);
             _blockFields.Add(new FormErrorSummaryField(field, label) { Opens = true });
             _blockFieldLists[field] = steps[0].PropertyId;
         }
@@ -2271,7 +2356,11 @@ else if (!Loading)
             {
                 if (target.PropertyId is { } property)
                 {
-                    ShowField(ValidationFields.PropertyValue(property));
+                    ShowField(ValidationFields.PropertyValue(property), target.InSettings);
+                }
+                else if (target.InSettings && HasSettingsView)
+                {
+                    ChangeView(true);
                 }
 
                 _focusField = target.PropertyId ?? Guid.Empty;

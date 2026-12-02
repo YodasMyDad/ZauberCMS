@@ -121,4 +121,34 @@ public class BlockPathTests
         Assert.Equal("Page sections › The studio › Title", await BlockPaths.LabelAsync(page, steps, Title, Load, Types,
             (block, _) => Task.FromResult(block.Name!), (before, after) => $"{before} › {after}", "Settings"));
     }
+
+    [Fact]
+    public async Task ZA1364_Shared_composition_between_block_and_settings_produces_distinct_labels()
+    {
+        // Both the block's element type and its settings element type share a composition property (same PropertyType.Id)
+        var settingsType = Guid.NewGuid();
+        var sharedProp = Guid.NewGuid();
+        var settings = Item(settingsType, "Settings", (sharedProp, ""));
+        var studio = Item(FaqType, "The studio", (Title, "The studio"), (sharedProp, ""));
+        var page = Item(PageType, "Visiting the studio",
+            (Sections, JsonSerializer.Serialize(new[] { new { contentId = studio.Id, settingsId = settings.Id } })));
+        Task<IReadOnlyDictionary<Guid, Content>> Load(IReadOnlyCollection<Guid> ids) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, Content>>(new[] { studio, settings }.Where(b => ids.Contains(b.Id))
+                .ToDictionary(b => b.Id));
+        Task<IReadOnlyList<PropertyType>> Types(Guid type) =>
+            type == PageType ? TypeOf(type)
+            : type == settingsType ? Task.FromResult<IReadOnlyList<PropertyType>>([new PropertyType { Id = sharedProp, Name = "Shared" }])
+            : Task.FromResult<IReadOnlyList<PropertyType>>([new PropertyType { Id = Title, Name = "Title" }, new PropertyType { Id = sharedProp, Name = "Shared" }]);
+
+        var steps = await BlockPaths.FindAsync(page, studio.Id, Load);
+        Assert.NotNull(steps);
+
+        var contentLabel = await BlockPaths.LabelAsync(page, steps, sharedProp, Load, Types,
+            (block, _) => Task.FromResult(block.Name!), (before, after) => $"{before} › {after}", "Settings", inSettings: false);
+        var settingsLabel = await BlockPaths.LabelAsync(page, steps, sharedProp, Load, Types,
+            (block, _) => Task.FromResult(block.Name!), (before, after) => $"{before} › {after}", "Settings", inSettings: true);
+
+        Assert.Equal("Page sections › The studio › Shared", contentLabel);
+        Assert.Equal("Page sections › The studio › Settings › Shared", settingsLabel);
+    }
 }

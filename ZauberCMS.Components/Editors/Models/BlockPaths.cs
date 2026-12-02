@@ -112,7 +112,8 @@ internal static class BlockPaths
         Func<Guid, Task<IReadOnlyList<PropertyType>>> typeOf,
         Func<Content, int, Task<string>> labelOf,
         Func<string, string, string> join,
-        string? settingsName = null)
+        string? settingsName = null,
+        bool inSettings = false)
     {
         var names = new List<string>();
         var owner = from;
@@ -142,16 +143,33 @@ internal static class BlockPaths
 
         if (field is { } fieldId && fieldId != Guid.Empty)
         {
-            var property = (await typeOf(owner.ContentTypeId)).FirstOrDefault(p => p.Id == fieldId);
-            if (property == null && !ReferenceEquals(owner, from) && SettingsIdOf(holder, owner.Id) is { } settingsId &&
-                (await load([settingsId])).TryGetValue(settingsId, out var settings))
+            PropertyType? property = null;
+            if (inSettings)
             {
-                // A field of the block's settings (R4.10d keeps its problem under the block): "… › The studio ›
-                // Settings › Anchor"
-                property = (await typeOf(settings.ContentTypeId)).FirstOrDefault(p => p.Id == fieldId);
-                if (property != null && !string.IsNullOrEmpty(settingsName))
+                if (!ReferenceEquals(owner, from) && SettingsIdOf(holder, owner.Id) is { } settingsId &&
+                    (await load([settingsId])).TryGetValue(settingsId, out var settings))
                 {
-                    names.Add(settingsName);
+                    // Explicitly a settings field (ZA-1364: works even when block and settings share a composition)
+                    property = (await typeOf(settings.ContentTypeId)).FirstOrDefault(p => p.Id == fieldId);
+                    if (property != null && !string.IsNullOrEmpty(settingsName))
+                    {
+                        names.Add(settingsName);
+                    }
+                }
+            }
+            else
+            {
+                property = (await typeOf(owner.ContentTypeId)).FirstOrDefault(p => p.Id == fieldId);
+                if (property == null && !ReferenceEquals(owner, from) && SettingsIdOf(holder, owner.Id) is { } settingsId &&
+                    (await load([settingsId])).TryGetValue(settingsId, out var settings))
+                {
+                    // A field of the block's settings (R4.10d keeps its problem under the block): "… › The studio ›
+                    // Settings › Anchor"
+                    property = (await typeOf(settings.ContentTypeId)).FirstOrDefault(p => p.Id == fieldId);
+                    if (property != null && !string.IsNullOrEmpty(settingsName))
+                    {
+                        names.Add(settingsName);
+                    }
                 }
             }
 

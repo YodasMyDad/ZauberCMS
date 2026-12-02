@@ -322,7 +322,7 @@ export function focusField(cards, propertyId, triesLeft = 20) {
     }
 
     const property = propertyId
-        ? cards.querySelector(`[data-zauber-property="${CSS.escape(propertyId)}"]`)
+        ? Array.from(cards.querySelectorAll(`[data-zauber-property="${CSS.escape(propertyId)}"]`)).find(shown)
         : Array.from(cards.querySelectorAll('[data-zauber-property]')).find(shown);
     const target = property && shown(property)
         ? property.querySelector('.block-list-add button:not([disabled])') ??

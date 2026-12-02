@@ -195,4 +195,25 @@ public class BlockValidationTests
         Assert.Equal([visit.Id, link.Id], reached.Steps.Select(s => s.BlockId));
         Assert.Equal(sections, reached.Steps[0].PropertyId);
     }
+
+    [Fact]
+    public void ZA1364_Scope_preserves_distinct_content_and_settings_problems_for_shared_property()
+    {
+        var blockId = Guid.NewGuid();
+        var sharedPropId = Guid.NewGuid();
+        var root = ContentEditScope.CreateRoot();
+        var child = root.BeginChild();
+        child.BlockId = blockId;
+
+        child.SetProblems(blockId, [
+            new BlockProblem(sharedPropId, "Shared is required", InSettings: false),
+            new BlockProblem(sharedPropId, "Shared is required", InSettings: true)
+        ]);
+        child.Commit();
+
+        var problems = root.ProblemsOf(blockId);
+        Assert.Equal(2, problems.Count);
+        Assert.Single(problems, p => p.PropertyId == sharedPropId && !p.InSettings);
+        Assert.Single(problems, p => p.PropertyId == sharedPropId && p.InSettings);
+    }
 }
