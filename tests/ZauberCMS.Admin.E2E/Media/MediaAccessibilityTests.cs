@@ -124,7 +124,8 @@ public class MediaAccessibilityTests(AdminSite site)
         }
         finally
         {
-            await context.CloseAsync();
+            // While its browser is still open (ZA-782: a deleted page's editor on a closed browser's circuit logs its
+            // navigation's error in another test's window)
             await made.RemoveAsync();
         }
     }
