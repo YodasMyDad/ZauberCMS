@@ -3585,6 +3585,12 @@ button.zauber-tree-load-more {
   padding-inline-end: var(--zauber-space-6);
 }
 
+/* Its title's first line centred on the 36px lead: 5px down, (36 - its 26px line) / 2, as c19-a draws it
+   (zauber-publish.css .zpub-dlg .rz-dialog-title); a title that wraps keeps its first line there (c19-e; ZA-1012) */
+.zauber-dlg-run .zauber-dlg-head .zauber-page-title {
+  padding-top: calc(var(--zauber-space-1) * 1.25);
+}
+
 .zauber-dlg-run .zauber-dlg-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -3656,13 +3662,13 @@ button.zauber-tree-load-more {
   background-color: var(--zauber-color-accent);
 }
 
-/* The summary (c19-c): what was published in the positive tint, then each group of pages, a heading over a list
-   whose rows are links to the pages, each its name and why */
+/* The summary (c19-c): what was published in the positive tint, at the body's top (no margin, c19-c, c19-f; ZA-1012),
+   then each group of pages, a heading over a list whose rows are links to the pages, each its name and why */
 .zauber-dlg-done {
   display: flex;
   align-items: center;
   gap: var(--zauber-space-2);
-  margin: var(--zauber-space-1) 0 0;
+  margin: 0;
   padding: var(--zauber-space-3) var(--zauber-space-4);
   border-radius: var(--zauber-radius-lg);
   background: var(--zauber-color-positive-tint);

@@ -187,6 +187,45 @@ public class MockupPairsTests(AdminSite site)
         Assert.Equal(61, (await BoxAsync(bar)).Height, 1.0);
     }
 
+    // ZA-1012: Publish with descendants' title is 5px down, so its first line is centred on the 36px lead (c19-a; at 390
+    // the two-line title pushes the body with it, c19-e), and the summary's banner has no top margin (c19-c)
+    [Fact]
+    public async Task ZA1012_the_publish_dialog_s_title_is_centred_on_its_lead_and_the_summary_sits_at_the_top()
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+        var top = await site.Data.CreatePageAsync($"Pairs branch {suffix}", site.Data.LegalId);
+        await site.Data.CreatePageAsync($"Pairs leaf {suffix}", top.Id);
+        try
+        {
+            foreach (var (width, height) in new[] { (390, 844), (1440, 900) })
+            {
+                await using var context = await site.NewContextAsync(width, height);
+                var page = await OpenAsync(context, top.Id);
+                var dialog = await OpenPublishWithDescendantsAsync(page);
+                var title = dialog.Locator(".zauber-dlg-head .zauber-page-title");
+                var lead = await BoxAsync(dialog.Locator(".zauber-dlg-lead"));
+                Assert.Equal("5px", await StyleAsync(title, "paddingTop"));
+                Assert.Equal(lead.Y, (await BoxAsync(title)).Y, 1.0);
+                // The body starts under the title's box (its first line 5px down): at 390 the title wraps
+                Assert.True((await BoxAsync(dialog.Locator(".zauber-dlg-body"))).Y >= (await BoxAsync(title)).Y + (await BoxAsync(title)).Height - 1);
+
+                if (width == 1440)
+                {
+                    await dialog.GetByRole(AriaRole.Button, new() { Name = "Publish with descendants" }).ClickAsync();
+                    var done = dialog.Locator(".zauber-dlg-done");
+                    await done.WaitForAsync();
+                    Assert.Equal("0px", await StyleAsync(done, "marginTop"));
+                    var body = dialog.Locator(".zauber-dlg-body");
+                    Assert.Equal((await BoxAsync(body)).Y + Px(await StyleAsync(body, "paddingTop")), (await BoxAsync(done)).Y, 1.0);
+                }
+            }
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(top.Id);
+        }
+    }
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after
