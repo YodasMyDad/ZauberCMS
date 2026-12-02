@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +77,19 @@ public class MediaService(
             await dbContext.Medias.AsNoTracking().AnyAsync(x => x.Id == parentId && x.Deleted, cancellationToken))
         {
             result.AddMessage(text["media_folderInRecycleBin"], ResultMessageType.Error);
+            return result;
+        }
+
+        // Media goes only into a folder, as Umbraco's media move offers folders only: a file chosen as the parent (a
+        // move picker that let one be chosen, a plugin) was saved, the item then in no tree (R6.4). An item stored under
+        // a file before this rule keeps its place when it is saved where it is. Checked before a file is written.
+        if (parentId != null &&
+            await dbContext.Medias.AsNoTracking().AnyAsync(x => x.Id == parentId && x.MediaType != Models.MediaType.Folder,
+                cancellationToken) &&
+            !(parameters.IsUpdate && parameters.MediaToSave is { } stored &&
+              await dbContext.Medias.AsNoTracking().AnyAsync(x => x.Id == stored.Id && x.ParentId == parentId, cancellationToken)))
+        {
+            result.AddMessage(text["media_parentNotFolder"], ResultMessageType.Error);
             return result;
         }
 
@@ -990,17 +1003,19 @@ public class MediaService(
             query = query.Where(parameters.WhereClause);
         }
 
+        // Each order ends with the id, so items with the same date or name keep one order from page to page: the folder
+        // view's "Show more" asks for the next page, where an item could otherwise be on two pages or on none (R6.1)
         query = parameters.OrderBy switch
         {
-            GetMediaOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated),
-            GetMediaOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated),
-            GetMediaOrderBy.DateCreated => query.OrderBy(p => p.DateCreated),
-            GetMediaOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated),
-            GetMediaOrderBy.Name => query.OrderBy(p => p.Name),
-            GetMediaOrderBy.NameDescending => query.OrderByDescending(p => p.Name),
+            GetMediaOrderBy.DateUpdated => query.OrderBy(p => p.DateUpdated).ThenBy(p => p.Id),
+            GetMediaOrderBy.DateUpdatedDescending => query.OrderByDescending(p => p.DateUpdated).ThenBy(p => p.Id),
+            GetMediaOrderBy.DateCreated => query.OrderBy(p => p.DateCreated).ThenBy(p => p.Id),
+            GetMediaOrderBy.DateCreatedDescending => query.OrderByDescending(p => p.DateCreated).ThenBy(p => p.Id),
+            GetMediaOrderBy.Name => query.OrderBy(p => p.Name).ThenBy(p => p.Id),
+            GetMediaOrderBy.NameDescending => query.OrderByDescending(p => p.Name).ThenBy(p => p.Id),
             // The media tree's order (ZA-597, Roadmap D471)
             GetMediaOrderBy.SortOrder => query.OrderBy(p => p.SortOrder).ThenBy(p => p.Name).ThenBy(p => p.Id),
-            _ => query.OrderByDescending(p => p.DateUpdated)
+            _ => query.OrderByDescending(p => p.DateUpdated).ThenBy(p => p.Id)
         };
 
         return query;

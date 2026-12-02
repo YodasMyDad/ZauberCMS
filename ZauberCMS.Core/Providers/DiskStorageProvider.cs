@@ -66,9 +66,10 @@ public class DiskStorageProvider(
             {
                 if (file.Size > globalSettingsRequest.MaxUploadFileSizeInBytes)
                 {
+                    // The limit said, so the editor knows what fits (R6.2, mock-up screens-05-12/s07-d)
                     result.Messages.Add(new ResultMessage
                     {
-                        Message = text["media_fileTooLarge"],
+                        Message = text["media_fileTooLargeLimit", Megabytes(globalSettingsRequest.MaxUploadFileSizeInBytes)],
                         MessageType = ResultMessageType.Error
                     });
                     result.Success = false;
@@ -96,6 +97,10 @@ public class DiskStorageProvider(
 
         return result;
     }
+
+    // A size in megabytes as the limit is set (Global settings' maximum upload size): "20 MB", "1.5 MB"
+    private string Megabytes(long bytes) =>
+        text["media_fileSizeMegabytes", (bytes / (1024d * 1024d)).ToString("0.#", System.Globalization.CultureInfo.CurrentCulture)];
 
     // Defence in depth on top of the extension allow-list: the name is chosen by the uploader, so the first
     // bytes are compared with what the extension promises (UploadContentCheck).
@@ -172,7 +177,16 @@ public class DiskStorageProvider(
         Media.Models.Media? existingMedia = null, string? folderName = null, bool overwrite = true)
     {
         var result = await CanUseFile(file);
-        if (result.Success)
+        if (!result.Success)
+        {
+            // Named: a caller that shows the refusal on its own (the item page, a plugin, a starter kit's import) says
+            // which file it was; the upload's list names each file itself, from CanUseFile's reasons (R6.2)
+            foreach (var message in result.Messages)
+            {
+                message.Message = text["media_fileRefused", file.Name, message.Message];
+            }
+        }
+        else
         {
             // Clear any messages
             result.Messages.Clear();

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -19,16 +19,16 @@
     <value>Unable to delete, as no media with that ID exists</value>
   </data>
   <data name="media_fileContentsMismatch" xml:space="preserve">
-    <value>File contents do not match the file extension</value>
-    <comment>An upload refused by the storage provider</comment>
+    <value>Its contents don't match its file extension.</value>
+    <comment>An upload refused by the storage provider: the reason shown after the file's name ("name – reason", media_fileRefused; the upload's list, media_fileRefusedRow)</comment>
   </data>
   <data name="media_fileMustBeImage" xml:space="preserve">
     <value>File must be an image only</value>
     <comment>An upload refused by the storage provider</comment>
   </data>
   <data name="media_fileNotAllowed" xml:space="preserve">
-    <value>File not allowed</value>
-    <comment>An upload refused by the storage provider: its file type is not in the allowed list</comment>
+    <value>This type of file isn't allowed.</value>
+    <comment>An upload refused by the storage provider: its file type is not in the allowed list. The reason shown after the file's name ("name – reason", media_fileRefused; the upload's list, media_fileRefusedRow)</comment>
   </data>
   <data name="media_fileNotRemoved" xml:space="preserve">
     <value>The file '{0}' could not be removed from storage, so nothing was deleted. Try again; files removed before it are already gone.</value>
@@ -39,7 +39,7 @@
   </data>
   <data name="media_fileTooLarge" xml:space="preserve">
     <value>File is too large</value>
-    <comment>An upload refused by the storage provider</comment>
+    <comment>An upload refused by the storage provider. ZauberCMS's own provider says media_fileTooLargeLimit since R6.2; kept for a plugin's provider</comment>
   </data>
   <data name="media_folderInRecycleBin" xml:space="preserve">
     <value>The folder is in the recycle bin: restore it first</value>
@@ -102,5 +102,21 @@
   <data name="media_cannotMoveBelowItself" xml:space="preserve">
     <value>A folder can't be moved into itself or a folder inside it</value>
     <comment>Move media refused (ZA-620): the folder chosen is the item being moved or below it</comment>
+  </data>
+  <data name="media_fileTooLargeLimit" xml:space="preserve">
+    <value>Larger than the {0} limit.</value>
+    <comment>An upload refused by the storage provider: larger than Global settings' maximum upload size. {0} = that size ("20 MB"). The reason shown after the file's name (media_fileRefused; the upload's list, media_fileRefusedRow; R6.2, mock-up screens-05-12/s07-d)</comment>
+  </data>
+  <data name="media_fileRefused" xml:space="preserve">
+    <value>{0} – {1}</value>
+    <comment>A file the storage provider refused to store, named (R6.2): {0} = the file's name, {1} = the reason (media_fileNotAllowed, media_fileTooLargeLimit, media_fileContentsMismatch, media_fileMustBeImage). The form of the upload's list row (media_fileRefusedRow)</comment>
+  </data>
+  <data name="media_parentNotFolder" xml:space="preserve">
+    <value>Media can only go into a folder</value>
+    <comment>A media save or move refused (R6.4): the parent chosen is a file, not a folder</comment>
+  </data>
+  <data name="media_fileSizeMegabytes" xml:space="preserve">
+    <value>{0} MB</value>
+    <comment>A size in megabytes in media_fileTooLargeLimit; {0} = the number ("20", "1.5")</comment>
   </data>
 </root>
