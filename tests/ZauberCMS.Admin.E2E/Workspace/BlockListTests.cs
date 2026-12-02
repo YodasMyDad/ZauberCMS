@@ -225,7 +225,9 @@ public class BlockListTests(AdminSite site)
             await Assertions.Expect(Row(list, "Bravo").Locator(".block-list-item-handle")).ToHaveAttributeAsync("aria-pressed", "false");
             await Assertions.Expect(Row(list, "Bravo").Locator(".block-list-item-handle")).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Space");
+            await Assertions.Expect(Row(list, "Bravo").Locator(".block-list-item-handle")).ToHaveAttributeAsync("aria-pressed", "true");
             await page.Keyboard.PressAsync("ArrowUp");
+            await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Bravo", "Charlie"]);
             await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Charlie", "Bravo"]);
             await Assertions.Expect(Row(list, "Bravo").Locator(".block-list-item-handle")).ToHaveAttributeAsync("aria-pressed", "false");

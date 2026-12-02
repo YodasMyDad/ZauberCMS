@@ -1,4 +1,4 @@
-﻿@using Microsoft.Extensions.Logging
+@using Microsoft.Extensions.Logging
 @using ZauberCMS.Components.ContextMenus
 @using ZauberCMS.Core.Content.Models
 
@@ -21,17 +21,16 @@
     <div class="block-list-item-row">
         @if (!ReadOnly)
         {
-            @* The keyboard's way to drag (R4.15): Space or Enter lifts the block, the arrows move it, Space or Enter drops
-               it and Escape puts it back (the list's script keeps those keys from scrolling or closing a panel). A click
-               of the pointer does nothing here: the pointer drags *@
+            @* The keyboard's way to drag (R4.15): Space or Enter lifts the block, the arrows move it, Space, Enter or Tab
+               drops it and Escape puts it back (the list's script keeps those keys from scrolling or closing a panel). A
+               click of the pointer does nothing here: the pointer drags *@
             <button type="button" class="block-list-item-handle" @ref="_handle"
                     draggable="false"
                     aria-label="@L["editors_blockHandle", Name]"
                     aria-describedby="@HelpId"
                     aria-pressed="@(Lifted ? "true" : "false")"
                     @onclick="HandleHandleClick"
-                    @onkeydown="HandleHandleKey"
-                    @onblur="HandleHandleBlur">
+                    @onkeydown="HandleHandleKey">
                 <RadzenIcon Icon="drag_indicator"/>
             </button>
             <RadzenButton @ref="_toggle" class="block-list-item-toggle" Icon="chevron_right" ButtonStyle="ButtonStyle.Base"
@@ -185,9 +184,6 @@
     /// drops or puts it back.</summary>
     [Parameter] public EventCallback<string> OnLiftedKey { get; set; }
 
-    /// <summary>The focus left the handle while the block was lifted: the list drops it where it is.</summary>
-    [Parameter] public EventCallback OnLiftBlur { get; set; }
-
     [Parameter] public EventCallback<int> OnDropOnItem { get; set; }
     [Parameter] public EventCallback<int> OnDragEnterItem { get; set; }
     [Parameter] public EventCallback<int> OnDragStart { get; set; }
@@ -215,6 +211,10 @@
     private BlockRowMenu? _menu;
 
     private bool IsDragging { get; set; }
+
+    // Space or Enter just dropped the block: a click of no pointer that follows it (the key's own, where the list's
+    // script did not keep it) does not lift it again
+    private bool _droppedByKey;
 
     private bool Draggable => !ReadOnly && !Lifted;
     private bool HasSettings => ShowSettings && OnSettings.HasDelegate;
@@ -326,6 +326,12 @@
     private async Task HandleHandleClick(MouseEventArgs e)
     {
         if (ReadOnly || Lifted || e.Detail != 0) return;
+        if (_droppedByKey)
+        {
+            _droppedByKey = false;
+            return;
+        }
+
         await OnLift.InvokeAsync(Index);
     }
 
@@ -333,19 +339,13 @@
     {
         if (Lifted)
         {
+            _droppedByKey = e.Key is " " or "Enter";
             await OnLiftedKey.InvokeAsync(e.Key);
             return;
         }
 
+        _droppedByKey = false;
         await HandleRowKey(e, FocusTarget.Handle);
-    }
-
-    private async Task HandleHandleBlur(FocusEventArgs e)
-    {
-        if (Lifted)
-        {
-            await OnLiftBlur.InvokeAsync();
-        }
     }
 
     private async Task HandleDragStart(DragEventArgs e)

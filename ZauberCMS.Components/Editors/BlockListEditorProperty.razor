@@ -73,7 +73,6 @@
                                    OnToggleExpanded="ToggleExpandedAsync"
                                    OnLift="HandleLift"
                                    OnLiftedKey="HandleLiftedKey"
-                                   OnLiftBlur="HandleLiftBlur"
                                    OnDropOnItem="HandleDropOnItem"
                                    OnDragEnterItem="HandleDragEnterItem"
                                    OnDragStart="HandleDragStart"
@@ -176,26 +175,32 @@
     private BlockListState State { get; set; } = new();
     private BlockListEditorSettingsModel SettingsModel { get; set; } = new();
     private bool IsDragging { get; set; }
-    private int? DragSourceIndex { get; set; }
+    // The block being dragged, by id: a reload of the list while it is dragged (the page's value written back) keeps it
+    private Guid? _dragSourceId;
+
+    /// <summary>Where the dragged block is in the list now; null when none is dragged or it is gone.</summary>
+    private int? DragSourceIndex =>
+        _dragSourceId is { } id && State.Items.FindIndex(x => x.Id == id) is var index and >= 0 ? index : null;
     private bool _typesLoaded;
 
     // Where a dragged block would land: the place before the block at this index (the list's length: after the last).
-    // Null shows no slot: not over the list, or over the block's own place (R4.2, bl-08)
+    // Null shows no slot: not over a block or a place yet, or over the block's own place (R4.2, bl-08). The slot stays
+    // where it was while the pointer is off the list; a drop there moves nothing (the drop lands only on the list)
     private int? _dropIndex;
 
-    // The block lifted from the keyboard and where it was (R4.15). While a move redraws the list the handle loses the
-    // focus for a moment; that is not the focus leaving it
+    // The block lifted from the keyboard and where it was (R4.15)
     private (Guid Id, int From)? _lifted;
-    private bool _liftMoving;
 
     // The blocks inside each open block, for its row's summary (by block id), loaded when it opens
     private readonly Dictionary<Guid, List<NestedBlock>> _children = new();
+    private int _childrenGeneration;
 
     // The list's own ids and script: the handle's help text, and the keys a lifted block keeps for itself
     private readonly string _helpId = $"blockGrabHelp{Guid.NewGuid():N}";
     private ElementReference _root;
     private RadzenButton? _bulkButton;
     private IJSObjectReference? _script;
+    private Task? _scriptStart;
     private bool _disposed;
 
     /// <summary>A block inside an open block, as its row lists it: its label and its type's name and icon.</summary>
@@ -324,6 +329,19 @@
         };
         _previews.Clear();
         _children.Clear();
+        _childrenGeneration++;
+
+        // A lift or a drag under way keeps its block (by id: the page writes the value back after each move, which
+        // loads the list again), unless the block is gone
+        if (_lifted is { } lifted && orderedItems.All(x => x.Id != lifted.Id))
+        {
+            _lifted = null;
+        }
+
+        if (_dragSourceId is { } dragged && orderedItems.All(x => x.Id != dragged))
+        {
+            HandleDragEnd();
+        }
         foreach (var gone in _itemRefs.Keys.Where(id => orderedItems.All(x => x.Id != id)).ToList())
         {
             _itemRefs.Remove(gone);
@@ -363,6 +381,9 @@
     {
         var toRead = blocks.Where(b => !_children.ContainsKey(b.Id)).ToList();
         if (toRead.Count == 0) return;
+
+        // A reload while this reads starts again: what this read is then of the list as it was
+        var generation = _childrenGeneration;
 
         var idsByBlock = toRead.ToDictionary(b => b.Id, NestedIdsOf);
         var dbIds = idsByBlock.Values.SelectMany(x => x).Distinct().Where(id => Scope?.GetDraft(id) == null).ToList();
@@ -420,6 +441,7 @@
                     type?.Name ?? string.Empty, type?.Icon ?? "layers"));
             }
 
+            if (generation != _childrenGeneration) return;
             _children[blockId] = nested;
         }
     }
@@ -559,9 +581,11 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!ReadOnly && _script == null && !_disposed)
+        if (!ReadOnly && _scriptStart == null && !_disposed)
         {
-            await StartScriptAsync();
+            // Once: a render while the import runs does not start a second one
+            _scriptStart = StartScriptAsync();
+            await _scriptStart;
         }
 
         if (_pendingFocus is not { } focus) return;
@@ -583,9 +607,6 @@
                 Logger.LogDebug(ex, "The Add button was not focused");
             }
         }
-
-        // The lifted block's handle has the focus again in its new place
-        _liftMoving = false;
     }
 
     // The keys a lifted block keeps for itself (the arrows don't scroll, Space and Enter don't press the handle again,
@@ -758,11 +779,11 @@
         {
             case "ArrowUp" when index > 0:
             case "ArrowDown" when index < State.Items.Count - 1:
-                _liftMoving = true;
                 await MoveAsync(index, key == "ArrowUp" ? index - 1 : index + 1, BlockListItem.FocusTarget.Handle);
                 AnnounceMoved(lifted.Id);
                 break;
-            case " " or "Enter":
+            case " " or "Enter" or "Tab":
+                // Tab drops it too: the focus moves on, and the block stays where it was moved to
                 _lifted = null;
                 Announce(L["editors_blockDropped", LabelOf(index), index + 1, State.Items.Count]);
                 break;
@@ -772,7 +793,6 @@
                 var from = Math.Min(lifted.From, State.Items.Count - 1);
                 if (from != index)
                 {
-                    _liftMoving = true;
                     await MoveAsync(index, from, BlockListItem.FocusTarget.Handle);
                 }
 
@@ -781,24 +801,12 @@
         }
     }
 
-    // The focus left the lifted block's handle (Tab, a click elsewhere): it stays where it was moved to
-    private void HandleLiftBlur()
-    {
-        if (_liftMoving || _lifted is not { } lifted) return;
-        _lifted = null;
-        var index = State.Items.FindIndex(x => x.Id == lifted.Id);
-        if (index >= 0)
-        {
-            Announce(L["editors_blockDropped", LabelOf(index), index + 1, State.Items.Count]);
-        }
-    }
-
     // ---- Dragging with the pointer (R4.2): the dashed slot where the block would land ----
 
     private void HandleDragStart(int sourceIndex)
     {
         IsDragging = true;
-        DragSourceIndex = sourceIndex;
+        _dragSourceId = sourceIndex >= 0 && sourceIndex < State.Items.Count ? State.Items[sourceIndex].Id : null;
         _dropIndex = null;
         _lifted = null;
     }
@@ -806,7 +814,7 @@
     private void HandleDragEnd()
     {
         IsDragging = false;
-        DragSourceIndex = null;
+        _dragSourceId = null;
         _dropIndex = null;
     }
 
@@ -834,7 +842,7 @@
     {
         // Snapshot the source in case another event changes it while we await
         var sourceIndex = DragSourceIndex;
-        DragSourceIndex = null;
+        _dragSourceId = null;
         _dropIndex = null;
         IsDragging = false;
         if (ReadOnly || sourceIndex is not { } source || gap is not { } place || source >= State.Items.Count)

@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -260,6 +260,15 @@ public class BlockListKeyboardTests
         Assert.Equal("false", Handle("Q: Charlie?").GetAttribute("aria-pressed"));
         Assert.Equal(JsonSerializer.Serialize(new[] { a.Id, c.Id, b.Id }), value);
         Assert.Equal("Q: Charlie? dropped at position 2 of 3", Status());
+        // The key's own click after the drop (where the script did not keep it) does not lift it again
+        Handle("Q: Charlie?").Click(new MouseEventArgs { Detail = 0 });
+        Assert.Equal("false", Handle("Q: Charlie?").GetAttribute("aria-pressed"));
+        // Tab drops it too, where it is
+        Handle("Q: Charlie?").Click(new MouseEventArgs { Detail = 0 });
+        Assert.Equal("true", Handle("Q: Charlie?").GetAttribute("aria-pressed"));
+        Handle("Q: Charlie?").KeyDown(new KeyboardEventArgs { Key = "Tab" });
+        Assert.Equal("false", Handle("Q: Charlie?").GetAttribute("aria-pressed"));
+        Assert.Equal(JsonSerializer.Serialize(new[] { a.Id, c.Id, b.Id }), value);
 
         // Alt+↑ on any of the row's buttons moves it too (the simple route), without lifting
         list.Find("button[aria-label='Edit Q: Bravo?']")

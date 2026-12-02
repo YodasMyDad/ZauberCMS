@@ -114,6 +114,9 @@ else
             await gate.WaitAsync();
             try
             {
+                // Closed while it waited (Collapse all): nothing to render for
+                if (_disposed) return string.Empty;
+
                 // The circuit's services, so a preview can use the content service as before
                 await using var renderer = new HtmlRenderer(Services, LoggerFactory);
                 return await renderer.Dispatcher.InvokeAsync(async () =>
