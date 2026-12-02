@@ -11,13 +11,25 @@ public static class AxeReport
 
     public static async Task<List<AxeViolation>> RunAsync(IPage page)
     {
+        await SettledAsync(page);
         var result = await page.RunAxe(Options());
         return Violations(result);
     }
 
     /// <summary>The violations inside one part of the page (the header, the sidebar): the rules that need the whole
     /// page, such as one main landmark, are the page run's.</summary>
-    public static async Task<List<AxeViolation>> RunAsync(ILocator part) => Violations(await part.RunAxe(Options()));
+    public static async Task<List<AxeViolation>> RunAsync(ILocator part)
+    {
+        await SettledAsync(part.Page);
+        return Violations(await part.RunAxe(Options()));
+    }
+
+    // Axe measures colours as they are drawn at that moment: a dialog or popup still fading in fails color-contrast
+    // (ZA-1207 in one test, ZA-1330 for every run). Every timed animation on the page ends first; a spinner's (it runs
+    // for ever) and a scroll-driven one (the workspace band's) are not waited for.
+    private static Task SettledAsync(IPage page) => page.WaitForFunctionAsync(
+        "() => !document.getAnimations().some(a => a.playState === 'running' && a.timeline === document.timeline && " +
+        "a.effect?.getComputedTiming().iterations !== Infinity)");
 
     /// <summary>The violations of the named rules only, whatever their tags (axe's landmark rules are best practices,
     /// outside the WCAG tags).</summary>

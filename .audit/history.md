@@ -122,6 +122,13 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **Lead, P4 merge (2026-12-02, after lane p4c: ZA-1330).** Not an audit run.
+  - **ZA-1330 (Low, tests)**: every axe run (`AxeReport.RunAsync`, page or part) measured the page at once, so a
+    dialog or popup still fading in failed color-contrast. ZA-1207 had fixed it in one test (`LanguagesTests`);
+    after lane p4c's side-panel shell, `TypeEditorTests.Delete_empty_tab_asks_first` failed it every run (the
+    confirm's danger Delete over the Edit tab panel). `AxeReport` now waits for every timed animation on the page
+    to end first (not a spinner's, which runs for ever, nor a scroll-driven one). Test: that test, 3 runs, and the
+    accessibility, languages and nested block classes.
 - **UI programme p7f (2026-12-02, the P7 review's fixes: ZA-1210…ZA-1221; on `ui-p7f`).** Not an audit run. The
   fresh review of P7 (`review-p7/users-findings.md`, `settings-seo-findings.md`): all eleven findings checked in the
   code at `af009fbf` and found as written (ZA-1214's cause is more than the review saw, below), recorded (`db5845b0`),
