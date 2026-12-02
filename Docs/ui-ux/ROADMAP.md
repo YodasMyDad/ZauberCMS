@@ -1,4 +1,4 @@
-﻿# ZauberCMS admin UI & UX: the build roadmap
+# ZauberCMS admin UI & UX: the build roadmap
 
 **What this is:** the one phased plan for the admin/backoffice redesign. Agents work through it top to bottom. It
 holds every build task (`R…`), every backend fix (`RB…`), every mock-up still to draw (`M…`), what is deferred or out of

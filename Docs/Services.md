@@ -1,4 +1,4 @@
-﻿# Services
+# Services
 
 How Core services are built. Paths relative to `ZauberCMS.Core/`. Standards: [Standards.md](Standards.md).
 

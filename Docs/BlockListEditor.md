@@ -1,4 +1,4 @@
-﻿# Block List Editor
+# Block List Editor
 
 **High-risk area.** Read this before touching `ZauberCMS.Components/Editors/BlockList*`, `ContentEditScope`,
 `BlockPreview`, `ContentEditor.razor` (block mode and its save), `IContentService.SaveContentAsync`

@@ -1,4 +1,4 @@
-﻿/* The block list (UI redesign P4; guide §8; mock-ups blocklist/bl-00b, bl-01, bl-08; the mock-ups' .zbl, .zbl-bar,
+/* The block list (UI redesign P4; guide §8; mock-ups blocklist/bl-00b, bl-01, bl-08; the mock-ups' .zbl, .zbl-bar,
    .zbl-count, .zbl-list, .zbl-children, .zbl-add, .zbl-limit, .zbl-err): the bar with the count and Expand all /
    Collapse all, the rows 8px apart (the places between them are BlockListDropZone), Add block under them with the
    minimum, or the line that says why there is none. A preview that is not in a shadow root (no stylesheets set) is kept

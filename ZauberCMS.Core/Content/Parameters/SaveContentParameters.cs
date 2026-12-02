@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using ZauberCMS.Core.Membership.Models;
 using ZauberCMS.Core.Shared.Models;
 

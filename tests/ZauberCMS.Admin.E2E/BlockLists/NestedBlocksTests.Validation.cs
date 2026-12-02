@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;

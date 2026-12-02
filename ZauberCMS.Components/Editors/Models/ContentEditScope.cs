@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using ZauberCMS.Core.Content.Mapping;
 using ZauberCMS.Core.Content.Models;
 

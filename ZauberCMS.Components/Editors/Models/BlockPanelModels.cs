@@ -1,4 +1,4 @@
-﻿namespace ZauberCMS.Components.Editors.Models;
+namespace ZauberCMS.Components.Editors.Models;
 
 /// <summary>
 /// A problem a block was left with (UI redesign R4.12: Back, a peek, a crumb or Close all's Keep leave a block panel

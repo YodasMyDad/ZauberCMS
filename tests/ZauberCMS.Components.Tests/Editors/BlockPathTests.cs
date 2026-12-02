@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using ZauberCMS.Components.Editors.Models;
 using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Shared.Models;

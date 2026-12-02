@@ -1,4 +1,4 @@
-﻿# Admin UI
+# Admin UI
 
 `/admin` is `InteractiveServer` + Radzen + Blazored.Modal. Code lives in `ZauberCMS.Components/` (paths below are
 relative to it unless prefixed). Everything is discovered by interface (see AGENTS.md → Extension points); public

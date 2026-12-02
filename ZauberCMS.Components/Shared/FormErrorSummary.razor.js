@@ -1,4 +1,4 @@
-﻿// After a failed save: the focus on the first field with a message (Docs/AdminUI.md "Validation next to the field", Roadmap D232).
+// After a failed save: the focus on the first field with a message (Docs/AdminUI.md "Validation next to the field", Roadmap D232).
 // A field is an element with aria-invalid="true" (an input), data-zauber-problem="true" (a control that opens where the
 // problem is: a block row's Edit, UI redesign R4.6) or data-zauber-invalid="true" (a property editor's
 // group, whose first control takes the focus), searched in page order in the summary's workspace (the content page's

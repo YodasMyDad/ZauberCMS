@@ -1,4 +1,4 @@
-﻿using ZauberCMS.Core.Content.Models;
+using ZauberCMS.Core.Content.Models;
 using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Components.Editors.Models;

@@ -1,4 +1,4 @@
-﻿# Rework 2026 — Roadmap & Handoff
+# Rework 2026 — Roadmap & Handoff
 
 **Start here when resuming the rework.** Read order: [AGENTS.md](../AGENTS.md) → this file →
 [.audit/report.md](../.audit/report.md) (findings by ID) → the Docs file for the area you're touching.
