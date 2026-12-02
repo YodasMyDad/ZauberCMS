@@ -283,7 +283,7 @@ public static class ContentExtensions
     
     /// <summary>
     /// The pages a content picker holds, in the order the editor chose. Only published pages that are not in the
-    /// recycle bin, as a visitor would see them.
+    /// recycle bin and are not under a page that is unpublished or in it, as a visitor would see them (ZA-960).
     /// </summary>
     public static async Task<List<Content.Models.Content>> GetContentItems(this IHasPropertyValues content, string? propertyAlias, IContentService contentService)
     {
@@ -294,11 +294,41 @@ public static class ContentExtensions
             {
                 var result = await contentService.QueryContentAsync(new QueryContentParameters
                     { Ids = ids, AmountPerPage = ids.Count, Cached = true });
-                return result.Items.InPickerOrder(ids, x => x.Id);
+                return (await OnLivePathAsync(result.Items, contentService)).InPickerOrder(ids, x => x.Id);
             }
         }
 
         return [];
+    }
+
+    /// <summary>
+    /// <paramref name="pages"/> without those under a page that is not published or is in the recycle bin: the front
+    /// end doesn't serve them, so a link to one would be a 404 (ZA-960, RV-265), as Umbraco's published cache gives no
+    /// document whose ancestor path isn't published. A page above that is not stored is not counted, as the URL
+    /// lookup doesn't count it. One cached query for all their ancestors, none when every page is at the root.
+    /// </summary>
+    internal static async Task<List<Content.Models.Content>> OnLivePathAsync(IEnumerable<Content.Models.Content> pages,
+        IContentService contentService)
+    {
+        var list = pages.ToList();
+        var ancestors = list.ToDictionary(p => p.Id,
+            p => Content.ContentPublishRules.AncestorIds(p.Id, p.ParentId, p.Path));
+        var ancestorIds = ancestors.Values.SelectMany(a => a).Distinct().ToList();
+        if (ancestorIds.Count == 0)
+        {
+            return list;
+        }
+
+        var stored = await contentService.QueryContentAsync(new QueryContentParameters
+        {
+            Ids = ancestorIds,
+            AmountPerPage = ancestorIds.Count,
+            IncludeUnpublished = true,
+            IncludeDeleted = true,
+            Cached = true
+        });
+        var notLive = stored.Items.Where(a => !a.Published || a.Deleted).Select(a => a.Id).ToHashSet();
+        return notLive.Count == 0 ? list : list.Where(p => !ancestors[p.Id].Exists(notLive.Contains)).ToList();
     }
 
     /// <summary>The users a property holds, in stored order.</summary>

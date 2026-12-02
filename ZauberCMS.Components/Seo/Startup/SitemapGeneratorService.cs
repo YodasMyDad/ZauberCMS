@@ -31,7 +31,8 @@ namespace ZauberCMS.Components.Seo.Startup;
 /// Writes each sitemap set up in the admin to the web root at start-up, every six hours, when the Sitemaps page
 /// changes one (<see cref="RequestRun"/>), and when the stored list's <c>DateUpdated</c> changes (another server,
 /// D484), and removes the files it wrote that no sitemap names any more (a sitemap deleted or renamed, ZA-586).
-/// A page restricted to members, on itself or under an ancestor, is left out (ZA-602). It does not start on a
+/// A page restricted to members, on itself or under an ancestor, is left out (ZA-602), and so is one under a page
+/// that is not published or is in the recycle bin, which the front end does not serve (ZA-960). It does not start on a
 /// server where <c>Zauber:Jobs:SitemapGenerator</c> is false (Roadmap D61).
 /// </summary>
 /// <remarks>
@@ -187,8 +188,10 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
             }
 
             var sitemapGlobalData = read.Sitemaps;
-            // Pages a visitor may not see: a role on the page or on an ancestor (ZA-602). One query for the run.
-            var restricted = await RestrictedContentIdsAsync(scope, cancellationToken);
+            // Pages a visitor may not see: a role on the page or on an ancestor (ZA-602), or a page above it that is
+            // not live (ZA-960). One query each for the run.
+            var leftOut = new LeftOut(await RestrictedContentIdsAsync(scope, cancellationToken),
+                await NotLiveContentIdsAsync(scope, cancellationToken));
 
             var written = await ReadFileRecordAsync(dataService, cancellationToken);
             foreach (var seoSitemap in sitemapGlobalData)
@@ -196,7 +199,7 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
                 cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
-                    await WriteSitemapAsync(seoSitemap, written, restricted, contentService, dataService, cancellationToken);
+                    await WriteSitemapAsync(seoSitemap, written, leftOut, contentService, dataService, cancellationToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
@@ -218,7 +221,7 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
     }
 
     // Writes one sitemap's file, recorded before its first write (D451)
-    private async Task WriteSitemapAsync(SeoSitemap seoSitemap, HashSet<string> written, HashSet<Guid> restricted,
+    private async Task WriteSitemapAsync(SeoSitemap seoSitemap, HashSet<string> written, LeftOut leftOut,
         IContentService contentService, IDataService dataService, CancellationToken cancellationToken)
     {
         // Define your namespace for sitemap
@@ -250,7 +253,7 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
         }
 
         var seoProperties = new Dictionary<Guid, PropertyType?>();
-        if (rootPage != null) await AddPageToSitemap(rootPage, sitemapEntries, seoSitemap, ns, contentService, seoProperties, restricted, true);
+        if (rootPage != null) await AddPageToSitemap(rootPage, sitemapEntries, seoSitemap, ns, contentService, seoProperties, leftOut, true);
 
         // Every page of the chosen types, a page of results at a time: one query stopped at 2000 (ZA-073).
         // A sitemap file holds at most 50,000 addresses.
@@ -269,7 +272,7 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
                 // Only allow if this item is under the root id
                 if (content.Path.Contains(seoSitemap.RootContentId) && sitemapEntries.Count < MaxSitemapEntries)
                 {
-                    await AddPageToSitemap(content, sitemapEntries, seoSitemap, ns, contentService, seoProperties, restricted);
+                    await AddPageToSitemap(content, sitemapEntries, seoSitemap, ns, contentService, seoProperties, leftOut);
                 }
             }
 
@@ -530,15 +533,43 @@ internal sealed class SitemapGeneratorService(ILogger<SitemapGeneratorService> l
         return ids.ToHashSet();
     }
 
+    /// <summary>
+    /// Pages that are not published or are in the recycle bin: a page with one of them above it is not served, so it
+    /// is not a public address (ZA-960, RV-265), by the URL lookup's rule (a page above that is not stored is not
+    /// counted). The pages a sitemap lists are published and out of the bin already.
+    /// </summary>
+    private static async Task<HashSet<Guid>> NotLiveContentIdsAsync(IServiceScope scope,
+        CancellationToken cancellationToken)
+    {
+        var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
+        var ids = await dbContext.Contents.AsNoTracking()
+            .Where(c => !c.IsNestedContent && (!c.Published || c.Deleted))
+            .Select(c => c.Id)
+            .ToListAsync(cancellationToken);
+        return ids.ToHashSet();
+    }
+
+    /// <summary>What a run leaves out: pages with a role (<see cref="RestrictedContentIdsAsync"/>) and pages that are
+    /// not live (<see cref="NotLiveContentIdsAsync"/>), each also for the pages under it.</summary>
+    private sealed record LeftOut(HashSet<Guid> Restricted, HashSet<Guid> NotLive);
+
     private static bool IsMembersOnly(Content content, HashSet<Guid> restricted) =>
         restricted.Contains(content.Id) || content.Path.Any(restricted.Contains);
 
+    // The pages above it: its path without itself, and its parent even when a stored path is out of date (the URL
+    // lookup's ContentPublishRules.AncestorIds)
+    private static bool IsUnderNotLive(Content content, HashSet<Guid> notLive) =>
+        notLive.Count > 0 &&
+        ((content.ParentId is { } parentId && notLive.Contains(parentId)) ||
+         content.Path.Exists(id => id != content.Id && notLive.Contains(id)));
+
     private static async Task AddPageToSitemap(Content content, List<XElement> sitemapEntries, SeoSitemap seoSitemap,
         XNamespace ns, IContentService contentService, Dictionary<Guid, PropertyType?> seoProperties,
-        HashSet<Guid> restricted, bool isRootItem = false)
+        LeftOut leftOut, bool isRootItem = false)
     {
-        // A page restricted to members is not a public address (ZA-602)
-        if (IsMembersOnly(content, restricted))
+        // A page restricted to members is not a public address (ZA-602), nor one under a page that is not live: the
+        // front end doesn't serve it (ZA-960)
+        if (IsMembersOnly(content, leftOut.Restricted) || IsUnderNotLive(content, leftOut.NotLive))
         {
             return;
         }

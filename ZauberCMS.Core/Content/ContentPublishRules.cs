@@ -7,7 +7,9 @@ namespace ZauberCMS.Core.Content;
 /// <summary>
 /// The rule every publish of a page keeps (Roadmap R3.6, RV-140): a page is published only when every page above it
 /// is published and not in the recycle bin, as Umbraco's <c>ContentService.StrategyCanPublish</c> refuses a document
-/// whose parent's path is not published (<c>IsPathPublished</c>). A root page has no parent and is never refused.
+/// whose parent's path is not published (<c>IsPathPublished</c>). A root page has no parent and is never refused. The
+/// front end serves a page by the same rule (ZA-960, RV-265): one under a page that is unpublished or binned since
+/// keeps its own published state but is not served (<see cref="FindNotLiveAsync"/>).
 /// </summary>
 internal static class ContentPublishRules
 {
@@ -30,13 +32,7 @@ internal static class ContentPublishRules
             return null;
         }
 
-        // The path from the root; the parent itself even when a stored path is out of date
-        var ancestorIds = path.Where(id => id != contentId).Distinct().ToList();
-        if (!ancestorIds.Contains(parent))
-        {
-            ancestorIds.Add(parent);
-        }
-
+        var ancestorIds = AncestorIds(contentId, parentId, path);
         var ancestors = await dbContext.Contents.AsNoTracking()
             .Where(c => ancestorIds.Contains(c.Id))
             .Select(c => new { c.Id, c.Name, c.Published, c.Deleted })
@@ -51,6 +47,43 @@ internal static class ContentPublishRules
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The pages above a page, as the rules read them: its <paramref name="path"/> from the root without the page
+    /// itself, and its parent even when a stored path is out of date.
+    /// </summary>
+    public static List<Guid> AncestorIds(Guid contentId, Guid? parentId, IReadOnlyCollection<Guid> path)
+    {
+        var ancestorIds = path.Where(id => id != contentId).Distinct().ToList();
+        if (parentId is { } parent && !ancestorIds.Contains(parent))
+        {
+            ancestorIds.Add(parent);
+        }
+
+        return ancestorIds;
+    }
+
+    /// <summary>
+    /// Of <paramref name="ids"/>, the stored pages that are not published or are in the recycle bin: a page with one
+    /// of them above it is not served (ZA-960, RV-265), as Umbraco's published cache leaves out a document whose
+    /// ancestor path isn't published. One query. An id with no stored page is not among them, as the publish rule
+    /// above doesn't count it, so a page that may be published is served.
+    /// </summary>
+    public static async Task<HashSet<Guid>> FindNotLiveAsync(IZauberDbContext dbContext, IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var idList = ids as List<Guid> ?? ids.ToList();
+        return (await dbContext.Contents.AsNoTracking()
+                .Where(c => idList.Contains(c.Id) && (!c.Published || c.Deleted))
+                .Select(c => c.Id)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
     }
 
     /// <summary>Why <paramref name="pageName"/> can't be published under <paramref name="blocking"/>, in the reader's language.</summary>

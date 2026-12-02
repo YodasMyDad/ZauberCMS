@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -49,7 +50,9 @@ public partial class ContentService
 
         // Cached for up to 5 minutes (it was 5 seconds by mistake, ZA-061). Content, domain, content type, role and
         // language saves clear the Content prefix; the language keys and the default-language fallback are applied below, outside the cache, because
-        // they change without a content save.
+        // they change without a content save. The check that the pages above the page are live (ZA-960) is part of
+        // the entry: a save, publish, unpublish, move or recycle of any page clears the prefix, so an entry never
+        // outlives a change of a page above it.
         // The key changes every EntryCacheMinutes, so an entry lives at most that long even on a page that is hit
         // all the time (the expiry is sliding), and changes the cache isn't told about show within it. A miss (no
         // page) is not kept, so only addresses of live pages make entries.
@@ -322,17 +325,18 @@ public partial class ContentService
                 using var scope = serviceScopeFactory.CreateScope();
                 var dbContext = scope.ServiceProvider.GetRequiredService<IZauberDbContext>();
                 var liveContent = LiveContent(dbContext);
-                var page = await liveContent.Where(c => c.Id == contentId)
-                    .Select(c => new LivePage(c.Id, c.InternalRedirectId, c.ContentType!.IncludeChildren, c.Path,
-                        c.Url))
+                var found = await liveContent.Where(c => c.Id == contentId)
+                    .Select(ToLivePage)
                     .FirstOrDefaultAsync(cancellationToken);
+                var page = found == null ? null : await FirstOnLivePathAsync(dbContext, [found], cancellationToken);
                 // The page's own URL picks its language, as if it had been asked for by it
                 return await LoadEntryAsync(dbContext, page, request, matchedDomain, page?.Url, cancellationToken);
             }, EntryCacheMinutes, e => e.Content != null);
 
             if (entry?.Content == null)
             {
-                // Unpublished, in the recycle bin, a block or gone: never served through a finder
+                // Unpublished, under a page that is (ZA-960), in the recycle bin, a block or gone: never served
+                // through a finder
                 logger.LogDebug(
                     "The content finder {ContentFinder} named {ContentId} for {Address}, which is not a live page; " +
                     "the next one is asked", name, contentId, originalUrl ?? context.Slug);
@@ -414,31 +418,72 @@ public partial class ContentService
     }
 
     /// <summary>What the lookup needs of a page before it loads it whole.</summary>
-    private sealed record LivePage(Guid Id, Guid? InternalRedirectId, bool IncludeChildren, List<Guid> Path, string? Url);
+    private sealed record LivePage(Guid Id, Guid? ParentId, Guid? InternalRedirectId, bool IncludeChildren,
+        List<Guid> Path, string? Url);
 
-    /// <summary>Only live pages are served: published, not in the recycle bin, and not a block (ZA-065, ZA-067).</summary>
+    /// <summary>A page as <see cref="LivePage"/>, in the query.</summary>
+    private static readonly Expression<Func<Models.Content, LivePage>> ToLivePage = c =>
+        new LivePage(c.Id, c.ParentId, c.InternalRedirectId, c.ContentType!.IncludeChildren, c.Path, c.Url);
+
+    /// <summary>
+    /// The pages that may be live: published, not in the recycle bin, and not a block (ZA-065, ZA-067). One of them is
+    /// served only when the pages above it are live too (<see cref="FirstOnLivePathAsync"/>, ZA-960).
+    /// </summary>
     private static IQueryable<Models.Content> LiveContent(IZauberDbContext dbContext) =>
         dbContext.Contents.AsNoTracking().Include(x => x.ContentType)
             .Where(c => c.Published && !c.Deleted && !c.IsNestedContent);
+
+    /// <summary>
+    /// The first of <paramref name="pages"/> whose every page above it is published and not in the recycle bin; null
+    /// when none is (ZA-960, RV-265). Umbraco serves a document only when its ancestor path is published: its published
+    /// cache returns no document otherwise (<c>DocumentCacheService.GetContentCacheNodeFromRepo</c>,
+    /// <c>PublishStatusService.HasPublishedAncestorPath</c>), and the pages under an unpublished one keep their own
+    /// published state. One query over all their ancestors, none when every page is at the root; the answer is cached
+    /// with the lookup's entry, which every content save clears.
+    /// </summary>
+    private static async Task<LivePage?> FirstOnLivePathAsync(IZauberDbContext dbContext,
+        IReadOnlyList<LivePage> pages, CancellationToken cancellationToken)
+    {
+        if (pages.Count == 0)
+        {
+            return null;
+        }
+
+        var ancestors = pages.Select(p => ContentPublishRules.AncestorIds(p.Id, p.ParentId, p.Path)).ToList();
+        var notLive = await ContentPublishRules.FindNotLiveAsync(dbContext,
+            ancestors.SelectMany(a => a).Distinct().ToList(), cancellationToken);
+        for (var i = 0; i < pages.Count; i++)
+        {
+            if (!ancestors[i].Exists(notLive.Contains))
+            {
+                return pages[i];
+            }
+        }
+
+        return null;
+    }
 
     private async Task<EntryModel> FetchEntryModelAsync(GetContentFromRequestParameters request,
         Domain? matchedDomain, IZauberDbContext dbContext, CancellationToken cancellationToken)
     {
         var liveContent = LiveContent(dbContext);
-        var content = request.IsRootContent
+        // Every page that may be live at the address, in tree order: the first whose path is live is served
+        // (ZA-960), so a page with the URL under an unpublished page leaves the address to another that has it
+        var candidates = request.IsRootContent
             ? matchedDomain != null
                 ? await liveContent.Where(c => c.Id == matchedDomain.ContentId)
-                    .Select(c => new LivePage(c.Id, c.InternalRedirectId, c.ContentType!.IncludeChildren, c.Path, c.Url))
-                    .FirstOrDefaultAsync(cancellationToken)
+                    .Select(ToLivePage)
+                    .ToListAsync(cancellationToken)
                 // The first root page in tree order, the same one every time (ZA-115)
                 : await liveContent.Where(c => c.IsRootContent)
                     .OrderBy(c => c.SortOrder).ThenBy(c => c.Id)
-                    .Select(c => new LivePage(c.Id, c.InternalRedirectId, c.ContentType!.IncludeChildren, c.Path, c.Url))
-                    .FirstOrDefaultAsync(cancellationToken)
+                    .Select(ToLivePage)
+                    .ToListAsync(cancellationToken)
             : await liveContent.Where(c => c.Url == request.Slug)
                 .OrderBy(c => c.SortOrder).ThenBy(c => c.Id)
-                .Select(c => new LivePage(c.Id, c.InternalRedirectId, c.ContentType!.IncludeChildren, c.Path, c.Url))
-                .FirstOrDefaultAsync(cancellationToken);
+                .Select(ToLivePage)
+                .ToListAsync(cancellationToken);
+        var content = await FirstOnLivePathAsync(dbContext, candidates, cancellationToken);
 
         return await LoadEntryAsync(dbContext, content, request, matchedDomain, request.Slug, cancellationToken);
     }
@@ -446,7 +491,8 @@ public partial class ContentService
     /// <summary>
     /// <paramref name="page"/> (or the page its internal redirect points at) loaded whole for a view, with its
     /// language: the matched domain's, else the one of the page with URL <paramref name="languageUrl"/>, else the
-    /// nearest set on the page's path. An empty model when there is no live page.
+    /// nearest set on the page's path. An empty model when there is no live page. <paramref name="page"/> is one whose
+    /// path the caller found live (<see cref="FirstOnLivePathAsync"/>); the redirect's target is checked here.
     /// </summary>
     private async Task<EntryModel> LoadEntryAsync(IZauberDbContext dbContext, LivePage? page,
         GetContentFromRequestParameters request, Domain? matchedDomain, string? languageUrl,
@@ -455,14 +501,15 @@ public partial class ContentService
         var entryModel = new EntryModel();
         var content = page;
         // A page request shows the page the internal redirect points at; IgnoreInternalRedirect asks for the page
-        // itself (ZA-191, D80). Either way only a live page is served.
+        // itself (ZA-191, D80). Either way only a live page is served, on a live path (ZA-960).
         if (!request.IgnoreInternalRedirect && content?.InternalRedirectId != null &&
             content.InternalRedirectId != Guid.Empty)
         {
             var internalRedirectIdValue = content.InternalRedirectId.Value;
-            content = await LiveContent(dbContext).Where(c => c.Id == internalRedirectIdValue)
-                .Select(c => new LivePage(c.Id, c.InternalRedirectId, c.ContentType!.IncludeChildren, c.Path, c.Url))
+            var target = await LiveContent(dbContext).Where(c => c.Id == internalRedirectIdValue)
+                .Select(ToLivePage)
                 .FirstOrDefaultAsync(cancellationToken);
+            content = target == null ? null : await FirstOnLivePathAsync(dbContext, [target], cancellationToken);
         }
 
         if (content == null)

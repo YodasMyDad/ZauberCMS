@@ -54,7 +54,9 @@ public static class IdentityExtensions
         {
             var contentItems = await contentService.QueryContentAsync(new QueryContentParameters
                 { Ids = contentIds, AmountPerPage = contentIds.Count, Cached = true });
-            return contentItems.Items.InPickerOrder(contentIds, x => x.Id);
+            // As a visitor sees them: not under a page that is unpublished or in the recycle bin (ZA-960)
+            return (await ContentExtensions.OnLivePathAsync(contentItems.Items, contentService))
+                .InPickerOrder(contentIds, x => x.Id);
         }
 
         return [];

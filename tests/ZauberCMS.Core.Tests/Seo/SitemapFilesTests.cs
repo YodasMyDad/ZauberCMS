@@ -240,6 +240,41 @@ public class SitemapFilesTests : IAsyncLifetime
         }
     }
 
+    // ZA-960: the front end doesn't serve a page under an unpublished page, so the sitemap doesn't list it
+    [Fact]
+    public async Task ZA960_a_page_under_an_unpublished_page_is_left_out_of_the_sitemap()
+    {
+        var type = await _site.CreateContentTypeAsync("page");
+        var home = await _site.CreateContentAsync(type, "Home");
+        var open = await _site.CreateContentAsync(type, "Open", home.Id);
+        var journal = await _site.CreateContentAsync(type, "Journal", home.Id);
+        var essay = await _site.CreateContentAsync(type, "Essay", journal.Id);
+        var note = await _site.CreateContentAsync(type, "Note", essay.Id);
+        using (var scope = _site.CreateScope())
+        {
+            var unpublished = await scope.ServiceProvider.GetRequiredService<IContentPublishingService>()
+                .UnpublishContentAsync(new UnpublishContentParameters { ContentId = journal.Id }, Ct);
+            Assert.True(unpublished.Success, TestSite.Describe(unpublished.Messages));
+        }
+
+        await SaveSitemapsAsync(Sitemap("Site", "site", home.Id, type.Id));
+        var job = Generator();
+        await job.StartAsync(Ct);
+        try
+        {
+            await WaitUntilAsync(() => Task.FromResult(File.Exists(WebRootFile("site"))));
+            var xml = await File.ReadAllTextAsync(WebRootFile("site"), Ct);
+            Assert.Contains($"https://example.com/{open.Url}<", xml, StringComparison.Ordinal);
+            Assert.DoesNotContain($"/{journal.Url}<", xml, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain($"/{essay.Url}<", xml, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain($"/{note.Url}<", xml, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            await job.StopAsync(Ct);
+        }
+    }
+
     [Fact]
     public async Task ZP290_a_sitemap_saved_on_another_server_is_written_when_its_date_changes()
     {
