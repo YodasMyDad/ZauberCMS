@@ -311,9 +311,9 @@ public static class ContentExtensions
         IContentService contentService)
     {
         var list = pages.ToList();
-        var ancestors = list.ToDictionary(p => p.Id,
-            p => Content.ContentPublishRules.AncestorIds(p.Id, p.ParentId, p.Path));
-        var ancestorIds = ancestors.Values.SelectMany(a => a).Distinct().ToList();
+        // Per item, not keyed by id: a replaced content service may give one page twice
+        var ancestors = list.Select(p => Content.ContentPublishRules.AncestorIds(p.Id, p.ParentId, p.Path)).ToList();
+        var ancestorIds = ancestors.SelectMany(a => a).Distinct().ToList();
         if (ancestorIds.Count == 0)
         {
             return list;
@@ -328,7 +328,7 @@ public static class ContentExtensions
             Cached = true
         });
         var notLive = stored.Items.Where(a => !a.Published || a.Deleted).Select(a => a.Id).ToHashSet();
-        return notLive.Count == 0 ? list : list.Where(p => !ancestors[p.Id].Exists(notLive.Contains)).ToList();
+        return notLive.Count == 0 ? list : list.Where((_, i) => !ancestors[i].Exists(notLive.Contains)).ToList();
     }
 
     /// <summary>The users a property holds, in stored order.</summary>
