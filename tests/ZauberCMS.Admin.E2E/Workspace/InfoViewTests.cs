@@ -263,6 +263,55 @@ public class InfoViewTests(AdminSite site)
     }
 
     // WCAG 2.2 AA (guide §9): the Info view with a version's "…" open, the comparison open, in both themes; Info at 390
+    // ZA-985: each person keeps their tone in the history (04-workspace-info: the accent's, the positive's or the
+    // warning's tint, or the plain avatar), in both themes; the list view's avatar (the accent's tint, ContentListView)
+    // no longer paints over them. The real history avatar takes each tone in turn and is measured against the tokens
+    [Fact]
+    public async Task ZA985_history_avatars_keep_their_tones_in_both_themes()
+    {
+        foreach (var dark in new[] { false, true })
+        {
+            await using var context = await site.NewContextAsync(1440, 900, dark: dark);
+            var page = await OpenAsync(context, site.Data.LegalId);
+            await ShowInfoAsync(page);
+            var avatar = page.Locator($"{History} .zauber-history > li > .zauber-avatar").First;
+            await avatar.WaitForAsync();
+
+            var wrong = await avatar.EvaluateAsync<string[]>("""
+                (avatar, dark) => {
+                    const paint = el => { const s = getComputedStyle(el); return `${s.backgroundColor} on ${s.color}`; };
+                    const placed = (html, pick) => {
+                        const box = document.createElement('div');
+                        box.innerHTML = html;
+                        document.body.appendChild(box);
+                        const found = paint(pick(box));
+                        box.remove();
+                        return found;
+                    };
+                    const token = (background, color) =>
+                        placed(`<span style="background:${background};color:${color}"></span>`, b => b.firstElementChild);
+                    const as = cls => { const was = avatar.className; avatar.className = cls; const found = paint(avatar); avatar.className = was; return found; };
+                    const accent = dark
+                        ? token('color-mix(in srgb, var(--zauber-color-accent) 22%, var(--zauber-color-surface))', 'var(--zauber-color-accent-text)')
+                        : token('var(--zauber-color-accent-tint)', 'var(--zauber-color-on-accent-tint)');
+                    const checks = [
+                        ['accent', as('zauber-avatar is-small is-accent'), accent],
+                        ['positive', as('zauber-avatar is-small is-positive'), token('var(--zauber-color-positive-tint)', 'var(--zauber-color-on-positive-tint)')],
+                        ['warning', as('zauber-avatar is-small is-warning'), token('var(--zauber-color-warning-tint)', 'var(--zauber-color-on-warning-tint)')],
+                        ['no tone', as('zauber-avatar is-small'), placed('<span class="zauber-avatar"></span>', b => b.firstElementChild)],
+                        ['the list view\'s', placed('<span class="zauber-list-who"><span class="zauber-avatar is-small"></span></span>', b => b.querySelector('.zauber-avatar')),
+                            token('var(--zauber-color-accent-tint)', 'var(--zauber-color-on-accent-tint)')]
+                    ];
+                    // The tones differ from each other, so a rule painting them all one way is seen
+                    const tints = new Set(checks.slice(0, 4).map(c => c[2]));
+                    const wrong = checks.filter(c => c[1] !== c[2]).map(c => `${c[0]}: ${c[1]}, expected ${c[2]}`);
+                    return tints.size === 4 ? wrong : [...wrong, 'the four tones are not four colours'];
+                }
+                """, dark);
+            Assert.True(wrong.Length == 0, $"{(dark ? "Dark" : "Light")}: {string.Join("; ", wrong)}");
+        }
+    }
+
     [Fact]
     public async Task Info_and_the_comparison_have_no_axe_violations()
     {

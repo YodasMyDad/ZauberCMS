@@ -2074,12 +2074,15 @@ button:not(:disabled):hover > .zauber-swatch {
   color: var(--zauber-color-on-accent-tint);
 }
 
-.zauber-avatar.is-positive {
+/* Both themes: in dark the plain avatar's rule (below, more specific) would take them (ZA-985) */
+.zauber-avatar.is-positive,
+:root[data-zauber-theme="dark"] .zauber-avatar.is-positive {
   background: var(--zauber-color-positive-tint);
   color: var(--zauber-color-on-positive-tint);
 }
 
-.zauber-avatar.is-warning {
+.zauber-avatar.is-warning,
+:root[data-zauber-theme="dark"] .zauber-avatar.is-warning {
   background: var(--zauber-color-warning-tint);
   color: var(--zauber-color-on-warning-tint);
 }
@@ -5818,9 +5821,10 @@ button.zauber-tree-load-more {
   color: var(--zauber-color-text-secondary);
 }
 
-/* A person's initials beside their name in a list, in the accent's tint (both themes) */
-.zauber-avatar.is-small,
-:root[data-zauber-theme="dark"] .zauber-avatar.is-small {
+/* A person's initials beside their name in a list, in the accent's tint (both themes). Only the list's: the version
+   history's avatars keep each person's tone (.is-accent, .is-positive, .is-warning; ZA-985) */
+.zauber-list-who > .zauber-avatar.is-small,
+:root[data-zauber-theme="dark"] .zauber-list-who > .zauber-avatar.is-small {
   width: calc(var(--zauber-space-6) + var(--zauber-space-1));
   height: calc(var(--zauber-space-6) + var(--zauber-space-1));
   background: var(--zauber-color-accent-tint);
