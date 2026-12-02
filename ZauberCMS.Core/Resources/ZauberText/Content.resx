@@ -151,10 +151,6 @@
   <data name="content_modifiedByAnotherUser" xml:space="preserve">
     <value>Content was modified by another user — please reload and re-apply your changes</value>
   </data>
-  <data name="content_nestingLevels_other" xml:space="preserve">
-    <value>{0} levels</value>
-    <comment>The most levels blocks can be nested, as content_tooManyBlocks shows it. Plural form (English has one for every count). {0} = the number of levels</comment>
-  </data>
   <data name="content_nameEmpty" xml:space="preserve">
     <value>You cannot leave the name empty</value>
     <comment>Validation of a page or a content type</comment>
@@ -220,8 +216,8 @@
     <value>Save the content once before saving a draft of it</value>
   </data>
   <data name="content_tooManyBlocks_other" xml:space="preserve">
-    <value>The content has more blocks or deeper nesting than can be saved ({0} blocks, {1})</value>
-    <comment>Plural form (English has one for every count), by the blocks. {0} = the most blocks a page can have; {1} = the most levels they can be nested (content_nestingLevels)</comment>
+    <value>This page has more blocks than can be saved: at most {0}</value>
+    <comment>A save refused for the page-wide block cap (BlockLimits.MaxBlocks, R4.13). Plural form (English has one for every count). {0} = the most blocks a page can have, at every level together</comment>
   </data>
   <data name="content_unknownContentType" xml:space="preserve">
     <value>Unknown</value>
@@ -329,6 +325,10 @@
   <data name="content_placeRefusedParentInBin" xml:space="preserve">
     <value>{0} can't go under {1}, because {1} is in the recycle bin: restore it first</value>
     <comment>A move, copy, restore to another place or new page under a page that is in the recycle bin (ZA-921): refused, nothing is saved (the page would be live under one that is not, in neither tree). The admin never offers it (its pickers list live pages), so a plugin's or a site's code meets it. {0} = the page's name; {1} = the name of the binned page it was to go under</comment>
+  </data>
+  <data name="content_blocksTooDeep" xml:space="preserve">
+    <value>Blocks can't be nested deeper than {0} levels.</value>
+    <comment>A save refused because a block sits deeper than the limit (BlockLimits.MaxDepth, R4.13); the Block List editor says the same where it adds no more (editors_blockDepthLimit). {0} = the most levels</comment>
   </data>
   <data name="content_compositionInUse_one" xml:space="preserve">
     <value>{1} can't be deleted: the type {2} uses it. Take it off that type first.</value>

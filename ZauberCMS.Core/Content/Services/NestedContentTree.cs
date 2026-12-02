@@ -19,11 +19,12 @@ namespace ZauberCMS.Core.Content.Services;
 internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionManager extensionManager, ILogger logger,
     IReadOnlyDictionary<Guid, HashSet<Guid>>? excludedProperties = null)
 {
-    /// <summary>Deepest block nesting that is walked. Guards against cycles in stored data and crafted values.</summary>
-    public const int MaxDepth = 20;
+    /// <summary>Deepest block nesting that is walked (<see cref="BlockLimits.MaxDepth"/>). Guards against cycles in
+    /// stored data and crafted values.</summary>
+    public const int MaxDepth = BlockLimits.MaxDepth;
 
-    /// <summary>Most blocks one tree may hold.</summary>
-    public const int MaxBlocks = 5000;
+    /// <summary>Most blocks one tree may hold (<see cref="BlockLimits.MaxBlocks"/>).</summary>
+    public const int MaxBlocks = BlockLimits.MaxBlocks;
 
     private readonly Dictionary<Guid, Dictionary<Guid, NestedProperty>> _propertiesByContentType = new();
     private Dictionary<string, INestedContentReferenceProvider>? _providers;
@@ -46,6 +47,10 @@ internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionMan
 
         /// <summary>The tree is deeper or larger than the limits; the rest was not walked.</summary>
         public bool Truncated { get; set; }
+
+        /// <summary>The tree was cut because a block sits deeper than <see cref="MaxDepth"/> (else, when
+        /// <see cref="Truncated"/>, because it holds more than <see cref="MaxBlocks"/> blocks; R4.13).</summary>
+        public bool TooDeep { get; set; }
     }
 
     /// <summary>Discovered providers by editor alias. A site's own provider wins over the built-in one.</summary>
@@ -160,6 +165,7 @@ internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionMan
                 logger.LogWarning("Blocks of content {ContentId} are nested deeper than {MaxDepth}; the rest is ignored",
                     root.Id, MaxDepth);
                 walk.Truncated = true;
+                walk.TooDeep = true;
                 break;
             }
 
@@ -233,6 +239,7 @@ internal sealed class NestedContentTree(IZauberDbContext dbContext, ExtensionMan
                 foreach (var rootId in references.Select(r => r.RootId).Distinct())
                 {
                     walks[rootId].Truncated = true;
+                    walks[rootId].TooDeep = true;
                 }
 
                 break;

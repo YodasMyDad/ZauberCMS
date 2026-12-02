@@ -425,6 +425,7 @@ ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentPropertyValueMappingExtens
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.ContentTypeMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Mapping.DomainMappingExtensions
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockLabelValueContext
+ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockLimits
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockListChanges
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.BlockListContentSnapshot
 ZauberCMS.Core: ZauberCMS.Core.Content.Models.Content

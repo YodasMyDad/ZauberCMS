@@ -92,9 +92,10 @@ public partial class ContentService
         var newTree = await tree.WalkAsync(root, drafts, useStoredDrafts: true, cancellationToken);
         if (newTree.Truncated)
         {
-            handlerResult.AddMessage(
-                text.Plural("content_tooManyBlocks", NestedContentTree.MaxBlocks,
-                    text.Plural("content_nestingLevels", NestedContentTree.MaxDepth).Value),
+            // Each limit says its own (R4.13): the depth as the Block List editor says it where it adds no more
+            handlerResult.AddMessage(newTree.TooDeep
+                    ? text["content_blocksTooDeep", BlockLimits.MaxDepth]
+                    : text.Plural("content_tooManyBlocks", BlockLimits.MaxBlocks),
                 ResultMessageType.Error);
             return handlerResult;
         }

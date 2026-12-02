@@ -27,6 +27,7 @@ public sealed partial class ContentEditScope
     private ContentEditScope(ContentEditScope? parent)
     {
         Parent = parent;
+        Depth = parent == null ? 0 : parent.Depth + 1;
     }
 
     /// <summary>The scope of a page's (or other root item's) editor.</summary>
@@ -34,6 +35,13 @@ public sealed partial class ContentEditScope
 
     /// <summary>The scope this one commits into; null for the root.</summary>
     public ContentEditScope? Parent { get; }
+
+    /// <summary>
+    /// How many block levels this scope is below the page: 0 for the root (the page's editor), 1 for a block opened
+    /// from the page, and so on. A block list in an editor with this scope holds blocks at level
+    /// <c>Depth + 1</c>, so at <see cref="ZauberCMS.Core.Content.Models.BlockLimits.MaxDepth"/> it adds none (UI redesign R4.13).
+    /// </summary>
+    public int Depth { get; }
 
     /// <summary>Committed or rolled back; it takes no more edits.</summary>
     public bool IsClosed { get; private set; }
