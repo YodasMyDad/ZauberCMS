@@ -542,6 +542,22 @@ public class Wcag22SweepTests(AdminSite site)
             await page.Keyboard.PressAsync("Escape");
         }
 
+        // Mobile 390x568: wrapped sticky headers/footers & scrollable side panel (ZA-1555)
+        await using (var mobileCtx = await site.NewContextAsync(390, 568, signedIn: true))
+        {
+            var page = await mobileCtx.NewPageAsync();
+
+            await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{site.Data.HomeId}");
+            await WaitContentWorkspaceAsync(page, site.Data);
+            failures.AddRange(await SweepFocusNotObscuredAsync(page, "[Mobile 390] Content workspace", ".zauber-ws-head input.zauber-name-input", steps: 35));
+
+            await page.Locator(".rz-header button[aria-haspopup=\"menu\"]").ClickAsync();
+            await page.GetByRole(AriaRole.Menuitem, new() { Name = "Your account" }).ClickAsync();
+            await page.Locator("[data-zauber-panel] .zauber-panel-body").WaitForAsync();
+            failures.AddRange(await SweepFocusNotObscuredAsync(page, "[Mobile 390] Side panel (Your account)", "[data-zauber-panel] input", steps: 25));
+            await page.Keyboard.PressAsync("Escape");
+        }
+
         // Account Login at short height
         await using (var anonCtx = await site.NewContextAsync(1280, 420, signedIn: false))
         {
@@ -579,8 +595,20 @@ public class Wcag22SweepTests(AdminSite site)
                       if (!el || el === document.body || el === document.documentElement) return null;
                       const r = el.getBoundingClientRect();
                       if (r.width === 0 || r.height === 0) return null;
-                      // Sticky/fixed chrome bars that could cover focused content
-                      const bars = document.querySelectorAll('.rz-header, .zauber-ws-head, .zauber-panel-head, .zauber-footer-actions, #blazor-error-ui');
+                      // Verify focused element is within visible viewport bounds (ZA-1555: catches off-screen focus on Account Login, Installer, and mobile)
+                      const vh = window.innerHeight;
+                      if (r.height <= vh) {
+                        if (r.top < -1 || r.bottom > vh + 1) {
+                          const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
+                          const label = (el.getAttribute('aria-label') || el.getAttribute('name') || el.innerText || '').trim().slice(0, 30);
+                          return `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} "${label}" outside viewport bounds (y=${Math.round(r.top)}..${Math.round(r.bottom)}, vh=${vh})`;
+                        }
+                      } else if (r.bottom <= 0 || r.top >= vh) {
+                        const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
+                        return `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} completely off-screen (y=${Math.round(r.top)}..${Math.round(r.bottom)}, vh=${vh})`;
+                      }
+                      // Sticky/fixed chrome bars and toasts that could cover focused content (ZA-1555)
+                      const bars = document.querySelectorAll('.rz-header, .zauber-ws-head, .zauber-panel-head, .zauber-footer-actions, .zauber-toasts, .zauber-toast, #blazor-error-ui');
                       for (const bar of bars) {
                         if (bar === el || bar.contains(el)) continue;
                         const bs = getComputedStyle(bar);

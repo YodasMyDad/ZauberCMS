@@ -464,6 +464,32 @@
         }
     }, true);
 
+    // 8f. WCAG 2.4.11 (ZA-1555): when Tab focuses a taller control (e.g. a multiline <textarea>) inside a workspace
+    //     or side-panel scroll container, Chromium only scrolls the caret into view, leaving the bottom of the control
+    //     and its focus ring clipped behind the sticky footer on short/mobile viewports. If the whole control fits in
+    //     the scrollport, bring its full box into view (honouring scroll-padding-block).
+    let tabbing = false;
+    document.addEventListener('keydown', e => {
+        tabbing = e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey;
+    }, true);
+    document.addEventListener('pointerdown', () => { tabbing = false; }, true);
+    document.addEventListener('focusin', e => {
+        if (!tabbing || !(e.target instanceof HTMLElement)) {
+            return;
+        }
+
+        const scroller = e.target.closest('.zauber-ws-scroll, .zauber-panel-body');
+        if (!scroller) {
+            return;
+        }
+
+        const sr = scroller.getBoundingClientRect();
+        const tr = e.target.getBoundingClientRect();
+        if (tr.height > 0 && tr.height <= sr.height && (tr.top < sr.top || tr.bottom > sr.bottom)) {
+            e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+    });
+
     let scheduled = false;
     const schedule = () => {
         if (scheduled) {
