@@ -3,7 +3,7 @@
 Computed with the WCAG 2.x relative-luminance formula from the token values in `tokens/tokens.json`, the source of truth in the repo (`tokens/src/build_tokens.py` builds the CSS from it). The Light and Dark tables are generated: `python Docs/ui-ux/tokens/src/contrast.py --write` (the pairs are listed in that script; `--check` fails when a pair fails or these tables are stale). A translucent token is composited over what it sits on before it is measured.
 Thresholds: text 4.5:1 (all admin text is ≤18.66px bold or <24px, so the large-text 3:1 allowance is never relied on); UI component boundaries, state indicators and focus rings 3:1.
 
-**Result: 108 pairs measured (54 per mode), 0 failures.**
+**Result: 116 pairs measured (58 per mode), 0 failures.**
 
 ## Light
 
@@ -63,6 +63,10 @@ Thresholds: text 4.5:1 (all admin text is ≤18.66px bold or <24px, so the large
 | Focus ring vs selected tint | `color-focus` #3B55E6 | `color-accent-tint` #ECEFFE | 1.4.11 / 2.4.13 focus | 3.0:1 | **5.06:1** | Pass |
 | Focus ring in header | `color-focus-on-dark` #9AABFF | `color-header-bg` #121527 | 1.4.11 / 2.4.13 focus | 3.0:1 | **8.30:1** | Pass |
 | Focus ring vs primary fill (offset ring sits on surface) | `color-focus` #3B55E6 | `color-surface` #FFFFFF | 1.4.11 / 2.4.13 focus | 3.0:1 | **5.79:1** | Pass |
+| Code editor: Monaco's reds (an attribute's name) | `color-danger-text` #C62B3B | `monaco-background` #FFFFFE | 1.4.3 text | 4.5:1 | **5.51:1** | Pass |
+| Code editor: Monaco's greys | `color-text-secondary` #555B6A | `monaco-background` #FFFFFE | 1.4.3 text | 4.5:1 | **6.79:1** | Pass |
+| Code editor: Monaco's dim blues | `color-accent-text` #3348D1 | `monaco-background` #FFFFFE | 1.4.3 text | 4.5:1 | **7.02:1** | Pass |
+| Code editor: Monaco's greens (a comment) | `color-positive-text` #0E7A46 | `monaco-background` #FFFFFE | 1.4.3 text | 4.5:1 | **5.39:1** | Pass |
 
 ## Dark
 
@@ -122,6 +126,10 @@ Thresholds: text 4.5:1 (all admin text is ≤18.66px bold or <24px, so the large
 | Focus ring vs selected tint | `color-focus` #7185F4 | `color-accent-tint` #27272A | 1.4.11 / 2.4.13 focus | 3.0:1 | **4.51:1** | Pass |
 | Focus ring in header | `color-focus-on-dark` #7185F4 | `color-header-bg` #09090B | 1.4.11 / 2.4.13 focus | 3.0:1 | **6.03:1** | Pass |
 | Focus ring vs primary fill (offset ring sits on surface) | `color-focus` #7185F4 | `color-surface` #18181B | 1.4.11 / 2.4.13 focus | 3.0:1 | **5.37:1** | Pass |
+| Code editor: Monaco's reds (an attribute's name) | `color-danger-text` #FF6467 | `monaco-background` #1E1E1E | 1.4.3 text | 4.5:1 | **5.77:1** | Pass |
+| Code editor: Monaco's greys | `color-text-secondary` #A1A1AA | `monaco-background` #1E1E1E | 1.4.3 text | 4.5:1 | **6.50:1** | Pass |
+| Code editor: Monaco's dim blues | `color-accent-text` #8C9EFF | `monaco-background` #1E1E1E | 1.4.3 text | 4.5:1 | **6.71:1** | Pass |
+| Code editor: Monaco's greens (a comment) | `color-positive-text` #5FD394 | `monaco-background` #1E1E1E | 1.4.3 text | 4.5:1 | **8.92:1** | Pass |
 
 ## Failures found and fixed during design
 

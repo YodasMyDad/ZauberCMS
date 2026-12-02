@@ -951,7 +951,7 @@ The existing `BlockListKeyboardTests`, `ContentTreeSaveTests`, `ContentEditScope
 - **Focus visible and not obscured (2.4.7, 2.4.11):**
   - The 2px ring is on every focusable control.
   - Sticky bars never cover the focused element. Use `scroll-padding-top` (header plus workspace header) and `scroll-padding-bottom` (footer) on the scroll container.
-- **Contrast (1.4.3, 1.4.11):** every pair is in `contrast.md` (104 pairs, 0 fails). New pairs are measured before use. Control boundaries use `color-border-control` (3:1 against the canvas), not `color-divider`.
+- **Contrast (1.4.3, 1.4.11):** every pair is in `contrast.md` (116 pairs, 0 fails; the code editor's colours on Monaco's backgrounds among them, ZA-1013). New pairs are measured before use. Control boundaries use `color-border-control` (3:1 against the canvas), not `color-divider`.
 - **Target size (2.5.8):** at least 24×24px everywhere, and 44×44px at ≤768px (§10).
 - **Labels and names:**
   - Every input has a programmatic label.

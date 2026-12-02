@@ -226,6 +226,53 @@ public class MockupPairsTests(AdminSite site)
         }
     }
 
+    // ZA-1013: every token Monaco draws in the code editor is at least 4.5:1 on its background, in light (Monaco's vs
+    // drew an HTML attribute's name #FF0000, 4.0:1) and in dark (vs-dark's HTML delimiters 4.22:1)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ZA1013_the_code_editor_s_text_is_at_least_4_5_to_1(bool dark)
+    {
+        var made = await EditorTestPage.CreateAsync(site, "Code contrast",
+            new EditorTestProperty("Embed code", "embedCode", new CodeEditorProperty(), """{"Language":"html","Height":200}""",
+                "<div class=\"map\" data-zoom=\"4\"><!-- a map --></div>"));
+        IBrowserContext? context = null;
+        try
+        {
+            context = await site.NewContextAsync(1440, 900, dark: dark);
+            var page = await OpenAsync(context, made.PageId);
+            var lines = Group(page, "Embed code").Locator(".zauber-code-editor .view-lines");
+            await Assertions.Expect(lines).ToContainTextAsync("class");
+            // Once Monaco has coloured the HTML (its tokenizer comes a moment after the text): the attribute's name in a
+            // span of its own
+            await lines.Locator("span span", new() { HasTextRegex = new System.Text.RegularExpressions.Regex("^class$") })
+                .First.WaitForAsync();
+
+            var low = await lines.EvaluateAsync<string[]>(
+                """
+                l => {
+                  const rgb = c => c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+                  const lum = c => { const [r, g, b] = rgb(c).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+                  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+                  const back = getComputedStyle(l.closest('.monaco-editor').querySelector('.monaco-editor-background')).backgroundColor;
+                  return [...l.querySelectorAll('span span')].filter(s => s.textContent.trim())
+                    .map(s => [s.textContent, getComputedStyle(s).color, ratio(getComputedStyle(s).color, back)])
+                    .filter(([, , r]) => r < 4.5).map(([t, c, r]) => `${t} ${c} ${r.toFixed(2)}:1 on ${back}`);
+                }
+                """);
+            Assert.True(low.Length == 0, "under 4.5:1: " + string.Join("; ", low));
+        }
+        finally
+        {
+            if (context != null)
+            {
+                await context.DisposeAsync();
+            }
+
+            await made.RemoveAsync();
+        }
+    }
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after

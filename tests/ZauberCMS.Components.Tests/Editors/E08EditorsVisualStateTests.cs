@@ -159,6 +159,28 @@ public class CodeEditorVisualStateTests
         Assert.NotNull(host.Group.QuerySelector(":scope > .zauber-editor-states > .zauber-code-editor"));
     }
 
+    // ZA-1013: once Monaco is there the editor's script defines our theme for the admin's mode (Monaco's own, with the
+    // tokens it drew under 4.5:1 in a design token's colour) and follows the admin's switch; the editor is made in it
+    [Theory]
+    [InlineData(AdminTheme.Light, "zauber-vs")]
+    [InlineData(AdminTheme.Dark, "zauber-vs-dark")]
+    public void ZA1013_monaco_is_made_in_our_theme_once_the_script_has_defined_it(string adminTheme, string zauberTheme)
+    {
+        using var context = new AdminTestContext();
+        context.Services.GetRequiredService<ThemeService>().SetTheme(adminTheme);
+        var script = context.JSInterop.SetupModule("./_content/ZauberCMS.Components/Editors/CodeEditorProperty.razor.js");
+        script.Setup<bool>("whenMonaco", _ => true).SetResult(true);
+        script.Setup<string>("zauberTheme").SetResult(zauberTheme);
+        var follow = script.SetupVoid("followAdminTheme");
+        follow.SetVoidResult();
+
+        var host = EditorHost.Render<CodeEditorProperty>(context, "Embed code", Code);
+
+        var monaco = host.Rendered.FindComponent<BlazorMonaco.Editor.StandaloneCodeEditor>();
+        Assert.Equal(zauberTheme, monaco.Instance.ConstructionOptions(monaco.Instance).Theme);
+        Assert.Single(follow.Invocations);
+    }
+
     [Fact]
     public void Error_the_editor_sits_in_the_states_box_its_group_marked_invalid()
     {

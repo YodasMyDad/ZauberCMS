@@ -84,7 +84,19 @@ PAIRS = [
     ("Focus ring vs selected tint", "color-focus", "color-accent-tint", "focus"),
     ("Focus ring in header", "color-focus-on-dark", "color-header-bg", "focus"),
     ("Focus ring vs primary fill (offset ring sits on surface)", "color-focus", "color-surface", "focus"),
+    # The code editor (CodeEditorProperty): Monaco paints its own background, so its themes (zauber-vs, zauber-vs-dark)
+    # draw the tokens it drew under 4.5:1 in these colours (ZA-1013)
+    ("Code editor: Monaco's reds (an attribute's name)", "color-danger-text", "monaco-background", "text"),
+    ("Code editor: Monaco's greys", "color-text-secondary", "monaco-background", "text"),
+    ("Code editor: Monaco's dim blues", "color-accent-text", "monaco-background", "text"),
+    ("Code editor: Monaco's greens (a comment)", "color-positive-text", "monaco-background", "text"),
 ]
+
+# Colours that are not tokens but sit under them, per mode: Monaco's own vs and vs-dark backgrounds
+EXTERNAL = {
+    "light": {"monaco-background": "#FFFFFE"},
+    "dark": {"monaco-background": "#1E1E1E"},
+}
 
 
 def parse(value):
@@ -190,7 +202,8 @@ def main():
     args = sys.argv[1:]
     with io.open(os.path.join(TOKENS, "tokens.json"), encoding="utf-8") as f:
         tokens = json.load(f)
-    light, dark = measure(tokens["light"]), measure(tokens["dark"])
+    light = measure(dict(tokens["light"], **EXTERNAL["light"]))
+    dark = measure(dict(tokens["dark"], **EXTERNAL["dark"]))
     failed = False
     for name, rows in (("light", light), ("dark", dark)):
         for label, f, b, criterion, minimum, r in rows:

@@ -7,7 +7,8 @@
 @implements IDisposable
 @inject IJSRuntime JS
 
-@* R3.17 (mock-up editors/e08-a): Monaco in its vs theme, vs-dark while the admin is dark (it follows the admin's switch);
+@* R3.17 (mock-up editors/e08-a): Monaco in our vs theme, our vs-dark while the admin is dark (it follows the admin's
+   switch), each Monaco's own with the tokens it drew under 4.5:1 in a design token's colour (ZA-1013, RV-286);
    one ring round it on focus and its danger edge in error (zauber-components.css, .zauber-code-editor). The height from
    its settings is a custom property on this editor's own box, read by its class (CodeEditorProperty.razor.css): a
    <style> here was page-wide. Read-only (D460, guide §6.2) the code is shown as monospace text with its lines, and no
@@ -76,8 +77,12 @@
 
     [Inject] private ThemeService ThemeService { get; set; } = null!;
 
-    // Monaco's theme for the admin's: one for every Monaco on the page, as Monaco has one
-    private string MonacoTheme => ZauberCMS.Components.Admin.Layout.AdminTheme.IsDark(ThemeService.Theme) ? "vs-dark" : "vs";
+    // Monaco's theme for the admin's: one for every Monaco on the page, as Monaco has one. Ours (zauber-vs,
+    // zauber-vs-dark: CodeEditorProperty.razor.js, ZA-1013) once the script has defined it; Monaco's own until then
+    private string? _zauberTheme;
+
+    private string MonacoTheme => _zauberTheme
+        ?? (ZauberCMS.Components.Admin.Layout.AdminTheme.IsDark(ThemeService.Theme) ? "vs-dark" : "vs");
 
     private const string ScriptPath = "./_content/ZauberCMS.Components/Editors/CodeEditorProperty.razor.js";
 
@@ -98,7 +103,13 @@
         try
         {
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", ScriptPath);
-            await module.InvokeAsync<bool>("whenMonaco", 10_000);
+            if (await module.InvokeAsync<bool>("whenMonaco", 10_000))
+            {
+                // Our theme for the admin's mode, its colours from the tokens; the script switches every Monaco when
+                // the admin's mode changes (data-zauber-theme), so nothing here has to
+                _zauberTheme = await module.InvokeAsync<string>("zauberTheme");
+                await module.InvokeVoidAsync("followAdminTheme");
+            }
         }
         catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException)
         {
@@ -124,9 +135,15 @@
         ThemeService.ThemeChanged += OnAdminThemeChanged;
     }
 
-    // Raised on the thread of the circuit that switched it; Monaco's theme is set in its browser
+    // Raised on the thread of the circuit that switched it. With our theme the page's script switches Monaco when the
+    // tokens change (followAdminTheme); with Monaco's own (our script did not load) it is set here, as before
     private void OnAdminThemeChanged() => _ = InvokeAsync(async () =>
     {
+        if (_zauberTheme != null)
+        {
+            return;
+        }
+
         try
         {
             await BlazorMonaco.Editor.Global.SetTheme(JS, MonacoTheme);

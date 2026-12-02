@@ -51,7 +51,7 @@ Every batch page styles its workspace only with `mockups/css/zauber-surface.css`
 ## Stage 1: read in this order
 
 1. `DIRECTION.md`: the one direction (character, type, colour, density, shell, tree, workspace, mobile, buttons, states, self-critique, weak spots). One-page version: `DIRECTION.png` (1440 wide), `DIRECTION.pdf` (1 page).
-2. `mockups/png/01-tokens-{light,dark}@{1x,2x}.png`: token sheet. Then `contrast.md` (WCAG 2.2 AA: 104 pairs, 0 failures, plus the fix log and focus notes), `tokens/tokens.md` (token → `--rz-*` map) and `tokens/overrides.css`.
+2. `mockups/png/01-tokens-{light,dark}@{1x,2x}.png`: token sheet. Then `contrast.md` (WCAG 2.2 AA: 116 pairs, 0 failures, plus the fix log and focus notes), `tokens/tokens.md` (token → `--rz-*` map) and `tokens/overrides.css`.
 3. `mockups/png/02-shell-tree-{light,dark}`: shell at 1440 with the tree, a hovered row and its entity menu open. `02b-tree-states-{light,dark}`: 14 tree states. The bin cell shows the Recycle bin foot link (default, open, empty) instead of a tree group (U5, 30 Nov; before copies in `mockups/png-before/02b-tree-states-u5-before-*`, 4 files).
 4. `mockups/png/03-workspace-content-{light,dark}`: content workspace, publish menu open (upward). `03-workspace-content-validation-{light,dark}`: error state.
 5. `mockups/png/04-workspace-info-{light,dark}`: Info view.
@@ -81,7 +81,7 @@ Every batch page styles its workspace only with `mockups/css/zauber-surface.css`
 | `BLOCKLIST-CURRENT.md` | How the block list editor works today, and what's missing |
 | `DIRECTION.md`, `DIRECTION.pdf`, `DIRECTION.png` | Stage 1 design direction and its one-page export |
 | `RADZEN-FLAGS.md` | What the design needs from Radzen; L1–L8 cross-check, new flags, Dev decisions |
-| `contrast.md` | WCAG 2.2 AA contrast table (104 pairs, 0 failures), fix log, focus (2.4.7 / 2.4.11 / 2.4.13) and target-size notes |
+| `contrast.md` | WCAG 2.2 AA contrast table (116 pairs, 0 failures), fix log, focus (2.4.7 / 2.4.11 / 2.4.13) and target-size notes |
 | `history/PLAN.md` | The first short plan for Lee (30 Nov). Superseded by `ROADMAP.md`; kept for history |
 | `history/AUDIT.md` | The audit at `fee5f1f0`: findings, evidence, Umbraco reference. Superseded by `REVIEW.md` and `ROADMAP.md`; kept for history |
 
