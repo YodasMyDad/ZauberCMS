@@ -388,10 +388,12 @@ public partial class ContentService
         }
 
         // A move (a new parent, or the top level; the bin's restore to another place too) and a new page go only where
-        // the page's type is allowed, as Umbraco's move and create refuse (ZA-842, ZA-915, RV-240, RV-246). A save that
-        // leaves the page where it is isn't checked, so a page whose type the rules no longer allow there can still be
-        // saved; a block is not in the tree. A copy older than the stored page is left to the save, which refuses it as
-        // changed by someone else (its parent may be the one it had before someone else moved it), the reason that holds
+        // the page's type is allowed, and never under a page in the recycle bin, as Umbraco's move and create refuse
+        // (ZA-842, ZA-915, ZA-921, RV-240, RV-246, RV-250). A save that leaves the page where it is isn't checked, so a
+        // page whose type the rules no longer allow there can still be saved, and a restore in place is the restore's
+        // check below; a block is not in the tree. A copy older than the stored page is left to the save, which refuses
+        // it as changed by someone else (its parent may be the one it had before someone else moved it), the reason that
+        // holds
         var moves = isUpdate && !staleCopy && !content.IsNestedContent &&
                     (content.ParentId != storedParentId ||
                      (content.ParentId == null && content.IsRootContent && !storedIsRootContent));

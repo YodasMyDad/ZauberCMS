@@ -328,4 +328,8 @@
     <value>{0} can't go to the top level, because its content type isn't allowed there</value>
     <comment>A move, copy, restore or new page at the top level for a content type that isn't allowed at the root (ZA-842, ZA-915): refused, nothing is saved; the admin shows it as the error toast's text (c10-e; a new page's in the Not saved toast). {0} = the page's name</comment>
   </data>
+  <data name="content_placeRefusedParentInBin" xml:space="preserve">
+    <value>{0} can't go under {1}, because {1} is in the recycle bin: restore it first</value>
+    <comment>A move, copy, restore to another place or new page under a page that is in the recycle bin (ZA-921): refused, nothing is saved (the page would be live under one that is not, in neither tree). The admin never offers it (its pickers list live pages), so a plugin's or a site's code meets it. {0} = the page's name; {1} = the name of the binned page it was to go under</comment>
+  </data>
 </root>

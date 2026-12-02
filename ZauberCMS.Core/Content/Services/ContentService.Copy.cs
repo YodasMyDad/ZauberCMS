@@ -131,8 +131,9 @@ public partial class ContentService
         var reservedUrls = new HashSet<string>(StringComparer.Ordinal);
         var newParentId = parameters.CopyToTopLevel ? null : parameters.CopyTo ?? contentToCopy.ParentId;
 
-        // The copy goes only where the page's type is allowed, as a move does, in place too (Umbraco's copy checks the
-        // parent it is given); the pages below it go under copies of their own parents (ZA-842, RV-240)
+        // The copy goes only where the page's type is allowed and never under a page in the recycle bin, as a move does,
+        // in place too (Umbraco's copy checks the parent it is given); the pages below it go under copies of their own
+        // parents (ZA-842, ZA-921, RV-240, RV-250)
         if (!contentToCopy.IsNestedContent &&
             await ContentPlaceRules.RefusalAsync(dbContext, text, contentToCopy.Name, contentToCopy.ContentTypeId,
                 newParentId, cancellationToken) is { } placeRefusal)

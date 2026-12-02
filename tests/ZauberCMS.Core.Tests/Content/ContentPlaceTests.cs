@@ -16,6 +16,8 @@ namespace ZauberCMS.Core.Tests.Content;
 /// for a type allowed at the root. The move is the save the admin's Move makes (<c>MoveContent</c>: the stored page,
 /// its new parent, saved without property data), a restore to another place the bin's (<c>RecycleBinRestore</c>).
 /// ZA-915 (RV-246): a new page keeps the same rule, as Umbraco's create refuses it; a block is not in the tree.
+/// ZA-921 (RV-250): no page goes under a page in the recycle bin, new, moved or copied, as Umbraco's <c>InTrash</c>;
+/// the bin's own restore and permanent delete are not this rule's.
 /// </summary>
 public class ContentPlaceTests : IAsyncLifetime
 {
@@ -345,10 +347,143 @@ public class ContentPlaceTests : IAsyncLifetime
         Assert.True((await StoredAsync(block.Id)).IsNestedContent);
     }
 
+    // ---- A parent in the recycle bin (ZA-921) ----
+
+    private const string UnderBinnedOldSection =
+        "About can't go under Old section, because Old section is in the recycle bin: restore it first";
+
+    [Fact]
+    public async Task ZA921_a_new_page_under_a_page_in_the_recycle_bin_is_refused()
+    {
+        // Its type allows the page (it names none), so only the bin refuses it: a draft (saved before) and a published
+        // page (refused before as a publish under a page not published, RV-140) get the bin's reason
+        var old = await _site.CreateContentAsync(_pageType, "Old section");
+        Assert.True((await RecycleAsync(old.Id)).Success);
+        var count = await CountAsync();
+        var versions = await VersionCountAsync();
+        var audits = await AuditCountAsync();
+
+        var draft = await CreateAsync(_pageType, "About", old.Id, published: false);
+        var published = await CreateAsync(_pageType, "About", old.Id);
+
+        Assert.False(draft.Success);
+        Assert.Contains(draft.Messages, m => m.MessageType == ResultMessageType.Error && m.Message == UnderBinnedOldSection);
+        Assert.False(published.Success);
+        Assert.Contains(published.Messages, m => m.MessageType == ResultMessageType.Error && m.Message == UnderBinnedOldSection);
+        // Nothing saved: no page, version or audit row
+        Assert.Equal(count, await CountAsync());
+        Assert.Equal(versions, await VersionCountAsync());
+        Assert.Equal(audits, await AuditCountAsync());
+    }
+
+    [Fact]
+    public async Task ZA921_a_move_under_a_page_in_the_recycle_bin_is_refused()
+    {
+        var old = await _site.CreateContentAsync(_pageType, "Old section");
+        var about = await _site.CreateContentAsync(_pageType, "About");
+        Assert.True((await RecycleAsync(old.Id)).Success);
+        var before = await StoredAsync(about.Id);
+        var audits = await AuditCountAsync();
+
+        var result = await MoveAsync(about.Id, old.Id);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Messages, m => m.MessageType == ResultMessageType.Error && m.Message == UnderBinnedOldSection);
+        var stored = await StoredAsync(about.Id);
+        Assert.Null(stored.ParentId);
+        Assert.True(stored.IsRootContent);
+        Assert.False(stored.Deleted);
+        Assert.Equal([about.Id], stored.Path);
+        Assert.Equal(before.DateUpdated, stored.DateUpdated);
+        Assert.Equal(audits, await AuditCountAsync());
+    }
+
+    [Fact]
+    public async Task ZA921_a_copy_under_a_page_in_the_recycle_bin_is_refused_to_it_and_in_place()
+    {
+        // To the binned page, and in place for a page binned with its parent (the copy goes under the original's parent)
+        var old = await _site.CreateContentAsync(_pageType, "Old section");
+        var about = await _site.CreateContentAsync(_pageType, "About");
+        var binnedAbout = await _site.CreateContentAsync(_pageType, "About", old.Id);
+        Assert.True((await RecycleAsync(old.Id)).Success);
+        var count = await CountAsync();
+
+        var toIt = await CopyAsync(new CopyContentParameters { ContentToCopy = about.Id, CopyTo = old.Id });
+        var inPlace = await CopyAsync(new CopyContentParameters { ContentToCopy = binnedAbout.Id });
+
+        Assert.False(toIt.Success);
+        Assert.Contains(toIt.Messages, m => m.MessageType == ResultMessageType.Error && m.Message == UnderBinnedOldSection);
+        Assert.False(inPlace.Success);
+        Assert.Contains(inPlace.Messages, m => m.MessageType == ResultMessageType.Error && m.Message == UnderBinnedOldSection);
+        Assert.Equal(count, await CountAsync());
+    }
+
+    [Fact]
+    public async Task ZA921_the_bins_restore_and_permanent_delete_still_work()
+    {
+        // The bin's ways out are not this rule's: a page binned with its parent is refused back under it with the
+        // restore's own message (ZA-048), comes back under a live page, the parent comes back in place with the page
+        // binned with it, and a binned page is deleted permanently with the page below it
+        var home = await _site.CreateContentAsync(_pageType, "Home");
+        var old = await _site.CreateContentAsync(_pageType, "Old section");
+        var about = await _site.CreateContentAsync(_pageType, "About", old.Id);
+        var team = await _site.CreateContentAsync(_pageType, "Team", old.Id);
+        var gone = await _site.CreateContentAsync(_pageType, "Gone");
+        var below = await _site.CreateContentAsync(_pageType, "Below", gone.Id);
+        Assert.True((await RecycleAsync(old.Id)).Success);
+        Assert.True((await RecycleAsync(gone.Id)).Success);
+
+        var backUnderBinned = await RestoreToAsync(about.Id, old.Id);
+        var underHome = await RestoreToAsync(about.Id, home.Id);
+        var parentInPlace = await RestoreToAsync(old.Id, null);
+        var purge = await DeleteAsync(gone.Id);
+
+        Assert.False(backUnderBinned.Success);
+        Assert.Contains(backUnderBinned.Messages, m => m.MessageType == ResultMessageType.Error &&
+                                                       m.Message == "Restore the parent page first: it is still in the recycle bin");
+        Assert.DoesNotContain(backUnderBinned.Messages, m => m.Message.Contains("can't go", StringComparison.Ordinal));
+        Assert.True(underHome.Success, TestSite.Describe(underHome.Messages));
+        Assert.True(parentInPlace.Success, TestSite.Describe(parentInPlace.Messages));
+        Assert.True(purge.Success, TestSite.Describe(purge.Messages));
+        var restored = await StoredAsync(about.Id);
+        Assert.False(restored.Deleted);
+        Assert.Equal([home.Id, about.Id], restored.Path);
+        Assert.False((await StoredAsync(old.Id)).Deleted);
+        var teamStored = await StoredAsync(team.Id);
+        Assert.False(teamStored.Deleted);
+        Assert.Equal(old.Id, teamStored.ParentId);
+        Assert.False(await _site.QueryDatabaseAsync(db =>
+            db.Contents.AsNoTracking().AnyAsync(x => x.Id == gone.Id || x.Id == below.Id, Ct)));
+    }
+
+    [Fact]
+    public async Task ZA921_a_new_block_of_a_page_in_the_recycle_bin_is_not_checked()
+    {
+        // A block is not in the tree: its parent is the page that lists it, binned or not, and it is saved with its page
+        var build = new ContentBuilder(_site);
+        var card = await build.TypeAsync("card", isElementType: true, properties: [ContentBuilder.TextBox("title")]);
+        var landing = await build.TypeAsync("landing", properties: [ContentBuilder.BlockList("blocks")]);
+        var page = await build.NewAsync(landing, "Landing", ("blocks", "[]"));
+        await build.SaveTreeOkAsync(page);
+        Assert.True((await RecycleAsync(page.Id)).Success);
+        var binned = await build.LoadAsync(page.Id);
+        var block = await build.NewAsync(card, "Card", ("title", "A card"));
+        block.ParentId = page.Id;
+        ContentBuilder.SetValue(binned, "blocks", ContentBuilder.Ids(block));
+
+        var result = await build.SaveTreeAsync(binned, [block]);
+
+        Assert.True(result.Success, TestSite.Describe(result.Messages));
+        var stored = await StoredAsync(block.Id);
+        Assert.True(stored.IsNestedContent);
+        Assert.Equal(page.Id, stored.ParentId);
+    }
+
     // ---- helpers ----
 
     // A new page, saved through the service as the admin's Create saves it (or a plugin, a starter kit, an import)
-    private async Task<HandlerResult<ContentItem>> CreateAsync(ContentType type, string name, Guid? parentId)
+    private async Task<HandlerResult<ContentItem>> CreateAsync(ContentType type, string name, Guid? parentId,
+        bool published = true)
     {
         using var scope = _site.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<IContentService>().SaveContentAsync(new SaveContentParameters
@@ -356,12 +491,14 @@ public class ContentPlaceTests : IAsyncLifetime
             Content = new ContentItem
             {
                 Name = name, ContentTypeId = type.Id, ContentTypeAlias = type.Alias, ParentId = parentId,
-                IsRootContent = parentId == null, Published = true
+                IsRootContent = parentId == null, Published = published
             }
         }, Ct);
     }
 
     private Task<int> VersionCountAsync() => _site.QueryDatabaseAsync(db => db.ContentVersions.CountAsync(Ct));
+
+    private Task<int> AuditCountAsync() => _site.QueryDatabaseAsync(db => db.Audits.CountAsync(Ct));
 
     // What the admin's Move does: the stored page, its new place, saved without property data
     private async Task<HandlerResult<ContentItem>> MoveAsync(Guid id, Guid? parentId)
@@ -403,6 +540,14 @@ public class ContentPlaceTests : IAsyncLifetime
         using var scope = _site.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<IContentService>().DeleteContentAsync(
             new DeleteContentParameters { ContentId = id, MoveToRecycleBin = true }, Ct);
+    }
+
+    // What the bin's Delete permanently does
+    private async Task<HandlerResult<ContentItem>> DeleteAsync(Guid id)
+    {
+        using var scope = _site.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IContentService>().DeleteContentAsync(
+            new DeleteContentParameters { ContentId = id, MoveToRecycleBin = false }, Ct);
     }
 
     private async Task<HandlerResult<ContentItem>> CopyAsync(CopyContentParameters parameters)
