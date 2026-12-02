@@ -769,4 +769,8 @@
     <value>'{0}' created</value>
     <comment>Toast: a folder made in the Create folder panel (R5.7). {0} = its name</comment>
   </data>
+  <data name="structure_removalNotCounted" xml:space="preserve">
+    <value>What saving {0} would delete can't be counted: {0} as it is stored can't be saved now. The reason:</value>
+    <comment>A type's delete or removal confirm when the dry run that counts what saving deletes is refused (ZA-1196): before the service's reason. {0} = the type's name</comment>
+  </data>
 </root>

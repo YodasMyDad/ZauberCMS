@@ -630,13 +630,24 @@
         _aliasFollowsName = false;
         _aliasAtUnlock = ContentType.Alias;
         _focusAlias = true;
+        _aliasFocusPending = true;
     }
+
+    // Unlocked, and the box not given the focus yet: a key pressed straight after Unlock reaches the lock button, and
+    // its Enter or Space locked the box again before it was used, so the Enter meant to save did nothing (ZA-1195)
+    private bool _aliasFocusPending;
 
     // The lock button: unlocks, or locks again, the focus staying on it (one button across both states, ZA-1065)
     private void ToggleAlias()
     {
         if (_aliasUnlocked)
         {
+            if (_aliasFocusPending)
+            {
+                // A press on the way to the box (ZA-1195): it stays open, its text selected, so the next Enter saves
+                return;
+            }
+
             LockAlias();
             // The box the focus was in goes: the focus goes to the button pressed (a press does not move it, so the box
             // can't lock first on its blur)
@@ -661,6 +672,7 @@
         }
 
         _aliasUnlocked = false;
+        _aliasFocusPending = false;
         if (string.IsNullOrWhiteSpace(ContentType.Alias))
         {
             ContentType.Alias = _slugHelper.GenerateSlug(ContentType.Name ?? string.Empty);
@@ -698,8 +710,28 @@
         }
     </span>;
 
+    // The page's script, imported once: when the page is first drawn, so an Unlock focuses its box in one call (ZA-1195).
+    // Null when the circuit is gone
+    private async Task<IJSObjectReference?> ScriptAsync()
+    {
+        try
+        {
+            return _script ??= await JS.InvokeAsync<IJSObjectReference>("import",
+                "./_content/ZauberCMS.Components/Admin/StructureSection/ContentTypeEditor.razor.js");
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            await ScriptAsync();
+        }
+
         if (_focusLockButton && _lockButton != null)
         {
             _focusLockButton = false;
@@ -711,9 +743,10 @@
             _focusUsedBy = false;
             try
             {
-                _script ??= await JS.InvokeAsync<IJSObjectReference>("import",
-                    "./_content/ZauberCMS.Components/Admin/StructureSection/ContentTypeEditor.razor.js");
-                await _script.InvokeVoidAsync("focusHeading", UsedByHeadingId);
+                if (await ScriptAsync() is { } script)
+                {
+                    await script.InvokeVoidAsync("focusHeading", UsedByHeadingId);
+                }
             }
             catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
             {
@@ -721,21 +754,33 @@
             }
         }
 
-        if (!_focusAlias || _aliasBox == null)
+        if (!_focusAlias)
         {
             return;
         }
 
         _focusAlias = false;
+        if (_aliasBox == null)
+        {
+            _aliasFocusPending = false;
+            return;
+        }
+
         try
         {
-            _script ??= await JS.InvokeAsync<IJSObjectReference>("import",
-                "./_content/ZauberCMS.Components/Admin/StructureSection/ContentTypeEditor.razor.js");
-            await _script.InvokeVoidAsync("focusAndSelect", _aliasBox.Element);
+            if (await ScriptAsync() is { } script)
+            {
+                await script.InvokeVoidAsync("focusAndSelect", _aliasBox.Element);
+            }
         }
         catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
         {
             // The circuit is gone, or the box with it: the alias stays editable without the focus
+        }
+        finally
+        {
+            // The box has the focus now: the lock button's press locks it again (ZA-1195)
+            _aliasFocusPending = false;
         }
     }
 
@@ -939,17 +984,20 @@
         var name = composition?.Name ?? string.Empty;
         var names = string.Join(", ", composition?.ContentProperties.Select(PropertyNameOf) ?? []);
         var impact = new ContentTypeRemovalImpact();
+        string? refused = null;
         if (await StoredCopyAsync() is { } stored && stored.CompositionIds.Remove(compositionId))
         {
-            impact = await ImpactAsync(stored);
+            (impact, refused) = await ImpactAsync(stored);
         }
 
         var stays = L["structure_removeCompositionStays", name].Value;
         return await DialogService.ConfirmAsync(new AdminConfirmOptions
         {
             Title = L["structure_removeCompositionTitle", name, HeaderTitle],
-            Text = impact.DeletesContent ? null : L["structure_removeCompositionNoValues", names, HeaderTitle].Value,
-            Body = impact.DeletesContent
+            Text = impact.DeletesContent || refused != null ? null : L["structure_removeCompositionNoValues", names, HeaderTitle].Value,
+            Body = refused != null
+                ? RefusedBody(refused, stays)
+                : impact.DeletesContent
                 ? ImpactBody(L["structure_removeCompositionText", names, HeaderTitle].Value, impact, stays: stays)
                 : builder =>
                 {
@@ -1728,13 +1776,29 @@
         ? await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = id })
         : null;
 
-    // RB.5's dry run: what saving the stored type as changed here would delete (nothing is saved)
-    private async Task<ContentTypeRemovalImpact> ImpactAsync(ContentType candidate)
+    // RB.5's dry run: what saving the stored type as changed here would delete (nothing is saved). The service may
+    // refuse it, as it would the save (a clash left in the stored type): then there is no count, and the refusal is
+    // said, not "no values" (ZA-1196)
+    private async Task<(ContentTypeRemovalImpact Impact, string? Refused)> ImpactAsync(ContentType candidate)
     {
         var parameters = new SaveContentTypeParameters { ContentType = candidate, ImpactOnly = true };
-        await ContentService.SaveContentTypeAsync(parameters);
-        return parameters.RemovalImpact ?? new ContentTypeRemovalImpact();
+        var result = await ContentService.SaveContentTypeAsync(parameters);
+        return result.Success
+            ? (parameters.RemovalImpact ?? new ContentTypeRemovalImpact(), null)
+            : (new ContentTypeRemovalImpact(), string.Join(" ", result.Messages.Select(m => m.Message)));
     }
+
+    // A removal whose dry run was refused (ZA-1196): why nothing could be counted, the service's reason, what stays, and
+    // that it can't be undone
+    private RenderFragment RefusedBody(string refused, string? stays = null) => @<text>
+        <p class="zauber-dlg-text">@L["structure_removalNotCounted", HeaderTitle]</p>
+        <p class="zauber-dlg-text zauber-type-refused">@refused</p>
+        @if (!string.IsNullOrEmpty(stays))
+        {
+            <p class="zauber-dlg-text">@stays</p>
+        }
+        <p class="zauber-dlg-text">@L["shared_cannotBeUndone"]</p>
+    </text>;
 
     // The confirm before a property goes (t33-b; with values t39-a, a composition's t39-c): RB.5's count is of the
     // stored type without that property; a property not saved yet has none
@@ -1743,14 +1807,19 @@
         var name = PropertyNameOf(property);
         var stored = await StoredCopyAsync();
         var impact = new ContentTypeRemovalImpact();
+        string? refused = null;
         if (stored != null && stored.ContentProperties.Any(p => p.Id == property.Id))
         {
             stored.ContentProperties.RemoveAll(p => p.Id == property.Id);
-            impact = await ImpactAsync(stored);
+            (impact, refused) = await ImpactAsync(stored);
         }
 
         RenderFragment? body = null;
-        if (impact.DeletesContent)
+        if (refused != null)
+        {
+            body = RefusedBody(refused);
+        }
+        else if (impact.DeletesContent)
         {
             body = ContentType.IsComposition && await TypesUsingThisAsync() is { Count: > 0 } usedBy
                 ? ImpactBody(EmphasisedText.Format(L.Plural("structure_compositionPropertyRemoval", usedBy.Count,
@@ -1787,20 +1856,23 @@
 
         var names = string.Join(", ", own.Select(PropertyNameOf));
         var impact = new ContentTypeRemovalImpact();
+        string? refused = null;
         if (await StoredCopyAsync() is { } stored)
         {
             var ids = own.Select(p => p.Id).ToHashSet();
             if (stored.ContentProperties.RemoveAll(p => ids.Contains(p.Id)) > 0)
             {
-                impact = await ImpactAsync(stored);
+                (impact, refused) = await ImpactAsync(stored);
             }
         }
 
         return await DialogService.ConfirmAsync(new AdminConfirmOptions
         {
             Title = L["structure_deleteTabTitle", tabName],
-            Text = impact.DeletesContent ? null : L.Plural("structure_deleteTabHoldsNoValues", own.Count, tabName, names).Value,
-            Body = impact.DeletesContent
+            Text = impact.DeletesContent || refused != null ? null : L.Plural("structure_deleteTabHoldsNoValues", own.Count, tabName, names).Value,
+            Body = refused != null
+                ? RefusedBody(refused)
+                : impact.DeletesContent
                 ? ImpactBody(L.Plural("structure_deleteTabHolds", own.Count, tabName, names, HeaderTitle).Value, impact)
                 : null,
             ConfirmText = L["general_delete"],
