@@ -51,7 +51,8 @@ public class InstallerTests(AdminSite site)
         Assert.Equal(["LABEL", "P", "INPUT"], dbFileOrder);
 
         // Test connection on SQLite: success notice uses role="status"
-        await page.Locator("#db-file").FillAsync("fresh.db");
+        var freshDbPath = Path.Combine(app.Root, "fresh.db");
+        await page.Locator("#db-file").FillAsync(freshDbPath);
         await page.GetByRole(AriaRole.Button, new() { Name = "Test the connection" }).ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         var okNotice = page.Locator(".notice.good");
@@ -71,7 +72,7 @@ public class InstallerTests(AdminSite site)
         // Switch back to SQLite and set up the database
         await page.Locator("#db-string").UncheckAsync();
         await page.Locator("label.choice", new() { Has = page.Locator("#db-sqlite") }).ClickAsync();
-        await page.Locator("#db-file").FillAsync("fresh.db");
+        await page.Locator("#db-file").FillAsync(freshDbPath);
         await page.GetByRole(AriaRole.Button, new() { Name = "Set up the database" }).ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
@@ -396,7 +397,7 @@ public class InstallerTests(AdminSite site)
                 await using var ctx = await NewContextAsync(manualApp.BaseUrl, 1440, 900, darkScheme: dark);
                 var page = await ctx.NewPageAsync();
                 await page.GotoAsync("/install", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
-                await page.Locator("#db-file").FillAsync($"manual-{suffix}.db");
+                await page.Locator("#db-file").FillAsync(Path.Combine(manualApp.Root, $"manual-{suffix}.db"));
                 await page.GetByRole(AriaRole.Button, new() { Name = "Set up the database" }).ClickAsync();
                 await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
                 await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("One thing to do by hand");
@@ -561,6 +562,7 @@ public class InstallerTests(AdminSite site)
         private readonly WebApplication _app;
         private readonly string _root;
 
+        public string Root => _root;
         public string BaseUrl { get; }
 
         private ScratchInstallerSite(WebApplication app, string root, string baseUrl)
