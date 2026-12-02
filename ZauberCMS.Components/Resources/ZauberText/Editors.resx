@@ -1825,4 +1825,8 @@
     <value>Add at least {0} blocks.</value>
     <comment>Plural form. Minimum help line inside an empty Block List (ZA-1374; bl-09, RV-475). {0} = the minimum</comment>
   </data>
+  <data name="editors_blockTypePickerFor" xml:space="preserve">
+    <value>For {0}</value>
+    <comment>Subtitle of the Block List settings' element-type picker panel (ZA-1379; editor-settings/f10-b-2). {0} = the property's name</comment>
+  </data>
 </root>

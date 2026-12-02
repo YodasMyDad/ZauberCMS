@@ -60,6 +60,8 @@ public class PropertySettingsTests(AdminSite site)
             // Add block type: the picker, the type already listed greyed out; Promo chosen
             await settings.GetByRole(AriaRole.Button, new() { Name = "Add block type", Exact = true }).ClickAsync();
             var picker = page.GetByRole(AriaRole.Dialog, new() { Name = "Choose an element type" });
+            await Assertions.Expect(picker.Locator(".zauber-panel-subtitle")).ToHaveTextAsync("For Sections");
+            await Assertions.Expect(picker.GetByLabel("Search element types")).ToBeFocusedAsync();
             await Assertions.Expect(picker.Locator(".zauber-picker-status")).ToHaveTextAsync(
                 "Greyed-out element types are already in this list.");
             await Assertions.Expect(picker.Locator($".zauber-tree-name[title=\"{quote.Name}\"]"))
@@ -77,9 +79,10 @@ public class PropertySettingsTests(AdminSite site)
                 .Locator(".rz-dropdown.zauber-block-type-settings").ClickAsync();
             await page.Locator(".rz-dropdown-item:visible", new() { HasText = look.Name }).ClickAsync();
 
-            // Remove asks first, with a primary Remove (f10-b-6): Cancel keeps the row, Remove takes it out
+            // Remove asks first, with a primary Remove and warning lead icon (f10-b-6): Cancel keeps the row, Remove takes it out
             await settings.GetByRole(AriaRole.Button, new() { Name = $"Remove {quote.Name}", Exact = true }).ClickAsync();
             var confirm = page.Locator(".rz-dialog");
+            await Assertions.Expect(confirm.Locator(".zauber-dlg-lead .rzi")).ToHaveTextAsync("warning");
             await Assertions.Expect(confirm).ToContainTextAsync($"Remove '{quote.Name}' from this list?");
             await Assertions.Expect(confirm).ToContainTextAsync("Nothing changes until you save these settings.");
             await confirm.GetByRole(AriaRole.Button, new() { Name = "Remove", Exact = true }).ClickAsync();

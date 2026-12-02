@@ -1,10 +1,15 @@
 using System.Text.Json;
+using Blazored.Modal;
+using Blazored.Modal.Services;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Radzen;
+using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Editors.Dialogs;
 using ZauberCMS.Components.Editors.Models;
 using ZauberCMS.Components.Editors.Settings;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Components.Tests.Shared;
 using ZauberCMS.Core.Content.Interfaces;
 using ZauberCMS.Core.Content.Models;
@@ -112,8 +117,14 @@ public class BlockListEditorSettingsTests
         var cut = context.Render<ElementTypePickerPanel>(p => p
             .Add(x => x.Used, (IReadOnlyCollection<Guid>)[Hero.Id]));
 
-        // The tree: the type already in the list is greyed out and said so
-        Assert.Equal("Greyed-out element types are already in this list.", cut.Find(".zauber-picker-status").TextContent.Trim());
+        // The tree: the type already in the list is greyed out and said so, and aria-describedby points to that note
+        var usedNote = cut.Find(".zauber-picker-status p");
+        Assert.Equal("Greyed-out element types are already in this list.", usedNote.TextContent.Trim());
+        Assert.False(string.IsNullOrWhiteSpace(usedNote.Id));
+        Assert.Equal(usedNote.Id, cut.Find("[role=tree]").GetAttribute("aria-describedby"));
+        // Search box is focused on open
+        Assert.Contains(context.JSInterop.Invocations, inv =>
+            inv.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase));
         cut.WaitForAssertion(() =>
         {
             var hero = cut.FindAll(".zauber-tree-name").Single(n => n.GetAttribute("title") == "Hero");
@@ -135,6 +146,73 @@ public class BlockListEditorSettingsTests
         Result(cut, "Text").Click();
         Assert.Equal("true", Result(cut, "Text").GetAttribute("aria-pressed"));
         Assert.Null(Result(cut, "Text").GetAttribute("aria-disabled"));
+    }
+
+    [Fact]
+    public void Remove_block_type_confirm_uses_warning_lead_icon()
+    {
+        using var context = NewContext();
+        var dialogService = context.Services.GetRequiredService<DialogService>();
+        AdminConfirmOptions? captured = null;
+        dialogService.OnOpen += (_, _, parameters, _) =>
+        {
+            captured = parameters[nameof(AdminConfirm.Options)] as AdminConfirmOptions;
+            dialogService.Close(false);
+        };
+
+        var cut = RenderSettings(context, JsonSerializer.Serialize(new
+        {
+            Blocks = new[] { new { ElementTypeId = Hero.Id } }
+        }), []);
+
+        cut.Find("[data-zauber-remove=block-type]").Click();
+
+        Assert.NotNull(captured);
+        Assert.Equal("warning", captured!.Icon);
+        Assert.Equal(AdminConfirmTone.Warning, captured.IconTone);
+        Assert.False(captured.Danger);
+        Assert.Equal("Remove", captured.ConfirmText);
+    }
+
+    [Fact]
+    public void Stylesheets_group_is_labelled_and_add_block_type_passes_property_subtitle()
+    {
+        using var context = NewContext();
+        ModalOptions? capturedOptions = null;
+        var modalRef = Fake<IModalReference>.Create((method, _) => method.Name switch
+        {
+            "get_Result" => Task.FromResult(ModalResult.Cancel()),
+            _ => null
+        });
+        var modalService = Fake<IModalService>.Create((method, args) =>
+        {
+            if (method.Name == nameof(IModalService.Show))
+            {
+                capturedOptions = args?.OfType<ModalOptions>().FirstOrDefault();
+                return modalRef;
+            }
+
+            return null;
+        });
+
+        var property = new PropertyType { Name = "Body", Alias = "body" };
+        var settingsContext = new PropertySettingsContext(property, new BlockListEditorProperty(), "Article");
+
+        var cut = context.Render<CascadingValue<PropertySettingsContext>>(p => p
+            .Add(x => x.Value, settingsContext)
+            .AddChildContent<CascadingValue<IModalService>>(m => m
+                .Add(x => x.Value, modalService)
+                .AddChildContent<BlockListEditorSettings>(s => s
+                    .Add(x => x.SettingsModel, "{}"))));
+
+        var group = cut.Find("[role=group][aria-labelledby=blockListSettingsStylesheetsLabel]");
+        Assert.Equal("blockListSettingsStylesheetsHelp", group.GetAttribute("aria-describedby"));
+        Assert.NotNull(cut.Find("#blockListSettingsStylesheetsLabel"));
+        Assert.NotNull(cut.Find("#blockListSettingsStylesheetsHelp"));
+
+        cut.Find("[data-zauber-list-add=block-type]").Click();
+        Assert.NotNull(capturedOptions);
+        Assert.Equal("For Body", capturedOptions!.Subtitle);
     }
 
     // A search result's button, by the type's name

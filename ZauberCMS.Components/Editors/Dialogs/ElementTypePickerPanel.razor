@@ -9,7 +9,7 @@
 <div class="zauber-picker-panel">
     <span class="zauber-picker-search">
         <RadzenIcon Icon="search" aria-hidden="true"/>
-        <input type="search" class="rz-textbox zauber-full-width" @bind="_search" @bind:event="oninput"
+        <input @ref="_searchBox" type="search" class="rz-textbox zauber-full-width" @bind="_search" @bind:event="oninput"
                aria-label="@L["editors_blockTypePickerSearch"]" placeholder="@L["general_search"]"
                aria-controls="@(Searching && Results.Count > 0 ? _resultsId : null)" autocomplete="off"/>
     </span>
@@ -22,7 +22,7 @@
         }
         else if (Used.Count > 0)
         {
-            <p>@L["editors_blockTypePickerUsed"]</p>
+            <p id="@_usedId">@L["editors_blockTypePickerUsed"]</p>
         }
     </div>
 
@@ -63,7 +63,8 @@
     else
     {
         <RadzenCard class="zauber-picker-box zauber-picker-tree">
-            <ContentTypeTree OnlyElementTypes="true" AriaLabel="@L["editors_blockTypePickerTitle"]" DisableContextMenu="true"
+            <ContentTypeTree OnlyElementTypes="true" AriaLabel="@L["editors_blockTypePickerTitle"]"
+                             AriaDescribedBy="@(Used.Count > 0 ? _usedId : null)" DisableContextMenu="true"
                              DisableSectionOnlyContextMenu="true" Value="@_chosen" ValueChanged="OnTreeChosen"
                              Selectable="@IsChoosable" Chosen="@IsChosen"/>
         </RadzenCard>
@@ -79,6 +80,8 @@
     [Parameter] public IReadOnlyCollection<Guid> Used { get; set; } = [];
 
     private readonly string _resultsId = $"zauberBlockTypeResults{Guid.NewGuid():N}";
+    private readonly string _usedId = $"zauberBlockTypeUsed{Guid.NewGuid():N}";
+    private ElementReference _searchBox;
     private List<ContentType> _types = [];
     private ContentType? _chosen;
     private string _search = string.Empty;
@@ -100,6 +103,19 @@
             OrderBy = GetContentTypesOrderBy.Name
         });
         _types = result.Items.Where(t => !t.IsFolder).ToList();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            await _searchBox.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // The panel closed before focus moved
+        }
     }
 
     private bool IsChoosable(ContentType type) => !type.IsFolder && !Used.Contains(type.Id);

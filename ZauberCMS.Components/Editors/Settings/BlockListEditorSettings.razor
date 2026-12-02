@@ -93,16 +93,21 @@
 
     <EditorRow>
         <LeftColumn>
-            <PropertyInfo Name="@L["editors_blockStylesheets"]" Description="@L["editors_blockStylesheetsInfo"]"/>
+            <PropertyInfo Name="@L["editors_blockStylesheets"]" Description="@L["editors_blockStylesheetsInfo"]"
+                          LabelId="blockListSettingsStylesheetsLabel" DescriptionId="blockListSettingsStylesheetsHelp"/>
         </LeftColumn>
         <CentreColumn>
-            <ListEditor TItem="string" @bind-Value="@Settings.Stylesheets"/>
+            <div role="group" aria-labelledby="blockListSettingsStylesheetsLabel"
+                 aria-describedby="blockListSettingsStylesheetsHelp">
+                <ListEditor TItem="string" @bind-Value="@Settings.Stylesheets"/>
+            </div>
         </CentreColumn>
     </EditorRow>
 </PropertySettingsForm>
 
 @code {
     [CascadingParameter] public IModalService? ModalService { get; set; }
+    [CascadingParameter] private PropertySettingsContext? Context { get; set; }
     [Inject] public DialogService DialogService { get; set; } = null!;
 
     [Parameter] public string? SettingsModel { get; set; }
@@ -162,7 +167,10 @@
         {
             [nameof(ElementTypePickerPanel.Used)] = Settings.Blocks.Select(b => b.ElementTypeId).ToList()
         };
-        var result = await ModalService.OpenSidePanel<ElementTypePickerPanel>(L["editors_blockTypePickerTitle"], null,
+        var subtitle = string.IsNullOrWhiteSpace(Context?.Property.Name)
+            ? null
+            : L["editors_blockTypePickerFor", Context.Property.Name].Value;
+        var result = await ModalService.OpenSidePanel<ElementTypePickerPanel>(L["editors_blockTypePickerTitle"], subtitle,
             "widgets", parameters).Result;
         if (result is { Confirmed: true, Data: ContentType chosen } &&
             Settings.Blocks.All(b => b.ElementTypeId != chosen.Id))
@@ -177,7 +185,7 @@
         }
     }
 
-    // Remove asks first, with a primary Remove: nothing is deleted (f10-b-6, RV-37)
+    // Remove asks first, with a primary Remove and warning lead icon: nothing is deleted (f10-b-6, RV-37, ZA-1378)
     private async Task RemoveAsync(BlockListBlockType block)
     {
         var name = TypeName(block.ElementTypeId);
@@ -186,7 +194,9 @@
             Title = L["editors_blockTypeRemoveTitle", name],
             Text = L["editors_blockTypeRemoveBody", name],
             Body = @<p class="zauber-dlg-text">@L["editors_blockTypeRemoveBody2"]</p>,
-            ConfirmText = L["general_remove"]
+            ConfirmText = L["general_remove"],
+            Icon = "warning",
+            IconTone = AdminConfirmTone.Warning
         });
         if (!confirmed) return;
 
