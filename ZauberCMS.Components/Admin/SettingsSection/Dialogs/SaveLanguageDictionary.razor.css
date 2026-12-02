@@ -1,0 +1,4 @@
+/* The dictionary item panel (R7.3; mock-up admin/p03-e): the key in the system monospace, as the list shows it */
+::deep .zauber-dictionary-key {
+    font-family: var(--zauber-font-mono);
+}

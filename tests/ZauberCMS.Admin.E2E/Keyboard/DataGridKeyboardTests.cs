@@ -65,11 +65,10 @@ public class DataGridKeyboardTests(AdminSite site)
         };
         """;
 
+    // Languages, Dictionary, the audit log (R7.2–R7.4) and a role's users list (R7.6) are the admin's list pattern (a
+    // table with plain links and buttons, no Radzen grid), as the content list view is
     public static TheoryData<string, int> Grids => new()
     {
-        { "languages", 0 },
-        { "dictionary", 0 },
-        { "audit-log", 0 },
         { "content-dashboard", 0 },
         { "content-dashboard", 1 },
         { "media-folder", 0 }
@@ -152,9 +151,6 @@ public class DataGridKeyboardTests(AdminSite site)
     {
         var path = screen switch
         {
-            "languages" => "/admin/settings/languages",
-            "dictionary" => "/admin/settings/languagedictionaries",
-            "audit-log" => "/admin/settings/auditlog",
             "content-dashboard" => "/admin/content",
             "media-folder" => $"/admin/media/folder/{site.Data.ImagesFolderId}",
             _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null)

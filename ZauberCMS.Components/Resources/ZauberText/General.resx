@@ -281,4 +281,12 @@
     <value>Open {0}</value>
     <comment>Name of an icon button that opens one item (a picked page or media item) in a new tab; {0} = the item</comment>
   </data>
+  <data name="general_todayAt" xml:space="preserve">
+    <value>Today, {0}</value>
+    <comment>A date in a list (the audit log): today's. {0} = the time, as 09:12</comment>
+  </data>
+  <data name="general_yesterdayAt" xml:space="preserve">
+    <value>Yesterday, {0}</value>
+    <comment>A date in a list (the audit log): yesterday's. {0} = the time, as 17:05</comment>
+  </data>
 </root>

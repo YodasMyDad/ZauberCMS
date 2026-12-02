@@ -8,67 +8,46 @@
 <FormErrorSummary Validation="@_validation"/>
 <UnsavedChangesGuard HasChanges="@(() => _edited.Differ(EditedNow()))"/>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["general_key"]" Description="@L["settings_dictionaryKeyDescription"]"
-                      For="languageDictionaryKey" DescriptionId="languageDictionaryKeyDescription"/>
-    </LeftColumn>
-    <CentreColumn>
-        <RadzenTextBox Name="languageDictionaryKey" @bind-Value="@LanguageDictionary.Key" class="zauber-full-width"
-                       @attributes="@_validation.InputAttributes("languageDictionaryKey", nameof(LanguageDictionary.Key), "languageDictionaryKeyDescription")"/>
-        <FieldMessage Validation="@_validation" For="languageDictionaryKey" Field="@nameof(LanguageDictionary.Key)"/>
-    </CentreColumn>
-</EditorRow>
+@* Create and Edit dictionary item (R7.3; mock-ups admin/p03-e, p20-e; RV-43): the Key in its card, then Values: one
+   row per language, as Umbraco's dictionary item has a text box for each (workspace-view-dictionary-editor.element.ts).
+   Each is required, as the save checks (ValidateLanguageDictionary); an empty one says what being empty does (a missing
+   text renders as nothing, LanguageService.GetDictionaryText; guide §6.2's one exception). A language added after the
+   item was made has no text in it yet, so the item's next save asks for one: the placeholder says why *@
+<RadzenCard class="zauber-box zauber-tabcard">
+    <div class="zauber-box-body">
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["general_key"]" Description="@L["settings_dictionaryKeyDescription"]" Required="true"
+                              For="languageDictionaryKey" DescriptionId="languageDictionaryKeyDescription"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenTextBox Name="languageDictionaryKey" @bind-Value="@LanguageDictionary.Key" class="zauber-full-width zauber-dictionary-key"
+                               @attributes="@_validation.InputAttributes("languageDictionaryKey", nameof(LanguageDictionary.Key), "languageDictionaryKeyDescription")"/>
+                <FieldMessage Validation="@_validation" For="languageDictionaryKey" Field="@nameof(LanguageDictionary.Key)"/>
+            </CentreColumn>
+        </EditorRow>
+    </div>
+</RadzenCard>
 
-<EditorRow>
-    <CentreColumn>
-        <p class="zauber-help zauber-lead">@L["settings_dictionaryValuesCaption"]</p>
-        <div class="rz-data-grid rz-datatable rz-datatable-scrollable">
-            <div class="rz-data-grid-data" tabindex="-1">
-                <table class="rz-grid-table rz-grid-table-fixed rz-grid-table-striped">
-                    <thead>
-                    <tr>
-                        <th rowspan="1" colspan="1" class="rz-unselectable-text rz-text-align-left" scope="col">
-                            <div>
-                                <span class="rz-column-title" title="@L["general_language"]">
-                                    <span class="rz-column-title-content">@L["general_language"]</span>
-                                </span>
-                            </div>
-                        </th>
-                        <th rowspan="1" colspan="1" class="rz-unselectable-text rz-text-align-left" scope="col">
-                            <div>
-                                <span class="rz-column-title" title="@L["general_value"]">
-                                    <span class="rz-column-title-content">@L["general_value"]</span>
-                                </span>
-                            </div>
-                        </th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    @foreach (var lang in AllLanguages)
-                    {
-                        <tr class="rz-data-row ">
-                            <td>
-                                <span class="rz-cell-data">
-                                    @lang.Key.LanguageCultureName
-                                </span>
-                            </td>
-                            <td>
-                                <span class="rz-cell-data">
-                                    <RadzenTextArea oninput="event.target.style.height = Math.max(event.target.clientHeight, event.target.scrollHeight) + 'px';" @bind-Value="@lang.Value.Value" class="zauber-full-width"
-                                                    aria-label="@(L["settings_dictionaryValueFor", lang.Key.LanguageCultureName ?? string.Empty].Value)"
-                                                    @attributes="@_validation.InputAttributes($"dictionaryText{lang.Key.Id:N}", ValidationFields.DictionaryText(lang.Key.Id))"/>
-                                </span>
-                                <FieldMessage Validation="@_validation" For="@($"dictionaryText{lang.Key.Id:N}")" Field="@ValidationFields.DictionaryText(lang.Key.Id)"/>
-                            </td>
-                        </tr>   
-                    }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </CentreColumn>
-</EditorRow>
+<AdminBox Headline="@L["settings_values"]" HeadlineLevel="3" HeadlineId="languageDictionaryValuesHeading"
+          Text="@L["settings_dictionaryValuesCaption"]" Body="AdminBoxBody.Rows" class="zauber-tabcard"
+          role="group" aria-labelledby="languageDictionaryValuesHeading">
+    @foreach (var lang in AllLanguages)
+    {
+        var boxName = $"dictionaryText{lang.Key.Id:N}";
+        <EditorRow @key="lang.Key.Id">
+            <LeftColumn>
+                <PropertyInfo Name="@lang.Key.LanguageCultureName" Required="true" For="@boxName"/>
+            </LeftColumn>
+            <CentreColumn>
+                <RadzenTextArea Name="@boxName" @bind-Value="@lang.Value.Value" Rows="2" class="zauber-full-width"
+                                Placeholder="@L["settings_dictionaryNoTextPlaceholder"]"
+                                @attributes="@_validation.InputAttributes(boxName, ValidationFields.DictionaryText(lang.Key.Id))"/>
+                <FieldMessage Validation="@_validation" For="@boxName" Field="@ValidationFields.DictionaryText(lang.Key.Id)"/>
+            </CentreColumn>
+        </EditorRow>
+    }
+</AdminBox>
 
 <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>

@@ -579,6 +579,10 @@
     <value>{0} media links now go to their new addresses: save to keep them.</value>
     <comment>Plural form. Text of the shared_mediaUpdated toast. {0} = the number of media links updated</comment>
   </data>
+  <data name="shared_deleteNamedTitle" xml:space="preserve">
+    <value>Delete '{0}'?</value>
+    <comment>A delete confirm's title. {0} = the name of what is deleted</comment>
+  </data>
   <data name="shared_removeTagTitle" xml:space="preserve">
     <value>Remove the tag '{0}'?</value>
     <comment>Title of the confirm before a tag is removed from the site. {0} = the tag</comment>

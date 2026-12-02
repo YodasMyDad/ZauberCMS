@@ -1,67 +1,179 @@
 ﻿@attribute [Route(Urls.AdminSettingsLanguageDictionaries)]
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.ContextMenus
 @using ZauberCMS.Core.Languages.Parameters
 @using ZauberCMS.Core.Languages.Models
+@using ZauberCMS.Core.Shared.Models
 @layout SectionLayout
+@implements IAsyncDisposable
 
 <PageTitle>@L["settings_languageDictionaryItems"]</PageTitle>
 
-@* Umbraco's section view: the page's title and its Create in one header, the list in a box (Docs/AdminUI.md
-   "Typography and page layout") *@
-<AdminPageHeader Title="@L["settings_languageDictionaryItems"]" Icon="menu_book">
-    <Actions>
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["settings_createDictionary"]" Click="@CreateLanguageDictionary" data-zauber-list-add="dictionaryItem"/>
-    </Actions>
-</AdminPageHeader>
+@* The dictionary (R7.3; guide §7.10 H04; mock-ups admin/p03-d, p03-e, p03-f, p20-e; RV-43), as Umbraco's dictionary
+   collection (dictionary-table-collection-view.element.ts:59-114): the header band with the title and Create dictionary
+   item; one toolbar filter on the key (server-side); Key, then a column per language (in name order) with a check or an
+   alert icon and its words for a screen reader; a row "…" whose one item is Delete. Ordered by key, 50 a page with the
+   pager. A row's key opens the item's panel. At 768px and below a stacked list: the key, then "Text in every language"
+   or the languages it has no text in (p03-f), and "Show more". *@
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <span class="zauber-ws-icon" aria-hidden="true">
+                <RadzenIcon Icon="menu_book"/>
+            </span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@L["settings_languageDictionaryItems"]</AdminHeading>
+                </div>
+            </div>
+            <div class="zauber-ws-actions">
+                <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@L["settings_createDictionary"]"
+                              Click="@CreateLanguageDictionary" data-zauber-list-add="dictionaryItem"/>
+            </div>
+        </div>
+    </div>
+    <div class="zauber-ws-scroll is-unfooted">
+        <div class="zauber-ws-inner is-wide">
+            <div class="zauber-list-toolbar">
+                <span class="zauber-list-search">
+                    <RadzenIcon Icon="search" aria-hidden="true"/>
+                    <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["settings_dictionaryFilter"]"
+                                   aria-label="@L["settings_dictionaryFilterLabel"]" class="zauber-full-width"/>
+                </span>
+            </div>
+            <AdminLoadRegion Name="@L["settings_languageDictionaryItems"]" Loading="@_loading" Failed="@_failed" OnRetry="@ReloadAsync" Rows="5">
+                @if (_rows.Count == 0)
+                {
+                    <div class="zauber-list">
+                        @if (string.IsNullOrWhiteSpace(_appliedFilter))
+                        {
+                            <AdminEmptyState Icon="menu_book" Title="@L["settings_dictionaryEmpty"]" Text="@L["settings_dictionaryEmptyHelp"]"
+                                             ActionText="@L["settings_createDictionary"]" ActionIcon="add" OnAction="@CreateLanguageDictionary"/>
+                        }
+                        else
+                        {
+                            <AdminEmptyState Icon="search_off" Title="@L["settings_dictionaryNoMatch", _appliedFilter]"
+                                             Text="@L["settings_dictionaryNoMatchHelp"]"
+                                             SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearFilterAsync"/>
+                        }
+                    </div>
+                }
+                else
+                {
+                    @* The table, 769px and up (p03-d) *@
+                    <div class="zauber-list zauber-list-wide">
+                        <table class="zauber-list-table zauber-dictionary" aria-label="@L["settings_languageDictionaryItems"]" data-zauber-list>
+                            <thead>
+                            <tr>
+                                <th scope="col" aria-sort="@(_descending ? "descending" : "ascending")">
+                                    <button type="button" class="zauber-list-sort" @onclick="@SortAsync">
+                                        @L["general_key"]
+                                        <RadzenIcon Icon="@(_descending ? "arrow_downward" : "arrow_upward")" aria-hidden="true"/>
+                                    </button>
+                                </th>
+                                @foreach (var language in _languages)
+                                {
+                                    <th scope="col" class="zauber-dictionary-language">@language.LanguageCultureName</th>
+                                }
+                                <th scope="col" class="zauber-list-actions"><span class="zauber-visually-hidden">@L["general_actions"]</span></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var item in _rows)
+                            {
+                                <tr @key="item.Id">
+                                    <td>
+                                        @* The key opens the item's panel, and has the focus back when it closes (D432) *@
+                                        <span class="zauber-list-name zauber-dictionary-key">
+                                            <GridRowName Name="@item.Key" Id="@($"dictionaryItemOpen-{item.Id}")"
+                                                         OnClick="@(() => EditLanguageDictionary(item))"/>
+                                        </span>
+                                    </td>
+                                    @foreach (var language in _languages)
+                                    {
+                                        <td class="zauber-dictionary-language">
+                                            @if (HasText(item, language))
+                                            {
+                                                <RadzenIcon Icon="check" class="zauber-dictionary-has" aria-hidden="true"/>
+                                                <span class="zauber-visually-hidden">@L["settings_dictionaryHasText", language.LanguageCultureName ?? string.Empty]</span>
+                                            }
+                                            else
+                                            {
+                                                <RadzenIcon Icon="error" class="zauber-dictionary-missing" aria-hidden="true"/>
+                                                <span class="zauber-visually-hidden">@L["settings_dictionaryNoText", language.LanguageCultureName ?? string.Empty]</span>
+                                            }
+                                        </td>
+                                    }
+                                    <td class="zauber-list-actions">@RowActions(item, "more_horiz", _menu.WideButtons)</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                        @if (_total > PageSize)
+                        {
+                            <nav class="zauber-list-pager" aria-label="@L["shared_pages"]">
+                                <span>@L["shared_pagerRange", (_skip + 1).ToString("N0"), (_skip + _rows.Count).ToString("N0"), _total.ToString("N0")]</span>
+                                <span class="zauber-list-pages">
+                                    <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
+                                                Disabled="@(_skip == 0)" Click="@(() => GoToPageAsync(CurrentPage - 1))"/>
+                                    @foreach (var number in PageNumbers)
+                                    {
+                                        var pageNumber = number;
+                                        <button type="button" class="zauber-list-page" aria-label="@L["shared_pageNumber", pageNumber]"
+                                                aria-current="@(pageNumber == CurrentPage ? "page" : null)"
+                                                @onclick="@(() => GoToPageAsync(pageNumber))">@pageNumber</button>
+                                    }
+                                    <IconButton Icon="chevron_right" Size="ButtonSize.Small" Label="@L["shared_nextPage"]"
+                                                Disabled="@(_skip + _rows.Count >= _total)" Click="@(() => GoToPageAsync(CurrentPage + 1))"/>
+                                </span>
+                            </nav>
+                        }
+                    </div>
 
-<AdminBox>
-    @* Named with the page's title; a row's name is the control that opens it (Roadmap D432, ZP-232) *@
-    <RadzenDataGrid @ref="_grid" AriaLabel="@L["settings_languageDictionaryItems"]" AllowFiltering="true"
-                    FilterPopupRenderMode="PopupRenderMode.Initial"
-                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                    AllowPaging="true"
-                    PageSize="@AmountPerPage"
-                    AllowSorting="true"
-                    LoadData="@LoadData"
-                    IsLoading="@IsLoading"
-                    Count="@Count"
-                    Data="@LanguageDicts"
-                    SelectionMode="DataGridSelectionMode.Single"
-                    RowSelect="@((LanguageDictionary value) => OnRowSelect(value))"
-                    PagerHorizontalAlign="HorizontalAlign.Center">
-
-        <Columns>
-            <RadzenDataGridColumn Property="Key" Title="@L["general_key"]">
-                <Template Context="data">
-                    <GridRowName Name="@data.Key" Id="@($"dictionaryItemOpen-{data.Id}")" OnClick="@(() => OnRowSelect(data))"/>
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["settings_values"]">
-                <Template Context="data">
-                    @data.Texts.Count
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]">
-                <Template Context="data">
-                    @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
-                    <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                        @* Asks first, with the item's key (ZA-545);
-                           the id finds the next row's Delete for the focus once the rows are drawn again *@
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
-                                      aria-label="@L["shared_deleteNamed", data.Key]"
-                                      id="@($"dictionaryItemDelete-{data.Id}")" data-zauber-remove="dictionaryItem" Click="@(() => Delete(data))"/>
-                    </span>
-                </Template>
-            </RadzenDataGridColumn>
-        </Columns>
-    </RadzenDataGrid>
-</AdminBox>
+                    @* The stacked list, 768px and below (p03-f) *@
+                    <div class="zauber-list zauber-list-narrow">
+                        <ul class="zauber-list-stack" aria-label="@L["settings_languageDictionaryItems"]" data-zauber-list>
+                            @foreach (var item in _rows)
+                            {
+                                <li @key="item.Id">
+                                    <span class="zauber-list-row-icon" aria-hidden="true"><RadzenIcon Icon="menu_book"/></span>
+                                    <span class="zauber-list-row-text">
+                                        <span class="zauber-list-name zauber-dictionary-key">
+                                            <GridRowName Name="@item.Key" OnClick="@(() => EditLanguageDictionary(item))"/>
+                                        </span>
+                                        <span class="zauber-list-meta">@TextsLine(item)</span>
+                                    </span>
+                                    @RowActions(item, "more_horiz", _menu.NarrowButtons)
+                                </li>
+                            }
+                        </ul>
+                        @if (_total > _skip + _rows.Count)
+                        {
+                            <div class="zauber-list-more">
+                                <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Icon="expand_more"
+                                              Text="@ShowMoreText" Click="@ShowMoreAsync"/>
+                            </div>
+                        }
+                    </div>
+                }
+            </AdminLoadRegion>
+        </div>
+    </div>
+</div>
 
 @code {
     [Inject] public IModalService DialogService { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
     [Inject] public IJSRuntime JS { get; set; } = null!;
-    [Parameter] public int AmountPerPage { get; set; } = 20;
+    [Inject] private ILogger<LanguageDictionaries> Logger { get; set; } = null!;
+
+    /// <summary>How many items a page shows: 50 (R7.3; Umbraco's collection default, as the recycle bin's, RV-28).</summary>
+    [Parameter] public int AmountPerPage { get; set; } = 50;
+
+    /// <summary>No longer read.</summary>
+    [Obsolete("This is not read.")]
     [Parameter] public bool RefreshPage { get; set; }
 
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
@@ -91,106 +203,280 @@
         NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminSettingsLanguageDictionaries), replace: true);
     }
 
-    private IEnumerable<LanguageDictionary> LanguageDicts { get; set; } = [];
-    private int Count { get; set; }
-    private bool IsLoading { get; set; }
+    private int PageSize => AmountPerPage > 0 ? AmountPerPage : 50;
+
+    private List<LanguageDictionary> _rows = [];
+    private List<Language> _languages = [];
+    private int _total;
+    private int _skip;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _descending;
+    private string _filter = string.Empty;
+    private string _appliedFilter = string.Empty;
+    private CancellationTokenSource? _filterDelay;
+    private SettingsRowMenu _menu = null!;
+
+    private int CurrentPage => _skip / PageSize + 1;
+
+    // Up to seven page numbers round the current one
+    private IEnumerable<int> PageNumbers
+    {
+        get
+        {
+            var pages = (_total + PageSize - 1) / PageSize;
+            var first = Math.Max(1, Math.Min(CurrentPage - 3, pages - 6));
+            return Enumerable.Range(first, Math.Min(7, pages));
+        }
+    }
+
+    private string ShowMoreText
+    {
+        get
+        {
+            var notShown = _total - (_skip + _rows.Count);
+            return L.Plural("shared_treeShowMore", Math.Min(PageSize, notShown), L.Plural("shared_treeNotShown", notShown).Value).Value;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
+        _menu = new SettingsRowMenu(ContextMenuService, JS, () => InvokeAsync(StateHasChanged));
         Layout?.SetSection(Constants.Sections.SettingsSection);
-        await LoadData(new LoadDataArgs { Top = AmountPerPage });
+        await LoadAsync(0, append: false);
     }
 
-    private RadzenDataGrid<LanguageDictionary> _grid = null!;
+    // Bumped by every load: one that ends after a later one was asked for (a filter typed on, a sort, a page) is not
+    // shown, so the list always matches the filter and the order shown
+    private int _loadVersion;
 
-    async Task LoadData(LoadDataArgs args)
+    private async Task LoadAsync(int skip, bool append)
     {
-        IsLoading = true;
-
-        await Task.Yield();
-
-        var command = new DataGridLanguageDictionaryParameters();
-
-        if (args.Top != null && args.Top != 0)
+        var version = ++_loadVersion;
+        _failed = false;
+        if (!append)
         {
-            command.Take = args.Top.Value;
+            _loading = true;
         }
 
-        if (args.Skip != null)
+        try
         {
-            command.Skip = args.Skip.Value;
+            // The columns: every language, by name (a site has few)
+            var languages = (await LanguageService.QueryLanguageAsync(new QueryLanguageParameters
+            {
+                AmountPerPage = 1000, OrderBy = GetLanguageOrderBy.LanguageCultureName
+            })).Items.ToList();
+            var result = await LanguageService.GetDataGridLanguageDictionaryAsync(new DataGridLanguageDictionaryParameters
+            {
+                Skip = skip,
+                Take = PageSize,
+                Filter = SettingsFilters.Contains(nameof(LanguageDictionary.Key), _appliedFilter),
+                // The id after the key, so items keep one order from page to page
+                Order = $"{nameof(LanguageDictionary.Key)} {(_descending ? "desc" : "asc")}, {nameof(LanguageDictionary.Id)}"
+            });
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            _languages = languages;
+            _total = result.Count;
+            if (append)
+            {
+                var shown = _rows.Select(r => r.Id).ToHashSet();
+                _rows.AddRange(result.Items.Where(item => shown.Add(item.Id)));
+            }
+            else if (!result.Items.Any() && skip > 0 && result.Count > 0)
+            {
+                // The page shown emptied (its last item deleted): the last page there is now
+                await LoadAsync((result.Count - 1) / PageSize * PageSize, append: false);
+                return;
+            }
+            else
+            {
+                _rows = result.Items.DistinctBy(item => item.Id).ToList();
+                _skip = skip;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The dictionary items could not be loaded");
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
+        }
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private Task ReloadAsync() => LoadAsync(_skip, append: false);
+
+    private Task GoToPageAsync(int page) => LoadAsync(Math.Max(0, (page - 1) * PageSize), append: false);
+
+    // Once at a time: a second press while it loads would ask for the same rows
+    private bool _showingMore;
+
+    private async Task ShowMoreAsync()
+    {
+        if (_showingMore)
+        {
+            return;
         }
 
-        if (!string.IsNullOrEmpty(args.Filter))
+        _showingMore = true;
+        try
         {
-            // Filter via the Where method
-            command.Filter = args.Filter;
+            await LoadAsync(_skip + _rows.Count, append: true);
+        }
+        finally
+        {
+            _showingMore = false;
+        }
+    }
+
+    private Task SortAsync()
+    {
+        _descending = !_descending;
+        return LoadAsync(0, append: false);
+    }
+
+    // Filtered on the server as the key is typed, 500 ms after the last key, as Umbraco's collection filter waits
+    // (core/collection/components/collection-filter-field.element.ts:18)
+    private async Task OnFilterInput(ChangeEventArgs e)
+    {
+        _filter = e.Value?.ToString() ?? string.Empty;
+        _filterDelay?.Cancel();
+        _filterDelay = new CancellationTokenSource();
+        var token = _filterDelay.Token;
+        try
+        {
+            await Task.Delay(500, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
         }
 
-        // Sort via the OrderBy method
-        command.Order = args.OrderBy;
+        _appliedFilter = _filter.Trim();
+        await LoadAsync(0, append: false);
+    }
 
-        var result = await LanguageService.GetDataGridLanguageDictionaryAsync(command);
-        Count = result.Count;
-        LanguageDicts = result.Items;
+    private async Task ClearFilterAsync()
+    {
+        _filter = string.Empty;
+        _appliedFilter = string.Empty;
+        await LoadAsync(0, append: false);
+    }
 
-        IsLoading = false;
+    /// <summary>Whether <paramref name="item"/> has a text in <paramref name="language"/>: one that is not empty.</summary>
+    internal static bool HasText(LanguageDictionary item, Language language) =>
+        item.Texts.Any(t => t.LanguageId == language.Id && !string.IsNullOrWhiteSpace(t.Value));
+
+    // At 390: "Text in every language", or the languages it has none in (p03-f)
+    private string TextsLine(LanguageDictionary item) => TextsLine(L, item, _languages);
+
+    /// <summary>
+    /// The stacked row's line (p03-f): "Text in every language", or "No text in {0}" with the languages it has no text
+    /// in, in name order.
+    /// </summary>
+    internal static string TextsLine(IStringLocalizer<ZauberText> text, LanguageDictionary item, IEnumerable<Language> languages)
+    {
+        var missing = languages.Where(language => !HasText(item, language))
+            .Select(language => language.LanguageCultureName ?? language.LanguageIsoCode ?? string.Empty).ToList();
+        return missing.Count == 0
+            ? text["settings_dictionaryAllLanguages"].Value
+            : text["settings_dictionaryNoText", string.Join(", ", missing)].Value;
     }
 
     private async Task CreateLanguageDictionary()
     {
-        var dialog = DialogService.OpenSidePanel<SaveLanguageDictionary>(L["settings_createLanguageDictionary"],
+        var dialog = DialogService.OpenSidePanel<SaveLanguageDictionary>(L["settings_createLanguageDictionary"], subtitle: null, icon: "menu_book",
             new Dictionary<string, object>
             {
-                {nameof(SaveLanguageDictionary.LanguageDictionary), new LanguageDictionary()}
+                { nameof(SaveLanguageDictionary.LanguageDictionary), new LanguageDictionary() }
             });
         var result = await dialog.Result;
         if (result is { Confirmed: true })
         {
-            await _grid.Reload();
+            await ReloadAsync();
         }
     }
 
-    private async Task Delete(LanguageDictionary item)
+    // "Edit dictionary item" with the key as its sub-title (p03-e)
+    private async Task EditLanguageDictionary(LanguageDictionary item)
     {
-        // Before the question takes the focus: it goes to the next row's Delete once the row is gone (D216)
-        await RemovalFocus.RememberAsync(JS);
-        var (question, title) = DeleteQuestion(L, item.Key);
-        var confirmed = await ConfirmService.Confirm(question, title,
-            new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] });
-        if (confirmed == true)
-        {
-            var result = await LanguageService.DeleteLanguageDictionaryAsync(new DeleteLanguageDictionaryParameters { Id = item.Id });
-            if (result.Success)
+        var dialog = DialogService.OpenSidePanel<SaveLanguageDictionary>(L["settings_updateLanguageDictionary"], item.Key, "menu_book",
+            new Dictionary<string, object>
             {
-                // On the page, filter and order shown: the first page with no filter left the pager and the rows apart
-                await _grid.Reload();
-                StateHasChanged();
+                { nameof(SaveLanguageDictionary.LanguageDictionary), item }
+            });
+        // Saved, or closed with its edits discarded: the row the panel edited shows what is stored (ZP-040), on the page,
+        // filter and order shown
+        await dialog.Result;
+        await ReloadAsync();
+    }
+
+    // The row's "…": Delete (RV-46; Umbraco's dictionary entity actions)
+    private RenderFragment RowActions(LanguageDictionary item, string icon, Dictionary<Guid, ElementReference> buttons) =>
+        @<span class="zauber-list-row-actions" @ref="buttons[item.Id]">
+            <IconButton Icon="@icon" Size="ButtonSize.Small" Label="@L["general_actionsFor", item.Key ?? string.Empty]"
+                        class="@(_menu.OpenFor == item.Id ? "is-open" : null)" aria-haspopup="menu"
+                        aria-expanded="@(_menu.OpenFor == item.Id ? "true" : "false")" data-zauber-remove="dictionaryItem"
+                        Click="@(e => OpenRowMenuAsync(item, e))"/>
+        </span>;
+
+    private Task OpenRowMenuAsync(LanguageDictionary item, MouseEventArgs click) =>
+        _menu.OpenAsync(item.Id, item.Key, L["general_actionsFor", item.Key ?? string.Empty],
+            [new ActionMenuItem(L["general_delete"], "delete", null, ContextMenuGroup.Destructive, 0)],
+            click, _ => InvokeAsync(() => DeleteAsync(item)));
+
+    private async Task DeleteAsync(LanguageDictionary item)
+    {
+        try
+        {
+            // Once the row is gone the focus goes to the next row's "…" (remembered as the menu opened, D216)
+            if (await ConfirmService.ConfirmAsync(DeleteQuestion(L, item.Key)))
+            {
+                var result = await LanguageService.DeleteLanguageDictionaryAsync(new DeleteLanguageDictionaryParameters { Id = item.Id });
+                if (result.Success)
+                {
+                    await ReloadAsync();
+                    StateHasChanged();
+                }
+
+                NotificationService.ToastResult(result, L["settings_itemDeleted", item.Key ?? string.Empty], L);
             }
 
-            NotificationService.ToastResult(result, L["settings_itemDeleted", item.Key], L);
+            await RemovalFocus.RestoreAsync(JS);
         }
-
-        await RemovalFocus.RestoreAsync(JS);
-    }
-
-    /// <summary>The question before a dictionary item is deleted, with its key (ZA-545), and its title.</summary>
-    internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, string? key) =>
-        (text["settings_deleteDictionaryItemConfirm", key ?? string.Empty].Value, text["shared_deleteNamed", key ?? string.Empty].Value);
-
-    private async Task OnRowSelect(object value)
-    {
-        if (value is LanguageDictionary selectedRow)
+        catch (Exception ex)
         {
-            var dialog = DialogService.OpenSidePanel<SaveLanguageDictionary>(L["settings_updateLanguageDictionary"], new Dictionary<string, object>
-            {
-                { nameof(SaveLanguageDictionary.LanguageDictionary), selectedRow }
-            });
-            // Saved, or closed with its edits discarded: the row the panel edited shows what is stored (ZP-040), on
-            // the page, filter and order shown
-            await dialog.Result;
-            await _grid.Reload();
+            // Run from the menu, not awaited: a failure is logged and said here, as a tree action's is (ZA-081)
+            Logger.LogError(ex, "Deleting the dictionary item {ItemId} failed", item.Id);
+            NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
         }
     }
 
+    /// <summary>The confirm before a dictionary item is deleted (ZA-545, R3.9): "Delete '{0}'?", with its key, a red Delete.</summary>
+    internal static AdminConfirmOptions DeleteQuestion(IStringLocalizer<ZauberText> text, string? key) => new()
+    {
+        Title = text["shared_deleteNamedTitle", key ?? string.Empty],
+        Text = text["settings_deleteDictionaryItemConfirm", key ?? string.Empty],
+        ConfirmText = text["general_delete"],
+        Danger = true,
+        Icon = "delete_forever"
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
+        await _menu.DisposeAsync();
+    }
 }

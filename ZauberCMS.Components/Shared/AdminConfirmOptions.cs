@@ -26,6 +26,14 @@ public sealed class AdminConfirmOptions
     /// <summary>True for what can't be undone: the verb is red (the danger role). Otherwise it is the primary role.</summary>
     public bool Danger { get; init; }
 
+    /// <summary>
+    /// True for a short alert that only tells (guide §6.6: "confirms and short alerts"), such as why something can't be
+    /// done (a language in use, <c>admin/p20-a</c>; <c>types/t11-a</c>): no Cancel, and the verb (<see cref="ConfirmText"/>,
+    /// "Close") is its one button, primary and focused. Its title says what is so ("'Welsh' can't be deleted") rather
+    /// than asking. <see cref="AdminConfirmExtensions.ConfirmAsync"/> answers true when the button closes it.
+    /// </summary>
+    public bool Alert { get; init; }
+
     /// <summary>The lead icon before the title (Material Symbols: "delete", "delete_forever", "edit_note"); none when not set.</summary>
     public string? Icon { get; init; }
 

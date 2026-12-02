@@ -61,7 +61,7 @@
     }
     else
     {
-        @if (_stage == Stage.Asking)
+        @if (_stage == Stage.Asking && Options?.Alert != true)
         {
             <RadzenButton @ref="_cancel" @key="@("cancel")" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
                           Text="@(Options?.CancelText ?? L["general_cancel"])" Click="@(() => DialogService.Close(false))"/>
@@ -80,7 +80,7 @@
         }
         else
         {
-            <RadzenButton @key="@("verb")" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@Options?.ConfirmText"
+            <RadzenButton @ref="_verb" @key="@("verb")" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@Options?.ConfirmText"
                           Click="@(() => DialogService.Close(true))"/>
         }
     }
@@ -105,6 +105,7 @@
     private AdminConfirmResult? _result;
     private bool _focusClose;
     private RadzenButton? _cancel;
+    private RadzenButton? _verb;
     private RadzenButton? _close;
     private IJSObjectReference? _script;
 
@@ -215,15 +216,17 @@
     {
         try
         {
-            if (firstRender && _cancel is not null)
+            // Cancel first (guide §9): what can't be undone is never one Enter away. A short alert has only its one
+            // button (Options.Alert), which takes the focus
+            var first = _cancel ?? (Options?.Alert == true ? _verb : null);
+            if (firstRender && first is not null)
             {
-                // Cancel first (guide §9): what can't be undone is never one Enter away
-                await _cancel.Element.FocusAsync();
+                await first.Element.FocusAsync();
                 // And it stays in the confirm: the menu it was chosen from gives the focus back to its button as it closes
                 _script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
                 if (_script is not null)
                 {
-                    await _script.InvokeVoidAsync("hold", _cancel.Element);
+                    await _script.InvokeVoidAsync("hold", first.Element);
                 }
             }
 

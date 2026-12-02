@@ -134,12 +134,8 @@
     <value>The text key the site's code uses to get the values.</value>
     <comment>Dictionary item side panel: description of the Key field</comment>
   </data>
-  <data name="settings_dictionaryValueFor" xml:space="preserve">
-    <value>Value for {0}</value>
-    <comment>Dictionary item side panel: screen-reader label of a language's value box. {0} = the language's name</comment>
-  </data>
   <data name="settings_dictionaryValuesCaption" xml:space="preserve">
-    <value>Set the value for each language below</value>
+    <value>Set the value for each language</value>
     <comment>Dictionary item side panel</comment>
   </data>
   <data name="settings_editLanguage" xml:space="preserve">
@@ -326,5 +322,81 @@
   <data name="settings_pixelsUnit" xml:space="preserve">
     <value>pixels</value>
     <comment>The unit beside Max image size</comment>
+  </data>
+  <data name="settings_languageCultureHelp" xml:space="preserve">
+    <value>Every culture .NET knows. Type in the open list to filter it.</value>
+    <comment>Help for the Language drop-down in Create language</comment>
+  </data>
+  <data name="settings_editLanguageHelp" xml:space="preserve">
+    <value>Pages, domains and dictionary texts in this language stay with it when you choose another.</value>
+    <comment>Help for the Language drop-down in Edit language</comment>
+  </data>
+  <data name="settings_deleteLanguageRefusedTitle" xml:space="preserve">
+    <value>{0} can't be deleted</value>
+    <comment>Title of the dialog that says why a language can't be deleted. {0} = the language's name</comment>
+  </data>
+  <data name="settings_dictionaryNoTextPlaceholder" xml:space="preserve">
+    <value>No text yet: pages in this language show nothing</value>
+    <comment>In a dictionary item's empty text box for a language: what an empty text does on the site</comment>
+  </data>
+  <data name="settings_dictionaryHasText" xml:space="preserve">
+    <value>Text in {0}</value>
+    <comment>Screen-reader text for a dictionary list's check. {0} = the language's name</comment>
+  </data>
+  <data name="settings_dictionaryNoText" xml:space="preserve">
+    <value>No text in {0}</value>
+    <comment>A dictionary item with no text in a language: screen-reader text for the list's alert icon, and the stacked row's line at 768px and below. {0} = the language's name, or several separated by commas</comment>
+  </data>
+  <data name="settings_dictionaryAllLanguages" xml:space="preserve">
+    <value>Text in every language</value>
+    <comment>A dictionary item's line in the stacked list (768px and below) when it has a text in every language</comment>
+  </data>
+  <data name="settings_dictionaryFilter" xml:space="preserve">
+    <value>Filter by key</value>
+    <comment>The dictionary list's filter box's placeholder</comment>
+  </data>
+  <data name="settings_dictionaryFilterLabel" xml:space="preserve">
+    <value>Filter dictionary items by key</value>
+    <comment>The dictionary list's filter box's accessible name</comment>
+  </data>
+  <data name="settings_dictionaryEmpty" xml:space="preserve">
+    <value>No dictionary items yet</value>
+    <comment>The dictionary list's empty state's title</comment>
+  </data>
+  <data name="settings_dictionaryEmptyHelp" xml:space="preserve">
+    <value>A dictionary item holds a text in each language, for the site's code to show by its key.</value>
+    <comment>Under settings_dictionaryEmpty</comment>
+  </data>
+  <data name="settings_dictionaryNoMatch" xml:space="preserve">
+    <value>No dictionary items match “{0}”</value>
+    <comment>The dictionary list when its filter matches nothing. {0} = the filter's text</comment>
+  </data>
+  <data name="settings_dictionaryNoMatchHelp" xml:space="preserve">
+    <value>The filter looks for this text in each key.</value>
+    <comment>Under settings_dictionaryNoMatch</comment>
+  </data>
+  <data name="settings_auditLogFilter" xml:space="preserve">
+    <value>Filter by description</value>
+    <comment>The audit log's filter box's placeholder</comment>
+  </data>
+  <data name="settings_auditLogFilterLabel" xml:space="preserve">
+    <value>Filter the audit log</value>
+    <comment>The audit log's filter box's accessible name</comment>
+  </data>
+  <data name="settings_auditLogEmpty" xml:space="preserve">
+    <value>Nothing in the audit log yet</value>
+    <comment>The audit log's empty state's title</comment>
+  </data>
+  <data name="settings_auditLogEmptyHelp" xml:space="preserve">
+    <value>Changes made in the admin are listed here, newest first.</value>
+    <comment>Under settings_auditLogEmpty</comment>
+  </data>
+  <data name="settings_auditLogNoMatch" xml:space="preserve">
+    <value>No entries match “{0}”</value>
+    <comment>The audit log when its filter matches nothing. {0} = the filter's text</comment>
+  </data>
+  <data name="settings_auditLogNoMatchHelp" xml:space="preserve">
+    <value>The filter looks for this text in each description.</value>
+    <comment>Under settings_auditLogNoMatch</comment>
   </data>
 </root>

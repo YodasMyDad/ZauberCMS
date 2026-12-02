@@ -8,26 +8,45 @@
 @* "Discard changes?" before the panel's choice is dropped (ZP-040) *@
 <UnsavedChangesGuard HasChanges="@(() => !string.Equals(Selected, _loadedSelection, StringComparison.Ordinal))"/>
 
-<EditorRow>
-    <LeftColumn>
-        <PropertyInfo Name="@L["settings_createLanguage"]" For="createLanguageCulture"/>
-    </LeftColumn>
-    <CentreColumn>
-        @* Named by the row's label (Roadmap D152); not "LanguageList", which the culture-and-domains panel uses *@
-        <RadzenDropDown
-            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-            FilterOperator="StringFilterOperator.StartsWith"
-            AllowFiltering="true"
-            TextProperty="@nameof(CultureInfo.EnglishName)"
-            ValueProperty="@nameof(CultureInfo.Name)"
-            Data="@Languages"
-            class="zauber-full-width" Name="createLanguageCulture"
-            aria-label="@L["settings_createLanguage"]"
-            @bind-Value="@Selected"
-            @attributes="@_validation.InputAttributes("createLanguageCulture", nameof(SaveLanguageParameters.CultureInfo))"/>
-        <FieldMessage Validation="@_validation" For="createLanguageCulture" Field="@nameof(SaveLanguageParameters.CultureInfo)"/>
-    </CentreColumn>
-</EditorRow>
+@* Create language and Edit language (R7.2; mock-ups admin/p03-b, p20-b; RV-43): the Language row (the culture
+   drop-down, with help for each mode) and the ISO code as its own read-only row, as Umbraco's language details show
+   it (language-details-workspace-view.element.ts:111-125). Edit keeps the drop-down: changing a language's culture is
+   a feature today, and what is in the language stays with it *@
+<RadzenCard class="zauber-box zauber-tabcard">
+    <div class="zauber-box-body">
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["general_language"]" For="createLanguageCulture"
+                              Description="@(IsUpdate ? L["settings_editLanguageHelp"] : L["settings_languageCultureHelp"])"
+                              DescriptionId="createLanguageCultureHelp"/>
+            </LeftColumn>
+            <CentreColumn>
+                @* Named by the row's label (Roadmap D152); not "LanguageList", which the culture-and-domains panel uses *@
+                <RadzenDropDown
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    FilterOperator="StringFilterOperator.StartsWith"
+                    AllowFiltering="true"
+                    TextProperty="@nameof(CultureInfo.EnglishName)"
+                    ValueProperty="@nameof(CultureInfo.Name)"
+                    Data="@Languages"
+                    class="zauber-full-width" Name="createLanguageCulture"
+                    aria-label="@L["general_language"]"
+                    @bind-Value="@Selected"
+                    @attributes="@_validation.InputAttributes("createLanguageCulture", nameof(SaveLanguageParameters.CultureInfo), "createLanguageCultureHelp")"/>
+                <FieldMessage Validation="@_validation" For="createLanguageCulture" Field="@nameof(SaveLanguageParameters.CultureInfo)"/>
+            </CentreColumn>
+        </EditorRow>
+        <EditorRow>
+            <LeftColumn>
+                <PropertyInfo Name="@L["settings_isoCode"]" LabelId="createLanguageIsoCodeLabel"/>
+            </LeftColumn>
+            <CentreColumn>
+                @* The chosen culture's code, as text (guide §6.2: a value that can't be typed here) *@
+                <div class="zauber-ro" role="textbox" aria-readonly="true" aria-labelledby="createLanguageIsoCodeLabel">@Selected</div>
+            </CentreColumn>
+        </EditorRow>
+    </div>
+</RadzenCard>
 
 <AdminFooterActions SaveSubmitsForm="true" Cancel="@(() => BlazoredModal.RequestCloseAsync())"/>
 </form>

@@ -1,0 +1,21 @@
+/* The languages list (R7.2; mock-up admin/p03-a): the list's own table (zauber-components.css .zauber-list-table), with
+   its columns' widths, the ISO code in the system monospace and the default language's check in the positive tone */
+.zauber-languages .zauber-languages-code {
+    width: calc(var(--zauber-space-10) * 2);
+}
+
+.zauber-languages .zauber-languages-default {
+    width: calc(var(--zauber-space-10) + var(--zauber-space-4));
+    text-align: center;
+}
+
+
+.zauber-languages ::deep .zauber-languages-check {
+    font-size: var(--zauber-size-icon-sm);
+    color: var(--zauber-color-positive-text);
+    vertical-align: middle;
+}
+
+.zauber-languages-usage {
+    white-space: normal;
+}

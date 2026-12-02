@@ -1,0 +1,32 @@
+/* The audit log (R7.4; mock-ups admin/p07-a, p07-b, p21-a…p21-c): the list's own table and stacked rows
+   (zauber-components.css .zauber-list-*) in one box with the pager under them, at every width; a description that
+   wraps */
+.zauber-audit-table .zauber-audit-description {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.zauber-audit-stack {
+    display: none;
+}
+
+.zauber-audit-stack .zauber-audit-description {
+    overflow-wrap: anywhere;
+}
+
+/* 768px and below (p07-b): the stacked rows in place of the table; an empty or unmatched log keeps the table's head
+   out too, its empty state in the box */
+@media (max-width: 768px) {
+    .zauber-audit-table {
+        display: none;
+    }
+
+    .zauber-audit-stack {
+        display: block;
+    }
+
+    .zauber-audit-stack li {
+        min-height: 0;
+        padding-block: var(--zauber-space-3);
+    }
+}

@@ -1,85 +1,259 @@
 ﻿@attribute [Route(Urls.AdminSettingsAuditLog)]
+@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Data.Parameters
 @using ZauberCMS.Core.Audit.Models
 @layout SectionLayout
+@implements IDisposable
 
 <PageTitle>@L["settings_auditLog"]</PageTitle>
 
-@* Umbraco's section view: the page's title in one header, the list in a box (Docs/AdminUI.md
-   "Typography and page layout") *@
-<AdminPageHeader Title="@L["settings_auditLog"]" Icon="sync_alt"/>
-<AdminBox>
-    <RadzenDataGrid AriaLabel="@L["settings_auditLog"]" AllowFiltering="true"
-                    FilterPopupRenderMode="PopupRenderMode.Initial"
-                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                    AllowPaging="true"
-                    PageSize="@AmountPerPage"
-                    AllowSorting="true"
-                    LoadData="@LoadData"
-                    IsLoading="@IsLoading"
-                    Count="@Count"
-                    Data="@AuditLogs"
-                    PagerHorizontalAlign="HorizontalAlign.Center">
-        <Columns>
-            @*<RadzenDataGridColumn Property="Username" Title="Username"/>*@
-            <RadzenDataGridColumn Property="Description" Title="@L["general_description"]"/>
-            <RadzenDataGridColumn Property="DateCreated" Title="@L["general_created"]">
-                <Template Context="data">
-                    @data.DateCreated.Humanize()
-                </Template>
-            </RadzenDataGridColumn>
-        </Columns>
-    </RadzenDataGrid>
-</AdminBox>
+@* The audit log (R7.4; guide §7.10 H05; mock-ups admin/p07-a, p07-b, p21-a, p21-b, p21-c; RV-43) on the list pattern:
+   the header band with the title, one toolbar filter (Description contains, any case, on the server, as Umbraco's
+   collection filter), then Description and Date, newest first, 25 a page with the pager, at 390 too. An audit row is
+   a description only (Audit.cs), shown as stored (B5-C1). The date is its date and time, "Today, 09:12" for today's
+   (AdminDateText), not Humanize(). An empty log says so with no filter and no pager (p21-c); a filter that matches
+   nothing says so with Clear filter (p21-b). At 768px and below each entry is a stacked row, its date under it (p07-b). *@
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <span class="zauber-ws-icon" aria-hidden="true">
+                <RadzenIcon Icon="sync_alt"/>
+            </span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@L["settings_auditLog"]</AdminHeading>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="zauber-ws-scroll is-unfooted">
+        <div class="zauber-ws-inner is-wide">
+            @if (!LogEmpty)
+            {
+                <div class="zauber-list-toolbar">
+                    <span class="zauber-list-search">
+                        <RadzenIcon Icon="search" aria-hidden="true"/>
+                        <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["settings_auditLogFilter"]"
+                                       aria-label="@L["settings_auditLogFilterLabel"]" class="zauber-full-width"/>
+                    </span>
+                </div>
+            }
+            <AdminLoadRegion Name="@L["settings_auditLog"]" Loading="@_loading" Failed="@_failed" OnRetry="@ReloadAsync" Rows="8">
+                <div class="zauber-list">
+                    <table class="zauber-list-table zauber-audit-table" aria-label="@L["settings_auditLog"]">
+                        <thead>
+                        <tr>
+                            <th scope="col">@L["general_description"]</th>
+                            <th scope="col" aria-sort="@(_ascending ? "ascending" : "descending")">
+                                <button type="button" class="zauber-list-sort" @onclick="@SortAsync">
+                                    @L["general_date"]
+                                    <RadzenIcon Icon="@(_ascending ? "arrow_upward" : "arrow_downward")" aria-hidden="true"/>
+                                </button>
+                            </th>
+                        </tr>
+                        </thead>
+                        @if (_rows.Count > 0)
+                        {
+                            <tbody>
+                            @foreach (var row in _rows)
+                            {
+                                <tr @key="row.Id">
+                                    <td class="zauber-audit-description">@row.Description</td>
+                                    <td class="zauber-list-meta">@AdminDateText.DateAndTime(L, row.DateCreated)</td>
+                                </tr>
+                            }
+                            </tbody>
+                        }
+                    </table>
+                    @if (_rows.Count > 0)
+                    {
+                        @* The stacked rows, 768px and below (p07-b): the description, its date under it *@
+                        <ul class="zauber-list-stack zauber-audit-stack" aria-label="@L["settings_auditLog"]">
+                            @foreach (var row in _rows)
+                            {
+                                <li @key="row.Id">
+                                    <span class="zauber-list-row-text">
+                                        <span class="zauber-audit-description">@row.Description</span>
+                                        <span class="zauber-list-meta">@AdminDateText.DateAndTime(L, row.DateCreated)</span>
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else if (string.IsNullOrWhiteSpace(_appliedFilter))
+                    {
+                        <AdminEmptyState Icon="sync_alt" Title="@L["settings_auditLogEmpty"]" Text="@L["settings_auditLogEmptyHelp"]"/>
+                    }
+                    else
+                    {
+                        <AdminEmptyState Icon="search_off" Title="@L["settings_auditLogNoMatch", _appliedFilter]"
+                                         Text="@L["settings_auditLogNoMatchHelp"]"
+                                         SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearFilterAsync"/>
+                    }
+                    @if (_total > PageSize)
+                    {
+                        <nav class="zauber-list-pager" aria-label="@L["shared_pages"]">
+                            <span>@L["shared_pagerRange", (_skip + 1).ToString("N0"), (_skip + _rows.Count).ToString("N0"), _total.ToString("N0")]</span>
+                            <span class="zauber-list-pages">
+                                <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
+                                            Disabled="@(_skip == 0)" Click="@(() => GoToPageAsync(CurrentPage - 1))"/>
+                                @foreach (var number in PageNumbers)
+                                {
+                                    var pageNumber = number;
+                                    <button type="button" class="zauber-list-page" aria-label="@L["shared_pageNumber", pageNumber]"
+                                            aria-current="@(pageNumber == CurrentPage ? "page" : null)"
+                                            @onclick="@(() => GoToPageAsync(pageNumber))">@pageNumber</button>
+                                }
+                                <IconButton Icon="chevron_right" Size="ButtonSize.Small" Label="@L["shared_nextPage"]"
+                                            Disabled="@(_skip + _rows.Count >= _total)" Click="@(() => GoToPageAsync(CurrentPage + 1))"/>
+                            </span>
+                        </nav>
+                    }
+                </div>
+            </AdminLoadRegion>
+        </div>
+    </div>
+</div>
 
 @code {
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
-    private IEnumerable<Audit> AuditLogs { get; set; } = [];
-    private bool IsLoading { get; set; }
-    private int AmountPerPage { get; set; } = 25;
-    private int Count { get; set; } 
-    
+    [Inject] private ILogger<AuditLog> Logger { get; set; } = null!;
+
+    /// <summary>How many entries a page shows: 25 (RV-43).</summary>
+    internal const int PageSize = 25;
+
+    private List<Audit> _rows = [];
+    private int _total;
+    private int _skip;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _ascending;
+    private string _filter = string.Empty;
+    private string _appliedFilter = string.Empty;
+    private CancellationTokenSource? _filterDelay;
+
+    // Nothing in the log at all (p21-c): no filter to type in
+    private bool LogEmpty => !_loading && !_failed && _total == 0 && string.IsNullOrWhiteSpace(_appliedFilter) &&
+                             string.IsNullOrEmpty(_filter);
+
+    private int CurrentPage => _skip / PageSize + 1;
+
+    // Up to seven page numbers round the current one
+    private IEnumerable<int> PageNumbers
+    {
+        get
+        {
+            var pages = (_total + PageSize - 1) / PageSize;
+            var first = Math.Max(1, Math.Min(CurrentPage - 3, pages - 6));
+            return Enumerable.Range(first, Math.Min(7, pages));
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         Layout?.SetSection(Constants.Sections.SettingsSection);
-        await LoadData(new LoadDataArgs {Top = AmountPerPage});
-        /*var items = await Mediator.Send(new QueryAuditsCommand{AmountPerPage = 1000});
-        AuditLogs = items.Items;*/
+        await LoadAsync(0);
     }
-    
-    async Task LoadData(LoadDataArgs args)
+
+    // Bumped by every load: one that ends after a later one was asked for (a filter typed on, a sort, a page) is not
+    // shown, so the list always matches the filter and the order shown
+    private int _loadVersion;
+
+    private async Task LoadAsync(int skip)
     {
-        IsLoading = true;
-
-        await Task.Yield();
-
-        var command = new DataGridParameters<Audit>();
-        
-        if (args.Top != null && args.Top != 0)
+        var version = ++_loadVersion;
+        _failed = false;
+        _loading = true;
+        try
         {
-            command.Take = args.Top.Value;
+            var result = await DataService.GetDataGridAsync(Query(skip, _appliedFilter, _ascending));
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            if (!result.Items.Any() && skip > 0 && result.Count > 0)
+            {
+                // The page shown is past the end now (the daily clean-up trimmed the log): the last page there is
+                await LoadAsync((result.Count - 1) / PageSize * PageSize);
+                return;
+            }
+
+            _total = result.Count;
+            _rows = result.Items.ToList();
+            _skip = skip;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The audit log could not be loaded");
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
+        }
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The page of entries the list asks for: 25 from <paramref name="skip"/>, newest first (or oldest with
+    /// <paramref name="ascending"/>), those whose description holds <paramref name="filter"/> in any case.
+    /// </summary>
+    internal static DataGridParameters<Audit> Query(int skip, string? filter, bool ascending) => new()
+    {
+        Skip = skip,
+        Take = PageSize,
+        Filter = SettingsFilters.Contains(nameof(Audit.Description), filter),
+        OrderBy = $"{nameof(Audit.DateCreated)} {(ascending ? "asc" : "desc")}"
+    };
+
+    private Task ReloadAsync() => LoadAsync(_skip);
+
+    private Task GoToPageAsync(int page) => LoadAsync(Math.Max(0, (page - 1) * PageSize));
+
+    private Task SortAsync()
+    {
+        _ascending = !_ascending;
+        return LoadAsync(0);
+    }
+
+    // Filtered on the server as the text is typed, 500 ms after the last key, as Umbraco's collection filter waits
+    // (core/collection/components/collection-filter-field.element.ts:18)
+    private async Task OnFilterInput(ChangeEventArgs e)
+    {
+        _filter = e.Value?.ToString() ?? string.Empty;
+        _filterDelay?.Cancel();
+        _filterDelay = new CancellationTokenSource();
+        var token = _filterDelay.Token;
+        try
+        {
+            await Task.Delay(500, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
         }
 
-        if (args.Skip != null)
-        {
-            command.Skip = args.Skip.Value;
-        }
+        _appliedFilter = _filter.Trim();
+        await LoadAsync(0);
+    }
 
-        if (!string.IsNullOrEmpty(args.Filter))
-        {
-            // Filter via the Where method
-            command.Filter = args.Filter;
-        }
+    private async Task ClearFilterAsync()
+    {
+        _filter = string.Empty;
+        _appliedFilter = string.Empty;
+        await LoadAsync(0);
+    }
 
-        // Sort via the OrderBy method
-        command.OrderBy = !string.IsNullOrEmpty(args.OrderBy) ? args.OrderBy : "DateCreated desc";
-
-        var result = await DataService.GetDataGridAsync(command);
-        
-        Count = result.Count;
-        AuditLogs = result.Items;
-
-        IsLoading = false;
+    public void Dispose()
+    {
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
     }
 }

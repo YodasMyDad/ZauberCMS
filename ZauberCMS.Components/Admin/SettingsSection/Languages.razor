@@ -1,89 +1,131 @@
 ﻿@attribute [Route(Urls.AdminSettingsLanguages)]
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.ContextMenus
 @using ZauberCMS.Core.Data.Parameters
 @using ZauberCMS.Core.Languages.Parameters
 @using ZauberCMS.Core.Languages.Models
 @using ZauberCMS.Core.Languages.Interfaces
 @using ZauberCMS.Core.Shared.Models
 @layout SectionLayout
+@implements IAsyncDisposable
 
 <PageTitle>@L["settings_languages"]</PageTitle>
 
-@* Umbraco's section view: the page's title and its Create in one header, the list in a box (Docs/AdminUI.md
-   "Typography and page layout") *@
-<AdminPageHeader Title="@L["settings_languages"]" Icon="language">
-    <Actions>
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["settings_createLanguage"]" Click="@CreateLanguage" data-zauber-list-add="language"/>
-    </Actions>
-</AdminPageHeader>
+@* The languages (R7.2; guide §7.10 H03; mock-ups admin/p03-a, p03-b, p03-c, p20-a…p20-d; RV-43, RV-46), as Umbraco's
+   language collection (language-table-collection-view.element.ts): the header band with the title and Create language,
+   then the list on the canvas: Name and ISO code (each sorts, by name first), Default, Used by, and a row "…" whose one
+   item is Delete, none on the default language. No filter and no paging (a site has few languages). A row's name opens
+   the Edit language panel. At 768px and below a stacked list, the "…" on the rows that have one (p20-d). *@
+<div class="zauber-ws">
+    <div class="zauber-ws-head">
+        <div class="zauber-ws-row">
+            <span class="zauber-ws-icon" aria-hidden="true">
+                <RadzenIcon Icon="language"/>
+            </span>
+            <div class="zauber-ws-name">
+                <div class="zauber-ws-title">
+                    <AdminHeading Role="AdminHeadingRole.Page" Level="1">@L["settings_languages"]</AdminHeading>
+                </div>
+            </div>
+            <div class="zauber-ws-actions">
+                <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@L["settings_createLanguage"]"
+                              Click="@CreateLanguage" data-zauber-list-add="language"/>
+            </div>
+        </div>
+    </div>
+    <div class="zauber-ws-scroll is-unfooted">
+        <div class="zauber-ws-inner is-wide">
+            <AdminLoadRegion Name="@L["settings_languages"]" Loading="@_loading" Failed="@_failed" OnRetry="@LoadAsync" Rows="3">
+                @* The table, 769px and up (p03-a) *@
+                <div class="zauber-list zauber-list-wide">
+                    <table class="zauber-list-table zauber-languages" aria-label="@L["settings_languages"]" data-zauber-list>
+                        <thead>
+                        <tr>
+                            <th scope="col" aria-sort="@SortState(NameOrder)">
+                                <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(NameOrder))">
+                                    @L["general_name"]
+                                    <RadzenIcon Icon="@SortIcon(NameOrder)" aria-hidden="true"/>
+                                </button>
+                            </th>
+                            <th scope="col" class="zauber-languages-code" aria-sort="@SortState(CodeOrder)">
+                                <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(CodeOrder))">
+                                    @L["settings_isoCode"]
+                                    <RadzenIcon Icon="@SortIcon(CodeOrder)" aria-hidden="true"/>
+                                </button>
+                            </th>
+                            <th scope="col" class="zauber-languages-default">@L["settings_languageDefault"]</th>
+                            <th scope="col">@L["settings_languageUsedBy"]</th>
+                            <th scope="col" class="zauber-list-actions"><span class="zauber-visually-hidden">@L["general_actions"]</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var language in _languages)
+                        {
+                            var usage = UsageOf(language);
+                            <tr @key="language.Id">
+                                <td>
+                                    @* The name opens the language's panel, and has the focus back when it closes (D432) *@
+                                    <span class="zauber-list-name">
+                                        <GridRowName Name="@language.LanguageCultureName" Id="@($"languageOpen-{language.Id}")"
+                                                     OnClick="@(() => EditLanguage(language))"/>
+                                    </span>
+                                </td>
+                                <td class="zauber-languages-code"><span class="zauber-mono">@language.LanguageIsoCode</span></td>
+                                <td class="zauber-languages-default">
+                                    @if (usage?.IsDefaultLanguage == true)
+                                    {
+                                        <RadzenIcon Icon="check" class="zauber-languages-check" aria-hidden="true"/>
+                                        <span class="zauber-visually-hidden">@L["settings_languageIsDefault"]</span>
+                                    }
+                                </td>
+                                <td class="zauber-list-meta zauber-languages-usage">@UsageText(L, usage)</td>
+                                <td class="zauber-list-actions">@RowActions(language, usage, "more_horiz", _menu.WideButtons)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
 
-<AdminBox>
-    @* Named with the page's title; a row's name is the control that opens it (Roadmap D432, ZP-232) *@
-    <RadzenDataGrid @ref="_grid" AriaLabel="@L["settings_languages"]" AllowFiltering="true"
-                    FilterPopupRenderMode="PopupRenderMode.Initial"
-                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                    AllowPaging="true"
-                    PageSize="@AmountPerPage"
-                    AllowSorting="true"
-                    LoadData="@LoadData"
-                    IsLoading="@IsLoading"
-                    Count="@Count"
-                    Data="@AllLanguages"
-                    SelectionMode="DataGridSelectionMode.Single"
-                    RowSelect="@((Language value) => OnRowSelect(value))"
-                    PagerHorizontalAlign="HorizontalAlign.Center">
-
-        <Columns>
-            <RadzenDataGridColumn Property="LanguageCultureName" Title="@L["general_name"]">
-                <Template Context="data">
-                    <GridRowName Name="@data.LanguageCultureName" Id="@($"languageOpen-{data.Id}")" OnClick="@(() => OnRowSelect(data))"/>
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="LanguageIsoCode" Title="@L["settings_isoCode"]" Width="calc(var(--zauber-space-1) * 38)"/>
-            @* Which language is the default and what uses each, as Umbraco's language list shows Default (Roadmap D450) *@
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["settings_languageDefault"]" Width="calc(var(--zauber-space-1) * 25)" TextAlign="TextAlign.Center">
-                <Template Context="data">
-                    @if (UsageOf(data)?.IsDefaultLanguage == true)
-                    {
-                        <RadzenIcon Icon="check" class="zauber-icon-sm" aria-hidden="true"/><span class="zauber-visually-hidden">@L["settings_languageIsDefault"]</span>
-                    }
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["settings_languageUsedBy"]">
-                <Template Context="data">
-                    @* Wraps: the grid's cells cut a long text short *@
-                    <span class="rz-text-wrap">@UsageText(L, UsageOf(data))</span>
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="DateCreated" Title="@L["general_created"]" Width="calc(var(--zauber-space-1) * 38)">
-                <Template Context="data">
-                    @data.DateCreated.Humanize()
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn Property="Id" Sortable="false" Filterable="false" Title="@L["general_delete"]" Width="calc(var(--zauber-space-1) * 28)">
-                <Template Context="data">
-                    @* The click stays with the button: the row's own click opened the edit panel of what it deleted (ZA-544) *@
-                    <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                        @* Asks first, with what goes with it, and says why when it may not go (ZA-545, ZA-548, Roadmap D430);
-                           the id finds the next row's Delete for the focus once the rows are drawn again *@
-                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Text="@L["general_delete"]"
-                                      aria-label="@L["shared_deleteNamed", data.LanguageCultureName ?? string.Empty]"
-                                      id="@($"languageDelete-{data.Id}")" data-zauber-remove="language" Click="@(() => Delete(data))"/>
-                    </span>
-                </Template>
-            </RadzenDataGridColumn>
-        </Columns>
-    </RadzenDataGrid>
-</AdminBox>
-
+                @* The stacked list, 768px and below (p20-d): the name, then its ISO code, Default and what uses it *@
+                <div class="zauber-list zauber-list-narrow">
+                    <ul class="zauber-list-stack" aria-label="@L["settings_languages"]" data-zauber-list>
+                        @foreach (var language in _languages)
+                        {
+                            var usage = UsageOf(language);
+                            <li @key="language.Id">
+                                <span class="zauber-list-row-icon" aria-hidden="true"><RadzenIcon Icon="language"/></span>
+                                <span class="zauber-list-row-text">
+                                    <span class="zauber-list-name">
+                                        <GridRowName Name="@language.LanguageCultureName" OnClick="@(() => EditLanguage(language))"/>
+                                    </span>
+                                    <span class="zauber-list-meta">@RowMeta(language, usage)</span>
+                                </span>
+                                @RowActions(language, usage, "more_horiz", _menu.NarrowButtons)
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </AdminLoadRegion>
+        </div>
+    </div>
+</div>
 
 @code {
     [Inject] public IModalService DialogService { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public DialogService ConfirmService { get; set; } = null!;
+    [Inject] public ContextMenuService ContextMenuService { get; set; } = null!;
     [Inject] public IJSRuntime JS { get; set; } = null!;
+    [Inject] private ILogger<Languages> Logger { get; set; } = null!;
+
+    /// <summary>No longer read: every language is listed, in name order (R7.2).</summary>
+    [Obsolete("Every language is listed (R7.2); this is not read.")]
     [Parameter] public int AmountPerPage { get; set; } = 20;
+
+    /// <summary>No longer read.</summary>
+    [Obsolete("This is not read.")]
     [Parameter] public bool RefreshPage { get; set; }
-    
+
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
     /// <summary>
@@ -110,111 +152,172 @@
         await CreateLanguage();
         NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminSettingsLanguages), replace: true);
     }
-    
-    private IEnumerable<Language> AllLanguages { get; set; } = [];
+
+    private const string NameOrder = "LanguageCultureName";
+    private const string CodeOrder = "LanguageIsoCode";
+
+    // Every language there is: a site has a few, Umbraco's collection pages at 100 and a culture list ends long before
+    private const int Most = 1000;
+
+    private List<Language> _languages = [];
     private Dictionary<Guid, LanguageUsage> _usage = [];
-    private RadzenDataGrid<Language> _grid = null!;
-    private int Count { get; set; } 
-    private bool IsLoading { get; set; }
-    
+    private bool _loading = true;
+    private bool _failed;
+    private string _orderBy = NameOrder;
+    private bool _descending;
+    private SettingsRowMenu _menu = null!;
+
     protected override async Task OnInitializedAsync()
     {
+        _menu = new SettingsRowMenu(ContextMenuService, JS, () => InvokeAsync(StateHasChanged));
         Layout?.SetSection(Constants.Sections.SettingsSection);
-        await LoadData(new LoadDataArgs {Top = AmountPerPage});
+        await LoadAsync();
     }
-    
-    async Task LoadData(LoadDataArgs args)
+
+    // Bumped by every load: one that ends after a later one was asked for (a sort) is not shown
+    private int _loadVersion;
+
+    private async Task LoadAsync()
     {
-        IsLoading = true;
-
-        await Task.Yield();
-
-        var command = new DataGridParameters<Language>();
-        
-        if (args.Top != null && args.Top != 0)
+        var version = ++_loadVersion;
+        _failed = false;
+        try
         {
-            command.Take = args.Top.Value;
+            var result = await DataService.GetDataGridAsync(new DataGridParameters<Language>
+            {
+                Take = Most,
+                OrderBy = $"{_orderBy} {(_descending ? "desc" : "asc")}"
+            });
+            var languages = result.Items.ToList();
+            // The rows' Default and Used by, read for every row in one call (Roadmap D450)
+            var usage = await LanguageService.GetLanguageUsagesAsync(new GetLanguageUsagesParameters
+            {
+                LanguageIds = languages.Select(l => l.Id).ToList()
+            });
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            _languages = languages;
+            _usage = usage;
         }
-
-        if (args.Skip != null)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            command.Skip = args.Skip.Value;
+            Logger.LogError(ex, "The languages could not be loaded");
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
         }
-
-        if (!string.IsNullOrEmpty(args.Filter))
+        finally
         {
-            // Filter via the Where method
-            command.Filter = args.Filter;
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
         }
-
-        // Sort via the OrderBy method
-        command.OrderBy = !string.IsNullOrEmpty(args.OrderBy) ? args.OrderBy : "DateCreated desc";
-
-        var result = await DataService.GetDataGridAsync(command);
-        Count = result.Count;
-        AllLanguages = result.Items;
-        // The rows' Default and Used by, read for the page shown in one call (Roadmap D450)
-        _usage = await LanguageService.GetLanguageUsagesAsync(new GetLanguageUsagesParameters
-        {
-            LanguageIds = AllLanguages.Select(l => l.Id).ToList()
-        });
-
-        IsLoading = false;
     }
+
+    private Task SortAsync(string column)
+    {
+        _descending = _orderBy == column && !_descending;
+        _orderBy = column;
+        return LoadAsync();
+    }
+
+    private string? SortState(string column) =>
+        _orderBy != column ? null : _descending ? "descending" : "ascending";
+
+    private string SortIcon(string column) =>
+        _orderBy != column ? "unfold_more" : _descending ? "arrow_downward" : "arrow_upward";
 
     private async Task CreateLanguage()
     {
-        var dialog = DialogService.OpenSidePanel<CreateLanguage>(L["settings_createLanguage"]);
+        var dialog = DialogService.OpenSidePanel<CreateLanguage>(L["settings_createLanguage"], subtitle: null, icon: "language");
         var result = await dialog.Result;
         if (result is { Confirmed: true })
         {
-            await _grid.Reload();
+            await LoadAsync();
         }
     }
 
-    private async Task Delete(Language language)
+    // "Edit language" with the language as its sub-title (p20-b)
+    private async Task EditLanguage(Language language)
     {
-        // Before the question takes the focus: it goes to the next row's Delete once the row is gone (D216)
-        await RemovalFocus.RememberAsync(JS);
-        var result = await DeleteLanguageAsync(LanguageService, L, language,
-            (question, title) => ConfirmService.Confirm(question, title,
-                new ConfirmOptions { OkButtonText = L["general_delete"], CancelButtonText = L["general_cancel"] }),
-            // Why it may not go, said by the service in the admin's language (an error toast stays until closed)
-            refused => NotificationService.ToastMessages(refused, L));
-        if (result is { Success: true })
+        var dialog = DialogService.OpenSidePanel<CreateLanguage>(L["settings_editLanguage"], language.LanguageCultureName, "language",
+            new Dictionary<string, object> { { nameof(Dialogs.CreateLanguage.Language), language } });
+        var result = await dialog.Result;
+        if (result is { Confirmed: true })
         {
-            // On the page, filter and order shown: the first page with no filter left the pager and the rows apart
-            await _grid.Reload();
-            StateHasChanged();
+            await LoadAsync();
         }
+    }
 
-        if (result != null)
+    // The row's "…": Delete, none on the default language (RV-43; Umbraco's language entity actions)
+    private RenderFragment RowActions(Language language, LanguageUsage? usage, string icon, Dictionary<Guid, ElementReference> buttons) =>
+        usage?.IsDefaultLanguage == true
+            ? @<text></text>
+            : @<span class="zauber-list-row-actions" @ref="buttons[language.Id]">
+                  <IconButton Icon="@icon" Size="ButtonSize.Small" Label="@L["general_actionsFor", language.LanguageCultureName ?? string.Empty]"
+                              class="@(_menu.OpenFor == language.Id ? "is-open" : null)" aria-haspopup="menu"
+                              aria-expanded="@(_menu.OpenFor == language.Id ? "true" : "false")" data-zauber-remove="language"
+                              Click="@(e => OpenRowMenuAsync(language, e))"/>
+              </span>;
+
+    private Task OpenRowMenuAsync(Language language, MouseEventArgs click) =>
+        _menu.OpenAsync(language.Id, language.LanguageCultureName,
+            L["general_actionsFor", language.LanguageCultureName ?? string.Empty],
+            [new ActionMenuItem(L["general_delete"], "delete", null, ContextMenuGroup.Destructive, 0)],
+            click, _ => InvokeAsync(() => DeleteAsync(language)));
+
+    private async Task DeleteAsync(Language language)
+    {
+        try
         {
-            NotificationService.ToastResult(result, L["settings_itemDeleted", language.LanguageCultureName ?? string.Empty], L);
-        }
+            // Once the row is gone the focus goes to the next row's "…" (remembered as the menu opened, D216)
+            var result = await DeleteLanguageAsync(LanguageService, L, language, ConfirmService.ConfirmAsync,
+                // Why it may not go, said by the service in the admin's language, in a dialog with Close (p20-a)
+                async refused => await ConfirmService.ConfirmAsync(RefusalAlert(L, language.LanguageCultureName, refused)));
+            if (result is { Success: true })
+            {
+                await LoadAsync();
+                StateHasChanged();
+            }
 
-        await RemovalFocus.RestoreAsync(JS);
+            if (result != null)
+            {
+                NotificationService.ToastResult(result, L["settings_itemDeleted", language.LanguageCultureName ?? string.Empty], L);
+            }
+
+            await RemovalFocus.RestoreAsync(JS);
+        }
+        catch (Exception ex)
+        {
+            // Run from the menu, not awaited: a failure is logged and said here, as a tree action's is (ZA-081)
+            Logger.LogError(ex, "Deleting the language {LanguageId} failed", language.Id);
+            NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+        }
     }
 
     /// <summary>
     /// A row's Delete (ZA-545, ZA-548, Roadmap D430): asks the service first whether the language may go, and gives
     /// <paramref name="refused"/> its reasons without asking when it may not (the default language, or pages or domains
-    /// have it); else asks with <paramref name="ask"/> (the question, its title), which says what goes with it, and
-    /// deletes only on yes. Null when nothing was deleted.
+    /// have it); else asks with <paramref name="ask"/>, which says what goes with it, and deletes only on yes. Null when
+    /// nothing was deleted.
     /// </summary>
     internal static async Task<HandlerResult<Language?>?> DeleteLanguageAsync(ILanguageService languages,
-        IStringLocalizer<ZauberText> text, Language language, Func<string, string, Task<bool?>> ask,
-        Action<List<ResultMessage>> refused)
+        IStringLocalizer<ZauberText> text, Language language, Func<AdminConfirmOptions, Task<bool>> ask,
+        Func<List<ResultMessage>, Task> refused)
     {
         var check = await languages.CanDeleteLanguageAsync(new DeleteLanguageParameters { Id = language.Id });
         if (!check.Success)
         {
-            refused(check.Messages);
+            await refused(check.Messages);
             return null;
         }
 
-        var (question, title) = DeleteQuestion(text, language.LanguageCultureName, check.Entity?.DictionaryTextCount ?? 0);
-        if (await ask(question, title) != true)
+        if (!await ask(DeleteQuestion(text, language.LanguageCultureName, check.Entity?.DictionaryTextCount ?? 0)))
         {
             return null;
         }
@@ -264,28 +367,40 @@
         return parts.Count == 0 ? text["settings_languageNotUsed"].Value : string.Join(", ", parts);
     }
 
-    /// <summary>The question before a language is deleted, named, with how many dictionary texts go with it, and its
-    /// title.</summary>
-    internal static (string Question, string Title) DeleteQuestion(IStringLocalizer<ZauberText> text, string? name,
-        int dictionaryTexts) =>
-        (dictionaryTexts == 0
-                ? text["settings_deleteLanguageConfirm", name ?? string.Empty].Value
-                : text.Plural("settings_deleteLanguageWithTextsConfirm", dictionaryTexts, name ?? string.Empty).Value,
-            text["shared_deleteNamed", name ?? string.Empty].Value);
-
-    private async Task OnRowSelect(object value)
+    // At 390: "en-GB · Default · Pages with no other language" (p20-d)
+    private string RowMeta(Language language, LanguageUsage? usage) => string.Join(" · ", new[]
     {
-        if (value is Language selectedRow)
-        {
-            var dialog = DialogService.OpenSidePanel<CreateLanguage>(L["settings_editLanguage"], new Dictionary<string, object>
-            {
-                { nameof(Dialogs.CreateLanguage.Language), selectedRow }
-            });
-            var result = await dialog.Result;
-            if (result is { Confirmed: true })
-            {
-                await _grid.Reload();
-            }
-        }
-    }
+        language.LanguageIsoCode, usage?.IsDefaultLanguage == true ? L["settings_languageDefault"].Value : null, UsageText(L, usage)
+    }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    /// <summary>
+    /// The confirm before a language is deleted (R3.9, p03-c): "Delete 'French (France)'?", what goes with it (its
+    /// texts in the dictionary, counted), a red Delete and the focus on Cancel.
+    /// </summary>
+    internal static AdminConfirmOptions DeleteQuestion(IStringLocalizer<ZauberText> text, string? name, int dictionaryTexts) => new()
+    {
+        Title = text["shared_deleteNamedTitle", name ?? string.Empty],
+        Text = dictionaryTexts == 0
+            ? text["settings_deleteLanguageConfirm", name ?? string.Empty].Value
+            : text.Plural("settings_deleteLanguageWithTextsConfirm", dictionaryTexts, name ?? string.Empty).Value,
+        ConfirmText = text["general_delete"],
+        Danger = true,
+        Icon = "delete_forever"
+    };
+
+    /// <summary>
+    /// Why a language can't be deleted (p20-a, as <c>types/t11-a</c>; RV-43): "'Welsh' can't be deleted", the service's
+    /// reasons, Close. A dialog, not a toast: the reason is a sentence to read, and nothing was done.
+    /// </summary>
+    internal static AdminConfirmOptions RefusalAlert(IStringLocalizer<ZauberText> text, string? name, IEnumerable<ResultMessage> reasons) => new()
+    {
+        Title = text["settings_deleteLanguageRefusedTitle", name ?? string.Empty],
+        Text = string.Join(" ", reasons.Select(r => r.Message).Where(m => !string.IsNullOrWhiteSpace(m))),
+        ConfirmText = text["general_close"],
+        Alert = true,
+        Icon = "info",
+        IconTone = AdminConfirmTone.Info
+    };
+
+    public async ValueTask DisposeAsync() => await _menu.DisposeAsync();
 }

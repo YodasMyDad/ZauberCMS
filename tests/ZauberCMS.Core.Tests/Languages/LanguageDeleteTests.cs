@@ -77,7 +77,7 @@ public class LanguageDeleteTests : IAsyncLifetime
         var message = Assert.Single(deleted.Messages);
         Assert.Equal(ResultMessageType.Error, message.MessageType);
         Assert.Equal("German (Germany) cannot be deleted: it is the language of the page Startseite. Choose another " +
-                     "language in Culture and domains first.", message.Message);
+                     "language in Culture and hostnames first.", message.Message);
         Assert.True(await _site.QueryDatabaseAsync(db => db.Languages.AnyAsync(x => x.Id == german.Id, Ct)));
         Assert.Equal(1, await _site.QueryDatabaseAsync(db => db.LanguageTexts.CountAsync(Ct)));
 
@@ -117,9 +117,9 @@ public class LanguageDeleteTests : IAsyncLifetime
         Assert.Equal(7, check.Entity!.PageCount);
         Assert.Equal("Bravo, Charlie, Delta, Echo, Foxtrot", string.Join(", ", check.Entity.Pages.Select(p => p.Name)));
         Assert.Equal(1, check.Entity.RecycleBinPageCount);
-        // Culture and domains is not in the recycle bin's menu: the message says what keeps the language there
+        // Culture and hostnames is not in the recycle bin's menu: the message says what keeps the language there
         Assert.Equal("German (Germany) cannot be deleted: it is the language of 7 pages (Bravo, Charlie, Delta, Echo, " +
-                     "Foxtrot and 2 more). Choose another language in Culture and domains first; a page in the recycle " +
+                     "Foxtrot and 2 more). Choose another language in Culture and hostnames first; a page in the recycle " +
                      "bin keeps it until it is deleted from the bin.",
             Assert.Single(check.Messages).Message);
 
@@ -134,7 +134,7 @@ public class LanguageDeleteTests : IAsyncLifetime
             return await db.SaveChangesAsync(Ct);
         });
         Assert.Equal("German (Germany) cannot be deleted: it is the language of the page Alpha (in the recycle bin). " +
-                     "Choose another language in Culture and domains first; a page in the recycle bin keeps it until it " +
+                     "Choose another language in Culture and hostnames first; a page in the recycle bin keeps it until it " +
                      "is deleted from the bin.",
             Assert.Single((await DeleteAsync(german)).Messages).Message);
     }
@@ -155,13 +155,13 @@ public class LanguageDeleteTests : IAsyncLifetime
 
         Assert.False(deleted.Success);
         Assert.Equal("German (Germany) cannot be deleted: it is the language of the domain example.de. Choose another " +
-                     "language in Culture and domains first.", Assert.Single(deleted.Messages).Message);
+                     "language in Culture and hostnames first.", Assert.Single(deleted.Messages).Message);
         Assert.Equal(1, await _site.QueryDatabaseAsync(db => db.Domains.CountAsync(Ct)));
 
         // A page and a domain: both are named
         await SetLanguageAsync(home.Id, german.Id);
         Assert.Equal("German (Germany) cannot be deleted: it is the language of the page Home and the domain " +
-                     "example.de. Choose another language in Culture and domains first.",
+                     "example.de. Choose another language in Culture and hostnames first.",
             Assert.Single((await DeleteAsync(german)).Messages).Message);
     }
 
@@ -262,7 +262,7 @@ public class LanguageDeleteTests : IAsyncLifetime
         Assert.True(given);
         Assert.False(deleted.Success);
         Assert.Equal("German (Germany) cannot be deleted: it is the language of the page Home. Choose another language " +
-                     "in Culture and domains first.", Assert.Single(deleted.Messages).Message);
+                     "in Culture and hostnames first.", Assert.Single(deleted.Messages).Message);
         Assert.True(await _site.QueryDatabaseAsync(db => db.Languages.AnyAsync(x => x.Id == german.Id, Ct)));
         Assert.Equal(1, await _site.QueryDatabaseAsync(db => db.LanguageTexts.CountAsync(Ct)));
         // The audit row was part of the change that failed

@@ -189,9 +189,9 @@ public static class Screens
             await page.WaitForFunctionAsync(
                 "name => [...document.querySelectorAll('input')].some(i => i.value === name)", SampleSite.SiteName);
         }),
-        new("H03", "languages", _ => "/admin/settings/languages", (page, _) => Grid(page)),
-        new("H04", "dictionary", _ => "/admin/settings/languagedictionaries", (page, _) => Grid(page)),
-        new("H05", "audit-log", _ => "/admin/settings/auditlog", (page, _) => Grid(page)),
+        new("H03", "languages", _ => "/admin/settings/languages", (page, _) => List(page)),
+        new("H04", "dictionary", _ => "/admin/settings/languagedictionaries", (page, _) => List(page)),
+        new("H05", "audit-log", _ => "/admin/settings/auditlog", (page, _) => List(page)),
 
         // Users (P7)
         new("I02", "users-list", site => $"/admin/users/list/{site.EditorRoleId}", (page, _) => Page(page, ".zauber-users-table tbody tr")),
@@ -295,6 +295,14 @@ public static class Screens
     {
         await Page(page, ".zauber-page-title");
         await Visible(page, ".rz-data-row");
+        await AdminPage.WaitForLoadedAsync(page);
+    }
+
+    // A list on the admin's list pattern (R3.16, R7.2–R7.4): the page's title and the table's first row
+    private static async Task List(IPage page)
+    {
+        await Page(page, ".zauber-page-title");
+        await Visible(page, ".zauber-list-table tbody tr:visible, .zauber-list-stack li:visible");
         await AdminPage.WaitForLoadedAsync(page);
     }
 

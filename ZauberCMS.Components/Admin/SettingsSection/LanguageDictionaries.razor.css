@@ -1,0 +1,25 @@
+/* The dictionary (R7.3; mock-ups admin/p03-d, p03-f): the list's own table (zauber-components.css .zauber-list-*), the
+   key in the system monospace, a column per language with a check (positive) or an alert (danger), centred */
+.zauber-dictionary-key ::deep .zauber-plain-button {
+    font-family: var(--zauber-font-mono);
+}
+
+.zauber-dictionary th.zauber-dictionary-language,
+.zauber-dictionary td.zauber-dictionary-language {
+    width: calc(var(--zauber-space-10) * 2 + var(--zauber-space-6));
+    text-align: center;
+}
+
+.zauber-dictionary ::deep .zauber-dictionary-has,
+.zauber-dictionary ::deep .zauber-dictionary-missing {
+    font-size: var(--zauber-size-icon-sm);
+    vertical-align: middle;
+}
+
+.zauber-dictionary ::deep .zauber-dictionary-has {
+    color: var(--zauber-color-positive-text);
+}
+
+.zauber-dictionary ::deep .zauber-dictionary-missing {
+    color: var(--zauber-color-danger-text);
+}
