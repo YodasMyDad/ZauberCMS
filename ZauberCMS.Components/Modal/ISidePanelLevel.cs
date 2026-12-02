@@ -14,11 +14,11 @@ internal interface ISidePanelLevel
     /// <summary>The level the chip after the breadcrumb shows (1 for a block on the page); null for no chip.</summary>
     int? Level { get; }
 
-    /// <summary>Back's name and tooltip ("Back to the level above, keeping changes").</summary>
-    string BackLabel { get; }
+    /// <summary>Back's name and tooltip ("Back to the level above, keeping changes"); null for the shell's own.</summary>
+    string? BackLabel { get; }
 
-    /// <summary>The close button's name and tooltip ("Close all panels").</summary>
-    string CloseLabel { get; }
+    /// <summary>The close button's name and tooltip ("Close all panels"); null for the shell's own ("Close").</summary>
+    string? CloseLabel { get; }
 
     /// <summary>
     /// Back, a peek or a crumb leaves this level (a block's keeps its changes, R4.12). Returns once it has closed and

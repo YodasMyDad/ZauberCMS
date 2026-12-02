@@ -1268,7 +1268,30 @@ else if (!Loading)
         }
 
         var scope = EditScope;
-        var found = await ValidateService.ValidateAsync(WorkingCopy);
+        if (scope.IsClosed)
+        {
+            // Kept already (a second Back while it closes)
+            return true;
+        }
+
+        ZauberCMS.Core.Shared.Validation.Models.ValidateResult found;
+        try
+        {
+            found = await ValidateService.ValidateAsync(WorkingCopy);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A site's validator that throws: the level stays open, its edits with it, and says so
+            Logger.LogError(ex, "Block {BlockId} could not be checked as it was left", WorkingCopy.Id);
+            NotificationService.ToastError(L["general_actionFailed"], L["shared_errorDetailsInLog"]);
+            return false;
+        }
+
+        if (scope.IsClosed)
+        {
+            return true;
+        }
+
         scope.SetDraft(WorkingCopy);
         scope.SetProblems(WorkingCopy.Id, ProblemsOf(found));
         await ContentEditorModal.CloseAsync(ModalResult.Ok(WorkingCopy));
@@ -1290,9 +1313,22 @@ else if (!Loading)
         return true;
     }
 
-    // What opened the panel has committed or rolled its scope back; an opener that does neither is not waited for long
-    private static Task SettledAsync(ContentEditScope scope) =>
-        Task.WhenAny(scope.Settled, Task.Delay(TimeSpan.FromSeconds(10)));
+    // What opened the panel has committed or rolled its scope back; an opener that does neither (a site's own nested
+    // editor that keeps no scope) is not waited for long, and is logged
+    private async Task SettledAsync(ContentEditScope scope)
+    {
+        using var timeout = new CancellationTokenSource();
+        var settled = await Task.WhenAny(scope.Settled, Task.Delay(TimeSpan.FromSeconds(3), timeout.Token));
+        if (settled == scope.Settled)
+        {
+            await timeout.CancelAsync();
+        }
+        else
+        {
+            Logger.LogWarning("The editor that opened block {BlockId} neither committed nor rolled back its edit scope",
+                WorkingCopy?.Id);
+        }
+    }
 
     // The block's problems: each field's message with its property (the block's own fields: a nested block's are its
     // own), and the messages about the block as a whole
@@ -1400,8 +1436,8 @@ else if (!Loading)
         public ContentEditor Editor => editor;
         public string? RootName => editor.EditScope?.Root.ItemName?.Invoke();
         public int? Level => editor.EditScope?.Depth;
-        public string BackLabel => editor.L["editors_blockBack"];
-        public string CloseLabel => editor.L["editors_closeAllPanels"];
+        public string? BackLabel => editor.L["editors_blockBack"];
+        public string? CloseLabel => editor.L["editors_closeAllPanels"];
         public Task<bool> GoBackAsync() => editor.KeepAsync();
         public Task CloseAllAsync() => editor.CloseAllAsync();
     }

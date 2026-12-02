@@ -179,7 +179,8 @@ public static class Screens
         {
             await ContentEditor(page);
             await page.Locator(".block-list-editor button[aria-label^=\"Edit \"]").First.ClickAsync();
-            await Visible(page, "[data-zauber-panel] input.zauber-name-field");
+            // A block panel has no name box (R4.4): its fields' rows show it loaded
+            await Visible(page, "[data-zauber-panel] [data-zauber-property]");
             await AdminPage.WaitForLoadedAsync(page);
         }),
 
@@ -267,7 +268,7 @@ public static class Screens
         {
             var scope = level == 1 ? page.Locator(".block-list-editor") : page.Locator("[data-zauber-panel]").Nth(level - 2);
             await scope.Locator("button[aria-label^=\"Edit \"]").First.ClickAsync();
-            await page.Locator("[data-zauber-panel]").Nth(level - 1).Locator("input.zauber-name-field").WaitForAsync();
+            await page.Locator("[data-zauber-panel]").Nth(level - 1).Locator("[data-zauber-property]").First.WaitForAsync();
             await AdminPage.WaitForLoadedAsync(page);
         }
 

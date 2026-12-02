@@ -62,6 +62,12 @@ public class BlockListReloadTests
             host.FindAll(".block-list-item").Select(r => r.GetAttribute("aria-label")!));
         Assert.True(host.Instance.Renders > 1, "The host did not draw the list again with its new value");
         Assert.Equal(1, reads);
+
+        // A value the host had not given since (the page's value put back, a version restored) is read again
+        host.Render(p => p.Add(x => x.Value, JsonSerializer.Serialize(new[] { a.Id, b.Id, c.Id })));
+        host.WaitForAssertion(() => Assert.Equal(["Q: Alpha?", "Q: Bravo?", "Q: Charlie?"],
+            host.FindAll(".block-list-item").Select(r => r.GetAttribute("aria-label")!)));
+        Assert.Equal(2, reads);
     }
 
     /// <summary>The page's property row round the list, as the content editor draws it: it keeps the value it is given.</summary>

@@ -350,8 +350,24 @@
             Value = _loadedValue;
         }
 
+        // The types once (again after a failed read); then the blocks when they are new. A block opened by its path waits
+        // for this (R4.14): a panel's list is asked to open its block as soon as it is drawn
+        if (_typesLoad is { IsFaulted: true } or { IsCanceled: true })
+        {
+            _typesLoad = null;
+        }
+
         _typesLoad ??= LoadTypesAsync();
-        await _typesLoad;
+        _ready = ReadyAsync(_typesLoad, load);
+        await _ready;
+    }
+
+    // The list's types read, then its blocks when they were new
+    private Task _ready = Task.CompletedTask;
+
+    private async Task ReadyAsync(Task types, bool load)
+    {
+        await types;
         if (load)
         {
             await LoadContentItems();
@@ -615,10 +631,24 @@
     /// Opens one of the list's blocks in its panel, which then goes on to <paramref name="target"/> (R4.14: a summary
     /// link, a child link): <see cref="IBlockListOpener"/>. Returns once its panel has closed.
     /// </summary>
-    Task IBlockListOpener.OpenBlockAsync(Guid blockId, BlockTarget target)
+    async Task IBlockListOpener.OpenBlockAsync(Guid blockId, BlockTarget target)
     {
+        // The list's blocks may still be read (a panel just drawn, a database that answers later): they are, first
+        try
+        {
+            await _ready;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The block list's blocks were not read; block {BlockId} is not opened", blockId);
+            return;
+        }
+
         var block = State.Items.Find(x => x.Id == blockId);
-        return block == null ? Task.CompletedTask : OpenContentEditor(block, null, target: target);
+        if (block != null)
+        {
+            await OpenContentEditor(block, null, target: target);
+        }
     }
 
     // The scope this list told it edits its property (R4.14), so the editor it sits in can open its blocks by their path
@@ -634,7 +664,7 @@
         }
 
         UnregisterOpener();
-        if (Scope != null && property is { } id && !ReadOnly)
+        if (Scope != null && property is { } id)
         {
             Scope.AddList(id, this);
             (_openerScope, _openerProperty) = (Scope, id);
@@ -855,6 +885,10 @@
             { nameof(ListContentTypes.ElementTypesOnly), true },
             { nameof(ListContentTypes.ListName), ListName }
         };
+        if (Scope?.Root.ItemName?.Invoke() is { Length: > 0 } pageName)
+        {
+            parameters.Add(nameof(ListContentTypes.PageName), pageName);
+        }
         if (SettingsModel.AllowedElementTypeIds.Any())
         {
             parameters.Add(nameof(ListContentTypes.AllowedElementTypeIds), SettingsModel.AllowedElementTypeIds.ToList());
@@ -1244,6 +1278,8 @@
             .Select(id => new BlockListEntry(id, _listValue.SettingsIdOf(id))));
         Value = _listValue.ToJson();
         _loadedValue = Value;
+        // A read still under way for an older value is not shown over this change
+        _loadGeneration++;
         await ValueChanged.InvokeAsync(Value);
         StateHasChanged();
     }

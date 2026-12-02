@@ -24,7 +24,7 @@ else if (IsSidePanel)
                     <button type="button" class="zauber-panel-peek-back" tabindex="-1"
                             aria-label="@L["shared_panelBackToLevel", _level, DisplayTitle ?? string.Empty]"
                             title="@L["shared_panelBackToLevel", _level, DisplayTitle ?? string.Empty]"
-                            @onclick="() => Parent.GoBackToAsync(Id)">
+                            @onclick="() => Parent.GoingBackAsync(() => Parent.GoBackToAsync(Id))">
                         <RadzenIcon Icon="chevron_left" class="zauber-icon-sm" aria-hidden="true"/>
                         <span class="zauber-tabular-nums">@_level</span>
                     </button>
@@ -61,7 +61,7 @@ else if (IsSidePanel)
                                         @if (RootName != null)
                                         {
                                             <button type="button" class="@(Folds(-1) ? "zauber-panel-crumb is-folded" : "zauber-panel-crumb")"
-                                                    @onclick="() => Parent.GoBackToRootAsync()">@RootName</button>
+                                                    @onclick="() => Parent.GoingBackAsync(Parent.GoBackToRootAsync)">@RootName</button>
                                             <span class="@(Folds(-1) ? "zauber-panel-crumb-separator is-folded" : "zauber-panel-crumb-separator")" aria-hidden="true">/</span>
                                         }
                                         @for (var i = 0; i < _below.Count; i++)
@@ -69,7 +69,7 @@ else if (IsSidePanel)
                                             var lower = _below[i];
                                             var folds = Folds(i);
                                             <button type="button" class="@(folds ? "zauber-panel-crumb is-folded" : "zauber-panel-crumb")"
-                                                    @onclick="() => Parent.GoBackToAsync(lower.Id)">@lower.DisplayTitle</button>
+                                                    @onclick="() => Parent.GoingBackAsync(() => Parent.GoBackToAsync(lower.Id))">@lower.DisplayTitle</button>
                                             <span class="@(folds ? "zauber-panel-crumb-separator is-folded" : "zauber-panel-crumb-separator")" aria-hidden="true">/</span>
                                         }
                                         <span class="zauber-panel-crumb-current" aria-current="page">@DisplayTitle</span>
@@ -94,7 +94,7 @@ else if (IsSidePanel)
                                         var backLabel = Level?.BackLabel ?? L["shared_panelBackTo", _below[^1].DisplayTitle ?? string.Empty];
                                         <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="arrow_back"
                                                       aria-label="@backLabel" title="@backLabel"
-                                                      Click="@(() => GoBackAsync())"/>
+                                                      Click="@GoBackOneAsync"/>
                                     }
                                     @if (Icon != null)
                                     {

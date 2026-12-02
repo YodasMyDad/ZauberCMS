@@ -256,6 +256,22 @@
     /// </summary>
     internal Task GoBackToRootAsync() => GoBackWhileAsync(stack => stack.Count > 0);
 
+    // The going back under way (Back, a peek, a crumb, a close button): another asked for meanwhile is let go, so the
+    // levels close one after another, each once what it left has reached the level under it (UI redesign R4.4)
+    private Task _goingBack = Task.CompletedTask;
+
+    /// <summary>Runs <paramref name="goBack"/> unless a going back is under way already.</summary>
+    internal Task GoingBackAsync(Func<Task> goBack)
+    {
+        if (!_goingBack.IsCompleted)
+        {
+            return Task.CompletedTask;
+        }
+
+        _goingBack = goBack();
+        return _goingBack;
+    }
+
     private async Task GoBackWhileAsync(Func<IReadOnlyList<BlazoredModalInstance>, bool> more)
     {
         // The stack is read again each time: a panel may close some other way while one asks or slides away

@@ -111,6 +111,12 @@ else
     /// <summary>The list's name, for the catalogue's "only the block types allowed in {list}" line (bl-15).</summary>
     [Parameter] public string? ListName { get; set; }
 
+    /// <summary>
+    /// The page the block goes on: the first crumb of the catalogue's breadcrumb when it is the first panel
+    /// ("Visiting the studio / Add block", bl-02; UI redesign R4.4). None, no breadcrumb.
+    /// </summary>
+    [Parameter] public string? PageName { get; set; }
+
     [CascadingParameter] public BlazoredModalInstance? Panel { get; set; }
 
     private List<ContentType> _types = [];
@@ -168,6 +174,27 @@ else
                 </span>
             </span>
         </button>;
+
+    protected override void OnInitialized()
+    {
+        // Its own panel on a page: the page first in its breadcrumb (bl-02); Back and the close button close it
+        if (InPanel && !string.IsNullOrWhiteSpace(PageName))
+        {
+            Panel!.SetLevel(new CatalogueLevel(PageName, Panel));
+        }
+    }
+
+    // The catalogue as a panel of the block panel stack: the page's crumb, no level chip, and it closes as its close
+    // button does (its own Close)
+    private sealed class CatalogueLevel(string pageName, BlazoredModalInstance panel) : ISidePanelLevel
+    {
+        public string? RootName => pageName;
+        public int? Level => null;
+        public string? BackLabel => null;
+        public string? CloseLabel => null;
+        public Task<bool> GoBackAsync() => panel.RequestCloseAsync();
+        public Task CloseAllAsync() => panel.RequestCloseAsync();
+    }
 
     protected override async Task OnInitializedAsync()
     {

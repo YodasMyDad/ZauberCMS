@@ -64,7 +64,7 @@ public class BlockPanelShots(AdminSite site)
                 await panel.Locator(".zauber-catalogue-card").First.WaitForAsync();
                 await ShootAsync(page, narrow ? "bl-18" : "bl-02", suffix);
                 await panel.GetByRole(AriaRole.Searchbox).FillAsync("video");
-                await panel.Locator(".zauber-catalogue-results h3").WaitForAsync();
+                await panel.Locator(".zauber-catalogue-results[role=status] h3").WaitForAsync();
                 await ShootAsync(page, "bl-15", suffix);
                 await panel.GetByRole(AriaRole.Button, new() { Name = "Clear search", Exact = true }).ClickAsync();
                 await panel.Locator(".zauber-catalogue-card").Filter(new() { HasText = text.Name! }).ClickAsync();
@@ -81,8 +81,8 @@ public class BlockPanelShots(AdminSite site)
                 await level2.Locator(".bm-close").ClickAsync();
                 await page.Locator(".rz-dialog .zauber-dlg-btns").WaitForAsync();
                 await ShootAsync(page, narrow ? "bl-17" : "bl-16", suffix);
-                await page.Keyboard.PressAsync("Escape");
-                await page.Locator(".rz-dialog").WaitForAsync(new() { State = WaitForSelectorState.Detached });
+                await page.Locator(".rz-dialog").GetByRole(AriaRole.Button, new() { Name = "Stay", Exact = true }).ClickAsync();
+                await Assertions.Expect(page.Locator(".rz-dialog")).ToHaveCountAsync(0);
 
                 // Level 3 with its title emptied, then Back (bl-28); at 390 its folded breadcrumb (bl-24) and menu (bl-25)
                 var level3 = await EditAsync(page, 1, "Getting here", 3);

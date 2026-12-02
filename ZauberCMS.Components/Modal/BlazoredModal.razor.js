@@ -81,6 +81,12 @@ function escapeIsTheControls(target) {
         return true;
     }
 
+    // A dialog opened over the panels (a confirm, Close all's question: UI redesign R4.4) has Escape for itself: it
+    // answers Cancel or Stay, and the panel under it stays as it is
+    if (Array.from(document.querySelectorAll('.rz-dialog-wrapper')).some(isVisible)) {
+        return true;
+    }
+
     // A popup Radzen is closing (rz-close, while it fades) is not open any more
     return Array.from(document.querySelectorAll('.rz-popup, .rz-dropdown-panel'))
         .some(popup => !popup.classList.contains('rz-close') && isVisible(popup));

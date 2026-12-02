@@ -46,10 +46,9 @@ internal static class ActionMenu
 
         if (!string.IsNullOrWhiteSpace(info))
         {
-            // Seen only, as the title
+            // Read in the page, before the menu's items
             builder.OpenElement(6, "div");
             builder.AddAttribute(7, "class", "zauber-menu-info");
-            builder.AddAttribute(8, "aria-hidden", "true");
             builder.AddContent(9, info);
             builder.CloseElement();
         }

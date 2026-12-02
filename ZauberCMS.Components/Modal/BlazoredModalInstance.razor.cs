@@ -146,7 +146,7 @@ public partial class BlazoredModalInstance : IDisposable
         if (RootName != null && Folds(-1))
         {
             items.Add((L["editors_blockLevelItem", RootName, L["editors_blockLevelPage"]], "article",
-                ZauberCMS.Components.ContextMenus.ContextMenuGroup.General, () => Parent.GoBackToRootAsync()));
+                ZauberCMS.Components.ContextMenus.ContextMenuGroup.General, () => Parent.GoingBackAsync(Parent.GoBackToRootAsync)));
         }
 
         for (var i = 0; i < _below.Count; i++)
@@ -160,7 +160,7 @@ public partial class BlazoredModalInstance : IDisposable
             var name = lower.DisplayTitle ?? string.Empty;
             items.Add((lower.Level?.Level is { } level ? L["editors_blockLevelItem", name, L["editors_blockLevel", level]] : name,
                 lower.PanelIcon ?? "web_asset", ZauberCMS.Components.ContextMenus.ContextMenuGroup.General,
-                () => Parent.GoBackToAsync(lower.Id)));
+                () => Parent.GoingBackAsync(() => Parent.GoBackToAsync(lower.Id))));
         }
 
         return items;
@@ -170,10 +170,30 @@ public partial class BlazoredModalInstance : IDisposable
     /// Back, a peek or a crumb leaves this panel: as its level says (a block's keeps its changes, R4.12), else as its
     /// close button closes it, asking first when it has unsaved changes. True when it closed.
     /// </summary>
-    internal Task<bool> GoBackAsync() => Level?.GoBackAsync() ?? RequestCloseAsync();
+    internal Task<bool> GoBackAsync()
+    {
+        if (_closing)
+        {
+            return Task.FromResult(true);
+        }
+
+        if (_goingBack is { IsCompleted: false })
+        {
+            return _goingBack;
+        }
+
+        _goingBack = Level?.GoBackAsync() ?? RequestCloseAsync();
+        return _goingBack;
+    }
+
+    private Task<bool>? _goingBack;
 
     // The close button: a level's own (a block's closes every block panel, R4.4), else it closes this panel
-    private Task CloseButtonAsync() => Level?.CloseAllAsync() ?? RequestCloseAsync();
+    private Task CloseButtonAsync() => _closing ? Task.CompletedTask : Parent.GoingBackAsync(() => Level?.CloseAllAsync() ?? RequestCloseAsync());
+
+    // Back, a crumb, the page's crumb, a peek: one going back at a time in the stack (a second click while the levels
+    // close is let go: it would leave a level whose child had not reached it yet, R4.4)
+    private Task GoBackOneAsync() => Parent.GoingBackAsync(GoBackAsync);
 
     private string SubtitleId => $"bm-subtitle-{Id:N}";
 
