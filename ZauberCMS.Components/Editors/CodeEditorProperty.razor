@@ -85,14 +85,16 @@
     // (editor.main.js, loaded by the page) has not yet defined monaco; its next call then failed ("Couldn't find the
     // editor"), and the editor showed its error. The editor is drawn once monaco is there (or after 10 s, as before)
     private bool _monacoReady;
+    private bool _waitingForMonaco;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_monacoReady || ReadOnly)
+        if (_monacoReady || _waitingForMonaco || ReadOnly)
         {
             return;
         }
 
+        _waitingForMonaco = true;
         try
         {
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", ScriptPath);
@@ -106,6 +108,10 @@
         catch (JSException)
         {
             // The script did not load: the editor is drawn as before, and says so itself if Monaco is missing
+        }
+        finally
+        {
+            _waitingForMonaco = false;
         }
 
         _monacoReady = true;

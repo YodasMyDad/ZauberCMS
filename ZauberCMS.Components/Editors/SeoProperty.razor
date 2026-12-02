@@ -23,7 +23,7 @@
                 <CentreColumn>
                     @if (ReadOnly)
                     {
-                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}PageTitleLabel")">@Meta.PageTitle</div>
+                        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-labelledby="@($"{_fieldPrefix}PageTitleLabel")">@Meta.PageTitle</div>
                     }
                     else
                     {
@@ -53,7 +53,7 @@
                 <CentreColumn>
                     @if (ReadOnly)
                     {
-                        <div class="zauber-ro multi" aria-labelledby="@($"{_fieldPrefix}MetaDescriptionLabel")">@Meta.MetaDescription</div>
+                        <div class="zauber-ro multi" role="textbox" aria-readonly="true" aria-multiline="true" aria-labelledby="@($"{_fieldPrefix}MetaDescriptionLabel")">@Meta.MetaDescription</div>
                     }
                     else
                     {
@@ -101,7 +101,7 @@
                 <CentreColumn>
                     @if (ReadOnly)
                     {
-                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}HideFromSearchEnginesLabel")">@YesNo(Meta.HideFromSearchEngines)</div>
+                        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-labelledby="@($"{_fieldPrefix}HideFromSearchEnginesLabel")">@YesNo(Meta.HideFromSearchEngines)</div>
                     }
                     else
                     {
@@ -121,7 +121,7 @@
                 <CentreColumn>
                     @if (ReadOnly)
                     {
-                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}ExcludeFromSitemapLabel")">@YesNo(Meta.ExcludeFromSitemap)</div>
+                        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-labelledby="@($"{_fieldPrefix}ExcludeFromSitemapLabel")">@YesNo(Meta.ExcludeFromSitemap)</div>
                     }
                     else
                     {
@@ -139,7 +139,7 @@
                 <CentreColumn>
                     @if (ReadOnly)
                     {
-                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}ChangeFrequencyLabel")">@ChangeFrequencyText(Meta.ChangeFrequency)</div>
+                        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-labelledby="@($"{_fieldPrefix}ChangeFrequencyLabel")">@ChangeFrequencyText(Meta.ChangeFrequency)</div>
                     }
                     else
                     {
@@ -164,7 +164,7 @@
                 <CentreColumn>
                     @if (ReadOnly)
                     {
-                        <div class="zauber-ro" aria-labelledby="@($"{_fieldPrefix}PriorityLabel")">@Meta.Priority.ToString(System.Globalization.CultureInfo.CurrentCulture)</div>
+                        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-labelledby="@($"{_fieldPrefix}PriorityLabel")">@Meta.Priority.ToString(System.Globalization.CultureInfo.CurrentCulture)</div>
                     }
                     else
                     {

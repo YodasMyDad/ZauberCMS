@@ -141,6 +141,11 @@
 
     private void Typed() => _manualFromPage = false;
 
+    // An address, or link text other than the selected text the panel started with: what leaving Manual would lose
+    private bool TypedOnManual() =>
+        !string.IsNullOrWhiteSpace(_url) ||
+        (!string.IsNullOrWhiteSpace(_linkText) && _linkText != (CurrentSelection?.Text ?? string.Empty));
+
     // Filled in OnInitializedAsync: their text comes from L, which a field initialiser cannot read
     private List<OptionItem> _targetOptions = [];
 
@@ -208,8 +213,7 @@
         }
 
         // Leaving Manual for Content with an address or text typed there: asked first, then they are cleared (e10-b)
-        if (_selectedTab == "manual" && newTab == "content" && !_manualFromPage &&
-            (!string.IsNullOrWhiteSpace(_url) || !string.IsNullOrWhiteSpace(_linkText)))
+        if (_selectedTab == "manual" && newTab == "content" && !_manualFromPage && TypedOnManual())
         {
             var confirmed = await ConfirmDialogs.ConfirmAsync(new AdminConfirmOptions
             {

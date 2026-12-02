@@ -76,6 +76,9 @@ public class SeoPropertyVisualStateTests
 
         var texts = host.Rendered.FindAll(".zauber-ro");
         Assert.Equal("Navarino Road retrofit | Fenwick Hale", texts[0].TextContent);
+        // A read-only text box, so its label names it (aria-labelledby needs a role)
+        Assert.All(texts, t => Assert.Equal("textbox", t.GetAttribute("role")));
+        Assert.All(texts, t => Assert.Equal("true", t.GetAttribute("aria-readonly")));
         Assert.Contains("multi", texts[1].ClassList);
         Assert.Equal("We rebuilt a damp 1880s terrace.", texts[1].TextContent);
         Assert.Equal("No", texts[2].TextContent);

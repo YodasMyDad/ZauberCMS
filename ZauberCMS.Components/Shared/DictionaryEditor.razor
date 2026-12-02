@@ -42,7 +42,7 @@
                 @* No @key: a renamed pair keeps its place, and its boxes their focus *@
                 <div class="@(i == 0 ? "zauber-kv zauber-kv-first" : "zauber-kv")">
                     <span class="zauber-kv-label zauber-kv-label-key" aria-hidden="true">@L["general_key"]</span>
-                    <span class="zauber-kv-key" @oninput="@(() => ClearKeyRefusal(item.Key))">
+                    <span class="zauber-kv-key" @attributes="@KeyBoxEvents(item.Key, refusal != null)">
                         <RadzenTextBox Value="@(_typedKeys.GetValueOrDefault(item.Key) ?? item.Key)"
                                        ValueChanged="@(newKey => OnKeyChanged(newKey, item.Key))" aria-label="@L["general_key"]"
                                        aria-invalid="@(refusal != null ? "true" : null)" aria-describedby="@(refusal != null ? messageId : null)"/>
@@ -223,6 +223,23 @@
 
     // Typing in a refused key's box takes its message away; the box keeps what is typed until it is changed
     private void ClearKeyRefusal(string key) => _keyRefusals.Remove(key);
+
+    // Only a pair with a refused key listens to its box: typing clears the message, and leaving the box checks what it
+    // shows again, so a refused key typed away and back (no change event) is refused again rather than left unsaid.
+    // Other boxes send nothing while typed in
+    private Dictionary<string, object>? KeyBoxEvents(string key, bool refused) =>
+        refused || _typedKeys.ContainsKey(key)
+            ? new Dictionary<string, object>
+            {
+                ["oninput"] = EventCallback.Factory.Create(this, () => ClearKeyRefusal(key)),
+                ["onfocusout"] = EventCallback.Factory.Create(this, () => RecheckKeyAsync(key))
+            }
+            : null;
+
+    private Task RecheckKeyAsync(string key) =>
+        !_keyRefusals.ContainsKey(key) && _typedKeys.TryGetValue(key, out var typed)
+            ? OnKeyChanged(typed, key)
+            : Task.CompletedTask;
 
     private async Task OnKeyChanged(string? newKey, string oldKey)
     {

@@ -148,6 +148,25 @@ public class DictionaryManagerVisualStateTests
         Assert.Equal("2025", saved["Year"]);
     }
 
+    // A refused key typed away and back to the same text fires no change event: leaving the box checks it again, so the
+    // box never shows a key the pair does not have with nothing said (P3h review)
+    [Fact]
+    public void A_refused_key_typed_back_is_refused_again_when_its_box_is_left()
+    {
+        using var context = new AdminTestContext();
+        var host = EditorHost.Render<DictionaryManagerProperty>(context, "Project facts", Facts);
+
+        PairKey(host, 2).Change("Client");
+        Assert.Single(host.Rendered.FindAll(".zauber-kv-message"));
+        PairKey(host, 2).Input("Client");
+        Assert.Empty(host.Rendered.FindAll(".zauber-kv-message"));
+
+        PairKey(host, 2).FocusOut();
+        Assert.Single(host.Rendered.FindAll(".zauber-kv-message"));
+        Assert.Equal("true", PairKey(host, 2).GetAttribute("aria-invalid"));
+        Assert.Empty(host.Changes);
+    }
+
     [Fact]
     public void Enter_in_the_new_pair_adds_it()
     {

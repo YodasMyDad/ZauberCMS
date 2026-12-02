@@ -80,7 +80,15 @@ internal sealed class HeadingsToolbarItem(IToolbarItemCatalog catalog, IStringLo
             return null;
         }
 
-        _labels ??= catalog.GetItems().ToDictionary(d => d.Id, d => d.Label, StringComparer.OrdinalIgnoreCase);
+        if (_labels == null)
+        {
+            _labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in catalog.GetItems())
+            {
+                _labels.TryAdd(item.Id, item.Label);
+            }
+        }
+
         return _labels.TryGetValue(id, out var label) && !string.IsNullOrWhiteSpace(label) ? label : null;
     }
 }

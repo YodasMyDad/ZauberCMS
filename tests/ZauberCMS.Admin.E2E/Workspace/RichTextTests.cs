@@ -47,6 +47,13 @@ public class RichTextTests(AdminSite site)
             await Assertions.Expect(add.Locator(".zauber-btn-face").First).ToHaveTextAsync("Add");
             await Assertions.Expect(add).ToBeDisabledAsync();
 
+            // Manual and back with only the selected text there: nothing typed, so nothing is asked
+            await panel.Locator(".zauber-link-type [role=radio]").Last.ClickAsync();
+            await Assertions.Expect(panel.Locator("input[name=contentLinkText]")).ToHaveValueAsync("about us");
+            await panel.Locator(".zauber-link-type [role=radio]").First.ClickAsync();
+            await Assertions.Expect(panel.Locator(".zauber-link-type .rz-state-active")).ToHaveTextAsync("Content");
+            Assert.Equal(0, await page.Locator(".rz-dialog.zauber-dlg").CountAsync());
+
             // The page chosen in the tree shows as a card with its address under "Selected"
             await ExpandAsync(page, panel, "Home");
             await panel.Locator(".zauber-tree-name[title='About us']").ClickAsync();

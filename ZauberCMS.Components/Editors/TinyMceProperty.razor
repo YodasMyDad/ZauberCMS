@@ -14,7 +14,7 @@
 <div class="zauber-editor-states">
     @if (ReadOnly)
     {
-        <div class="zauber-ro rte">@ReadOnlyHtml.Of(Value, ZauberOptions)</div>
+        <div class="zauber-ro rte">@_readOnlyHtml.Of(Value, ZauberOptions)</div>
     }
     else if (_keyLoaded)
     {
@@ -31,6 +31,9 @@
 </div>
 
 @code {
+    // The stored HTML to read while read-only (guide §6.2), sanitised once per value
+    private readonly ReadOnlyHtml _readOnlyHtml = new();
+
     //https://www.tiny.cloud/docs/tinymce/latest/menus-configuration-options/
     [Parameter] public string? Value { get; set; } = string.Empty;
     [Parameter] public string? Settings { get; set; }

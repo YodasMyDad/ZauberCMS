@@ -9,7 +9,7 @@
 <div class="zauber-editor-states">
 @if (ReadOnly)
 {
-    <div class="zauber-ro rte">@ReadOnlyHtml.Of(Value, ZauberOptions)</div>
+    <div class="zauber-ro rte">@_readOnlyHtml.Of(Value, ZauberOptions)</div>
 }
 else
 {
@@ -188,6 +188,9 @@ else
 </div>
 
 @code {
+    // The stored HTML to read while read-only (guide §6.2), sanitised once per value
+    private readonly ReadOnlyHtml _readOnlyHtml = new();
+
 
     // What is pasted is sanitised too: a page copied from elsewhere can carry script (ZA-572)
     void OnPaste(HtmlEditorPasteEventArgs args)

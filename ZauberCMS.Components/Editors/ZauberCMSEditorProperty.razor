@@ -20,7 +20,7 @@
 <div class="zauber-editor-states">
     @if (ReadOnly)
     {
-        <div class="zauber-ro rte">@ReadOnlyHtml.Of(Value, ZauberOptions)</div>
+        <div class="zauber-ro rte">@_readOnlyHtml.Of(Value, ZauberOptions)</div>
     }
     else
     {
@@ -35,6 +35,9 @@
 </div>
 
 @code {
+    // The stored HTML to read while read-only (guide §6.2), sanitised once per value
+    private readonly ReadOnlyHtml _readOnlyHtml = new();
+
     [Parameter] public string? Value { get; set; } = string.Empty;
     [Parameter] public string? Settings { get; set; }
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
