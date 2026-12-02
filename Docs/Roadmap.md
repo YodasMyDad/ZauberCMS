@@ -7978,6 +7978,31 @@ page's summary or a container's child. How it works: [BlockListEditor.md](BlockL
     `zauber-panel-level*`, `zauber-panel-crumbs-more`, `zauber-panel-titlebar`, `is-folded`.
   - No schema or setting changed.
 
+### UI redesign P4d — a block's settings in its panel, and a binned page's blocks read-only (R4.10d, R4.8, RV-420–RV-424, `Docs/ui-ux/ROADMAP.md`)
+
+A block whose Block List gives its type a settings element type is edited with its settings: Content | Settings views
+in its panel, the settings row kept with the block. A page in the recycle bin opens its blocks, and their settings, to
+read. How it works: [BlockListEditor.md](BlockListEditor.md) §1, §3, §5, §7, §10, §11; [AdminUI.md](AdminUI.md)
+"Dialogs, confirms, notifications".
+
+- **Release notes (D18):**
+  - Behaviour: a block of a type with a settings type has Content | Settings views in its panel's title row (a row of
+    their own at 768px and below), each with its element type's own tabs; its row's Settings opens the panel on
+    Settings. The panel gives the block a settings row when it has none, or one of another type (a type's settings type
+    changed), and keeps it only when the panel is kept; Done checks the block, then its settings, and shows the view
+    with the problem; Back and Keep keep both, their problems marked on the row and in the page's summary (RV-420–
+    RV-422). A type without a settings type has no views, and a settings row its block had is dropped when the block's
+    panel is kept (the page's save deletes it). The previews get each block's settings row (`IContentBlockSettings`).
+  - Behaviour: on a page in the recycle bin a block's Open, and a container's child links, open the block to read, each
+    value as text, Close only; a block with settings keeps its views, its settings read-only (RV-423).
+  - **Changed (API):** a block panel (`ContentEditor` with `IsBlockList`) gives back `BlockEditResult(Block, Settings)`
+    as its `ModalResult.Data`, where it gave the block (`Content`); `Settings` is null without a settings type. A site's
+    own editor that hosts blocks and reads the result reads `BlockEditResult.Block` (RV-424; BlockListEditor.md §7).
+  - New members: `BlockEditResult` (public, `ZauberCMS.Components.Editors.Models`); `ContentEditor.Settings`,
+    `ContentEditor.SettingsContentTypeId`, `ContentEditor.ShowSettingsView`; `BlockListItem.PreviewSettings`. Internal:
+    `ContentPropertyForm` (one item's tabs, properties, values and validation, taken out of `ContentEditor`).
+  - Text keys added: `Editors.resx` `editors_blockView` ("Block view"). None removed.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

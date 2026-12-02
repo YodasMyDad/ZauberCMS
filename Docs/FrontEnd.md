@@ -374,7 +374,8 @@ ASP.NET Core's own `app.UseForwardedHeaders(...)` with `ForwardedHeaders.XForwar
   implements `IContentBlockSettings` with `[Parameter] public Content? Settings { get; set; }`; one that does not is
   given no `Settings` (a component is refused a parameter it does not declare), so views made before settings keep
   working. An admin preview does the same: `BlockPreview` gives a preview that implements `IContentBlockSettings` the
-  settings it is handed (the Block List hands them once its block panel edits settings, R4.10d), and
+  settings it is handed (the Block List hands each block's settings row, the edit's newest once its block panel kept
+  them, R4.10d), and
   `GetBlockItems(alias, ContentService, includePendingChanges: true)` reads a nested list's with their unsaved edits.
   `GetBlocks` still gives the blocks alone.
 - **A list's value** is read with `BlockListValue` (Core, `ZauberCMS.Core.Content.Models`), never as a list of ids:

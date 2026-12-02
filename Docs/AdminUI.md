@@ -1058,8 +1058,8 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   page) and ends with a level chip, Back, a peek and a crumb leave it as it says (a block panel keeps its changes,
   R4.12), and its close button is its own (a block panel's closes every block panel, "Close all panels"). At 768px
   and below the breadcrumb is "… / parent / current": the crumbs before the last fold into a 44px "…" whose menu lists
-  them. A slot in the title row after the title (`SetTitleBar`) is there for a block's Content | Settings views
-  (R4.10d); nothing is drawn while it is empty. One scrim,
+  them. A slot in the title row after the title (`SetTitleBar`) holds a block's Content | Settings views (R4.10d, a
+  full-width row of its own at 768px and below); nothing is drawn while it is empty. One scrim,
   the first panel's: a click on it closes the top panel. Panels under the top one are `inert`. The panels sit at
   `z-panel`, over the drawer and under Radzen's dialogs, so a confirm opened from a panel shows over it.
 - **The content is drawn once.** The shell draws again as the stack changes; a panel's content is not handed its

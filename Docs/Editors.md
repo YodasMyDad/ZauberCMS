@@ -201,7 +201,8 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   in a card of their own marked "Saved at once": `TagEditor` saves each change at once, for the whole site.
 - Rich-text toolbar extensions: `Editors/ToolbarItems/`.
 - Block lists: [BlockListEditor.md](BlockListEditor.md); the list's settings (block types with their settings types,
-  the number of blocks, the Add button's label, stylesheets) are §12 there. Their form (`editor-settings/f10-b`) adds a
+  the number of blocks, the Add button's label, stylesheets) are §12 there, and a block's settings are edited in its
+  panel's Settings view (§3 there, UI redesign R4.10d). Their form (`editor-settings/f10-b`) adds a
   block type through `ElementTypePickerPanel` (one element type, those already listed greyed out), which uses
   `ContentTypeTree`'s picker parameters `Selectable` and `Chosen`, as the content picker's tree does.
 

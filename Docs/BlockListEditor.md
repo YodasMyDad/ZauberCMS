@@ -19,7 +19,9 @@ Blazor nodes moved into a shadow root) is gone; §6 lists what it got wrong and 
   id of a block in the list given as settings, is dropped when read).
 - A block's **settings** (R4.10b, Lee's B2) are another nested `Content` row, of the settings element type the list
   gives the block's type, owned like the block (`RelatedContentId` = the item whose list holds the pair). It has no
-  publish state of its own: it shows with its block.
+  publish state of its own: it shows with its block. The block's panel makes it (R4.10d, §3): with a new block, or
+  when a block without one (made before its type had settings), or with one of another type, is opened; it is kept
+  only when the panel is.
 - Each block is a full `Content` row: `IsNestedContent = true`, `RelatedContentId = <the item whose list holds it>`
   (the page, or the block above it), element type (`ContentType.IsElementType`). Blocks can contain block lists.
 - A block's `Published` switch is part of its values. "Save only" of a published page gives the page **and** its
@@ -61,10 +63,10 @@ snapshotted or cloned.
 | Open a page | `ContentEditor` loads it into `WorkingCopy` and makes a root `ContentEditScope`, cascaded to its property editors |
 | List loads | `BlockListEditorProperty` reads the ids from its value; each block comes from the scope (`GetDraft`) or the database (with its stored draft applied) |
 | Add a block | the catalogue (`ListContentTypes`, its own side panel, R4.3) returns the type, unless the list allows one; the block's panel opens on it (`ContentTypeId`), "Add {type}", its first field focused |
-| Open block B1 | the list opens a side-panel `ContentEditor` (`IsBlockList`) with `EditScope = scope.BeginChild()`; that editor cascades its child scope to its own lists |
+| Open block B1 | the list opens a side-panel `ContentEditor` (`IsBlockList`) with `EditScope = scope.BeginChild()`, and, when the list gives B1's type a settings type, `SettingsContentTypeId` and B1's settings row (`Settings`, the edit's newest first); that editor cascades its child scope to its own lists |
 | Open B2 inside B1 | same again, one level down |
-| Done in B2 | B2's own fields are checked (a problem keeps the panel open on it; a block inside B2 left with problems does not stop it); `EditScope.SetDraft(WorkingCopy)`, close Ok; B1's list `Commit()`s the child scope (B2's values and problems move into B1's scope) and updates its value if B2 is new |
-| Back, a peek, a crumb, Close all's Keep (R4.12) | the level is kept whatever its fields say: `SetDraft`, its problems recorded in its scope (`SetProblems`), close Ok, and the next level waits until the list under it has committed (`ContentEditScope.Settled`). A level left as it was opened closes as Cancel does |
+| Done in B2 | B2's own fields are checked, then its settings' (a problem keeps the panel open on it, in the view it is in; a block inside B2 left with problems does not stop it); `EditScope.SetDraft` of B2 and its settings row, close Ok with `BlockEditResult(Block, Settings)`; B1's list `Commit()`s the child scope (B2's values, settings and problems move into B1's scope) and writes the pair into its value (B2 added when new) |
+| Back, a peek, a crumb, Close all's Keep (R4.12) | the level is kept whatever its fields say: `SetDraft` of the block and its settings row, their problems recorded in its scope under the block (`SetProblems`), close Ok, and the next level waits until the list under it has committed (`ContentEditScope.Settled`). A level left as it was opened closes as Cancel does |
 | Cancel, Escape, Close all's Discard | the list `Rollback()`s the child scope: everything done inside, deeper blocks and their problems included, is gone (Cancel and Escape ask first when the level has changes) |
 | Save the page | refused while a block the page's values reach has problems (each in the summary as the path to its field, a link that opens the panels down to it); else `SaveContentAsync` with `Content = WorkingCopy`, `Blocks = RootScope.Drafts`, `SaveUnpublishedOnly`; on success one `NotifyContentSaved(page)`, and the editor reloads from the database with a fresh scope |
 
@@ -91,8 +93,21 @@ close is let go, so a level is left only once what its child kept has reached it
 "… / parent / current", the "…" a menu of the folded levels ("Go back to"), each a way back that keeps every level's
 changes. A list opened by its path is asked to open its block once its own blocks are read.
 
+**Content | Settings** (UI redesign R4.10d; guide §8.6; `blocklist/bl-20`–`bl-22`, `bl-26`): a block whose list gives
+its type a settings element type (§12) has two views, a select bar ("Block view") in the panel's title row after the
+title (the shell's `SetTitleBar` slot; at 768px and below a full-width row of its own, each view 44px): Content
+(`edit_document`) and Settings (`tune`), each with its element type's own tabs under the title, both views' cards drawn
+and the other hidden. Edit opens on Content, the row's Settings on Settings. The settings row is a second working copy
+in a second property form (`ContentPropertyForm`, which the editor's own form is too): the row the list holds when it
+is of that type, else a new row of it ("a changed settings type gets a new row"; a block made before its type had
+settings gets its first, RV-292), named by its type. A type without a settings type has no views (`bl-22`), and the
+panel gives no settings back: a row the block had is then left out of the pair, and the page's save deletes it. The
+panel's unsaved changes, Cancel and Close all count the settings too. A summary link to a settings field opens the
+Settings view on its tab and focuses it.
+
 A level left with problems (Back, a peek, a crumb, Keep) keeps them in its scope as `BlockProblem`s (the property and
-the message), so they commit and roll back with its values. Its row in the list under it is marked "1 problem" (danger
+the message; a settings field's under its block, with the settings property), so they commit and roll back with its
+values. Its row in the list under it is marked "1 problem" (danger
 edge, described to its Edit) and has the focus. The page's Save and Save and publish are refused while a block its
 values still reach has problems (`BlockPaths.FindAsync`); each joins the summary as the path to its field, the page's
 list, then each block's label, then the field ("Page sections › Before you visit › Is the studio step-free? ›
@@ -151,8 +166,9 @@ after each move, and the scope's cascade gives again the value it gave before, n
 (ZA-1135).
 
 A preview that implements `IContentBlockSettings` is given the block's settings row as `BlockPreview`'s `Settings`
-(UI redesign R4.10e; a new object renders it again); one that does not is given none. The list hands it the settings
-once the block panel edits them (R4.10d).
+(UI redesign R4.10e; a new object renders it again); one that does not is given none. The list reads each block's
+settings row with its blocks (the edit's drafts first, in the same query) and hands it to the row's preview
+(`BlockListItem.PreviewSettings`), the panel's kept row once it was edited (R4.10d).
 
 The preview gets `ContentEditScope.CreatePreviewCopy(block)`: a copy whose `PendingBlockListChanges[alias]` holds the
 unsaved blocks whose ids appear in that property's value (any format), copies of their own all the way down. **A
@@ -191,8 +207,11 @@ preview shows the unsaved level below before anything is saved, cancel at level 
 2. Implement `INestedContentReferenceProvider` for your editor's alias, so Core saves, deletes, versions and copies
    your blocks with the page.
 3. Take `[CascadingParameter] ContentEditScope? Scope`. Read a block with `Scope.GetDraft(id)` before the database;
-   open a block's editor with `ContentEditor` (`IsBlockList = true`, `EditScope = Scope.BeginChild()`), then
-   `Commit()` on Ok and `Rollback()` otherwise; change only your value (`ValueChanged`) for adds, removes and order.
+   open a block's editor with `ContentEditor` (`IsBlockList = true`, `EditScope = Scope.BeginChild()`; for settings,
+   `SettingsContentTypeId` and the block's `Settings` row), then `Commit()` on Ok and `Rollback()` otherwise; change
+   only your value (`ValueChanged`) for adds, removes and order. The Ok result's `Data` is a `BlockEditResult`
+   (`Block`, and `Settings` or null; before R4.10d it was the block itself): store the settings row's id with the
+   block in your value, and give your provider both ids.
 4. For previews use `BlockPreview` with `Scope.CreatePreviewCopy(block)`.
 5. For a block's name use `IBlockLabelService.GetBlockLabelAsync` (§9), falling back to the block's name.
 
@@ -205,12 +224,14 @@ Don't save blocks yourself, and don't use the obsolete `ISupportsBlockListChange
 inside a nested panel → save → reload: order, values, deletions and the cancel all hold; no orphan rows; front end
 matches; "Save only" leaves the live page alone and the editor shows the draft; "Clear changes" drops it; restoring
 an older version restores its blocks; previews update before save; two block-list properties on one type both
-persist; with the keyboard only: add a block between two others, move one with its ⋮ menu, with Alt+↑ / Alt+↓ and
+persist; a block's Settings (its row's Settings, or the panel's view) saved, reloaded and changed keeps one settings
+row, and a type without settings has no views; with the keyboard only: add a block between two others, move one with its ⋮ menu, with Alt+↑ / Alt+↓ and
 by lifting it with Space on its handle (the focus stays with it, each move is announced, Escape puts it back), delete
 one (the focus goes to the next block); open and close rows and Expand all; a type with a label template shows it.
 Tests: `ContentTreeSaveTests` (Core, all three databases), `NestedContentTreeTests`, `ContentEditScopeTests`,
 `BlockListStateTests`, `BlockLabelTests` (Core, all three databases), `BlockListKeyboardTests`, `BlockListItemTests`,
-`BlockListDepthTests`, `BlockListRulesTests`, and the browser's `BlockListTests` (`Workspace` and `BlockLists`).
+`BlockListDepthTests`, `BlockListRulesTests`, `BlockSettingsEditTests`, and the browser's `BlockListTests`
+(`Workspace` and `BlockLists`) and `BlockSettingsTests`.
 
 ## 9. Block labels (Roadmap D212–D214, ZP-025)
 
@@ -257,8 +278,8 @@ with the stripping and the cut done for every value.
 
 - **A row** (`BlockListItem`) is a compact card, a group named by the block's label: the handle, the open/close toggle,
   the type's icon (neutral), the label over a meta line of the type's name and description, an "Unpublished" badge in
-  words, then **Edit …**, **Settings for …** (only when the list passes `ShowSettings` and `OnSettings`: a type with a
-  settings element type, R4.10d) and the **⋮ "Actions for …"** menu (`BlockRowMenu`, the shared action menu): Edit,
+  words, then **Edit …**, **Settings for …** (a type the list gives a settings element type, R4.10d: the block's panel
+  opens on its Settings view) and the **⋮ "Actions for …"** menu (`BlockRowMenu`, the shared action menu): Edit,
   Settings, Move up (not on the first), Move down (not on the last), Delete… in red. Edit, Settings and ⋮ show on hover
   and while the keyboard is in the row, always on touch; at 768px and below the toggle and Expand all are left out (the
   bar keeps the list's count, §12) and Settings is in the menu. A block of a type the list no longer allows has a
@@ -301,9 +322,12 @@ On a page in the recycle bin (or wherever its host passes `ReadOnly`, Docs/Edito
 shows its blocks open, with their previews, and no "Add block", no places between them, no handle, no ⋮ menu, no
 toggle and no drag.
 Each block's one button is **Open …** (`editors_openItem`), which opens the block in the side panel as `ContentEditor`
-with `ReadOnly`: its fields read-only (the nested lists in it too, through `ReadOnlyFields`; a text value can be
-selected and copied, D491), Close in place of Save
+with `ReadOnly`: its fields read-only, each value as text (the nested lists in it too, through `ReadOnlyFields`; a text
+value can be selected and copied, D491), Close in place of Done
 and the Published switch, nothing asked on closing and nothing kept: the child scope is rolled back, as a Cancel's is.
+A block with settings keeps its Content | Settings views (UI redesign R4.8, `blocklist/bl-23`), its settings read-only
+too; a read-only row has no Settings action (Open is its one), and an open container's child links open the child the
+same way (§10).
 Umbraco's Block List in a read-only workspace opens its blocks the same way.
 
 ## 12. The list's rules: block types, settings, minimum and maximum (UI redesign R4.7, R4.10b, R4.10c)
