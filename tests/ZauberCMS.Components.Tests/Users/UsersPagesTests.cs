@@ -132,8 +132,9 @@ public class UsersPagesTests
             notifications.Messages.Select(m => (m.Summary, m.Detail)));
     }
 
+    // Named for what it checks (ZA-1215): the principal the user page gives the access service (RV-355), not the call
     [Fact]
-    public void R7_7_the_user_page_asks_the_access_service_which_sections_the_user_s_roles_open()
+    public void R7_7_RolesOf_is_the_user_signed_in_with_their_stored_roles_and_id()
     {
         var user = new User { Id = Guid.NewGuid(), UserName = "clara" };
         user.UserRoles.Add(new UserRole { Role = new Role { Name = "Member" } });
