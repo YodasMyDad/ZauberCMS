@@ -1010,7 +1010,7 @@ the page also shows no Save and reports no unsaved changes. Each built-in editor
 read-only, not disabled, so a value can be selected and copied; drop-downs and lists that do not open; the rich text
 editors not editable; no add, remove, sort or drag in the pickers, the navigation tree, the tags and the lists), and
 the Block List opens its blocks in a read-only panel (`ContentEditor.ReadOnly`: their fields read-only, Close in
-place of Save, nothing kept), as Umbraco's readonly property editors do (Editors.md "Editor contract"). The Versions tab of a binned page compares versions and restores none (`ContentVersions`
+place of Save, nothing kept), as Umbraco's readonly property editors do (Editors.md "Editor contract"). The version history of a binned page compares versions and restores none (`ContentVersions`
 `ReadOnly`). The page follows a restore made anywhere (its Actions, the bin's tree, someone else, a page or folder
 above it restored): it reloads and is editable again, the focus on its name.
 
@@ -1192,7 +1192,13 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
   page is drawn (`OnAfterRender`: a navigation in the circuit's first render reloads the browser's page, and a
   notification shown before it is lost; D442).
 - **A section of a page** is an `<AdminBox Headline="…">` (a Radzen card; `HeaderActions` at the end of the
-  headline's row; `HeadlineLevel` when it sits deeper than under the page's h1). Umbraco's `uui-box`.
+  headline's row; `HeadlineLevel` when it sits deeper than under the page's h1). Umbraco's `uui-box`. With `Body`
+  (`AdminBoxBody.Rows`, `Padded` or `Flush`) it is the one editor surface's card (UI-UX guide §6.14, RV-223): no
+  padding on the card, its head (the headline, `HeadlineAfter` inside the heading such as a badge, a line under it in
+  `Text` or as markup in `TextContent`, then `HeaderActions`) over a hairline, then the body: rows of `EditorRow`
+  (`Rows`), text or terms (`Padded`) or a list to the card's edges (`Flush`). `HeadlineId` names the card for an
+  `aria-labelledby`. Every card has its 1px divider edge (ZA-891). The content workspace's Info view and Your account
+  are built of it.
 - **A heading anywhere else** is `<AdminHeading Role="AdminHeadingRole.Group">`: the **role** is how it looks, the
   **level** (`Level`, 1–6; by default a page 1, a box 2, a group 3) is its place in the outline (WCAG 1.3.1, D150).
   Never a raw `<h1>`–`<h6>`, Radzen's `TextStyle.H1`–`H6` or `DisplayH*` (Material display sizes that follow the
@@ -1280,8 +1286,21 @@ tabs) and the page's `EntityActionsMenu`. The content type's tabs are underline 
 each with its error count; Info has none. The **canvas** under the band scrolls: the summary and a binned page's notice,
 then one card per tab (`.zauber-tabcard`, its rows `EditorRow`s; groups are visual only, L-2), the selected tab's shown
 and labelled by its tab (RV-101). A row shows the property's name, a star when it is required, and its description;
-not its alias (RV-103). Info is one card: Page (template, URL, hide from navigation, internal redirect) and Details
-(id, dates, who updated it), then version history (R3.10 rebuilds it). At 768px and below the band wraps (Back and the
+not its alias (RV-103). **Info** (`ContentInfoView`; R3.10, R3.11, R3.20; mock-ups `04`, `c06`, `c07`) is two columns,
+Umbraco's `1fr 350px` (one column when the view is narrower than 700px, in reading order, RV-215, RV-221): on the left
+**Links** (each address the live page has, as the front end finds it, its URL below the path base: on each domain of the nearest page at or above it
+with domains, else on the site itself, with its language and Copy link; "This page is not published" when it is not
+on the site; then each redirect whose To URL is the page, its code and date, with a "…" of Edit and Delete for users
+who may open Settings, RV-216, RV-217) and the **version history** (`ContentVersions`: ten a page, newest first;
+avatar, who, Draft or Published, "Version N · comment", the date; the newest is Current, the others have a "…" of
+Compare and Restore; it reloads when the page is saved or changed, RV-218); on the right **General** (Status, Created
+… by, Last updated … by, the content type as a link for users who may open Structure, Template when the type allows
+views, the ID with Copy ID, RV-222) and **Page** (URL, Hide from navigation, Internal redirect), whose fields edit the
+page the workspace saves. Compare opens the **version comparison** (`VersionComparison`, C07) in a side panel, which
+loads there (skeleton, or the error with Retry): the two versions' cards, the field and property changes side by side,
+a block list's changes by block, "No changes found between versions" when nothing differs, and Close with "Restore
+version N" (RV-220). Restore, from the row or the panel, asks "Discard unsaved changes?" when the page has edits and
+saves the version as the page's draft; it never publishes (RV-26). At 768px and below the band wraps (Back and the
 name, the status, then the views and Actions), the icon hides, the tabs scroll in their own box and every target is
 44px. While the page loads (`c02-b`) the band keeps Back (to the Content section's start until the parent is read) and
 the rest is skeleton bars, 300 ms into the load and for at least 300 ms: the cards are in an `AdminLoadRegion` and the

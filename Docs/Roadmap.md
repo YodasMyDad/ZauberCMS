@@ -6968,6 +6968,41 @@ The decision is RV-235 in `Docs/ui-ux/ROADMAP.md`; the finding (ZA-902) is in `.
     takes `ICacheService` and `ICurrentUserAccessor` too, and `UnpublishContentContextMenu` takes
     `IContentPublishingService` in place of `IContentService` and `ValidateService<Content>`.
 
+### UI redesign P3m — the content workspace's Info view and the version comparison (R3.10, R3.11, R3.20, RV-94, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-215–RV-224 in `Docs/ui-ux/ROADMAP.md`; its findings (ZA-890, ZA-891) are in
+`.audit/history.md`. How it works: [AdminUI.md](AdminUI.md) "The content and content-type workspaces" and
+"Typography and page layout".
+
+- **R3.10, R3.11, R3.20**: Info is two columns (one under 700px): Links (the page's addresses with Copy link, and the
+  redirects that point to it with Edit and Delete for users who may open Settings), the version history (ten a page,
+  Compare and Restore in each row's "…", no Refresh), General (Status, Created … by, Last updated … by, the content
+  type, Template, the ID with Copy ID) and the Page card (URL, Hide from navigation, Internal redirect). The version
+  comparison opens at once and loads in the panel, shows the block list's changes by block (never its list of ids)
+  and ends with "Restore version N". Restore saves the version and never publishes it (the publishing notes above).
+- **Behaviour change:** Template shows only when the page's type allows views, as Umbraco's; the Created date is no
+  longer a date picker (it is set when the page is created, RV-132); the history's errors are shown in the card with
+  Retry, not as a toast; the content picker's Add and Replace are a dashed placeholder.
+- **RV-94**: Your account's cards are the shared card (`AdminBox`) and their fields `EditorRow`. Every `AdminBox` and
+  the workspace's tab cards have their 1px divider edge (ZA-891).
+- New public types `ContentInfoView`, `ContentInfoRowMenu` and `AdminBoxBody`; new `AdminBox` parameters `Body`,
+  `Text`, `TextContent`, `HeadlineId` and `HeadlineAfter`; `ContentVersions.PageName`; `VersionComparison.VersionId`,
+  `CompareToVersionId` and `CanRestore` (its `Comparison` is no longer required) (in the `PublicApiTests` snapshot).
+- **Breaking (v5):** text keys removed: `content_afterValue`, `content_author`, `content_beforeValue`,
+  `content_cannotRestore`, `content_compareVersion`, `content_compareWithCurrent`, `content_comparisonFailed`,
+  `content_comparisonFailedDetail`, `content_contentViewDescription`, `content_errorLoadingVersions`,
+  `content_errorLoadingVersionsDetail`, `content_groupDetails`, `content_loadingVersions`, `content_nameLabel`,
+  `content_noCurrentVersion`, `content_noCurrentVersionDetail`, `content_noVersionHistoryHint`,
+  `content_propertyChangesLabel`, `content_restoreFailedDetail`, `content_restoreToVersion`, `content_version`,
+  `content_versionRestoredDetail`; `content_versionRestored` is now "Version {0} restored" and `content_commentsLabel`
+  "Comment". A site's translation of the removed keys is no longer read.
+- New text keys `content_links`, `content_copyLink`, `content_linkCopied`, `content_copyId`, `content_idCopied`,
+  `content_copyFailed`, `content_notPublishedLink`, `content_redirectsHere`, `content_redirectSince`,
+  `content_redirectActions`, `content_deleteRedirectTitle`, `content_deleteRedirectText`, `content_general`,
+  `content_byUser`, `content_contentType`, `content_statusInRecycleBin`, `content_versions`, `content_versionActions`, `content_versionsRange`,
+  `content_versionPagesLabel`, `content_previousPage`, `content_nextPage`, `content_pageNumber`, `content_changes`,
+  `content_noChangesBetweenVersionsHelp`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

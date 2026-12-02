@@ -13,6 +13,8 @@ UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Un
 UI programme P3i (2026-12-01, on `ui-p3i`, RV-200–RV-207; not an audit run): R3.22, the recycle bin link and pages; R3.16's C14 (the recycled-item notice, Restore to a chosen place) and C15 (the Delete confirm). ZA-783 and ZA-870 fixed; ZA-871 open. Tests at `01540764`: release build 0 warnings; E2E 205 (172 passed, 33 skipped: the gated snapshot screens and the wave-2 test), 0 failed. Used: ZA-870, ZA-871.
 UI programme P3n (2026-12-01, on `ui-p3n`, RV-225–RV-229; not an audit run): R3.8 (the content page's validation summary), R3.6's last parts, R3.12's Save and preview, R3.13's Publish with descendants dialog. Tests at `0b8f618c`: release build 0 warnings; the full solution run: Core 2051 passed, 487 skipped (the SQL Server and PostgreSQL variants: no server here), Components 940 passed, 2 skipped (ZA-472), E2E 180 passed, 32 skipped (the gated `BaselineSnapshotTests`), 0 failed. ZA-900 and ZA-901 fixed; ZA-902 open. Used: ZA-900…ZA-902 (ZA-903…ZA-909 unused, skipped, not to be filled).
 UI programme P3f (2026-12-01, on `ui-p3f`, RV-170–RV-177; not an audit run): R3.16, the content flows (Create, Copy, Move, Sort children, Public access, Culture and hostnames, the list view) apart from Restore and Delete permanently (`ui-p3i`). ZA-840, ZA-843 and ZA-844 fixed, ZA-841 fixed in part, ZA-842 and ZA-845 open. Used: ZA-840…ZA-845, RV-170…RV-177. Tests: see the section below
+UI programme P3m (2026-12-01, on `ui-p3m`, RV-215–RV-224; not an audit run): R3.10 (the content workspace's Info view and the version comparison), R3.11 (Created … by), R3.20 (Info's page fields) and RV-94 (Your account on the shared card and row). Tests: release build 0 warnings; Core 2538 (2051 passed, 487 skipped: the providers this machine was not given), Components 947 (945 passed, 2 skipped: ZA-472) and the E2E 212 (178 passed, 34 skipped: the gated snapshots and SQL Server), 0 failed. Fixed ZA-890 and ZA-891; ZA-892…ZA-899 unused, skipped, not to be filled.
+
 UI programme P3j (2026-12-01, on `ui-p3j`, RV-140–RV-145; not an audit run): the backend of R3.6 (a publish needs every page above it published), R3.10 (Restore saves, never publishes; the redirects that point to a page) and R3.13 (publish with descendants, SB2). Tests: the full Core suite on SQLite, PostgreSQL and SQL Server, 2481 passed, 0 failed, 0 skipped; E2E `TreeActionsTests` 31 passed; release build 0 warnings; the template smoke test passed. ZA-800 fixed; ZA-801 open. Next free IDs in this range: ZA-802, RV-146
 UI programme P3k (2026-12-01, on `ui-p3k`, RV-150–RV-156; not an audit run): SB1, the preview of a page's saved draft at `/admin/content/preview/{id}` (R3.12's route and tab; the footer's button is R3.6's lane). Tests at `71802734`: release build 0 warnings; Core 2421 (1973 passed, 448 skipped: the providers this machine was not given), Components 904 (902 passed, 2 skipped: ZA-472) and the E2E suite 191 (159 passed, 32 skipped: the gated snapshot screens), 0 failed; the template smoke test passed (at `114d5ab3`). ZA-810 found and fixed. Used: ZA-810. Next free in the P3k range: ZA-811
 UI programme P3d (2026-12-01, on `ui-p3d`, RV-130–RV-133; not an audit run): RB.8, a type's alias change reaches its pages, blocks, drafts and versions; R3.11's backend, `Content.CreatedById` with the migration `AddContentCreatedById`. Tests: the full Core suite at `98346bb4` on SQLite, PostgreSQL and SQL Server, 2389 passed, 0 failed, 0 skipped; release build 0 warnings; the template smoke test passed. ZA-790 fixed. Next free IDs in this range: ZA-791, RV-134
@@ -128,6 +130,20 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     before: none while running). `0b8f618c`.
   - ZA-902 (open, `report.md`): the content page's Unpublish saves the editor's unsaved edits and is refused by field
     validation.
+- **UI programme P3m (2026-12-01, R3.10, R3.11, R3.20, RV-94; on `ui-p3m`, for the lead's merge into `rework-2026`).**
+  Not an audit run. The account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-215–RV-224) in
+  `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3m"). Used: ZA-890, ZA-891 (ZA-892…ZA-899
+  unused, skipped, not to be filled).
+  - **ZA-890 (Low)** the content workspace's cards sat space-5 (20px) lower than drawn (`03`, `04`: 24px under the
+    band): the empty error summary (`.zauber-form-errors-empty`, a live region with no content) is a flex item of the
+    page's form, which P3e moved inside the load region, so the rule that took it out of the flow
+    (`.zauber-ws-inner > .zauber-form-errors-empty`) no longer matched and the form's gap ran over it. The rule covers
+    `.zauber-ws-form` too. Test: E2E `InfoViewTests.Shows_created_by` (the first card 24px under the canvas's top;
+    failed before at 44px).
+  - **ZA-891 (Low)** no admin card had its 1px divider edge (guide §6.13, every mock-up's `.rz-card.zauber-box`):
+    Radzen draws a card's border (`--rz-card-border`) only on its outlined variant, so the tab cards, `AdminBox` and the
+    Info cards sat on the canvas with none. `.rz-card.zauber-box` takes `--rz-card-border`. Test: E2E
+    `InfoViewTests.Shows_created_by` (the Info cards' and a tab card's border is 1px; it was 0px).
 
 - **ZA-801 and the audit rows of the other services (2026-12-01, P3l; on `ui-p3l`).** Not an audit run. Release notes
   in `Docs/Roadmap.md` ("Audit rows in the change's own save"), the patterns in `Docs/Services.md` "Audit". Tests:
