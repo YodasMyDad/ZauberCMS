@@ -107,10 +107,10 @@ public partial class BlockListTests(AdminSite site)
         var samples = new BlockListSamples(site);
         try
         {
-            var card = await samples.ElementTypeAsync("Card");
-            var pageType = await samples.PageTypeAsync("Empty blocks page", new { MinBlocks = 1, MaxBlocks = 8 });
+            var pageType = await samples.PageTypeAsync("Empty blocks page", null);
             var editable = await samples.PageAsync(pageType, "Empty editable", []);
             var binned = await samples.PageAsync(pageType, "Empty binned", []);
+            await samples.SetListSettingsAsync(pageType, "blocks", new { MinBlocks = 1, MaxBlocks = 8 });
             await RecycleBin.BinPage.BinAsync(site, binned.Id);
 
             await using var context = await site.NewContextAsync(1440, 900);
