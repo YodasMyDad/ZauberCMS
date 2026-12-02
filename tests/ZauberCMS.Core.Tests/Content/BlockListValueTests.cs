@@ -73,6 +73,10 @@ public class BlockListValueTests
         Assert.Equal([SettingsA], value.SettingsIds);
         Assert.Null(value.SettingsIdOf(B));
         Assert.Null(value.SettingsIdOf(C));
+
+        // An empty block id in a pair is left out as it is in the ids format: the rest of the list is still read
+        var withEmpty = BlockListValue.Parse($$"""[{"contentId":"{{Guid.Empty}}","settingsId":"{{SettingsA}}"},{"contentId":"{{B}}"}]""");
+        Assert.Equal([B], withEmpty.ContentIds);
     }
 
     [Fact]

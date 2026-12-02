@@ -40,4 +40,10 @@ public class SaveContentParameters
 
     /// <summary>The comment of the version the save makes, instead of the standard one (a version restore's).</summary>
     internal string? VersionComment { get; set; }
+
+    /// <summary>
+    /// The Block Lists' rules only warn, whatever the save changes: a version restore puts the lists back as they were
+    /// saved, before a rule set since (UI redesign R4.7, RV-290), as Umbraco's rollback does not validate.
+    /// </summary>
+    internal bool BlockListRulesWarnOnly { get; set; }
 }

@@ -206,6 +206,9 @@
     private async Task Save()
     {
         _validation.Clear();
+        // Empty boxes are no limit, as is a number under 1 (the save's reader treats it so too)
+        Settings.MinBlocks = Settings.MinBlocks is > 0 ? Settings.MinBlocks : null;
+        Settings.MaxBlocks = Settings.MaxBlocks is > 0 ? Settings.MaxBlocks : null;
         if (Settings.MinBlocks is { } min && Settings.MaxBlocks is { } max && min > max)
         {
             // The form's summary and the message under both boxes say why: no toast (UI guide §6.7)
@@ -214,9 +217,6 @@
             return;
         }
 
-        // Empty boxes are no limit, as is a number under 1 (the save's reader treats it so too)
-        Settings.MinBlocks = Settings.MinBlocks is > 0 ? Settings.MinBlocks : null;
-        Settings.MaxBlocks = Settings.MaxBlocks is > 0 ? Settings.MaxBlocks : null;
         Settings.CreateLabel = string.IsNullOrWhiteSpace(Settings.CreateLabel) ? null : Settings.CreateLabel.Trim();
         await this.SavePropertySettings(Settings);
     }

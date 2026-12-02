@@ -18,8 +18,8 @@ public readonly record struct BlockListEntry(Guid ContentId, Guid? SettingsId = 
 /// writes the ids when no block has settings, so a list without settings is stored as it always was (R4.10a, RV-3).
 /// <para>
 /// Read with <see cref="Parse"/> (empty for anything else) or <see cref="TryParse"/> (false for anything else). A
-/// block's id is kept once, the first time; an empty id is left out; a settings id is kept only on one block and never
-/// when it is a block's own id, so each settings row belongs to one block.
+/// block's id is kept once, the first time; an empty id is left out (in either format); a settings id is kept only on
+/// one block and never when it is the id of a block in the list, so each settings row belongs to one block.
 /// </para>
 /// </summary>
 public sealed class BlockListValue
@@ -181,14 +181,14 @@ public sealed class BlockListValue
     /// <inheritdoc />
     public override string ToString() => ToJson();
 
-    // A property's id, matched ignoring case ("contentId", "ContentId"); null when missing, empty or not an id
+    // A property's id, matched ignoring case ("contentId", "ContentId"); null when missing or not an id. An empty id is
+    // given as it is: the list leaves it out, as it does an empty id in the ids format
     private static Guid? ReadId(JsonElement item, string name)
     {
         foreach (var property in item.EnumerateObject())
         {
             if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase) &&
-                property.Value.ValueKind == JsonValueKind.String && property.Value.TryGetGuid(out var id) &&
-                id != Guid.Empty)
+                property.Value.ValueKind == JsonValueKind.String && property.Value.TryGetGuid(out var id))
             {
                 return id;
             }

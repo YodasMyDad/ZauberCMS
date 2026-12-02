@@ -11,7 +11,8 @@ public interface IContentBlockSettings
 {
     /// <summary>
     /// The block's settings row (an element of the settings type its list gives the block's type), or null when the
-    /// block has none. On the site it holds the published values; in the admin's preview, the unsaved ones.
+    /// block has none. On the site it holds the published values; in the admin's preview, what the editor hands
+    /// <c>BlockPreview</c>.
     /// </summary>
     Models.Content? Settings { get; set; }
 }

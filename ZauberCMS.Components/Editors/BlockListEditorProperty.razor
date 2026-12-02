@@ -120,7 +120,7 @@
         {
             @* At the list's maximum Add and the insert points are left out, and this says why (R4.7, bl-00b "List full") *@
             <p class="zauber-block-limit" role="status">
-                <RadzenIcon Icon="info"/><span>@L.Plural("editors_blockMaxReached", MaxBlocks!.Value)</span>
+                <RadzenIcon Icon="info" aria-hidden="true"/><span>@L.Plural("editors_blockMaxReached", MaxBlocks!.Value)</span>
             </p>
         }
         else
@@ -234,12 +234,16 @@
     /// the list's maximum (R4.7); a move still drops.</summary>
     private bool CanAdd => !ReadOnly && !DepthLimitReached && !MaxReached;
 
-    /// <summary>Add block's text (bl-01, guide §8.3).</summary>
-    private string AddLabel => L["editors_addBlock"];
-
     // What the list was loaded for: a new value from outside (a reload after a save) or a new scope loads it again
     private string? _loadedValue;
     private BlockListValue _listValue = BlockListValue.Empty;
+
+    // Add block's text (bl-01, guide §8.3; R4.10c, RV-37): the list's own label, else "Add {type}" when the list allows
+    // one type, else "Add block"
+    private string AddLabel => !string.IsNullOrWhiteSpace(SettingsModel.CreateLabel) ? SettingsModel.CreateLabel!
+        : SettingsModel.Blocks.Count == 1 && State.ContentTypes.TryGetValue(SettingsModel.Blocks[0].ElementTypeId, out var only)
+            ? L["editors_addBlockOfType", only.Name ?? string.Empty]
+            : L["editors_addBlock"];
 
     // The list's maximum (R4.7; empty or under 1, none): at it no block is added, and saving more is refused
     private int? MaxBlocks => SettingsModel.MaxBlocks is > 0 ? SettingsModel.MaxBlocks : null;
@@ -258,7 +262,7 @@
         }
         else
         {
-            var text = L["editors_blockCountOfMax", marker, max].Value;
+            var text = L.Plural("editors_blockCountOfMax", max, marker).Value;
             var at = text.IndexOf(marker, StringComparison.Ordinal);
             builder.AddContent(3, at < 0 ? text : text[..at]);
             if (at >= 0)

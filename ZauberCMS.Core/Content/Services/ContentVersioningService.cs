@@ -384,7 +384,9 @@ public class ContentVersioningService(
             SaveUnpublishedOnly = true,
             Blocks = blocks,
             DraftAuditDescription = $"{userName ?? "Unknown"} Restored {page.Name} to version {version.VersionNumber}",
-            VersionComment = $"Restored from version {version.VersionNumber}"
+            VersionComment = $"Restored from version {version.VersionNumber}",
+            // The version's lists as they were: a rule set since only warns (RV-290)
+            BlockListRulesWarnOnly = true
         }, cancellationToken);
 
         handlerResult.Success = saved.Success;

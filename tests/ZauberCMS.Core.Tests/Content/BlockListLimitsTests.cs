@@ -187,6 +187,29 @@ public class BlockListLimitsTests : IAsyncLifetime
         Assert.Equal("quote isn't allowed in blocks. Delete this block before you change the list.", warning.Message);
     }
 
+    // RV-290: a version restore puts a list back as it was saved, so a rule set since only warns
+    [Fact]
+    public async Task A_version_restore_of_a_list_made_before_its_rules_warns()
+    {
+        var page = await PageTypeAsync(null);
+        var blocks = await TextsAsync(3);
+        var item = await _build.NewAsync(page, "Home", ("blocks", ContentBuilder.Ids(blocks)), ("heading", "One"));
+        await _build.SaveTreeOkAsync(item, blocks);
+        var first = (await _build.WithVersioningService(s => s.GetContentVersionsAsync(
+            new ZauberCMS.Core.Content.Parameters.QueryContentVersionsParameters { ContentId = item.Id }, Ct))).Items.Single();
+        var two = await _build.LoadAsync(item.Id);
+        ContentBuilder.SetValue(two, "blocks", ContentBuilder.Ids(blocks[0], blocks[1]));
+        await _build.SaveTreeOkAsync(two);
+        var stored = await _build.StoredTypeAsync(page.Id);
+        stored.ContentProperties.Single(p => p.Alias == "blocks").Settings = Rules(max: 2);
+        Assert.True((await _build.SaveTypeAsync(stored)).Success);
+
+        var restore = await _build.WithVersioningService(s => s.PublishVersionAsync(
+            new ZauberCMS.Core.Content.Parameters.PublishContentVersionParameters { VersionId = first.Id }, Ct));
+
+        Assert.True(restore.Success, TestSite.Describe(restore.Messages));
+    }
+
     // ---- helpers ----
 
     private static string Rules(int? min = null, int? max = null) =>

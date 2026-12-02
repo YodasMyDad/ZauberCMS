@@ -15,8 +15,8 @@ Blazor nodes moved into a shadow root) is gone; §6 lists what it got wrong and 
   UI redesign R4.10a) in either of two formats, mixed in one list too: the ids `["id", …]` every list was stored as,
   and the pairs `[{ "contentId": "id", "settingsId": "id" }, …]` of a block and its settings row. `ToJson()` writes
   the ids while no block has settings, so such a list is stored as it always was. **Order lives only in that list.**
-  A block's id is kept once; a settings row belongs to one block (a second use of it, or a block's own id given as
-  settings, is dropped when read).
+  A block's id is kept once and an empty one left out; a settings row belongs to one block (a second use of it, or the
+  id of a block in the list given as settings, is dropped when read).
 - A block's **settings** (R4.10b, Lee's B2) are another nested `Content` row, of the settings element type the list
   gives the block's type, owned like the block (`RelatedContentId` = the item whose list holds the pair). It has no
   publish state of its own: it shows with its block.
@@ -28,6 +28,8 @@ Blazor nodes moved into a shadow root) is gone; §6 lists what it got wrong and 
   tree), public in Core; `NestedContentTree` walks them. A save over either is refused with its own message
   ("Blocks can't be nested deeper than 20 levels.", `content_blocksTooDeep`; the page-wide cap, `content_tooManyBlocks`);
   a version stores the first 5000. The list adds no block at the depth limit (§10, R4.13).
+- Limits: `NestedContentTree.MaxDepth = 20`, `NestedContentTree.MaxBlocks = 5000` per tree (a save over the limits is
+  refused; a version stores the first 5000). A block's settings row counts as a row of the tree.
 
 ## 2. How Core finds blocks: `INestedContentReferenceProvider`
 
@@ -298,11 +300,12 @@ nothing is saved, and each problem is an error keyed by the list, `ValidationFie
 page's own list (shown under it and in the summary), `ValidationFields.BlockPropertyValue(blockId, propertyId)` for a
 list inside a block. A list the save leaves as it was (stored before its rules were set) saves, each problem a warning
 ("Page sections: This list holds at most 3 blocks. Remove 1."), so a page is never locked by a rule set after it was
-made; changing such a list asks it to keep them. A sort, move or restore (`ExcludePropertyData`) changes no list and
-warns only about types. The texts are `content_blockListUnderMin`, `content_blockListOverMax` (plural forms),
+made; changing such a list asks it to keep them. A version restore puts the lists back as they were saved: its rules
+only warn. A sort, move or restore (`ExcludePropertyData`) changes no list and warns only about types. The texts are `content_blockListUnderMin`, `content_blockListOverMax` (plural forms),
 `content_disallowedBlockType` and `content_wrongBlockSettingsType`.
 
-**In the editor.** Above its blocks the list says how many it holds, "6 of 8 blocks" (the count in bold) with a
+**In the editor.** The Add button says the settings' `CreateLabel`, else "Add {type}" when the list allows one type,
+else "Add block". Above its blocks the list says how many it holds, "6 of 8 blocks" (the count in bold) with a
 maximum, else "6 blocks"; its minimum is "At least 2" beside Add. At the maximum Add and the insert points are left out,
 not disabled (a move still drops between blocks), and "Maximum of 8 blocks reached" (`role="status"`) says why. The
 page's editor shows a refusal of its own list under the list and in the summary (a list on another tab switches to it);

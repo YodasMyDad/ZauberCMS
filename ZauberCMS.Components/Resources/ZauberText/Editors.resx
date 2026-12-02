@@ -1357,10 +1357,6 @@
     <value>{0} blocks</value>
     <comment>Plural form. The Block List's count above its blocks when it has no maximum (UI redesign R4.7, bl-01). {0} = how many blocks</comment>
   </data>
-  <data name="editors_blockCountOfMax" xml:space="preserve">
-    <value>{0} of {1} blocks</value>
-    <comment>The Block List's count above its blocks when it has a maximum: "6 of 8 blocks", the count in bold (UI redesign R4.7, bl-01). {0} = how many blocks; {1} = the maximum</comment>
-  </data>
   <data name="editors_blockAtLeast" xml:space="preserve">
     <value>At least {0}</value>
     <comment>The Block List's minimum, beside its Add button (UI redesign R4.7, bl-03). {0} = the minimum</comment>
@@ -1372,6 +1368,18 @@
   <data name="editors_blockMaxReached_other" xml:space="preserve">
     <value>Maximum of {0} blocks reached</value>
     <comment>Plural form, by the maximum. At the Block List's maximum, in place of Add and the insert points (UI redesign R4.7, bl-00b). {0} = the maximum</comment>
+  </data>
+  <data name="editors_blockCountOfMax_one" xml:space="preserve">
+    <value>{1} of {0} block</value>
+    <comment>Plural form, by the maximum. The Block List's count above its blocks when it has a maximum: "1 of 1 block", the count in bold (UI redesign R4.7, bl-01). {0} = the maximum; {1} = how many blocks</comment>
+  </data>
+  <data name="editors_blockCountOfMax_other" xml:space="preserve">
+    <value>{1} of {0} blocks</value>
+    <comment>Plural form, by the maximum. The Block List's count above its blocks when it has a maximum: "6 of 8 blocks", the count in bold (UI redesign R4.7, bl-01). {0} = the maximum; {1} = how many blocks</comment>
+  </data>
+  <data name="editors_addBlockOfType" xml:space="preserve">
+    <value>Add {0}</value>
+    <comment>The Block List's Add button when its settings give no label and it allows one block type (UI redesign R4.10c, RV-37), and a new block's panel title (R4.4). {0} = the block type's name</comment>
   </data>
   <data name="editors_deleteBlockNested" xml:space="preserve">
     <value>Everything inside it is removed too.</value>

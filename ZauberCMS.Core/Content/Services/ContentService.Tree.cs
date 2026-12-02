@@ -138,7 +138,8 @@ public partial class ContentService
             storedValues.TryAdd(node.Id, node.Values);
         }
 
-        if (!await CheckBlockListsAsync(dbContext, tree, root, newTree, storedValues, handlerResult, cancellationToken))
+        if (!await CheckBlockListsAsync(dbContext, tree, root, newTree, storedValues, parameters.BlockListRulesWarnOnly,
+                handlerResult, cancellationToken))
         {
             return handlerResult;
         }
@@ -417,11 +418,12 @@ public partial class ContentService
     /// type, or its item is new) is refused, each problem under the list: the page's own list keyed
     /// <see cref="ValidationFields.PropertyValue"/>, a list inside a block <see cref="ValidationFields.BlockPropertyValue"/>.
     /// A list the save leaves as it was (stored before its rules were set) only gives a warning, so the rest of the
-    /// page can still be saved. False when the save is refused.
+    /// page can still be saved; so does every list with <paramref name="warnOnly"/> (a version restore). False when the
+    /// save is refused.
     /// </summary>
     private async Task<bool> CheckBlockListsAsync(IZauberDbContext dbContext, NestedContentTree tree,
         Models.Content root, NestedContentTree.Walk walk, IReadOnlyDictionary<Guid, Models.Content> storedValues,
-        HandlerResult<Models.Content> handlerResult, CancellationToken cancellationToken)
+        bool warnOnly, HandlerResult<Models.Content> handlerResult, CancellationToken cancellationToken)
     {
         var nodes = walk.Nodes.ToDictionary(n => n.Id);
         Dictionary<Guid, string>? typeNames = null;
@@ -446,7 +448,7 @@ public partial class ContentService
                 typeNames ??= await LoadTypeNamesAsync(dbContext,
                     walk.Nodes.Select(n => n.Values.ContentTypeId).Distinct().ToList(), cancellationToken);
                 var listName = property.Property.Name ?? property.Property.Alias ?? string.Empty;
-                if (IsListChanged(storedValues.GetValueOrDefault(owner.Id), property.Property.Id, list, nodes))
+                if (!warnOnly && IsListChanged(storedValues.GetValueOrDefault(owner.Id), property.Property.Id, list, nodes))
                 {
                     var field = owner.Id == root.Id
                         ? ValidationFields.PropertyValue(property.Property.Id)

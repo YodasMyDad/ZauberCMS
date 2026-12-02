@@ -374,8 +374,9 @@ ASP.NET Core's own `app.UseForwardedHeaders(...)` with `ForwardedHeaders.XForwar
   implements `IContentBlockSettings` with `[Parameter] public Content? Settings { get; set; }`; one that does not is
   given no `Settings` (a component is refused a parameter it does not declare), so views made before settings keep
   working. An admin preview does the same: `BlockPreview` gives a preview that implements `IContentBlockSettings` the
-  editor's unsaved settings, and `GetBlockItems(alias, ContentService, includePendingChanges: true)` reads a nested
-  list's. `GetBlocks` still gives the blocks alone.
+  settings it is handed (the Block List hands them once its block panel edits settings, R4.10d), and
+  `GetBlockItems(alias, ContentService, includePendingChanges: true)` reads a nested list's with their unsaved edits.
+  `GetBlocks` still gives the blocks alone.
 - A block that needs interactivity sets its own `@rendermode`; `IContentBlockView` has no render-mode member (its
   MVC-typed `RenderMode` went with the MVC rendering path, Roadmap Phase 11e). ZauberCMS renders no MVC views and
   registers controllers with MVC's view features but no Razor view engine (`AddControllers` and
