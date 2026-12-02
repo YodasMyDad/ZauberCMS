@@ -206,6 +206,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.ColourThemePickerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.Components.BlockListDropZone
 ZauberCMS.Components: ZauberCMS.Components.Editors.Components.BlockListItem
 ZauberCMS.Components: ZauberCMS.Components.Editors.Components.BlockPreview
+ZauberCMS.Components: ZauberCMS.Components.Editors.Components.BlockRowMenu
 ZauberCMS.Components: ZauberCMS.Components.Editors.Components.MediaPickerCropPanel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Components.MediaPickerItemCrops
 ZauberCMS.Components: ZauberCMS.Components.Editors.ContentPickerProperty

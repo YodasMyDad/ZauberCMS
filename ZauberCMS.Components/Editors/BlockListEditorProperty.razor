@@ -6,69 +6,119 @@
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Content.Mapping
 @using ZauberCMS.Core.Content.Models
+@using ZauberCMS.Core.Plugins
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
+@implements IAsyncDisposable
 
-<div class="block-list-editor @(IsDragging ? "dragging-active" : "")">
+@* The Block List (UI redesign P4; guide §8; mock-ups blocklist/bl-00b, bl-01, bl-08): a bar with the one Expand all /
+   Collapse all toggle, the blocks as compact rows (BlockListItem) with the place to add a block before each one
+   (BlockListDropZone; none after the last), and Add block under them. A block is edited in a side panel, never here;
+   nothing is stored until the page is saved (Docs/BlockListEditor.md). At the nesting limit (BlockLimits.MaxDepth)
+   the list adds no block and says why (R4.13). *@
+<div class="@ListClass" @ref="_root">
     @if (State.Items.Any())
     {
-        @* Read-only (a page in the recycle bin, Roadmap D460): the blocks to read and open; no add, move, drag or delete *@
+        @* Read-only rows are always open (their previews, guide §8.9), so the toggle is left out *@
         @if (!ReadOnly)
         {
-        <!-- Top drop zone -->
-        <BlockListDropZone Index="0"
-                          OnInsert="HandleInsert"
-                          OnDrop="HandleDropAtIndex"
-                          IsDragging="@IsDragging"
-                          Label="@L["editors_addBlockBefore", LabelOf(0)]" />
+            <div class="block-list-bar">
+                <RadzenButton @ref="_bulkButton" class="block-list-bulk" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                              Size="ButtonSize.Small" Icon="@(State.AnyExpanded ? "unfold_less" : "unfold_more")"
+                              Text="@(State.AnyExpanded ? L["editors_collapseAll"] : L["editors_expandAll"])"
+                              Click="ToggleAllAsync"/>
+            </div>
         }
 
-        @for (var i = 0; i < State.Items.Count; i++)
-        {
-            var item = State.Items[i];
-            var itemIndex = i; // Capture for closures
-
-            @if (State.ContentTypes.TryGetValue(item.ContentTypeId, out var contentType))
+        <div class="block-list-items">
+            @for (var i = 0; i < State.Items.Count; i++)
             {
-                <BlockListItem @key="item.Id"
-                              @ref="_itemRefs[item.Id]"
-                              Content="@item"
-                              PreviewContent="@GetPreviewContent(item)"
-                              ContentType="@contentType"
-                              Index="@itemIndex"
-                              Count="@State.Items.Count"
-                              Label="@LabelOf(itemIndex)"
-                              Stylesheets="@SettingsModel.Stylesheets"
-                              OnEdit="HandleEdit"
-                              OnDelete="HandleDelete"
-                              OnMoveUp="@(index => HandleMove(index, -1))"
-                              OnMoveDown="@(index => HandleMove(index, 1))"
-                              OnDropOnItem="HandleDropOnItem"
-                              OnDragStart="HandleDragStart"
-                              OnDragEnd="HandleDragEnd"
-                              ReadOnly="@ReadOnly" />
+                var item = State.Items[i];
+                var itemIndex = i; // Capture for closures
 
-                <!-- Drop zone between items -->
-                @if (!ReadOnly && itemIndex < State.Items.Count - 1)
+                @if (State.ContentTypes.TryGetValue(item.ContentTypeId, out var contentType))
                 {
-                    <BlockListDropZone Index="@(itemIndex + 1)"
-                                      OnInsert="HandleInsert"
-                                      OnDrop="HandleDropAtIndex"
-                                      IsDragging="@IsDragging"
-                                      Label="@L["editors_addBlockBefore", LabelOf(itemIndex + 1)]" />
+                    @* Before each block (none after the last, guide §8.3): its insert point, or the drop place while a
+                       block is dragged *@
+                    @if (!ReadOnly && (CanAdd || IsDragging))
+                    {
+                        <BlockListDropZone @key="@($"gap-{item.Id}")"
+                                           Index="@itemIndex"
+                                           OnInsert="AddBlockAtAsync"
+                                           OnDrop="HandleDropAtIndex"
+                                           OnDragEnter="HandleDragEnterGap"
+                                           IsDragging="@IsDragging"
+                                           ShowSlot="@(_dropIndex == itemIndex)"
+                                           SlotText="@SlotText(itemIndex)"
+                                           Label="@L["editors_addBlockBefore", LabelOf(itemIndex)]"/>
+                    }
+
+                    <BlockListItem @key="item.Id"
+                                   @ref="_itemRefs[item.Id]"
+                                   Content="@item"
+                                   PreviewContent="@GetPreviewContent(item)"
+                                   ContentType="@contentType"
+                                   Index="@itemIndex"
+                                   Count="@State.Items.Count"
+                                   Label="@LabelOf(itemIndex)"
+                                   Stylesheets="@SettingsModel.Stylesheets"
+                                   Expanded="@(ReadOnly || State.IsExpanded(item.Id))"
+                                   ShowPreview="@ShowsPreview(item, contentType)"
+                                   NestedBlocks="@NestedBlocksOf(item)"
+                                   Lifted="@(_lifted?.Id == item.Id)"
+                                   HelpId="@_helpId"
+                                   OnEdit="OpenBlockAtAsync"
+                                   OnDelete="HandleDelete"
+                                   OnMoveUp="@(index => HandleMove(index, -1))"
+                                   OnMoveDown="@(index => HandleMove(index, 1))"
+                                   OnToggleExpanded="ToggleExpandedAsync"
+                                   OnLift="HandleLift"
+                                   OnLiftedKey="HandleLiftedKey"
+                                   OnLiftBlur="HandleLiftBlur"
+                                   OnDropOnItem="HandleDropOnItem"
+                                   OnDragEnterItem="HandleDragEnterItem"
+                                   OnDragStart="HandleDragStart"
+                                   OnDragEnd="HandleDragEnd"
+                                   ReadOnly="@ReadOnly"/>
                 }
             }
+
+            @* After the last block: a drop place only (a block is added at the end with Add block) *@
+            @if (IsDragging)
+            {
+                <BlockListDropZone @key="@("gap-end")"
+                                   Index="@State.Items.Count"
+                                   OnDrop="HandleDropAtIndex"
+                                   OnDragEnter="HandleDragEnterGap"
+                                   IsDragging="true"
+                                   ShowSlot="@(_dropIndex == State.Items.Count)"
+                                   SlotText="@SlotText(State.Items.Count)"/>
+            }
+        </div>
+
+        @if (!ReadOnly)
+        {
+            <p id="@_helpId" class="zauber-visually-hidden">@L["editors_blockGrabHelp"]</p>
         }
     }
 
     @if (!ReadOnly)
     {
-    <!-- Add New Block Button -->
-    <div class="zauber-block-add">
-        <RadzenButton @ref="_addButton" Icon="add" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
-                     Click="@(() => HandleInsert(State.Items.Count))"
-                     aria-label="@L["editors_addNewBlock"]" title="@L["editors_addNewBlock"]" />
-        <div class="zauber-help">@L["editors_addNewBlock"]</div>
-    </div>
+        @if (DepthLimitReached)
+        {
+            @* At the nesting limit Add and the insert points are left out, and this says why (R4.13, bl-00b) *@
+            <p class="block-list-limit" role="status">
+                <RadzenIcon Icon="info"/>
+                <span>@L["editors_blockDepthLimit", BlockLimits.MaxDepth]</span>
+            </p>
+        }
+        else
+        {
+            @* Add block: secondary, not full width (guide §8.3, bl-01) *@
+            <div class="block-list-add">
+                <RadzenButton @ref="_addButton" Icon="add" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                              Text="@AddLabel" Click="@(() => AddBlockAtAsync(State.Items.Count))"/>
+            </div>
+        }
     }
 
     @* What a move, an add or a removal did, for screen readers (the list changes where the focus is not) *@
@@ -120,12 +170,49 @@
     [Inject] public DialogService DialogService { get; set; } = null!;
     [Inject] public ILogger<BlockListEditorProperty> Logger { get; set; } = null!;
     [Inject] public IBlockLabelService BlockLabelService { get; set; } = null!;
+    [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
 
     private BlockListState State { get; set; } = new();
     private BlockListEditorSettingsModel SettingsModel { get; set; } = new();
     private bool IsDragging { get; set; }
     private int? DragSourceIndex { get; set; }
     private bool _typesLoaded;
+
+    // Where a dragged block would land: the place before the block at this index (the list's length: after the last).
+    // Null shows no slot: not over the list, or over the block's own place (R4.2, bl-08)
+    private int? _dropIndex;
+
+    // The block lifted from the keyboard and where it was (R4.15). While a move redraws the list the handle loses the
+    // focus for a moment; that is not the focus leaving it
+    private (Guid Id, int From)? _lifted;
+    private bool _liftMoving;
+
+    // The blocks inside each open block, for its row's summary (by block id), loaded when it opens
+    private readonly Dictionary<Guid, List<NestedBlock>> _children = new();
+
+    // The list's own ids and script: the handle's help text, and the keys a lifted block keeps for itself
+    private readonly string _helpId = $"blockGrabHelp{Guid.NewGuid():N}";
+    private ElementReference _root;
+    private RadzenButton? _bulkButton;
+    private IJSObjectReference? _script;
+    private bool _disposed;
+
+    /// <summary>A block inside an open block, as its row lists it: its label and its type's name and icon.</summary>
+    private sealed record NestedBlock(Guid Id, string Label, string TypeName, string Icon);
+
+    private const string ScriptPath = "./_content/ZauberCMS.Components/Editors/BlockListEditorProperty.razor.js";
+
+    private string ListClass => IsDragging ? "block-list-editor dragging-active" : "block-list-editor";
+
+    /// <summary>True at the nesting limit: a list in a block at level <see cref="BlockLimits.MaxDepth"/> adds none (R4.13).</summary>
+    private bool DepthLimitReached => (Scope?.Depth ?? 0) >= BlockLimits.MaxDepth;
+
+    /// <summary>Whether blocks can be added here: insert points and Add block show.</summary>
+    private bool CanAdd => !ReadOnly && !DepthLimitReached;
+
+    /// <summary>Add block's text (bl-01, guide §8.3).</summary>
+    private string AddLabel => L["editors_addBlock"];
 
     // What the list was loaded for: a new value from outside (a reload after a save) or a new scope loads it again
     private string? _loadedValue;
@@ -229,14 +316,160 @@
                 Content?.Id, PropertyAlias, missingIds.Count, string.Join(", ", missingIds));
         }
 
-        State = State with { Items = orderedItems };
+        // A block's row stays open or closed through a reload (a save) for as long as the editor is open
+        State = State with
+        {
+            Items = orderedItems,
+            Expanded = State.Expanded.Where(id => orderedItems.Any(x => x.Id == id)).ToHashSet()
+        };
         _previews.Clear();
+        _children.Clear();
         foreach (var gone in _itemRefs.Keys.Where(id => orderedItems.All(x => x.Id != id)).ToList())
         {
             _itemRefs.Remove(gone);
         }
 
         await RefreshLabelsAsync();
+        await LoadNestedBlocksAsync(orderedItems.Where(x => ReadOnly || State.IsExpanded(x.Id)));
+    }
+
+    /// <summary>
+    /// The block ids a value holds, when it is a Block List's value (a JSON list of ids); null for any other value. The
+    /// one place the list reads its value's format.
+    /// </summary>
+    internal static List<Guid>? ReadBlockIds(string? value)
+    {
+        if (value.IsNullOrWhiteSpace() || !value!.TrimStart().StartsWith('['))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<Guid>>(value)?.Where(id => id != Guid.Empty).Distinct().ToList();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Reads the blocks inside each of <paramref name="blocks"/> that is not read yet, for an open row's summary (bl-00b
+    /// "Container expanded"): from the edit's scope first, the rest from the database in one query, as the list reads
+    /// its own. A value that is not a block list, or ids that are not blocks (a picked page), add none.
+    /// </summary>
+    private async Task LoadNestedBlocksAsync(IEnumerable<Content> blocks)
+    {
+        var toRead = blocks.Where(b => !_children.ContainsKey(b.Id)).ToList();
+        if (toRead.Count == 0) return;
+
+        var idsByBlock = toRead.ToDictionary(b => b.Id, NestedIdsOf);
+        var dbIds = idsByBlock.Values.SelectMany(x => x).Distinct().Where(id => Scope?.GetDraft(id) == null).ToList();
+        var dbItems = new Dictionary<Guid, Content>();
+        if (dbIds.Count > 0)
+        {
+            try
+            {
+                var result = await ContentService.QueryContentAsync(new QueryContentParameters
+                {
+                    Ids = dbIds,
+                    AmountPerPage = dbIds.Count,
+                    NestedFilter = BaseQueryContentParameters.NestedContentFilter.Only,
+                    IncludeUnpublished = true,
+                    Cached = false
+                });
+                dbItems = result.Items.ToDictionary(x => x.Id, x => x.UnpublishedContent == null
+                    ? x
+                    : x.UnpublishedContent.JsonContent.MapBlockDraftTo(x.MapToNew()));
+            }
+            catch (Exception ex)
+            {
+                // The summary is a convenience: the row shows its preview instead
+                Logger.LogWarning(ex, "The blocks inside block(s) {BlockIds} could not be read", string.Join(", ", idsByBlock.Keys));
+            }
+        }
+
+        foreach (var (blockId, ids) in idsByBlock)
+        {
+            var nested = new List<NestedBlock>();
+            var children = ids.Select(id => Scope?.GetDraft(id) ?? dbItems.GetValueOrDefault(id)).OfType<Content>().ToList();
+            for (var i = 0; i < children.Count; i++)
+            {
+                var child = children[i];
+                State.ContentTypes.TryGetValue(child.ContentTypeId, out var type);
+                string? label = null;
+                if (type != null && !type.BlockLabel.IsNullOrWhiteSpace())
+                {
+                    try
+                    {
+                        label = await BlockLabelService.GetBlockLabelAsync(new GetBlockLabelParameters
+                        {
+                            Block = child, ElementType = type, Index = i
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogWarning(ex, "The label of block {BlockId} could not be written", child.Id);
+                    }
+                }
+
+                nested.Add(new NestedBlock(child.Id,
+                    !label.IsNullOrWhiteSpace() ? label! :
+                    !child.Name.IsNullOrWhiteSpace() ? child.Name! : L["editors_blockDefaultName", (i + 1).ToWords()],
+                    type?.Name ?? string.Empty, type?.Icon ?? "layers"));
+            }
+
+            _children[blockId] = nested;
+        }
+    }
+
+    // The ids in a block's block-list values, in its type's property order (a composition's properties after)
+    private List<Guid> NestedIdsOf(Content block)
+    {
+        State.ContentTypes.TryGetValue(block.ContentTypeId, out var type);
+        var order = type?.ContentProperties.ToDictionary(p => p.Id, p => p.SortOrder) ?? [];
+        return block.PropertyData
+            .OrderBy(v => order.TryGetValue(v.ContentTypePropertyId, out var sort) ? sort : int.MaxValue)
+            .SelectMany(v => ReadBlockIds(v.Value) ?? [])
+            .Where(id => id != block.Id)
+            .Distinct()
+            .ToList();
+    }
+
+    /// <summary>
+    /// Whether an open row shows the block's preview: a block that holds blocks lists them instead (bl-01, bl-00b
+    /// "Container expanded"), unless the site has its own preview for its type, which it then shows above the list.
+    /// Nothing while the blocks inside are being read.
+    /// </summary>
+    private bool ShowsPreview(Content item, ContentType contentType) =>
+        _children.TryGetValue(item.Id, out var nested) && (nested.Count == 0 || HasOwnPreview(contentType));
+
+    private bool HasOwnPreview(ContentType contentType) =>
+        ExtensionManager.GetInstances<IContentBlockPreview>(true).Values.Any(p => p.ContentTypeAlias == contentType.Alias);
+
+    /// <summary>An open row's list of the blocks inside it: each one's type icon, label and type name. Not links yet:
+    /// opening a block inside another from here is R4.14's.</summary>
+    private RenderFragment? NestedBlocksOf(Content item) =>
+        _children.TryGetValue(item.Id, out var nested) && nested.Count > 0
+            ? @<ul class="block-list-children" aria-label="@L["editors_nestedBlocks"]">
+                  @foreach (var child in nested)
+                  {
+                      <li class="block-list-child">
+                          <RadzenIcon Icon="@child.Icon"/>
+                          <span class="block-list-child-name zauber-truncate" title="@child.Label">@child.Label</span>
+                          <span class="block-list-child-type">@child.TypeName</span>
+                      </li>
+                  }
+              </ul>
+            : null;
+
+    /// <summary>What the dashed slot says to a screen reader: the place the dragged block would take.</summary>
+    private string? SlotText(int gap)
+    {
+        if (_dropIndex != gap || DragSourceIndex is not { } source) return null;
+        var target = gap > source ? gap - 1 : gap;
+        return L["editors_blockDropHere", target + 1, State.Items.Count];
     }
 
     /// <summary>
@@ -245,7 +478,8 @@
     /// </summary>
     private string LabelOf(int index)
     {
-        if (index < 0 || index >= State.Items.Count) return L["editors_addNewBlock"];
+        // No block there: no name (it said "Add new block", the text an insert point could fall back to)
+        if (index < 0 || index >= State.Items.Count) return string.Empty;
 
         var item = State.Items[index];
         var label = _labels.GetValueOrDefault(item.Id);
@@ -325,6 +559,11 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!ReadOnly && _script == null && !_disposed)
+        {
+            await StartScriptAsync();
+        }
+
         if (_pendingFocus is not { } focus) return;
         _pendingFocus = null;
 
@@ -344,6 +583,31 @@
                 Logger.LogDebug(ex, "The Add button was not focused");
             }
         }
+
+        // The lifted block's handle has the focus again in its new place
+        _liftMoving = false;
+    }
+
+    // The keys a lifted block keeps for itself (the arrows don't scroll, Space and Enter don't press the handle again,
+    // Escape doesn't close the panel the list is in): the list's script
+    private async Task StartScriptAsync()
+    {
+        try
+        {
+            var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ScriptPath);
+            if (_disposed)
+            {
+                await script.DisposeAsync();
+                return;
+            }
+
+            _script = script;
+            await script.InvokeVoidAsync("init", _root);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            Logger.LogDebug(ex, "The block list's key script did not start");
+        }
     }
 
     private Content GetPreviewContent(Content item)
@@ -358,9 +622,13 @@
         return preview;
     }
 
-    private async Task HandleInsert(int insertIndex)
+    /// <summary>
+    /// Adds a block at <paramref name="insertIndex"/> (an insert point, or Add block at the end): the one way in for a
+    /// new block, whatever chooses its type and opens it (R4.3, R4.4 replace what this opens, not the rows).
+    /// </summary>
+    private async Task AddBlockAtAsync(int insertIndex)
     {
-        if (ReadOnly)
+        if (!CanAdd)
         {
             return;
         }
@@ -368,11 +636,39 @@
         await OpenContentEditor(null, insertIndex);
     }
 
-    private async Task HandleEdit(int index)
+    /// <summary>Opens the block at <paramref name="index"/> (its Edit, its label, its menu's Edit; Open when read-only):
+    /// the one way in for an existing block.</summary>
+    private async Task OpenBlockAtAsync(int index)
     {
         if (index >= 0 && index < State.Items.Count)
         {
             await OpenContentEditor(State.Items[index], null);
+        }
+    }
+
+    // ---- Open and close (R4.5): per editor session only, nothing stored ----
+
+    private async Task ToggleExpandedAsync(int index)
+    {
+        if (index < 0 || index >= State.Items.Count) return;
+        var item = State.Items[index];
+        var open = !State.IsExpanded(item.Id);
+        State = State.SetExpanded(item.Id, open);
+        if (open)
+        {
+            await LoadNestedBlocksAsync([item]);
+        }
+    }
+
+    // "Collapse all" while any row is open, else "Expand all" (bl-01). Previews render one at a time per circuit
+    // (BlockPreview), each with its skeleton, so opening a hundred rows draws the list at once and fills them in
+    private async Task ToggleAllAsync()
+    {
+        var open = !State.AnyExpanded;
+        State = State.SetAllExpanded(open);
+        if (open)
+        {
+            await LoadNestedBlocksAsync(State.Items);
         }
     }
 
@@ -381,100 +677,180 @@
         if (ReadOnly || index < 0 || index >= State.Items.Count) return;
 
         var content = State.Items[index];
-        var confirmed = await DialogService.Confirm(
-            L["editors_deleteBlockConfirm"],
-            L["editors_deleteBlock"],
-            new ConfirmOptions { OkButtonText = L["general_yes"], CancelButtonText = L["general_no"] }
-        );
+        var label = LabelOf(index);
+        await LoadNestedBlocksAsync([content]);
+        var holdsBlocks = _children.TryGetValue(content.Id, out var nested) && nested.Count > 0;
 
-        if (confirmed == true)
+        // R3.9's confirm (bl-00b "Delete confirm", RV-35): the block's label, what goes with it, Cancel first and focused
+        var confirmed = await DialogService.ConfirmAsync(new AdminConfirmOptions
         {
-            // Only the list changes; the save deletes the block (and the blocks inside it) once nothing lists it
-            var label = LabelOf(index);
-            State = State.DeleteItem(content.Id);
-            _itemRefs.Remove(content.Id);
+            Title = L["editors_deleteBlock", label],
+            Text = holdsBlocks
+                ? L["editors_deleteBlockNested"] + " " + L["editors_deleteBlockConfirm"]
+                : L["editors_deleteBlockConfirm"],
+            ConfirmText = L["general_delete"],
+            Danger = true,
+            Icon = "delete"
+        });
 
-            // The focus goes to the block that took its place, else the one before it, else the Add button
-            var next = index < State.Items.Count ? State.Items[index] : index > 0 ? State.Items[index - 1] : null;
-            _pendingFocus = (next?.Id, BlockListItem.FocusTarget.Edit);
-            Announce(L["editors_blockRemoved", label]);
-            // The value first: a save made while the labels are written saves the list as it is shown
-            await NotifyChanges();
-            await RefreshLabelsAsync(LabelShowsPlace);
-        }
+        // The list may have changed while it asked
+        index = State.Items.FindIndex(x => x.Id == content.Id);
+        if (!confirmed || index < 0) return;
+
+        // Only the list changes; the save deletes the block (and the blocks inside it) once nothing lists it
+        State = State.DeleteItem(content.Id);
+        _itemRefs.Remove(content.Id);
+        _children.Remove(content.Id);
+        if (_lifted?.Id == content.Id) _lifted = null;
+
+        // The focus goes to the block that took its place, else the one before it, else the Add button
+        var next = index < State.Items.Count ? State.Items[index] : index > 0 ? State.Items[index - 1] : null;
+        _pendingFocus = (next?.Id, BlockListItem.FocusTarget.Edit);
+        Announce(L["editors_blockRemoved", label]);
+        // The value first: a save made while the labels are written saves the list as it is shown
+        await NotifyChanges();
+        await RefreshLabelsAsync(LabelShowsPlace);
     }
 
-    /// <summary>Moves the block at <paramref name="index"/> one place up (-1) or down (1): the keyboard's way to sort.</summary>
+    /// <summary>Moves the block at <paramref name="index"/> one place up (-1) or down (1): its menu's Move up and Move
+    /// down, and Alt+↑ / Alt+↓. The focus goes back to where it was on the block, in its new place.</summary>
     private async Task HandleMove(int index, int step)
     {
         var target = index + step;
         if (ReadOnly || index < 0 || index >= State.Items.Count || target < 0 || target >= State.Items.Count) return;
 
         var moved = State.Items[index];
-        State = State.ReorderItems(index, target);
+        var focus = _itemRefs.TryGetValue(moved.Id, out var row) ? row.MoveFocus : BlockListItem.FocusTarget.Menu;
+        await MoveAsync(index, target, focus);
+        AnnounceMoved(moved.Id);
+    }
 
-        // The focus stays on the button that was pressed (on the other one at the top or the bottom of the list)
-        _pendingFocus = (moved.Id, step < 0 ? BlockListItem.FocusTarget.MoveUp : BlockListItem.FocusTarget.MoveDown);
+    private async Task MoveAsync(int index, int target, BlockListItem.FocusTarget focus)
+    {
+        var moved = State.Items[index];
+        State = State.ReorderItems(index, target);
+        _pendingFocus = (moved.Id, focus);
         await NotifyChanges();
         await RefreshLabelsAsync(LabelShowsPlace);
-        AnnounceMoved(moved.Id);
         StateHasChanged();
     }
+
+    // ---- Keyboard grab mode (R4.15, bl-00b "Keyboard lifted", bl-08's callout) ----
+
+    private void HandleLift(int index)
+    {
+        if (ReadOnly || index < 0 || index >= State.Items.Count) return;
+        _lifted = (State.Items[index].Id, index);
+        Announce(L["editors_blockLiftedNamed", LabelOf(index)]);
+    }
+
+    private async Task HandleLiftedKey(string key)
+    {
+        if (_lifted is not { } lifted) return;
+        var index = State.Items.FindIndex(x => x.Id == lifted.Id);
+        if (index < 0)
+        {
+            _lifted = null;
+            return;
+        }
+
+        switch (key)
+        {
+            case "ArrowUp" when index > 0:
+            case "ArrowDown" when index < State.Items.Count - 1:
+                _liftMoving = true;
+                await MoveAsync(index, key == "ArrowUp" ? index - 1 : index + 1, BlockListItem.FocusTarget.Handle);
+                AnnounceMoved(lifted.Id);
+                break;
+            case " " or "Enter":
+                _lifted = null;
+                Announce(L["editors_blockDropped", LabelOf(index), index + 1, State.Items.Count]);
+                break;
+            case "Escape":
+                // Back where it was lifted from
+                _lifted = null;
+                var from = Math.Min(lifted.From, State.Items.Count - 1);
+                if (from != index)
+                {
+                    _liftMoving = true;
+                    await MoveAsync(index, from, BlockListItem.FocusTarget.Handle);
+                }
+
+                Announce(L["editors_blockMoveCancelled", LabelOf(from), from + 1, State.Items.Count]);
+                break;
+        }
+    }
+
+    // The focus left the lifted block's handle (Tab, a click elsewhere): it stays where it was moved to
+    private void HandleLiftBlur()
+    {
+        if (_liftMoving || _lifted is not { } lifted) return;
+        _lifted = null;
+        var index = State.Items.FindIndex(x => x.Id == lifted.Id);
+        if (index >= 0)
+        {
+            Announce(L["editors_blockDropped", LabelOf(index), index + 1, State.Items.Count]);
+        }
+    }
+
+    // ---- Dragging with the pointer (R4.2): the dashed slot where the block would land ----
 
     private void HandleDragStart(int sourceIndex)
     {
         IsDragging = true;
         DragSourceIndex = sourceIndex;
+        _dropIndex = null;
+        _lifted = null;
     }
 
     private void HandleDragEnd()
     {
         IsDragging = false;
         DragSourceIndex = null;
+        _dropIndex = null;
     }
 
-    private async Task HandleDropOnItem(int targetIndex)
+    // Over a block: the slot goes on the far side of it from where the dragged block comes, so the block takes its place
+    private void HandleDragEnterItem(int index)
     {
-        // Snapshot the source index in case another event mutates DragSourceIndex while we await.
+        if (DragSourceIndex is not { } source) return;
+        SetDropIndex(source < index ? index + 1 : index);
+    }
+
+    private void HandleDragEnterGap(int gap) => SetDropIndex(gap);
+
+    // The dragged block's own place (before it or after it) shows nothing: dropping there moves nothing
+    private void SetDropIndex(int gap)
+    {
+        if (DragSourceIndex is not { } source) return;
+        _dropIndex = gap == source || gap == source + 1 ? null : gap;
+    }
+
+    private Task HandleDropOnItem(int targetIndex) => DropAsync(_dropIndex);
+
+    private Task HandleDropAtIndex(int gap) => DropAsync(gap);
+
+    private async Task DropAsync(int? gap)
+    {
+        // Snapshot the source in case another event changes it while we await
         var sourceIndex = DragSourceIndex;
         DragSourceIndex = null;
-        if (ReadOnly)
+        _dropIndex = null;
+        IsDragging = false;
+        if (ReadOnly || sourceIndex is not { } source || gap is not { } place || source >= State.Items.Count)
         {
             return;
         }
-        if (sourceIndex.HasValue && sourceIndex.Value != targetIndex)
-        {
-            var moved = State.Items[sourceIndex.Value].Id;
-            State = State.ReorderItems(sourceIndex.Value, targetIndex);
-            await NotifyChanges();
-            await RefreshLabelsAsync(LabelShowsPlace);
-            AnnounceMoved(moved);
-        }
-    }
 
-    private async Task HandleDropAtIndex(int targetIndex)
-    {
-        // Snapshot to avoid races with concurrent drag/drop events
-        var sourceIndex = DragSourceIndex;
-        DragSourceIndex = null;
-        if (ReadOnly)
-        {
-            return;
-        }
-        if (sourceIndex.HasValue)
-        {
-            // Adjust target index if dragging down (because drop zone index is +1 of the item before it)
-            var adjustedTarget = sourceIndex.Value < targetIndex ? targetIndex - 1 : targetIndex;
+        // The place before block n is position n, or n - 1 once the dragged block above it is taken out
+        var target = Math.Min(place > source ? place - 1 : place, State.Items.Count - 1);
+        if (target == source) return;
 
-            if (sourceIndex.Value != adjustedTarget)
-            {
-                var moved = State.Items[sourceIndex.Value].Id;
-                State = State.ReorderItems(sourceIndex.Value, adjustedTarget);
-                await NotifyChanges();
-                await RefreshLabelsAsync(LabelShowsPlace);
-                AnnounceMoved(moved);
-            }
-        }
+        var moved = State.Items[source].Id;
+        State = State.ReorderItems(source, target);
+        await NotifyChanges();
+        await RefreshLabelsAsync(LabelShowsPlace);
+        AnnounceMoved(moved);
     }
 
     private async Task OpenContentEditor(Content? contentToEdit, int? insertAtIndex)
@@ -512,7 +888,9 @@
         }
         else
         {
-            contentParams.Add(nameof(ContentEditor.DefaultName), L["editors_blockDefaultName", (State.Items.Count + 1).ToWords()].Value);
+            // Named by the place it goes to (it counted the list plus one, so "Block three" could sit first)
+            var position = insertAtIndex is >= 0 && insertAtIndex.Value <= State.Items.Count ? insertAtIndex.Value : State.Items.Count;
+            contentParams.Add(nameof(ContentEditor.DefaultName), L["editors_blockDefaultName", (position + 1).ToWords()].Value);
         }
 
         ModalResult result;
@@ -564,9 +942,14 @@
         }
 
         State = contentToEdit != null ? State.UpdateItem(saved) : State.AddItem(saved, insertAtIndex);
-        // Only this block's preview changed (it, or a block inside it, was edited)
+        // Only this block's preview changed (it, or a block inside it, was edited), and the blocks inside it
         _previews.Remove(saved.Id);
+        _children.Remove(saved.Id);
         await NotifyChanges();
+        if (State.IsExpanded(saved.Id))
+        {
+            await LoadNestedBlocksAsync([saved]);
+        }
 
         // The edited block's label; an added block moves the ones after it, so the labels that show a place too
         var added = contentToEdit == null;
@@ -588,5 +971,22 @@
         _loadedValue = Value;
         await ValueChanged.InvokeAsync(Value);
         StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_script == null) return;
+        try
+        {
+            await _script.InvokeVoidAsync("dispose", _root);
+            await _script.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+        {
+            // The browser is gone with the page
+        }
+
+        _script = null;
     }
 }

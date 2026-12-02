@@ -103,4 +103,32 @@ public class BlockListStateTests
 
         Assert.Same(state, state.ReorderItems(oldIndex, newIndex));
     }
+
+    // R4.5: rows open and close for the editor's session only; the state never touches the order or the value
+    [Fact]
+    public void Rows_open_and_close_one_at_a_time_or_all_together_and_the_order_stays()
+    {
+        var a = Block("a");
+        var b = Block("b");
+        var state = StateWithSaved(a, b);
+        Assert.False(state.AnyExpanded);
+
+        state = state.SetExpanded(b.Id, true);
+        Assert.True(state.IsExpanded(b.Id));
+        Assert.False(state.IsExpanded(a.Id));
+        Assert.True(state.AnyExpanded);
+        Assert.Same(state, state.SetExpanded(b.Id, true));
+
+        state = state.SetAllExpanded(false);
+        Assert.False(state.AnyExpanded);
+        state = state.SetAllExpanded(true);
+        Assert.True(state.IsExpanded(a.Id) && state.IsExpanded(b.Id));
+
+        // A move keeps which rows are open; a removed block's open row is not counted
+        state = state.ReorderItems(0, 1).SetExpanded(a.Id, false);
+        Assert.Equal([b.Id, a.Id], state.GetSerializedIds());
+        Assert.True(state.IsExpanded(b.Id));
+        state = state.DeleteItem(b.Id);
+        Assert.False(state.AnyExpanded);
+    }
 }

@@ -1,8 +1,9 @@
-﻿@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Web
 @using Microsoft.Extensions.Logging
 @using ZauberCMS.Components.ContentComponents
 @using ZauberCMS.Core.Content.Interfaces
 @using ZauberCMS.Core.Plugins
+@implements IDisposable
 
 @* A block's preview in the Block List editor (Docs/BlockListEditor.md). The site's IContentBlockPreview is rendered
    to static HTML on the server, so the preview is a picture of the block: Blazor never owns its nodes, and clicks in
@@ -11,7 +12,15 @@
 
 @if (_html == null)
 {
-    <div class="zauber-help">@Content.Name</div>
+    @* Rendering: a skeleton after 300 ms, so a fast preview does not flash it (guide §6.12; bl-00b "Loading preview") *@
+    <div class="block-preview-loading" aria-busy="true">
+        @if (_showSkeleton)
+        {
+            <RadzenSkeleton class="zauber-skel block-preview-skel is-short"/>
+            <RadzenSkeleton class="zauber-skel block-preview-skel"/>
+            <RadzenSkeleton class="zauber-skel block-preview-skel is-mid"/>
+        }
+    </div>
 }
 else if (Stylesheets.Count > 0)
 {
@@ -39,6 +48,24 @@ else
     private string? _html;
     private Content? _renderedFor;
     private bool _pushToShadowRoot;
+    private bool _showSkeleton;
+    private bool _disposed;
+
+    // How long a render runs before its skeleton shows (guide §6.12)
+    private static readonly TimeSpan SkeletonDelay = TimeSpan.FromMilliseconds(300);
+
+    protected override void OnInitialized()
+    {
+        _ = ShowSkeletonLaterAsync();
+    }
+
+    private async Task ShowSkeletonLaterAsync()
+    {
+        await Task.Delay(SkeletonDelay);
+        if (_disposed || _html != null) return;
+        _showSkeleton = true;
+        await InvokeAsync(StateHasChanged);
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -112,4 +139,6 @@ else
             return "<div>" + System.Net.WebUtility.HtmlEncode(L["editors_previewFailed", block.Name ?? string.Empty].Value) + "</div>";
         }
     }
+
+    public void Dispose() => _disposed = true;
 }

@@ -27,9 +27,6 @@
   <data name="editors_addMedia" xml:space="preserve">
     <value>Add media</value>
   </data>
-  <data name="editors_addNewBlock" xml:space="preserve">
-    <value>Add new block</value>
-  </data>
   <data name="editors_apiKeyPicker" xml:space="preserve">
     <value>API key picker</value>
     <comment>Property editor list: the API Key Picker's name</comment>
@@ -209,19 +206,16 @@
     <value>Turns the date picker into a time picker.</value>
   </data>
   <data name="editors_deleteBlock" xml:space="preserve">
-    <value>Delete block</value>
-    <comment>The confirm's title</comment>
+    <value>Delete '{0}'?</value>
+    <comment>The block delete confirm's title (R4.1, R3.9's confirm; bl-00b). {0} = the block's label or name</comment>
   </data>
   <data name="editors_deleteBlockConfirm" xml:space="preserve">
-    <value>Are you sure you want to delete this block?</value>
+    <value>Nothing is deleted until you save the page.</value>
+    <comment>The block delete confirm's text: the block goes from the list now and from the site when the page is saved</comment>
   </data>
   <data name="editors_deletedItemsRemoved" xml:space="preserve">
     <value>Deleted items removed</value>
     <comment>A notification's summary</comment>
-  </data>
-  <data name="editors_deleteItem" xml:space="preserve">
-    <value>Delete {0}</value>
-    <comment>{0} = the block's name</comment>
   </data>
   <data name="editors_dictionaryManager" xml:space="preserve">
     <value>Simple dictionary manager</value>
@@ -1028,14 +1022,6 @@
     <value>Add a block before {0}</value>
     <comment>The button between two blocks (and above the first); {0} = the next block's label or name</comment>
   </data>
-  <data name="editors_moveBlockUp" xml:space="preserve">
-    <value>Move {0} up</value>
-    <comment>{0} = the block's label or name</comment>
-  </data>
-  <data name="editors_moveBlockDown" xml:space="preserve">
-    <value>Move {0} down</value>
-    <comment>{0} = the block's label or name</comment>
-  </data>
   <data name="editors_blockUnpublished" xml:space="preserve">
     <value>Unpublished</value>
     <comment>Shown on a block that is not published</comment>
@@ -1286,6 +1272,82 @@
   <data name="editors_blockChangesNotKeptText" xml:space="preserve">
     <value>The page was reloaded while the block was open: open the block again and redo the changes.</value>
     <comment>Text of the editors_blockChangesNotKept toast</comment>
+  </data>
+  <data name="editors_deleteBlockNested" xml:space="preserve">
+    <value>Everything inside it is removed too.</value>
+    <comment>Before editors_deleteBlockConfirm in the block delete confirm, only when the block holds blocks</comment>
+  </data>
+  <data name="editors_addHere" xml:space="preserve">
+    <value>Add here</value>
+    <comment>The insert point's visible text between two blocks (R4.2; its name is editors_addBlockBefore)</comment>
+  </data>
+  <data name="editors_blockSettingsFor" xml:space="preserve">
+    <value>Settings for {0}</value>
+    <comment>A block row's Settings button, for a type with a settings element type (RV-35). {0} = the block's label or name</comment>
+  </data>
+  <data name="editors_moveUp" xml:space="preserve">
+    <value>Move up</value>
+    <comment>A block row's menu item: moves the block one place up (Alt+Up)</comment>
+  </data>
+  <data name="editors_moveDown" xml:space="preserve">
+    <value>Move down</value>
+    <comment>A block row's menu item: moves the block one place down (Alt+Down)</comment>
+  </data>
+  <data name="editors_deleteBlockMenu" xml:space="preserve">
+    <value>Delete…</value>
+    <comment>A block row's menu item: asks, then deletes the block (Delete)</comment>
+  </data>
+  <data name="editors_blockHandle" xml:space="preserve">
+    <value>Move {0}. Press Space to lift</value>
+    <comment>A block row's drag handle (R4.15). {0} = the block's label or name</comment>
+  </data>
+  <data name="editors_blockGrabHelp" xml:space="preserve">
+    <value>Space lifts the block. Arrow keys move it. Space drops it. Escape cancels.</value>
+    <comment>The description of every block's handle, for screen readers</comment>
+  </data>
+  <data name="editors_blockLifted" xml:space="preserve">
+    <value>Lifted. ↑ ↓ to move, Space to drop, Esc to cancel</value>
+    <comment>A lifted block's meta line, in place of its type</comment>
+  </data>
+  <data name="editors_blockLiftedNamed" xml:space="preserve">
+    <value>{0} lifted. Arrow keys move it, Space drops it, Escape cancels.</value>
+    <comment>Said to a screen reader when a block is lifted. {0} = the block's label or name</comment>
+  </data>
+  <data name="editors_blockDropped" xml:space="preserve">
+    <value>{0} dropped at position {1} of {2}</value>
+    <comment>Said to a screen reader when a lifted block is dropped. {0} = the block's label or name; {1} = its place from 1; {2} = how many blocks the list has</comment>
+  </data>
+  <data name="editors_blockMoveCancelled" xml:space="preserve">
+    <value>{0} put back at position {1} of {2}</value>
+    <comment>Said to a screen reader when Escape puts a lifted block back. {0} = the block's label or name; {1} = its place from 1; {2} = how many blocks the list has</comment>
+  </data>
+  <data name="editors_blockDropHere" xml:space="preserve">
+    <value>Drop here, position {0} of {1}</value>
+    <comment>The dashed slot where a dragged block would land, for screen readers. {0} = the place from 1; {1} = how many blocks the list has</comment>
+  </data>
+  <data name="editors_expandBlock" xml:space="preserve">
+    <value>Expand {0}</value>
+    <comment>A block row's toggle that shows its preview (R4.5). {0} = the block's label or name</comment>
+  </data>
+  <data name="editors_collapseBlock" xml:space="preserve">
+    <value>Collapse {0}</value>
+    <comment>A block row's toggle that hides its preview. {0} = the block's label or name</comment>
+  </data>
+  <data name="editors_expandAll" xml:space="preserve">
+    <value>Expand all</value>
+    <comment>The block list's toggle while every row is closed</comment>
+  </data>
+  <data name="editors_collapseAll" xml:space="preserve">
+    <value>Collapse all</value>
+    <comment>The block list's toggle while any row is open</comment>
+  </data>
+  <data name="editors_nestedBlocks" xml:space="preserve">
+    <value>Nested blocks</value>
+    <comment>The list of the blocks inside an open block's row, for screen readers</comment>
+  </data>
+  <data name="editors_blockDepthLimit" xml:space="preserve">
+    <value>Blocks can't be nested deeper than {0} levels.</value>
+    <comment>In place of Add block at the nesting limit (R4.13; BlockLimits.MaxDepth). {0} = the most levels</comment>
   </data>
   <data name="editors_mediaSaved_one" xml:space="preserve">
     <value>{0} file uploaded</value>

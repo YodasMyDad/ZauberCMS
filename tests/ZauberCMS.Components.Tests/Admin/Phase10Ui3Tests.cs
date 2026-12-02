@@ -50,7 +50,9 @@ public class Phase10Ui3Tests
         // The upload's drop zone is the mock-up's dashed box in the control's border colour (R3.17, editors/e05-d)
         Assert.Contains("border: var(--rz-border-width) dashed var(--zauber-color-border-control);", upload, StringComparison.Ordinal);
         Assert.Contains("color-mix(in srgb, var(--rz-text-color) 35%, transparent)", media, StringComparison.Ordinal);
-        Assert.Contains("color-mix(in srgb, var(--rz-primary) 2%, transparent)", blocks, StringComparison.Ordinal);
+        // The block list's drag tint went with R4.2 (bl-08 draws none): its rows and the blocks inside an open one are
+        // on the theme's surfaces
+        Assert.Contains("background-color: var(--zauber-color-surface-alt);", blocks, StringComparison.Ordinal);
         // The side panel is the one side-panel shell (UI redesign R3.1): its sheet has the one width
         Assert.Contains(".side-panel .zauber-panel-sheet {", modal, StringComparison.Ordinal);
     }

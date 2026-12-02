@@ -73,4 +73,37 @@ public record BlockListState
 
     /// <summary>The block ids in order: the property value.</summary>
     public List<Guid> GetSerializedIds() => Items.Select(x => x.Id).ToList();
+
+    /// <summary>
+    /// The blocks shown open (their preview, or the blocks inside them, under their row; UI redesign R4.5). Kept for the
+    /// editor's session only: nothing is stored, and every block starts closed (guide §8.2).
+    /// </summary>
+    public HashSet<Guid> Expanded { get; init; } = [];
+
+    /// <summary>Whether the block's row is open.</summary>
+    public bool IsExpanded(Guid contentId) => Expanded.Contains(contentId);
+
+    /// <summary>Opens or closes one block's row.</summary>
+    public BlockListState SetExpanded(Guid contentId, bool expanded)
+    {
+        if (expanded == Expanded.Contains(contentId)) return this;
+        var newExpanded = new HashSet<Guid>(Expanded);
+        if (expanded)
+        {
+            newExpanded.Add(contentId);
+        }
+        else
+        {
+            newExpanded.Remove(contentId);
+        }
+
+        return this with { Expanded = newExpanded };
+    }
+
+    /// <summary>Whether any block in the list is open: the list's one toggle then says "Collapse all", else "Expand all".</summary>
+    public bool AnyExpanded => Items.Any(x => Expanded.Contains(x.Id));
+
+    /// <summary>Opens every block of the list (<paramref name="expanded"/> true) or closes them all; the order stays.</summary>
+    public BlockListState SetAllExpanded(bool expanded) =>
+        this with { Expanded = expanded ? Items.Select(x => x.Id).ToHashSet() : [] };
 }

@@ -169,13 +169,14 @@ public class ReadOnlyEditorsAndSortTests
         Assert.DoesNotContain("aria-label=\"Edit Intro\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-label=\"Delete Intro\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-label=\"Move Intro up\"", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Add new block", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Add block", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("aria-haspopup=\"menu\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("block-drop-zone", html, StringComparison.Ordinal);
         Assert.Contains("draggable=\"false\"", html, StringComparison.Ordinal);
 
         var editable = await RenderBlockListAsync(readOnly: false, new Content { Name = "Intro", ContentTypeId = PlainTypeId, IsNestedContent = true, Published = true });
         Assert.Matches("<button [^>]*aria-label=\"Edit Intro\"", editable);
-        Assert.Contains("Add new block", editable, StringComparison.Ordinal);
+        Assert.Contains("Add block", editable, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -591,6 +592,8 @@ public class ReadOnlyEditorsAndSortTests
         {
             services.AddSingleton<DialogService>();
             services.AddSingleton<NotificationService>();
+            // A row's ⋮ menu (R4.15)
+            services.AddSingleton<ContextMenuService>();
             services.AddScoped<ExtensionManager>();
             services.AddScoped<IBlockLabelService, BlockLabelService>();
             services.AddSingleton(Fake<ZauberCMS.Core.Shared.Services.ICacheService>.Create((_, args) =>

@@ -1,95 +1,63 @@
-﻿@* Between two blocks: a button that adds a block at this place (Umbraco's inline create button), which the keyboard
-   reaches with Tab and opens when focused, and the place a dragged block is dropped on (ZA-318, Roadmap D210) *@
-<button type="button"
-        class="block-drop-zone @(IsHovered ? "active" : "") @(IsInsertMode ? "insert-mode" : "drop-mode")"
-        aria-label="@Name"
-        title="@Name"
-        @onmousemove="HandleMouseMove"
-        @onmouseenter="HandleMouseEnter"
-        @onmouseleave="HandleMouseLeave"
-        @ondragover="HandleDragOver"
-        @ondragover:preventDefault
-        @ondragenter="HandleDragEnter"
-        @ondragleave="HandleDragLeave"
-        @ondrop="HandleDrop"
-        @onclick="HandleClick">
-    <span class="drop-zone-content">
-        @* Where the pointer is along the line: the one value set on the element, a custom property its class reads *@
-        <span class="drop-zone-icon" style="--zc-drop-zone-x: @IconX(IconLeftPosition)">
-            <RadzenIcon Icon="add" class="zauber-icon-sm"/>
+﻿@* The place before a block (UI redesign R4.2; guide §8.3, §8.4; mock-ups blocklist/bl-00b "Hover", bl-01, bl-08). Not
+   dragging, it is a button that adds a block here (Umbraco's inline create button), named for the block it comes
+   before ("Add a block before Opening hours"): an accent line with "Add here" over it shows when the pointer or the
+   keyboard is on it, and always on touch. While a block is dragged it is the place the block lands: the list shows the
+   dashed slot here (ShowSlot) where the dragged block would go, and a drop here moves it (ZA-318, Roadmap D210). *@
+@if (IsDragging)
+{
+    <div class="block-drop-zone drop-mode @(ShowSlot ? "has-slot" : null)"
+         role="presentation"
+         @ondragenter="HandleDragEnter"
+         @ondragover:preventDefault
+         @ondrop="HandleDrop">
+        @if (ShowSlot)
+        {
+            <div class="block-drop-slot"><span class="zauber-visually-hidden">@SlotText</span></div>
+        }
+    </div>
+}
+else
+{
+    <button type="button"
+            class="block-drop-zone insert-mode"
+            aria-label="@Name"
+            title="@Name"
+            @onclick="HandleClick">
+        <span class="block-drop-zone-line" aria-hidden="true"></span>
+        <span class="block-drop-zone-pill" aria-hidden="true">
+            <RadzenIcon Icon="add"/>
+            <span>@L["editors_addHere"]</span>
         </span>
-    </span>
-</button>
+    </button>
+}
 
 @code {
     [Parameter, EditorRequired] public int Index { get; set; }
     [Parameter] public EventCallback<int> OnInsert { get; set; }
     [Parameter] public EventCallback<int> OnDrop { get; set; }
+
+    /// <summary>The pointer is over the place while a block is dragged (no Add button then).</summary>
+    [Parameter] public EventCallback<int> OnDragEnter { get; set; }
     [Parameter] public bool IsDragging { get; set; }
 
-    /// <summary>The button's name, what it adds where ("Add a block before FAQ: Opening hours"). Unset: "Add New Block".</summary>
+    /// <summary>True when the dragged block would land here: the dashed slot shows (bl-08).</summary>
+    [Parameter] public bool ShowSlot { get; set; }
+
+    /// <summary>What the slot says to a screen reader ("Drop here, position 3 of 6").</summary>
+    [Parameter] public string? SlotText { get; set; }
+
+    /// <summary>The button's name, what it adds where ("Add a block before FAQ: Opening hours"). Unset: "Add block".</summary>
     [Parameter] public string? Label { get; set; }
 
-    private bool IsHovered { get; set; }
-    private bool IsMouseInside { get; set; }
-    private double IconLeftPosition { get; set; } = 50; // Start at a reasonable position
+    private string Name => Label ?? L["editors_addBlock"];
 
-    /// <summary>Where the add button sits along the line, the value of the custom property its class reads. Written the
-    /// invariant way whatever the admin's language: the pointer's offset may have a fraction, and a comma would end the
-    /// value.</summary>
-    internal static string IconX(double left) =>
-        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{left}px");
-    private bool IsInsertMode => !IsDragging;
-
-    private string Name => Label ?? L["editors_addNewBlock"];
-
-    private void HandleMouseMove(MouseEventArgs e)
+    private async Task HandleDragEnter(DragEventArgs e)
     {
-        if (!IsInsertMode || !IsMouseInside) return;
-
-        // Use offsetX which gives position relative to the element - no JS interop needed!
-        var iconRadius = 16; // Half of 32px icon width
-
-        // e.OffsetX is relative to the element we're hovering over
-        IconLeftPosition = Math.Max(iconRadius, e.OffsetX);
-    }
-
-    private void HandleMouseEnter(MouseEventArgs e)
-    {
-        IsMouseInside = true;
-
-        if (IsInsertMode)
-        {
-            // Get initial position
-            HandleMouseMove(e);
-        }
-    }
-
-    private void HandleMouseLeave(MouseEventArgs e)
-    {
-        IsMouseInside = false;
-        // Don't reset position - keep it where it was so it doesn't jump when opacity fades out
-    }
-
-    private void HandleDragOver(DragEventArgs e)
-    {
-        // This is called continuously while dragging over - no logging to avoid spam
-        // The @ondragover:preventDefault handles the actual prevention
-    }
-
-    private void HandleDragEnter(DragEventArgs e)
-    {
-        IsHovered = true;
-    }
-
-    private void HandleDragLeave(DragEventArgs e)
-    {
-        IsHovered = false;
+        await OnDragEnter.InvokeAsync(Index);
     }
 
     private async Task HandleDrop(DragEventArgs e)
     {
-        IsHovered = false;
         await OnDrop.InvokeAsync(Index);
     }
 

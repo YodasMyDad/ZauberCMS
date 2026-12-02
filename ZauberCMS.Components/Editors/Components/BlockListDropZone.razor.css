@@ -1,91 +1,108 @@
-/* The place between two blocks: a thin line that opens to an add button where the pointer is (its position the custom
-   property --zc-drop-zone-x, set on the icon), and the place a dragged block is dropped on. Token values only.
-   A target 24px high (WCAG 2.5.8; 44px at 768px and below, guide §9, below), so the blocks are 24px apart: it was
-   12px, and axe's target-size failed at 390 (ZA-669). Its negative margin takes back the rows' own margin, so it
-   covers no part of a row and no row's button. */
+/* The place before a block (UI redesign R4.2; guide §8.3, §8.4; mock-ups blocklist/bl-00b "Hover", bl-01, bl-08; the
+   mock-ups' .zbl-gap, .zbl-insert, .zbl-drop). Token values only.
+   Not dragging: a button the width of the list, a 24px target (WCAG 2.5.8; 44px at 768px and below, guide §9) over
+   the 8px between two rows. Its negative margin takes it 8px over each row's edge, which is the rows' padding, so it
+   covers no row's control (ZA-669, ZA-752). On hover and focus an accent line and the "Add here" pill show. */
 .block-drop-zone {
     position: relative;
     display: block;
     width: 100%;
     height: var(--zauber-space-6);
-    margin: calc(var(--zauber-space-1) * -1) 0;
+    margin: calc(var(--zauber-space-2) * -1) 0;
     padding: 0;
     border: 0;
     background: none;
-    cursor: pointer;
-    transition: all var(--zauber-motion-base);
+    z-index: var(--zauber-z-raised);
 }
 
 .block-drop-zone.insert-mode {
     cursor: pointer;
 }
 
-.block-drop-zone.drop-mode {
-    cursor: move;
-}
-
-.drop-zone-content {
+.block-drop-zone-line, .block-drop-zone-pill {
     position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
     opacity: 0;
-    transition: opacity var(--zauber-motion-base);
+    transition: opacity var(--zauber-motion-fast);
     pointer-events: none;
 }
 
-/* Only show drop zone content during drag operations */
-.block-drop-zone.drop-mode.active .drop-zone-content,
-.block-drop-zone.drop-mode:hover .drop-zone-content {
-    opacity: 1;
-}
-
-/* Insert mode shows content on hover, and when the keyboard is on it */
-.block-drop-zone.insert-mode:hover .drop-zone-content,
-.block-drop-zone.insert-mode:focus-visible .drop-zone-content {
-    opacity: 1;
-}
-
-.drop-zone-icon {
-    position: absolute;
-    left: var(--zc-drop-zone-x);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--zauber-space-6);
-    height: var(--zauber-space-6);
+/* The line: 2px of accent across the middle */
+.block-drop-zone-line {
+    inset-inline: 0;
+    top: calc(50% - var(--zauber-size-underline) / 2);
+    height: var(--zauber-size-underline);
     border-radius: var(--zauber-radius-full);
-    background-color: var(--rz-primary);
-    color: var(--rz-on-primary);
-    box-shadow: var(--rz-shadow-2);
-    z-index: var(--zauber-z-raised);
+    background-color: var(--zauber-color-accent);
+}
+
+/* The pill: an outlined small button's look, "+ Add here", in the middle of the line */
+.block-drop-zone-pill {
+    left: 50%;
+    top: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--zauber-space-1);
+    height: var(--zauber-space-6);
+    padding-inline: var(--zauber-space-2) calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+    border: var(--rz-border-width) solid var(--zauber-color-border-control);
+    border-radius: var(--zauber-radius-full);
+    background-color: var(--zauber-color-surface);
+    color: var(--zauber-color-text);
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    font-weight: 500;
     transform: translateX(-50%);
-    transition: left var(--zauber-motion-fast), box-shadow var(--zauber-motion-base), background-color var(--zauber-motion-base);
-    pointer-events: none;
+    --rz-icon-size: var(--zauber-space-4);
 }
 
-/* Enhanced glow during drag operations: the theme's primary, darker, with a glow of the same colour */
-.block-drop-zone.drop-mode.active .drop-zone-icon,
-.block-drop-zone.drop-mode:hover .drop-zone-icon {
-    background-color: var(--rz-primary-dark);
-    box-shadow: 0 0 0 calc(var(--rz-border-width) * 3) color-mix(in srgb, var(--rz-primary) 30%, transparent),
-                0 var(--zauber-space-2) var(--zauber-space-6) color-mix(in srgb, var(--rz-primary) 60%, transparent);
-}
-
-/* Hovered or focused, the zone keeps its 24px and the add button fits in it (24px): it grew to 32px for a 32px
-   button, 4px into each row beside it (the rows' margin is 4px), over the top of the next row's Move up (ZA-752) */
-
-/* A touch target at 768px and below, hovered or not (guide §9, §10) */
-@media (max-width: 768px) {
-    .block-drop-zone,
-    .block-drop-zone.insert-mode:hover,
-    .block-drop-zone.insert-mode:focus-visible {
-        height: var(--zauber-size-touch-target);
-        margin: calc(var(--zauber-space-1) * -1) 0;
-    }
+.block-drop-zone.insert-mode:hover .block-drop-zone-line, .block-drop-zone.insert-mode:hover .block-drop-zone-pill,
+.block-drop-zone.insert-mode:focus-visible .block-drop-zone-line, .block-drop-zone.insert-mode:focus-visible .block-drop-zone-pill {
+    opacity: 1;
 }
 
 .block-drop-zone:focus-visible {
+    outline: none;
+}
+
+/* The keyboard's ring goes round the pill, the button's visible part */
+.block-drop-zone.insert-mode:focus-visible .block-drop-zone-pill {
     outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
     outline-offset: var(--zauber-focus-offset);
+}
+
+/* While a block is dragged the places are where it lands: no Add button, and the dashed slot (56px, the row's height)
+   where it would go, which takes its room between the rows (bl-08) */
+.block-drop-zone.drop-mode {
+    height: var(--zauber-space-6);
+}
+
+.block-drop-zone.drop-mode.has-slot {
+    height: auto;
+    margin-block: 0;
+    padding-block: var(--zauber-space-2);
+}
+
+.block-drop-slot {
+    height: calc(var(--zauber-space-9) + var(--zauber-space-2));
+    border: var(--zauber-size-underline) dashed var(--zauber-color-accent);
+    border-radius: var(--zauber-radius-lg);
+    background-color: var(--zauber-color-accent-tint);
+}
+
+/* A touch target at 768px and below (guide §9, §10), and the pill always there on touch */
+@media (max-width: 768px) {
+    .block-drop-zone,
+    .block-drop-zone.drop-mode {
+        height: var(--zauber-size-touch-target);
+        margin: calc(var(--zauber-space-1) * -1) 0;
+    }
+
+    .block-drop-zone-pill {
+        top: calc((var(--zauber-size-touch-target) - var(--zauber-space-6)) / 2);
+    }
+}
+
+@media (hover: none) {
+    .block-drop-zone.insert-mode .block-drop-zone-pill {
+        opacity: 1;
+    }
 }

@@ -1,120 +1,134 @@
 ﻿@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.ContextMenus
 @using ZauberCMS.Core.Content.Models
 
-@* One block: a group named by its label, with its preview, and buttons to move it up or down (the keyboard's way to
-   sort, besides dragging), edit and delete it, each named with the label (ZA-318, Roadmap D210, D211). Read-only (a
-   page in the recycle bin, D460) it is not dragged, moved or deleted, and its one button opens it to read *@
-<div class="block-list-item @(IsDragging ? "dragging" : "") @(IsDropTarget ? "drop-target" : "")"
+@* One block's row (UI redesign R4.1, R4.5, R4.15; guide §8.1, §8.2; mock-ups blocklist/bl-00b, bl-01, bl-08): a compact
+   card that is a group named by the block's label. The handle (drag it, or press Space on it to lift the block and
+   move it with the arrow keys), the open/close toggle, the type's icon (neutral), the label with a meta line of the
+   type's name and description, the Unpublished badge, then Edit, Settings (only when the list gives the block a
+   settings view) and the ⋮ menu (Edit, Settings, Move up, Move down, Delete…). Open, it shows the block's preview, or
+   the blocks inside it. Alt+↑ / Alt+↓ move the block and Delete deletes it from any of its buttons. Read-only (a page in
+   the recycle bin, D460) it shows its preview, and its one action opens it to read. *@
+<div class="@RowClass"
      role="group"
      aria-label="@Name"
-     draggable="@(ReadOnly ? "false" : "true")"
+     draggable="@(Draggable ? "true" : "false")"
      @ondragstart="HandleDragStart"
      @ondragend="HandleDragEnd"
      @ondragenter="HandleDragEnter"
-     @ondragleave="HandleDragLeave"
-     @ondragover="HandleDragOver"
      @ondragover:preventDefault
      @ondrop="HandleDrop">
+    <div class="block-list-item-row">
+        @if (!ReadOnly)
+        {
+            @* The keyboard's way to drag (R4.15): Space or Enter lifts the block, the arrows move it, Space or Enter drops
+               it and Escape puts it back (the list's script keeps those keys from scrolling or closing a panel). A click
+               of the pointer does nothing here: the pointer drags *@
+            <button type="button" class="block-list-item-handle" @ref="_handle"
+                    draggable="false"
+                    aria-label="@L["editors_blockHandle", Name]"
+                    aria-describedby="@HelpId"
+                    aria-pressed="@(Lifted ? "true" : "false")"
+                    @onclick="HandleHandleClick"
+                    @onkeydown="HandleHandleKey"
+                    @onblur="HandleHandleBlur">
+                <RadzenIcon Icon="drag_indicator"/>
+            </button>
+            <RadzenButton @ref="_toggle" class="block-list-item-toggle" Icon="chevron_right" ButtonStyle="ButtonStyle.Base"
+                          Variant="Variant.Text" Size="ButtonSize.Small" draggable="false"
+                          aria-expanded="@(Expanded ? "true" : "false")"
+                          aria-controls="@(Expanded ? BodyId : null)"
+                          aria-label="@(Expanded ? L["editors_collapseBlock", Name] : L["editors_expandBlock", Name])"
+                          title="@(Expanded ? L["editors_collapseBlock", Name] : L["editors_expandBlock", Name])"
+                          Click="@(() => OnToggleExpanded.InvokeAsync(Index))"
+                          @onkeydown="@(e => HandleRowKey(e, FocusTarget.Toggle))"/>
+        }
+        <span class="block-list-item-icon" aria-hidden="true"><RadzenIcon Icon="@(ContentType.Icon ?? "layers")"/></span>
 
-    @* The frame's colours are the theme's (BlockListItem.razor.css): a draft's warning tint, the drop target's primary *@
-    <div class="block-list-item-frame @(Content.Published ? "" : "block-list-item-frame-draft") @(IsDropTarget ? "block-list-item-frame-target" : "") @(IsDragging ? "block-list-item-frame-dragging" : "")">
-        <!-- Drag Handle Icon with visual feedback -->
-        <div class="block-list-item-handle @(ReadOnly ? "" : "block-list-item-handle-draggable") block-list-item-icon">
-            <RadzenIcon Icon="@(IsDragging ? "drag_indicator" : ContentType.Icon ?? "layers")" class="@(IsDragging ? "block-list-item-type-icon block-list-item-type-icon-dragging" : "block-list-item-type-icon")"/>
-            @if (!Content.Published)
+        <div class="block-list-item-text">
+            @* One line, cut with an ellipsis: the full label is its tooltip and the group's name (ZA-656) *@
+            <span class="block-list-item-name zauber-truncate" title="@Name">@Name</span>
+            @if (Lifted)
             {
-                <RadzenIcon Icon="unpublished" class="block-list-item-draft-mark"/>
+                <span class="block-list-item-meta is-lifted">@L["editors_blockLifted"]</span>
+            }
+            else
+            {
+                <span class="block-list-item-meta zauber-truncate">
+                    <span>@ContentType.Name</span>
+                    @if (!ContentType.Description.IsNullOrWhiteSpace())
+                    {
+                        <span class="block-list-item-sep" aria-hidden="true">·</span>
+                        <span>@ContentType.Description</span>
+                    }
+                </span>
             }
         </div>
 
-        <!-- Preview Content -->
-        <div class="block-list-item-preview">
-            <div class="block-list-item-label">
-                @* One line, cut with an ellipsis: the full label is its tooltip and the group's name (ZA-656) *@
-                <span class="block-list-item-name zauber-truncate" title="@Name">@Name</span>
-                @if (!Content.Published)
+        @if (!Content.Published)
+        {
+            <span class="block-list-item-unpublished" id="@UnpublishedId">@L["editors_blockUnpublished"]</span>
+        }
+
+        <div class="block-list-item-actions">
+            @* Read-only, Open is a link, not a button: the page's read-only fields are a disabled fieldset (D421), which
+               disables every button inside it, so a button could not open the block (D462). A link is not a form
+               control, so the fieldset leaves it usable, by pointer and by Enter and Space. *@
+            @if (ReadOnly)
+            {
+                <a role="button" tabindex="0" href="#"
+                   class="block-list-item-open"
+                   @ref="_edit"
+                   draggable="false"
+                   aria-label="@L["editors_openItem", Name]"
+                   aria-describedby="@(Content.Published ? null : UnpublishedId)"
+                   @onclick="HandleEdit"
+                   @onclick:preventDefault
+                   @onclick:stopPropagation
+                   @onkeydown="OpenByKey"
+                   @onkeydown:stopPropagation>
+                    <RadzenIcon Icon="visibility"/>
+                    <span>@L["general_open"]</span>
+                </a>
+            }
+            else
+            {
+                <RadzenButton @ref="_editButton" Icon="edit" ButtonStyle="ButtonStyle.Base"
+                              Variant="Variant.Text" Size="ButtonSize.Small" draggable="false"
+                              aria-label="@L["editors_editItem", Name]"
+                              aria-describedby="@(Content.Published ? null : UnpublishedId)"
+                              title="@L["general_edit"]"
+                              Click="HandleEdit"
+                              @onkeydown="@(e => HandleRowKey(e, FocusTarget.Edit))"/>
+                @if (HasSettings)
                 {
-                    <span class="block-list-item-unpublished" id="@UnpublishedId">@L["editors_blockUnpublished"]</span>
+                    <RadzenButton class="block-list-item-settings" Icon="tune" ButtonStyle="ButtonStyle.Base"
+                                  Variant="Variant.Text" Size="ButtonSize.Small" draggable="false"
+                                  aria-label="@L["editors_blockSettingsFor", Name]"
+                                  title="@L["general_settings"]"
+                                  Click="HandleSettings"
+                                  @onkeydown="@(e => HandleRowKey(e, FocusTarget.Edit))"/>
                 }
-            </div>
-            <BlockPreview Content="@(PreviewContent ?? Content)" ContentType="@ContentType" Stylesheets="@Stylesheets"/>
+                <BlockRowMenu @ref="_menu" Label="@L["general_actionsFor", Name]"
+                              Items="MenuItems" draggable="false"
+                              @onkeydown="@(e => HandleRowKey(e, FocusTarget.Menu))"/>
+            }
         </div>
-
-        <!-- Move up and down: the keyboard's way to sort (offered when the list handles them) -->
-        @if (!ReadOnly && (OnMoveUp.HasDelegate || OnMoveDown.HasDelegate))
-        {
-        <div class="block-list-item-moves block-list-item-icon">
-            <button type="button" class="block-list-item-move" @ref="_moveUp"
-                    hidden="@(!OnMoveUp.HasDelegate)"
-                    draggable="false"
-                    disabled="@(Index <= 0)"
-                    aria-label="@L["editors_moveBlockUp", Name]"
-                    title="@L["editors_moveBlockUp", Name]"
-                    @onclick="HandleMoveUp"
-                    @onclick:stopPropagation>
-                <RadzenIcon Icon="keyboard_arrow_up"/>
-            </button>
-            <button type="button" class="block-list-item-move" @ref="_moveDown"
-                    hidden="@(!OnMoveDown.HasDelegate)"
-                    draggable="false"
-                    disabled="@(Index >= Count - 1)"
-                    aria-label="@L["editors_moveBlockDown", Name]"
-                    title="@L["editors_moveBlockDown", Name]"
-                    @onclick="HandleMoveDown"
-                    @onclick:stopPropagation>
-                <RadzenIcon Icon="keyboard_arrow_down"/>
-            </button>
-        </div>
-        }
-
-        @* Read-only, Open is a link, not a button: the page's read-only fields are a disabled fieldset (D421), which
-           disables every button inside it, so a button could not open the block (D462). A link is not a form control,
-           so the fieldset leaves it usable, by pointer and by Enter and Space. *@
-        @if (ReadOnly)
-        {
-            <a role="button" tabindex="0" href="#"
-               class="block-list-item-action block-list-item-icon"
-               @ref="_edit"
-               draggable="false"
-               aria-label="@L["editors_openItem", Name]"
-               aria-describedby="@(Content.Published ? null : UnpublishedId)"
-               title="@L["general_open"]"
-               @onclick="HandleEdit"
-               @onclick:preventDefault
-               @onclick:stopPropagation
-               @onkeydown="OpenByKey"
-               @onkeydown:stopPropagation>
-                <RadzenIcon Icon="visibility"/>
-            </a>
-        }
-        else
-        {
-        <!-- Edit Button -->
-        <button type="button" class="block-list-item-action block-list-item-icon"
-                @ref="_edit"
-                draggable="false"
-                aria-label="@L["editors_editItem", Name]"
-                aria-describedby="@(Content.Published ? null : UnpublishedId)"
-                title="@L["general_edit"]"
-                @onclick="HandleEdit"
-                @onclick:stopPropagation>
-            <RadzenIcon Icon="edit"/>
-        </button>
-        }
-
-        @if (!ReadOnly)
-        {
-        <!-- Delete Button -->
-        <button type="button" class="block-list-item-action block-list-item-icon"
-                draggable="false"
-                aria-label="@L["editors_deleteItem", Name]"
-                title="@L["general_delete"]"
-                @onclick="HandleDelete"
-                @onclick:stopPropagation>
-            <RadzenIcon Icon="delete"/>
-        </button>
-        }
     </div>
+
+    @if (Expanded)
+    {
+        <div class="block-list-item-body" id="@BodyId">
+            @if (ShowPreview)
+            {
+                <div class="block-list-item-preview" role="group" aria-label="@L["general_preview"]">
+                    <div class="block-list-item-preview-tag" aria-hidden="true">@L["general_preview"]</div>
+                    <BlockPreview Content="@(PreviewContent ?? Content)" ContentType="@ContentType" Stylesheets="@Stylesheets"/>
+                </div>
+            }
+            @NestedBlocks
+        </div>
+    }
 </div>
 
 @code {
@@ -134,11 +148,48 @@
     /// <summary>How many blocks the list has: the last one cannot move down. Unset: moving down is not offered.</summary>
     [Parameter] public int Count { get; set; }
 
+    /// <summary>True while the row is open: its preview (<see cref="ShowPreview"/>) and <see cref="NestedBlocks"/>
+    /// show under it (R4.5). Read-only rows are always open.</summary>
+    [Parameter] public bool Expanded { get; set; }
+
+    /// <summary>Whether an open row shows the block's preview. False for a block whose open row lists the blocks inside
+    /// it instead (<see cref="NestedBlocks"/>).</summary>
+    [Parameter] public bool ShowPreview { get; set; } = true;
+
+    /// <summary>What an open row shows of the blocks inside the block, under its preview.</summary>
+    [Parameter] public RenderFragment? NestedBlocks { get; set; }
+
+    /// <summary>
+    /// True when the block's type has a settings element type in this list: the row then has a Settings button and
+    /// its ⋮ a Settings item, which run <see cref="OnSettings"/> (RV-35). Shown only when both are set.
+    /// </summary>
+    [Parameter] public bool ShowSettings { get; set; }
+
+    /// <summary>True while the block is lifted from the keyboard (its handle pressed, R4.15).</summary>
+    [Parameter] public bool Lifted { get; set; }
+
+    /// <summary>The id of the list's text that says how the handle moves a block (its description).</summary>
+    [Parameter] public string? HelpId { get; set; }
+
     [Parameter] public EventCallback<int> OnEdit { get; set; }
+    [Parameter] public EventCallback<int> OnSettings { get; set; }
     [Parameter] public EventCallback<int> OnDelete { get; set; }
     [Parameter] public EventCallback<int> OnMoveUp { get; set; }
     [Parameter] public EventCallback<int> OnMoveDown { get; set; }
+    [Parameter] public EventCallback<int> OnToggleExpanded { get; set; }
+
+    /// <summary>The handle pressed from the keyboard while the block is not lifted: the list lifts it.</summary>
+    [Parameter] public EventCallback<int> OnLift { get; set; }
+
+    /// <summary>A key on the handle while the block is lifted (the arrows, Space, Enter, Escape): the list moves,
+    /// drops or puts it back.</summary>
+    [Parameter] public EventCallback<string> OnLiftedKey { get; set; }
+
+    /// <summary>The focus left the handle while the block was lifted: the list drops it where it is.</summary>
+    [Parameter] public EventCallback OnLiftBlur { get; set; }
+
     [Parameter] public EventCallback<int> OnDropOnItem { get; set; }
+    [Parameter] public EventCallback<int> OnDragEnterItem { get; set; }
     [Parameter] public EventCallback<int> OnDragStart { get; set; }
     [Parameter] public EventCallback OnDragEnd { get; set; }
 
@@ -151,44 +202,155 @@
     [Inject] public ILogger<BlockListItem> Logger { get; set; } = null!;
 
     /// <summary>The block's controls the list puts the focus on after a move or a removal.</summary>
-    internal enum FocusTarget { Edit, MoveUp, MoveDown }
+    internal enum FocusTarget { Edit, Handle, Toggle, Menu }
 
+    /// <summary>Where the focus was when the block was last moved by a key or its menu, so it goes back there after the
+    /// move (the row is drawn again in its new place).</summary>
+    internal FocusTarget MoveFocus { get; private set; } = FocusTarget.Menu;
+
+    private ElementReference _handle;
     private ElementReference _edit;
-    private ElementReference _moveUp;
-    private ElementReference _moveDown;
+    private RadzenButton? _editButton;
+    private RadzenButton? _toggle;
+    private BlockRowMenu? _menu;
 
     private bool IsDragging { get; set; }
-    private bool IsDropTarget { get; set; }
+
+    private bool Draggable => !ReadOnly && !Lifted;
+    private bool HasSettings => ShowSettings && OnSettings.HasDelegate;
+
+    private string RowClass => string.Join(' ', new[]
+    {
+        "block-list-item",
+        Expanded ? "is-open" : null,
+        Content.Published ? null : "is-unpublished",
+        IsDragging ? "is-dragsource" : null,
+        Lifted ? "is-lifted" : null,
+        ReadOnly ? "is-readonly" : null
+    }.Where(c => c != null));
 
     private string Name => Label.IsNullOrWhiteSpace() ? Content.Name ?? string.Empty : Label!;
 
-    // A block appears once on the page (a panel's lists hold the blocks below it), so its id makes the id unique
+    // A block appears once on the page (a panel's lists hold the blocks below it), so its id makes the ids unique
     private string UnpublishedId => $"blockUnpublished{Content.Id:N}";
+    private string BodyId => $"blockBody{Content.Id:N}";
 
-    /// <summary>Puts the focus on one of the block's buttons; a disabled one gives it to the other move button.</summary>
+    /// <summary>The ⋮ menu's items (RV-35): Edit, Settings (with a settings view), Move up (not the first), Move down
+    /// (not the last), Delete…; no "Move to position…" and no Copy (B1 deferred).</summary>
+    internal IReadOnlyList<(string Text, string Icon, ContextMenuGroup Group, Func<Task> Run)> MenuItems()
+    {
+        var items = new List<(string Text, string Icon, ContextMenuGroup Group, Func<Task> Run)>
+        {
+            (L["general_edit"], "edit", ContextMenuGroup.Create, HandleEdit)
+        };
+        if (HasSettings)
+        {
+            items.Add((L["general_settings"], "tune", ContextMenuGroup.Create, HandleSettings));
+        }
+
+        if (OnMoveUp.HasDelegate && Index > 0)
+        {
+            items.Add((L["editors_moveUp"], "arrow_upward", ContextMenuGroup.Organise, () => MoveAsync(-1, FocusTarget.Menu)));
+        }
+
+        if (OnMoveDown.HasDelegate && Index < Count - 1)
+        {
+            items.Add((L["editors_moveDown"], "arrow_downward", ContextMenuGroup.Organise, () => MoveAsync(1, FocusTarget.Menu)));
+        }
+
+        if (OnDelete.HasDelegate)
+        {
+            items.Add((L["editors_deleteBlockMenu"], "delete", ContextMenuGroup.Destructive, HandleDelete));
+        }
+
+        return items;
+    }
+
+    /// <summary>Puts the focus on one of the block's controls (Edit when the one asked for is not there).</summary>
     internal async Task FocusAsync(FocusTarget target)
     {
-        var element = target switch
-        {
-            FocusTarget.MoveUp => Index > 0 ? _moveUp : _moveDown,
-            FocusTarget.MoveDown => Index < Count - 1 ? _moveDown : _moveUp,
-            _ => _edit
-        };
-
         try
         {
-            await element.FocusAsync();
+            switch (target)
+            {
+                case FocusTarget.Handle when !ReadOnly:
+                    await _handle.FocusAsync();
+                    break;
+                case FocusTarget.Toggle when _toggle != null:
+                    await _toggle.Element.FocusAsync();
+                    break;
+                case FocusTarget.Menu when _menu != null:
+                    await _menu.FocusAsync();
+                    break;
+                default:
+                    await (_editButton != null ? _editButton.Element : _edit).FocusAsync();
+                    break;
+            }
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
         {
             // The block is gone from the page, or the browser is: there is nothing to focus
-            Logger.LogDebug(ex, "The block's button was not focused");
+            Logger.LogDebug(ex, "The block's control was not focused");
+        }
+    }
+
+    // Alt+↑ / Alt+↓ move the block and Delete deletes it, from any of its buttons (R4.15; bl-00b "Row menu")
+    private async Task HandleRowKey(KeyboardEventArgs e, FocusTarget from)
+    {
+        if (ReadOnly) return;
+        if (e.AltKey && !e.CtrlKey && !e.ShiftKey && e.Key is "ArrowUp" or "ArrowDown")
+        {
+            await MoveAsync(e.Key == "ArrowUp" ? -1 : 1, from);
+        }
+        else if (e.Key == "Delete" && !e.AltKey && !e.CtrlKey && !e.ShiftKey && !e.MetaKey)
+        {
+            await HandleDelete();
+        }
+    }
+
+    private async Task MoveAsync(int step, FocusTarget from)
+    {
+        MoveFocus = from;
+        if (step < 0 && Index > 0)
+        {
+            await OnMoveUp.InvokeAsync(Index);
+        }
+        else if (step > 0 && Index < Count - 1)
+        {
+            await OnMoveDown.InvokeAsync(Index);
+        }
+    }
+
+    // Space and Enter press the handle as a click of no pointer (detail 0): that lifts the block. A pointer's click
+    // does nothing: the pointer drags
+    private async Task HandleHandleClick(MouseEventArgs e)
+    {
+        if (ReadOnly || Lifted || e.Detail != 0) return;
+        await OnLift.InvokeAsync(Index);
+    }
+
+    private async Task HandleHandleKey(KeyboardEventArgs e)
+    {
+        if (Lifted)
+        {
+            await OnLiftedKey.InvokeAsync(e.Key);
+            return;
+        }
+
+        await HandleRowKey(e, FocusTarget.Handle);
+    }
+
+    private async Task HandleHandleBlur(FocusEventArgs e)
+    {
+        if (Lifted)
+        {
+            await OnLiftBlur.InvokeAsync();
         }
     }
 
     private async Task HandleDragStart(DragEventArgs e)
     {
-        if (ReadOnly)
+        if (!Draggable)
         {
             return;
         }
@@ -203,37 +365,33 @@
         await OnDragEnd.InvokeAsync();
     }
 
-    private void HandleDragOver(DragEventArgs e)
+    private async Task HandleDragEnter(DragEventArgs e)
     {
-        // This is called continuously while dragging over - no logging to avoid spam
-        // The @ondragover:preventDefault handles the actual prevention
-    }
-
-    private void HandleDragEnter(DragEventArgs e)
-    {
-        IsDropTarget = !ReadOnly;
-    }
-
-    private void HandleDragLeave(DragEventArgs e)
-    {
-        IsDropTarget = false;
+        if (!ReadOnly)
+        {
+            await OnDragEnterItem.InvokeAsync(Index);
+        }
     }
 
     private async Task HandleDrop(DragEventArgs e)
     {
-        IsDropTarget = false;
         if (ReadOnly)
         {
             return;
         }
 
-        // Just pass the target index - parent will use its stored source index
+        // The list drops the dragged block where its slot shows
         await OnDropOnItem.InvokeAsync(Index);
     }
 
     private async Task HandleEdit()
     {
         await OnEdit.InvokeAsync(Index);
+    }
+
+    private async Task HandleSettings()
+    {
+        await OnSettings.InvokeAsync(Index);
     }
 
     // Enter follows the link, which is the click above. Space does not, so it opens the block here (a button's keys)
@@ -248,15 +406,5 @@
     private async Task HandleDelete()
     {
         await OnDelete.InvokeAsync(Index);
-    }
-
-    private async Task HandleMoveUp()
-    {
-        await OnMoveUp.InvokeAsync(Index);
-    }
-
-    private async Task HandleMoveDown()
-    {
-        await OnMoveDown.InvokeAsync(Index);
     }
 }

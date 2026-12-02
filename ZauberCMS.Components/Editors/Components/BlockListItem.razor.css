@@ -1,109 +1,137 @@
-/* A block's frame in the theme's colours (Docs/AdminUI.md "Typography and page layout"): the theme's border, an
-   unpublished block's warning tint, the drop target's primary. The preview's dividers take the frame's colour.
-   In a row: the handle (the block's type), the label and preview, move up and down, edit and delete. Token values
-   only */
-.block-list-item-frame {
-    --block-list-item-border: var(--rz-base-300);
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    width: 100%;
-    margin-block: var(--zauber-space-1);
-    overflow: hidden;
-    border: var(--rz-border-width) solid var(--block-list-item-border);
-    transition: all var(--zauber-motion-base);
-}
-
-.block-list-item-frame.block-list-item-frame-draft {
-    --block-list-item-border: var(--rz-warning);
-    background-color: var(--rz-warning-lighter);
-}
-
-.block-list-item-frame.block-list-item-frame-target {
-    --block-list-item-border: var(--rz-primary);
-    border-width: calc(var(--rz-border-width) * 2);
-    background-color: var(--rz-primary-lighter);
-}
-
-/* The block being dragged, faded and a little smaller */
-.block-list-item-frame.block-list-item-frame-dragging {
-    opacity: var(--zauber-opacity-drag);
-    transform: scale(0.95);
-}
-
-.block-list-item-handle {
+/* A block's row (UI redesign R4.1, R4.5, R4.15; guide §8.1; mock-ups blocklist/bl-00b, bl-01, bl-08, bl-10; the
+   mock-ups' .zbl-block, .zbl-row, .zbl-handle, .zbl-icon, .zbl-text, .zbl-acts, .zbl-preview): a compact card on the
+   surface with a divider border, 56px high closed. Handle, toggle, the type's icon (neutral), label and meta line, the
+   Unpublished badge, then Edit, Settings and ⋮, which show on hover and focus and always on touch. Open, the preview (or
+   the blocks inside it) under the header, lined up with the icon. Token values only */
+.block-list-item {
     position: relative;
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-lg);
+    background-color: var(--zauber-color-surface);
+    transition: border-color var(--zauber-motion-fast), box-shadow var(--zauber-motion-fast), opacity var(--zauber-motion-fast);
+}
+
+.block-list-item:hover {
+    border-color: var(--zauber-color-border-control);
+}
+
+/* The block being dragged: its place faded, dashed (opacity-drag; bl-08) */
+.block-list-item.is-dragsource {
+    border-style: dashed;
+    opacity: var(--zauber-opacity-drag);
+}
+
+/* Lifted from the keyboard: raised, an accent edge (bl-00b "Keyboard lifted") */
+.block-list-item.is-lifted {
+    z-index: var(--zauber-z-raised);
+    border-color: var(--zauber-color-accent);
+    box-shadow: var(--zauber-elevation-2);
+}
+
+.block-list-item.is-readonly {
+    background-color: var(--zauber-color-surface-alt);
+}
+
+.block-list-item-row {
     display: flex;
+    align-items: center;
+    gap: var(--zauber-space-2);
+    min-height: calc(var(--zauber-space-9) + var(--zauber-space-2));
+    padding: var(--zauber-space-2) var(--zauber-space-2) var(--zauber-space-2) var(--zauber-space-1);
+}
+
+/* The handle: drag it, or press Space on it (24 x 40, the tertiary text colour) */
+.block-list-item-handle {
+    display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    padding: var(--zauber-space-3);
-}
-
-.block-list-item-handle-draggable {
+    width: var(--zauber-space-6);
+    height: var(--zauber-space-8);
+    padding: 0;
+    border: 0;
+    border-radius: var(--zauber-radius-sm);
+    background: none;
+    color: var(--zauber-color-text-tertiary);
     cursor: grab;
-    transition: transform var(--zauber-motion-fast);
+    --rz-icon-size: var(--zauber-size-icon);
 }
 
-.block-list-item-handle-draggable:hover {
-    transform: scale(1.1);
+.block-list-item:hover .block-list-item-handle,
+.block-list-item-handle:hover,
+.block-list-item-handle[aria-pressed="true"] {
+    background-color: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
 }
 
-.block-list-item-handle-draggable:active {
+.block-list-item-handle:active {
     cursor: grabbing;
 }
 
-.block-list-item-handle ::deep .block-list-item-type-icon {
-    transition: color var(--zauber-motion-fast);
+.block-list-item-handle:focus-visible,
+.block-list-item-open:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
 }
 
-.block-list-item-handle ::deep .block-list-item-type-icon-dragging {
-    color: var(--rz-primary);
+/* The toggle's chevron turns down while the row is open (RadzenButton: its icon) */
+.block-list-item-row ::deep .block-list-item-toggle .rzi {
+    transition: transform var(--zauber-motion-base);
 }
 
-.block-list-item-preview {
-    flex: 1 1 0;
-    min-width: 0;
-    overflow: hidden;
-    padding: var(--zauber-space-3);
-    border-inline: var(--rz-border-width) solid var(--block-list-item-border);
+.block-list-item.is-open .block-list-item-row ::deep .block-list-item-toggle .rzi {
+    transform: rotate(90deg);
 }
 
-/* The icons' sizes (Radzen's icon size, which the icons inherit): the block's type, its buttons, move up and down */
-.block-list-item-handle,
-.block-list-item-action {
-    --rz-icon-size: var(--zauber-space-7);
-}
-
-/* An unpublished block's mark on its type's icon: the theme's warning towards its text colour, 3:1 on the draft's tint
-   in either theme */
-.block-list-item-handle ::deep .block-list-item-draft-mark {
-    position: absolute;
-    top: 0;
-    right: 0;
-    --rz-icon-size: var(--zauber-space-4);
-    color: color-mix(in srgb, var(--rz-warning) 60%, var(--rz-text-color));
-}
-
-/* The block's label above its preview (the label role), and its unpublished state as text (not by colour alone) */
-.block-list-item-label {
-    display: flex;
-    flex-wrap: wrap;
+/* The type's icon in a neutral tile: no per-type tint (RV-35) */
+.block-list-item-icon {
+    display: inline-flex;
+    flex: none;
     align-items: center;
-    gap: var(--zauber-space-2);
-    margin-bottom: var(--zauber-space-2);
-    font: var(--zauber-type-label) var(--zauber-font-sans);
+    justify-content: center;
+    width: var(--zauber-size-control-md);
+    height: var(--zauber-size-control-md);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+    --rz-icon-size: var(--zauber-size-icon);
 }
 
-/* The label keeps one line and is cut with an ellipsis (zauber-truncate in the markup, its title the full label),
-   never broken a letter a line in a narrow row (ZA-656) */
+/* The label (the label role) over the meta line (type name · description; never counts or values). The label column
+   may shrink below its content: the label keeps one line, cut with an ellipsis, never a letter a line (ZA-656) */
+.block-list-item-text {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: calc(var(--zauber-space-1) / 2);
+    min-width: 0;
+}
+
 .block-list-item-name {
     max-width: 100%;
+    font: var(--zauber-type-label) var(--zauber-font-sans);
+    color: var(--zauber-color-text-title);
+}
+
+.block-list-item-meta {
+    max-width: 100%;
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.block-list-item-meta.is-lifted {
+    color: var(--zauber-color-accent-text);
+}
+
+.block-list-item-sep {
+    padding-inline: var(--zauber-space-icon-gap);
+    color: var(--zauber-color-text-tertiary);
 }
 
 /* A status badge (UI-UX guide §6.11): the warning tint with its on-tint text, AA in both themes (ZA-707: the
    warning darkened under white text was 3.2:1 in the dark theme) */
 .block-list-item-unpublished {
+    flex: none;
     padding: 0 var(--zauber-space-2);
     border-radius: var(--zauber-radius-sm);
     font: var(--zauber-type-small) var(--zauber-font-sans);
@@ -111,84 +139,141 @@
     color: var(--zauber-color-on-warning-tint);
 }
 
-/* Move up / move down: small buttons in a column, a focus ring for the keyboard */
-.block-list-item-moves {
+/* Edit, Settings and ⋮: shown on hover and while the keyboard is in the row (they stay in the Tab order), always on
+   touch and while the ⋮ menu is open */
+.block-list-item-actions {
     display: flex;
     flex: none;
+    align-items: center;
+    gap: calc(var(--zauber-space-1) / 2);
+    opacity: 0;
+    transition: opacity var(--zauber-motion-fast);
+}
+
+.block-list-item:hover .block-list-item-actions,
+.block-list-item:focus-within .block-list-item-actions,
+.block-list-item.is-readonly .block-list-item-actions,
+.block-list-item-actions:has(.is-open) {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .block-list-item-actions {
+        opacity: 1;
+    }
+}
+
+/* Read-only, Open: a link (D462) drawn as a small outlined button with its eye icon */
+.block-list-item-open {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--zauber-space-icon-gap);
+    min-height: var(--zauber-size-control-sm);
+    padding-inline: var(--zauber-space-3);
+    border: var(--rz-border-width) solid var(--zauber-color-border-control);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface);
+    color: var(--zauber-color-text);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    font-weight: 500;
+    text-decoration: none;
+    --rz-icon-size: var(--zauber-size-icon-sm);
+}
+
+.block-list-item-open:hover {
+    border-color: var(--zauber-color-border-control-hover);
+    background-color: var(--zauber-color-surface-hover);
+    text-decoration: none;
+}
+
+/* The open row: its preview (and the blocks inside it), lined up under the icon */
+.block-list-item-body {
+    display: flex;
     flex-direction: column;
+    gap: var(--zauber-space-2);
+    margin: 0 var(--zauber-space-3) var(--zauber-space-3)
+        calc(var(--zauber-space-1) + var(--zauber-space-6) + var(--zauber-space-2) * 2 + var(--zauber-size-control-sm));
 }
 
-.block-list-item-move {
+/* The preview's frame: a "Preview" tag over the block as the site draws it (inert; BlockPreview) */
+.block-list-item-preview {
+    overflow: hidden;
+    min-width: 0;
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface);
+}
+
+.block-list-item-preview-tag {
+    padding: var(--zauber-space-1) calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+    border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+    background-color: var(--zauber-color-surface-alt);
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.block-list-item-preview ::deep .block-preview,
+.block-list-item-preview ::deep .block-preview-loading {
+    padding: var(--zauber-space-3) var(--zauber-space-4);
+}
+
+/* The preview's skeleton while it renders (after 300 ms; bl-00b "Loading preview") */
+.block-list-item-preview ::deep .block-preview-loading {
     display: flex;
-    flex: 1 1 0;
-    align-items: center;
-    justify-content: center;
-    padding: 0 var(--zauber-space-2);
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    --rz-icon-size: var(--zauber-space-6);
+    flex-direction: column;
+    gap: var(--zauber-space-2);
+    min-height: var(--zauber-space-9);
 }
 
-/* Edit (or Open) and Delete */
-.block-list-item-action {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    padding: var(--zauber-space-3);
-    border: 0;
-    background: transparent;
-    cursor: pointer;
+.block-list-item-preview ::deep .block-preview-skel {
+    width: 90%;
+    height: var(--zauber-space-3);
 }
 
-/* The buttons' icons in the theme's text colour, on a draft block's tint too */
-.block-list-item-icon {
-    color: var(--rz-text-color);
+.block-list-item-preview ::deep .block-preview-skel.is-short {
+    width: 40%;
 }
 
-/* The pointer's highlight: the theme's surface */
-button.block-list-item-icon:hover,
-.block-list-item-icon > button:hover:not(:disabled) {
-    background-color: var(--rz-base-200);
+.block-list-item-preview ::deep .block-preview-skel.is-mid {
+    width: 75%;
 }
 
-.block-list-item-move:disabled {
-    cursor: default;
-    opacity: var(--zauber-opacity-disabled);
-}
-
-.block-list-item-move:focus-visible,
-.block-list-item-action:focus-visible {
-    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
-    outline-offset: calc(var(--zauber-focus-width) * -1);
-}
-
-/* A move the list does not handle is not offered (display: flex above would show it) */
-.block-list-item-move[hidden] {
-    display: none;
-}
-
-/* A narrow row (390 to 768 wide; ZA-656): the label and preview take the first line beside the handle, and the
-   buttons wrap under them at the end, moving up and down side by side, so the label column is never squeezed to a
-   letter's width by the buttons beside it */
+/* 768 and below (bl-10): 44px targets, no toggle (rows stay as they are), the icon smaller; Settings is in the ⋮ menu.
+   Edit and ⋮ are always shown (guide §8.1: the actions are always visible on touch; the drawn tap on the label is not
+   built, as the row is not a button: RV-302) */
 @media (max-width: 768px) {
-    .block-list-item-frame {
-        flex-wrap: wrap;
+    .block-list-item-row {
+        gap: var(--zauber-space-1);
+        min-height: calc(var(--zauber-space-9) + var(--zauber-space-3));
+        padding: var(--zauber-space-2) var(--zauber-space-1) var(--zauber-space-2) 0;
     }
 
-    .block-list-item-preview {
-        box-sizing: border-box;
-        flex-basis: calc(100% - var(--zauber-space-3) * 2 - var(--zauber-space-7));
-        border-inline-end: 0;
+    .block-list-item-handle {
+        width: var(--zauber-size-touch-target);
+        height: var(--zauber-size-touch-target);
     }
 
-    .block-list-item-preview + * {
-        margin-inline-start: auto;
+    .block-list-item-row ::deep .block-list-item-toggle,
+    .block-list-item-actions ::deep .block-list-item-settings {
+        display: none;
     }
 
-    .block-list-item-moves {
-        flex-direction: row;
+    .block-list-item-icon {
+        width: var(--zauber-size-control-sm);
+        height: var(--zauber-size-control-sm);
+    }
+
+    .block-list-item-actions {
+        opacity: 1;
+    }
+
+    .block-list-item-actions ::deep .rz-button.rz-button-icon-only,
+    .block-list-item-open {
+        min-width: var(--zauber-size-touch-target);
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .block-list-item-body {
+        margin-inline-start: var(--zauber-space-3);
     }
 }
