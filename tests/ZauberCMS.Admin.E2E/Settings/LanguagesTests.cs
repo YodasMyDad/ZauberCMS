@@ -37,6 +37,14 @@ public class LanguagesTests(AdminSite site)
 
     private static ILocator Confirm(IPage page) => page.Locator(".rz-dialog.zauber-dlg");
 
+    // Radzen's dialog opens with an animation, and axe measures the colours as they are drawn at that moment: a button's
+    // text half faded in failed color-contrast now and then (ZA-1207). Waits for every timed animation to end (not a
+    // spinner's, which runs for ever, nor the workspace band's, which follows the scroll)
+    private static Task DialogSettledAsync(IPage page) => page.WaitForFunctionAsync(
+        "() => !!document.querySelector('.rz-dialog.zauber-dlg') && !document.getAnimations().some(a => " +
+        "a.playState === 'running' && a.timeline === document.timeline && " +
+        "a.effect?.getComputedTiming().iterations !== Infinity)");
+
     [Fact]
     public async Task Add_language_and_set_default()
     {
@@ -145,6 +153,7 @@ public class LanguagesTests(AdminSite site)
             await Assertions.Expect(dialog.Locator(".zauber-dlg-btns button")).ToHaveTextAsync(["Close"]);
             await Assertions.Expect(dialog.Locator(".zauber-dlg-btns button")).ToBeFocusedAsync();
             Assert.Contains("rz-primary", await dialog.Locator(".zauber-dlg-btns button").GetAttributeAsync("class") ?? "");
+            await DialogSettledAsync(page);
             await RecycleBinPageTests.AssertNoAxeViolationsAsync(page);
             await dialog.Locator(".zauber-dlg-btns button").ClickAsync();
             await Assertions.Expect(Confirm(page)).ToHaveCountAsync(0);
@@ -200,6 +209,7 @@ public class LanguagesTests(AdminSite site)
             await Assertions.Expect(buttons).ToHaveTextAsync(["Cancel", "Delete"]);
             await Assertions.Expect(buttons.First).ToBeFocusedAsync();
             Assert.Contains("rz-danger", await buttons.Nth(1).GetAttributeAsync("class") ?? "");
+            await DialogSettledAsync(page);
             await RecycleBinPageTests.AssertNoAxeViolationsAsync(page);
 
             // Cancel keeps it
