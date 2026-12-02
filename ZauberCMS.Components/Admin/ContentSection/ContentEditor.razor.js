@@ -303,3 +303,37 @@ export function cancelPreview(name) {
         // Another site's page: not ours to close
     }
 }
+
+// ---- A block panel's field (UI redesign R4.3, R4.14; blocklist/bl-13, bl-29) ----
+
+const fieldControls = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), ' +
+    '[contenteditable="true"], button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
+function shown(element) {
+    return element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+}
+
+// The focus on a property's first control, in the tab shown: the property marked data-zauber-property, or the shown
+// tab's first property when none is given. A Block List's own field is its Add button (a count error, bl-29). Tried
+// for a while: an editor may still be drawing its control (a rich text editor), and the tab may be just switched to
+export function focusField(cards, propertyId, triesLeft = 20) {
+    if (!(cards instanceof Element) || !cards.isConnected) {
+        return;
+    }
+
+    const property = propertyId
+        ? cards.querySelector(`[data-zauber-property="${CSS.escape(propertyId)}"]`)
+        : Array.from(cards.querySelectorAll('[data-zauber-property]')).find(shown);
+    const target = property && shown(property)
+        ? property.querySelector('.block-list-add button:not([disabled])') ??
+          Array.from(property.querySelectorAll(fieldControls)).find(shown)
+        : null;
+    if (target) {
+        target.focus();
+        return;
+    }
+
+    if (triesLeft > 0) {
+        setTimeout(() => focusField(cards, propertyId, triesLeft - 1), 50);
+    }
+}

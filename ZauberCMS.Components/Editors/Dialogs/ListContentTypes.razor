@@ -1,139 +1,140 @@
-﻿@using ZauberCMS.Core.Content.Parameters
+﻿@using Microsoft.Extensions.Logging
+@using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Media.Models
-@using ZauberCMS.Core.Plugins
-@if (ElementTypesOnly == true && CoverImages.Any())
+@implements IAsyncDisposable
+@if (ElementTypesOnly == true)
 {
-    <div class="zauber-block-catalogue">
-        @if (ElementTypeFolders.Any())
-        {
-            @foreach (var folder in ElementTypeFolders)
-            {
-                var childItems = ContentTypes.Where(x => x.ParentId == folder.Id).ToList();
-                if (childItems.Any())
-                {
-                    <AdminHeading Role="AdminHeadingRole.Group">@folder.Name</AdminHeading>
-                    <div class="zauber-block-cards">
-                        @foreach (var contentType in childItems)
-                        {
-                            <button type="button" class="zauber-plain-button zauber-block-card" aria-label="@contentType.Name"
-                                 aria-describedby="@DescriptionIdOf(contentType)"
-                                 @onclick="@(() => SelectContentType(contentType.Id))">
-                                <div class="zauber-block-card-back"></div>
-                                <div
-                                    class="zauber-block-card-body">
-                                    @if (CoverImages.TryGetValue(contentType.Id, out var coverImage))
-                                    {
-                                        <img class="zauber-block-card-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
-                                    }
-                                    else if (contentType.Icon != null)
-                                    {
-                                        <div class="zauber-block-type-icon">
-                                            <RadzenIcon Icon="@(contentType.Icon)" class="zauber-icon-muted"/>
-                                        </div>
-                                    }
-                                    <div class="zauber-block-card-text">
-                                        <p class="zauber-box-title zauber-block-card-name">@contentType.Name</p>
-                                        <p class="zauber-help zauber-block-card-description" id="@DescriptionId(contentType)">@contentType.Description</p>
-                                    </div>
-                                </div>
-                                <div
-                                    class="zauber-block-card-frame"></div>
-                            </button>
-                        }
-                    </div>   
-                }
-            }
+    @* The block catalogue (UI redesign R4.3; guide §8.5; mock-ups blocklist/bl-02, bl-14, bl-15, bl-18; RV-35, Umbraco's
+       block catalogue, block-catalogue-modal.element.ts): its own side panel. The search, always shown and focused,
+       looks at names and descriptions; one card layout, each card the type's cover image or else its icon in the cover
+       area, then its icon, name and description; group headings only when a listed type sits in a folder (the rest
+       under "Other", last), else one grid. Only the allowed types are listed, none disabled. The arrows move between
+       the cards (ListContentTypes.razor.js), Enter or a click chooses one: the panel closes with its id, and the list
+       opens the new block. *@
+    <div class="zauber-catalogue" @ref="_root">
+        <div class="zauber-catalogue-search">
+            <RadzenIcon Icon="search" class="zauber-catalogue-search-icon" aria-hidden="true"/>
+            <input @ref="_searchBox" type="search" class="zauber-catalogue-input" value="@_search"
+                   @oninput="OnSearch" aria-label="@L["editors_searchBlockTypesLabel"]"
+                   placeholder="@L.Plural("editors_searchBlockTypes", _types.Count)" aria-controls="@ResultsId"
+                   autocomplete="off" data-zauber-catalogue-search=""/>
+        </div>
 
-            var otherContentTypes = ContentTypes.Where(x => x.ParentId == null).ToList();
-            if (otherContentTypes.Any())
-            {
-                <AdminHeading Role="AdminHeadingRole.Group">@L["editorDialogs_otherElementTypes"]</AdminHeading>
-                <div class="zauber-block-cards">
-                    @foreach (var contentType in otherContentTypes)
-                    {
-                        <button type="button" class="zauber-plain-button zauber-block-card" aria-label="@contentType.Name"
-                             aria-describedby="@DescriptionIdOf(contentType)"
-                             @onclick="@(() => SelectContentType(contentType.Id))">
-                            <div class="zauber-block-card-back"></div>
-                            <div
-                                class="zauber-block-card-body">
-                                @if (CoverImages.TryGetValue(contentType.Id, out var coverImage))
-                                {
-                                    <img class="zauber-block-card-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
-                                }
-                                else if (contentType.Icon != null)
-                                {
-                                    <div class="zauber-block-type-icon">
-                                        <RadzenIcon Icon="@(contentType.Icon)" class="zauber-icon-muted"/>
-                                    </div>
-                                }
-                                <div class="zauber-block-card-text">
-                                    <p class="zauber-box-title zauber-block-card-name">@contentType.Name</p>
-                                    <p class="zauber-help zauber-block-card-description" id="@DescriptionId(contentType)">@contentType.Description</p>
-                                </div>
-                            </div>
-                            <div class="zauber-block-card-frame"></div>
-                        </button>
-                    }
-                </div>
-            }
+        @{ var visible = Visible(); }
+        @if (_loaded && visible.Count == 0)
+        {
+            @* Nothing to list (bl-15): a status, so it is said as it appears *@
+            <div id="@ResultsId" class="zauber-catalogue-results" role="status">
+                @if (_search.Trim().Length > 0)
+                {
+                    <AdminEmptyState Icon="search_off" HeadingLevel="3"
+                                     Title="@L["editors_noBlockTypesMatch", _search.Trim()]"
+                                     Text="@L["editors_noBlockTypesMatchHelp", ListName ?? string.Empty]"
+                                     SecondaryActionText="@L["editors_clearSearch"]" OnSecondaryAction="@ClearSearchAsync"/>
+                }
+                else
+                {
+                    <AdminEmptyState Icon="widgets" HeadingLevel="3" Title="@L["editors_noBlockTypes"]"
+                                     Text="@L["editors_noBlockTypesHelp"]"/>
+                }
+            </div>
         }
         else
         {
-            <div class="zauber-block-cards">
-                @foreach (var contentType in ContentTypes)
+            <div id="@ResultsId" class="zauber-catalogue-results" role="group" aria-label="@L["editors_catalogueTypes"]">
+                @{ var groupIndex = 0; }
+                @foreach (var group in Grouped(visible, _folders, _grouped, L["editorDialogs_otherElementTypes"]))
                 {
-                    <button type="button" class="zauber-plain-button zauber-block-card" aria-label="@contentType.Name"
-                         aria-describedby="@DescriptionIdOf(contentType)"
-                         @onclick="@(() => SelectContentType(contentType.Id))">
-                        <div class="zauber-block-card-back"></div>
-                        <div
-                            class="zauber-block-card-body">
-                            @if (CoverImages.TryGetValue(contentType.Id, out var coverImage))
+                    var headingId = group.Name == null ? null : $"{ResultsId}-g{groupIndex++}";
+                    <section @key="@(group.Name ?? string.Empty)" class="zauber-catalogue-group" aria-labelledby="@headingId">
+                        @if (headingId != null)
+                        {
+                            <AdminHeading Role="AdminHeadingRole.Group" Level="3" class="zauber-catalogue-heading" id="@headingId">@group.Name</AdminHeading>
+                        }
+                        <ul class="zauber-catalogue-grid">
+                            @foreach (var contentType in group.Types)
                             {
-                                <img class="zauber-block-card-cover" src="@NavigationManager.ToSiteUrl(coverImage.Url ?? string.Empty)" alt="">
+                                <li @key="contentType.Id">
+                                    @Card(contentType)
+                                </li>
                             }
-                            else if (contentType.Icon != null)
-                            {
-                                <div class="zauber-block-type-icon">
-                                    <RadzenIcon Icon="@(contentType.Icon)" class="zauber-icon-muted"/>
-                                </div>
-                            }
-                            <div class="zauber-block-card-text">
-                                <p class="zauber-box-title zauber-block-card-name">@contentType.Name</p>
-                                <p class="zauber-help zauber-block-card-description" id="@DescriptionId(contentType)">@contentType.Description</p>
-                            </div>
-                        </div>
-                        <div class="zauber-block-card-frame"></div>
-                    </button>
+                        </ul>
+                    </section>
                 }
             </div>
         }
     </div>
+
+    @if (InPanel)
+    {
+        @* The panel's footer (bl-02): the keys at the start, Close at the end *@
+        <AdminFooterActions>
+            <StartContent>
+                <span class="zauber-catalogue-hint">
+                    <RadzenIcon Icon="keyboard" aria-hidden="true"/>
+                    <kbd class="zauber-kbd">@L["editors_catalogueHintMoveKeys"]</kbd>
+                    <span>@L["editors_catalogueHintMove"]</span>
+                    <kbd class="zauber-kbd">@L["editors_catalogueHintAddKey"]</kbd>
+                    <span>@L["editors_catalogueHintAdd"]</span>
+                </span>
+            </StartContent>
+            <ChildContent>
+                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]"
+                              Click="@CloseAsync"/>
+            </ChildContent>
+        </AdminFooterActions>
+    }
 }
 else
 {
     @* Typing in the search only filters; a click or Enter on a content type chooses it (ZA-316) *@
-    <ItemChooser TItem="ContentType" Items="@ContentTypes" Text="@(t => t.Name)" Description="@(t => t.Description)"
+    <ItemChooser TItem="ContentType" Items="@_types" Text="@(t => t.Name)" Description="@(t => t.Description)"
                  Icon="@(t => t.Icon)" SearchLabel="@L["editorDialogs_selectContentType"]"
                  OnChoose="@(t => SelectContentType(t.Id))"/>
 }
 
 @code {
-    [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
-    [Inject] public DialogService DialogService { get; set; } = null!;
+    [Inject] public IJSRuntime JsRuntime { get; set; } = null!;
+    [Inject] public ILogger<ListContentTypes> Logger { get; set; } = null!;
 
     [Parameter] public bool RootOnly { get; set; }
     [Parameter] public bool? ElementTypesOnly { get; set; }
     [Parameter] public Guid? ParentId { get; set; }
     [Parameter] public List<Guid>? AllowedElementTypeIds { get; set; }
-    [Parameter] public EventCallback<Guid> ContentTypeSelected { get; set; } // add this line
 
-    private IEnumerable<ContentType> ContentTypes { get; set; } = [];
-    private IEnumerable<ContentType> ElementTypeFolders { get; set; } = [];
+    /// <summary>
+    /// Raised with the chosen type's id. Left out, the catalogue is its own side panel (the block list's, R4.3): the
+    /// panel closes with the id as its result (<c>ModalResult.Ok(Guid)</c>), or cancelled with Close.
+    /// </summary>
+    [Parameter] public EventCallback<Guid> ContentTypeSelected { get; set; }
 
-    private Guid SelectedContentTypeId { get; set; }
-    private Dictionary<Guid, Media> CoverImages { get; set; } = new();
+    /// <summary>The list's name, for the catalogue's "only the block types allowed in {list}" line (bl-15).</summary>
+    [Parameter] public string? ListName { get; set; }
+
+    [CascadingParameter] public BlazoredModalInstance? Panel { get; set; }
+
+    private List<ContentType> _types = [];
+    private Dictionary<Guid, string> _folders = new();
+    private Dictionary<Guid, Media> _covers = new();
+    private bool _grouped;
+    private bool _loaded;
+    private string _search = string.Empty;
+    private bool _choosing;
+
+    private ElementReference _root;
+    private ElementReference _searchBox;
+    private IJSObjectReference? _script;
+    private bool _disposed;
+    private readonly string _id = $"zauberCatalogue{Guid.NewGuid():N}";
+
+    private string ResultsId => $"{_id}-results";
+
+    // The catalogue in its own panel: it has the panel's footer with Close (inside the content editor's panel, which
+    // has its own, it has none)
+    private bool InPanel => Panel != null && !ContentTypeSelected.HasDelegate;
+
+    /// <summary>A group of the catalogue: its heading (null for the one group of a catalogue with no folders) and its types.</summary>
+    internal sealed record CatalogueGroup(string? Name, IReadOnlyList<ContentType> Types);
 
     // Each card is a button named by its content type, its description read after the name (Docs/AdminUI.md
     // "Accessibility"); one card per content type, so the id is unique in the panel
@@ -142,6 +143,31 @@ else
     private static string? DescriptionIdOf(ContentType contentType) =>
         contentType.Description.IsNullOrWhiteSpace() ? null : DescriptionId(contentType);
 
+    // A card (bl-02, bl-14): the cover image, else the type's icon, in the cover area; then the icon, name and description
+    private RenderFragment Card(ContentType contentType) =>
+        @<button type="button" class="zauber-plain-button zauber-catalogue-card" aria-describedby="@DescriptionIdOf(contentType)"
+                 data-zauber-catalogue-card="" @onclick="@(() => SelectContentType(contentType.Id))">
+            <span class="@(_covers.ContainsKey(contentType.Id) ? "zauber-catalogue-cover" : "zauber-catalogue-cover is-icon")" aria-hidden="true">
+                @if (_covers.TryGetValue(contentType.Id, out var cover))
+                {
+                    <img src="@NavigationManager.ToSiteUrl(cover.Url ?? string.Empty)" alt=""/>
+                }
+                else
+                {
+                    <RadzenIcon Icon="@(contentType.Icon ?? "widgets")"/>
+                }
+            </span>
+            <span class="zauber-catalogue-cap">
+                <RadzenIcon Icon="@(contentType.Icon ?? "widgets")" aria-hidden="true"/>
+                <span class="zauber-catalogue-text">
+                    <span class="zauber-catalogue-name">@contentType.Name</span>
+                    @if (!contentType.Description.IsNullOrWhiteSpace())
+                    {
+                        <span class="zauber-catalogue-description" id="@DescriptionId(contentType)">@contentType.Description</span>
+                    }
+                </span>
+            </span>
+        </button>;
 
     protected override async Task OnInitializedAsync()
     {
@@ -152,8 +178,7 @@ else
             qctc.OnlyElementTypes = true;
         }
 
-        var items = await ContentService.QueryContentTypesAsync(qctc);
-        ContentTypes = items.Items;
+        IEnumerable<ContentType> contentTypes = (await ContentService.QueryContentTypesAsync(qctc)).Items;
 
         // Apply parent restrictions if specified
         if (ParentId != null)
@@ -161,41 +186,191 @@ else
             var content = await ContentService.GetContentAsync(new GetContentParameters { Id = ParentId.Value });
             if (content!.ContentType?.AllowedChildContentTypes.Any() == true)
             {
-                ContentTypes = ContentTypes.Where(x => content.ContentType.AllowedChildContentTypes.Contains(x.Id));
+                contentTypes = contentTypes.Where(x => content.ContentType.AllowedChildContentTypes.Contains(x.Id));
             }
         }
 
         // Apply allowed ElementType restrictions if specified
         if (AllowedElementTypeIds != null && AllowedElementTypeIds.Any())
         {
-            ContentTypes = ContentTypes.Where(x => AllowedElementTypeIds.Contains(x.Id));
+            contentTypes = contentTypes.Where(x => AllowedElementTypeIds.Contains(x.Id));
         }
 
-        var contentTypes = ContentTypes as ContentType[] ?? ContentTypes.ToArray();
-        foreach (var contentType in contentTypes)
-        {
-            if (contentType.MediaId != null && contentType.MediaId != Guid.Empty)
-            {
-                var coverImage = await MediaService.GetMedia(contentType.MediaId);
-                if (coverImage != null) CoverImages.Add(contentType.Id, coverImage);
-            }
-        }
+        _types = contentTypes.ToList();
 
-        // Auto-select if only one content type is available
-        if (contentTypes.Length == 1)
+        // Auto-select if only one content type is available (a block list with one type never opens the catalogue)
+        if (_types.Count == 1 && ContentTypeSelected.HasDelegate)
         {
-            await ContentTypeSelected.InvokeAsync(contentTypes.First().Id);
+            await ContentTypeSelected.InvokeAsync(_types[0].Id);
             return;
         }
 
-        var elementTypeFolders = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters { AmountPerPage = 100, OnlyFolders = true, OnlyElementTypes = true, OrderBy = GetContentTypesOrderBy.Name });
-        ElementTypeFolders = elementTypeFolders.Items;
+        if (ElementTypesOnly is true)
+        {
+            foreach (var contentType in _types)
+            {
+                if (contentType.MediaId != null && contentType.MediaId != Guid.Empty)
+                {
+                    var coverImage = await MediaService.GetMedia(contentType.MediaId);
+                    if (coverImage != null) _covers[contentType.Id] = coverImage;
+                }
+            }
+
+            var folders = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
+            {
+                AmountPerPage = int.MaxValue, OnlyFolders = true, OnlyElementTypes = true, OrderBy = GetContentTypesOrderBy.Name
+            });
+            _folders = folders.Items.ToDictionary(f => f.Id, f => f.Name ?? string.Empty);
+
+            // Group headings only when a listed type sits in a folder (RV-35): decided on every type listed, so the
+            // headings don't come and go as the search is typed
+            _grouped = _types.Exists(t => t.ParentId is { } folder && _folders.ContainsKey(folder));
+        }
+
+        _loaded = true;
     }
 
-    private Task SelectContentType(Guid contentTypeId)
+    /// <summary>The types the search leaves: those whose name or description holds it, ignoring case (bl-15).</summary>
+    private List<ContentType> Visible() => Filter(_types, _search);
+
+    /// <summary>
+    /// The types of <paramref name="types"/> whose name or description contains <paramref name="search"/>, ignoring
+    /// case and the spaces round it; every type for an empty search.
+    /// </summary>
+    internal static List<ContentType> Filter(IEnumerable<ContentType> types, string? search)
     {
-        SelectedContentTypeId = contentTypeId;
-        return ContentTypeSelected.InvokeAsync(contentTypeId);
+        var term = search?.Trim() ?? string.Empty;
+        return term.Length == 0
+            ? types.ToList()
+            : types.Where(t => t.Name?.Contains(term, StringComparison.CurrentCultureIgnoreCase) == true ||
+                               t.Description?.Contains(term, StringComparison.CurrentCultureIgnoreCase) == true).ToList();
     }
 
+    /// <summary>
+    /// The catalogue's groups (RV-35): one with no heading when <paramref name="grouped"/> is false; else one per
+    /// folder that holds a type, in the folders' name order, then the types in no folder under
+    /// <paramref name="other"/>, last. Each group's types in the order given; a group left empty is not returned.
+    /// </summary>
+    internal static List<CatalogueGroup> Grouped(IReadOnlyList<ContentType> types, IReadOnlyDictionary<Guid, string> folders,
+        bool grouped, string other)
+    {
+        if (!grouped)
+        {
+            return types.Count == 0 ? [] : [new CatalogueGroup(null, types)];
+        }
+
+        var groups = types
+            .Where(t => t.ParentId is { } folder && folders.ContainsKey(folder))
+            .GroupBy(t => t.ParentId!.Value)
+            .Select(g => new CatalogueGroup(folders[g.Key], g.ToList()))
+            .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        var rest = types.Where(t => t.ParentId is not { } folder || !folders.ContainsKey(folder)).ToList();
+        if (rest.Count > 0)
+        {
+            groups.Add(new CatalogueGroup(other, rest));
+        }
+
+        return groups;
+    }
+
+    private void OnSearch(ChangeEventArgs e) => _search = e.Value?.ToString() ?? string.Empty;
+
+    // Clear search (bl-15): every type again, and the focus back in the search box
+    private async Task ClearSearchAsync()
+    {
+        // The search box stays where it is as the cards come back
+        _search = string.Empty;
+        await FocusSearchAsync();
+    }
+
+    private async Task SelectContentType(Guid contentTypeId)
+    {
+        // A double click chooses once: the first one closes the panel
+        if (_choosing)
+        {
+            return;
+        }
+
+        _choosing = true;
+        try
+        {
+            if (ContentTypeSelected.HasDelegate)
+            {
+                await ContentTypeSelected.InvokeAsync(contentTypeId);
+            }
+            else if (Panel != null)
+            {
+                await Panel.CloseAsync(ModalResult.Ok(contentTypeId));
+            }
+        }
+        finally
+        {
+            _choosing = false;
+        }
+    }
+
+    private Task CloseAsync() => Panel?.CancelAsync() ?? Task.CompletedTask;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || ElementTypesOnly != true || _disposed)
+        {
+            return;
+        }
+
+        // The search first (bl-14: focused on open), then the arrows' script
+        await FocusSearchAsync();
+        try
+        {
+            var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
+                "./_content/ZauberCMS.Components/Editors/Dialogs/ListContentTypes.razor.js");
+            if (_disposed)
+            {
+                await script.DisposeAsync();
+                return;
+            }
+
+            _script = script;
+            await script.InvokeVoidAsync("init", _root);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // The cards still choose by Tab and Enter
+            Logger.LogDebug(ex, "The block catalogue's key script did not start");
+        }
+    }
+
+    private async Task FocusSearchAsync()
+    {
+        try
+        {
+            await _searchBox.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // The browser is gone, or the catalogue with it: there is no focus to move
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_script == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _script.InvokeVoidAsync("dispose", _root);
+            await _script.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+        {
+            // The browser is gone with the panel
+        }
+
+        _script = null;
+    }
 }

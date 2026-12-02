@@ -2,6 +2,7 @@
 @using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Components.Editors.Settings
 @using ZauberCMS.Components.Editors.Components
+@using ZauberCMS.Components.Editors.Dialogs
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Content.Mapping
 @using ZauberCMS.Core.Content.Models
@@ -708,16 +709,83 @@
 
     /// <summary>
     /// Adds a block at <paramref name="insertIndex"/> (an insert point, or Add block at the end): the one way in for a
-    /// new block, whatever chooses its type and opens it (R4.3, R4.4 replace what this opens, not the rows).
+    /// new block. The catalogue (its own side panel, R4.3) gives its type, unless the list allows one type; then the
+    /// block opens in its panel, and Done puts it at that place.
     /// </summary>
     private async Task AddBlockAtAsync(int insertIndex)
     {
-        if (!CanAdd)
+        if (!CanAdd || ModalService == null)
         {
             return;
         }
 
-        await OpenContentEditor(null, insertIndex);
+        var place = Math.Clamp(insertIndex, 0, State.Items.Count);
+        var type = await ChooseBlockTypeAsync(place);
+        if (type != null)
+        {
+            await OpenContentEditor(null, place, type);
+        }
+    }
+
+    /// <summary>
+    /// The types a new block can be: the list's own (its settings' Blocks, in their order), else every element type, in
+    /// name order (R4.10c: a list that names none allows every type).
+    /// </summary>
+    private List<ContentType> AllowedTypes() =>
+        SettingsModel.Blocks.Count > 0
+            ? SettingsModel.Blocks.Select(b => State.ContentTypes.GetValueOrDefault(b.ElementTypeId)).OfType<ContentType>()
+                .DistinctBy(t => t.Id).ToList()
+            : State.ContentTypes.Values.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>
+    /// The new block's type (R4.3, bl-02, RV-35): the one the list allows, without asking, else the one chosen in the
+    /// catalogue, its own side panel titled "Add block" with where the block goes; null when it was closed.
+    /// </summary>
+    private async Task<ContentType?> ChooseBlockTypeAsync(int place)
+    {
+        var allowed = AllowedTypes();
+        if (allowed.Count == 1)
+        {
+            return allowed[0];
+        }
+
+        var parameters = new Dictionary<string, object>
+        {
+            { nameof(ListContentTypes.ElementTypesOnly), true },
+            { nameof(ListContentTypes.ListName), ListName }
+        };
+        if (SettingsModel.AllowedElementTypeIds.Any())
+        {
+            parameters.Add(nameof(ListContentTypes.AllowedElementTypeIds), SettingsModel.AllowedElementTypeIds.ToList());
+        }
+
+        var result = await ModalService!.OpenSidePanel<ListContentTypes>(L["editors_addBlock"], CatalogueSubtitle(place),
+            "add", parameters).Result;
+        if (result is not { Confirmed: true, Data: Guid typeId })
+        {
+            return null;
+        }
+
+        if (!State.ContentTypes.TryGetValue(typeId, out var type))
+        {
+            // A type made since the list loaded its types
+            type = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = typeId });
+            if (type != null)
+            {
+                State = State.SetContentType(type);
+            }
+        }
+
+        return type;
+    }
+
+    /// <summary>The catalogue's sub line (bl-02, bl-14): the list, the block the new one goes after, and its place.</summary>
+    private string CatalogueSubtitle(int place)
+    {
+        var total = State.Items.Count + 1;
+        return place >= State.Items.Count ? L["editors_addBlockToEnd", ListName, total]
+            : place == 0 ? L["editors_addBlockToStart", ListName, total]
+            : L["editors_addBlockTo", ListName, LabelOf(place - 1), place + 1, total];
     }
 
     /// <summary>Opens the block at <paramref name="index"/> (its Edit, its label, its menu's Edit; Open when read-only):
@@ -924,7 +992,7 @@
         AnnounceMoved(moved);
     }
 
-    private async Task OpenContentEditor(Content? contentToEdit, int? insertAtIndex)
+    private async Task OpenContentEditor(Content? contentToEdit, int? insertAtIndex, ContentType? newType = null)
     {
         if (Content == null || Scope == null || ModalService == null)
         {
@@ -953,24 +1021,35 @@
             contentParams.Add(nameof(ContentEditor.AllowedElementTypeIds), SettingsModel.AllowedElementTypeIds.ToList());
         }
 
+        // Its place in the list, from 0: where a new one goes, or where the block is
+        var index = contentToEdit != null ? State.Items.FindIndex(x => x.Id == contentToEdit.Id)
+            : insertAtIndex is >= 0 && insertAtIndex.Value <= State.Items.Count ? insertAtIndex.Value : State.Items.Count;
+        var type = newType ?? (contentToEdit != null ? State.ContentTypes.GetValueOrDefault(contentToEdit.ContentTypeId) : null);
         if (contentToEdit != null)
         {
             contentParams.Add(nameof(ContentEditor.Content), contentToEdit);
         }
-        else
+        else if (newType != null)
         {
-            // Named by the place it goes to (it counted the list plus one, so "Block three" could sit first)
-            var position = insertAtIndex is >= 0 && insertAtIndex.Value <= State.Items.Count ? insertAtIndex.Value : State.Items.Count;
-            contentParams.Add(nameof(ContentEditor.DefaultName), L["editors_blockDefaultName", (position + 1).ToWords()].Value);
+            // The type the catalogue gave (R4.3): the panel opens on it, its first field focused
+            contentParams.Add(nameof(ContentEditor.ContentTypeId), newType.Id);
         }
+
+        // Named by its place ("Block three"), the label's last fallback: a new block, or one stored without a name, which
+        // has no name box to give it one (R4.4)
+        contentParams.Add(nameof(ContentEditor.DefaultName), L["editors_blockDefaultName", (Math.Max(index, 0) + 1).ToWords()].Value);
 
         ModalResult result;
         try
         {
-            var title = contentToEdit == null ? L["editors_addBlock"].Value
-                : ReadOnly ? contentToEdit.Name ?? string.Empty
-                : L["editors_editBlock", contentToEdit.Name ?? string.Empty].Value;
-            result = await ModalService.OpenSidePanel<ContentEditor>(title, contentParams).Result;
+            // The panel's title, sub line and icon (bl-03, bl-13): "Add {type}" for a new block, else the block's label;
+            // "{type} · block 2 of 6 in {list}" ("· new, block 3 of 7 in …" for a new one); the type's icon
+            var typeName = type?.Name ?? string.Empty;
+            var title = contentToEdit == null ? L["editors_addBlockOfType", typeName].Value : LabelOf(index);
+            var subtitle = contentToEdit == null
+                ? L["editors_blockPositionNew", typeName, index + 1, State.Items.Count + 1, ListName].Value
+                : L["editors_blockPosition", typeName, index + 1, State.Items.Count, ListName].Value;
+            result = await ModalService.OpenSidePanel<ContentEditor>(title, subtitle, type?.Icon, contentParams).Result;
         }
         catch
         {

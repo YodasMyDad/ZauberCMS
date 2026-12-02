@@ -224,10 +224,6 @@
   <data name="editors_dropdownListInfo" xml:space="preserve">
     <value>Dropdown list using manual or custom data, for multiple select items</value>
   </data>
-  <data name="editors_editBlock" xml:space="preserve">
-    <value>Edit block: {0}</value>
-    <comment>The block's side panel title. {0} = the block's name</comment>
-  </data>
   <data name="editors_editItem" xml:space="preserve">
     <value>Edit {0}</value>
     <comment>{0} = the block's name</comment>
@@ -1568,5 +1564,77 @@
   <data name="editors_blockTypeNotAllowed" xml:space="preserve">
     <value>{0} isn't allowed in {1}. Delete this block before you change the list.</value>
     <comment>Under a Block List that holds blocks of a type it no longer allows, once per type (UI redesign R4.7, bl-00b). {0} = the block type's name; {1} = the list's (property's) name</comment>
+  </data>
+  <data name="editors_addBlockTo" xml:space="preserve">
+    <value>To {0}, after “{1}” (position {2} of {3})</value>
+    <comment>Sub line of the block catalogue panel (UI redesign R4.3, bl-02): where the new block goes. {0} = the list's (property's) name; {1} = the label of the block it goes after; {2} = its position; {3} = the list's length with it</comment>
+  </data>
+  <data name="editors_addBlockToStart" xml:space="preserve">
+    <value>To {0}, at the start (position 1 of {1})</value>
+    <comment>Sub line of the block catalogue panel (UI redesign R4.3) when the new block goes before the first one. {0} = the list's (property's) name; {1} = the list's length with it</comment>
+  </data>
+  <data name="editors_addBlockToEnd" xml:space="preserve">
+    <value>To {0}, at the end (position {1} of {1})</value>
+    <comment>Sub line of the block catalogue panel (UI redesign R4.3, bl-14): the new block goes last. {0} = the list's (property's) name; {1} = its position, the list's length with it</comment>
+  </data>
+  <data name="editors_searchBlockTypes_one" xml:space="preserve">
+    <value>Search {0} block type</value>
+    <comment>Placeholder of the block catalogue's search box (UI redesign R4.3, bl-02), one block type. {0} = how many block types it lists</comment>
+  </data>
+  <data name="editors_searchBlockTypes_other" xml:space="preserve">
+    <value>Search {0} block types</value>
+    <comment>Placeholder of the block catalogue's search box (UI redesign R4.3, bl-02). {0} = how many block types it lists</comment>
+  </data>
+  <data name="editors_searchBlockTypesLabel" xml:space="preserve">
+    <value>Search block types</value>
+    <comment>The block catalogue's search box's name for screen readers (UI redesign R4.3)</comment>
+  </data>
+  <data name="editors_catalogueTypes" xml:space="preserve">
+    <value>Block types</value>
+    <comment>The block catalogue's results' name for screen readers (UI redesign R4.3)</comment>
+  </data>
+  <data name="editors_noBlockTypesMatch" xml:space="preserve">
+    <value>No block types match “{0}”</value>
+    <comment>The block catalogue when its search finds nothing (UI redesign R4.3, bl-15). {0} = what was typed</comment>
+  </data>
+  <data name="editors_noBlockTypesMatchHelp" xml:space="preserve">
+    <value>The search looks at names and descriptions. Only the block types allowed in {0} are listed.</value>
+    <comment>Under 'No block types match' in the block catalogue (UI redesign R4.3, bl-15). {0} = the list's (property's) name</comment>
+  </data>
+  <data name="editors_clearSearch" xml:space="preserve">
+    <value>Clear search</value>
+    <comment>Button of the block catalogue's empty search result: empties the search (UI redesign R4.3, bl-15)</comment>
+  </data>
+  <data name="editors_catalogueHintMoveKeys" xml:space="preserve">
+    <value>↑ ↓ ← →</value>
+    <comment>The arrow keys in the block catalogue's footer hint (UI redesign R4.3, bl-02)</comment>
+  </data>
+  <data name="editors_catalogueHintMove" xml:space="preserve">
+    <value>move</value>
+    <comment>Footer hint of the block catalogue after the arrow keys: they move between the block types (UI redesign R4.3, bl-02)</comment>
+  </data>
+  <data name="editors_catalogueHintAddKey" xml:space="preserve">
+    <value>Enter</value>
+    <comment>The Enter key in the block catalogue's footer hint (UI redesign R4.3, bl-02)</comment>
+  </data>
+  <data name="editors_catalogueHintAdd" xml:space="preserve">
+    <value>adds</value>
+    <comment>Footer hint of the block catalogue after the Enter key: it adds the block type (UI redesign R4.3, bl-02)</comment>
+  </data>
+  <data name="editors_blockPosition" xml:space="preserve">
+    <value>{0} · block {1} of {2} in {3}</value>
+    <comment>Sub line of a block's side panel (UI redesign R4.4, bl-03). {0} = the block type's name; {1} = the block's position; {2} = how many blocks the list holds; {3} = the list's (property's) name</comment>
+  </data>
+  <data name="editors_blockPositionNew" xml:space="preserve">
+    <value>{0} · new, block {1} of {2} in {3}</value>
+    <comment>Sub line of a new block's side panel (UI redesign R4.4, bl-13). {0} = the block type's name; {1} = the block's position; {2} = how many blocks the list holds with it; {3} = the list's (property's) name</comment>
+  </data>
+  <data name="editors_noBlockTypes" xml:space="preserve">
+    <value>No block types to add</value>
+    <comment>The block catalogue when no block type may be added to the list at all (UI redesign R4.3): the site has no element type, or none of the list's types is left</comment>
+  </data>
+  <data name="editors_noBlockTypesHelp" xml:space="preserve">
+    <value>Make an element type in Structure, then it can be added here.</value>
+    <comment>Under 'No block types to add' in the block catalogue (UI redesign R4.3)</comment>
   </data>
 </root>

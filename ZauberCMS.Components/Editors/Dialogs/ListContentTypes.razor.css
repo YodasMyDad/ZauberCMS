@@ -1,69 +1,205 @@
-/* The block catalogue's cards (block types with a cover image): as many columns of at least four 64px steps as the
-   panel fits (guide §6.6, side panels' card grids), each card the type's cover image or its icon, its name and its
-   description, framed in the theme's border */
-.zauber-block-catalogue {
-    margin-inline: auto;
-}
-
-.zauber-block-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--zauber-space-10) * 4), 1fr));
-    gap: var(--zauber-space-4);
-}
-
-.zauber-block-card {
-    position: relative;
-    width: 100%;
-}
-
-.zauber-block-card-back {
-    position: absolute;
-    inset: var(--rz-border-width);
-    border-radius: var(--zauber-radius-lg);
-}
-
-.zauber-block-card-body {
-    position: relative;
+/* The block catalogue (UI redesign R4.3; guide §8.5; mock-ups blocklist/bl-02, bl-14, bl-15, bl-18, their .zcat-*
+   classes): the search box with its icon, then the block types as one grid of cards per group, as many columns of at
+   least 200px as the panel fits (160px at 768px and below, Umbraco's card minimum). A card is the type's cover image,
+   else its icon, in a 104px cover area on the alternate surface, then its icon, name and description. */
+.zauber-catalogue {
     display: flex;
     flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-    border-radius: calc(var(--zauber-radius-lg) + var(--rz-border-width));
 }
 
-/* Three 64px steps high */
-.zauber-block-card-cover {
-    height: calc(var(--zauber-space-10) * 3);
+/* The search, as the choosers' (ItemChooser): the box is the control, its icon at the start */
+.zauber-catalogue-search {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-2);
+    box-sizing: border-box;
+    height: calc(var(--zauber-size-control-md) + var(--zauber-space-1));
+    margin-bottom: var(--zauber-space-4);
+    padding-inline: var(--zauber-space-3);
+    border: var(--rz-border-width) solid var(--zauber-color-border-control);
+    border-radius: var(--zauber-radius-md);
+    background-color: var(--zauber-color-surface);
+    transition: border-color var(--zauber-motion-fast);
+}
+
+.zauber-catalogue-search:hover {
+    border-color: var(--zauber-color-border-control-hover);
+}
+
+.zauber-catalogue-search:focus-within {
+    border-color: var(--zauber-color-focus);
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
+}
+
+.zauber-catalogue-search ::deep .zauber-catalogue-search-icon {
+    flex: none;
+    font-size: var(--zauber-size-icon);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-catalogue-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    color: var(--zauber-color-text);
+}
+
+.zauber-catalogue-input::placeholder {
+    color: var(--zauber-color-text-secondary);
+}
+
+/* The results under the search: never wider than the panel (a flex item keeps its widest card's width otherwise) */
+.zauber-catalogue-results {
+    min-width: 0;
+}
+
+/* A group: its heading (h3, in the group role) over its grid; the next group a step below */
+.zauber-catalogue-group + .zauber-catalogue-group {
+    margin-top: var(--zauber-space-5);
+}
+
+.zauber-catalogue-group ::deep .zauber-catalogue-heading {
+    margin: 0 0 var(--zauber-space-2);
+}
+
+.zauber-catalogue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--zauber-space-10) * 3 + var(--zauber-space-2)), 100%), 1fr));
+    gap: var(--zauber-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zauber-catalogue-grid > li {
+    display: flex;
+    min-width: 0;
+}
+
+/* A card: the whole card is the button */
+.zauber-catalogue-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-lg);
+    background-color: var(--zauber-color-surface);
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: border-color var(--zauber-motion-fast), box-shadow var(--zauber-motion-fast);
+}
+
+.zauber-catalogue-card:hover {
+    border-color: var(--zauber-color-border-control);
+    box-shadow: var(--zauber-elevation-1);
+}
+
+.zauber-catalogue-card:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
+}
+
+/* The cover area: the cover image filling it, or the type's icon in its middle (bl-14) */
+.zauber-catalogue-cover {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: calc(var(--zauber-space-10) + var(--zauber-space-8));
+    overflow: hidden;
+    border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+    background-color: var(--zauber-color-surface-alt);
+}
+
+.zauber-catalogue-cover img {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
 }
 
-/* A block type's icon on its card when it has no cover image (Radzen's icon size, which the icon inherits) */
-.zauber-block-type-icon {
+.zauber-catalogue-cover.is-icon ::deep .rzi {
+    font-size: var(--zauber-space-8);
+    color: var(--zauber-color-text-secondary);
+}
+
+/* The caption: the type's icon, its name over its description */
+.zauber-catalogue-cap {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
-    justify-content: center;
-    height: calc(var(--zauber-space-10) * 3);
-    --rz-icon-size: calc(var(--zauber-space-10) * 2.5);
+    gap: var(--zauber-space-2);
+    box-sizing: border-box;
+    min-height: var(--zauber-space-9);
+    padding: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2) var(--zauber-space-3);
 }
 
-.zauber-block-card-text {
-    padding: var(--zauber-space-4) var(--zauber-space-8) var(--zauber-space-8);
+.zauber-catalogue-cap ::deep .rzi {
+    flex: none;
+    font-size: var(--zauber-size-icon-sm);
+    color: var(--zauber-color-text-secondary);
 }
 
-.zauber-block-card-name,
-.zauber-block-card-description {
-    margin-top: var(--zauber-space-2);
-    text-align: center;
+.zauber-catalogue-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
-.zauber-block-card-description {
-    max-width: calc(var(--zauber-space-10) * 8);
+.zauber-catalogue-name {
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    font-weight: 600;
+    color: var(--zauber-color-text-title);
 }
 
-.zauber-block-card-frame {
-    position: absolute;
-    inset: var(--rz-border-width);
-    pointer-events: none;
-    border: var(--rz-border-width) solid var(--rz-base-300);
-    border-radius: var(--zauber-radius-lg);
+.zauber-catalogue-description {
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    font-weight: 400;
+    color: var(--zauber-color-text-secondary);
+}
+
+/* The footer's keys (bl-02): "↑ ↓ ← → move  Enter adds" */
+.zauber-catalogue-hint {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--zauber-space-icon-gap);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-catalogue-hint ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
+}
+
+/* At 768px and below (bl-18): two columns of at least 160px, a shorter cover, a 44px search, no keys in the footer */
+@media (max-width: 768px) {
+    .zauber-catalogue-search {
+        height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-catalogue-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--zauber-space-10) * 2 + var(--zauber-space-7)), 100%), 1fr));
+        gap: var(--zauber-space-2);
+    }
+
+    .zauber-catalogue-cover {
+        height: calc(var(--zauber-space-10) + var(--zauber-space-5) + var(--zauber-space-1));
+    }
+
+    .zauber-catalogue-cap {
+        align-items: flex-start;
+        padding: var(--zauber-space-2) calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+    }
+
+    .zauber-catalogue-hint {
+        display: none;
+    }
 }

@@ -77,7 +77,7 @@ else if (!IsPage && HasWorkspace)
         @Notices
         <div hidden="@(IsBlockList != true && _showInfo)">
             @TabBar
-            <div class="zauber-ws-panels">@TabCards</div>
+            <div class="zauber-ws-panels" @ref="_tabCards">@TabCards</div>
         </div>
         @if (IsBlockList != true)
         {
@@ -453,6 +453,9 @@ else if (!Loading)
                                                                   Required="@property.IsRequired"/>
                                                 </LeftColumn>
                                                 <CentreColumn>
+                                                    @* Marked with its property, so a block panel opened for a field
+                                                       focuses it (UI redesign R4.14) *@
+                                                    <div data-zauber-property="@property.Id">
                                                     <DynamicContentProperty
                                                         ComponentType="@contentPropertyComponent"
                                                         Settings="@property.Settings"
@@ -463,6 +466,7 @@ else if (!Loading)
                                                         ValidationField="@ValidationFields.PropertyValue(property.Id)"
                                                         Property="@property"
                                                         ValueChanged="@(value => UpdateProperty(contentValue.ContentTypePropertyId, value))"/>
+                                                    </div>
                                                 </CentreColumn>
                                             </EditorRow>
                                         }
@@ -795,7 +799,13 @@ else if (!Loading)
                 }
                 
                 WorkingCopy = CreateWorkingCopy(Content!);
-                if (ContentTypeId is { } contentTypeId && IsBlockList != true &&
+                if (ContentTypeId is { } blockTypeId && IsBlockList == true)
+                {
+                    // A new block's type, chosen in its list's catalogue (UI redesign R4.3), which lists only the
+                    // types the list allows
+                    await UpdateContentTypeId(blockTypeId);
+                }
+                else if (ContentTypeId is { } contentTypeId && IsBlockList != true &&
                     (await ContentPlaces.CreatableTypesAsync(ContentService, ParentId)).Exists(t => t.Id == contentTypeId))
                 {
                     // The type chosen in the Create panel (R3.16), as a choice in the list would be; one that can't be
@@ -808,7 +818,13 @@ else if (!Loading)
         {
             // We have a content item passed in - create a working copy to avoid modifying the original
             WorkingCopy = CreateWorkingCopy(Content);
-            
+            if (IsBlockList == true && WorkingCopy.Name.IsNullOrWhiteSpace() && !DefaultName.IsNullOrWhiteSpace())
+            {
+                // A block stored without a name: a block panel has no name box (UI redesign R4.4), so it takes the name
+                // of its place, the label's last fallback, and can still be saved
+                WorkingCopy.Name = DefaultName;
+            }
+
             ContentType = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = WorkingCopy.ContentTypeId });
             if (ContentType == null)
             {
@@ -1075,8 +1091,16 @@ else if (!Loading)
             await SyncProperties(WorkingCopy!, ContentType);
             InitializeContentViews();
             RememberSavedValues();
-            // The chooser that had the focus is gone with its answer: the editor's name takes it (ZA-360)
-            _focusName = true;
+            // The chooser that had the focus is gone with its answer: the editor's name takes it (ZA-360); a new
+            // block's first field, as it has no name box (UI redesign R4.3, bl-13)
+            if (IsBlockList == true)
+            {
+                _focusField = Guid.Empty;
+            }
+            else
+            {
+                _focusName = true;
+            }
         }
     }
 
@@ -1894,10 +1918,48 @@ else if (!Loading)
         }
     }
 
+    // A block panel's field to focus once it is drawn (UI redesign R4.3, R4.14): a property's id, or Guid.Empty for the
+    // first field of the tab shown
+    private Guid? _focusField;
+    private ElementReference _tabCards;
+
+    // The field the panel was opened for, or its first field, once the panel shows it (the block panels' script)
+    private async Task FocusFieldAsync()
+    {
+        if (_focusField is not { } property || Loading || !HasWorkspace)
+        {
+            return;
+        }
+
+        _focusField = null;
+        try
+        {
+            if (_footerScript == null)
+            {
+                var script = await JsRuntime.InvokeAsync<IJSObjectReference>("import", FooterScriptPath);
+                if (_disposed)
+                {
+                    await script.DisposeAsync();
+                    return;
+                }
+
+                _footerScript = script;
+            }
+
+            await _footerScript.InvokeVoidAsync("focusField", _tabCards, property == Guid.Empty ? null : property.ToString());
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or ObjectDisposedException)
+        {
+            // The browser is gone, or the panel with it: there is no focus to move
+            Logger.LogDebug(ex, "The block panel's field was not focused");
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         TellUnsavedState();
         await WirePublishMenuAsync();
+        await FocusFieldAsync();
         if (!_focusName || _nameBox == null)
         {
             return;
