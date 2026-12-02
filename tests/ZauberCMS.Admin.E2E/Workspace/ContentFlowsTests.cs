@@ -11,6 +11,7 @@ using ZauberCMS.Core.Languages.Interfaces;
 using ZauberCMS.Core.Languages.Parameters;
 using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Membership.Parameters;
+using ZauberCMS.Core.Shared.Services;
 using ContentItem = ZauberCMS.Core.Content.Models.Content;
 
 namespace ZauberCMS.Admin.E2E.Workspace;
@@ -97,20 +98,41 @@ public class ContentFlowsTests(AdminSite site)
             .QueryContentTypesAsync(new QueryContentTypesParameters { WhereClause = t => t.Alias == alias, AmountPerPage = 1 }))
             .Items.Single());
 
-    // A page of the given type, saved through the service (the sample's helper makes Content pages only)
-    private Task<ContentItem> PageOfTypeAsync(string name, Guid typeId, Guid? parentId) =>
-        site.Data.AsAdministratorAsync(async sp =>
+    // A page of the given type (the sample's helper makes Content pages only). At the top level, saved through the
+    // service. Under a page (Legal: its type takes Content pages only), where a save refuses a type that isn't allowed
+    // (ZA-915), it is saved as a Content page and given its type in the database: a page whose type the rules no
+    // longer allow where it is, as a site has once its types change, which the pickers must grey out and the service
+    // must refuse to move into (ZA-842)
+    private async Task<ContentItem> PageOfTypeAsync(string name, Guid typeId, Guid? parentId)
+    {
+        if (parentId is not { } id)
         {
-            var result = await sp.GetRequiredService<IContentService>().SaveContentAsync(new SaveContentParameters
+            return await site.Data.AsAdministratorAsync(async sp =>
             {
-                Content = new ContentItem
+                var result = await sp.GetRequiredService<IContentService>().SaveContentAsync(new SaveContentParameters
                 {
-                    Name = name, ContentTypeId = typeId, ParentId = parentId, IsRootContent = parentId == null,
-                    Published = true
-                }
+                    Content = new ContentItem { Name = name, ContentTypeId = typeId, IsRootContent = true, Published = true }
+                });
+                return result.Entity ?? throw new InvalidOperationException(string.Join("; ", result.Messages.Select(m => m.Message)));
             });
-            return result.Entity ?? throw new InvalidOperationException(string.Join("; ", result.Messages.Select(m => m.Message)));
+        }
+
+        var page = await site.Data.CreatePageAsync(name, id);
+        await site.Data.AsAdministratorAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<IZauberDbContext>();
+            var type = await db.ContentTypes.AsNoTracking().SingleAsync(t => t.Id == typeId);
+            var row = await db.Contents.Include(c => c.PropertyData).SingleAsync(c => c.Id == page.Id);
+            row.ContentTypeId = type.Id;
+            row.ContentTypeAlias = type.Alias;
+            // The Content page's values are not this type's
+            db.ContentPropertyValues.RemoveRange(row.PropertyData);
+            var saved = await db.SaveChangesAsync();
+            sp.GetRequiredService<ICacheService>().ClearCachedItemsWithPrefix(nameof(ZauberCMS.Core.Content.Models.Content));
+            return saved;
         });
+        return await site.Data.GetPageAsync(page.Id) ?? throw new InvalidOperationException($"{name} not found");
+    }
 
     [Fact]
     public async Task Create_offers_the_types_allowed_here_and_opens_the_editor_of_the_one_chosen()
@@ -293,7 +315,8 @@ public class ContentFlowsTests(AdminSite site)
             await PlaceRow(panel, articleList.Id).ClickAsync(new LocatorClickOptions { Force = true });
             await Assertions.Expect(panel.Locator(".zauber-flow-status")).ToHaveTextAsync("Choose where Greyed source goes.");
             await Assertions.Expect(Footer(panel).GetByRole(AriaRole.Button, new() { Name = "Move", Exact = true })).ToBeDisabledAsync();
-            Assert.NotEqual("true", await PlaceRow(panel, articleList.Id).GetAttributeAsync("aria-selected"));
+            // The tree is drawn again from the value after the click: waited for, not read at once
+            await Assertions.Expect(PlaceRow(panel, articleList.Id)).Not.ToHaveAttributeAsync("aria-selected", "true");
 
             // A Content page isn't allowed at the root: "The top level" is greyed out too, its tooltip says why (M3.9),
             // and choosing it chooses nothing

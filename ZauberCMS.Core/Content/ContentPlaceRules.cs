@@ -9,10 +9,11 @@ namespace ZauberCMS.Core.Content;
 /// Where a page may go (ZA-842, RV-240): under a page whose type allows the page's type
 /// (<see cref="ContentType.AllowsChildContentType"/>: a type that names no allowed child types takes every type), and at
 /// the top level only when the page's type is allowed at the root. A move (a save that changes a page's parent, the
-/// bin's restore to another place included) and a copy keep it, whoever calls them, as Umbraco's
-/// <c>ContentEditingServiceBase.TryGetAndValidateParentIdAsync</c> refuses a move or copy that is not allowed as a child
-/// or at the root (<c>ContentEditingOperationStatus.NotAllowed</c>); the admin's Copy and Move picker greys out the same
-/// places (<c>ContentPlaces</c>), so the editor meets this only when the rules changed while a panel was open.
+/// bin's restore to another place included), a copy and a new page (ZA-915) keep it, whoever calls them, as Umbraco's
+/// <c>ContentEditingServiceBase.TryGetAndValidateParentIdAsync</c> refuses a create, move or copy that is not allowed as
+/// a child or at the root (<c>ContentEditingOperationStatus.NotAllowed</c>); the admin's Create panel offers only those
+/// types and its Copy, Move and Restore pickers grey out the same places (<c>ContentPlaces</c>), so the editor meets this
+/// only when the rules changed while a panel was open.
 /// </summary>
 internal static class ContentPlaceRules
 {

@@ -21,7 +21,7 @@ namespace ZauberCMS.Admin.E2E.Workspace;
 /// <summary>
 /// The Image Cropper (Roadmap D240-D244): an image's focal point and crop areas, moved with the pointer or the keys,
 /// on a page and in a Media Picker pick's side panel (D253). The sample site has none: a test makes its own type, page
-/// (under Legal) and image, and removes them when it is done. It adds a page, so it runs with the tests that do
+/// (under Features, whose type takes every type) and image, and removes them when it is done. It adds a page, so it runs with the tests that do
 /// (TreeDataChangesCollection), never beside one that counts the sample site's pages.
 /// </summary>
 [Collection(TreeDataChangesCollection.Name)]
@@ -228,8 +228,10 @@ public class ImageCropperTests(AdminSite site)
 
         var content = new ContentItem
         {
+            // Under Features: a Landing page names no allowed child types, so it takes this type, which a Content page
+            // such as Legal doesn't (a new page goes only where its type is allowed, ZA-915)
             Name = $"ZA-751 cropper {made.Tag}", ContentTypeId = type.Id, ContentTypeAlias = type.Alias,
-            ParentId = site.Data.LegalId, Published = true
+            ParentId = site.Data.FeaturesId, Published = true
         };
         content.PropertyData.Add(new ContentPropertyValue
         {

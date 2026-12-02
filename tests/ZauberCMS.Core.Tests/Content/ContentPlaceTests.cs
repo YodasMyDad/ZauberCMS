@@ -15,6 +15,7 @@ namespace ZauberCMS.Core.Tests.Content;
 /// page whose type allows its type (a type that names no allowed child types takes every type), at the top level only
 /// for a type allowed at the root. The move is the save the admin's Move makes (<c>MoveContent</c>: the stored page,
 /// its new parent, saved without property data), a restore to another place the bin's (<c>RecycleBinRestore</c>).
+/// ZA-915 (RV-246): a new page keeps the same rule, as Umbraco's create refuses it; a block is not in the tree.
 /// </summary>
 public class ContentPlaceTests : IAsyncLifetime
 {
@@ -138,7 +139,9 @@ public class ContentPlaceTests : IAsyncLifetime
         // Pages where their types are no longer allowed (the rules changed after they were made): still saved, renamed
         var other = await _site.CreateContentAsync(_pageType, "Other");
         var story = await _site.CreateContentAsync(_articleType, "Story", other.Id);
+        await SetTypeAsync(_articleType.Id, t => t.AllowAtRoot = true);
         var loose = await _site.CreateContentAsync(_articleType, "Loose");
+        await SetTypeAsync(_articleType.Id, t => t.AllowAtRoot = false);
         await SetTypeAsync(_pageType.Id, t => t.AllowedChildContentTypes = [_sectionType.Id]);
 
         var underOther = await RenameAsync(story.Id, "Story renamed");
@@ -274,7 +277,91 @@ public class ContentPlaceTests : IAsyncLifetime
         Assert.Null(Assert.Single(copies, c => c.Name == "News (Copy)").ParentId);
     }
 
+    // ---- New page (ZA-915) ----
+
+    [Fact]
+    public async Task ZA915_a_new_page_under_a_page_whose_type_does_not_allow_it_is_refused()
+    {
+        var news = await _site.CreateContentAsync(_sectionType, "News");
+        var count = await CountAsync();
+        var versions = await VersionCountAsync();
+
+        var result = await CreateAsync(_pageType, "About", news.Id);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Messages, m => m.MessageType == ResultMessageType.Error &&
+                                              m.Message == "About can't go under News, because the content type of News doesn't allow it");
+        // Nothing saved: no page, no version
+        Assert.Equal(count, await CountAsync());
+        Assert.Equal(versions, await VersionCountAsync());
+    }
+
+    [Fact]
+    public async Task ZA915_a_new_page_at_the_top_level_for_a_type_not_allowed_there_is_refused()
+    {
+        var count = await CountAsync();
+
+        var result = await CreateAsync(_articleType, "Story", null);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Messages, m => m.MessageType == ResultMessageType.Error &&
+                                              m.Message == "Story can't go to the top level, because its content type isn't allowed there");
+        Assert.Equal(count, await CountAsync());
+    }
+
+    [Fact]
+    public async Task ZA915_a_new_page_where_its_type_is_allowed_is_saved()
+    {
+        var news = await _site.CreateContentAsync(_sectionType, "News");
+
+        // Under a type that allows it, under one that names none (it takes every type), and a type allowed at the root
+        // at the top level
+        var story = await CreateAsync(_articleType, "Story", news.Id);
+        var other = await CreateAsync(_pageType, "Other", null);
+        var section = await CreateAsync(_sectionType, "Blog", other.Entity?.Id);
+
+        Assert.True(story.Success, TestSite.Describe(story.Messages));
+        Assert.True(other.Success, TestSite.Describe(other.Messages));
+        Assert.True(section.Success, TestSite.Describe(section.Messages));
+        Assert.Equal([news.Id, story.Entity!.Id], (await StoredAsync(story.Entity.Id)).Path);
+        Assert.True((await StoredAsync(other.Entity!.Id)).IsRootContent);
+        Assert.Equal(other.Entity.Id, (await StoredAsync(section.Entity!.Id)).ParentId);
+    }
+
+    [Fact]
+    public async Task ZA915_a_new_block_is_not_checked()
+    {
+        // A block is not in the tree: its element type is not allowed at the root and no page type names it, and it is
+        // saved with its page
+        var build = new ContentBuilder(_site);
+        var card = await build.TypeAsync("card", isElementType: true, properties: [ContentBuilder.TextBox("title")]);
+        var landing = await build.TypeAsync("landing", properties: [ContentBuilder.BlockList("blocks")]);
+        var block = await build.NewAsync(card, "Card", ("title", "A card"));
+        var page = await build.NewAsync(landing, "Landing", ("blocks", ContentBuilder.Ids(block)));
+
+        var result = await build.SaveTreeAsync(page, [block]);
+
+        Assert.True(result.Success, TestSite.Describe(result.Messages));
+        Assert.True((await StoredAsync(block.Id)).IsNestedContent);
+    }
+
     // ---- helpers ----
+
+    // A new page, saved through the service as the admin's Create saves it (or a plugin, a starter kit, an import)
+    private async Task<HandlerResult<ContentItem>> CreateAsync(ContentType type, string name, Guid? parentId)
+    {
+        using var scope = _site.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IContentService>().SaveContentAsync(new SaveContentParameters
+        {
+            Content = new ContentItem
+            {
+                Name = name, ContentTypeId = type.Id, ContentTypeAlias = type.Alias, ParentId = parentId,
+                IsRootContent = parentId == null, Published = true
+            }
+        }, Ct);
+    }
+
+    private Task<int> VersionCountAsync() => _site.QueryDatabaseAsync(db => db.ContentVersions.CountAsync(Ct));
 
     // What the admin's Move does: the stored page, its new place, saved without property data
     private async Task<HandlerResult<ContentItem>> MoveAsync(Guid id, Guid? parentId)
