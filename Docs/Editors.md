@@ -350,5 +350,7 @@ Umbraco's Media Picker 3 "local crops": a picked image can carry its own focal p
   not hidden, with one line above saying why: a type not in Allowed content types (none ticked is any type, RV-49), or
   below the top level with Only root content. Choose writes the chosen pages, the picks first in their order and the
   new ones after in the order chosen; Cancel, Close and Escape change nothing.
-- The tree marks what a picker chooses through `ContentTree`'s `Chosen` (a tick and ", chosen") and `Choosable`
-  (greyed out and ", can't be chosen"; its caret still opens it), which a plugin's picker can use too.
+- The tree marks what a picker chooses through `ContentTree`'s `Chosen` (a tick and ", chosen") and `Selectable`
+  (R3.16's, which Copy and Move use too: a page it refuses is greyed out, said as ", can't be chosen", its row
+  `aria-disabled`, and a click on it chooses nothing; its caret still opens it), which a plugin's picker can use too.
+  The panel lets a pick the settings no longer allow be clicked, so it can be unchosen.

@@ -281,6 +281,18 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
   - **ZA-856 (Low)** the date picker showed every date with a time, "12/11/2026 00:00:00": with no format Radzen adds
     it. The admin language's short date, the time only when the settings ask for it. Test:
     `DatePickerPropertyVisualStateTests.Default_is_the_admin_language_s_short_date_and_the_calendar_button`.
+  - **At the merge into `rework-2026` (2 Dec, lead's merge agent):** `ContentTree` had the same feature twice, P3f's
+    `Selectable` (R3.16: a refused node marked `data-zauber-tree-off`, its row `aria-disabled` by the tree's script, a
+    click refused by the tree) and P3g's `Choosable` (the class `zauber-tree-unchoosable` and ", can't be chosen").
+    `Selectable` is the one rule, as `ui-p3q` builds on it: `Choosable` and its class and CSS are gone, and every
+    picker's refused node is greyed out, `aria-disabled` and said ", can't be chosen" (Copy and Move now say it too).
+    P3g's `Chosen` (the tick) stays. The content picker panel passes `CanToggle` (choosable, or already chosen), so a
+    pick the settings no longer allow can still be unchosen. P3m's dashed Add (`.rz-button.zauber-add`, RV-224) moved
+    onto `PickerAddButton`; P3g's read-only checklist class became `zauber-ro-lines` (P3f's Public access already
+    owns `zauber-ro-list`). Tests: release build 0 warnings; Components 1027 (1025 passed, 2 skipped: ZA-472);
+    `ZauberTextResourceTests` and `PublicApiTests` 16 passed; E2E `ContentPickerTests`, `PropertyEditorsTests`,
+    `ContentFlowsTests`, `InfoViewTests`, `ImageCropperTests`, `RecycleBinPageTests`, `TreeTests`, `SidePanelTests`
+    56 passed. `8630e58e`, `11501817`.
 - **UI programme P3j (2026-12-01, the backend of R3.6, R3.10 and R3.13; on `ui-p3j`).** Not an audit run. The
   account in `Docs/ui-ux/UI-UX-GUIDE.md` §17, the decisions (RV-140–RV-145) in `Docs/ui-ux/ROADMAP.md`, the release
   notes in `Docs/Roadmap.md` ("UI redesign P3 — publishing"). Tests: release build 0 warnings; the full Core suite at `dedc088f` (with `RedirectAuditTests` on the three providers) on SQLite, PostgreSQL (Docker) and SQL Server (local), 2481 passed, 0 failed, 0 skipped, with `ContentPublishTests` (7 a provider), `PublishDescendantsTests` (10), `ContentVersionRestoreTests` (5, now on all three), `RedirectsToContentTests` (4) and `RedirectAuditTests` (1) in it; after the doublecheck fix (`a76211c6`) those five and `PublicApiTests` again on the three, 90 passed; the admin E2E `TreeActionsTests` (Release), 31 passed, none changed (no test published under an unpublished page); the template smoke test passed. The restore tests that relied on a restore publishing (`ContentIntegrityTests.ZA075_…`, renamed `…_replaces_the_draft`, two in `ContentTreeSaveTests`, and the ones in `PropertyAliasRenameTests`, `TypeAliasRenameTests`, `ContentLanguageTests` and `ContentVersionRestoreTests`) publish the saved draft first, and the block, alias and language ones run on both paths (a published and an unpublished page).

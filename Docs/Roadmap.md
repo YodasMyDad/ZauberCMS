@@ -7040,7 +7040,8 @@ fixed) are in `.audit/history.md`.
     editor keeps the line, or drops it by putting `zauber-editor-states` on its root element (`Docs/Editors.md`).
   - New public types (in the `PublicApiTests` snapshot): `PickedItemCard`, `PickedItemList<TItem>` and
     `PickerAddButton` (`ZauberCMS.Components.Shared`), `ContentPickerPanel` (`ZauberCMS.Components.Editors.Dialogs`).
-    New members: `ContentTree.Chosen` and `Choosable`, `SortableList<T>` takes other attributes for its element,
+    New members: `ContentTree.Chosen` (what a picker can't choose is R3.16's `ContentTree.Selectable`),
+    `SortableList<T>` takes other attributes for its element,
     `PropertyPatterns.IsMissing` and `PropertyPatterns.SwitchEditorAlias`.
   - **Breaking (v5):** text keys removed: `editors_maxLength`, `editors_contentTypeNotAllowed`. New keys:
     `editors_characterCount`, `editors_characterCountLabel`, `editors_switchOn`, `editors_switchOff`,
