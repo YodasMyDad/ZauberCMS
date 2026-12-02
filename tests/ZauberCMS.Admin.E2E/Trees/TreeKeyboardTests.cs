@@ -201,12 +201,17 @@ public class TreeKeyboardTests(AdminSite site)
         Assert.Contains("Refresh", await SidebarTree.MenuItemsAsync(page));
         await SidebarTree.ChooseAsync(page, "Refresh");
 
-        // Wait for the menu to close and the tree to be replaced by its rebuilt RadzenTree
+        // Wait for the menu to close and the tree to be replaced by its rebuilt RadzenTree,
+        // including Home's async child reload so ArrowDown below walks into its rendered children.
         await menu.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
         await page.WaitForFunctionAsync(
             "() => window.__e2eTreeBeforeRefresh && !window.__e2eTreeBeforeRefresh.isConnected && !!__e2eTree.tree()",
             null, new PageWaitForFunctionOptions { Timeout = 5_000 });
-        await SidebarTree.Row(page, site.Data.HomeId).WaitForAsync();
+        var rebuiltHome = SidebarTree.Row(page, site.Data.HomeId);
+        await rebuiltHome.WaitForAsync();
+        await page.WaitForFunctionAsync(
+            "r => r.getAttribute('aria-expanded') === 'true' && !!r.closest('li')?.querySelector('ul .rz-treenode-content')",
+            await rebuiltHome.ElementHandleAsync());
 
         // Focus returns to the rebuilt tree (BaseTree.razor.js focusTreeIfLost)
         await page.WaitForFunctionAsync("() => __e2eTree.onTree()", null, new PageWaitForFunctionOptions { Timeout = 5_000 });

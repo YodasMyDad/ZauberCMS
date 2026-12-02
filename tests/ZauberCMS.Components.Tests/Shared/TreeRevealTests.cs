@@ -994,11 +994,11 @@ public class TreeRevealTests
     }
 #pragma warning restore CS0618
 
-    // ---- ZA-472 (open, Radzen; Roadmap D341): what the arrow keys should do, seen failing on Radzen 13.3.0 ----
+    // ---- ZA-472 (open, Radzen; Roadmap D341): what the arrow keys should do, seen failing on Radzen 13.3.0 / 13.4.0 ----
 
     // A tree drawn again (a save's reload, "Show previous", a page around an item) is a new RadzenTree, whose arrow
     // keys start at its first node: Radzen gives no way to set its focused node
-    [Fact(Skip = "ZA-472 (open): Radzen's RadzenTree starts a new tree's focused node at 0 and has no way to set it; un-skip with a Radzen that has one (Phase 12, Roadmap D341)")]
+    [Fact(Skip = "ZA-472 (open): Radzen's RadzenTree starts a new tree's focused node at 0 and has no way to set it; still present on Radzen 13.4.0 — un-skip with a Radzen that has one (Roadmap D341)")]
     public async Task ZA472_a_tree_drawn_again_keeps_the_arrow_keys_on_the_node_they_were_on()
     {
         var site = ContentSite(20);
@@ -1017,7 +1017,7 @@ public class TreeRevealTests
 
     // "Show more" in an opened node: Radzen keeps the removed row in its keyboard list (a child's Dispose leaves only
     // its parent's list), so the arrow keys stop on a node that is not drawn
-    [Fact(Skip = "ZA-472 (open): Radzen's RadzenTreeItem.Dispose leaves a child in the tree's keyboard list; un-skip with a Radzen that drops it (Phase 12, Roadmap D341)")]
+    [Fact(Skip = "ZA-472 (open): Radzen's RadzenTreeItem.Dispose leaves a child in the tree's keyboard list; still present on Radzen 13.4.0 — un-skip with a Radzen that drops it (Roadmap D341)")]
     public async Task ZA472_show_more_chosen_with_the_keyboard_leaves_the_arrow_keys_on_the_first_item_it_loaded()
     {
         var site = ContentSite(250);
