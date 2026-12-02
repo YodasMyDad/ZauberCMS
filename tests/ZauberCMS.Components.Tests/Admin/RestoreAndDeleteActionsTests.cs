@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Blazored.Modal;
@@ -159,7 +159,8 @@ public class RestoreAndDeleteActionsTests
     {
         var types = new DeleteContentTypeContextMenu(null!, null!, null!, null!, null!, null!, Text);
         var roles = new DeleteRoleContextMenu(null!, null!, null!, null!, null!, null!, Text);
-        var users = new DeleteUserContextMenu(null!, null!, null!, null!, null!, null!, Text);
+        var me = new User { Id = Guid.NewGuid(), UserName = "me" };
+        var users = new DeleteUserContextMenu(null!, null!, new SignedIn(me.Id), null!, null!, null!, Text);
 
         Assert.True(types.CanShowContextMenu(Args(new ContentType { Name = "Page" })));
         Assert.True(types.CanShowContextMenu(Args(new ContentType { Name = "Shared", IsFolder = true })));
@@ -169,8 +170,10 @@ public class RestoreAndDeleteActionsTests
         // Nobody deletes Admin (D68); a role's users' node under Users is not the role
         Assert.False(roles.CanShowContextMenu(Args(RoleNode(Constants.Roles.AdminRoleName))));
         Assert.False(roles.CanShowContextMenu(Args(new TreeBranch { Name = "Editor", BranchType = typeof(User) })));
-        Assert.True(users.CanShowContextMenu(Args(new User { UserName = "someone" })));
+        Assert.True(users.CanShowContextMenu(Args(new User { Id = Guid.NewGuid(), UserName = "someone" })));
         Assert.False(users.CanShowContextMenu(Args(RoleNode("Editor"))));
+        // Never on your own account: the service refuses it, so the item would be dead UI (R7.7, RV-42)
+        Assert.False(users.CanShowContextMenu(Args(me)));
         Assert.All(new[] { types.Text(Args(null)), roles.Text(Args(null)), users.Text(Args(null)) }, t => Assert.Equal("Delete", t));
     }
 
@@ -384,11 +387,12 @@ public class RestoreAndDeleteActionsTests
     }
 
     /// <summary>A user signed in as an administrator named "admin".</summary>
-    private sealed class SignedIn : AuthenticationStateProvider
+    private sealed class SignedIn(Guid? userId = null) : AuthenticationStateProvider
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
             Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.Name, "admin"), new Claim(ClaimTypes.Role, Constants.Roles.AdminRoleName)], "Test"))));
+                [new Claim(ClaimTypes.Name, "admin"), new Claim(ClaimTypes.Role, Constants.Roles.AdminRoleName),
+                    new Claim(ClaimTypes.NameIdentifier, (userId ?? Guid.Empty).ToString())], "Test"))));
     }
 
     /// <summary>The browser's scripts: an import gives a module whose calls do nothing.</summary>

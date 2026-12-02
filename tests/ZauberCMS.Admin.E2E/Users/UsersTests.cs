@@ -18,7 +18,7 @@ namespace ZauberCMS.Admin.E2E.Users;
 /// roles of their own, change them and delete them when done, so they run alone (TreeDataChangesCollection).
 /// </summary>
 [Collection(TreeDataChangesCollection.Name)]
-public class UsersTests(AdminSite site)
+public partial class UsersTests(AdminSite site)
 {
     [Fact]
     public async Task List_shows_role_members()

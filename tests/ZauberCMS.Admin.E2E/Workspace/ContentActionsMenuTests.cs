@@ -79,8 +79,9 @@ public class ContentActionsMenuTests(AdminSite site)
             await page.EvaluateAsync("() => new Promise(r => setTimeout(r, 300))");
             script.Release();
 
-            // Open, below the button (Radzen moves it left as far as the window needs)
-            var menu = page.Locator(".rz-context-menu .rz-menu").First;
+            // Open, below the button (Radzen moves it left as far as the window needs); the menu's box, its title row
+            // first (drawn as the tree's menu, RV-353)
+            var menu = page.Locator(".rz-context-menu .zauber-action-menu").First;
             await menu.Locator(".rz-navigation-item-text").First.WaitForAsync();
             await Assertions.Expect(actions).ToHaveAttributeAsync("aria-expanded", "true");
             var box = (await menu.BoundingBoxAsync())!;

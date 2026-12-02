@@ -1,8 +1,9 @@
-using Blazored.Modal.Services;
+﻿using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
@@ -57,9 +58,16 @@ public class DeleteRoleContextMenu(IMembershipService membershipService, IBackOf
             return;
         }
 
-        var confirmed = await confirmService.Confirm(text["users_deleteRoleConfirm", name], text["users_deleteRole"],
-            new ConfirmOptions { OkButtonText = text["general_delete"], CancelButtonText = text["general_cancel"] });
-        if (confirmed != true)
+        // "Delete 'Editor'?", what its users lose, Cancel first and a red Delete (R3.9; p12-b)
+        var confirmed = await confirmService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = text["users_deleteRole", name],
+            Text = text["users_deleteRoleConfirm"],
+            ConfirmText = text["general_delete"],
+            Danger = true,
+            Icon = "delete_forever"
+        });
+        if (!confirmed)
         {
             return;
         }

@@ -182,6 +182,7 @@ ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.CreateContentT
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.CreateContentTypeFolderContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.DeleteContentTypeContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.Structure.MoveContentTypeContextMenu
+ZauberCMS.Components: ZauberCMS.Components.ContextMenus.UsersMenus.ChangePasswordContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.UsersMenus.DeleteRoleContextMenu
 ZauberCMS.Components: ZauberCMS.Components.ContextMenus.UsersMenus.DeleteUserContextMenu
 ZauberCMS.Components: ZauberCMS.Components.Controllers.AuthController

@@ -199,7 +199,7 @@
             var at = await AnchorAsync();
             var args = TreeContextMenuSource.ArgsFor(target.Item, target.Name, at?.X ?? click.ClientX,
                 at?.Y ?? click.ClientY);
-            var items = TreeContextMenuSource.Items(menus, args);
+            var items = TreeContextMenuSource.MenuItems(menus, args);
             if (items.Count == 0)
             {
                 NotificationService.ToastInfo(L["shared_noActions"]);
@@ -207,7 +207,11 @@
             }
 
             _openedWith = args;
-            ContextMenuService.Open(args, items, e => _ = RunAsync(menus, args, e));
+            // Drawn as the tree's menu is (ActionMenu, RV-23): the item's name as its title row, the parts with a
+            // separator between them and the destructive item last, in red (RV-42, p11-h; RV-353)
+            var name = target.Name ?? string.Empty;
+            ContextMenuService.Open(args, ActionMenu.Content(name, L["general_actionsFor", name], items,
+                e => _ = RunAsync(menus, args, e)));
         }
         catch (Exception ex)
         {
@@ -308,7 +312,7 @@
 
         return item == null
             ? null
-            : new EntityActionsTarget(item, (item as ITreeItem)?.Name, section,
+            : new EntityActionsTarget(item, (item as ITreeItem)?.Name ?? (item as ZauberCMS.Core.Membership.Models.User)?.UserName, section,
                 treeAlias ?? Constants.Sections.Trees.BaseTree);
     }
 

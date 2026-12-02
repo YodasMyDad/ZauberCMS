@@ -6319,3 +6319,53 @@ button.zauber-tree-load-more {
 .zauber-users-table th:nth-child(2) {
   width: 33%;
 }
+
+/* The name with a line under it ("Last updated 2 hours ago", p04-b): the band's row grows to hold both
+   (zauber-surface.css .zauber-ws-row.has-sub, .zauber-ws-sub, .zauber-ws-meta) */
+.zauber-ws-row.has-sub {
+  padding-block: var(--zauber-space-2);
+}
+
+.zauber-ws-name > .zauber-ws-sub {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: calc(var(--zauber-space-1) / 2);
+  min-width: 0;
+}
+
+.zauber-ws-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  min-width: 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-ws-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-1);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* The admin language's box as wide as the label column and a step more (p04-b's 320px), the full row at 768px and below */
+.zauber-users-language {
+  max-width: calc(var(--zauber-size-label-column) + var(--zauber-space-10) + var(--zauber-space-4));
+}
+
+@media (max-width: 768px) {
+  .zauber-users-language {
+    max-width: none;
+  }
+
+  .zauber-ws-row.has-sub {
+    padding-block: var(--zauber-space-2) var(--zauber-space-3);
+  }
+
+  .zauber-ws-meta {
+    flex-wrap: wrap;
+  }
+}

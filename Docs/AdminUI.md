@@ -144,8 +144,8 @@ Umbraco's user groups, first step: which roles may open each section. Start node
   their email address (a link goes to the new address and the account moves when it is opened; needs the current
   password) and their password (the current one, then the new one twice; the other sessions end and this page
   reloads through the sign-in refresh). Nothing else: roles, sections and profile properties stay on the user's page
-  in Users, which the panel links to for users who may open Users (on their own page there the address box is
-  read-only and "Change password" opens the panel). The panel acts only on the signed-in user, read from their
+  in Users, which the panel links to for users who may open Users (on their own page there the address is
+  read-only text, "Change password…" in its Actions opens the panel, and there is no Delete). The panel acts only on the signed-in user, read from their
   sign-in for each change, never from a parameter (D27); a wrong current password counts towards the lockout as at
   sign-in, one link a minute is sent per account, and only the newest link works. The sign-in renewal after a
   password change (`/api/auth/refreshsignin` with the change's ticket) also takes a cookie the five-minute stamp
@@ -639,6 +639,21 @@ username and email (`QueryUsersParameters.SearchTerm`, which matches either, cas
 no column filters or sorting; the users newest updated first, 50 a page on the server (`PageIndex`, no cap), with
 the pager; at 768px and below the stacked list with "Show 50 more". A role nobody has says so with no action
 (RV-351); a role that isn't there shows "Role not found" in place with Go to Users.
+
+**A user's page** (`UserEditor.razor`, R7.7, I03; the one editor surface, guide §6.14): the form is the workspace
+(`<EditForm class="zauber-ws">`), so Enter in the name box and Ctrl S save. The band: Back to Users, the person tile,
+the name box with "Last updated …" under it, Update roles (its own panel, which saves the page and the roles at once,
+then shows the stored user with the new roles' tabs) and the user's Actions: the Users tree's items for the stored
+`User`, which are `ChangePasswordContextMenu` ("Change password…": for the signed-in user it opens Your account,
+else the Change password panel after `CanEditUserAsync`) and `DeleteUserContextMenu` (never on your own account),
+and any plugin's. The page Actions menu is drawn as a tree's menu (`ActionMenu`: the item's name as its title row,
+the parts, the destructive item last in red; RV-353). When the user's roles have tabs they sit in the band,
+"Account" first, then each role's tabs, by role name and then by the role's tab order (ZA-1120); without them there
+is no tab row. The Account card holds the email address (your own as read-only text, D72) and the admin language,
+which shows only when the user's roles open a section (`IBackOfficeAccessService.GetSectionsAsync` asked with the
+stored roles, so a site's own access service counts; a member never sees the admin). The footer: Users / name, the
+Ctrl S hint and Save. A user who isn't there, and one the signed-in user may not change (D68), are said in place
+(`AdminPageState`) with Go to Users, not a toast and a redirect.
 
 ## Errors in the admin (D32)
 

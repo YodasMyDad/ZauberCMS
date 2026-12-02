@@ -1,6 +1,5 @@
-﻿@using Microsoft.Extensions.DependencyInjection
+﻿@using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Authorization
-@using Microsoft.AspNetCore.Identity
 @using ZauberCMS.Components.Admin.UsersSection.Dialogs
 @using ZauberCMS.Core.Membership.Models
 @using ZauberCMS.Core.Membership.Parameters
@@ -17,195 +16,154 @@
 @attribute [Route($"{Urls.AdminUsersEdit}/{{UserId:guid}}")]
 
 @* The browser title names the user being edited (ZP-024) *@
-<PageTitle>@(User?.Name is { Length: > 0 } name ? L["users_userPageTitle", name] : L["users_editUser"])</PageTitle>
+<PageTitle>@(User?.UserName is { Length: > 0 } name ? L["users_userPageTitle", name] : L["users_editUser"])</PageTitle>
 
-@if (UserId == null)
+@* A user's page (UI redesign R7.7, I03; guide §6.14, §7.10; mock-ups admin/p04-b, p04-h, p05-a…p05-c, p11-a…p11-h;
+   RV-42): the one editor surface. The band: Back, the person icon, the name (the borderless name box) with "Last
+   updated" under it, then Update roles (its own panel, which saves at once) and the user's Actions (the Users tree's
+   items for the stored user: Change password…, Delete, a plugin's). When the user's roles have tabs, the tabs sit in
+   the band, "Account" first, then each role's in role name order; without them there is no tab row. The Account card
+   holds the email address (read-only text for yourself: you change it in Your account, D72) and the admin language
+   (only when the user's roles open a section: a member never sees the admin). The footer: Users / name, Ctrl S, Save.
+   A user who isn't there and one you may not change (D68) are said in place with Go to Users (RV-27). *@
+@if (_notFound)
 {
-    <AdminPageHeader Title="@L["users_editUser"]"/>
-    <AdminBox>
-        <p>@L["users_noUserId"]</p>
-    </AdminBox>
+    <div class="zauber-ws">
+        <div class="zauber-ws-scroll">
+            <AdminPageState Icon="search_off" Title="@L["membership_userNotFound"]" Text="@L["users_userNotFoundText"]"
+                            ActionText="@L["users_goToUsers"]" ActionUrl="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)"/>
+        </div>
+    </div>
 }
 else if (Access is { Allowed: false })
 {
-    <AdminPageHeader Title="@L["users_editUser"]"/>
-    @* Someone who may open Users but not change this user: an administrator (Roadmap D68) *@
-    <TailwindAlert Type="ZauberCMS.Core.Shared.Models.AlertType.Warning" Title="@L["users_cannotChangeUserTitle"]"
-                   DefaultMessage="@Access.Reason"/>
+    @* Someone who may open Users but not change this user: an administrator, or a user who opens a section they can't
+       (Roadmap D68; p11-b) *@
+    <div class="zauber-ws">
+        <div class="zauber-ws-scroll">
+            <AdminPageState Icon="lock_person" Title="@L["users_cannotChangeUserTitle"]" Text="@Access.Reason"
+                            ActionText="@L["users_goToUsers"]" ActionUrl="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)"/>
+        </div>
+    </div>
 }
 else if (Access != null && User != null)
 {
-    @* Umbraco's workspace (Docs/AdminUI.md "Typography and page layout"): the name in the page's header with the user's
-       actions at the end of its row, the rest in a box, Save at the bottom. All in the form, so Enter in the name box
-       saves and its message shows under it; the summary first, as before *@
-    <EditForm Model="@User" OnSubmit="Save">
+    @* The form is the workspace: Enter in the name box saves, and the footer's Save is its submit button (D390, R3.7) *@
+    <EditForm Model="@User" OnSubmit="Save" class="zauber-ws">
         @* Messages under their fields, how many on each tab, and a summary (Roadmap D232) *@
         <CascadingValue Value="@_validation" IsFixed="true">
-        <FormErrorSummary/>
-        <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
-        <AdminPageHeader Title="@(User.UserName is { Length: > 0 } headerName ? headerName : L["users_editUser"])">
-            <TitleContent>
-                <RadzenStack Gap="var(--zauber-space-2)" class="zauber-full-width">
-                    <RadzenTextBox class="zauber-full-width" Name="Name" Placeholder="@L["general_name"]" Value="@User.UserName"
-                                   ValueChanged="@((string name) => { User.UserName = name; _validation.ClearField(nameof(User.UserName)); })" aria-label="@L["general_name"]"
-                                   @attributes="@_validation.InputAttributes("Name", nameof(User.UserName))"/>
+            <UnsavedChangesGuard HasChanges="@HasUnsavedChanges"/>
+            <div class="zauber-ws-head">
+                <AdminHeading Role="AdminHeadingRole.Page" Level="1" class="zauber-visually-hidden">@PageHeading</AdminHeading>
+                <div class="zauber-ws-row has-sub">
+                    <IconButton Icon="arrow_back" Label="@L["content_backTo", L["sections_users"]]" Click="@GoBack"/>
+                    <span class="zauber-ws-icon" title="@User.UserName">
+                        <RadzenIcon Icon="person" aria-hidden="true"/>
+                    </span>
+                    <div class="zauber-ws-name">
+                        <div class="zauber-ws-sub">
+                            <span class="zauber-ws-name-box" title="@User.UserName">
+                                <RadzenTextBox class="zauber-name-input" Name="Name" Value="@User.UserName"
+                                               ValueChanged="@((string name) => { User.UserName = name; _validation.ClearField(nameof(User.UserName)); })"
+                                               aria-label="@L["general_name"]"
+                                               @attributes="@_validation.InputAttributes("Name", nameof(User.UserName))"/>
+                            </span>
+                            <div class="zauber-ws-meta">
+                                <span>
+                                    <RadzenIcon Icon="schedule" class="zauber-icon-sm zauber-icon-muted" aria-hidden="true"/>
+                                    @L["users_lastUpdatedAgo", User.DateUpdated.Humanize()]
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="zauber-ws-actions">
+                        <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Icon="shield_person"
+                                      Text="@L["users_updateRoles"]" Click="@UpdateRoles"/>
+                        @* The Users tree's context menus for the stored user (the tree has no node for one: a plugin's item
+                           gets the User): Change password…, Delete after a separator (ZP-230, ZP-280, D441, D473) *@
+                        <EntityActionsMenu LoadItem="@LoadStoredUserAsync" @key="User.Id" TreeAlias="@Constants.Sections.Trees.UsersTree"
+                                           Section="@Constants.Sections.UsersSection"/>
+                    </div>
+                </div>
+                <div class="zauber-ws-message">
                     <FieldMessage For="Name" Field="@nameof(User.UserName)"/>
-                </RadzenStack>
-            </TitleContent>
-            <Actions>
-                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_updateRoles"]" Click="@(UpdateRoles)"/>
-                <RadzenButton Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" Text="@L["users_changePassword"]" Click="@(ChangePassword)"/>
-                @* The Users tree's context menus for the stored user (the tree has no node for one: a plugin's item
-                   gets the User), Delete among them (ZP-230, ZP-280, Roadmap D441, D473) *@
-                <EntityActionsMenu LoadItem="@LoadStoredUserAsync" TreeAlias="@Constants.Sections.Trees.UsersTree"
-                                   Section="@Constants.Sections.UsersSection"/>
-            </Actions>
-        </AdminPageHeader>
-        <AdminBox>
-            <RadzenStack Orientation="Orientation.Vertical" JustifyContent="JustifyContent.Center"
-                         AlignItems="AlignItems.Start" Gap="var(--zauber-space-2)">
-                @* Your own address and password are changed in "Your account", with your current password and a link to
-                   the new address (Roadmap D72), also when you may open Users: as Umbraco asks for your old password *@
-                <RadzenTextBox class="zauber-full-width" Name="Email" Placeholder="@L["general_email"]" Value="@User.Email"
-                               ValueChanged="@((string name) => { User.Email = name; _validation.ClearField(nameof(User.Email)); })" aria-label="@L["general_email"]"
-                               Disabled="@IsSelf" @attributes="@_validation.InputAttributes("Email", nameof(User.Email), IsSelf ? "userOwnAccountCaption" : null)"/>
-                <FieldMessage For="Email" Field="@nameof(User.Email)"/>
-                @if (IsSelf)
+                </div>
+                @if (RoleTabs.Count > 0)
                 {
-                    <p class="zauber-help" id="userOwnAccountCaption">
-                        @L["users_ownAccountCaption"]
-                    </p>
+                    <div class="zauber-ws-tabs">@TabBar</div>
                 }
-                <AdminLanguagePicker @ref="_adminLanguage" User="@User"/>
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Left"
-                             AlignItems="AlignItems.Center" Gap="var(--zauber-space-1)">
-                    <RadzenIcon Icon="schedule" class="zauber-icon-sm zauber-icon-muted" aria-hidden="true"/>
-                    <span class="zauber-meta">@(L["users_lastUpdatedAgo", User.DateUpdated.Humanize()])</span>
-                </RadzenStack>
-            </RadzenStack>
-            
-            @if (AllTabs.Count > 1)
-            {
-                <RadzenTabs @ref="Tabs" RenderMode="TabRenderMode.Client" Change="@(i => TabChange(i))" SelectedIndex="@SelectedTabIndex">
-                    <Tabs>
-                        @foreach (var tab in AllTabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder))
-                        {
-                            <RadzenTabsItem>
-                                <Template Context="tabContext">
-                                    @tab.Name
-                                    <FieldErrorCount Fields="@PropertyValueFields(tab)"/>
-                                </Template>
-                                <ChildContent>
-                                    <RadzenStack Gap="var(--zauber-space-4)">
-                                        @foreach (var property in AllContentProperties
-                                                          .Where(x => x.TabId == tab.Id)
-                                                          .OrderBy(x => x.SortOrder))
-                                        {
-                                            if (property.Component != null)
-                                            {
-                                                AllProperties.TryGetValue(property.Component, out var contentPropertyComponent);
-                                                if (contentPropertyComponent != null)
-                                                {
-                                                    AllContentValues.TryGetValue(property.Id, out var contentValue);
-                                                    if (contentValue != null)
-                                                    {
-                                                        @* Keyed on the loaded user: going from one user to another
-                                                           reuses this page, and editors that read Value once must not
-                                                           keep the first user's values (ZA-127) *@
-                                                        <EditorRow @key="(User, property.Id)" FullWidth="@(property.FullWidth)">
-                                                            <LeftColumn>
-                                                                @* The field's name, alias and description: PropertyInfo, as every form has them *@
-                                                                <PropertyInfo Name="@property.Name" Alias="@property.Alias"
-                                                                              Description="@property.Description"/>
-                                                            </LeftColumn>
-                                                            <CentreColumn>
-                                                                <DynamicContentProperty
-                                                                    ComponentType="@contentPropertyComponent.GetType()"
-                                                                    Settings="@property.Settings"
-                                                                    Value="@contentValue.Value"
-                                                                    PropertyName="@property.Name"
-                                                                    ValidationField="@ValidationFields.PropertyValue(property.Id)"
-                                                                    Property="@property"
-                                                                    ValueChanged="@(value => UpdateProperty(contentValue.ContentTypePropertyId, value))"/>
-                                                            </CentreColumn>
-                                                        </EditorRow>
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                    </RadzenStack>
-                                </ChildContent>
-                            </RadzenTabsItem>
-                        }
-                    </Tabs>
-                </RadzenTabs>
-            }
-
+            </div>
+            <div class="zauber-ws-scroll">
+                <div class="zauber-ws-inner">
+                    <FormErrorSummary/>
+                    @* Every card is drawn, the others hidden: a refused save focuses a field, which has to be drawn first *@
+                    <div role="@(RoleTabs.Count > 0 ? "tabpanel" : null)" aria-labelledby="@(RoleTabs.Count > 0 ? TabLabelId(0) : null)"
+                         hidden="@(SelectedTabIndex != 0)">
+                        @AccountCard
+                    </div>
+                    @for (var i = 0; i < RoleTabs.Count; i++)
+                    {
+                        var tab = RoleTabs[i];
+                        var index = i + 1;
+                        <div role="tabpanel" aria-labelledby="@TabLabelId(index)" hidden="@(index != SelectedTabIndex)">
+                            @TabCard(tab)
+                        </div>
+                    }
+                </div>
+            </div>
             @* The form's submit button is the footer's Save (the primary role, guide §6.1): Ctrl S presses it (R3.7) *@
-            <AdminFooterActions SaveSubmitsForm="true"/>
-        </AdminBox>
+            <AdminFooterActions SaveSubmitsForm="true">
+                <Breadcrumb>
+                    <RadzenBreadCrumb>
+                        <RadzenBreadCrumbItem Path="@NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl)" Text="@L["sections_users"]"/>
+                        @* The name as it is typed (RV-280: Umbraco's breadcrumb follows the name) *@
+                        <RadzenBreadCrumbItem>
+                            <span class="rz-label" title="@User.UserName">@User.UserName</span>
+                        </RadzenBreadCrumbItem>
+                    </RadzenBreadCrumb>
+                </Breadcrumb>
+            </AdminFooterActions>
         </CascadingValue>
     </EditForm>
-}
-else
-{
-    <AdminPageHeader Title="@L["users_editUser"]"/>
 }
 
 
 @code {
 
-    [CascadingParameter] BlazoredModalInstance ContentEditorModal { get; set; } = null!;
     [CascadingParameter] IModalService ModalService { get; set; } = null!;
     [Inject] public NotificationService NotificationService { get; set; } = null!;
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] public AppState AppState { get; set; } = null!;
-    [Inject] public DialogService DialogService { get; set; } = null!;
-    [Inject] public IServiceScopeFactory ScopeFactory { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public ValidateService<User> ValidateService { get; set; } = null!;
+    [Inject] public IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
 
     // The page's messages, each under its field (Docs/AdminUI.md "Validation next to the field")
     private readonly FormValidation _validation = new();
 
-    private List<string> PropertyValueFields(Tab tab) => AllContentProperties
-        .Where(x => x.TabId == tab.Id)
-        .Select(x => ValidationFields.PropertyValue(x.Id))
-        .ToList();
-
-    // The tab of the first property with a message is shown, so the focus can go to it
-    private void SelectFirstInvalidTab()
-    {
-        var tabs = AllTabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder).ToList();
-        for (var i = 0; i < tabs.Count; i++)
-        {
-            if (_validation.IsInvalid(PropertyValueFields(tabs[i])))
-            {
-                SelectedTabIndex = i;
-                return;
-            }
-        }
-    }
-    [Inject] public IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
-
     [Parameter] public Guid? UserId { get; set; }
 
     private User? User { get; set; }
-    private string? InitialUsername { get; set; }
     private string? InitialEmail { get; set; }
     private Dictionary<string, IContentProperty> AllProperties { get; set; } = new();
     private Dictionary<Guid, UserPropertyValue> AllContentValues { get; set; } = new();
     private int SelectedTabIndex { get; set; }
-    private RadzenTabs? Tabs { get; set; }
-    private List<Tab> AllTabs { get; set; } = [];
+    // The user's roles' own tabs (not the hidden system tab), by role name and then by each role's tab order (RV-42)
+    private List<Tab> RoleTabs { get; set; } = [];
     private List<PropertyType> AllContentProperties { get; set; } = [];
     private AuthenticationState AuthState { get; set; } = null!;
     // Null until the user is loaded: nothing is shown and nothing can be changed
     private BackOfficeAccessResult? Access { get; set; }
     private AdminLanguagePicker? _adminLanguage;
+    private bool _notFound;
+    // Whether the user's roles open a section of the admin: only then is their admin language shown (R7.7)
+    private bool _opensAdmin;
 
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
+
+    // The page's h1, for screen readers: the name as it was loaded or saved, not as it is typed
+    private string PageHeading => _savedName is { Length: > 0 } name ? name : L["users_editUser"].Value;
+    private string? _savedName;
 
     protected override void OnInitialized()
     {
@@ -246,8 +204,8 @@ else
         await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
     });
 
-    private bool IsLoaded { get; set; }
     private Guid? LoadedUserId { get; set; }
+    private bool IsLoaded { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -265,34 +223,56 @@ else
         LoadedUserId = UserId;
         // Another user is loading: nothing of it can be lost until it is shown (ZA-413)
         _edited.Forget();
+        _notFound = false;
+        SelectedTabIndex = 0;
 
         AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         AllProperties = ExtensionManager.GetInstances<IContentProperty>(true);
-        if (UserId != null)
+        if (UserId == null)
         {
-            // The page is the check (D27): someone who may open Users still may not change an administrator (D68)
-            Access = await BackOfficeAccess.CanEditUserAsync(AuthState.User, UserId.Value);
-            if (!Access.Allowed)
-            {
-                User = null;
-                return;
-            }
-
-            User = await MembershipService.GetUserAsync(new GetUserParameters { Id = UserId.Value });
-            if (User == null)
-            {
-                // Gone (deleted, or a stale address): said, and back to the section, as the content type page does
-                // (ZA-549, ZA-453); the page was empty
-                _missing = L["membership_userNotFound"];
-                return;
-            }
-
-            InitialUsername = User?.UserName;
-            InitialEmail = User?.Email;
-            SyncProperties();
-            RememberEdited();
+            _notFound = true;
+            return;
         }
+
+        // The page is the check (D27): someone who may open Users still may not change an administrator (D68)
+        Access = await BackOfficeAccess.CanEditUserAsync(AuthState.User, UserId.Value);
+        if (!Access.Allowed)
+        {
+            User = null;
+            return;
+        }
+
+        await LoadUserAsync(UserId.Value);
     }
+
+    // The stored user and what the page shows of them: their roles' tabs and properties, and whether they open the admin
+    private async Task LoadUserAsync(Guid id)
+    {
+        User = await MembershipService.GetUserAsync(new GetUserParameters { Id = id });
+        if (User == null)
+        {
+            // Gone (deleted, or a stale address): said in place at its address, with the way to Users; no toast and
+            // no redirect (RV-27, p11-c)
+            _notFound = true;
+            return;
+        }
+
+        InitialEmail = User.Email;
+        _savedName = User.UserName;
+        SyncProperties();
+        _opensAdmin = (await BackOfficeAccess.GetSectionsAsync(RolesOf(User))).Count > 0;
+        SelectedTabIndex = Math.Clamp(SelectedTabIndex, 0, RoleTabs.Count);
+        RememberEdited();
+    }
+
+    /// <summary>
+    /// The user as their sign-in would carry them, from their roles as stored: what the access service is asked which
+    /// sections they open (the replaceable service decides, D38, so a site's own rules count here too).
+    /// </summary>
+    internal static ClaimsPrincipal RolesOf(User user) => new(new ClaimsIdentity(
+        user.UserRoles.Select(x => x.Role?.Name).OfType<string>().Select(role => new Claim(ClaimTypes.Role, role))
+            .Append(new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())),
+        authenticationType: "ZauberUserPage"));
 
     /// <summary>Asks again before each change: the user's roles may have changed since the page opened.</summary>
     private async Task<bool> MayChangeAsync()
@@ -309,57 +289,148 @@ else
     }
 
     /// <summary>The user on the page is the one signed in.</summary>
-    private bool IsSelf => User != null &&
-                           string.Equals(AuthState?.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
-                               User.Id.ToString(), StringComparison.OrdinalIgnoreCase);
+    private bool IsSelf => User != null && IsSignedInUser(AuthState?.User, User.Id);
 
-    private async Task ChangePassword()
-    {
-        if (!await MayChangeAsync())
-        {
-            return;
-        }
+    /// <summary>Whether <paramref name="principal"/> is signed in as the user <paramref name="userId"/>.</summary>
+    internal static bool IsSignedInUser(ClaimsPrincipal? principal, Guid userId) =>
+        string.Equals(principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value, userId.ToString(), StringComparison.OrdinalIgnoreCase);
 
-        if (IsSelf)
-        {
-            // Your own password needs your current one (D72): the panel asks for it
-            // Its sub line is the name saved, which the panel reads, not this page's box being typed in (ZA-736)
-            ModalService.OpenSidePanel<ZauberCMS.Components.Admin.Layout.CurrentUserPanel>(L["users_yourAccount"],
-                subtitle: null, icon: "person");
-            return;
-        }
+    private void GoBack() => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl));
 
-        var dialog = ModalService.OpenSidePanel<ChangePassword>(L["users_changePassword"],
-            new Dictionary<string, object>
+    // ---- The tabs and their cards ----
+
+    // Radzen names each tab "<tabs id>-tabpanel-<index>-label": the card that is the tab's panel is labelled by it
+    private readonly string _tabsId = $"userTabs{Guid.NewGuid():N}";
+    private string TabLabelId(int index) => $"{_tabsId}-tabpanel-{index}-label";
+
+    // Account, then the roles' tabs, underline tabs in the band with each one's error count (guide §6.4); the cards are
+    // on the canvas under it, so the tabs hold no content of their own
+    private RenderFragment TabBar => @<RadzenTabs id="@_tabsId" class="zauber-ws-tabview" AriaLabel="@L["users_tabsOn", User?.UserName ?? string.Empty]"
+        Change="@(i => SelectedTabIndex = i)" SelectedIndex="@SelectedTabIndex">
+        <Tabs>
+            <RadzenTabsItem>
+                <Template Context="tabContext">
+                    @L["users_accountTab"]
+                    <FieldErrorCount Fields="@AccountFields"/>
+                </Template>
+            </RadzenTabsItem>
+            @foreach (var tab in RoleTabs)
             {
+                <RadzenTabsItem>
+                    <Template Context="tabContext">
+                        @tab.Name
+                        <FieldErrorCount Fields="@PropertyValueFields(tab)"/>
+                    </Template>
+                </RadzenTabsItem>
+            }
+        </Tabs>
+    </RadzenTabs>;
+
+    private static readonly IReadOnlyCollection<string> AccountFields = [nameof(User.Email)];
+
+    // The account: the email address, then the admin language when the user opens the admin (p04-b, p11-a, p11-e)
+    private RenderFragment AccountCard => @<RadzenCard class="zauber-box zauber-tabcard" aria-label="@L["users_accountTab"]">
+        <div class="zauber-box-body">
+            <EditorRow>
+                <LeftColumn>
+                    @if (IsSelf)
+                    {
+                        @* Your own address and password are changed in "Your account", with your current password and a
+                           link to the new address (Roadmap D72), also when you may open Users: as Umbraco asks for your
+                           old password *@
+                        <PropertyInfo Name="@L["general_email"]" Description="@L["users_ownAccountCaption"]"
+                                      DescriptionId="userOwnAccountCaption"/>
+                    }
+                    else
+                    {
+                        <PropertyInfo Name="@L["general_email"]" For="Email"/>
+                    }
+                </LeftColumn>
+                <CentreColumn>
+                    @if (IsSelf)
+                    {
+                        <div class="zauber-ro">@User!.Email</div>
+                    }
+                    else
+                    {
+                        <RadzenTextBox class="zauber-full-width" Name="Email" Value="@User!.Email" autocomplete="off"
+                                       ValueChanged="@((string email) => { User.Email = email; _validation.ClearField(nameof(User.Email)); })"
+                                       @attributes="@_validation.InputAttributes("Email", nameof(User.Email))"/>
+                        <FieldMessage For="Email" Field="@nameof(User.Email)"/>
+                    }
+                </CentreColumn>
+            </EditorRow>
+            @if (_opensAdmin)
+            {
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["users_adminLanguage"]" For="AdminLanguage"/>
+                    </LeftColumn>
+                    <CentreColumn>
+                        <div class="zauber-users-language">
+                            <AdminLanguagePicker @ref="_adminLanguage" User="@User" ShowLabel="false"/>
+                        </div>
+                    </CentreColumn>
+                </EditorRow>
+            }
+        </div>
+    </RadzenCard>;
+
+    // A role's tab: its properties' rows, the user's values in them (p11-d, p11-g)
+    private RenderFragment TabCard(Tab tab) => @<RadzenCard class="zauber-box zauber-tabcard">
+        <div class="zauber-box-body">
+            @foreach (var property in AllContentProperties.Where(x => x.TabId == tab.Id).OrderBy(x => x.SortOrder))
+            {
+                if (property.Component != null && AllProperties.TryGetValue(property.Component, out var contentPropertyComponent) &&
+                    AllContentValues.TryGetValue(property.Id, out var contentValue))
                 {
-                    nameof(Dialogs.ChangePassword.UserId), User!.Id
+                    @* Keyed on the loaded user: going from one user to another reuses this page, and editors that read
+                       Value once must not keep the first user's values (ZA-127) *@
+                    <EditorRow @key="(User, property.Id)" FullWidth="@(property.FullWidth)">
+                        <LeftColumn>
+                            <PropertyInfo Name="@property.Name" Description="@property.Description" Required="@property.IsRequired"/>
+                        </LeftColumn>
+                        <CentreColumn>
+                            <DynamicContentProperty
+                                ComponentType="@contentPropertyComponent.GetType()"
+                                Settings="@property.Settings"
+                                Value="@contentValue.Value"
+                                PropertyName="@property.Name"
+                                ValidationField="@ValidationFields.PropertyValue(property.Id)"
+                                Property="@property"
+                                ValueChanged="@(value => UpdateProperty(contentValue.ContentTypePropertyId, value))"/>
+                        </CentreColumn>
+                    </EditorRow>
                 }
-            });
-        var result = await dialog.Result;
-        if (result is { Confirmed: true, Data: IdentityResult identityResult })
+            }
+        </div>
+    </RadzenCard>;
+
+    private List<string> PropertyValueFields(Tab tab) => AllContentProperties
+        .Where(x => x.TabId == tab.Id)
+        .Select(x => ValidationFields.PropertyValue(x.Id))
+        .ToList();
+
+    // The tab of the first field with a message is shown, so the focus can go to it: Account, then the roles' tabs
+    private void SelectFirstInvalidTab()
+    {
+        if (_validation.IsInvalid(AccountFields))
         {
-            if (identityResult.Succeeded)
-            {
-                // Handle success
-                // A UserManager for this change, not one that lives as long as the circuit and returns the user as
-                // it was first loaded (ZA-086)
-                await using var scope = ScopeFactory.CreateAsyncScope();
-                var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-                var user = await userManager.FindByIdAsync(User.Id.ToString());
-                if (user != null) await userManager.UpdateSecurityStampAsync(user);
-                NotificationService.ToastSuccess(L["users_passwordUpdated"]);
-            }
-            else
-            {
-                // One toast, Identity's reasons one a line, as "Not saved" lists them (UI guide §6.7, ZA-781)
-                NotificationService.ToastError(L["users_passwordNotUpdated"],
-                    string.Join(Environment.NewLine, identityResult.Errors.Select(e => e.Description)));
-            }
+            SelectedTabIndex = 0;
+            return;
         }
 
-        await AppState.NotifyUserChanged(User, AuthState.User.Identity?.Name!);
+        for (var i = 0; i < RoleTabs.Count; i++)
+        {
+            if (_validation.IsInvalid(PropertyValueFields(RoleTabs[i])))
+            {
+                SelectedTabIndex = i + 1;
+                return;
+            }
+        }
     }
+
+    // ---- Update roles (its own panel; saves at once) ----
 
     private async Task UpdateRoles()
     {
@@ -368,7 +439,8 @@ else
             return;
         }
 
-        var dialog = ModalService.OpenSidePanel<UpdateRoles>(L["users_updateUsersRoles"],
+        // Titled so, with the user's name as its sub line (p04-c)
+        var dialog = ModalService.OpenSidePanel<UpdateRoles>(L["users_updateUsersRoles"], _savedName, "shield_person",
             new Dictionary<string, object>
             {
                 {
@@ -410,24 +482,26 @@ else
             }
             else
             {
-                // The save stored the user as the page has it, unsaved edits too
-                RememberEdited();
                 NotificationService.ToastSuccess(L["users_rolesUpdated"]);
                 if (roleUpdateResult.RefreshSignIn)
                 {
                     // A path on this site, path base included: the refresh endpoint only returns to local addresses
+                    RememberEdited();
                     var currentUrl = System.Net.WebUtility.UrlEncode(NavigationManager.GetReturnUrl());
                     await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={currentUrl}&ticket={System.Net.WebUtility.UrlEncode(roleUpdateResult.RefreshSignInTicket)}"), forceLoad: true);
+                    return;
                 }
+
+                // The save stored the page's edits with the roles: the stored user, with the new roles' tabs and
+                // whether they now open the admin
+                await LoadUserAsync(User.Id);
             }
         }
 
-        await AppState.NotifyUserChanged(User, AuthState.User.Identity?.Name!);
-    }
-
-    private void TabChange(int i)
-    {
-        SelectedTabIndex = i;
+        if (User != null)
+        {
+            await AppState.NotifyUserChanged(User, AuthState.User.Identity?.Name!);
+        }
     }
 
     private Task UpdateProperty(Guid ctpId, string value)
@@ -444,49 +518,35 @@ else
 
     private void SyncProperties()
     {
-        if (User != null)
+        if (User == null)
         {
-            var roles = User!.UserRoles.Select(x => x.Role);
-            var enumerable = roles as Role[] ?? roles.ToArray();
-            AllTabs = enumerable.SelectMany(x => x.Tabs).OrderBy(x => x.SortOrder).ToList();
-            AllContentProperties = enumerable.SelectMany(x => x.Properties).ToList();
-
-            var toRemove = new List<UserPropertyValue>();
-            // Check for properties that were removed
-            foreach (var cpd in User.PropertyData)
-            {
-                var existsInContentType = AllContentProperties.Any(x => x.Id == cpd.ContentTypePropertyId);
-                if (!existsInContentType)
-                {
-                    // Mark for removal
-                    toRemove.Add(cpd);
-                }
-            }
-
-            // Remove the properties
-            foreach (var tr in toRemove)
-            {
-                User.PropertyData.Remove(tr);
-            }
-
-            // Check for properties to add
-            foreach (var ctp in AllContentProperties)
-            {
-                var exists = User.PropertyData.FirstOrDefault(x => x.ContentTypePropertyId == ctp.Id);
-                if (exists == null)
-                {
-                    // Add it
-                    User.PropertyData.Add(new UserPropertyValue
-                    {
-                        ContentTypePropertyId = ctp.Id,
-                        Alias = ctp.Alias!,
-                        UserId = User!.Id
-                    });
-                }
-            }
-
-            AllContentValues = User.PropertyData.ToDictionary(x => x.ContentTypePropertyId, x => x);
+            return;
         }
+
+        // By role name, then each role's own tab order: one role's tabs never mix with another's (RV-42; the order was
+        // the tabs' SortOrder alone, which mixed them)
+        var roles = User.UserRoles.Select(x => x.Role).OfType<Role>()
+            .OrderBy(role => role.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        RoleTabs = roles.SelectMany(role => role.Tabs.Where(tab => !tab.IsSystemTab).OrderBy(tab => tab.SortOrder)).ToList();
+        AllContentProperties = roles.SelectMany(x => x.Properties).ToList();
+
+        // Values of properties the user's roles no longer have go; each property they have gets one
+        User.PropertyData.RemoveAll(value => AllContentProperties.All(property => property.Id != value.ContentTypePropertyId));
+        foreach (var property in AllContentProperties)
+        {
+            if (User.PropertyData.All(x => x.ContentTypePropertyId != property.Id))
+            {
+                User.PropertyData.Add(new UserPropertyValue
+                {
+                    ContentTypePropertyId = property.Id,
+                    Alias = property.Alias!,
+                    UserId = User.Id
+                });
+            }
+        }
+
+        AllContentValues = User.PropertyData.ToDictionary(x => x.ContentTypePropertyId, x => x);
     }
 
     private async Task Save()
@@ -498,66 +558,46 @@ else
 
         if (IsSelf)
         {
-            // Never from here for your own account, whatever the box sent (D72)
+            // Never from here for your own account, whatever the page sent (D72)
             User!.Email = InitialEmail;
         }
 
         if (!await ValidateService.CanSave(User!, _validation, notify: false))
         {
             SelectFirstInvalidTab();
-        }
-        else
-        {
-            var saveUserCommand = new SaveUserParameters { User = User };
-            var result = await MembershipService.SaveUserAsync(saveUserCommand);
-            if (result.Success)
-            {
-                RememberEdited();
-                NotificationService.ToastSuccess(L["users_saved", User?.UserName ?? string.Empty]);
-            }
-            else
-            {
-                // A name or address taken or refused under its box; the other reasons, which the form does not show,
-                // in the "Not saved" toast (ZA-381, Roadmap D232, UI guide §6.7)
-                var others = _validation.Add(result.Messages).ToList();
-                _validation.FocusFirstError();
-                NotificationService.ToastNotSaved(_validation, others, L);
-            }
-
-            // Only a save that happened: a refused one changed nothing others should reload (ZA-424)
-            if (result.Success)
-            {
-                await AppState.NotifyUserSaved(User, AuthState.User.Identity?.Name!);
-            }
-
-            if (result is { Success: true, RefreshSignIn: true })
-            {
-                // A path on this site, path base included: the refresh endpoint only returns to local addresses
-                var currentUrl = System.Net.WebUtility.UrlEncode(NavigationManager.GetReturnUrl());
-                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={currentUrl}&ticket={System.Net.WebUtility.UrlEncode(result.RefreshSignInTicket)}"), forceLoad: true);
-            }
-            else if (result.Success && IsSelf && _adminLanguage?.HasChanged == true)
-            {
-                // Your own admin language: a full load starts the admin in it (Roadmap D182)
-                await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.Uri, forceLoad: true, replace: true);
-            }
-        }
-    }
-
-    // An item that is not there: said and left once the page is drawn. A navigation in the circuit's first render
-    // (the address opened or reloaded) loads the browser's page again, and the notification went with it (ZA-592)
-    private string? _missing;
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (_missing is not { } message)
-        {
             return;
         }
 
-        _missing = null;
-        NotificationService.ToastError(message);
-        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersBaseUrl), replace: true);
+        var result = await MembershipService.SaveUserAsync(new SaveUserParameters { User = User });
+        if (result.Success)
+        {
+            RememberEdited();
+            _savedName = User?.UserName;
+            NotificationService.ToastSuccess(L["users_saved", User?.UserName ?? string.Empty]);
+            // Only a save that happened: a refused one changed nothing others should reload (ZA-424)
+            await AppState.NotifyUserSaved(User, AuthState.User.Identity?.Name!);
+        }
+        else
+        {
+            // A name or address taken or refused under its box; the other reasons, which the form does not show,
+            // in the "Not saved" toast (ZA-381, Roadmap D232, UI guide §6.7)
+            var others = _validation.Add(result.Messages).ToList();
+            SelectFirstInvalidTab();
+            _validation.FocusFirstError();
+            NotificationService.ToastNotSaved(_validation, others, L);
+        }
+
+        if (result is { Success: true, RefreshSignIn: true })
+        {
+            // A path on this site, path base included: the refresh endpoint only returns to local addresses
+            var currentUrl = System.Net.WebUtility.UrlEncode(NavigationManager.GetReturnUrl());
+            await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.ToSiteUrl($"{Urls.ApiRefreshSignIn}?redirectUrl={currentUrl}&ticket={System.Net.WebUtility.UrlEncode(result.RefreshSignInTicket)}"), forceLoad: true);
+        }
+        else if (result.Success && IsSelf && _adminLanguage?.HasChanged == true)
+        {
+            // Your own admin language: a full load starts the admin in it (Roadmap D182)
+            await UnsavedChanges.NavigateWithoutAskingAsync(NavigationManager.Uri, forceLoad: true, replace: true);
+        }
     }
 
     // The stored user, read when the Actions menu opens: an action changes what is stored, never saves the page's

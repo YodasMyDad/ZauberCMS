@@ -28,7 +28,6 @@ public partial class ZauberTextResourceTests
         // _missing: what the page did not find, said once it is drawn (ZA-592)
         ["ZauberCMS.Components/Admin/StructureSection/ContentTypeEditor.razor: message"] = ["content_contentTypeDoesNotExist"],
         ["ZauberCMS.Components/Admin/UsersSection/RoleEditor.razor: message"] = ["membership_roleNotFound"],
-        ["ZauberCMS.Components/Admin/UsersSection/UserEditor.razor: message"] = ["membership_userNotFound"],
         // ContentPublishing.UnpublishAsync's success title, from its two callers
         ["ZauberCMS.Components/ContextMenus/ContentMenus/PublishContentContextMenu.cs: unpublishedText"] =
             ["contextMenus_contentUnpublished", "content_itemUnpublished"]

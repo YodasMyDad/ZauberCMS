@@ -29,8 +29,8 @@
     <comment>Role page, "Sections" box, for the Admin role</comment>
   </data>
   <data name="users_atLeastOneRole" xml:space="preserve">
-    <value>User must be in at least one role</value>
-    <comment>Roles dialog: shown when no role is ticked</comment>
+    <value>Choose at least one role.</value>
+    <comment>Update roles panel: the message under the roles when none is ticked (R7.7, p11-f)</comment>
   </data>
   <data name="users_cannotChangeRole" xml:space="preserve">
     <value>You cannot change this role</value>
@@ -69,24 +69,24 @@
     <comment>Users section start page: button</comment>
   </data>
   <data name="users_deleteRole" xml:space="preserve">
-    <value>Delete role</value>
-    <comment>Role page: title of the delete confirmation</comment>
+    <value>Delete '{0}'?</value>
+    <comment>The title of a role's delete confirm (R7.8, p12-b). {0} = the role's name</comment>
   </data>
   <data name="users_deleteRoleConfirm" xml:space="preserve">
-    <value>Delete the role {0}? Its members lose it, and with it the sections it opens.</value>
-    <comment>Role page: delete confirmation. {0} = the role's name</comment>
+    <value>Its users lose the role, and with it the sections it opens. This can't be undone.</value>
+    <comment>The text of a role's delete confirm, under its title (R7.8, p12-b)</comment>
   </data>
   <data name="users_deleteThisTab" xml:space="preserve">
     <value>Delete this tab</value>
     <comment>Role page: button on a tab with no properties</comment>
   </data>
   <data name="users_deleteUser" xml:space="preserve">
-    <value>Delete user</value>
-    <comment>User page: title of the delete confirmation</comment>
+    <value>Delete '{0}'?</value>
+    <comment>The title of a user's delete confirm (R7.7, p04-e). {0} = the user's name</comment>
   </data>
   <data name="users_deleteUserConfirm" xml:space="preserve">
-    <value>Delete this user for good? Their name, email address, password and profile are erased. This can't be undone.</value>
-    <comment>User page: delete confirmation</comment>
+    <value>Their name, email address, password and profile are erased. This can't be undone.</value>
+    <comment>The text of a user's delete confirm, under its title (R7.7, p04-e)</comment>
   </data>
   <data name="users_editTab" xml:space="preserve">
     <value>Edit tab</value>
@@ -105,8 +105,8 @@
     <comment>Role page: under users_emptyTab</comment>
   </data>
   <data name="users_lastUpdatedAgo" xml:space="preserve">
-    <value>Last updated: {0}</value>
-    <comment>User page, under the name and email address. {0} = how long ago, such as "3 days ago"</comment>
+    <value>Last updated {0}</value>
+    <comment>User page: the line under the name in the band (R7.7, p04-b). {0} = how long ago, such as "2 hours ago"</comment>
   </data>
   <data name="users_newPassword" xml:space="preserve">
     <value>New password</value>
@@ -115,10 +115,6 @@
   <data name="users_noUser" xml:space="preserve">
     <value>There is no user.</value>
     <comment>User page: why nothing can be changed when the user was not found</comment>
-  </data>
-  <data name="users_noUserId" xml:space="preserve">
-    <value>There is no user ID passed in</value>
-    <comment>User page opened without a user</comment>
   </data>
   <data name="users_onlyYourRoles" xml:space="preserve">
     <value>You can only give roles you are in yourself.</value>
@@ -129,8 +125,8 @@
     <comment>Role page, "Sections" box: caption when some sections cannot be ticked</comment>
   </data>
   <data name="users_ownAccountCaption" xml:space="preserve">
-    <value>Change your own email address and password in "Your account", from the profile menu.</value>
-    <comment>User page, on your own account: caption under the email address. "Your account" is the profile menu item's name</comment>
+    <value>Change your own email address and password in “Your account”, from the account menu.</value>
+    <comment>User page, on your own account: the help under the Email label (R7.7, p11-a). “Your account” is the account menu item's name</comment>
   </data>
   <data name="users_passwordUpdated" xml:space="preserve">
     <value>Password updated</value>
@@ -169,8 +165,8 @@
     <comment>Role page: side panel title for editing a tab. {0} = the tab's name</comment>
   </data>
   <data name="users_updateUsersRoles" xml:space="preserve">
-    <value>Update user's roles</value>
-    <comment>User page: side panel title of the roles dialog</comment>
+    <value>Update roles</value>
+    <comment>The Update roles panel's title; the user's name is its sub line (R7.7, p04-c)</comment>
   </data>
   <data name="users_yourAccount" xml:space="preserve">
     <value>Your account</value>
@@ -287,5 +283,21 @@
   <data name="users_goToUsers" xml:space="preserve">
     <value>Go to Users</value>
     <comment>The link to the Users section's start on a user's or role's page that can't be shown (R7.7, R7.8; p11-b, p11-c, p12-c)</comment>
+  </data>
+  <data name="users_accountTab" xml:space="preserve">
+    <value>Account</value>
+    <comment>User page: the first tab (the email address and admin language) when the user's roles have tabs (R7.7, p11-e); the Account card's name</comment>
+  </data>
+  <data name="users_userNotFoundText" xml:space="preserve">
+    <value>There’s no user at this address. They may have been deleted, or the link is out of date.</value>
+    <comment>Text under 'User not found', shown in place of a user's page that isn't there (R7.7, p11-c)</comment>
+  </data>
+  <data name="users_changePasswordAction" xml:space="preserve">
+    <value>Change password…</value>
+    <comment>The item in a user's Actions that opens the Change password panel, or Your account for yourself (R7.7, p11-h)</comment>
+  </data>
+  <data name="users_tabsOn" xml:space="preserve">
+    <value>Tabs on {0}</value>
+    <comment>Accessible name of the tab list on a user's or role's page (R7.7, R7.8). {0} = the user's or role's name</comment>
   </data>
 </root>

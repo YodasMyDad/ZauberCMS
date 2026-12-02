@@ -1,8 +1,9 @@
-using Blazored.Modal.Services;
+﻿using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using Radzen;
+using ZauberCMS.Components.Shared;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Localization;
@@ -31,7 +32,18 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
     public string Icon(TreeItemContextMenuEventArgs args) => "delete";
     public string IconColor(TreeItemContextMenuEventArgs args) => string.Empty;
 
-    public bool CanShowContextMenu(TreeItemContextMenuEventArgs args) => args.Value is User;
+    // Never on your own account (Umbraco's user-allow-delete condition, RV-42): the service refuses it, so the item would
+    // be dead UI (R7.7). A circuit's authentication state is there at once; one still coming offers the item, and the
+    // service refuses it as before
+    public bool CanShowContextMenu(TreeItemContextMenuEventArgs args) =>
+        args.Value is User target && !IsSignedInUser(target);
+
+    private bool IsSignedInUser(User target)
+    {
+        var state = authenticationStateProvider.GetAuthenticationStateAsync();
+        return state.IsCompletedSuccessfully &&
+               Admin.UsersSection.UserEditor.IsSignedInUser(state.Result.User, target.Id);
+    }
 
     public async Task ContextMenuAction(TreeItemContextMenuEventArgs args, MenuItemEventArgs e,
         NavigationManager navigationManager, ContextMenuService contextMenuService, IModalService modalService)
@@ -53,9 +65,16 @@ public class DeleteUserContextMenu(IMembershipService membershipService, IBackOf
             return;
         }
 
-        var confirmed = await confirmService.Confirm(text["users_deleteUserConfirm"], text["users_deleteUser"],
-            new ConfirmOptions { OkButtonText = text["general_delete"], CancelButtonText = text["general_cancel"] });
-        if (confirmed != true)
+        // "Delete 'Amara Okafor'?", what goes, Cancel first and a red Delete (R3.9; p04-e)
+        var confirmed = await confirmService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = text["users_deleteUser", name],
+            Text = text["users_deleteUserConfirm"],
+            ConfirmText = text["general_delete"],
+            Danger = true,
+            Icon = "delete_forever"
+        });
+        if (!confirmed)
         {
             return;
         }

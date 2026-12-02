@@ -374,7 +374,9 @@ public class AccountMenuTests(AdminSite site)
         var name = page.Locator("input[name=Name]");
         await name.WaitForAsync();
         await name.FillAsync("Uma Typed");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Change password", Exact = true }).ClickAsync();
+        // Change password… in your own page's Actions opens Your account (R7.7, p11-a)
+        await page.Locator(".zauber-ws-actions [data-zauber-actions]").ClickAsync();
+        await page.Locator(".rz-context-menu .rz-navigation-item-text").GetByText("Change password…", new() { Exact = true }).ClickAsync();
         await page.Locator(Panel + " input[name=CurrentUserName]").WaitForAsync();
 
         // The sub line is the name saved, as the panel's Name box is

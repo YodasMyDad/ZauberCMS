@@ -189,7 +189,9 @@ public class SidePanelTests(AdminSite site)
                 break;
             default:
                 await AdminPage.GotoAsync(page, $"/admin/users/edit/{site.Data.EditorUserId}");
-                await page.GetByRole(AriaRole.Button, new() { Name = "Change password", Exact = true }).ClickAsync();
+                // Change password is an item of the user's Actions (R7.7, p11-h)
+                await page.Locator(".zauber-ws-actions [data-zauber-actions]").ClickAsync();
+                await page.Locator(".rz-context-menu .rz-navigation-item-text").GetByText("Change password…", new() { Exact = true }).ClickAsync();
                 break;
         }
 
