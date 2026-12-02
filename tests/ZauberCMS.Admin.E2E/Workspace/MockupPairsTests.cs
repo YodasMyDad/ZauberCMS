@@ -365,6 +365,19 @@ public class MockupPairsTests(AdminSite site)
             Assert.Equal(0, await SearchClearPixelsAsync(page, search));
         }, Pickers());
 
+    // ZA-1018: the media picker draws one 1px line under its tabs, the band's, as e05-i (the tab strip drew its own too)
+    [Fact]
+    public Task ZA1018_the_media_picker_has_one_line_under_its_tabs() =>
+        WithEditorPageAsync("Media picker tabs", 1440, 900, async page =>
+        {
+            await Group(page, "Gallery").GetByRole(AriaRole.Button, new() { Name = "Add media" }).ClickAsync();
+            var panel = await SidebarTree.PanelAsync(page);
+            var tabs = panel.Locator(".zauber-media-picker-tabs");
+            await tabs.WaitForAsync();
+            Assert.Equal("0px", await StyleAsync(tabs.Locator(".rz-tabview-nav"), "borderBottomWidth"));
+            Assert.Equal("1px", await StyleAsync(tabs, "borderBottomWidth"));
+        }, Pickers());
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after

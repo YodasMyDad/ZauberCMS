@@ -4836,6 +4836,12 @@ button.zauber-tree-load-more {
   border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
 }
 
+/* The band's hairline is the tabs' line, as a workspace's (.zauber-ws-tabs): the tab strip (.rz-tabview-nav) draws
+   none of its own, which made it 2px (e05-i; ZA-1018) */
+.zauber-panel-body > .zauber-media-picker-tabs .rz-tabview-nav {
+  border-bottom: 0;
+}
+
 .zauber-media-picker-tabs + .zauber-picker-box {
   margin-top: var(--zauber-space-5);
 }
