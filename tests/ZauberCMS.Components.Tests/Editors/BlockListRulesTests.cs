@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using ZauberCMS.Components.Admin;
 using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Editors.Models;
@@ -200,5 +201,30 @@ public class BlockListRulesTests
         Assert.Equal(["Q: Inside?", "Q: Also inside?"],
             list.FindAll(".block-list-child-name").Select(n => n.TextContent));
         Assert.DoesNotContain("Hero settings", list.Find(".block-list-children").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Loads_element_types_with_int_max_value_page_size()
+    {
+        using var context = new AdminTestContext();
+        int? requestedPageSize = null;
+        context.Services.AddScoped<ZauberCMS.Core.Plugins.ExtensionManager>();
+        context.Services.AddScoped<ZauberCMS.Core.Content.Interfaces.IBlockLabelService, ZauberCMS.Core.Content.Services.BlockLabelService>();
+        context.Services.AddSingleton(Fake<ZauberCMS.Core.Shared.Services.ICacheService>.Create((_, args) =>
+            ((Delegate)args![1]!).DynamicInvoke()));
+        context.Services.AddSingleton(Fake<ZauberCMS.Core.Content.Interfaces.IContentService>.Create((method, args) => method.Name switch
+        {
+            nameof(ZauberCMS.Core.Content.Interfaces.IContentService.QueryContentTypesAsync) => RecordTypes((ZauberCMS.Core.Content.Parameters.QueryContentTypesParameters)args![0]!),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        }));
+
+        Task<ZauberCMS.Core.Shared.Models.PaginatedList<ContentType>> RecordTypes(ZauberCMS.Core.Content.Parameters.QueryContentTypesParameters p)
+        {
+            requestedPageSize = p.AmountPerPage;
+            return Task.FromResult(new ZauberCMS.Core.Shared.Models.PaginatedList<ContentType> { Items = [] });
+        }
+
+        RenderList(context, new BlockListEditorSettingsModel(), []);
+        Assert.Equal(int.MaxValue, requestedPageSize);
     }
 }

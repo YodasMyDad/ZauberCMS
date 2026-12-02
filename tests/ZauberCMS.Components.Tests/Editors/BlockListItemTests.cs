@@ -1,5 +1,8 @@
+using System.Text.Json;
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Editors.Components;
 using ZauberCMS.Components.Tests.Shared;
 using ZauberCMS.Core.Content.Models;
@@ -99,5 +102,41 @@ public class BlockListItemTests
         // A list with no clipboard (or read-only): no Copy, never a dead item
         var without = Row(context, showSettings: false, canOpenSettings: false);
         Assert.DoesNotContain("Copy to clipboard", without.Instance.MenuItems().Select(i => i.Text));
+    }
+
+    [Fact]
+    public void Drop_without_dragend_clears_is_dragsource_and_js_sets_dataTransfer_for_firefox()
+    {
+        using var context = new AdminTestContext();
+        var a = BlockListKeyboardTests.Block(BlockListKeyboardTests.FaqTypeId, "A", "Alpha?");
+        var b = BlockListKeyboardTests.Block(BlockListKeyboardTests.FaqTypeId, "B", "Bravo?");
+        BlockListKeyboardTests.AddListServices(context.Services, [a, b]);
+        var value = JsonSerializer.Serialize(new[] { a.Id, b.Id });
+
+        var list = context.Render<BlockListEditorProperty>(p => p
+            .Add(x => x.Value, value)
+            .Add(x => x.Settings, "{}")
+            .Add(x => x.ValueChanged, v => value = v));
+        list.WaitForAssertion(() => Assert.Equal(2, list.FindAll(".block-list-item").Count));
+
+        // Start dragging Alpha, drag over Bravo, then drop WITHOUT firing dragend (browsers often omit dragend when
+        // Blazor reparents the moved DOM node during drop)
+        list.Find(".block-list-item[aria-label='Q: Alpha?']").DragStart(new DragEventArgs());
+        Assert.Contains("is-dragsource", list.Find(".block-list-item[aria-label='Q: Alpha?']").ClassName);
+
+        list.Find(".block-list-item[aria-label='Q: Bravo?']").DragEnter(new DragEventArgs());
+        list.Find(".block-list-item[aria-label='Q: Bravo?']").Drop(new DragEventArgs());
+
+        list.WaitForAssertion(() => Assert.Equal(
+            ["Q: Bravo?", "Q: Alpha?"],
+            list.FindAll(".block-list-item").Select(r => r.GetAttribute("aria-label"))));
+        Assert.Empty(list.FindAll(".block-list-item.is-dragsource"));
+
+        // Firefox requires synchronous dataTransfer.setData inside a native dragstart listener
+        var js = File.ReadAllText(Path.Combine(BlockListDropZoneTests.RepositoryRoot(),
+            "ZauberCMS.Components", "Editors", "BlockListEditorProperty.razor.js"));
+        Assert.Contains("dragstart", js, StringComparison.Ordinal);
+        Assert.Contains("setData('text/plain'", js, StringComparison.Ordinal);
+        Assert.Contains("effectAllowed = 'move'", js, StringComparison.Ordinal);
     }
 }

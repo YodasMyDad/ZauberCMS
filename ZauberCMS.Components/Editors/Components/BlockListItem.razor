@@ -212,6 +212,10 @@
     // Marked in error: after a refused save the first such row's Edit takes the focus (R4.6, bl-27)
     private bool HasProblems => Problems > 0 || ContainsProblems;
 
+    /// <summary>True while this row is the active pointer drag source (ZA-1372): driven by the parent list so reparenting
+    /// on drop never leaves the faded drag-source state stuck when <c>dragend</c> does not fire.</summary>
+    [Parameter] public bool IsDragSource { get; set; }
+
     /// <summary>True while the block is lifted from the keyboard (its handle pressed, R4.15).</summary>
     [Parameter] public bool Lifted { get; set; }
 
@@ -261,8 +265,6 @@
     private RadzenButton? _toggle;
     private BlockRowMenu? _menu;
 
-    private bool IsDragging { get; set; }
-
     // Space or Enter just dropped the block: a click of no pointer that follows it (the key's own, where the list's
     // script did not keep it) does not lift it again
     private bool _droppedByKey;
@@ -276,7 +278,7 @@
         Expanded ? "is-open" : null,
         Content.Published ? null : "is-unpublished",
         NotAllowed || HasProblems ? "is-error" : null,
-        IsDragging ? "is-dragsource" : null,
+        IsDragSource ? "is-dragsource" : null,
         Lifted ? "is-lifted" : null,
         ReadOnly ? "is-readonly" : null
     }.Where(c => c != null));
@@ -422,13 +424,11 @@
             return;
         }
 
-        IsDragging = true;
         await OnDragStart.InvokeAsync(Index);
     }
 
     private async Task HandleDragEnd(DragEventArgs e)
     {
-        IsDragging = false;
         await OnDragEnd.InvokeAsync();
     }
 

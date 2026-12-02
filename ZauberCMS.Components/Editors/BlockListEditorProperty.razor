@@ -66,7 +66,7 @@
                                    @ref="_itemRefs[item.Id]"
                                    Content="@item"
                                    PreviewContent="@GetPreviewContent(item)"
-                                   PreviewSettings="@_settingsRows.GetValueOrDefault(item.Id)"
+                                   PreviewSettings="@SettingsRowOf(item.Id)"
                                    ContentType="@contentType"
                                    Index="@itemIndex"
                                    Count="@State.Items.Count"
@@ -75,6 +75,7 @@
                                    Expanded="@(ReadOnly || State.IsExpanded(item.Id))"
                                    ShowPreview="@ShowsPreview(item, contentType)"
                                    NestedBlocks="@NestedBlocksOf(item)"
+                                   IsDragSource="@(_dragSourceId == item.Id)"
                                    Lifted="@(_lifted?.Id == item.Id)"
                                    NotAllowed="@IsNotAllowed(item)"
                                    Problems="@OwnProblems(item)"
@@ -441,7 +442,7 @@
         SettingsModel = Settings.FromJson<BlockListEditorSettingsModel>();
         var contentTypes = await ContentService.QueryContentTypesAsync(new QueryContentTypesParameters
         {
-            AmountPerPage = 300,
+            AmountPerPage = int.MaxValue,
             OnlyElementTypes = true
         });
         State = State with { ContentTypes = contentTypes.Items.ToDictionary(x => x.Id, x => x) };
@@ -1107,6 +1108,11 @@
             added.ContentTypeAlias = type.Alias;
         }
 
+        if (pasted.Entity.Settings is { } pastedSettings)
+        {
+            _settingsRows[added.Id] = pastedSettings;
+        }
+
         // Into the list's value as a pair with its settings row, when it has one (R4.10d's BlockListEntry)
         State = State.AddItem(added, Math.Clamp(place, 0, State.Items.Count));
         _pendingFocus = (added.Id, BlockListItem.FocusTarget.Edit);
@@ -1279,6 +1285,7 @@
         State = State.DeleteItem(content.Id);
         _itemRefs.Remove(content.Id);
         _children.Remove(content.Id);
+        _settingsRows.Remove(content.Id);
         if (_lifted?.Id == content.Id) _lifted = null;
 
         // The focus goes to the block that took its place, else the one before it, else the Add button

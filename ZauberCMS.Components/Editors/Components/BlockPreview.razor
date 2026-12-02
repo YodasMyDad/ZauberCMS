@@ -57,6 +57,7 @@ else
     private bool _pushToShadowRoot;
     private bool _showSkeleton;
     private bool _disposed;
+    private readonly CancellationTokenSource _disposeCts = new();
 
     // How long a render runs before its skeleton shows (guide §6.12)
     private static readonly TimeSpan SkeletonDelay = TimeSpan.FromMilliseconds(300);
@@ -68,10 +69,17 @@ else
 
     private async Task ShowSkeletonLaterAsync()
     {
-        await Task.Delay(SkeletonDelay);
-        if (_disposed || _html != null) return;
-        _showSkeleton = true;
-        await InvokeAsync(StateHasChanged);
+        try
+        {
+            await Task.Delay(SkeletonDelay, _disposeCts.Token);
+            if (_disposed || _html != null) return;
+            _showSkeleton = true;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            // The preview or its circuit was disposed while waiting for or applying the delayed skeleton
+        }
     }
 
     protected override async Task OnParametersSetAsync()
@@ -159,5 +167,11 @@ else
         }
     }
 
-    public void Dispose() => _disposed = true;
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+    }
 }

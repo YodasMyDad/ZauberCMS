@@ -23,13 +23,26 @@ export function init(root) {
         }
     };
 
+    const onDragStart = e => {
+        const item = e.target instanceof Element ? e.target.closest('.block-list-item') : null;
+        if (!item || item.closest('.block-list-editor') !== root || !e.dataTransfer) {
+            return;
+        }
+
+        // Firefox requires synchronous dataTransfer.setData inside dragstart to initiate HTML5 drag-and-drop (ZA-1372)
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', '');
+    };
+
     root.addEventListener('keydown', onKeyDown);
-    root.zauberGrabKeys = onKeyDown;
+    root.addEventListener('dragstart', onDragStart);
+    root.zauberGrabKeys = { onKeyDown, onDragStart };
 }
 
 export function dispose(root) {
     if (root?.zauberGrabKeys) {
-        root.removeEventListener('keydown', root.zauberGrabKeys);
+        root.removeEventListener('keydown', root.zauberGrabKeys.onKeyDown);
+        root.removeEventListener('dragstart', root.zauberGrabKeys.onDragStart);
         delete root.zauberGrabKeys;
     }
 }

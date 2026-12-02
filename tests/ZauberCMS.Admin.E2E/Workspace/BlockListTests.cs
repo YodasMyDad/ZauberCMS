@@ -110,6 +110,7 @@ public class BlockListTests(AdminSite site)
             await page.Mouse.UpAsync();
             await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Bravo", "Charlie", "Alpha"]);
             await Assertions.Expect(list.Locator(".block-drop-slot")).ToHaveCountAsync(0);
+            await Assertions.Expect(list.Locator(".block-list-item.is-dragsource")).ToHaveCountAsync(0);
             await Assertions.Expect(list.Locator("[role=status][aria-live=polite]")).ToHaveTextAsync("Alpha moved to position 3 of 3");
 
             // Insert between Bravo and Charlie: "Add here" shows on hover, named for the block it comes before
