@@ -145,6 +145,37 @@ public class RichTextTests(AdminSite site)
         }
     }
 
+    // ZA-869: a link in the Radzen editor's text was the browser's own blue (#0000EE), 2.3:1 on the dark surface; it is
+    // the accent's text colour, as links are elsewhere in the admin (guide §4.1, color-accent-text)
+    [Fact]
+    public async Task ZA869_a_link_in_the_editor_keeps_its_contrast_in_dark()
+    {
+        var made = await EditorTestPage.CreateAsync(site, "Rich text dark link",
+            new EditorTestProperty("Body text", "bodyText", new RichTextEditorProperty(), null,
+                "<p>Read <a href=\"/journal\">the journal</a>.</p>"));
+        IBrowserContext? context = null;
+        var passed = false;
+        try
+        {
+            context = await site.NewContextAsync(1440, 900);
+            await context.AddCookiesAsync([AdminThemes.DarkCookie(site.BaseUrl)]);
+            var page = await context.NewPageAsync();
+            await OpenAsync(page, made);
+            var colours = await page.Locator(".zauber-html-editor .rz-html-editor-content a").EvaluateAsync<string[]>("""
+                a => { const probe = document.createElement('span'); probe.style.color = 'var(--zauber-color-accent-text)';
+                       document.body.appendChild(probe); const want = getComputedStyle(probe).color; probe.remove();
+                       return [getComputedStyle(a).color, want]; }
+                """);
+            Assert.Equal(colours[1], colours[0]);
+            Assert.Empty(await AxeReport.RunRulesAsync(page, "color-contrast"));
+            passed = true;
+        }
+        finally
+        {
+            await FinishAsync(made, context, passed);
+        }
+    }
+
     // ZA-654: ZauberCMS.RTE's block format button showed "Paragraph" but was named "Headings" (axe
     // label-content-name-mismatch, WCAG 2.5.3, on every screen with the editor). It is named by what it shows first
     [Fact]
