@@ -67,8 +67,12 @@
             }
             @if (ContentTypeIsComposition && Property.IsFromComposition)
             {
-                <RadzenNumeric @bind-Value="@Property.SortOrder" class="zauber-num zauber-type-prop-sort"
-                               AriaLabel="@(RowName is { } sortOrderOf ? L["shared_propertySortOrderOf", sortOrderOf] : L["shared_propertySortOrder"])"/>
+                @* The stepper with its name beside it, as t08-a draws it (ZA-1299); the stepper's own name says it in full *@
+                <div class="zauber-type-prop-sort-field">
+                    <span class="zauber-type-prop-sort-label" aria-hidden="true">@L["shared_propertySortOrder"]</span>
+                    <RadzenNumeric @bind-Value="@Property.SortOrder" class="zauber-num zauber-type-prop-sort"
+                                   AriaLabel="@(RowName is { } sortOrderOf ? L["shared_propertySortOrderOf", sortOrderOf] : L["shared_propertySortOrder"])"/>
+                </div>
             }
         </div>
         @if (IsInherited)

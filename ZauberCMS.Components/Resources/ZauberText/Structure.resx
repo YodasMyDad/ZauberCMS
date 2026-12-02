@@ -101,11 +101,11 @@
     <comment>Content type editor: shown in place of a property whose editor is missing. {0} = the editor's type name</comment>
   </data>
   <data name="structure_elementTypePreviewImage" xml:space="preserve">
-    <value>Element type preview image</value>
+    <value>Preview image</value>
     <comment>Content type editor, System tab: setting name</comment>
   </data>
   <data name="structure_elementTypePreviewImageDescription" xml:space="preserve">
-    <value>Choose an image to show for this element type when it is displayed in the block list editor</value>
+    <value>Shown for this type in the block catalogue.</value>
   </data>
   <data name="structure_enableListView" xml:space="preserve">
     <value>Enable list view</value>
@@ -202,7 +202,7 @@
     <comment>Element type editor, System tab: the label template of the blocks of this type</comment>
   </data>
   <data name="structure_blockLabelDescription" xml:space="preserve">
-    <value>How a block of this type is named in a block list. Write property aliases in double braces, such as {{question}}: each shows its value as text. {{$position}} is the block's place in the list (from 1), {{$index}} the same from 0. Empty: the block's name.</value>
+    <value>How a block of this type is named in a list. Property aliases in double braces show their value: {{question}}. {{$position}} is its place from 1, {{$index}} from 0. Empty: the block's name.</value>
     <comment>Element type editor, System tab; keep the double braces and the aliases as they are</comment>
   </data>
   <data name="structure_reorder" xml:space="preserve">

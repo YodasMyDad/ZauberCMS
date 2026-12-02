@@ -177,4 +177,14 @@
     .zauber-item-chooser-list {
         gap: 0;
     }
+
+    /* A row 56px high, its tile 32px, as t10-b draws them (ZA-1299) */
+    .zauber-item-chooser-item {
+        min-height: calc(var(--zauber-size-touch-target) + var(--zauber-space-3));
+    }
+
+    .zauber-item-chooser-tile {
+        width: var(--zauber-size-control-sm);
+        height: var(--zauber-size-control-sm);
+    }
 }

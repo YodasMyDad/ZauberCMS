@@ -77,6 +77,8 @@
                                           Click="@ShowUsedByAsync"/>
                         }
                     </div>
+                    @* The name's message (an alias another type has) under the alias, in the name's column (t35-d; ZA-1299) *@
+                    <FieldMessage For="Name" Fields="@NameFields"/>
                 </div>
             </div>
             @* Design, Structure, Templates, Settings; an element type and a composition have Design and Settings, a
@@ -103,9 +105,6 @@
                 <EntityActionsMenu LoadItem="@LoadStoredTypeAsync" TreeAlias="@TreeAlias"
                                    Section="@Constants.Sections.StructureSection" class="zauber-ws-actions"/>
             }
-        </div>
-        <div class="zauber-ws-message">
-            <FieldMessage For="Name" Fields="@NameFields"/>
         </div>
         @if (CurrentView == WorkspaceView.Design)
         {

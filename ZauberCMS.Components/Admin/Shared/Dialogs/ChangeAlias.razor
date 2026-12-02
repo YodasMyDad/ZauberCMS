@@ -14,10 +14,13 @@
     <ChildContent>
         <EditorRow>
             <LeftColumn>
-                @* The name labels the box (ZA-540: it had no name, axe "label") *@
-                <PropertyInfo Name="@L["general_alias"]" Required="true" For="propertyChangeAlias"
-                              Description="@(string.IsNullOrWhiteSpace(PropertyType.Alias) ? null : L["shared_changeAliasWas", PropertyType.Alias].Value)"
-                              DescriptionId="propertyChangeAliasHelp"/>
+                @* The name labels the box (ZA-540: it had no name, axe "label"); the alias it had under it, in the code face
+                   (t03-c; ZA-1299) *@
+                <PropertyInfo Name="@L["general_alias"]" Required="true" For="propertyChangeAlias"/>
+                @if (!string.IsNullOrWhiteSpace(PropertyType.Alias))
+                {
+                    <span class="zauber-help" id="propertyChangeAliasHelp">@EmphasisedText.Mono(L["shared_changeAliasWas"], PropertyType.Alias)</span>
+                }
             </LeftColumn>
             <CentreColumn>
                 @* An alias that keeps nothing once cleaned (empty, spaces, "!!!") is refused under the box (ZA-1289) *@

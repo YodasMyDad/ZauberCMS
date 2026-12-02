@@ -7848,3 +7848,16 @@ button.zauber-ws-icon:focus-visible {
 .zauber-field-short {
   max-width: calc(var(--zauber-space-10) * 2.5);
 }
+
+/* ---- UI redesign P5g: the after-P5 comparison's (a)s lane p5f left open (pairs-p5; ZA-1299) ---- */
+
+/* t02-b: no search box draws a clear "x" of the browser's own, the item chooser's and the block catalogue's included
+   (ZA-1017's rule reaches a Radzen text box only). Escape still clears it */
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+/* t35-d: the type's name's message in the name's column, a step under its alias */
+.zauber-ws-sub > .zauber-field-message {
+  margin-top: var(--zauber-space-1);
+}

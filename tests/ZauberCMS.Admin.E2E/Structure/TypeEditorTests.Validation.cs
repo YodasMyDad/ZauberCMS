@@ -76,7 +76,7 @@ public partial class TypeEditorTests
             await page.Locator(NameBox).WaitForAsync();
             await page.Locator(NameBox).FillAsync("Clash type");
             await page.Locator("[data-zauber-save]").ClickAsync();
-            await Assertions.Expect(page.Locator($"{Head} .zauber-ws-message .zauber-field-message"))
+            await Assertions.Expect(page.Locator($"{Head} .zauber-ws-sub > .zauber-field-message"))
                 .ToContainTextAsync("Another type already has the alias 'clashType'.");
             await Assertions.Expect(page.Locator(NameBox)).ToHaveAttributeAsync("aria-invalid", "true");
             Assert.EndsWith("/admin/structure/createcontentype", page.Url, StringComparison.OrdinalIgnoreCase);

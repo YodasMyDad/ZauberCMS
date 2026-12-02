@@ -118,8 +118,17 @@
     margin-inline-start: calc(var(--zauber-space-2) * -1);
 }
 
+/* A composition's row: "Sort order" and its stepper on one line under the flags (t08-a; ZA-1299) */
+.zauber-type-prop-sort-field {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+    margin-top: var(--zauber-space-2);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-text-secondary);
+}
+
 .zauber-prop-editor ::deep .zauber-type-prop-sort {
-    margin-top: var(--zauber-space-3);
     /* The tab panels' short number box, not the column's width (t08-a; ZA-1299 a7) */
     width: calc(var(--zauber-space-10) + var(--zauber-space-6));
 }
@@ -155,8 +164,8 @@
 
 /* The guide's one breakpoint (§4.12): 44px targets, the actions at the start under the stacked row */
 @media (max-width: 768px) {
-    .zauber-prop-label ::deep .zauber-type-prop-name,
-    .zauber-prop-label ::deep .zauber-type-prop-description {
+    /* The description box keeps its 54px, already over the target (t10-a; ZA-1299) */
+    .zauber-prop-label ::deep .zauber-type-prop-name {
         min-height: var(--zauber-size-touch-target);
     }
 

@@ -356,7 +356,7 @@
     <comment>Validation panel: description of the Value Required switch</comment>
   </data>
   <data name="shared_validationRequiredMessage" xml:space="preserve">
-    <value>Message when empty</value>
+    <value>Required message</value>
     <comment>Validation panel: the message shown when the property is required and has no value</comment>
   </data>
   <data name="shared_validationRequiredMessageDescription" xml:space="preserve">
@@ -400,7 +400,7 @@
     <comment>Validation panel: under the pattern box when .NET cannot read the pattern. {0} = the position in the pattern where reading failed</comment>
   </data>
   <data name="shared_validationPatternMessage" xml:space="preserve">
-    <value>Message when it does not match</value>
+    <value>Pattern message</value>
     <comment>Validation panel: the message shown when the value does not match the pattern</comment>
   </data>
   <data name="shared_validationPatternMessageDescription" xml:space="preserve">
