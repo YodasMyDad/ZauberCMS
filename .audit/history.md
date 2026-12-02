@@ -11,6 +11,7 @@ one line at the top of the run log.
 
 UI programme p7f (2026-12-02, lane p7f on `ui-p7f`, RV-410–RV-415; not an audit run): the P7 review's fixes, ZA-1210…ZA-1220 (the D68 check asked again at the write, the users list's stale role and Show more, Delete on a role you may delete, the users' paging test, the sitemaps' repeated root, Show more after an edit or a delete, the SEO Stop's focus, the confirm's alert, AdminUI.md) and ZA-1221 (a flaky axe run, the same as ZA-1207), each with its regression test. Used: ZA-1210…ZA-1221, RV-410…RV-415 (ZA-1222…ZA-1229 and RV-416…RV-419 unused, skipped, not to be filled).
 UI programme p6b (2026-12-02, lane p6b on `ui-p6b`, RV-380–RV-385; not an audit run): R6.3, the media item workspace, and R6.4's last part (the old Create folder addresses). ZA-1166 (a media use inside a block named the block) fixed with its test; ZA-1165 (a view bar keeps the first Tab) found and left open in `report.md` (its fix is shared by every workspace). A fresh review of the lane's diff found its own slips (Details removed while Info showed, Info given the unsaved item, the focus after Remove, a binned image with no file, the "first 100" line at exactly 100, a block no page holds dropped), fixed in `dc0cacb9` with tests. Used: ZA-1165, ZA-1166, RV-380…RV-385 (ZA-1167…ZA-1179 and RV-386…RV-389 unused, skipped, not to be filled).
+UI programme p5d (2026-12-02, lane p5d on `ui-p5d`, RV-400–RV-404; not an audit run): R5.6, R5.7, R5.12 and R5.16's last part, the type page's Structure and Settings views, a composition's Used by, create, copy and folders. ZA-1195 and ZA-1196 (lane p5a's two leftovers) recorded and fixed, each with a regression test seen failing first. Used: ZA-1195, ZA-1196, RV-400…RV-404 (ZA-1197…ZA-1204 unused, skipped, not to be filled).
 UI programme p5c (2026-12-02, lane p5c on `ui-p5c`, RV-370–RV-375; not an audit run): R5.13, R5.16 (the Move panel and the delete refusals; its property and tab confirms left), R5.18, the type deletes, Move, Export and Import. ZA-1150 (a file that isn't JSON threw out of the type import, named in R5.18) and ZA-1151 (a merge left a 768px block of zauber-components.css open, met while taking the lane's shots) fixed, each with its regression test. Used: ZA-1150, ZA-1151, RV-370…RV-375 (ZA-1152…ZA-1164 and RV-376…RV-379 unused, skipped, not to be filled).
 UI programme P4, merge lane p4m (2026-12-02, on `ui-p4m`, RV-405–RV-407; not an audit run): lanes p4b and p4a brought together, with the integration they left (R4.7 on the redesigned rows, the Not allowed row, the settings form on R5.5's pattern). ZA-1205 (nested rows read only the ids format) and ZA-1206 (the sample FAQ preview read its list as ids) found in the merge and fixed with their tests. ZA-1207 (a flaky axe check on the languages page, also on the base) fixed in its test. Used: ZA-1205…ZA-1207, RV-405…RV-407 (ZA-1208, ZA-1209 and RV-408, RV-409 unused, skipped, not to be filled)
 UI programme P5b (2026-12-02, lane p5b on `ui-p5b`, RV-320–RV-328; not an audit run): the editor picker and the property settings panels (R5.4, R5.5, R5.11, R5.14, R5.15). ZA-1075 found by the lane's axe test and fixed with it. Used: ZA-1075, RV-320…RV-328 (ZA-1076…ZA-1089 and RV-329 unused).
@@ -184,6 +185,22 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     (`ContentService.ClimbToPagesAsync`) and lists the page once with its name and bin state; a block whose chain
     reaches no page is named as itself, as before. Fixed in `a221fefa` and `dc0cacb9`; test `MediaRecycleBinTests.Usage_inside_a_block_names_the_page_that_holds_it_once`
     (SQLite, PostgreSQL, SQL Server), and E2E `MediaItemTests.Usage_in_block_names_its_page`.
+- **UI programme p5d (2026-12-02, R5.6, R5.7, R5.12, R5.16: ZA-1195, ZA-1196; on `ui-p5d`).** Not an audit run. Lane
+  p5a's two leftovers from R5.1 and R5.17; the decisions are RV-400–RV-404 in `Docs/ui-ux/ROADMAP.md`, the release
+  notes in `Docs/Roadmap.md` ("UI redesign P5d"), the behaviour in `Docs/AdminUI.md`.
+  - **ZA-1195 (Low)**: on the type page, Enter in the unlocked alias box did not save when the keys came straight after
+    Unlock: the box got the focus only after its script was imported (a round trip, a fetch the first time), so the
+    keys reached the lock button, and its Enter locked the box again, unsaved (Ctrl S, a page-wide key, still saved).
+    The script is imported when the page is drawn, and the lock button ignores a press until the box it opened has the
+    focus (`ContentTypeEditor.razor`, `_aliasFocusPending`). Test: E2E
+    `TypeEditorTests.ZA1195_enter_in_the_unlocked_alias_box_saves` (Unlock by Enter with keys straight after it, then
+    Enter in the box saves), which failed before the fix. `486c2565`.
+  - **ZA-1196 (Medium)**: a property, tab or composition removal on the type page runs RB.5's dry run on the stored
+    type without it; when the service refused that run (a stored type it can't save now, such as two properties with
+    one alias left from before ZA-028), the page read no count and the confirm said "No page has a value for it yet",
+    though the property had values. The confirm now says nothing could be counted and gives the service's reason
+    (`structure_removalNotCounted`). Test: E2E `TypeEditorTests.ZA1196_a_removal_the_service_refuses_to_count_says_why`,
+    which failed before the fix. `486c2565`.
 - **UI programme p5c (2026-12-02, R5.13, R5.16, R5.18: ZA-1150, ZA-1151; on `ui-p5c`).** Not an audit run. The
   decisions are RV-370–RV-375 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P5c"),
   the behaviour in `Docs/AdminUI.md` "Structure: delete, move, export and import" and `Docs/Services.md`.

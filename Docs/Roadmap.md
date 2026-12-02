@@ -7890,6 +7890,49 @@ works: [AdminUI.md](AdminUI.md) "Media".
   - Removed text keys (no longer used): Components `media_fileUrl`, `media_width`, `media_height`, `media_focalPoint`.
   - No schema or setting changed.
 
+### UI redesign P5d — the Structure and Settings views, a composition's Used by, create, copy and folders (R5.6, R5.7, R5.12, R5.16, ZA-1195, ZA-1196, `Docs/ui-ux/ROADMAP.md`)
+
+The plan's decisions for this part are RV-400–RV-404 in `Docs/ui-ux/ROADMAP.md`; its findings (ZA-1195, ZA-1196) are in
+`.audit/history.md`. The behaviour: [AdminUI.md](AdminUI.md) "The Structure and Settings views, a composition's Used
+by" and "Create, copy and folders". No Core or schema change.
+
+- **R5.6**: the type page's Structure view is one card: Allowed at root, Allowed child content types as the chips
+  drop-down (`types/t05`; T1) in place of the list box, Enable list view; each type switch, Is element type too, says
+  On or Off beside it (T7). In Settings' Compositions list, a composition whose property alias the type or a chosen
+  composition already has can't be ticked and says why under its name (RV-403).
+- **R5.12**: a composition's page counts the types that use it in its header and lists them, with their pages, in
+  Settings under Details (`t08-a`, `t08-b`, B8); its Design view says changes reach them. A type page open when a
+  composition it uses is saved shows the composition as saved, keeping its own edits (COMP-12, RV-404).
+- **R5.7**: a new content type, element type or composition opens with one "Content" tab; a copy is "Copy of …" with
+  its alias made from that name and following it until the first save; Create folder… opens a side panel
+  (`t30-a`…`t30-f`; RV-402).
+- **R5.16**: the property and tab delete confirms were lane p5a's; the empty tab's has its test now.
+- **Release notes (D18):**
+  - **Behaviour change:** Create folder… on a Structure folder's "…" and on each Structure caption's "…" and "+" opens
+    a side panel (`CreateTypeFolderPanel`) and leaves the page where it is; it opened the folder create page. The
+    `Urls.AdminStructureCreateFolder` and `AdminStructureCreateFolderWithParent` addresses still open that page. A
+    folder made in the panel gets an alias from its name, with a number added when another type has it.
+  - **Behaviour change:** a new content type, element type or composition starts with one tab, "Content"
+    (`structure_defaultTabName`, translatable); before, it had none and Add property asked for a tab first.
+  - **Behaviour change:** a copied type's alias is made from "Copy of {name}" in camel case (`copyOfArticle`) and
+    follows the name until the first save; it was "CopyOf" and the original alias (`CopyOfarticle`). The copy's
+    dates are new.
+  - A type page shows a composition it uses as saved when that composition is saved elsewhere (it kept the old one
+    until it was opened again). On a composition's page an empty tab shows the empty tab state, as a type's does.
+  - On the type page, Enter in the unlocked alias box saves even when typed straight after Unlock (ZA-1195), and a
+    removal whose count the service refuses says why instead of "No page has a value for it yet" (ZA-1196).
+  - New public type (in the `PublicApiTests` snapshot): `CreateTypeFolderPanel` (the Create folder panel; parameters
+    `ParentId`, `PlaceName`, `IsElementType`, `IsComposition`). `CreateContentTypeFolderContextMenu`,
+    `CreateContentTypeFolder`, `CreateElementTypeFolder` and `CreateCompositionFolder` open it.
+  - Text keys: added `structure_structureCardHelp`, `structure_addAContentType`, `structure_compositionClash`,
+    `structure_usedBy`, `structure_usedByTypes_one`/`_other`, `structure_usedByHelp`, `structure_usedByPages_one`/`_other`,
+    `structure_usedByBlockPages_one`/`_other`, `structure_compositionAppliesTo_one`/`_other`,
+    `structure_defaultTabName`, `structure_createFolderIn`, `structure_createFolderLede`, `structure_creatingFolder`,
+    `structure_folderCreated`, `structure_removalNotCounted`; changed `structure_allowedChildContentTypesDescription`,
+    `structure_enableListViewDescription`, `structure_compositionsDescription`, `structure_isElementTypeDescription`
+    (the mock-ups' wording); removed `structure_selectChildTypes`, `structure_selectContentTypes` (the old list
+    box's).
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),
