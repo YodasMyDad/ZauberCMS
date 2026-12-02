@@ -293,6 +293,67 @@ public class NavigationVisualStateTests
         rendered.WaitForAssertion(() => Assert.Equal(2, opened.Count));
     }
 
+    // Bug (ZA-940): a row that opened its item was left selected (aria-selected="true" and Radzen's selected class)
+    // after its panel closed, in a tree that has no selection, so a screen reader read it as chosen; the item opens
+    // again on the next click or Enter
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ZA940_a_row_that_opened_its_item_is_not_left_selected(bool keyboard, bool closesAtOnce)
+    {
+        using var context = Context();
+        var panels = new List<TaskCompletionSource<ModalResult>>();
+        var modal = Fake<IModalService>.Create((method, args) =>
+        {
+            if (method.Name == nameof(IModalService.Show) && args is [string, ModalParameters, ModalOptions])
+            {
+                var panel = new TaskCompletionSource<ModalResult>();
+                panels.Add(panel);
+                if (closesAtOnce)
+                {
+                    panel.SetResult(panels.Count == 1 ? ModalResult.Cancel() : ModalResult.Ok());
+                }
+
+                return Fake<IModalReference>.Create((m, _) => m.Name == "get_Result"
+                    ? panel.Task
+                    : throw new InvalidOperationException($"{m.Name} was not expected"));
+            }
+
+            throw new InvalidOperationException($"{method.Name} was not expected");
+        });
+        var rendered = context.Render<CascadingValue<IModalService>>(p => p
+            .Add(x => x.Value, modal)
+            .Add(x => x.ChildContent, (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<DynamicContentProperty>(0);
+                builder.AddComponentParameter(1, nameof(DynamicContentProperty.ComponentType), typeof(NavigationProperty));
+                builder.AddComponentParameter(2, nameof(DynamicContentProperty.PropertyName), "Main navigation");
+                builder.AddComponentParameter(3, nameof(DynamicContentProperty.Value), Sample());
+                builder.CloseComponent();
+            })));
+
+        // The first row (Projects) opens its item: a click, or Enter on the tree, whose first row has the keys
+        Task Open() => keyboard
+            ? rendered.Find(".zauber-navtree [role=tree]").KeyDownAsync(new KeyboardEventArgs { Key = "Enter", Code = "Enter" })
+            : ProjectsRow(rendered).ClickAsync(new MouseEventArgs());
+
+        for (var time = 1; time <= 2; time++)
+        {
+            var opening = Open();
+            rendered.WaitForAssertion(() => Assert.Equal(time, panels.Count));
+            // Its panel closes (Cancel, then Save): no row is selected, by its state or its look
+            panels[^1].TrySetResult(time == 1 ? ModalResult.Cancel() : ModalResult.Ok());
+            await opening;
+            rendered.WaitForAssertion(() =>
+            {
+                Assert.Empty(rendered.FindAll(".zauber-navtree [aria-selected='true']"));
+                Assert.Empty(rendered.FindAll(".zauber-navtree .rz-treenode-content-selected"));
+            });
+        }
+    }
+
     private static IElement ProjectsRow(IRenderedComponent<CascadingValue<IModalService>> rendered) =>
         rendered.FindAll(".rz-treenode-content").First(row => row.TextContent.Contains("Projects", StringComparison.Ordinal));
 

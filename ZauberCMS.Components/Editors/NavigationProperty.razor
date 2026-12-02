@@ -502,10 +502,16 @@
         {
             await UpdateNavigationItem(item);
             // A row opens its item and is not left chosen: chosen, a second click on it raised nothing (Radzen's tree
-            // selects a node once), and it showed as selected in a field that has no selection
-            Selection = null;
+            // selects a node once), and it showed as selected in a field that has no selection. Radzen's node keeps
+            // its own selected state (aria-selected, its selected class) until its Selected is changed: drawn once
+            // more with the item chosen, then with none (OnAfterRenderAsync), so the node is unselected too, however
+            // soon the panel closed (ZA-940)
+            _unselect = true;
         }
     }
+
+    // The row that opened its item is drawn chosen once more, then with no row chosen (ZA-940)
+    private bool _unselect;
 
     // Where the row's "…" was pressed: below it (null, the window's corner, when the script is not there)
     private async Task<MouseEventArgs> AnchorAsync()
@@ -568,6 +574,14 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_unselect)
+        {
+            // Drawn with the opened row chosen: now with none, so Radzen unselects its node (ZA-940)
+            _unselect = false;
+            Selection = null;
+            StateHasChanged();
+        }
+
         // The last item was deleted: the tree went with it, Add is what is left
         if (_focusAdd && !ReadOnly)
         {

@@ -100,6 +100,8 @@ public partial class PropertyEditorsE08E14Tests
                 await Assertions.Expect(panel.Locator(".zauber-panel-subtitle")).ToHaveTextAsync("Instagram");
                 await panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
                 await Assertions.Expect(page.Locator("[data-zauber-panel]")).ToHaveCountAsync(0);
+                // The row is not left selected in a tree that has no selection (ZA-940)
+                await Assertions.Expect(editor.Locator("[aria-selected='true']")).ToHaveCountAsync(0);
             }
 
             await AdminPage.AssertNoErrorAsync(page);
