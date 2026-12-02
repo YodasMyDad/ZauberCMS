@@ -191,6 +191,12 @@ public sealed partial class ContentEditScope
     /// </summary>
     internal Func<string?>? ItemName { get; set; }
 
+    /// <summary>
+    /// The item this scope's editor is currently editing (its working copy, unsaved edits included), set by that
+    /// editor so clipboard count checks (ZA-1357) see unsaved page and open-panel edits.
+    /// </summary>
+    internal Func<Content?>? CurrentItem { get; set; }
+
     /// <summary>The scope of the page's editor that this one is under (this one for the root).</summary>
     internal ContentEditScope Root
     {

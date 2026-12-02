@@ -1036,12 +1036,17 @@
             StateHasChanged();
         });
 
-    /// <summary>The edit's unsaved blocks as this list sees them, the nearest scope's first.</summary>
+    /// <summary>The edit's unsaved blocks (and open-panel/page working copies) as this list sees them, nearest first.</summary>
     private List<Content> ScopeDrafts()
     {
         var drafts = new List<Content>();
         for (var scope = Scope; scope != null; scope = scope.Parent)
         {
+            if (scope.CurrentItem?.Invoke() is { } current)
+            {
+                drafts.Add(current);
+            }
+
             drafts.AddRange(scope.Drafts);
         }
 
@@ -1115,6 +1120,7 @@
             ListCount = State.Items.Count,
             Level = Scope.Depth + 1,
             OwnerId = Content?.Id,
+            RootContent = Scope.Root.CurrentItem?.Invoke(),
             Drafts = ScopeDrafts()
         });
         if (!pasted.Success || pasted.Entity == null)

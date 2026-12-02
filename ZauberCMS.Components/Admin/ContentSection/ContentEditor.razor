@@ -871,6 +871,7 @@ else if (!Loading)
             _rootScope.ProblemsChanged -= HandleRootScopeProblemsChanged;
             _rootScope = value;
             _rootScope.ItemName = () => WorkingCopy?.Name;
+            _rootScope.CurrentItem = () => WorkingCopy;
             _rootScope.ProblemsChanged += HandleRootScopeProblemsChanged;
         }
     }
@@ -892,6 +893,7 @@ else if (!Loading)
         // Back while the page loads: the Content section's start, until the page's parent is read (c02-b)
         _backName = L["sections_content"].Value;
         _rootScope.ItemName = () => WorkingCopy?.Name;
+        _rootScope.CurrentItem = () => WorkingCopy;
         _rootScope.ProblemsChanged += HandleRootScopeProblemsChanged;
 
         // A block's panel is a level of the block panel stack (R4.4): the page's name first in its breadcrumb, its level's
@@ -1503,6 +1505,7 @@ else if (!Loading)
         }
 
         EditScope.BlockId = WorkingCopy.Id;
+        EditScope.CurrentItem = () => WorkingCopy;
         _newBlock = ReferenceEquals(Content, _ownContent) && ContentId == null;
         _listValuesAtLoad.Clear();
         _listProblemsAtLoad.Clear();
@@ -2107,41 +2110,13 @@ else if (!Loading)
     }
 
     // Settings-aware block field keys for the page's summary and server-refusal parser (ZA-1364).
-    // Once Core's ValidationFields.BlockSettingsPropertyValue and 4-arg TryParseBlockPropertyValue (p4f1) merge,
-    // delegate directly to those methods here.
     private static string BlockFieldKey(Guid blockId, Guid propertyId, bool inSettings) =>
         inSettings
-            ? $"Blocks[{blockId:D}].Settings.PropertyData[{propertyId:D}].Value"
+            ? ValidationFields.BlockSettingsPropertyValue(blockId, propertyId)
             : ValidationFields.BlockPropertyValue(blockId, propertyId);
 
-    private static bool TryParseBlockFieldKey(string? field, out Guid blockId, out Guid propertyId, out bool inSettings)
-    {
-        if (ValidationFields.TryParseBlockPropertyValue(field, out blockId, out propertyId))
-        {
-            inSettings = false;
-            return true;
-        }
-
-        inSettings = false;
-        const string blocks = "Blocks[";
-        const string middle = "].Settings.PropertyData[";
-        const string end = "].Value";
-        if (field != null && field.StartsWith(blocks, StringComparison.Ordinal) &&
-            field.EndsWith(end, StringComparison.Ordinal))
-        {
-            var inner = field[blocks.Length..^end.Length];
-            var split = inner.IndexOf(middle, StringComparison.Ordinal);
-            if (split > 0 && Guid.TryParse(inner[..split], out blockId) &&
-                Guid.TryParse(inner[(split + middle.Length)..], out propertyId))
-            {
-                inSettings = true;
-                return true;
-            }
-        }
-
-        blockId = propertyId = Guid.Empty;
-        return false;
-    }
+    private static bool TryParseBlockFieldKey(string? field, out Guid blockId, out Guid propertyId, out bool inSettings) =>
+        ValidationFields.TryParseBlockPropertyValue(field, out blockId, out propertyId, out inSettings);
 
     // A list inside a block that the save refused (its count or a block's type, R4.7; keyed
     // ValidationFields.BlockPropertyValue): the page has no field for it, so it joins the summary as the path to it
