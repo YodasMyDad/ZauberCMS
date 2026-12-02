@@ -44,6 +44,7 @@
 /* Read-only: the values as text, one a line with a hairline between (the mock-ups' .zeb-ro-list) */
 .zauber-ro.zauber-list-ro {
     display: block;
+    margin: 0;
     padding: var(--zauber-space-1) 0;
     list-style: none;
 }

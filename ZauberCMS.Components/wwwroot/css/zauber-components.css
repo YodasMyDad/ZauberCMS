@@ -670,607 +670,6 @@ button:not(:disabled):hover > .zauber-swatch {
   list-style: disc;
 }
 
-/* TailwindAlert Compact: the small notice under the control it is about (an editor's warning: an unknown API key, the
-   map's missing key, an SEO length; editors/e11-a, e13-a), a step below it; one line in the small type, no bold title */
-.zauber-alert-compact {
-  gap: var(--zauber-space-2);
-  margin-top: var(--zauber-space-2);
-  padding: var(--zauber-space-2) var(--zauber-space-3);
-}
-
-.zauber-alert-compact .zauber-alert-icon {
-  width: var(--zauber-size-icon-sm);
-  height: var(--zauber-size-icon-sm);
-}
-
-.zauber-alert-compact .zauber-alert-title {
-  font: var(--zauber-type-small) var(--zauber-font-sans);
-}
-
-/* One set above the control it belongs to (the map's warning over the map) */
-.zauber-alert-compact.zauber-alert-before {
-  margin: 0 0 var(--zauber-space-2);
-}
-
-/* ---- A value to read (guide §6.2, the mock-ups' .zauber-ro, M0.9): an editor's read-only state, a locked field, the
-   recycle bin. The value as text on surface-alt with no border, selectable; .multi for several lines ---- */
-.zauber-ro {
-  display: flex;
-  align-items: center;
-  gap: var(--zauber-space-2);
-  width: 100%;
-  min-height: var(--zauber-size-control-md);
-  margin: 0;
-  padding: var(--zauber-space-2) var(--zauber-space-3);
-  border: 0;
-  border-radius: var(--zauber-radius-md);
-  background: var(--zauber-color-surface-alt);
-  color: var(--zauber-color-text);
-  font: var(--zauber-type-body) var(--zauber-font-sans);
-  overflow-wrap: anywhere;
-}
-
-.zauber-ro.multi {
-  display: block;
-  white-space: normal;
-}
-
-/* A control with no aria-invalid of its own in error (a button that opens a picker, the map): the 2px danger edge, a
-   1px border and a 1px ring as an input's (guide §6.2); an outlined button draws its edge inside, as its border is,
-   as specific as the theme's secondary button and its hover (zauber-theme.css, ZA-746) */
-.zauber-invalid-edge {
-  border-color: var(--zauber-color-danger);
-  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
-}
-
-.rz-button.rz-variant-outlined.rz-base.zauber-invalid-edge,
-.rz-button.rz-variant-outlined.rz-base.zauber-invalid-edge:not(.rz-state-disabled):hover {
-  box-shadow: inset 0 0 0 calc(var(--rz-border-width) * 2) var(--zauber-color-danger);
-}
-
-/* A multi-select drop-down with chips (RadzenDropDown Multiple + Chips; guide §6.2, the mock-ups' .zauber-chips: the
-   Dropdown list, Tags, the component picker): pills in the hover fill, the box a control's height, its text and the
-   chips a step apart. Radzen 13.4's --rz-chip-* and --rz-dropdown-chips-* variables, set on the box only */
-.rz-dropdown.zauber-chips {
-  --rz-chip-border-radius: var(--zauber-radius-full);
-  --rz-chip-background-color: var(--zauber-color-surface-hover);
-  --rz-chip-color: var(--zauber-color-text);
-  --rz-chip-padding-block: var(--zauber-space-1);
-  --rz-chip-padding-inline: var(--zauber-space-3);
-  --rz-dropdown-chips-padding-block: calc(var(--zauber-space-1) - var(--rz-border-width));
-  --rz-dropdown-chips-padding-inline: var(--zauber-space-1);
-  height: auto;
-  min-height: var(--zauber-size-control-md);
-}
-
-/* 768px and below: the chips and their remove buttons 44px targets (guide §10) */
-@media (max-width: 768px) {
-  .rz-dropdown.zauber-chips {
-    --rz-chip-padding-block: 0;
-    min-height: var(--zauber-size-touch-target);
-  }
-
-  /* Radzen's chip remove button (.rz-chip .rz-button): a 44px target round the 32px chip, which it sets the height of */
-  .rz-dropdown.zauber-chips .rz-chip .rz-button {
-    width: var(--zauber-size-touch-target);
-    min-width: var(--zauber-size-touch-target);
-    height: var(--zauber-size-touch-target);
-    margin-block: calc((var(--zauber-space-7) - var(--zauber-size-touch-target)) / 2);
-  }
-}
-
-/* ---- E09 Navigation editor (UI redesign R3.17; mock-ups editors/e09-a to e09-d, the classes of
-   editors/css/zauber-editors-b.css .zeb-navtree, .zeb-add, .zeb-urlrow and .zeb-sortrow; RV-34, RV-47). The items as
-   a tree in a control's box, each row its icon, its name and its URL after it, then the row's "…" and "+"
-   (TreeNodeActions, R2.6); under it the dashed Add and Sort items. Read-only, the tree on surface-alt with no border
-   (guide §6.2). ---- */
-
-/* An editor that draws its own error state (the dashed Add's danger edge): its group (DynamicContentProperty) draws no
-   line beside it */
-[data-zauber-invalid="true"]:has(> .zauber-editor-states) {
-  border-inline-start: 0;
-  padding-inline-start: 0;
-}
-
-.zauber-navtree {
-  padding: var(--zauber-space-1);
-  border: var(--rz-border-width) solid var(--zauber-color-border-control);
-  border-radius: var(--zauber-radius-md);
-  background: var(--zauber-color-surface);
-}
-
-.zauber-navtree.is-ro {
-  border-color: transparent;
-  background: var(--zauber-color-surface-alt);
-}
-
-/* The name keeps its width (up to 70% of the row, then an ellipsis; its tooltip has it all), the URL the room left */
-.zauber-navtree .rz-treenode-label > .zauber-navtree-name {
-  flex: none;
-  max-width: 70%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.zauber-navtree .rz-treenode-label > .zauber-navtree-url {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-inline-start: var(--zauber-space-2);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font: var(--zauber-type-small) var(--zauber-font-sans);
-  color: var(--zauber-color-text-tertiary);
-}
-
-/* Keyboard focus is the focused row's ring (guide §4.8, e09-a), not a second one round the whole tree in its box */
-.zauber-navtree .rz-tree:focus-visible {
-  outline: none;
-}
-
-/* The field has no chosen item: a row opens its item (e09-a draws none selected). Radzen keeps the row opened last
-   marked as selected (.rz-treenode-content-selected), so it is drawn as every other row */
-.zauber-navtree .rz-treenode-content-selected {
-  background: transparent;
-}
-
-.zauber-navtree .rz-treenode-content-selected:hover {
-  background: var(--zauber-color-surface-hover);
-}
-
-.zauber-navtree .rz-treenode-content-selected::before {
-  content: none;
-}
-
-.zauber-navtree .rz-treenode-content-selected .rz-treenode-label {
-  color: var(--zauber-color-text);
-  font-weight: inherit;
-}
-
-.zauber-navtree .rz-treenode-content-selected .rz-treenode-label > .rzi:first-child {
-  color: var(--zauber-color-text-secondary);
-}
-
-/* The "…" and "+" at the row's end, with or without a URL before them */
-.zauber-navtree .zauber-node-actions {
-  margin-inline-start: auto;
-}
-
-/* Add item (filling the row) and Sort items, a step under the tree */
-.zauber-navtree-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--zauber-space-2);
-}
-
-.zauber-navtree + .zauber-navtree-bar {
-  margin-top: var(--zauber-space-2);
-}
-
-.zauber-navtree-bar > .zauber-picker-add {
-  flex: 1;
-  width: auto;
-}
-
-/* Add or Replace: Umbraco's placeholder button (input-document #btn-add, input-multi-url #renderAddButton,
-   look="placeholder"; RV-33, RV-34, the mock-ups' .zea-add and .zeb-add) */
-.zauber-picker-add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--zauber-space-icon-gap);
-  width: 100%;
-  height: var(--zauber-size-control-md);
-  padding: 0 var(--zauber-space-3);
-  border: var(--rz-border-width) dashed var(--zauber-color-border-control);
-  border-radius: var(--zauber-radius-md);
-  background: transparent;
-  color: var(--zauber-color-accent-text);
-  font: var(--zauber-type-label) var(--zauber-font-sans);
-  cursor: pointer;
-}
-
-.zauber-picker-add .rzi {
-  font-size: var(--zauber-size-icon-sm);
-}
-
-.zauber-picker-add:hover:not(:disabled) {
-  background: var(--zauber-color-surface-hover);
-}
-
-.zauber-picker-add:focus-visible {
-  border-style: solid;
-  border-color: var(--zauber-color-focus);
-  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
-  outline-offset: var(--zauber-focus-offset);
-}
-
-/* In error (the property's message, aria-describedby on the button): the 2px danger edge, solid */
-.zauber-picker-add.is-invalid {
-  border-style: solid;
-  border-color: var(--zauber-color-danger);
-  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
-}
-
-.zauber-picker-add:disabled {
-  opacity: var(--zauber-opacity-disabled);
-  cursor: default;
-}
-
-/* The item panel's URL row: the URL (a box, or a chosen page's URL to read) and the button that sets it; the line that
-   says a chosen page's URL follows it */
-.zauber-navitem-url {
-  display: flex;
-  align-items: center;
-  gap: var(--zauber-space-2);
-}
-
-.zauber-navitem-url > .rz-textbox,
-.zauber-navitem-url > .zauber-ro {
-  flex: 1;
-  min-width: 0;
-}
-
-.zauber-navitem-url > .rz-button {
-  flex: none;
-}
-
-.zauber-navitem-linked {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--zauber-space-icon-gap);
-  margin: var(--zauber-space-2) 0 0;
-  font: var(--zauber-type-small) var(--zauber-font-sans);
-  color: var(--zauber-color-text-secondary);
-}
-
-.zauber-navitem-linked .rzi {
-  flex: none;
-  font-size: var(--zauber-size-icon-sm);
-  color: var(--zauber-color-text-tertiary);
-}
-
-/* A Sort panel's rows in one card (e09-c): flush, a hairline between rows, each its handle, its name and its Up and
-   Down; the row moved last tinted */
-.rz-card.zauber-box.zauber-sort-box {
-  padding: 0;
-  overflow: hidden;
-}
-
-/* Named with the card, so it wins over SortRows' own space under a row (SortRows.razor.css, the tag editor's) */
-.rz-card.zauber-sort-box .zauber-sort-rows-row {
-  display: flex;
-  margin: 0;
-  align-items: center;
-  min-height: calc(var(--zauber-size-control-md) + var(--zauber-space-4));
-  padding: var(--zauber-space-1) var(--zauber-space-3) var(--zauber-space-1) var(--zauber-space-2);
-}
-
-.zauber-sort-box .zauber-sort-rows-row + .zauber-sort-rows-row {
-  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
-}
-
-.zauber-sort-box .zauber-sort-rows-row > .rz-stack {
-  flex: 1;
-  min-width: 0;
-}
-
-.zauber-sort-box .zauber-sort-rows-row:has(.zauber-sort-name.is-moved) {
-  background: var(--zauber-color-accent-tint);
-}
-
-.zauber-sort-box .zauber-drag-handle {
-  color: var(--zauber-color-text-tertiary);
-}
-
-.zauber-sort-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font: var(--zauber-type-label) var(--zauber-font-sans);
-  color: var(--zauber-color-text-title);
-}
-
-/* 768px and below: 44px rows and targets (guide §10); the row's "+" is in its "…" menu there (Create…) */
-@media (max-width: 768px) {
-  .zauber-picker-add {
-    height: var(--zauber-size-touch-target);
-  }
-
-  .zauber-navtree .rz-treenode-content,
-  .zauber-navtree .rz-treenode-content .rz-treenode-label {
-    min-height: var(--zauber-size-touch-target);
-  }
-
-  .zauber-navtree-bar > .rz-button,
-  .zauber-navitem-url > .rz-button {
-    min-height: var(--zauber-size-touch-target);
-  }
-
-  .zauber-navitem-url {
-    flex-wrap: wrap;
-  }
-
-  .zauber-navitem-url > .rz-textbox,
-  .zauber-navitem-url > .zauber-ro {
-    flex: 1 1 100%;
-  }
-
-  .zauber-sort-box .zauber-sort-rows-row .rz-button.rz-button-icon-only {
-    width: var(--zauber-size-touch-target);
-    min-width: var(--zauber-size-touch-target);
-    height: var(--zauber-size-touch-target);
-  }
-}
-
-/* ---- E07, E08: the rich text and code editors (UI redesign R3.17, R3.18; mock-ups editors/e07-a, e08-a). One frame
-   each: a control's border, one 2px ring round the whole editor while the focus is in it (guide §6.10, §7.6), the
-   danger edge while its property has a message (DynamicContentProperty's data-zauber-invalid; the editor sits in
-   .zauber-editor-states, so its group draws no line beside it). Read-only, the stored value as text (.zauber-ro.rte,
-   .zauber-ro.code). Each selector into a library's own markup names the part it reaches: Radzen 13.4's HtmlEditor,
-   ZauberCMS.RTE 4.0's editor (its parts in a cascade layer, so these win), TinyMCE 7's oxide skin. ---- */
-
-/* Radzen HtmlEditor: the frame and the ring from Radzen's own --rz-editor-* variables */
-.rz-html-editor.zauber-html-editor {
-  --rz-editor-border: var(--rz-border-width) solid var(--zauber-color-border-control);
-  --rz-editor-border-radius: var(--zauber-radius-md);
-  --rz-editor-toolbar-background-color: var(--zauber-color-surface-alt);
-  --rz-editor-content-background-color: var(--zauber-color-surface);
-  --rz-editor-focus-outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
-  --rz-editor-focus-outline-offset: var(--zauber-focus-offset);
-  background: var(--zauber-color-surface);
-}
-
-.rz-html-editor.zauber-html-editor:hover {
-  border-color: var(--zauber-color-border-control-hover);
-}
-
-.rz-html-editor.zauber-html-editor:focus-within {
-  border-color: var(--zauber-color-focus);
-}
-
-/* The toolbar (.rz-html-editor-toolbar): one flat row of 32px tools that wraps in a narrow column, the groups apart by
-   a hairline; none after the last group */
-.zauber-html-editor .rz-html-editor-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--zauber-space-1) / 2);
-  padding: var(--zauber-space-1) var(--zauber-space-icon-gap);
-  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
-}
-
-.zauber-html-editor .rz-html-editor-toolbar .rz-toolbar-separator {
-  width: var(--rz-border-width);
-  height: var(--zauber-size-icon);
-  margin-inline: var(--zauber-space-icon-gap);
-  background: var(--zauber-color-divider);
-}
-
-.zauber-html-editor .rz-html-editor-toolbar .rz-toolbar-separator:last-child {
-  display: none;
-}
-
-.zauber-html-editor .rz-html-editor-toolbar .rz-button.rz-button-icon-only {
-  width: var(--zauber-size-control-sm);
-  height: var(--zauber-size-control-sm);
-}
-
-/* The text style, font and size drop-downs (.rz-dropdown.rz-input-sm in the toolbar) */
-.zauber-html-editor .rz-html-editor-toolbar .rz-dropdown {
-  justify-content: center;
-  min-width: calc(var(--zauber-space-10) + var(--zauber-space-9));
-  height: var(--zauber-size-control-sm);
-  border: var(--rz-border-width) solid var(--zauber-color-divider);
-  background: var(--zauber-color-surface);
-  font: var(--zauber-type-small) var(--zauber-font-sans);
-  font-weight: 500;
-}
-
-/* The text and background colour tools (Radzen's colour picker, .rz-colorpicker.rz-input-sm): a 32px tool, the
-   colour a bar under its icon */
-.zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker {
-  flex-direction: column;
-  justify-content: center;
-  gap: 0;
-  width: var(--zauber-size-control-sm);
-  height: var(--zauber-size-control-sm);
-  padding: 0;
-  border: 0;
-  border-radius: var(--zauber-radius-md);
-  background: transparent;
-  box-shadow: none;
-}
-
-.zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker:hover {
-  background: var(--zauber-color-surface-hover);
-}
-
-.zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker > .rzi {
-  font-size: var(--zauber-size-icon-sm);
-}
-
-.zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker > .rz-colorpicker-value {
-  width: var(--zauber-size-icon-sm);
-  height: calc(var(--zauber-space-1) / 2);
-  border-radius: var(--zauber-radius-sm);
-}
-
-.zauber-html-editor .rz-html-editor-content {
-  padding: var(--zauber-space-3) var(--zauber-space-4);
-  color: var(--zauber-color-text);
-  font: var(--zauber-type-body) var(--zauber-font-sans);
-}
-
-/* The Insert image panel's tree in its card, a little inset (InsertMediaPanel; editors/e07-c) */
-.rz-card.zauber-insert-media-tree {
-  padding: var(--zauber-space-icon-gap);
-}
-
-/* A link in the text: the accent's text colour, which keeps its contrast in dark (the browser's own blue did not, ZA-869) */
-.zauber-html-editor .rz-html-editor-content a {
-  color: var(--zauber-color-accent-text);
-  text-decoration: underline;
-}
-
-/* ZauberCMS.RTE (.zauber-rte in .zauber-zrte): the frame, sizes and type on the tokens in either theme */
-.zauber-zrte .zauber-rte {
-  --rte-font-family: var(--zauber-font-sans);
-  --rte-font-mono: var(--zauber-font-mono);
-  --rte-radius-sm: var(--zauber-radius-sm);
-  --rte-radius-md: var(--zauber-radius-md);
-  --rte-radius-lg: var(--zauber-radius-md);
-  --rte-toolbar-button-size: var(--zauber-size-control-sm);
-  --rte-separator-size: var(--zauber-size-icon);
-  --rte-space-xs: var(--zauber-space-1);
-  --rte-color-accent: var(--zauber-color-accent);
-  --rte-color-accent-hover: var(--zauber-color-accent-hover);
-  --rte-color-on-accent: var(--zauber-color-on-accent);
-  --rte-color-focus: var(--zauber-color-focus);
-  border-color: var(--zauber-color-border-control);
-  box-shadow: none;
-}
-
-/* Its colours are the admin's while it shows the admin's theme (it starts in it); the toolbar's own theme switch
-   then shows the package's other palette, as it would on a site */
-:root:not([data-zauber-theme="dark"]) .zauber-zrte .zauber-rte:not(.rte-theme-dark),
-:root[data-zauber-theme="dark"] .zauber-zrte .zauber-rte.rte-theme-dark {
-  --rte-color-bg: var(--zauber-color-surface);
-  --rte-color-bg-subtle: var(--zauber-color-surface-alt);
-  --rte-color-bg-hover: var(--zauber-color-surface-hover);
-  --rte-color-input-bg: var(--zauber-color-surface);
-  --rte-color-text: var(--zauber-color-text);
-  --rte-color-text-muted: var(--zauber-color-text-secondary);
-  --rte-color-text-subtle: var(--zauber-color-text-tertiary);
-  --rte-color-border: var(--zauber-color-divider);
-  --rte-color-border-strong: var(--zauber-color-border-control);
-  --rte-color-border-hover: var(--zauber-color-border-control-hover);
-  --rte-color-accent-text: var(--zauber-color-accent-text);
-  --rte-color-selected-bg: var(--zauber-color-accent-tint);
-  --rte-color-success: var(--zauber-color-positive-text);
-  --rte-color-warning: var(--zauber-color-warning);
-  --rte-color-danger: var(--zauber-color-danger-text);
-  --rte-color-backdrop: var(--zauber-color-scrim);
-}
-
-.zauber-zrte .zauber-rte:hover {
-  border-color: var(--zauber-color-border-control-hover);
-  box-shadow: none;
-}
-
-.zauber-zrte .zauber-rte:focus-within {
-  border-color: var(--zauber-color-focus);
-  box-shadow: none;
-  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
-  outline-offset: var(--zauber-focus-offset);
-}
-
-/* The block format's button (.rte-dropdown-trigger with its .rte-dropdown-label): its text in sentence case at the
-   small size, in a bordered box as a drop-down (the package draws it in capitals) */
-.zauber-zrte .rte-toolbar .rte-dropdown-trigger:has(.rte-dropdown-label) {
-  min-width: calc(var(--zauber-space-10) + var(--zauber-space-9));
-  justify-content: space-between;
-  border: var(--rz-border-width) solid var(--zauber-color-divider);
-  background-color: var(--zauber-color-surface);
-}
-
-.zauber-zrte .rte-dropdown-label {
-  text-transform: none;
-  letter-spacing: normal;
-  font: var(--zauber-type-small) var(--zauber-font-sans);
-  font-weight: 500;
-}
-
-/* TinyMCE (.tox-tinymce in .zauber-tinymce): its frame; its own blue outline round the edit area (oxide's
-   .tox-edit-area::before) is off, the ring is round the whole editor */
-.zauber-tinymce .tox.tox-tinymce {
-  border: var(--rz-border-width) solid var(--zauber-color-border-control);
-  border-radius: var(--zauber-radius-md);
-}
-
-.zauber-tinymce .tox.tox-tinymce:focus-within {
-  border-color: var(--zauber-color-focus);
-  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
-  outline-offset: var(--zauber-focus-offset);
-}
-
-.zauber-tinymce .tox.tox-tinymce .tox-edit-area::before {
-  display: none;
-}
-
-/* The code editor (Monaco in .zauber-code-editor): Monaco paints inside, in its own vs or vs-dark theme */
-.zauber-code-editor {
-  border: var(--rz-border-width) solid var(--zauber-color-border-control);
-  border-radius: var(--zauber-radius-md);
-  overflow: hidden;
-}
-
-.zauber-code-editor:focus-within {
-  border-color: var(--zauber-color-focus);
-  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
-  outline-offset: var(--zauber-focus-offset);
-}
-
-/* At 768px and below every tool is a 44px target (guide §9, §10): the Radzen editor's and the ZauberCMS editor's */
-@media (max-width: 768px) {
-  .zauber-html-editor .rz-html-editor-toolbar .rz-button.rz-button-icon-only,
-  .zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker {
-    width: var(--zauber-size-touch-target);
-    height: var(--zauber-size-touch-target);
-  }
-
-  .zauber-html-editor .rz-html-editor-toolbar .rz-dropdown {
-    height: var(--zauber-size-touch-target);
-  }
-
-  .zauber-zrte .zauber-rte {
-    --rte-toolbar-button-size: var(--zauber-size-touch-target);
-  }
-}
-
-/* In error: the 2px danger edge, a 1px border and a 1px ring as an input's (guide §6.2), inside the focus ring */
-[data-zauber-invalid="true"] > .zauber-editor-states > .rz-html-editor.zauber-html-editor,
-[data-zauber-invalid="true"] > .zauber-editor-states .zauber-zrte .zauber-rte,
-[data-zauber-invalid="true"] > .zauber-editor-states .zauber-tinymce .tox.tox-tinymce,
-[data-zauber-invalid="true"] > .zauber-editor-states > .zauber-code-editor {
-  border-color: var(--zauber-color-danger);
-  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
-}
-
-/* Read-only rich text and code: the value as text (.zauber-ro), links kept, code in the monospace font with its lines */
-.zauber-ro.rte {
-  display: block;
-  padding: var(--zauber-space-3) var(--zauber-space-4);
-}
-
-.zauber-ro.rte > :first-child {
-  margin-top: 0;
-}
-
-.zauber-ro.rte > :last-child {
-  margin-bottom: 0;
-}
-
-.zauber-ro.rte p {
-  margin: 0 0 var(--zauber-space-3);
-}
-
-.zauber-ro.rte a {
-  color: var(--zauber-color-accent-text);
-  text-decoration: underline;
-}
-
-.zauber-ro.code {
-  display: block;
-  overflow-x: auto;
-  white-space: pre;
-  font: var(--zauber-type-small) var(--zauber-font-mono);
-}
-
 /* ---- Validation next to the field (Docs/AdminUI.md, Roadmap D230-D233), folded in from validation.css (R1.5) on
    the danger tokens. An input's danger edge is zauber-theme.css's (aria-invalid). ---- */
 /* FieldMessage: the message under a field, its icon before it, in the danger text colour (guide §6.2). It wraps in a
@@ -5361,6 +4760,503 @@ button.zauber-tree-load-more {
 
 .zauber-panel-frame:has(.zauber-media-picker-tabs) .zauber-panel-head {
   border-bottom-color: transparent;
+}
+
+/* ---- Property editors E07-E14 (R3.17, R3.18; mock-ups editors/e07-e14): the compact alert, a control's error edge,
+   the navigation editor, the rich text and code editors. The value to read (.zauber-ro, .multi), the chips and
+   .zauber-editor-states are E01-E06's, above; .zauber-ro.rte and .zauber-ro.code are these editors'. ---- */
+
+/* TailwindAlert Compact: the small notice under the control it is about (an editor's warning: an unknown API key, the
+   map's missing key, an SEO length; editors/e11-a, e13-a), a step below it; one line in the small type, no bold title */
+.zauber-alert-compact {
+  gap: var(--zauber-space-2);
+  margin-top: var(--zauber-space-2);
+  padding: var(--zauber-space-2) var(--zauber-space-3);
+}
+
+.zauber-alert-compact .zauber-alert-icon {
+  width: var(--zauber-size-icon-sm);
+  height: var(--zauber-size-icon-sm);
+}
+
+.zauber-alert-compact .zauber-alert-title {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+}
+
+/* One set above the control it belongs to (the map's warning over the map) */
+.zauber-alert-compact.zauber-alert-before {
+  margin: 0 0 var(--zauber-space-2);
+}
+
+/* A control with no aria-invalid of its own in error (a button that opens a picker, the map): the 2px danger edge, a
+   1px border and a 1px ring as an input's (guide §6.2); an outlined button draws its edge inside, as its border is,
+   as specific as the theme's secondary button and its hover (zauber-theme.css, ZA-746) */
+.zauber-invalid-edge {
+  border-color: var(--zauber-color-danger);
+  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+}
+
+.rz-button.rz-variant-outlined.rz-base.zauber-invalid-edge,
+.rz-button.rz-variant-outlined.rz-base.zauber-invalid-edge:not(.rz-state-disabled):hover {
+  box-shadow: inset 0 0 0 calc(var(--rz-border-width) * 2) var(--zauber-color-danger);
+}
+
+/* ---- E09 Navigation editor (UI redesign R3.17; mock-ups editors/e09-a to e09-d, the classes of
+   editors/css/zauber-editors-b.css .zeb-navtree, .zeb-add, .zeb-urlrow and .zeb-sortrow; RV-34, RV-47). The items as
+   a tree in a control's box, each row its icon, its name and its URL after it, then the row's "…" and "+"
+   (TreeNodeActions, R2.6); under it the dashed Add and Sort items. Read-only, the tree on surface-alt with no border
+   (guide §6.2). ---- */
+
+.zauber-navtree {
+  padding: var(--zauber-space-1);
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface);
+}
+
+.zauber-navtree.is-ro {
+  border-color: transparent;
+  background: var(--zauber-color-surface-alt);
+}
+
+/* The name keeps its width (up to 70% of the row, then an ellipsis; its tooltip has it all), the URL the room left */
+.zauber-navtree .rz-treenode-label > .zauber-navtree-name {
+  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.zauber-navtree .rz-treenode-label > .zauber-navtree-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-inline-start: var(--zauber-space-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-tertiary);
+}
+
+/* Keyboard focus is the focused row's ring (guide §4.8, e09-a), not a second one round the whole tree in its box */
+.zauber-navtree .rz-tree:focus-visible {
+  outline: none;
+}
+
+/* The field has no chosen item: a row opens its item (e09-a draws none selected). Radzen keeps the row opened last
+   marked as selected (.rz-treenode-content-selected), so it is drawn as every other row */
+.zauber-navtree .rz-treenode-content-selected {
+  background: transparent;
+}
+
+.zauber-navtree .rz-treenode-content-selected:hover {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-navtree .rz-treenode-content-selected::before {
+  content: none;
+}
+
+.zauber-navtree .rz-treenode-content-selected .rz-treenode-label {
+  color: var(--zauber-color-text);
+  font-weight: inherit;
+}
+
+.zauber-navtree .rz-treenode-content-selected .rz-treenode-label > .rzi:first-child {
+  color: var(--zauber-color-text-secondary);
+}
+
+/* The "…" and "+" at the row's end, with or without a URL before them */
+.zauber-navtree .zauber-node-actions {
+  margin-inline-start: auto;
+}
+
+/* Add item (filling the row) and Sort items, a step under the tree */
+.zauber-navtree-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zauber-space-2);
+}
+
+.zauber-navtree + .zauber-navtree-bar {
+  margin-top: var(--zauber-space-2);
+}
+
+.zauber-navtree-bar > .zauber-picker-add {
+  flex: 1;
+  width: auto;
+}
+
+/* The item panel's URL row: the URL (a box, or a chosen page's URL to read) and the button that sets it; the line that
+   says a chosen page's URL follows it */
+.zauber-navitem-url {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+}
+
+.zauber-navitem-url > .rz-textbox,
+.zauber-navitem-url > .zauber-ro {
+  flex: 1;
+  min-width: 0;
+}
+
+.zauber-navitem-url > .rz-button {
+  flex: none;
+}
+
+.zauber-navitem-linked {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zauber-space-icon-gap);
+  margin: var(--zauber-space-2) 0 0;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-navitem-linked .rzi {
+  flex: none;
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-tertiary);
+}
+
+/* A Sort panel's rows in one card (e09-c): flush, a hairline between rows, each its handle, its name and its Up and
+   Down; the row moved last tinted */
+.rz-card.zauber-box.zauber-sort-box {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Named with the card, so it wins over SortRows' own space under a row (SortRows.razor.css, the tag editor's) */
+.rz-card.zauber-sort-box .zauber-sort-rows-row {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  min-height: calc(var(--zauber-size-control-md) + var(--zauber-space-4));
+  padding: var(--zauber-space-1) var(--zauber-space-3) var(--zauber-space-1) var(--zauber-space-2);
+}
+
+.zauber-sort-box .zauber-sort-rows-row + .zauber-sort-rows-row {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-sort-box .zauber-sort-rows-row > .rz-stack {
+  flex: 1;
+  min-width: 0;
+}
+
+.zauber-sort-box .zauber-sort-rows-row:has(.zauber-sort-name.is-moved) {
+  background: var(--zauber-color-accent-tint);
+}
+
+.zauber-sort-box .zauber-drag-handle {
+  color: var(--zauber-color-text-tertiary);
+}
+
+/* Scoped to the box: the content flows' Sort children has its own .zauber-sort-name */
+.zauber-sort-box .zauber-sort-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+}
+
+/* 768px and below: 44px rows and targets (guide §10); the row's "+" is in its "…" menu there (Create…) */
+@media (max-width: 768px) {
+  .zauber-navtree .rz-treenode-content,
+  .zauber-navtree .rz-treenode-content .rz-treenode-label {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-navtree-bar > .rz-button,
+  .zauber-navitem-url > .rz-button {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-navitem-url {
+    flex-wrap: wrap;
+  }
+
+  .zauber-navitem-url > .rz-textbox,
+  .zauber-navitem-url > .zauber-ro {
+    flex: 1 1 100%;
+  }
+
+  .zauber-sort-box .zauber-sort-rows-row .rz-button.rz-button-icon-only {
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+}
+
+/* ---- E07, E08: the rich text and code editors (UI redesign R3.17, R3.18; mock-ups editors/e07-a, e08-a). One frame
+   each: a control's border, one 2px ring round the whole editor while the focus is in it (guide §6.10, §7.6), the
+   danger edge while its property has a message (DynamicContentProperty's data-zauber-invalid; the editor sits in
+   .zauber-editor-states, so its group draws no line beside it). Read-only, the stored value as text (.zauber-ro.rte,
+   .zauber-ro.code). Each selector into a library's own markup names the part it reaches: Radzen 13.4's HtmlEditor,
+   ZauberCMS.RTE 4.0's editor (its parts in a cascade layer, so these win), TinyMCE 7's oxide skin. ---- */
+
+/* Radzen HtmlEditor: the frame and the ring from Radzen's own --rz-editor-* variables */
+.rz-html-editor.zauber-html-editor {
+  --rz-editor-border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  --rz-editor-border-radius: var(--zauber-radius-md);
+  --rz-editor-toolbar-background-color: var(--zauber-color-surface-alt);
+  --rz-editor-content-background-color: var(--zauber-color-surface);
+  --rz-editor-focus-outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  --rz-editor-focus-outline-offset: var(--zauber-focus-offset);
+  background: var(--zauber-color-surface);
+}
+
+.rz-html-editor.zauber-html-editor:hover {
+  border-color: var(--zauber-color-border-control-hover);
+}
+
+.rz-html-editor.zauber-html-editor:focus-within {
+  border-color: var(--zauber-color-focus);
+}
+
+/* The toolbar (.rz-html-editor-toolbar): one flat row of 32px tools that wraps in a narrow column, the groups apart by
+   a hairline; none after the last group */
+.zauber-html-editor .rz-html-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--zauber-space-1) / 2);
+  padding: var(--zauber-space-1) var(--zauber-space-icon-gap);
+  border-bottom: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-html-editor .rz-html-editor-toolbar .rz-toolbar-separator {
+  width: var(--rz-border-width);
+  height: var(--zauber-size-icon);
+  margin-inline: var(--zauber-space-icon-gap);
+  background: var(--zauber-color-divider);
+}
+
+.zauber-html-editor .rz-html-editor-toolbar .rz-toolbar-separator:last-child {
+  display: none;
+}
+
+.zauber-html-editor .rz-html-editor-toolbar .rz-button.rz-button-icon-only {
+  width: var(--zauber-size-control-sm);
+  height: var(--zauber-size-control-sm);
+}
+
+/* The text style, font and size drop-downs (.rz-dropdown.rz-input-sm in the toolbar) */
+.zauber-html-editor .rz-html-editor-toolbar .rz-dropdown {
+  justify-content: center;
+  min-width: calc(var(--zauber-space-10) + var(--zauber-space-9));
+  height: var(--zauber-size-control-sm);
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  background: var(--zauber-color-surface);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  font-weight: 500;
+}
+
+/* The text and background colour tools (Radzen's colour picker, .rz-colorpicker.rz-input-sm): a 32px tool, the
+   colour a bar under its icon */
+.zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  width: var(--zauber-size-control-sm);
+  height: var(--zauber-size-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--zauber-radius-md);
+  background: transparent;
+  box-shadow: none;
+}
+
+.zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker:hover {
+  background: var(--zauber-color-surface-hover);
+}
+
+.zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker > .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker > .rz-colorpicker-value {
+  width: var(--zauber-size-icon-sm);
+  height: calc(var(--zauber-space-1) / 2);
+  border-radius: var(--zauber-radius-sm);
+}
+
+.zauber-html-editor .rz-html-editor-content {
+  padding: var(--zauber-space-3) var(--zauber-space-4);
+  color: var(--zauber-color-text);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+}
+
+/* The Insert image panel's tree in its card, a little inset (InsertMediaPanel; editors/e07-c) */
+.rz-card.zauber-insert-media-tree {
+  padding: var(--zauber-space-icon-gap);
+}
+
+/* A link in the text: the accent's text colour, which keeps its contrast in dark (the browser's own blue did not, ZA-869) */
+.zauber-html-editor .rz-html-editor-content a {
+  color: var(--zauber-color-accent-text);
+  text-decoration: underline;
+}
+
+/* ZauberCMS.RTE (.zauber-rte in .zauber-zrte): the frame, sizes and type on the tokens in either theme */
+.zauber-zrte .zauber-rte {
+  --rte-font-family: var(--zauber-font-sans);
+  --rte-font-mono: var(--zauber-font-mono);
+  --rte-radius-sm: var(--zauber-radius-sm);
+  --rte-radius-md: var(--zauber-radius-md);
+  --rte-radius-lg: var(--zauber-radius-md);
+  --rte-toolbar-button-size: var(--zauber-size-control-sm);
+  --rte-separator-size: var(--zauber-size-icon);
+  --rte-space-xs: var(--zauber-space-1);
+  --rte-color-accent: var(--zauber-color-accent);
+  --rte-color-accent-hover: var(--zauber-color-accent-hover);
+  --rte-color-on-accent: var(--zauber-color-on-accent);
+  --rte-color-focus: var(--zauber-color-focus);
+  border-color: var(--zauber-color-border-control);
+  box-shadow: none;
+}
+
+/* Its colours are the admin's while it shows the admin's theme (it starts in it); the toolbar's own theme switch
+   then shows the package's other palette, as it would on a site */
+:root:not([data-zauber-theme="dark"]) .zauber-zrte .zauber-rte:not(.rte-theme-dark),
+:root[data-zauber-theme="dark"] .zauber-zrte .zauber-rte.rte-theme-dark {
+  --rte-color-bg: var(--zauber-color-surface);
+  --rte-color-bg-subtle: var(--zauber-color-surface-alt);
+  --rte-color-bg-hover: var(--zauber-color-surface-hover);
+  --rte-color-input-bg: var(--zauber-color-surface);
+  --rte-color-text: var(--zauber-color-text);
+  --rte-color-text-muted: var(--zauber-color-text-secondary);
+  --rte-color-text-subtle: var(--zauber-color-text-tertiary);
+  --rte-color-border: var(--zauber-color-divider);
+  --rte-color-border-strong: var(--zauber-color-border-control);
+  --rte-color-border-hover: var(--zauber-color-border-control-hover);
+  --rte-color-accent-text: var(--zauber-color-accent-text);
+  --rte-color-selected-bg: var(--zauber-color-accent-tint);
+  --rte-color-success: var(--zauber-color-positive-text);
+  --rte-color-warning: var(--zauber-color-warning);
+  --rte-color-danger: var(--zauber-color-danger-text);
+  --rte-color-backdrop: var(--zauber-color-scrim);
+}
+
+.zauber-zrte .zauber-rte:hover {
+  border-color: var(--zauber-color-border-control-hover);
+  box-shadow: none;
+}
+
+.zauber-zrte .zauber-rte:focus-within {
+  border-color: var(--zauber-color-focus);
+  box-shadow: none;
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+/* The block format's button (.rte-dropdown-trigger with its .rte-dropdown-label): its text in sentence case at the
+   small size, in a bordered box as a drop-down (the package draws it in capitals) */
+.zauber-zrte .rte-toolbar .rte-dropdown-trigger:has(.rte-dropdown-label) {
+  min-width: calc(var(--zauber-space-10) + var(--zauber-space-9));
+  justify-content: space-between;
+  border: var(--rz-border-width) solid var(--zauber-color-divider);
+  background-color: var(--zauber-color-surface);
+}
+
+.zauber-zrte .rte-dropdown-label {
+  text-transform: none;
+  letter-spacing: normal;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  font-weight: 500;
+}
+
+/* TinyMCE (.tox-tinymce in .zauber-tinymce): its frame; its own blue outline round the edit area (oxide's
+   .tox-edit-area::before) is off, the ring is round the whole editor */
+.zauber-tinymce .tox.tox-tinymce {
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+}
+
+.zauber-tinymce .tox.tox-tinymce:focus-within {
+  border-color: var(--zauber-color-focus);
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+.zauber-tinymce .tox.tox-tinymce .tox-edit-area::before {
+  display: none;
+}
+
+/* The code editor (Monaco in .zauber-code-editor): Monaco paints inside, in its own vs or vs-dark theme */
+.zauber-code-editor {
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+  overflow: hidden;
+}
+
+.zauber-code-editor:focus-within {
+  border-color: var(--zauber-color-focus);
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+/* At 768px and below every tool is a 44px target (guide §9, §10): the Radzen editor's and the ZauberCMS editor's */
+@media (max-width: 768px) {
+  .zauber-html-editor .rz-html-editor-toolbar .rz-button.rz-button-icon-only,
+  .zauber-html-editor .rz-html-editor-toolbar .rz-colorpicker {
+    width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-html-editor .rz-html-editor-toolbar .rz-dropdown {
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-zrte .zauber-rte {
+    --rte-toolbar-button-size: var(--zauber-size-touch-target);
+  }
+}
+
+/* In error: the 2px danger edge, a 1px border and a 1px ring as an input's (guide §6.2), inside the focus ring */
+[data-zauber-invalid="true"] > .zauber-editor-states > .rz-html-editor.zauber-html-editor,
+[data-zauber-invalid="true"] > .zauber-editor-states .zauber-zrte .zauber-rte,
+[data-zauber-invalid="true"] > .zauber-editor-states .zauber-tinymce .tox.tox-tinymce,
+[data-zauber-invalid="true"] > .zauber-editor-states > .zauber-code-editor {
+  border-color: var(--zauber-color-danger);
+  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+}
+
+/* Read-only rich text and code: the value as text (.zauber-ro), links kept, code in the monospace font with its lines */
+.zauber-ro.rte {
+  display: block;
+  padding: var(--zauber-space-3) var(--zauber-space-4);
+}
+
+.zauber-ro.rte > :first-child {
+  margin-top: 0;
+}
+
+.zauber-ro.rte > :last-child {
+  margin-bottom: 0;
+}
+
+.zauber-ro.rte p {
+  margin: 0 0 var(--zauber-space-3);
+}
+
+.zauber-ro.rte a {
+  color: var(--zauber-color-accent-text);
+  text-decoration: underline;
+}
+
+.zauber-ro.code {
+  display: block;
+  margin: 0;
+  overflow-x: auto;
+  white-space: pre;
+  font: var(--zauber-type-small) var(--zauber-font-mono);
 }
 
 /* ---- The content flows (R3.16; mock-ups workspace/c08 to c12, screens-05-12/s09-*; the mock-ups' zf- and zs- classes,
