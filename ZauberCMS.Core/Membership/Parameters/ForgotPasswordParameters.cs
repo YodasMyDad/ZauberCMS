@@ -7,7 +7,7 @@ namespace ZauberCMS.Core.Membership.Parameters;
 public class ForgotPasswordParameters
 {
     [ZauberRequired]
-    [ZauberEmailAddress]
+    [ZauberEmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string? Email { get; set; }
     public string? ReturnUrl { get; set; }
 }

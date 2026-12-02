@@ -1,18 +1,25 @@
 ﻿@implements ZauberCMS.Core.Content.Interfaces.IContentView
 @layout BlankLayout
+
 <PageTitle>@L["account_newInstall"]</PageTitle>
 
-@* In the account layout's card, as the other fallback pages (Roadmap D364): it was a full-window picture with a white
-   box, which the card squeezed and the dark theme made unreadable (ZA-518) *@
-<ZauberCMS.Components.Shared.ZauberLogo CssClasses="zauber-account-logo"/>
+@* In the account layout's split card (Roadmap D364, R8.4, j08-c): the card already carries the Zauber mark *@
 <h1 class="zauber-page-title">@L["account_newInstall"]</h1>
-<p>@L["account_newSiteNoContent"] <a href="@NavigationManager.ToSiteUrl(ZauberCMS.Core.Urls.AdminBaseUrl)" data-enhance-nav="false">@L["account_newSiteGoToAdmin"]</a></p>
-<p>@L["account_newSiteDocumentation"] <a href="https://aptitude.gitbook.io/zaubercms" target="_blank">@L["account_newSiteDocumentationLink"]</a></p>
+<p class="zauber-account-lede">@L["account_newSiteNoContent"]</p>
+<div class="zauber-account-actions">
+    <a class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default"
+       href="@NavigationManager.ToSiteUrl(ZauberCMS.Core.Urls.AdminBaseUrl)" data-enhance-nav="false">
+        <span class="rz-button-box"><span class="rz-button-text">@L["account_newSiteGoToAdmin"]</span></span>
+    </a>
+</div>
+<p class="zauber-account-text">
+    @L["account_newSiteDocumentation"]
+    <a class="zauber-account-extlink" href="https://aptitude.gitbook.io/zaubercms" target="_blank" rel="noopener noreferrer">
+        <span class="zauber-account-extlink-label">@L["account_newSiteDocumentationLink"]</span><RadzenIcon Icon="open_in_new" aria-hidden="true"/><span class="zauber-visually-hidden"> @L["account_opensInNewTab"]</span>
+    </a>
+</p>
 
 @code {
     [Parameter] public Content? Content { get; set; }
     [Parameter] public Dictionary<string, string>? LanguageKeys { get; set; }
 }
-
-
-

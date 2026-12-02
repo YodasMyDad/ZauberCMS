@@ -69,7 +69,7 @@ internal sealed class ZauberRequiredAttribute : RequiredAttribute
 /// <summary>
 /// <see cref="EmailAddressAttribute"/>'s check (that class is sealed: this is a <see cref="DataTypeAttribute"/> for
 /// <see cref="DataType.EmailAddress"/>, as it is) with its message in the reader's language
-/// (<c>membership_fieldInvalidEmail</c>, "The {0} field is not a valid e-mail address.").
+/// (<c>membership_fieldInvalidEmail</c>, "Enter a valid email address.").
 /// </summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
 internal sealed class ZauberEmailAddressAttribute : DataTypeAttribute
@@ -91,8 +91,8 @@ internal sealed class ZauberEmailAddressAttribute : DataTypeAttribute
 
         var text = AccountValidationText.Text(validationContext);
         return AccountValidationText.Failed(text == null
-            ? EmailCheck.FormatErrorMessage(validationContext.DisplayName)
-            : text["membership_fieldInvalidEmail", AccountValidationText.FieldName(text, validationContext)].Value,
+            ? (ErrorMessage != null ? FormatErrorMessage(validationContext.DisplayName) : EmailCheck.FormatErrorMessage(validationContext.DisplayName))
+            : text["membership_fieldInvalidEmail"].Value,
             validationContext);
     }
 }
@@ -100,7 +100,7 @@ internal sealed class ZauberEmailAddressAttribute : DataTypeAttribute
 /// <summary>
 /// <see cref="StringLengthAttribute"/> with its message in the reader's language: with a
 /// <see cref="StringLengthAttribute.MinimumLength"/>, the account pages' own sentence
-/// (<c>membership_fieldLengthBetween</c>, plural forms by the most characters: "The {1} must be at least {2} and at max
+/// (<c>membership_fieldLengthBetween</c>, plural forms by the most characters: "The {1} must be at least {2} and at most
 /// {0} characters long."), else .NET's
 /// (<c>membership_fieldMaxLength</c>). Without services, the base message: the usage's <c>ErrorMessage</c>, if set.
 /// </summary>

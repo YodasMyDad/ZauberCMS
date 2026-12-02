@@ -7,9 +7,9 @@
 <HeadContent>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    @* The admin's look (Roadmap D364, D505), served by the site, nothing from a CDN: Radzen's Standard theme (its
-       buttons and text boxes; the dark one when the admin was last left dark), the admin's type roles and the
-       account pages' layout. It loaded Bootstrap from a CDN, in another font. *@
+    @* The admin's look (Roadmap D364, D505, R8.4), served by the site, nothing from a CDN: Radzen's Standard theme (its
+       buttons and text boxes; the dark one when the admin was last left dark), the admin's tokens and type roles, the
+       account split layout, and the small progressive-enhancement script for Show password. *@
     <RadzenTheme Theme="@ThemeName"/>
     @* The tokens, Inter and the selector layer, then ZauberCMS's classes with the type roles (D506, D507): dark when
        App.razor sets data-zauber-theme="dark" on <html> from the same cookie *@
@@ -17,21 +17,29 @@
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/zauber-components.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/css/account.css"]"/>
     <link rel="stylesheet" href="@Assets["_content/ZauberCMS.Components/ZauberCMS.Components.bundle.scp.css"]"/>
+    <script src="@Assets["_content/ZauberCMS.Components/js/account-password.js"]" defer></script>
 </HeadContent>
 
-<div class="zauber-account">
-    <main class="zauber-account-card">
-        @Body
-    </main>
-    @* Hidden by account.css until Blazor shows it (its script sets display on the element) *@
-    <div id="blazor-error-ui" data-nosnippet>
-        @L["account_unhandledError"]
-        <a href="." class="reload">@L["account_reload"]</a>
-        @* A button, so the keyboard reaches it; Blazor's script closes the message from its "dismiss" class *@
-        <button type="button" class="dismiss" aria-label="@L["general_close"]" title="@L["general_close"]">
-            <RadzenIcon Icon="close" class="zauber-icon-sm" aria-hidden="true"/>
-        </button>
+<main class="zauber-account">
+    <div class="zauber-account-art" aria-hidden="true">
+        <img src="@Assets["_content/ZauberCMS.Components/img/hat.jpg"]" alt=""/>
     </div>
+    <div class="zauber-account-card">
+        <div class="zauber-account-brand">
+            <ZauberCMS.Components.Shared.ZauberLogo CssClasses="zauber-account-mark"/>
+            <span>@L["layout_brandName"]</span>
+        </div>
+        @Body
+    </div>
+</main>
+@* Hidden by account.css until Blazor shows it (its script sets display on the element) *@
+<div id="blazor-error-ui" data-nosnippet>
+    @L["account_unhandledError"]
+    <a href="." class="reload">@L["account_reload"]</a>
+    @* A button, so the keyboard reaches it; Blazor's script closes the message from its "dismiss" class *@
+    <button type="button" class="dismiss" aria-label="@L["general_close"]" title="@L["general_close"]">
+        <RadzenIcon Icon="close" class="zauber-icon-sm" aria-hidden="true"/>
+    </button>
 </div>
 
 @code

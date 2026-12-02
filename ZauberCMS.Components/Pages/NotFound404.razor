@@ -6,9 +6,14 @@
 <PageTitle>@L["account_notFoundTitle"]</PageTitle>
 
 <h1 class="zauber-page-title">@L["account_notFound"]</h1>
+<p class="zauber-account-lede">@L["account_notFoundDetail"]</p>
+<ul class="zauber-account-linklist">
+    <li><a href="@NavigationManager.ToSiteUrl("/")">@L["account_goToHomePage"]</a></li>
+</ul>
 
 @code {
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
     protected override void OnInitialized()
     {
         // EntryPage already sets 404 for any not-found view; this covers a page that shows this view itself. Set as

@@ -15,7 +15,10 @@
     <PageTitle>@L["account_confirmEmail"]</PageTitle>
     <h1 class="zauber-page-title">@L["account_confirmEmail"]</h1>
     <StatusMessage ResultMessages="@ResultMessages"/>
-    <p><a href="@NavigationManager.ToSiteUrl(Urls.Account.Login)">@L["account_goToLoginPage"]</a></p>
+    <a class="zauber-account-back" href="@NavigationManager.ToSiteUrl(Urls.Account.Login)">
+        <span>@L["account_goToLoginPage"]</span>
+        <RadzenIcon Icon="arrow_forward" aria-hidden="true"/>
+    </a>
 </LayoutView>
 
 @code {
@@ -96,5 +99,4 @@
             await SignInManager.RefreshSignInAsync(user);
         }
     }
-
 }

@@ -13,44 +13,60 @@
 
 <LayoutView Layout="LayoutType">
     <PageTitle>@L["account_logIn"]</PageTitle>
+    @* Outside the form so the already-signed-in state (s11-h) keeps the page heading and site name too (R8.4) *@
+    <h1 class="zauber-page-title">@L["account_logInHeading"]</h1>
+    @if (!string.IsNullOrWhiteSpace(SiteName))
+    {
+        <p class="zauber-account-lede">@SiteName</p>
+    }
 
-
-    @* The admin's look, without Bootstrap (account.css, Roadmap D364): a label above each box *@
-    <StatusMessage ResultMessages="@ResultMessages"/>
     @if (AuthState?.User.Identity?.IsAuthenticated != true)
     {
-        <EditForm Model="LoginUserCommand" method="post" asp-route-returnUrl="@ReturnUrl" OnValidSubmit="LoginUser" FormName="login" class="zauber-account-form">
+        <EditForm Model="LoginUserCommand" method="post" asp-route-returnUrl="@ReturnUrl"
+                  OnValidSubmit="LoginUser" OnInvalidSubmit="ClearPassword" FormName="login"
+                  class="zauber-account-form" aria-label="@L["account_logInHeading"]" novalidate>
             <DataAnnotationsValidator/>
-            <h1 class="zauber-page-title">@L["account_logInHeading"]</h1>
+            <StatusMessage Id="login-alert" ResultMessages="@ResultMessages"/>
 
             @* The alert round the list: on the list itself it took the list's role, so its items were in no list (ZA-515) *@
             <div role="alert"><ValidationSummary/></div>
-            <div class="zauber-account-field">
-                @* The label's for is the box's id (ZA-128); the address is the account's user name, which
-                   password managers fill from autocomplete="username" *@
-                <label for="email" class="zauber-label">@L["general_email"]</label>
-                <InputText id="email" @bind-Value="LoginUserCommand!.Email" type="email" class="rz-textbox" autocomplete="username" aria-required="true" placeholder="name@example.com"/>
-                <ValidationMessage For="() => LoginUserCommand.Email"/>
-            </div>
-            <div class="zauber-account-field">
-                <label for="password" class="zauber-label">@L["general_password"]</label>
-                <InputText id="password" type="password" @bind-Value="LoginUserCommand.Password" class="rz-textbox" autocomplete="current-password" aria-required="true"/>
-                <ValidationMessage For="() => LoginUserCommand.Password"/>
-            </div>
+
+            @AccountField.Render(
+                id: "email",
+                name: "LoginUserCommand.Email",
+                fieldName: nameof(LoginUserParameters.Email),
+                label: L["general_email"],
+                type: "email",
+                value: LoginUserCommand!.Email,
+                autocomplete: "username",
+                placeholder: "name@example.com",
+                forceInvalid: _invalidCredentials,
+                forceDescribedBy: "login-alert")
+
+            @AccountField.Render(
+                id: "password",
+                name: "LoginUserCommand.Password",
+                fieldName: nameof(LoginUserParameters.Password),
+                label: L["general_password"],
+                type: "password",
+                autocomplete: "current-password",
+                forceInvalid: _invalidCredentials,
+                forceDescribedBy: "login-alert")
+
             <label class="zauber-account-check">
                 <InputCheckbox @bind-Value="LoginUserCommand.RememberMe"/>
                 @L["account_rememberMe"]
             </label>
-            <button type="submit" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default zauber-account-submit">@L["account_logIn"]</button>
+
+            <button type="submit" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default zauber-account-submit">
+                <span class="rz-button-box"><span class="rz-button-text">@L["account_logIn"]</span></span>
+            </button>
+
             <div class="zauber-account-links">
-                <p>
-                    <a href="@NavigationManager.ToSiteUrl(Urls.Account.ForgotPassword)">@L["account_forgotPassword"]</a>
-                </p>
+                <a href="@NavigationManager.ToSiteUrl(Urls.Account.ForgotPassword)">@L["account_forgotPassword"]</a>
                 @if (RegistrationOpen)
                 {
-                    <p>
-                        <a href="@(NavigationManager.GetUriWithQueryParameters(NavigationManager.ToSiteUrl(Urls.Account.Register), new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@L["account_registerAsNewUser"]</a>
-                    </p>
+                    <a href="@(NavigationManager.GetUriWithQueryParameters(NavigationManager.ToSiteUrl(Urls.Account.Register), new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@L["account_registerAsNewUser"]</a>
                 }
             </div>
         </EditForm>
@@ -58,7 +74,10 @@
     }
     else
     {
-        <p><a href="@NavigationManager.ToSiteUrl(Urls.ApiLogout)">@L["account_logOutHere"]</a></p>
+        <StatusMessage ResultMessages="@ResultMessages"/>
+        <p class="zauber-account-text">
+            <a href="@NavigationManager.ToSiteUrl(Urls.ApiLogout)" data-enhance-nav="false">@L["account_logOutHere"]</a>
+        </p>
     }
 
 </LayoutView>
@@ -76,11 +95,15 @@
     private Type LayoutType { get; set; } = null!;
     private AuthenticationState? AuthState { get; set; }
     private bool RegistrationOpen { get; set; }
+    private string? SiteName { get; set; }
+    private bool _invalidCredentials;
 
     protected override async Task OnParametersSetAsync()
     {
         LoginUserCommand ??= new();
-        RegistrationOpen = (await DataService.GetGlobalSettings()).AllowRegistration;
+        var globalSettings = await DataService.GetGlobalSettings();
+        RegistrationOpen = globalSettings.AllowRegistration;
+        SiteName = globalSettings.SiteName;
         var allLayouts = ExtensionManager.GetImplementations<IAccountLayout>(true);
         if (allLayouts.TryGetValue(Settings.Value.Identity.AccountLayout!, out var accountLayout))
         {
@@ -88,9 +111,9 @@
         }
 
         AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        if (AuthState?.User.Identity?.IsAuthenticated == true)
+        if (AuthState?.User.Identity?.IsAuthenticated == true && ResultMessages.Count == 0)
         {
-            ResultMessages.Add(new ResultMessage{Message = L["account_alreadyLoggedIn"], MessageType = ResultMessageType.Warning});
+            ResultMessages.Add(new ResultMessage { Message = L["account_alreadyLoggedIn"], MessageType = ResultMessageType.Warning });
         }
     }
 
@@ -108,7 +131,21 @@
             }
 
             ResultMessages = result.Messages;
+            // Wrong email or password marks both boxes invalid and points aria-describedby at the alert (s11-c);
+            // lockout shows the alert only with no field marked (s11-f)
+            _invalidCredentials = !result.Success &&
+                                  result.Messages.Any(m => string.Equals(m.Message, L["membership_invalidLogin"].Value, StringComparison.Ordinal));
         }
+
+        // Static SSR would otherwise hold the posted password in model state (ZA-1420)
+        ClearPassword();
     }
 
+    private void ClearPassword()
+    {
+        if (LoginUserCommand != null)
+        {
+            LoginUserCommand.Password = string.Empty;
+        }
+    }
 }

@@ -37,31 +37,59 @@
     else
     {
         <PageTitle>@L["account_register"]</PageTitle>
+        <h1 class="zauber-page-title">@L["account_createAccount"]</h1>
 
-        @* The admin's look, without Bootstrap (account.css, Roadmap D364): a label above each box *@
-        <StatusMessage ResultMessages="@ResultMessages"/>
-        @if (AuthState?.User.Identity?.IsAuthenticated != true)
+        @if (_awaitingConfirmation)
         {
-            <EditForm Model="RegisterUserCommand" asp-route-returnUrl="@ReturnUrl" method="post" OnValidSubmit="RegisterUser" FormName="register" class="zauber-account-form">
+            <StatusMessage ResultMessages="@ResultMessages"/>
+            <a class="zauber-account-back" href="@NavigationManager.ToSiteUrl(Urls.Account.Login)">
+                <RadzenIcon Icon="arrow_back" aria-hidden="true"/>
+                <span>@L["account_backToLogIn"]</span>
+            </a>
+        }
+        else if (AuthState?.User.Identity?.IsAuthenticated == true)
+        {
+            <StatusMessage ResultMessages="@ResultMessages"/>
+            <p class="zauber-account-text">
+                <a href="@NavigationManager.ToSiteUrl(Urls.ApiLogout)" data-enhance-nav="false">@L["account_logOutHere"]</a>
+            </p>
+        }
+        else
+        {
+            <EditForm Model="RegisterUserCommand" asp-route-returnUrl="@ReturnUrl" method="post"
+                      OnValidSubmit="RegisterUser" OnInvalidSubmit="ClearPassword" FormName="register"
+                      class="zauber-account-form" aria-label="@L["account_createAccount"]" novalidate>
                 <DataAnnotationsValidator/>
-                <h1 class="zauber-page-title">@L["account_createAccount"]</h1>
+                <StatusMessage ResultMessages="@ResultMessages"/>
                 @* The alert round the list: on the list itself it took the list's role, so its items were in no list (ZA-515) *@
                 <div role="alert"><ValidationSummary/></div>
-                <div class="zauber-account-field">
-                    <label for="username" class="zauber-label">@L["general_username"]</label>
-                    <InputText id="username" @bind-Value="RegisterUserCommand!.Username" class="rz-textbox" autocomplete="nickname" aria-required="true"/>
-                    <ValidationMessage For="() => RegisterUserCommand.Username"/>
-                </div>
-                <div class="zauber-account-field">
-                    <label for="email" class="zauber-label">@L["general_email"]</label>
-                    <InputText id="email" @bind-Value="RegisterUserCommand.Email" type="email" class="rz-textbox" autocomplete="username" aria-required="true" placeholder="name@example.com"/>
-                    <ValidationMessage For="() => RegisterUserCommand.Email"/>
-                </div>
-                <div class="zauber-account-field">
-                    <label for="password" class="zauber-label">@L["general_password"]</label>
-                    <InputText id="password" type="password" @bind-Value="RegisterUserCommand.Password" class="rz-textbox" autocomplete="new-password" aria-required="true"/>
-                    <ValidationMessage For="() => RegisterUserCommand.Password"/>
-                </div>
+
+                @AccountField.Render(
+                    id: "username",
+                    name: "RegisterUserCommand.Username",
+                    fieldName: nameof(RegisterUserParameters.Username),
+                    label: L["general_username"],
+                    value: RegisterUserCommand!.Username,
+                    autocomplete: "nickname")
+
+                @AccountField.Render(
+                    id: "email",
+                    name: "RegisterUserCommand.Email",
+                    fieldName: nameof(RegisterUserParameters.Email),
+                    label: L["general_email"],
+                    type: "email",
+                    value: RegisterUserCommand.Email,
+                    autocomplete: "username",
+                    placeholder: "name@example.com")
+
+                @AccountField.Render(
+                    id: "password",
+                    name: "RegisterUserCommand.Password",
+                    fieldName: nameof(RegisterUserParameters.Password),
+                    label: L["general_password"],
+                    type: "password",
+                    autocomplete: "new-password")
+
                 <FormProtectionFields Token="@FormToken"/>
                 @if (CaptchaProvider != null)
                 {
@@ -69,9 +97,15 @@
                         <DynamicComponent Type="CaptchaProvider.Component"/>
                     </div>
                 }
-                <button type="submit" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default zauber-account-submit">@L["account_register"]</button>
+                <button type="submit" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default zauber-account-submit">
+                    <span class="rz-button-box"><span class="rz-button-text">@L["account_register"]</span></span>
+                </button>
             </EditForm>
             <ExternalLoginPicker/>
+            <a class="zauber-account-back" href="@NavigationManager.ToSiteUrl(Urls.Account.Login)">
+                <RadzenIcon Icon="arrow_back" aria-hidden="true"/>
+                <span>@L["account_backToLogIn"]</span>
+            </a>
         }
     }
 </LayoutView>
@@ -94,6 +128,7 @@
     private Type LayoutType { get; set; } = null!;
     private AuthenticationState? AuthState { get; set; }
     private bool RegistrationOpen { get; set; }
+    private bool _awaitingConfirmation;
     private Type? NotFoundType { get; set; }
     // The not-found view's own layout (its LayoutAttribute), as EntryPage renders it; set only with NotFoundType
     private Type? NotFoundLayoutType { get; set; }
@@ -145,85 +180,101 @@
         AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         if (RegistrationOpen && AuthState?.User.Identity?.IsAuthenticated == true && ResultMessages.Count == 0)
         {
-            ResultMessages.Add(new ResultMessage{Message = L["account_alreadyLoggedIn"], MessageType = ResultMessageType.Warning});
+            ResultMessages.Add(new ResultMessage { Message = L["account_alreadyLoggedIn"], MessageType = ResultMessageType.Warning });
         }
     }
 
     public async Task RegisterUser(EditContext editContext)
     {
-        if (!RegistrationOpen || HttpContext == null || !await editContext.ValidateAsync())
+        try
         {
-            return;
-        }
-
-        // A script, not a person? (the hidden field, and how quickly the form came back)
-        var protection = FormProtection.Validate(HttpContext);
-        if (protection != FormProtectionResult.Passed)
-        {
-            Logger.LogInformation("Registration from {RemoteIp} refused by form protection: {Reason}",
-                HttpContext.Connection.RemoteIpAddress, protection);
-            ResultMessages =
-            [
-                new ResultMessage(protection switch
-                {
-                    FormProtectionResult.TooFast => L["account_formTooFast"].Value,
-                    FormProtectionResult.Expired => L["account_formExpired"].Value,
-                    FormProtectionResult.AlreadyUsed => L["account_formAlreadySent"].Value,
-                    _ => L["account_registerFailed"].Value
-                }, ResultMessageType.Error)
-            ];
-            return;
-        }
-
-        // One token, one post (ZA-150): a script cannot fetch a token once and send it again and again. If this
-        // post is refused further on, the form comes back with a new token.
-        var token = HttpContext.Request.Form[FormProtection.TokenFieldName].ToString();
-        FormToken = null;
-        if (!FormProtection.TryUseToken(token))
-        {
-            ResultMessages = [new ResultMessage(L["account_formAlreadySent"], ResultMessageType.Error)];
-            return;
-        }
-
-        if (CaptchaProvider != null)
-        {
-            bool verified;
-            try
+            if (!RegistrationOpen || HttpContext == null || !await editContext.ValidateAsync())
             {
-                verified = await CaptchaProvider.VerifyAsync(HttpContext, HttpContext.RequestAborted);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                Logger.LogError(ex, "CAPTCHA provider {Provider} failed", CaptchaProvider.GetType().FullName);
-                verified = false;
-            }
-
-            if (!verified)
-            {
-                ResultMessages = [new ResultMessage(L["account_captchaFailed"], ResultMessageType.Error)];
                 return;
             }
-        }
 
-        RegisterUserCommand!.AutoLogin = true;
-        // Back to the page that sent the visitor here, when it is on this site: the address the page was opened
-        // with, not one posted in the form (ZA-253, as the login page, ZA-201)
-        RegisterUserCommand.ReturnUrl = NavigationManager.ToLocalReturnUrl(ReturnUrl);
-        var result = await MembershipService.RegisterUserAsync(RegisterUserCommand);
-
-        if (result.Success)
-        {
-            if (!result.NavigateToUrl.IsNullOrWhiteSpace())
+            // A script, not a person? (the hidden field, and how quickly the form came back)
+            var protection = FormProtection.Validate(HttpContext);
+            if (protection != FormProtectionResult.Passed)
             {
-                RedirectManager.RedirectTo(result.NavigateToUrl);
+                Logger.LogInformation("Registration from {RemoteIp} refused by form protection: {Reason}",
+                    HttpContext.Connection.RemoteIpAddress, protection);
+                ResultMessages =
+                [
+                    new ResultMessage(protection switch
+                    {
+                        FormProtectionResult.TooFast => L["account_formTooFast"].Value,
+                        FormProtectionResult.Expired => L["account_formExpired"].Value,
+                        FormProtectionResult.AlreadyUsed => L["account_formAlreadySent"].Value,
+                        _ => L["account_registerFailed"].Value
+                    }, ResultMessageType.Error)
+                ];
+                return;
             }
 
-            ResultMessages = result.Messages.SuccessMessages().ToList();
+            // One token, one post (ZA-150): a script cannot fetch a token once and send it again and again. If this
+            // post is refused further on, the form comes back with a new token.
+            var token = HttpContext.Request.Form[FormProtection.TokenFieldName].ToString();
+            FormToken = null;
+            if (!FormProtection.TryUseToken(token))
+            {
+                ResultMessages = [new ResultMessage(L["account_formAlreadySent"], ResultMessageType.Error)];
+                return;
+            }
+
+            if (CaptchaProvider != null)
+            {
+                bool verified;
+                try
+                {
+                    verified = await CaptchaProvider.VerifyAsync(HttpContext, HttpContext.RequestAborted);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    Logger.LogError(ex, "CAPTCHA provider {Provider} failed", CaptchaProvider.GetType().FullName);
+                    verified = false;
+                }
+
+                if (!verified)
+                {
+                    ResultMessages = [new ResultMessage(L["account_captchaFailed"], ResultMessageType.Error)];
+                    return;
+                }
+            }
+
+            RegisterUserCommand!.AutoLogin = true;
+            // Back to the page that sent the visitor here, when it is on this site: the address the page was opened
+            // with, not one posted in the form (ZA-253, as the login page, ZA-201)
+            RegisterUserCommand.ReturnUrl = NavigationManager.ToLocalReturnUrl(ReturnUrl);
+            var result = await MembershipService.RegisterUserAsync(RegisterUserCommand);
+
+            if (result.Success)
+            {
+                if (!result.NavigateToUrl.IsNullOrWhiteSpace())
+                {
+                    RedirectManager.RedirectTo(result.NavigateToUrl);
+                }
+
+                ResultMessages = result.Messages.SuccessMessages().ToList();
+                _awaitingConfirmation = true;
+            }
+            else
+            {
+                ResultMessages = result.Messages.ErrorMessages().ToList();
+            }
         }
-        else
+        finally
         {
-            ResultMessages = result.Messages.ErrorMessages().ToList();
+            // Clear posted password in model state (ZA-1420)
+            ClearPassword();
         }
     }
 
+    private void ClearPassword()
+    {
+        if (RegisterUserCommand != null)
+        {
+            RegisterUserCommand.Password = string.Empty;
+        }
+    }
 }

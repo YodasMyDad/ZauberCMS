@@ -14,8 +14,8 @@
 <LayoutView Layout="LayoutType">
     <PageTitle>@L["account_accessDenied"]</PageTitle>
     <h1 class="zauber-page-title">@L["account_accessDenied"]</h1>
-    <p>@L["account_accessDeniedDetail"]</p>
-    <ul class="zauber-account-links">
+    <p class="zauber-account-lede">@L["account_accessDeniedDetail"]</p>
+    <ul class="zauber-account-linklist">
         @if (_hasAdminSection)
         {
             <li><a href="@NavigationManager.ToSiteUrl(Urls.AdminBaseUrl)" data-enhance-nav="false">@L["account_goToAdmin"]</a></li>

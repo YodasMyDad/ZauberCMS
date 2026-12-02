@@ -3,36 +3,52 @@
 @using ZauberCMS.Core.Membership
 @using Microsoft.AspNetCore.Http
 @inject IHtmlSanitizerService SanitizerService
+@{
+    var idAssigned = false;
+    string? NextId()
+    {
+        if (idAssigned || string.IsNullOrWhiteSpace(Id))
+        {
+            return null;
+        }
+
+        idAssigned = true;
+        return Id;
+    }
+}
 @if (!string.IsNullOrEmpty(DisplayMessage))
 {
-    @Show(DisplayType, (MarkupString)System.Net.WebUtility.HtmlEncode(DisplayMessage))
+    @Show(DisplayType, (MarkupString)System.Net.WebUtility.HtmlEncode(DisplayMessage), NextId())
 }
 
 @* A message that it worked (success, info) is a status, one that it did not (error, warning) an alert (Roadmap D152).
-   The admin's message box (TailwindAlert's classes, zauber-components.css; Roadmap D364), its kind said in words first *@
+   Styled as .zauber-alert with an icon per kind (R8.4, account/README.md), its kind also said in words first *@
 @if (ResultMessages.Any())
 {
     foreach (var successMessage in ResultMessages.SuccessMessages())
     {
-        @Show(ResultMessageType.Success, SanitizerService.SanitizeToMarkup(successMessage.Message))
+        @Show(ResultMessageType.Success, SanitizerService.SanitizeToMarkup(successMessage.Message), NextId())
     }
     foreach (var errorMessage in ResultMessages.ErrorMessages())
     {
-        @Show(ResultMessageType.Error, SanitizerService.SanitizeToMarkup(errorMessage.Message))
+        @Show(ResultMessageType.Error, SanitizerService.SanitizeToMarkup(errorMessage.Message), NextId())
     }
-    foreach (var errorMessage in ResultMessages.WarningMessages())
+    foreach (var warningMessage in ResultMessages.WarningMessages())
     {
-        @Show(ResultMessageType.Warning, SanitizerService.SanitizeToMarkup(errorMessage.Message))
+        @Show(ResultMessageType.Warning, SanitizerService.SanitizeToMarkup(warningMessage.Message), NextId())
     }
-    foreach (var errorMessage in ResultMessages.InfoMessages())
+    foreach (var infoMessage in ResultMessages.InfoMessages())
     {
-        @Show(ResultMessageType.Info, SanitizerService.SanitizeToMarkup(errorMessage.Message))
+        @Show(ResultMessageType.Info, SanitizerService.SanitizeToMarkup(infoMessage.Message), NextId())
     }
 }
 
 @code {
     private string? _messageFromCookie;
     private ResultMessageType? _typeFromCookie;
+
+    /// <summary>Optional <c>id</c> placed on the first rendered alert so fields can point <c>aria-describedby</c> at it.</summary>
+    [Parameter] public string? Id { get; set; }
 
     [Parameter] public string? Message { get; set; }
 
@@ -59,6 +75,14 @@
         _ => "zauber-alert-success"
     };
 
+    private static string IconOf(ResultMessageType type) => type switch
+    {
+        ResultMessageType.Error => "error",
+        ResultMessageType.Warning => "warning",
+        ResultMessageType.Info => "info",
+        _ => "check_circle"
+    };
+
     private string KindText(ResultMessageType type) => type switch
     {
         ResultMessageType.Error => L["shared_alertError"].Value,
@@ -67,8 +91,9 @@
         _ => L["shared_alertSuccess"].Value
     };
 
-    private RenderFragment Show(ResultMessageType type, MarkupString message) =>
-        @<div class="zauber-alert @KindClass(type)" role="@RoleOf(type)">
+    private RenderFragment Show(ResultMessageType type, MarkupString message, string? alertId) =>
+        @<div id="@alertId" class="zauber-alert @KindClass(type)" role="@RoleOf(type)">
+            <i class="notranslate rzi zauber-alert-icon" aria-hidden="true">@IconOf(type)</i>
             <div class="zauber-alert-body">
                 @* The space keeps the kind and the message two words for a screen reader. Hidden by its own style: a
                    site's own account layout may not load Radzen's theme, whose rz-sr-only would leave it showing *@
@@ -109,5 +134,4 @@
         {
             Path = context.Request.PathBase.HasValue ? context.Request.PathBase.ToString() : "/"
         });
-
 }

@@ -7,11 +7,11 @@ namespace ZauberCMS.Core.Membership.Parameters;
 public class ResetPasswordParameters
 {
     [ZauberRequired]
-    [ZauberEmailAddress]
+    [ZauberEmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string? Email { get; set; }
 
     [ZauberRequired]
-    [ZauberStringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 8)]
+    [ZauberStringLength(100, ErrorMessage = "The {0} must be at least {2} and at most {1} characters long.", MinimumLength = 8)]
     [DataType(DataType.Password)]
     public string? Password { get; set; }
 

@@ -21,7 +21,7 @@
     <comment>Access-denied page</comment>
   </data>
   <data name="account_alreadyLoggedIn" xml:space="preserve">
-    <value>You are already logged in</value>
+    <value>You are already logged in.</value>
     <comment>Login and registration pages: warning to a visitor who is signed in</comment>
   </data>
   <data name="account_captchaFailed" xml:space="preserve">
@@ -36,16 +36,12 @@
     <value>Confirm password</value>
     <comment>Reset password page: label</comment>
   </data>
-  <data name="account_confirmPasswordPlaceholder" xml:space="preserve">
-    <value>Please confirm your password.</value>
-    <comment>Reset password page: placeholder of the password confirmation</comment>
-  </data>
   <data name="account_confirmationCheckFailed" xml:space="preserve">
-    <value>Unable to check the user ID or confirmation code</value>
+    <value>The confirmation link is not complete.</value>
     <comment>Email confirmation page: the link has no user id or code</comment>
   </data>
   <data name="account_createAccount" xml:space="preserve">
-    <value>Create a new account.</value>
+    <value>Create an account</value>
     <comment>Registration page: heading</comment>
   </data>
   <data name="account_emailChanged" xml:space="preserve">
@@ -55,14 +51,6 @@
   <data name="account_emailConfirmed" xml:space="preserve">
     <value>Thank you for confirming your email.</value>
     <comment>Email confirmation page: after confirming an address</comment>
-  </data>
-  <data name="account_enterEmail" xml:space="preserve">
-    <value>Enter your email.</value>
-    <comment>Forgot password page: heading</comment>
-  </data>
-  <data name="account_enterPassword" xml:space="preserve">
-    <value>Please enter your password.</value>
-    <comment>Reset password page: placeholder of the new password</comment>
   </data>
   <data name="account_externalLoginInfoError" xml:space="preserve">
     <value>Error loading external login information.</value>
@@ -109,7 +97,7 @@
     <comment>Access-denied page: link</comment>
   </data>
   <data name="account_goToLoginPage" xml:space="preserve">
-    <value>Go to the login page</value>
+    <value>Go to log in</value>
     <comment>Email confirmation page: link</comment>
   </data>
   <data name="account_logIn" xml:space="preserve">
@@ -117,15 +105,15 @@
     <comment>Login page: title and button</comment>
   </data>
   <data name="account_logInHeading" xml:space="preserve">
-    <value>Log in.</value>
+    <value>Log in</value>
     <comment>Login page: heading</comment>
   </data>
   <data name="account_logInWithProvider" xml:space="preserve">
     <value>Log in using your {0} account</value>
-    <comment>Login and registration pages: tooltip of an external sign-in button. {0} = the provider's name</comment>
+    <comment>Login and registration pages: button text for an external sign-in provider. {0} = the provider's name</comment>
   </data>
   <data name="account_logOutHere" xml:space="preserve">
-    <value>You can log out here</value>
+    <value>Log out</value>
     <comment>Login page: link for a visitor who is signed in</comment>
   </data>
   <data name="account_missingView" xml:space="preserve">
@@ -133,7 +121,7 @@
     <comment>Missing view page: title and heading</comment>
   </data>
   <data name="account_missingViewDetail" xml:space="preserve">
-    <value>It looks like you haven't selected a content view for the {0} page, or the content view has been deleted.</value>
+    <value>The page '{0}' has no view: none is selected for it, or the one selected has been deleted.</value>
     <comment>Missing view page. {0} = the page's name</comment>
   </data>
   <data name="account_newInstall" xml:space="preserve">
@@ -153,15 +141,15 @@
     <comment>New site page (no content yet): link to the admin</comment>
   </data>
   <data name="account_newSiteNoContent" xml:space="preserve">
-    <value>Looks like you haven't created any content yet. If you are not sure where to start, sign in to the admin with the administrator account you created when you installed the site.</value>
+    <value>There's no content yet. Sign in to the admin with the administrator account you created when you installed the site.</value>
     <comment>New site page (no content yet), before the link to the admin</comment>
   </data>
   <data name="account_notFound" xml:space="preserve">
-    <value>Whooops, we can't find that page!</value>
+    <value>We can't find that page</value>
     <comment>Not-found page: heading</comment>
   </data>
   <data name="account_notFoundTitle" xml:space="preserve">
-    <value>404: page not found</value>
+    <value>Page not found</value>
     <comment>Not-found page: title</comment>
   </data>
   <data name="account_pageNotFound" xml:space="preserve">
@@ -170,7 +158,7 @@
   </data>
   <data name="account_register" xml:space="preserve">
     <value>Register</value>
-    <comment>Registration page: title and button; external sign-in page: title</comment>
+    <comment>Registration page: title and button</comment>
   </data>
   <data name="account_registerAsNewUser" xml:space="preserve">
     <value>Register as a new user</value>
@@ -188,24 +176,20 @@
     <value>Remember me</value>
     <comment>Login page: checkbox</comment>
   </data>
-  <data name="account_reset" xml:space="preserve">
-    <value>Reset</value>
-    <comment>Reset password page: button</comment>
-  </data>
   <data name="account_resetCodeInvalid" xml:space="preserve">
     <value>The reset link is not valid: it may have been cut short. Ask for a new one.</value>
     <comment>Reset password page: the link's code was changed or cut short (ZA-306)</comment>
   </data>
   <data name="account_resetCodeMissing" xml:space="preserve">
-    <value>A code must be supplied for password to be reset</value>
+    <value>The reset link is not complete. Ask for a new one.</value>
     <comment>Reset password page: the link has no code</comment>
   </data>
   <data name="account_resetPassword" xml:space="preserve">
     <value>Reset password</value>
-    <comment>Reset password page: title; forgot password page: button</comment>
+    <comment>Reset password page: title and button</comment>
   </data>
   <data name="account_resetYourPassword" xml:space="preserve">
-    <value>Reset your password.</value>
+    <value>Reset your password</value>
     <comment>Reset password page: heading</comment>
   </data>
   <data name="account_signInWithAnotherAccount" xml:space="preserve">
@@ -223,6 +207,58 @@
   <data name="account_unhandledError" xml:space="preserve">
     <value>An unhandled error has occurred.</value>
     <comment>Account and site pages: bar shown on an unhandled error</comment>
+  </data>
+  <data name="account_showPassword" xml:space="preserve">
+    <value>Show password</value>
+    <comment>Account pages: toggle button inside a password field</comment>
+  </data>
+  <data name="account_hidePassword" xml:space="preserve">
+    <value>Hide password</value>
+    <comment>Account pages: toggle button inside a password field while the password is shown</comment>
+  </data>
+  <data name="account_or" xml:space="preserve">
+    <value>or</value>
+    <comment>Login and registration pages: divider between the form and external sign-in providers</comment>
+  </data>
+  <data name="account_forgotPasswordLead" xml:space="preserve">
+    <value>Enter the email address of your account. We'll send you a link to reset your password.</value>
+    <comment>Forgot password page: instruction under the heading</comment>
+  </data>
+  <data name="account_sendResetLink" xml:space="preserve">
+    <value>Send reset link</value>
+    <comment>Forgot password page: submit button</comment>
+  </data>
+  <data name="account_backToLogIn" xml:space="preserve">
+    <value>Back to log in</value>
+    <comment>Account pages: link back to the sign-in page</comment>
+  </data>
+  <data name="account_resetPasswordLead" xml:space="preserve">
+    <value>Choose a new password for your account.</value>
+    <comment>Reset password page: instruction under the heading</comment>
+  </data>
+  <data name="account_newPassword" xml:space="preserve">
+    <value>New password</value>
+    <comment>Reset password page: label of the new password field</comment>
+  </data>
+  <data name="account_askForNewLink" xml:space="preserve">
+    <value>Ask for a new link</value>
+    <comment>Reset password page: link to forgot password when the reset link is missing or invalid</comment>
+  </data>
+  <data name="account_logInWithProviderHeading" xml:space="preserve">
+    <value>Log in with {0}</value>
+    <comment>External login page: title and heading. {0} = the provider's name</comment>
+  </data>
+  <data name="account_notFoundDetail" xml:space="preserve">
+    <value>The address may be mistyped, or the page has moved or been removed.</value>
+    <comment>Not-found page: detail under the heading</comment>
+  </data>
+  <data name="account_opensInNewTab" xml:space="preserve">
+    <value>(opens in a new tab)</value>
+    <comment>New site page: screen-reader text on the external documentation link</comment>
+  </data>
+  <data name="account_logInWithAnotherService" xml:space="preserve">
+    <value>Log in with another service</value>
+    <comment>Login and registration pages: accessible name of the external sign-in providers form</comment>
   </data>
   <data name="account_adminAddressRefused" xml:space="preserve">
     <value>The admin isn't available here</value>

@@ -37,7 +37,7 @@
     <comment>Deleting a user: the one signed in</comment>
   </data>
   <data name="membership_checkEmailToConfirm" xml:space="preserve">
-    <value>Please check your email and click the link to confirm your account</value>
+    <value>Please check your email and click the link to confirm your account.</value>
     <comment>Registration page: after registering, when the account must be confirmed</comment>
   </data>
   <data name="membership_currentPasswordWrong" xml:space="preserve">
@@ -97,11 +97,11 @@
     <comment>Account pages: the email address field's name in validation messages (membership_field*)</comment>
   </data>
   <data name="membership_fieldInvalidEmail" xml:space="preserve">
-    <value>The {0} field is not a valid e-mail address.</value>
-    <comment>Account pages: validation message. {0} = the field's name (membership_fieldEmail)</comment>
+    <value>Enter a valid email address.</value>
+    <comment>Account pages: validation message for an invalid email address</comment>
   </data>
   <data name="membership_fieldLengthBetween_other" xml:space="preserve">
-    <value>The {1} must be at least {2} and at max {0} characters long.</value>
+    <value>The {1} must be at least {2} and at most {0} characters long.</value>
     <comment>Account pages: validation message for the password's length. Plural form (English has one for every count), by the most characters. {0} = the most characters; {1} = the field's name (membership_fieldPassword); {2} = the fewest characters</comment>
   </data>
   <data name="membership_fieldMaxLength" xml:space="preserve">
@@ -221,7 +221,7 @@
     <comment>Email confirmation page: the link was changed or cut short</comment>
   </data>
   <data name="membership_invalidLogin" xml:space="preserve">
-    <value>Invalid login credentials</value>
+    <value>The email or password is wrong. Check them and try again.</value>
     <comment>Sign-in page: wrong email address or password</comment>
   </data>
   <data name="membership_lastAdministrator" xml:space="preserve">
@@ -249,7 +249,7 @@
     <comment>Your account: changing the password or email address of an account without a password</comment>
   </data>
   <data name="membership_passwordResetDone" xml:space="preserve">
-    <value>Your password has been reset, {0}please log in{1}</value>
+    <value>Your password has been reset. {0}Log in{1} with your new password.</value>
     <comment>Reset-password page: after the reset. {0} and {1} open and close the link to the sign-in page</comment>
   </data>
   <data name="membership_passwordResetLinkSent" xml:space="preserve">

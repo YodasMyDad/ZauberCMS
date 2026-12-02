@@ -8,15 +8,19 @@
 
 @if (externalLogins.Any())
 {
-    @* One button per provider, the admin's secondary button (account.css, Roadmap D364; guide §6.1, R1.4) *@
-    <form class="zauber-account-providers" action="Account/PerformExternalLogin" method="post">
+    @* "or" divider only when external providers exist (R8.4, RV-44, s11-b, j03-a) *@
+    <div class="zauber-account-or" aria-hidden="true">@L["account_or"]</div>
+    @* One secondary button per provider carrying the full sentence and no icon (RV-44) *@
+    <form class="zauber-account-providers" action="Account/PerformExternalLogin" method="post" aria-label="@L["account_logInWithAnotherService"]">
         <AntiforgeryToken/>
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl"/>
         @foreach (var provider in externalLogins)
         {
-            @* The button's text is its name: a scheme without a display name shows its own name, not nothing *@
+            @* A scheme without a display name uses its own name, not nothing *@
             var providerName = provider.DisplayName ?? provider.Name;
-            <button type="submit" class="rz-button rz-button-md rz-variant-outlined rz-base rz-shade-default" name="provider" value="@provider.Name" title="@(L["account_logInWithProvider", providerName])">@providerName</button>
+            <button type="submit" class="rz-button rz-button-md rz-variant-outlined rz-base rz-shade-default" name="provider" value="@provider.Name">
+                <span class="rz-button-box"><span class="rz-button-text">@L["account_logInWithProvider", providerName]</span></span>
+            </button>
         }
     </form>
 }
@@ -30,5 +34,4 @@
     {
         externalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).ToArray();
     }
-
 }

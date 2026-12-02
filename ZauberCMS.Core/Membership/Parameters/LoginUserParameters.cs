@@ -7,7 +7,7 @@ namespace ZauberCMS.Core.Membership.Parameters;
 public class LoginUserParameters
 {
     [ZauberRequired]
-    [ZauberEmailAddress]
+    [ZauberEmailAddress(ErrorMessage = "Enter a valid email address.")]
     [Display(Name = "Email")]
     public string Email { get; set; } = string.Empty;
 
