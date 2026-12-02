@@ -220,17 +220,23 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   rewrites the `Path` of everything below and refuses a move under the page's own descendant. A restore to another
   place (Roadmap D470, Umbraco's Restore when the parent is binned or gone) is the same save with `Deleted = false` and
   the new `ParentId` (`IsRootContent` for the root): the pages with the stamp come back and every one gets its path.
-- Where a page may go (ZA-842, RV-240): a save that moves a page (a new `ParentId`, or the top level; the restore to
-  another place too) and `CopyContentAsync` (to `CopyTo`, the top level, or in place under the original's parent) are
-  refused when the place doesn't take the page's type: under a page whose type names allowed child types without the
-  page's (`ContentType.AllowsChildContentType`: a type that names none takes every type), or at the top level for a
-  type not `AllowAtRoot`. The message names the page and the place (`content_placeRefusedUnderPage`,
-  `content_placeRefusedTopLevel`) and nothing is saved, as Umbraco's `ContentEditingServiceBase.TryGetAndValidateParentIdAsync`
-  refuses a move or copy (`NotAllowed`). The admin's Copy and Move picker greys out the same places (`ContentPlaces`,
-  one rule), so an editor meets the refusal only when a type changed while a panel was open. A copy's descendants go
-  under copies of their own parents and are not checked; a save that leaves a page where it is (a page whose type the
-  rules no longer allow there stays editable), a block, and a new page are not checked (ZA-915: Umbraco's create is),
-  nor is an outdated copy, which still has the parent it was opened with: it is refused as changed by someone else.
+- Where a page may go (ZA-842, ZA-915, RV-240, RV-246): a save that creates a page (`SaveContentAsync` with a new
+  item that is not a block), a save that moves a page (a new `ParentId`, or the top level; the restore to another place
+  too) and `CopyContentAsync` (to `CopyTo`, the top level, or in place under the original's parent) are refused when
+  the place doesn't take the page's type: under a page whose type names allowed child types without the page's
+  (`ContentType.AllowsChildContentType`: a type that names none takes every type), or at the top level (no
+  `ParentId`) for a type not `AllowAtRoot`. The message names the page and the place
+  (`content_placeRefusedUnderPage`, `content_placeRefusedTopLevel`) and nothing is saved (no page, version or audit
+  row), as Umbraco's `ContentEditingServiceBase.TryGetAndValidateParentIdAsync` refuses a create, move or copy
+  (`NotAllowed`). The admin's Create panel offers only the types allowed there, and its Copy, Move and Restore to
+  another place pickers grey out the places that refuse the page (`ContentPlaces`, one rule), so an editor meets the
+  refusal only when a type changed while a panel or a new page's editor was open. A site's or plugin's code that
+  creates pages makes them where their types are allowed (a starter kit: its root type `AllowAtRoot`, each other type
+  among its parent type's allowed child types, or a parent type that names none). A copy's descendants go under copies
+  of their own parents and are not checked; a save that leaves a page where it is (a page whose type the rules no
+  longer allow there stays editable) and a block are not checked, nor is an outdated copy, which still has the parent
+  it was opened with: it is refused as changed by someone else. A type import's pages are written by the import, not
+  this save, and are not checked.
 - Media and its tree (Phase 8, D3) work the same way, with their own methods instead of a save:
   `DeleteMediaAsync` bins an item with everything below it (one `DateUpdated` stamp); `RestoreMediaAsync` brings back
   that group and is refused while the parent folder is in the bin, unless it is given another place
@@ -338,7 +344,9 @@ obsolete. No sync EF call (`FirstOrDefault`, `ToList`, `Any`…) inside an async
   audit row in the same save and a draft version commented "Restored from version N"; the live page, its blocks, tag
   links and published version stay until the draft is published ("Published, with changes",
   `UnpublishedContentId`). An unpublished page gets the version on its row, discards the pending drafts of the page
-  and its blocks, deletes blocks the version does not have, and writes an audit row through `SaveChangesAndLog`. Retention (D25): the daily job keeps the newest
+  and its blocks, deletes blocks the version does not have, and writes an audit row through `SaveChangesAndLog`; once
+  that is committed it writes a draft version commented "Restored from version N" too, as every save writes a version,
+  so the newest version (the history's Current) is what the page holds (ZA-920, RV-248). Retention (D25): the daily job keeps the newest
   `Zauber:ContentVersionsToKeep` versions of each page (default 50; 0 keeps all) plus its published version and
   latest draft (`PruneVersionsAsync`). `GetContentVersionsAsync` is not tracked and gives `CreatedBy` only id, name and
   email; `IncludeSnapshots = false` leaves the snapshots out (the admin list does).

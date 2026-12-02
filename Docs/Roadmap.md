@@ -7050,6 +7050,30 @@ fixed) are in `.audit/history.md`.
     `editors_pickerPanelMax_*`, `editors_pickerChosenItem`, `editors_pickerCannotChoose`, `editors_datePickerOpen`,
     `editors_mediaDimensions`, `editors_fileSize*`, `editors_orDropThemHere`, `editors_dropFilesHere`.
 
+### UI redesign P3q — a binned page read-only, a new page where its type is allowed, the restore's version (R3.22, ZA-915, ZA-916, ZA-920, `Docs/ui-ux/ROADMAP.md`)
+
+The decisions are RV-245–RV-248 in `Docs/ui-ux/ROADMAP.md`; the findings ZA-915–ZA-917 and ZA-920 are in
+`.audit/history.md`, ZA-921 in `.audit/report.md`. How it works: [Services.md](Services.md) "Deletes" (where a page
+may go) and "Versions", [AdminUI.md](AdminUI.md) "Recycle bins", the content flows and the content workspace.
+
+- **R3.22**: a page in the recycle bin opens read-only in the content workspace: Back goes to the bin's page ("Back to
+  Recycle bin"), no status badge, its name and values to read, the notice with Restore, and no footer.
+- **Release notes (D18):**
+  - **Behaviour change:** `IContentService.SaveContentAsync` refuses a new page (not a block) where its type isn't
+    allowed, whoever calls it (ZA-915, RV-246), as it refuses a move or copy (ZA-842): under a page whose type names
+    allowed child types without the new page's ("{page} can't go under {place}, because the content type of {place}
+    doesn't allow it"), or with no parent for a type not allowed at the root ("{page} can't go to the top level,
+    because its content type isn't allowed there"); nothing is saved. It saved them before. A site's or plugin's code
+    that creates pages (a starter kit, its own import, a form that makes pages) makes them where their types are
+    allowed: the root page's type allowed at the root, each other page's type among its parent type's allowed child
+    types, or under a type that names none, which takes every type. The template's starter kit already does.
+  - **Behaviour change:** restoring a version of a page that was never published
+    (`IContentVersioningService.PublishVersionAsync`) writes a draft version, "Restored from version N", as a published
+    page's restore and every save do (ZA-920); the history's newest version is the restored one.
+  - Restore to another place greys out the pages whose type doesn't allow the page, with one line that says why, as
+    Copy and Move do (ZA-916). New parameter `RestoreToPlace.Page` (the page being restored); new text key
+    `shared_restorePlacesGreyedOut`.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

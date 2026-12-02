@@ -450,8 +450,9 @@ sidebar (they are not `ISectionNav` any more).
 Restore of an item whose parent is still in the bin, or gone, asks where to put it (ZP-262, Roadmap D470; Umbraco's
 Restore offers another location): a side panel, `Admin/Shared/Dialogs/RestoreToPlace` (public, `p08-b`), says where it
 was and offers the live tree (the pages, or the media folders) in a box with the top level (not for a page whose type
-is not allowed at the root, as Move refuses it), says the choice in a polite status and restores only once one is
-made; the item comes back there with what went to the bin with it, each with its new path. The bin's Restore and the
+is not allowed at the root, as Move refuses it); for a page (`RestoreToPlace.Page`) the pages that can't take it are
+greyed out, with one line under where it was that says why, by the Copy and Move picker's rule (`ContentPlaces.CanTake`,
+`ContentTree.Selectable`; ZA-916, RV-245). It says the choice in a polite status and restores only once one is made; the item comes back there with what went to the bin with it, each with its new path. The bin's Restore and the
 item page's do the same (`RecycleBinRestore`, internal); without a place the service still refuses ("Restore the parent
 … first"), and a media place must be a live folder, not the item or one below it. Delete removes the item and
 everything below it, after our confirm ("Delete '{0}'?", what goes, a red Delete; C15); Empty recycle bin asks
@@ -694,7 +695,9 @@ it, and run from the tree's "…" or "+", the page's Actions, the section's head
   type when it names none), one row each with its icon, name and description, Cancel only. A row opens the new page's
   editor at `Urls.AdminCreateContent/{parentId}?contentType={typeId}` (`ContentCreate.Url`; `EditContent` hands the type
   to `ContentEditor.ContentTypeId`). With one type allowed the panel is skipped; with none it says so, with Go to
-  Structure for a user who may open Structure. The address without a type still lists the types.
+  Structure for a user who may open Structure. The address without a type still lists the types. The service keeps
+  the same rule for a new page (ZA-915, RV-246), so a type changed while the editor was open is refused on Save with
+  the reason in the "Not saved" toast.
 - **Copy and Move** (`Dialogs/CopyContent.razor`, `MoveContent.razor` on `ContentPlacePicker`): the instruction, one
   line on why places are greyed out, the content tree in a card, and a status line (`role="status"`) on where the page
   goes or what to choose first; the verb waits for a place. A place that can't take the page is greyed out, not hidden
@@ -992,7 +995,9 @@ read-only with "in the Recycle Bin" and Restore). The content page and the media
 `IncludeDeleted`: one in the bin opens with `RecycledItemNotice` (`Admin/Shared`, public: "This item is in the recycle
 bin", and Restore when the page passes `Restore`, which it does for a user who may open the section whose bin it is,
 `IBackOfficeAccessService.CanOpenSectionAsync`), its fields in `ReadOnlyFields` (`Shared`, public), no Save and no
-Create; its Actions are the bin's (Restore, Delete). Restore takes it out with what went to the bin with it (an item
+Create; its Actions are the bin's (Restore, Delete). A content page in the bin (`p08-a`, RV-247) has Back to the bin's
+page ("Back to Recycle bin"), no status badge, its name and values read-only (each editor's read-only state) and no
+footer. Restore takes it out with what went to the bin with it (an item
 whose page or folder is still in the bin, or gone, asks where to put it, D470: "Recycle bins" above) and the page is
 editable again. A list-view page in
 the bin opens in the editor, and a folder page for a binned folder opens the folder's item page. An id not stored
@@ -1283,8 +1288,8 @@ A site retheming the admin sets the `--zauber-*` tokens (or Radzen's `--rz-*` on
 
 **The content and content-type workspaces.** A content page is the workspace of UI-UX guide §6.14 and §7.3 (R3.4,
 R3.5; `.zauber-ws`): it fills the page's body, which neither pads nor scrolls it. The **header band** is one 64px row:
-Back (to the parent page, or to the Content section's start for a page at the top level or in the recycle bin;
-"Back to {name}", RV-100), the type's icon on its tile, the name (borderless, `type-display`; a long name ends in an
+Back (to the parent page, to the Content section's start for a page at the top level, or to the recycle bin's page for
+a page in the bin; "Back to {name}", RV-100, RV-247), the type's icon on its tile, the name (borderless, `type-display`; a long name ends in an
 ellipsis and its box's tooltip is the whole name), the status (a badge: Published, Published, with changes, or Not
 published; then "Unsaved changes" while there are edits, RV-102), then Content | Info as a select bar (radios, not
 tabs) and the page's `EntityActionsMenu`. The content type's tabs are underline tabs inside the band, under that row,
