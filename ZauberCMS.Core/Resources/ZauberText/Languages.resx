@@ -17,7 +17,7 @@
     <comment>Saving a language without a culture chosen</comment>
   </data>
   <data name="languages_dictionaryKeyRequired" xml:space="preserve">
-    <value>You cannot leave key name empty</value>
+    <value>You cannot leave the key name empty</value>
     <comment>Dictionary item: validation</comment>
   </data>
   <data name="languages_dictionaryValueRequired" xml:space="preserve">

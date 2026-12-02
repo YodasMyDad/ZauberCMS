@@ -149,7 +149,7 @@
     <comment>Tree item</comment>
   </data>
   <data name="seo_sitemapContentExists" xml:space="preserve">
-    <value>Unable to add sitemap, you already have this content in the list</value>
+    <value>A sitemap for this website root already exists.</value>
   </data>
   <data name="seo_sitemapDomainDescription" xml:space="preserve">
     <value>The address every page's address in the sitemap starts with.</value>

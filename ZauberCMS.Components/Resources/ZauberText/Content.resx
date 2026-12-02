@@ -173,7 +173,7 @@
     <comment>Culture and domains dialog: the accessible name of the list of the page's domains</comment>
   </data>
   <data name="content_domainNamesHelp" xml:space="preserve">
-    <value>Valid domain names are: “example.com”, “www.example.com”, “example.com:8080” (only that port; without a port, any port matches). “https://”, a trailing dot and a trailing slash are ignored. Paths in domains are supported, e.g. “example.com/en” (the longest matching domain wins), but it is recommended to just set the culture on the content</value>
+    <value>Valid domain names are: “example.com”, “www.example.com”, “example.com:8080” (only that port; without a port, any port matches). “https://”, a trailing dot and a trailing slash are ignored. Paths in domains are supported, e.g. “example.com/en” (the longest matching domain wins), but it is recommended to just set the culture on the content.</value>
     <comment>Culture and domains dialog; keep the example domains as they are</comment>
   </data>
   <data name="content_editItem" xml:space="preserve">
@@ -197,7 +197,7 @@
     <comment>Content editor, Info view</comment>
   </data>
   <data name="content_hideFromNavigationDescription" xml:space="preserve">
-    <value>Optional: Hides this page from any navigation if the developer has integrated it</value>
+    <value>Optional: hides this page from any navigation if the developer has integrated it</value>
   </data>
   <data name="content_id" xml:space="preserve">
     <value>ID</value>

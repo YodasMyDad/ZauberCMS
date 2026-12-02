@@ -61,7 +61,7 @@
     <value>Choose compositions to add to this content type. Their properties show on the Design view, locked.</value>
   </data>
   <data name="structure_contentPropertyNotFound" xml:space="preserve">
-    <value>Can't find content property?</value>
+    <value>Content property not found</value>
     <comment>Property settings side panel: the property's editor is not installed</comment>
   </data>
   <data name="structure_contentTypeSaved" xml:space="preserve">
@@ -97,7 +97,7 @@
     <comment>Content type editor: button</comment>
   </data>
   <data name="structure_editorNotFound" xml:space="preserve">
-    <value>Unable to find the editor {0} so it's been skipped, has the component been deleted or alias changed?</value>
+    <value>Unable to find the editor {0}, so it was skipped. Has the component been deleted or its alias changed?</value>
     <comment>Content type editor: shown in place of a property whose editor is missing. {0} = the editor's type name</comment>
   </data>
   <data name="structure_elementTypePreviewImage" xml:space="preserve">
@@ -154,7 +154,7 @@
     <comment>Content type editor: summary of the notification about properties moved to another tab</comment>
   </data>
   <data name="structure_propertyFromComposition" xml:space="preserve">
-    <value>This property is from a composition, unable to delete here</value>
+    <value>This property is from a composition and can't be deleted here</value>
     <comment>Content type editor: warning</comment>
   </data>
   <data name="structure_selectCompositions" xml:space="preserve">
@@ -170,7 +170,7 @@
     <comment>Add property side panel: screen-reader label of the search box over the property editors</comment>
   </data>
   <data name="structure_tabFromComposition" xml:space="preserve">
-    <value>Unable to delete, this tab is from a composition</value>
+    <value>This tab is from a composition and can't be deleted here</value>
     <comment>Content type editor: warning</comment>
   </data>
   <data name="structure_tabName" xml:space="preserve">

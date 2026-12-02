@@ -17,7 +17,7 @@
     <comment>A save refused because the item changed in the database after it was read (a concurrency conflict)</comment>
   </data>
   <data name="shared_globalDataMissing" xml:space="preserve">
-    <value>GlobalData is null</value>
+    <value>Global data is null</value>
     <comment>A global data value was saved without its alias or data</comment>
   </data>
   <data name="shared_navigationItemName" xml:space="preserve">

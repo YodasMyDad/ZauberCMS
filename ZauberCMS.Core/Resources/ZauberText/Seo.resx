@@ -103,7 +103,7 @@
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_metaDescriptionFine" xml:space="preserve">
-    <value>Meta description is fine</value>
+    <value>Meta description is fine.</value>
   </data>
   <data name="seo_metaDescriptionLength" xml:space="preserve">
     <value>Meta description should ideally be between 150 and 160 characters.</value>

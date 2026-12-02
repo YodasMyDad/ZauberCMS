@@ -63,13 +63,13 @@
     <comment>A type save refused: its alias is another type's (R5.19, types/t35-d). {0} = the alias</comment>
   </data>
   <data name="content_contentTypeHasChildren" xml:space="preserve">
-    <value>Unable to delete, because this ContentType has children</value>
+    <value>Unable to delete because this content type has children</value>
   </data>
   <data name="content_contentTypeInUse" xml:space="preserve">
-    <value>Unable to delete, because this ContentType is being used by content items</value>
+    <value>Unable to delete because this content type is being used by content items</value>
   </data>
   <data name="content_contentTypeIsNull" xml:space="preserve">
-    <value>ContentType is null</value>
+    <value>Content type is null</value>
   </data>
   <data name="content_copied" xml:space="preserve">
     <value>Content copied successfully.</value>
@@ -84,7 +84,7 @@
     <value>Unable to delete, as no domain with that ID exists</value>
   </data>
   <data name="content_deleteHasChildren" xml:space="preserve">
-    <value>Unable to delete content with child content, delete or move those items first</value>
+    <value>Unable to delete content with child content: delete or move those items first</value>
   </data>
   <data name="content_deleteNotFound" xml:space="preserve">
     <value>Unable to delete, as no content with that ID exists</value>

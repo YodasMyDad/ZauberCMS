@@ -57,7 +57,7 @@
     <comment>Login page: status message after an external sign-in, shown as an error</comment>
   </data>
   <data name="account_externalLoginLockedOut" xml:space="preserve">
-    <value>Unable to login please contact us.</value>
+    <value>This account is locked out. Try again later, or contact an administrator.</value>
     <comment>Login page: status message after an external sign-in to a locked account</comment>
   </data>
   <data name="account_externalProviderError" xml:space="preserve">

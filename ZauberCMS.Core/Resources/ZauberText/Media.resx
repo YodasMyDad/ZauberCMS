@@ -74,7 +74,7 @@
     <value>This media is not in the recycle bin</value>
   </data>
   <data name="media_nothingToSave" xml:space="preserve">
-    <value>There is no media to save?</value>
+    <value>There is no media to save</value>
   </data>
   <data name="media_restoreNotFound" xml:space="preserve">
     <value>Unable to restore, as no media with that ID exists</value>
