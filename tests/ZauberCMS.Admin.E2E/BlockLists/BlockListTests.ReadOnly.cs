@@ -124,6 +124,61 @@ public partial class BlockListTests
         }
     }
 
+    [Fact]
+    public async Task Binned_mobile_child_links_meet_44px_touch_target_and_space_does_not_scroll()
+    {
+        var samples = new BlockListSamples(site);
+        try
+        {
+            var faq = await samples.ElementTypeAsync("Faq");
+            var section = await samples.ElementTypeAsync("Section",
+                ("questions", new { Blocks = new[] { new { ElementTypeId = faq.Id } } }));
+            var pageType = await samples.PageTypeAsync("Binned mobile page", new { Blocks = new[] { new { ElementTypeId = section.Id } } });
+            var q1 = BlockListSamples.Block(faq, "Is it step-free?");
+            var q2 = BlockListSamples.Block(faq, "Is parking nearby?");
+            var q3 = BlockListSamples.Block(faq, "Are dogs welcome?");
+            var q4 = BlockListSamples.Block(faq, "When are you open?");
+            var q5 = BlockListSamples.Block(faq, "How do we book?");
+            var q6 = BlockListSamples.Block(faq, "Do you offer tours?");
+            var sectionBlock = BlockListSamples.Block(section, "Before you visit", ("questions", [q1, q2, q3, q4, q5, q6]));
+            var binned = await samples.PageAsync(pageType, "Binned mobile", [sectionBlock], sectionBlock, q1, q2, q3, q4, q5, q6);
+            await BinPage.BinAsync(site, binned.Id);
+
+            // ZA-1375: at 390x844, nested child links (.block-list-child) must be at least 44px tall
+            await using var context = await site.NewContextAsync(390, 844);
+            var page = await BlockSettingsTests.OpenPageAsync(context, binned);
+            var list = page.Locator(".block-list-editor").First;
+            var child = list.Locator(".block-list-child").First;
+            await Assertions.Expect(child).ToBeVisibleAsync();
+            var box = (await child.BoundingBoxAsync())!;
+            Assert.True(box.Height >= 44, $"Expected .block-list-child height >= 44px at 390x844, got {box.Height:F1}px");
+
+            // ZA-1383: pressing Space on read-only Open or child <a role="button"> opens the panel without scrolling #main
+            var open = list.GetByRole(AriaRole.Button, new() { Name = "Open Before you visit", Exact = true });
+            await open.FocusAsync();
+            var scrollBeforeOpen = await page.EvaluateAsync<double>("() => document.getElementById('main')?.scrollTop ?? 0");
+            await page.Keyboard.PressAsync("Space");
+            var level1 = await BlockSettingsTests.LevelAsync(page);
+            var scrollAfterOpen = await page.EvaluateAsync<double>("() => document.getElementById('main')?.scrollTop ?? 0");
+            Assert.Equal(scrollBeforeOpen, scrollAfterOpen);
+            await CloseAsync(level1);
+            await Assertions.Expect(page.Locator(Panels)).ToHaveCountAsync(0);
+
+            await child.FocusAsync();
+            var scrollBeforeChild = await page.EvaluateAsync<double>("() => document.getElementById('main')?.scrollTop ?? 0");
+            await page.Keyboard.PressAsync("Space");
+            var level2 = await BlockSettingsTests.LevelAsync(page, 2);
+            var scrollAfterChild = await page.EvaluateAsync<double>("() => document.getElementById('main')?.scrollTop ?? 0");
+            Assert.Equal(scrollBeforeChild, scrollAfterChild);
+            await CloseAsync(level2);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await samples.DeleteAsync();
+        }
+    }
+
     // A field of a read-only panel: its value as text in a read-only box (guide §6.2, .zauber-ro), and the footer Close
     // only, with no Published switch and no Done
     private static async Task AssertReadOnlyAsync(ILocator panel, string field, string value)

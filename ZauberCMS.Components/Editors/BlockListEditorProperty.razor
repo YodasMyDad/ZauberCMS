@@ -860,9 +860,9 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!ReadOnly && _scriptStart == null && !_disposed)
+        if (_scriptStart == null && !_disposed)
         {
-            // Once: a render while the import runs does not start a second one
+            // Once: runs in ReadOnly too so Space on read-only Open / child <a role="button"> links does not scroll (ZA-1383)
             _scriptStart = StartScriptAsync();
             await _scriptStart;
         }

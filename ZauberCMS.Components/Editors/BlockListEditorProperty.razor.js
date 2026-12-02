@@ -12,6 +12,13 @@ export function init(root) {
     }
 
     const onKeyDown = e => {
+        // Read-only Open and nested child links use <a role="button" href="#">: Space opens them without scrolling (ZA-1383)
+        const link = e.target instanceof Element ? e.target.closest('a[role="button"]') : null;
+        if (link && link.closest('.block-list-editor') === root && e.key === ' ') {
+            e.preventDefault();
+            return;
+        }
+
         const handle = e.target instanceof Element ? e.target.closest('.block-list-item-handle') : null;
         // Only this list's own handles: a list in a block's panel has its own
         if (!handle || handle.closest('.block-list-editor') !== root) {

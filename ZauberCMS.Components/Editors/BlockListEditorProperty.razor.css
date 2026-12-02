@@ -206,6 +206,10 @@
         display: none;
     }
 
+    .block-list-child {
+        min-height: var(--zauber-size-touch-target);
+    }
+
     .block-list-add ::deep .rz-button {
         min-height: var(--zauber-size-touch-target);
     }

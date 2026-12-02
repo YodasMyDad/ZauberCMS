@@ -124,12 +124,12 @@
                               @onkeydown="@(e => HandleRowKey(e, FocusTarget.Edit))"/>
                 @if (HasSettings)
                 {
-                    <RadzenButton class="block-list-item-settings" Icon="tune" ButtonStyle="ButtonStyle.Base"
+                    <RadzenButton @ref="_settingsButton" class="block-list-item-settings" Icon="tune" ButtonStyle="ButtonStyle.Base"
                                   Variant="Variant.Text" Size="ButtonSize.Small" draggable="false"
                                   aria-label="@L["editors_blockSettingsFor", Name]"
                                   title="@L["general_settings"]"
                                   Click="HandleSettings"
-                                  @onkeydown="@(e => HandleRowKey(e, FocusTarget.Edit))"/>
+                                  @onkeydown="@(e => HandleRowKey(e, FocusTarget.Settings))"/>
                 }
                 <BlockRowMenu @ref="_menu" Label="@L["general_actionsFor", Name]"
                               Items="MenuItems" draggable="false"
@@ -253,7 +253,7 @@
     [Inject] public ILogger<BlockListItem> Logger { get; set; } = null!;
 
     /// <summary>The block's controls the list puts the focus on after a move or a removal.</summary>
-    internal enum FocusTarget { Edit, Handle, Toggle, Menu }
+    internal enum FocusTarget { Edit, Settings, Handle, Toggle, Menu }
 
     /// <summary>Where the focus was when the block was last moved by a key or its menu, so it goes back there after the
     /// move (the row is drawn again in its new place).</summary>
@@ -262,6 +262,7 @@
     private ElementReference _handle;
     private ElementReference _edit;
     private RadzenButton? _editButton;
+    private RadzenButton? _settingsButton;
     private RadzenButton? _toggle;
     private BlockRowMenu? _menu;
 
@@ -342,6 +343,9 @@
         {
             switch (target)
             {
+                case FocusTarget.Settings when _settingsButton != null:
+                    await _settingsButton.Element.FocusAsync();
+                    break;
                 case FocusTarget.Handle when !ReadOnly:
                     await _handle.FocusAsync();
                     break;

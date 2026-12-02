@@ -331,4 +331,54 @@ public class BlockListKeyboardTests
         var narrow = Regex.Match(css, @"@media \(max-width: 768px\)\s*\{(?<rules>(?:[^{}]*\{[^}]*\})*)\s*\}").Groups["rules"].Value;
         Assert.Matches(@"\.block-list-item-toggle,[^{]*\.block-list-item-settings\s*\{[^}]*display:\s*none", narrow);
     }
+
+    [Fact]
+    public void Alt_arrow_on_settings_button_keeps_focus_on_settings()
+    {
+        using var context = new AdminTestContext();
+        var movedDown = false;
+        var row = context.Render<BlockListItem>(p => p
+            .Add(x => x.Content, Block(FaqTypeId, "The studio", null))
+            .Add(x => x.ContentType, FaqType)
+            .Add(x => x.Index, 0)
+            .Add(x => x.Count, 2)
+            .Add(x => x.ShowSettings, true)
+            .Add(x => x.OnEdit, _ => { })
+            .Add(x => x.OnSettings, _ => { })
+            .Add(x => x.OnMoveDown, _ => movedDown = true));
+
+        row.Find("button[aria-label='Settings for The studio']")
+            .KeyDown(new KeyboardEventArgs { Key = "ArrowDown", AltKey = true });
+
+        Assert.True(movedDown);
+        Assert.Equal(BlockListItem.FocusTarget.Settings, row.Instance.MoveFocus);
+    }
+
+    [Fact]
+    public void Mobile_child_links_are_44px_and_readonly_list_loads_space_scroll_guard()
+    {
+        // ZA-1375: at ≤768px, nested child links (.block-list-child) must meet the 44px touch target
+        var css = Regex.Replace(File.ReadAllText(Path.Combine(BlockListDropZoneTests.RepositoryRoot(), "ZauberCMS.Components",
+            "Editors", "BlockListEditorProperty.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var narrow = Regex.Match(css, @"@media \(max-width: 768px\)\s*\{(?<rules>(?:[^{}]*\{[^}]*\})*)\s*\}").Groups["rules"].Value;
+        Assert.Matches(@"\.block-list-child\s*\{[^}]*min-height:\s*var\(--zauber-size-touch-target\)", narrow);
+
+        // ZA-1383: read-only block list still starts its JS module so Space on Open / child <a role="button"> does not scroll
+        using var context = new AdminTestContext();
+        var block = Block(FaqTypeId, "Block one", "Opening hours?");
+        AddListServices(context.Services, [block]);
+        var list = context.Render<BlockListEditorProperty>(p => p
+            .Add(x => x.Value, JsonSerializer.Serialize(new[] { block.Id }))
+            .Add(x => x.Settings, "{}")
+            .Add(x => x.ReadOnly, true));
+        list.WaitForAssertion(() => Assert.Single(list.FindAll(".block-list-item")));
+
+        Assert.Contains(context.JSInterop.Invocations, inv =>
+            inv.Identifier == "import" &&
+            inv.Arguments.Any(a => a is string s && s.Contains("BlockListEditorProperty.razor.js", StringComparison.Ordinal)));
+
+        var js = File.ReadAllText(Path.Combine(BlockListDropZoneTests.RepositoryRoot(), "ZauberCMS.Components",
+            "Editors", "BlockListEditorProperty.razor.js"));
+        Assert.Contains("a[role=\"button\"]", js, StringComparison.Ordinal);
+    }
 }
