@@ -154,9 +154,10 @@ public class EditorsAndSeoTests
     {
         var html = await RenderInHostAsync(typeof(MaterialIconsPickerProperty), "Icon", string.Empty, value: "home");
 
-        Assert.Contains("aria-label=\"Choose an icon\"", Regex.Match(html, "<button [^>]*>").Value);
-        // The chosen icon's span also carries its size class and the scoped stylesheet's attribute (Phase 10ui-2b)
-        Assert.Matches("<span role=\"img\" aria-label=\"home\"[ >]", html);
+        // One button that shows the chosen icon (R3.17, editors/e12-a): named by what it does and the icon it shows
+        var button = Regex.Match(html, "<button [^>]*>").Value;
+        Assert.Contains("aria-label=\"Choose an icon. Current icon: home\"", button);
+        Assert.Contains("aria-haspopup=\"dialog\"", button);
     }
 
     [Theory]

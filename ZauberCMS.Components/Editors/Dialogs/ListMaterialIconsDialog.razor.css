@@ -1,18 +1,53 @@
-/* The search box, a step above the icons */
+/* The search box, a step above the icons, a search glyph inside its start (editors/e12-b, the mock-ups' .zeb-search) */
 .zauber-icon-search {
-    margin-bottom: var(--zauber-space-3);
+    position: relative;
+    display: block;
+    margin-bottom: var(--zauber-space-4);
 }
 
-/* An icon to choose: a square (three 32px steps) in the theme's border with the icon (Radzen's icon size, which it
-   inherits) and its name under it in the meta role (Docs/AdminUI.md "Typography and page layout"); a long name wraps */
+.zauber-icon-search ::deep .zauber-icon-search-glyph {
+    position: absolute;
+    inset-inline-start: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
+    top: var(--zauber-space-2);
+    color: var(--zauber-color-text-secondary);
+    pointer-events: none;
+    --rz-icon-size: var(--zauber-size-icon);
+}
+
+.zauber-icon-search ::deep .rz-textbox {
+    width: 100%;
+    padding-inline-start: calc(var(--zauber-space-8) - var(--zauber-space-1) / 2);
+}
+
+/* The icons in as many columns as fit (Umbraco's icon picker modal: an auto-fit grid) */
+.zauber-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--zauber-space-7) * 3.5), 1fr));
+    gap: var(--zauber-space-2);
+}
+
+/* An icon to choose: the icon large over its name (the name wraps), outlined on hover and on keyboard focus */
 .zauber-icon-choice {
-    width: calc(var(--zauber-space-7) * 3);
-    height: calc(var(--zauber-space-7) * 3);
-    overflow: hidden;
-    text-align: center;
-    border: var(--rz-border-base-300);
-    border-radius: var(--zauber-radius-sm);
-    --rz-icon-size: var(--zauber-space-9);
+    height: calc(var(--zauber-space-9) * 2);
+    padding: var(--zauber-space-2);
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-surface);
+    color: var(--zauber-color-text-title);
+    font: inherit;
+    cursor: pointer;
+    --rz-icon-size: var(--zauber-space-7);
+}
+
+.zauber-icon-choice:hover {
+    background: var(--zauber-color-surface-hover);
+    border-color: var(--zauber-color-border-control);
+}
+
+.zauber-icon-choice:focus-visible {
+    border-color: var(--zauber-color-focus);
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
 }
 
 .zauber-icon-choice-body {
@@ -20,12 +55,17 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    gap: var(--zauber-space-icon-gap);
     width: 100%;
     height: 100%;
 }
 
 .zauber-icon-choice-name {
-    padding: 0 var(--zauber-space-1);
+    max-width: 100%;
+    font: var(--zauber-type-caption) var(--zauber-font-sans);
+    font-weight: 400;
+    color: var(--zauber-color-text-secondary);
+    text-align: center;
     overflow-wrap: anywhere;
 }
 

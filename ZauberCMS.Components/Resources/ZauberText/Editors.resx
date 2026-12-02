@@ -121,6 +121,10 @@
     <value>Choose files to upload</value>
     <comment>Accessible name of the file input in the media upload editor</comment>
   </data>
+  <data name="editors_chooseIconCurrent" xml:space="preserve">
+    <value>Choose an icon. Current icon: {0}</value>
+    <comment>Icon picker: accessible name of the button that shows the chosen icon and opens the icon panel. {0} = the icon's name</comment>
+  </data>
   <data name="editors_chooseIcon" xml:space="preserve">
     <value>Choose icon</value>
     <comment>The side panel's title</comment>

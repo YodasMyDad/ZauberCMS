@@ -1,4 +1,59 @@
-/* The chosen icon, large beside the button (Radzen's icon size, which the icon inherits) */
-.zauber-chosen-icon {
-    --rz-icon-size: var(--zauber-space-9);
+/* E12 (editors/e12-a, the mock-ups' .zeb-icon): the button that shows the chosen icon, its name beside it */
+.zauber-icon-pick {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-3);
+}
+
+/* A 48px square in the control's border, the icon large in it (Radzen's icon size, which the icon inherits); the
+   accent border and the ring on keyboard focus, as every control (guide §4.8) */
+.zauber-icon-pick-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: var(--zauber-space-9);
+    height: var(--zauber-space-9);
+    padding: 0;
+    border: var(--rz-border-width) solid var(--zauber-color-border-control);
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-surface);
+    color: var(--zauber-color-text-title);
+    cursor: pointer;
+    --rz-icon-size: var(--zauber-size-icon-lg);
+}
+
+.zauber-icon-pick-button:hover {
+    border-color: var(--zauber-color-border-control-hover);
+    background: var(--zauber-color-surface-hover);
+}
+
+.zauber-icon-pick-button:focus-visible {
+    border-color: var(--zauber-color-focus);
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+    outline-offset: var(--zauber-focus-offset);
+}
+
+/* The icon's name, as the code names it */
+.zauber-icon-pick-name {
+    font: var(--zauber-type-small) var(--zauber-font-mono);
+    color: var(--zauber-color-text-secondary);
+}
+
+/* Read-only: the icon and its name as text, as wide as they are */
+.zauber-ro.zauber-icon-pick-ro {
+    display: inline-flex;
+    width: auto;
+    padding-block: var(--zauber-space-1);
+    padding-inline-end: var(--zauber-space-4);
+}
+
+.zauber-icon-pick-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-space-9);
+    height: var(--zauber-space-9);
+    color: var(--zauber-color-text-title);
+    --rz-icon-size: var(--zauber-size-icon-lg);
 }

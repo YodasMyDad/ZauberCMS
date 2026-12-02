@@ -1,18 +1,43 @@
 ﻿@using ZauberCMS.Components.Editors.Dialogs
+@using ZauberCMS.Components.Editors.Models
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-<RadzenStack Orientation="Orientation.Horizontal" Gap="var(--zauber-space-4)">
-    @* Read-only (D460): the chosen icon only, nothing to choose another *@
-    @if (!ReadOnly)
+@* E12 (UI redesign R3.17, editors/e12-a; RV-34): one button that shows the chosen icon and opens the icon panel, its
+   name beside it, as Umbraco's icon picker (property-editors/icon-picker/property-editor-ui-icon-picker.element.ts:93-110).
+   Before an icon is chosen the button says what it does. There is no Clear: nothing takes an icon away. *@
+@if (ReadOnly)
+{
+    @* Read-only (D460, guide §6.2): the icon and its name as text, no button *@
+    @if (Value.IsNullOrWhiteSpace())
     {
-        <IconButton Click="@(() => PickIcon())" Icon="add" Label="@L["general_chooseIcon"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"/>
+        <div class="zauber-ro"></div>
     }
-    @if (!Value.IsNullOrWhiteSpace())
+    else
     {
-        @* The chosen icon, said by its name: Radzen hides icons from screen readers *@
-        <span role="img" aria-label="@Value" class="zauber-chosen-icon"><RadzenIcon Icon="@Value"/></span>
+        <div class="zauber-ro zauber-icon-pick-ro" role="img" aria-label="@Value">
+            <span class="zauber-icon-pick-glyph"><RadzenIcon Icon="@Value"/></span>
+            <span class="zauber-icon-pick-name">@Value</span>
+        </div>
     }
-</RadzenStack>
+}
+else if (Value.IsNullOrWhiteSpace())
+{
+    <RadzenButton Icon="add" Text="@L["general_chooseIcon"]" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
+                  Click="@PickIcon" aria-haspopup="dialog" aria-describedby="@Host.DescribedBy()"
+                  class="@(Host?.AriaInvalid != null ? "zauber-invalid-edge" : null)"/>
+}
+else
+{
+    <div class="zauber-icon-pick">
+        @* Named by what it does and the icon it shows; the name beside it is for the eye *@
+        <button type="button" class="zauber-icon-pick-button" aria-label="@L["editors_chooseIconCurrent", Value]"
+                title="@L["general_chooseIcon"]" aria-haspopup="dialog" aria-describedby="@Host.DescribedBy()"
+                @onclick="PickIcon">
+            <RadzenIcon Icon="@Value"/>
+        </button>
+        <span class="zauber-icon-pick-name" aria-hidden="true">@Value</span>
+    </div>
+}
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;
@@ -47,6 +72,9 @@
     [Parameter] public bool ReadOnly { get; set; }
     [CascadingParameter] public IModalService? ModalService { get; set; }
 
+    /// <summary>The page's host of this editor: its validation message marks and describes the button.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
+
     private async Task PickIcon()
     {
         if (ReadOnly)
@@ -56,7 +84,7 @@
 
         if (ModalService != null)
         {
-            var dialog = ModalService.OpenSidePanel<ListMaterialIconsDialog>(L["editors_chooseIcon"]);
+            var dialog = ModalService.OpenSidePanel<ListMaterialIconsDialog>(L["editors_chooseIcon"], subtitle: null, icon: Icon);
             var result = await dialog.Result;
             if (result is { Confirmed: true, Data: string icon })
             {
