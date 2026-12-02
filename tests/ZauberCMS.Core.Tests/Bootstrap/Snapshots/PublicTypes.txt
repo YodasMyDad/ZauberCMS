@@ -215,6 +215,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Components.MediaPickerItemCro
 ZauberCMS.Components: ZauberCMS.Components.Editors.ContentPickerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.CustomComponentPicker
 ZauberCMS.Components: ZauberCMS.Components.Editors.DatePickerProperty
+ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.BlockClipboardView
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ContentLinkDialog
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.ContentPickerPanel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.EditorNotesDialog

@@ -51,7 +51,7 @@ public class BlockListTests(AdminSite site)
             await SavePanelAsync(page, "Bravo, edited");
 
             // Move the new block up from its ⋮ menu
-            await ChooseAsync(page, list, "Block three", "Move up", ["Edit", "Move up", "Delete…"]);
+            await ChooseAsync(page, list, "Block three", "Move up", ["Edit", "Copy to clipboard", "Move up", "Delete…"]);
             await Assertions.Expect(Labels(list)).ToHaveTextAsync(["Alpha", "Block three", "Bravo"]);
 
             // Delete Alpha: our confirm, Cancel first and focused, a red Delete
@@ -186,7 +186,7 @@ public class BlockListTests(AdminSite site)
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(more).ToHaveAttributeAsync("aria-expanded", "true");
             var menu = page.Locator(".rz-context-menu .zauber-action-menu");
-            await Assertions.Expect(menu.Locator(".rz-navigation-item-text")).ToHaveTextAsync(["Edit", "Move down", "Delete…"]);
+            await Assertions.Expect(menu.Locator(".rz-navigation-item-text")).ToHaveTextAsync(["Edit", "Copy to clipboard", "Move down", "Delete…"]);
             await Assertions.Expect(menu.Locator("[role=separator]")).ToHaveCountAsync(2);
             Assert.Contains("zauber-menu-item--danger",
                 await menu.Locator(".rz-navigation-item", new() { HasText = "Delete…" }).GetAttributeAsync("class") ?? "");
