@@ -124,11 +124,14 @@ public class P7MockupPairsTests(AdminSite site)
     }
 
     // ZA-1248: a settings list's row "…" opens its menu a step (4px) under the button, its end on the button's end
-    // (p20-c), whether clicked or pressed: it opened 9px over the button's foot and past the card
-    [Fact]
-    public async Task ZA1248_a_row_menu_opens_under_its_button_end_aligned()
+    // (p20-c), whether clicked or pressed: it opened 9px over the button's foot and past the card. At 390 the stacked
+    // list's button is the one (the table's is hidden)
+    [Theory]
+    [InlineData(1440, 900)]
+    [InlineData(390, 844)]
+    public async Task ZA1248_a_row_menu_opens_under_its_button_end_aligned(int width, int height)
     {
-        await using var context = await site.NewContextAsync(1440, 900);
+        await using var context = await site.NewContextAsync(width, height);
         var page = await context.NewPageAsync();
         await AdminPage.GotoAsync(page, "/admin/settings/languages");
         var more = page.Locator(".zauber-list-row-actions button:visible").Last;

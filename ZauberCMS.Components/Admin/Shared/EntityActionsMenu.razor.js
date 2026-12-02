@@ -22,7 +22,9 @@ export function anchorEnd(element) {
     const button = element && element.isConnected
         ? (element.matches('button') ? element : element.querySelector('button'))
         : null;
-    if (!button) {
+    // None for a button that isn't shown (the table's at 768px and below, the stacked list's above): the caller asks the
+    // other one
+    if (!button || button.getClientRects().length === 0) {
         return null;
     }
 
