@@ -136,7 +136,7 @@
     {
         _chosen = Chosen.ToList();
         // A picker of one shows its choice as the tree's selected page
-        _treeValue = Multiple ? null : _chosen.FirstOrDefault();
+        ShowChoiceInTree();
     }
 
     private bool IsChosen(Content page) => _chosen.Any(x => x.Id == page.Id);
@@ -157,10 +157,22 @@
             Toggle(page);
         }
 
-        _treeValue = Multiple ? null : _chosen.FirstOrDefault();
+        ShowChoiceInTree();
     }
 
+    // A page chosen or unchosen in the tree or the search's results
     private void Toggle(Content page)
+    {
+        ToggleChoice(page);
+        ShowChoiceInTree();
+    }
+
+    // A picker of one's tree shows its choice wherever it was made: a choice from the search left the tree on the old
+    // pick, which then couldn't be chosen again (a click on the selected node is no change) while Choose stored the
+    // search's (ZA-990). A picker of several shows its choices as ticks, never a selection
+    private void ShowChoiceInTree() => _treeValue = Multiple ? null : _chosen.FirstOrDefault();
+
+    private void ToggleChoice(Content page)
     {
         // A pick the settings no longer allow (its type, or below the top level) can still be unchosen, never chosen
         var index = _chosen.FindIndex(x => x.Id == page.Id);

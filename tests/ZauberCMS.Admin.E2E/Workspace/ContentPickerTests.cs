@@ -181,6 +181,85 @@ public class ContentPickerTests
         }
     }
 
+    // ZA-990: a picker of one whose choice came from the search: the tree that comes back when the search is cleared shows
+    // that choice, not the pick the panel opened with, and the old pick clicked is the choice again
+    [Fact]
+    public async Task ZA990_a_picker_of_one_s_tree_follows_a_choice_from_the_search()
+    {
+        var made = new Made();
+        var done = false;
+        IBrowserContext? context = null;
+        try
+        {
+            await MakeAsync(made, new ContentPickerSettings { MaxAllowed = 1 });
+            var first = await PageAsync(made, $"{made.Tag} first");
+            var second = await PageAsync(made, $"{made.Tag} second");
+            context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await OpenAsync(page, made);
+            var panel = page.Locator("[data-zauber-panel]");
+
+            // The first page chosen in the tree
+            await Picker(page).GetByRole(AriaRole.Button, new() { Name = "Add content" }).ClickAsync();
+            await ExpandToLegalAsync(page);
+            await PanelName(page, first.Id).ClickAsync();
+            await Assertions.Expect(PanelRow(page, first.Id)).ToHaveAttributeAsync("aria-selected", "true");
+            await ChooseAsync(page);
+            await Assertions.Expect(Picker(page).Locator(".zauber-picked-name")).ToHaveTextAsync([first.Name!]);
+
+            // Replace content opens the panel on it; the second is chosen from the search
+            await Picker(page).GetByRole(AriaRole.Button, new() { Name = "Replace content" }).ClickAsync();
+            await ExpandToLegalAsync(page);
+            await Assertions.Expect(PanelRow(page, first.Id)).ToHaveAttributeAsync("aria-selected", "true");
+            var search = panel.GetByRole(AriaRole.Searchbox, new() { Name = "Search content" });
+            await search.FillAsync($"{made.Tag} second");
+            var result = panel.Locator(".zauber-picker-results button.zauber-picker-result").Filter(new() { HasText = second.Name! });
+            await result.ClickAsync();
+            await Assertions.Expect(result).ToHaveAttributeAsync("aria-pressed", "true");
+
+            // The search cleared: the tree shows the second as the choice, and the first no longer
+            await search.FillAsync(string.Empty);
+            await Assertions.Expect(panel.Locator(".zauber-picker-tree")).ToHaveCountAsync(1);
+            await ExpandToLegalAsync(page);
+            await Assertions.Expect(PanelRow(page, second.Id)).ToHaveAttributeAsync("aria-selected", "true");
+            await Assertions.Expect(PanelRow(page, first.Id)).Not.ToHaveAttributeAsync("aria-selected", "true");
+
+            // The first clicked again is the choice, and Choose keeps it
+            await PanelName(page, first.Id).ClickAsync();
+            await Assertions.Expect(PanelRow(page, first.Id)).ToHaveAttributeAsync("aria-selected", "true");
+            await Assertions.Expect(PanelRow(page, second.Id)).Not.ToHaveAttributeAsync("aria-selected", "true");
+            await ChooseAsync(page);
+            await Assertions.Expect(Picker(page).Locator(".zauber-picked-name")).ToHaveTextAsync([first.Name!]);
+            await SaveAsync(page, made);
+            Assert.Equal([first.Id], (await StoredPicksAsync(made)).ToPickerIds());
+            await AdminPage.AssertNoErrorAsync(page);
+
+            await DeletePageWhileOpenAsync(page, made);
+            done = true;
+        }
+        finally
+        {
+            var left = await RemoveAsync(made);
+            if (context != null)
+            {
+                await context.DisposeAsync();
+            }
+
+            Assert.True(!done || left.Count == 0, "The test's data was not all removed: " + string.Join("; ", left));
+        }
+    }
+
+    // The panel's tree opened down to Legal, where the test's pages are
+    private async Task ExpandToLegalAsync(IPage page)
+    {
+        await SidebarTree.ExpandAsync(page, PanelRow(page, site.Data.HomeId));
+        await SidebarTree.ExpandAsync(page, PanelRow(page, site.Data.LegalId));
+    }
+
+    // A page's name in the side panel's tree: a click on it chooses the page
+    private static ILocator PanelName(IPage page, Guid itemId) =>
+        page.Locator($"[data-zauber-panel] [data-zauber-tree-item=\"{itemId:D}\"]");
+
     // The picker's editor: one group named by the property
     private static ILocator Picker(IPage page) => page.Locator("[role=group][aria-label=\"Related\"]").First;
 
