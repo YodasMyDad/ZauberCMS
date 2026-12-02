@@ -227,7 +227,8 @@ public class AdminTypographyComponentsTests
         // (The content type editor's lock is a button since R5.1, its icon the button's: ContentTypeWorkspaceTests)
         foreach (var page in new[] { "Admin/ContentSection/ContentEditor.razor", "Admin/UsersSection/UserEditor.razor" })
         {
-            Assert.Matches("<RadzenIcon Icon=\"(schedule|lock_outline)\" class=\"zauber-icon-sm zauber-icon-muted\" aria-hidden=\"true\"/>",
+            // (the user page's at the small icon size, its band 80px as p04-b draws: ZA-1254)
+            Assert.Matches("<RadzenIcon Icon=\"(schedule|lock_outline)\" class=\"zauber-icon-sm zauber-icon-muted( zauber-users-meta-icon)?\" aria-hidden=\"true\"/>",
                 File.ReadAllText(Path.Combine(components, page)));
         }
     }
