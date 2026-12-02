@@ -57,7 +57,7 @@
     <comment>Forgot-password page: no email address</comment>
   </data>
   <data name="membership_emailNotConfirmed" xml:space="preserve">
-    <value>Email isn't confirmed. Check your inbox for a confirmation email</value>
+    <value>Email isn't confirmed. Check your inbox for a confirmation email.</value>
     <comment>Sign-in page: the account's email address is not confirmed yet</comment>
   </data>
   <data name="membership_emailNotSent" xml:space="preserve">
@@ -85,7 +85,7 @@
     <comment>External sign-in: the provider's answer could not be read</comment>
   </data>
   <data name="membership_externalSignInFailed" xml:space="preserve">
-    <value>Signing in with this provider did not work. Sign in another way, or ask the site's administrator</value>
+    <value>Signing in with this provider did not work. Sign in another way, or ask the site's administrator.</value>
     <comment>External sign-in: the first sign-in was refused (registration off, or no verified email address)</comment>
   </data>
   <data name="membership_fieldCode" xml:space="preserve">
@@ -225,7 +225,7 @@
     <comment>Sign-in page: wrong email address or password</comment>
   </data>
   <data name="membership_lastAdministrator" xml:space="preserve">
-    <value>This is the last administrator. Make another user an administrator first</value>
+    <value>This is the last administrator. Make another user an administrator first.</value>
     <comment>Deleting a user: the only administrator</comment>
   </data>
   <data name="membership_lockedWrongPasswords" xml:space="preserve">

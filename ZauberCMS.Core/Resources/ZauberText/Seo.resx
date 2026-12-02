@@ -21,10 +21,10 @@
     <comment>The name of an SEO check</comment>
   </data>
   <data name="seo_aiContentDetected" xml:space="preserve">
-    <value>Potential AI-generated content detected</value>
+    <value>Potential AI-generated content detected.</value>
   </data>
   <data name="seo_aiContentNatural" xml:space="preserve">
-    <value>Content appears natural</value>
+    <value>Content appears natural.</value>
   </data>
   <data name="seo_aiRepeatedPhrases" xml:space="preserve">
     <value>Repeated AI phrases: {0}</value>
@@ -208,7 +208,7 @@
     <value>Missing &lt;meta name="viewport"&gt; tag. The page may not be mobile-friendly.</value>
   </data>
   <data name="seo_viewportNotOptimized" xml:space="preserve">
-    <value>Viewport tag detected but may not be fully optimised: {0}. Recommended: "{1}"</value>
+    <value>Viewport tag detected but may not be fully optimised: {0}. Recommended: "{1}".</value>
     <comment>{0} = the viewport tag's content, {1} = the recommended content</comment>
   </data>
   <data name="seo_wordCountCheck" xml:space="preserve">
