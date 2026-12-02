@@ -676,6 +676,95 @@ button:not(:disabled):hover > .zauber-swatch {
   list-style: disc;
 }
 
+/* TailwindAlert Compact: the small notice under the control it is about (an editor's warning: an unknown API key, the
+   map's missing key, an SEO length; editors/e11-a, e13-a), a step below it; one line in the small type, no bold title */
+.zauber-alert-sm {
+  gap: var(--zauber-space-2);
+  margin-top: var(--zauber-space-2);
+  padding: var(--zauber-space-2) var(--zauber-space-3);
+}
+
+.zauber-alert-sm .zauber-alert-icon {
+  width: var(--zauber-size-icon-sm);
+  height: var(--zauber-size-icon-sm);
+}
+
+.zauber-alert-sm .zauber-alert-title {
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+}
+
+/* One set above the control it belongs to (the map's warning over the map) */
+.zauber-alert-sm.zauber-alert-before {
+  margin: 0 0 var(--zauber-space-2);
+}
+
+/* ---- A value to read (guide §6.2, the mock-ups' .zauber-ro, M0.9): an editor's read-only state, a locked field, the
+   recycle bin. The value as text on surface-alt with no border, selectable; .multi for several lines ---- */
+.zauber-ro {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  width: 100%;
+  min-height: var(--zauber-size-control-md);
+  margin: 0;
+  padding: var(--zauber-space-2) var(--zauber-space-3);
+  border: 0;
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface-alt);
+  color: var(--zauber-color-text);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  overflow-wrap: anywhere;
+}
+
+.zauber-ro.multi {
+  display: block;
+  white-space: normal;
+}
+
+/* A control with no aria-invalid of its own in error (a button that opens a picker, the map): the 2px danger edge, a
+   1px border and a 1px ring as an input's (guide §6.2); an outlined button draws its edge inside, as its border is,
+   as specific as the theme's secondary button and its hover (zauber-theme.css, ZA-746) */
+.zauber-invalid-edge {
+  border-color: var(--zauber-color-danger);
+  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+}
+
+.rz-button.rz-variant-outlined.rz-base.zauber-invalid-edge,
+.rz-button.rz-variant-outlined.rz-base.zauber-invalid-edge:not(.rz-state-disabled):hover {
+  box-shadow: inset 0 0 0 calc(var(--rz-border-width) * 2) var(--zauber-color-danger);
+}
+
+/* A multi-select drop-down with chips (RadzenDropDown Multiple + Chips; guide §6.2, the mock-ups' .zauber-chips: the
+   Dropdown list, Tags, the component picker): pills in the hover fill, the box a control's height, its text and the
+   chips a step apart. Radzen 13.4's --rz-chip-* and --rz-dropdown-chips-* variables, set on the box only */
+.rz-dropdown.zauber-chips {
+  --rz-chip-border-radius: var(--zauber-radius-full);
+  --rz-chip-background-color: var(--zauber-color-surface-hover);
+  --rz-chip-color: var(--zauber-color-text);
+  --rz-chip-padding-block: var(--zauber-space-1);
+  --rz-chip-padding-inline: var(--zauber-space-3);
+  --rz-dropdown-chips-padding-block: calc(var(--zauber-space-1) - var(--rz-border-width));
+  --rz-dropdown-chips-padding-inline: var(--zauber-space-1);
+  height: auto;
+  min-height: var(--zauber-size-control-md);
+}
+
+/* 768px and below: the chips and their remove buttons 44px targets (guide §10) */
+@media (max-width: 768px) {
+  .rz-dropdown.zauber-chips {
+    --rz-chip-padding-block: 0;
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  /* Radzen's chip remove button (.rz-chip .rz-button): a 44px target round the 32px chip, which it sets the height of */
+  .rz-dropdown.zauber-chips .rz-chip .rz-button {
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+    margin-block: calc((var(--zauber-space-7) - var(--zauber-size-touch-target)) / 2);
+  }
+}
+
 /* ---- Validation next to the field (Docs/AdminUI.md, Roadmap D230-D233), folded in from validation.css (R1.5) on
    the danger tokens. An input's danger edge is zauber-theme.css's (aria-invalid). ---- */
 /* FieldMessage: the message under a field, its icon before it, in the danger text colour (guide §6.2). It wraps in a

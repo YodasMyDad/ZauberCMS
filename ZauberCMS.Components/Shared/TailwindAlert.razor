@@ -9,6 +9,30 @@
     [Parameter] public List<string> Messages { get; set; } = [];
     [Parameter, EditorRequired] public AlertType Type { get; set; }
 
+    /// <summary>
+    /// The small notice that sits under (or above) the control it is about: one line in the small type, no bold title
+    /// (an editor's warning: the unknown API key, the map's key, an SEO length; guide §6.13, editors/e11-a, e13-a).
+    /// </summary>
+    [Parameter] public bool Compact { get; set; }
+
+    /// <summary>Other attributes, given to the notice (an <c>id</c> a control's <c>aria-describedby</c> names); a <c>class</c> is added to its own.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string RootClass
+    {
+        get
+        {
+            var extra = AdditionalAttributes != null && AdditionalAttributes.TryGetValue("class", out var value) ? value?.ToString() : null;
+            var kindClass = GetAlertSettings().KindClass;
+            return string.Join(' ', new[] { "zauber-alert", kindClass, Compact ? "zauber-alert-sm" : null, extra }
+                .Where(x => !string.IsNullOrWhiteSpace(x)));
+        }
+    }
+
+    // The attributes besides class, which RootClass carries
+    private IReadOnlyDictionary<string, object>? OtherAttributes => AdditionalAttributes?
+        .Where(x => x.Key != "class").ToDictionary(x => x.Key, x => x.Value);
+
     private (string KindClass, string IconPath) GetAlertSettings()
     {
         return Type switch
@@ -33,10 +57,10 @@
 }
 
 @{
-    var (kindClass, iconPath) = GetAlertSettings();
+    var iconPath = GetAlertSettings().IconPath;
 }
 
-<div class="zauber-alert @kindClass">
+<div @attributes="OtherAttributes" class="@RootClass">
     @* The icon only repeats the kind, which the title starts with for screen readers *@
     @if (iconPath.Length > 0)
     {
