@@ -130,6 +130,46 @@ public class MockupPairsTests(AdminSite site)
         }
     }
 
+    // ZA-1010: a notice is padded 14px above and below (the bin's, c11-b's, the validation summary's: .zauber-alert), a
+    // small one under a control 10px (e11-a, e13-a: .zeb-alert-sm), and the bin notice's title has 2px under it
+    [Fact]
+    public async Task ZA1010_a_notice_is_padded_as_drawn()
+    {
+        var binned = await BinPage.BinnedPageAsync(site, $"Binned notice {Guid.NewGuid():N}"[..20], site.Data.LegalId);
+        var made = await EditorTestPage.CreateAsync(site, "Small notice",
+            new EditorTestProperty("Map key", "mapKey", new ApiKeysPickerProperty(), null, "an-old-rotated-key"));
+        IBrowserContext? context = null;
+        try
+        {
+            context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{binned.Id}");
+            var notice = page.Locator(".zauber-recycled-notice");
+            await notice.WaitForAsync();
+            Assert.Equal("14px", await StyleAsync(notice, "paddingTop"));
+            Assert.Equal("14px", await StyleAsync(notice, "paddingBottom"));
+            Assert.Equal(2, (await BoxAsync(notice.Locator(".zauber-alert-text"))).Y
+                            - ((await BoxAsync(notice.Locator(".zauber-alert-title"))).Y
+                               + (await BoxAsync(notice.Locator(".zauber-alert-title"))).Height), 1.0);
+
+            await AdminPage.GotoAsync(page, made.EditorUrl);
+            var small = Group(page, "Map key").Locator(".zauber-alert-compact");
+            await small.WaitForAsync();
+            Assert.Equal("10px 12px", await StyleAsync(small, "padding"));
+            await Assertions.Expect(small.Locator(".zauber-alert-icon")).ToHaveTextAsync("warning");
+        }
+        finally
+        {
+            if (context != null)
+            {
+                await context.DisposeAsync();
+            }
+
+            await made.RemoveAsync();
+            await BinPage.DeleteAsync(site, binned.Id);
+        }
+    }
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after

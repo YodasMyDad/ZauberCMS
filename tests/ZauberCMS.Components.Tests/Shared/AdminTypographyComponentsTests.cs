@@ -255,6 +255,26 @@ public class AdminTypographyComponentsTests
         Assert.DoesNotMatch(@"(bg|text)-(red|green|yellow|blue|gray)-\d", html);
     }
 
+    // ZA-1010: the notice's icon is Material Symbols' outlined glyph of its tone, as the mock-ups draw it (.zauber-alert
+    // > .rzi: c11-b's info, e11-a's warning, 03's error), not a filled Heroicons path
+    [Theory]
+    [InlineData(AlertType.Error, "error")]
+    [InlineData(AlertType.Success, "check_circle")]
+    [InlineData(AlertType.Warning, "warning")]
+    [InlineData(AlertType.Info, "info")]
+    public async Task ZA1010_a_notice_s_icon_is_the_outlined_glyph_of_its_tone(AlertType type, string glyph)
+    {
+        var html = await RenderAsync<TailwindAlert>(new()
+        {
+            [nameof(TailwindAlert.Type)] = type,
+            [nameof(TailwindAlert.Title)] = "Access is set on Client area"
+        });
+
+        Assert.Matches($"<i [^>]*class=\"notranslate rzi zauber-alert-icon\"[^>]*>{glyph}</i>", html);
+        Assert.Matches("<i [^>]*aria-hidden=\"true\"", html);
+        Assert.DoesNotContain("<svg", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ZA518_the_new_site_page_is_the_account_card_s_title_and_text_in_the_theme_s_colours()
     {

@@ -15,6 +15,11 @@
     flex: 1;
 }
 
+/* Its title 2px above its line (zauber-b5.css .z5-alert strong; ZA-1010) */
+.zauber-recycled-notice .zauber-alert-title {
+    margin-bottom: calc(var(--zauber-space-1) / 2);
+}
+
 .zauber-recycled-notice ::deep .rz-button {
     flex: none;
     align-self: center;

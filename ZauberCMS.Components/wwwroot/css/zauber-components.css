@@ -602,11 +602,12 @@ button:not(:disabled):hover > .zauber-swatch {
 }
 
 /* TailwindAlert and the account pages' StatusMessage: an in-page notice in the tone's tint, its text colour and a
-   faint edge of the tone (guide §6.13, the mock-ups' .zauber-alert); never a toast */
+   faint edge of the tone (guide §6.13, the mock-ups' .zauber-alert); never a toast. 14px above and below its text, as
+   drawn (c11-b, p08-a, 03-workspace-content-validation; ZA-1010) */
 .zauber-alert {
   display: flex;
   gap: var(--zauber-space-3);
-  padding: var(--zauber-space-3) var(--zauber-space-4);
+  padding: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2) var(--zauber-space-4);
   border: var(--rz-border-width) solid var(--zauber-color-divider);
   border-radius: var(--zauber-radius-lg);
   background: var(--zauber-color-surface-alt);
@@ -637,10 +638,12 @@ button:not(:disabled):hover > .zauber-swatch {
   border-color: color-mix(in srgb, var(--zauber-color-accent) 30%, transparent);
 }
 
+/* Its icon: Material Symbols' outlined glyph of the tone (error, check_circle, warning, info), as drawn */
 .zauber-alert-icon {
   flex: none;
   width: var(--zauber-size-icon);
   height: var(--zauber-size-icon);
+  font-size: var(--zauber-size-icon);
   color: var(--zauber-color-text-secondary);
 }
 
@@ -718,7 +721,7 @@ button:not(:disabled):hover > .zauber-swatch {
   align-items: flex-start;
   gap: var(--zauber-space-3);
   margin-bottom: var(--zauber-space-4);
-  padding: var(--zauber-space-3) var(--zauber-space-4);
+  padding: calc(var(--zauber-space-3) + var(--zauber-space-1) / 2) var(--zauber-space-4);
   border: var(--rz-border-width) solid color-mix(in srgb, var(--zauber-color-danger) 30%, transparent);
   border-radius: var(--zauber-radius-lg);
   background: var(--zauber-color-danger-tint);
@@ -4815,16 +4818,18 @@ button.zauber-tree-load-more {
    .zauber-editor-states are E01-E06's, above; .zauber-ro.rte and .zauber-ro.code are these editors'. ---- */
 
 /* TailwindAlert Compact: the small notice under the control it is about (an editor's warning: an unknown API key, the
-   map's missing key, an SEO length; editors/e11-a, e13-a), a step below it; one line in the small type, no bold title */
+   map's missing key, an SEO length; editors/e11-a, e13-a), a step below it; one line in the small type, no bold title.
+   The mock-ups' .zeb-alert-sm, as the cropper's small alert (zauber-alert-sm): 10px by 12px, a 10px gap (ZA-1010) */
 .zauber-alert-compact {
-  gap: var(--zauber-space-2);
+  gap: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2);
   margin-top: var(--zauber-space-2);
-  padding: var(--zauber-space-2) var(--zauber-space-3);
+  padding: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2) var(--zauber-space-3);
 }
 
 .zauber-alert-compact .zauber-alert-icon {
   width: var(--zauber-size-icon-sm);
   height: var(--zauber-size-icon-sm);
+  font-size: var(--zauber-size-icon-sm);
 }
 
 .zauber-alert-compact .zauber-alert-title {
