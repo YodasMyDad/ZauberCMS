@@ -5,6 +5,7 @@
 @using ZauberCMS.Core.Shared
 @using ZauberCMS.Core.Plugins
 @using ZauberCMS.Components.Editors.Dialogs
+@using ZauberCMS.Components.Admin.ContentSection.Dialogs
 @using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Content.Mapping
@@ -117,6 +118,7 @@ else if (!Loading)
     [Inject] public TreeState TreeState { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] public ValidateService<Content> ValidateService { get; set; } = null!;
+    [Inject] public DialogService DialogService { get; set; } = null!;
 
     // The editor's messages, each under its field (Docs/AdminUI.md "Validation next to the field"); a block's panel has its own
     private readonly FormValidation _validation = new();
@@ -466,9 +468,18 @@ else if (!Loading)
         }
     </text>;
 
-    // The summary of a refused save, and a binned page's notice with Restore (it shows no Save: ZA-524, D421)
+    // The summary of a refused save, and a binned page's notice with Restore (it shows no Save: ZA-524, D421). A page's
+    // summary lists each problem, its field's label as a link to it, under one title per action (R3.8, RV-37; 03-workspace-
+    // content-validation, blocklist/bl-27)
     private RenderFragment Notices => @<text>
-        <FormErrorSummary/>
+        @if (IsPage)
+        {
+            <FormErrorSummary Fields="@SummaryFields" Title="@SummaryTitle" FieldChosen="@ShowField"/>
+        }
+        else
+        {
+            <FormErrorSummary/>
+        }
         <RecycledItemNotice Binned="@WorkingCopy!.Deleted" Restore="@RestoreCallback"/>
     </text>;
 
@@ -632,9 +643,9 @@ else if (!Loading)
 
     // The page's footer (R3.6, RV-24, RV-27; mock-ups 03-workspace-content, 02d, workspace/c02-a): the breadcrumb (the
     // Content section, the ancestors, then the page's name, which ends in an ellipsis), the "Ctrl S to save" hint, then
-    // Save (secondary; Ctrl S presses it, R3.7) and Save and publish with its ▾ menu (the publish role, guide §6.1).
-    // Save and preview (R3.12) goes before Save. Each shows its own work (AdminStateButton); while one runs, the
-    // others wait
+    // Save and preview (tertiary, an icon at 768px and below; Ctrl Shift P presses it, R3.12, c17-a, c17-e), Save
+    // (secondary; Ctrl S presses it, R3.7) and Save and publish with its ▾ menu (the publish role, guide §6.1). Each
+    // shows its own work (AdminStateButton); while one runs, the others wait
     private RenderFragment PageFooter => @<AdminFooterActions SaveShortcut="true">
         <Breadcrumb>
             <RadzenBreadCrumb>
@@ -651,6 +662,21 @@ else if (!Loading)
             </RadzenBreadCrumb>
         </Breadcrumb>
         <ChildContent>
+            @* Its tooltip (c17-a) is shown on hover and focus by ContentEditor.razor.js, which also opens the preview's tab
+               on the click, so a popup blocker allows it (RV-228) *@
+            <div class="zauber-preview-action">
+                <AdminStateButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="visibility"
+                                  Text="@L["content_saveAndPreview"]" Run="@SaveAndPreviewAsync" BusyChanged="@OnSavingChanged"
+                                  Disabled="@_saving" class="zauber-preview-button"
+                                  data-zauber-preview="@ZauberCMS.Core.Content.ContentPreview.WindowName(WorkingCopy!.Id)"
+                                  aria-keyshortcuts="Control+Shift+P" aria-describedby="@_previewTipId"/>
+                <div class="rz-tooltip zauber-preview-tip" role="tooltip" id="@_previewTipId">
+                    <div class="rz-tooltip-content rz-top-tooltip-content">
+                        <span>@L["content_saveAndPreviewTooltip"]</span>
+                        <span class="zauber-kbd" aria-hidden="true">@L["content_saveAndPreviewKeys"]</span>
+                    </div>
+                </div>
+            </div>
             <AdminStateButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_save"]"
                               Run="@(() => SaveAsync(SaveKind.Draft))" BusyChanged="@OnSavingChanged"
                               Disabled="@_saving" data-zauber-save=""
@@ -697,9 +723,9 @@ else if (!Loading)
     /// <summary>An item of the ▾ menu by Save and publish: its text, its icon and what it does.</summary>
     private sealed record PublishMenuItem(string Text, string Icon, Func<Task> Run);
 
-    // The ▾ menu's items, only the real ones (RV-24): Publish with descendants… (R3.13) goes first; then Clear changes
-    // when a saved draft sits over the published page (R3.21, c02-a), and Unpublish last, when the page is published.
-    // None on a new page; with none, there is no ▾
+    // The ▾ menu's items, only the real ones (RV-24): Publish with descendants… (R3.13, c19) first, on every saved page;
+    // then Clear changes when a saved draft sits over the published page (R3.21, c02-a), and Unpublish last, when the
+    // page is published. None on a new page, which has no ▾
     private List<PublishMenuItem> PublishMenuItems
     {
         get
@@ -709,6 +735,8 @@ else if (!Loading)
             {
                 return items;
             }
+
+            items.Add(new PublishMenuItem(L["content_publishWithDescendants"], "public", PublishWithDescendantsAsync));
 
             if (WorkingCopy.UnpublishedContentId != null)
             {
@@ -861,7 +889,7 @@ else if (!Loading)
             ContentType = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = WorkingCopy.ContentTypeId });
             if (ContentType == null)
             {
-                NotificationService.ShowErrorNotification(L["content_unableToFindContentType"]);
+                NotificationService.ToastError(L["content_unableToFindContentType"]);
             }
             else
             {
@@ -905,7 +933,7 @@ else if (!Loading)
                     if (ContentEditorModal != null)
                     {
                         // A side panel holds nothing to show: it says so and closes, as the media form's does
-                        NotificationService.ShowErrorNotification(L["content_unableToLoadContent"]);
+                        NotificationService.ToastError(L["content_unableToLoadContent"]);
                         await ContentEditorModal.CloseAsync(ModalResult.Cancel());
                     }
                 }
@@ -931,7 +959,7 @@ else if (!Loading)
 
             if (ContentType == null)
             {
-                NotificationService.ShowErrorNotification(L["content_unableToFindContentType"]);
+                NotificationService.ToastError(L["content_unableToFindContentType"]);
             }
             else
             {
@@ -1107,7 +1135,7 @@ else if (!Loading)
         ContentType = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = contentTypeId });
         if (ContentType == null)
         {
-            NotificationService.ShowErrorNotification(L["content_contentTypeDoesNotExist"]);
+            NotificationService.ToastError(L["content_contentTypeDoesNotExist"]);
         }
         else
         {
@@ -1141,7 +1169,8 @@ else if (!Loading)
         }
         else
         {
-            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = L["content_itemError", WorkingCopy!.Name ?? string.Empty], Detail = removeUnpublishedContent.Messages.MessagesAsString(), Duration = 4000 });
+            NotificationService.ToastError(L["content_itemError", WorkingCopy!.Name ?? string.Empty],
+                removeUnpublishedContent.Messages.MessagesAsString());
         }
     }
 
@@ -1191,13 +1220,8 @@ else if (!Loading)
                 RootScope = drafts;
                 if (_savedValues.Rebase(edited, WorkingCopy) && !ownChange)
                 {
-                    NotificationService.Notify(new NotificationMessage
-                    {
-                        Severity = NotificationSeverity.Warning,
-                        Summary = L["content_changedElsewhere", WorkingCopy.Name ?? string.Empty],
-                        Detail = L["content_changedElsewhereDetail"],
-                        Duration = 10000
-                    });
+                    NotificationService.ToastWarning(L["content_changedElsewhere", WorkingCopy.Name ?? string.Empty],
+                        L["content_changedElsewhereDetail"]);
                 }
             }
 
@@ -1214,7 +1238,8 @@ else if (!Loading)
             return;
         }
 
-        if (!await ValidateService.CanSave(WorkingCopy!, _validation))
+        // The panel's fields and its summary say why, with no toast (guide §6.7)
+        if (!await ValidateService.CanSave(WorkingCopy!, _validation, notify: false))
         {
             SelectFirstInvalidTab();
             return;
@@ -1226,7 +1251,7 @@ else if (!Loading)
             // Opened the old way (without a scope): nothing would ever save these edits
             Logger.LogWarning("Block editor for {BlockId} was opened without an EditScope; its changes are not kept",
                 WorkingCopy!.Id);
-            NotificationService.ShowErrorNotification(L["content_blockEditorWithoutEditScope"]);
+            NotificationService.ToastError(L["content_blockEditorWithoutEditScope"]);
             return;
         }
 
@@ -1235,8 +1260,9 @@ else if (!Loading)
     }
 
     // A page's save (R3.6): true when it saved, so the pressed button shows "Saved" or "Published" for 2 s (RV-112);
-    // false when it was refused (the fields and the summary say why)
-    private async Task<bool> SaveAsync(SaveKind kind)
+    // false when it was refused (the fields and the summary say why). With preview (Save and preview, R3.12) the saved
+    // draft is shown in the page's preview tab before a new page goes to its own address
+    private async Task<bool> SaveAsync(SaveKind kind, bool preview = false)
     {
         // Nothing is saved from a read-only page (D421): it shows no Save
         if (IsReadOnly || WorkingCopy == null)
@@ -1245,7 +1271,10 @@ else if (!Loading)
         }
 
         _publishMenuOpen = false;
-        if (!await ValidateService.CanSave(WorkingCopy, _validation))
+        // The summary's title says which action was refused (R3.8, RV-37); the fields and the summary say why, with
+        // no toast (guide §6.7)
+        _refusedOnPublish = kind == SaveKind.Publish;
+        if (!await ValidateService.CanSave(WorkingCopy, _validation, notify: false))
         {
             SelectFirstInvalidTab();
             return false;
@@ -1280,25 +1309,28 @@ else if (!Loading)
         if (!result.Success)
         {
             WorkingCopy.Published = wasPublished;
-            // A reason about a field (the URL) under it, on Info or its property tab; the others in the one notification (D232, D273)
+            // A reason about a field (the URL) under it, on Info or its property tab, and in the summary; the others
+            // (a parent page that isn't published, RV-225) in the "Not saved" toast, the one way a server's refusal
+            // the form does not show is told (D232, guide §6.7, s12-f)
             var others = _validation.Add(result.Messages).ToList();
             SelectFirstInvalidTab();
             _validation.FocusFirstError();
-            NotificationService.ShowSaveRefused(_validation, L, others);
+            NotificationService.ToastNotSaved(_validation, others, L);
             return false;
         }
 
-        NotificationService.Notify(new NotificationMessage
+        // What happened, to what (guide §6.7, §7.3): "'Home' saved", "'Home' published", "'Home' unpublished"
+        var name = WorkingCopy.Name ?? string.Empty;
+        NotificationService.ToastSuccess(kind switch
         {
-            Severity = NotificationSeverity.Success,
-            Summary = L["content_itemSaved", WorkingCopy.Name ?? string.Empty],
-            Detail = "",
-            Duration = 4000
+            SaveKind.Publish => L["content_itemPublished", name],
+            SaveKind.Unpublish => L["content_itemUnpublished", name],
+            _ => L["content_itemSaved", name]
         });
         var warnings = result.Messages.Where(m => m.MessageType == ResultMessageType.Warning).ToList();
         if (warnings.Count > 0)
         {
-            NotificationService.ShowNotifications(warnings, L);
+            NotificationService.ToastMessages(warnings, L);
         }
 
         if (ParentId != null)
@@ -1314,6 +1346,13 @@ else if (!Loading)
         // Saved: these edits are stored now (and the reload below starts a new scope anyway)
         RootScope = ContentEditScope.CreateRoot();
         RememberSavedValues();
+
+        if (preview)
+        {
+            // Before a new page's editor goes to its own address and is drawn again (its script with it)
+            await InvokeFooterScriptAsync("showPreview", ZauberCMS.Core.Content.ContentPreview.WindowName(WorkingCopy.Id),
+                NavigationManager.ToSiteUrl(ZauberCMS.Core.Content.ContentPreview.Url(WorkingCopy.Id)));
+        }
 
         // Once, for the page; this editor reloads from it, so its state matches what is stored (ZA-039)
         await AppState.NotifyContentSaved(WorkingCopy, AuthState.User.GetUserName()!);
@@ -1437,6 +1476,251 @@ else if (!Loading)
         }
     }
 
+    // ---- The summary of a refused save (R3.8, RV-37, RV-226; 03-workspace-content-validation, blocklist/bl-27) ----
+
+    // Which action the summary is for: Save and publish's "Fix N problems before publishing", else (Save, Save and
+    // preview) "Fix N problems before this page can be saved"
+    private bool _refusedOnPublish;
+
+    private string SummaryTitle(int count) => _refusedOnPublish
+        ? L.Plural("content_fixProblems", count).Value
+        : L.Plural("content_fixProblemsSave", count).Value;
+
+    // The page's fields in the order the workspace shows them, for the summary's links: the name in the band, each tab's
+    // properties, then Info's URL. A field not in view says where it is first: "SEO › Meta description" (03)
+    private IReadOnlyList<FormErrorSummaryField> SummaryFields()
+    {
+        var fields = new List<FormErrorSummaryField> { new(nameof(Content.Name), L["general_name"]) };
+        var tabs = VisibleTabs;
+        for (var i = 0; i < tabs.Count; i++)
+        {
+            var inView = !_showInfo && i == SelectedTabIndex;
+            foreach (var property in TabPropertyOrder.Order(AllProperties, tabs[i].Alias, IsOwnProperty))
+            {
+                var label = property.Name ?? property.Alias ?? string.Empty;
+                fields.Add(new FormErrorSummaryField(ValidationFields.PropertyValue(property.Id),
+                    inView ? label : L["content_problemOnTab", tabs[i].Name ?? string.Empty, label]));
+            }
+        }
+
+        var url = L["general_url"].Value;
+        fields.Add(new FormErrorSummaryField(nameof(Content.Url),
+            _showInfo ? url : L["content_problemOnTab", L["content_workspaceInfo"].Value, url]));
+        return fields;
+    }
+
+    // A summary link was chosen: the tab (or Info) its field is on is shown; the summary then focuses the field
+    private void ShowField(string field)
+    {
+        if (field == nameof(Content.Url))
+        {
+            _showInfo = true;
+            return;
+        }
+
+        var tabs = VisibleTabs;
+        for (var i = 0; i < tabs.Count; i++)
+        {
+            if (PropertyValueFields(tabs[i]).Contains(field))
+            {
+                _showInfo = false;
+                SelectedTabIndex = i;
+                return;
+            }
+        }
+    }
+
+    // ---- Save and preview (R3.12, RV-30, RV-156, RV-228; workspace/c17-a, c17-e) ----
+
+    private readonly string _previewTipId = $"previewTip{Guid.NewGuid():N}";
+
+    // Saves as Save does, then shows the saved draft in the page's preview tab ("zauberpreview-{id}"), which the click
+    // opened (ContentEditor.razor.js) so a popup blocker allows it; a refused or failed save closes the tab it opened.
+    // True when it saved (the button shows "Saved" for 2 s)
+    private async Task<bool> SaveAndPreviewAsync()
+    {
+        var id = WorkingCopy?.Id;
+        var saved = await SaveAsync(SaveKind.Draft, preview: true);
+        if (!saved && id is { } contentId)
+        {
+            await InvokeFooterScriptAsync("cancelPreview", ZauberCMS.Core.Content.ContentPreview.WindowName(contentId));
+        }
+
+        return saved;
+    }
+
+    // ---- Publish with descendants… (R3.13, RV-31, RV-227; workspace/c19-a…c19-f) ----
+
+    // The confirm's option, off by default: drafts and the pages under them are published too
+    private bool _includeUnpublished;
+
+    // A sentence's names, read with markers and split there, so the sentence is one text and neither it nor a name
+    // is rendered as markup
+    private const string FirstMarker = "\u0001";
+    private const string SecondMarker = "\u0002";
+
+    // The confirm (c19-a), then, kept open, the progress (c19-b) and the summary (c19-c), or why nothing was published
+    // (c19-d). The page's saved version is published, not its unsaved edits, which stay in the editor on top of it
+    private async Task PublishWithDescendantsAsync()
+    {
+        if (WorkingCopy == null || ContentId is not { } contentId)
+        {
+            return;
+        }
+
+        // Services do no authorisation (D27): the Content section's users only
+        if (!await BackOfficeAccess.CanOpenSectionAsync(AuthState.User, Constants.Sections.ContentSection))
+        {
+            NotificationService.ToastError(L["general_actionFailed"], L["contextMenus_noContentAccess"]);
+            return;
+        }
+
+        var name = Content?.Name ?? WorkingCopy.Name ?? string.Empty;
+        _includeUnpublished = false;
+        await DialogService.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = L["content_publishDescendantsTitle", name],
+            Body = @<PublishDescendantsQuestion PageName="@name"
+                                                IncludeUnpublishedChanged="@((bool include) => _includeUnpublished = include)"/>,
+            ConfirmText = L["content_publishDescendantsConfirm"],
+            Icon = "public",
+            IconTone = AdminConfirmTone.Info,
+            RunningTitle = L["content_publishDescendantsRunningTitle", name],
+            BusyText = L["content_publishing"],
+            ProgressLabel = L["content_publishDescendantsProgressLabel"],
+            RunAsync = progress => RunPublishWithDescendantsAsync(contentId, name, progress)
+        });
+    }
+
+    private async Task<AdminConfirmResult> RunPublishWithDescendantsAsync(Guid contentId, string name,
+        IProgress<AdminConfirmProgress> progress)
+    {
+        HandlerResult<PublishWithDescendantsResult> result;
+        // The page's reload when it changes is the user's own: quiet, its unsaved edits kept (ZA-725)
+        using (Services.GetService(typeof(ContentActionsInProgress)) is ContentActionsInProgress running
+                   ? running.Start(contentId)
+                   : null)
+        {
+            // Asked for here, not injected: a host that renders the editor without the publishing services still can
+            var publishing = (IContentPublishingService)Services.GetService(typeof(IContentPublishingService))!;
+            result = await publishing.PublishContentWithDescendantsAsync(new PublishContentWithDescendantsParameters
+            {
+                ContentId = contentId,
+                IncludeUnpublished = _includeUnpublished,
+                Progress = new InlineProgress<PublishWithDescendantsProgress>(at => progress.Report(new AdminConfirmProgress(
+                    at.Current, at.Total,
+                    L["content_publishDescendantsProgress", at.Current, at.Total],
+                    L["content_publishDescendantsProgressValue", at.Current, at.Total])))
+            });
+
+            if (result.Entity is { } done && done.Published.Count > 0)
+            {
+                // The trees and this editor show what is published now
+                await AppState.NotifyContentSaved(new Content { Id = contentId, Name = name }, AuthState.User.GetUserName()!);
+            }
+        }
+
+        if (!result.Success || result.Entity == null)
+        {
+            return new AdminConfirmResult
+            {
+                Title = L["content_publishDescendantsNothingPublished"],
+                Body = await PublishRefusedAsync(result),
+                Icon = "error",
+                IconTone = AdminConfirmTone.Danger
+            };
+        }
+
+        var listed = result.Entity.NotPublished.Concat(result.Entity.Skipped).Select(p => p.ContentId).ToList();
+        var icons = listed.Count == 0
+            ? new Dictionary<Guid, string?>()
+            : (await ContentService.QueryContentAsync(new QueryContentParameters
+            {
+                Ids = listed, IncludeUnpublished = true, AmountPerPage = listed.Count
+            })).Items.ToDictionary(c => c.Id, c => c.ContentType?.Icon);
+        var summary = result.Entity;
+        return new AdminConfirmResult
+        {
+            Title = L["content_publishDescendantsFinishedTitle"],
+            Body = @<PublishDescendantsSummary PageName="@name" Result="@summary" Icons="@icons"
+                                               Opening="@(() => DialogService.Close(true))"/>,
+            Wide = true
+        };
+    }
+
+    // Why nothing was published (c19-d): a page above that isn't published, named as a link to it, the page in bold;
+    // else what the save said (validation, a save hook, the recycle bin)
+    private async Task<RenderFragment> PublishRefusedAsync(HandlerResult<PublishWithDescendantsResult> result)
+    {
+        var reasons = result.Messages.Where(m => !string.IsNullOrWhiteSpace(m.Message)).Select(m => m.Message).ToList();
+        var page = result.Entity?.NotPublished.FirstOrDefault();
+        var blocking = WorkingCopy == null ? null : await UnpublishedAncestorAsync(WorkingCopy);
+        if (page != null && blocking is { } above && reasons.Count == 1)
+        {
+            var isParent = above.Id == WorkingCopy!.ParentId;
+            var plain = isParent
+                ? L["content_publishRefusedParentNotPublished", page.Name ?? string.Empty, above.Name ?? string.Empty].Value
+                : L["content_publishRefusedAncestorNotPublished", page.Name ?? string.Empty, above.Name ?? string.Empty].Value;
+            if (plain == reasons[0])
+            {
+                var marked = isParent
+                    ? L["content_publishRefusedParentNotPublished", FirstMarker, SecondMarker].Value
+                    : L["content_publishRefusedAncestorNotPublished", FirstMarker, SecondMarker].Value;
+                return RefusedSentence(marked, page.Name, above);
+            }
+        }
+
+        return @<div role="alert">
+            @foreach (var reason in reasons)
+            {
+                <p class="zauber-dlg-text">@reason</p>
+            }
+        </div>;
+    }
+
+    private RenderFragment RefusedSentence(string marked, string? pageName, Content above)
+    {
+        // The text round the two names, in the order the translation has them
+        var first = marked.IndexOf(FirstMarker, StringComparison.Ordinal);
+        var second = marked.IndexOf(SecondMarker, StringComparison.Ordinal);
+        var parts = marked.Split([FirstMarker, SecondMarker], StringSplitOptions.None);
+        RenderFragment pageFragment = @<b>@pageName</b>;
+        RenderFragment aboveFragment = @<a href="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{above.Id}")"
+                                           @onclick="@(() => DialogService.Close(true))">@above.Name</a>;
+        var firstFragment = first <= second ? pageFragment : aboveFragment;
+        var secondFragment = first <= second ? aboveFragment : pageFragment;
+        return @<div role="alert">
+            <p class="zauber-dlg-text">@parts[0]@firstFragment@(parts.Length > 1 ? parts[1] : null)@secondFragment@(parts.Length > 2 ? parts[2] : null)</p>
+        </div>;
+    }
+
+    // The highest page above this one that isn't published or is in the recycle bin, as the publish rule finds it (RV-140)
+    private async Task<Content?> UnpublishedAncestorAsync(Content content)
+    {
+        var ancestorIds = content.Path.Where(id => id != content.Id).ToList();
+        if (content.ParentId is { } parentId && !ancestorIds.Contains(parentId))
+        {
+            ancestorIds.Add(parentId);
+        }
+
+        if (ancestorIds.Count == 0)
+        {
+            return null;
+        }
+
+        var ancestors = (await ContentService.QueryContentAsync(new QueryContentParameters
+        {
+            Ids = ancestorIds, IncludeUnpublished = true, IncludeDeleted = true, AmountPerPage = ancestorIds.Count
+        })).Items.ToDictionary(c => c.Id);
+        return ancestorIds.Select(id => ancestors.GetValueOrDefault(id)).FirstOrDefault(a => a is { } x && (!x.Published || x.Deleted));
+    }
+
+    // A progress that reports on the caller's thread at once (the service's progress reaches the confirm as it comes)
+    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
+
     private Content CreateWorkingCopy(Content source)
     {
         var workingCopy = new Content();
@@ -1512,13 +1796,13 @@ else if (!Loading)
         var result = await RecycleBinRestore.RestoreContentAsync(ContentService, MembershipService, AppState, WorkingCopy.Id, place);
         if (result == null)
         {
-            NotificationService.ShowErrorNotification(L["content_unableToLoadContent"]);
+            NotificationService.ToastError(L["content_unableToLoadContent"]);
             return;
         }
 
         if (result.Success)
         {
-            NotificationService.ShowSuccessNotification(L["contextMenus_itemRestored", name]);
+            NotificationService.ToastSuccess(L["contextMenus_itemRestored", name]);
             // The change reloads the editor (HandleContentChanged); a page someone else restored first is read here
             if (WorkingCopy?.Deleted == true)
             {
@@ -1532,7 +1816,7 @@ else if (!Loading)
 
         if (!result.Success || result.Messages.Count != 0)
         {
-            NotificationService.ShowNotifications(result.Messages, L);
+            NotificationService.ToastMessages(result.Messages, L);
         }
     }
 

@@ -1,0 +1,30 @@
+@* What Publish with descendants asks (UI redesign R3.13, RV-31; mock-up workspace/c19-a), the body of its confirm: what
+   goes live, what stays as it is, and its one option, "Include unpublished pages", off by default (a check box: it
+   takes effect when the verb is pressed, guide §6.2). The check box is this component's own, so it shows each click in
+   the dialog; the editor is told the answer *@
+<p class="zauber-dlg-text">@_question[0]<b>@PageName</b>@(_question.Length > 1 ? _question[1] : null)</p>
+<p class="zauber-dlg-text">@L["content_publishDescendantsDraftsText"]</p>
+<div class="zauber-dlg-check">
+    <RadzenCheckBox TValue="bool" @bind-Value="@_include" @bind-Value:after="@(() => IncludeUnpublishedChanged.InvokeAsync(_include))"
+                    Name="@_checkBoxName"/>
+    <RadzenLabel Text="@L["content_publishDescendantsIncludeUnpublished"]" Component="@_checkBoxName" class="rz-chkbox-label"/>
+</div>
+
+@code {
+    /// <summary>The name of the page it is asked for, shown in bold.</summary>
+    [Parameter, EditorRequired] public string PageName { get; set; } = string.Empty;
+
+    /// <summary>The option was ticked or cleared: true to publish unpublished pages too.</summary>
+    [Parameter] public EventCallback<bool> IncludeUnpublishedChanged { get; set; }
+
+    private readonly string _checkBoxName = $"publishIncludeUnpublished{Guid.NewGuid():N}";
+    private bool _include;
+
+    // The first line, read with a marker for the page's name and split there, so the line is one text and neither it
+    // nor the name is rendered as markup
+    private const string Marker = "\u0001";
+    private string[] _question = [string.Empty];
+
+    protected override void OnParametersSet() =>
+        _question = L["content_publishDescendantsText", Marker].Value.Split(Marker, 2);
+}

@@ -7,7 +7,8 @@ namespace ZauberCMS.Admin.E2E.Workspace;
 /// <summary>
 /// The content workspace's footer (R3.6, R3.21, R3.7; UI-UX guide §6.8, §7.3; mock-ups 03-workspace-content, 02d,
 /// workspace/c02-a): the breadcrumb, "Ctrl S to save", Save, and Save and publish with its ▾ menu of only the real
-/// items (Clear changes with a saved draft, Unpublish when published), opening upward, by mouse and keyboard.
+/// items (Publish with descendants… on every saved page, Clear changes with a saved draft, Unpublish when published),
+/// opening upward, by mouse and keyboard.
 /// </summary>
 public partial class ContentWorkspaceTests
 {
@@ -17,6 +18,7 @@ public partial class ContentWorkspaceTests
     private const string MenuToggle = Footer + " .zauber-publish-toggle";
     private const string Menu = Footer + " .zauber-publish-menu";
     private const string MenuItemTexts = Menu + " [role=menuitem] > span";
+    private const string PublishWithDescendants = "Publish with descendants…";
 
     [Fact]
     public async Task Save_draft_then_publish_then_unpublish()
@@ -28,13 +30,15 @@ public partial class ContentWorkspaceTests
             var page = await OpenAsync(context, created.Id);
 
             // The breadcrumb: the Content section, the ancestors, then the page; the hint; a page never published has
-            // no ▾ (nothing to clear, nothing to unpublish)
+            // only Publish with descendants… in its ▾ (nothing to clear, nothing to unpublish; R3.13)
             await Assertions.Expect(page.Locator($"{Footer} .rz-breadcrumb-item"))
                 .ToHaveTextAsync(["Content", "Home", "Legal", "Footer draft"]);
             await Assertions.Expect(page.Locator($"{Footer} .rz-breadcrumb-item").Last.Locator("a")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator($"{Footer} .zauber-footer-hint")).ToHaveTextAsync("Ctrl S to save");
             await Assertions.Expect(page.Locator(Badge)).ToHaveTextAsync("Not published");
-            await Assertions.Expect(page.Locator(MenuToggle)).ToHaveCountAsync(0);
+            await page.Locator(MenuToggle).ClickAsync();
+            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync([PublishWithDescendants]);
+            await page.Keyboard.PressAsync("Escape");
 
             // Save: the page as a draft, still not published; the button says so for 2 s
             await Heading(page).FillAsync("Footer draft, saved");
@@ -51,13 +55,14 @@ public partial class ContentWorkspaceTests
             await Assertions.Expect(page.Locator(Badge)).ToHaveTextAsync("Published");
             Assert.True((await site.Data.GetPageAsync(created.Id))!.Published);
 
-            // The ▾ now has Unpublish only (no saved draft); it takes the page off the site
+            // The ▾ now has Unpublish too (no saved draft); it takes the page off the site
             await Assertions.Expect(page.Locator(MenuToggle)).ToHaveAttributeAsync("aria-expanded", "false");
             await page.Locator(MenuToggle).ClickAsync();
-            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync(["Unpublish"]);
+            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync([PublishWithDescendants, "Unpublish"]);
             await page.Locator(Menu).GetByRole(AriaRole.Menuitem, new() { Name = "Unpublish" }).ClickAsync();
             await Assertions.Expect(page.Locator(Badge)).ToHaveTextAsync("Not published");
-            await Assertions.Expect(page.Locator(MenuToggle)).ToHaveCountAsync(0);
+            await page.Locator(MenuToggle).ClickAsync();
+            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync([PublishWithDescendants]);
             Assert.False((await site.Data.GetPageAsync(created.Id))!.Published);
             await AdminPage.AssertNoErrorAsync(page);
         }
@@ -79,7 +84,7 @@ public partial class ContentWorkspaceTests
             await using var context = await site.NewContextAsync(1440, 900);
             var page = await OpenAsync(context, created.Id);
             await page.Locator(MenuToggle).ClickAsync();
-            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync(["Unpublish"]);
+            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync([PublishWithDescendants, "Unpublish"]);
             await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(page.Locator(Menu)).ToHaveCountAsync(0);
 
@@ -92,14 +97,14 @@ public partial class ContentWorkspaceTests
             Assert.Equal("A draft heading", Value(stored!.UnpublishedContent!.JsonContent, "heading"));
 
             await page.Locator(MenuToggle).ClickAsync();
-            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync(["Clear changes", "Unpublish"]);
+            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync([PublishWithDescendants, "Clear changes", "Unpublish"]);
             await page.Locator(Menu).GetByRole(AriaRole.Menuitem, new() { Name = "Clear changes" }).ClickAsync();
 
             await Assertions.Expect(page.Locator(Badge)).ToHaveTextAsync("Published");
             await Assertions.Expect(Heading(page)).ToHaveValueAsync(name);
             Assert.Null((await site.Data.GetPageAsync(created.Id))!.UnpublishedContent);
             await page.Locator(MenuToggle).ClickAsync();
-            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync(["Unpublish"]);
+            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync([PublishWithDescendants, "Unpublish"]);
             await AdminPage.AssertNoErrorAsync(page);
         }
         finally
@@ -136,21 +141,25 @@ public partial class ContentWorkspaceTests
             Assert.Equal(toggle.X + toggle.Width, menu.X + menu.Width, 1);
 
             // Down and Up move round it; Escape closes it and the focus is on the ▾
+            await Assertions.Expect(items).ToHaveCountAsync(3);
             await page.Keyboard.PressAsync("ArrowDown");
             await Assertions.Expect(items.Nth(1)).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("ArrowDown");
             await page.Keyboard.PressAsync("ArrowDown");
             await Assertions.Expect(items.First).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("ArrowUp");
-            await Assertions.Expect(items.Nth(1)).ToBeFocusedAsync();
+            await Assertions.Expect(items.Nth(2)).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(page.Locator(Menu)).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator(MenuToggle)).ToBeFocusedAsync();
             await Assertions.Expect(page.Locator(MenuToggle)).ToHaveAttributeAsync("aria-expanded", "false");
 
-            // Enter on the ▾, Enter on Clear changes: the published version, no draft, the focus back on the ▾
+            // Enter on the ▾, Down and Enter on Clear changes: the published version, no draft, the focus back on the ▾
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(items.First).ToBeFocusedAsync();
-            await Assertions.Expect(items.First).ToHaveAccessibleNameAsync("Clear changes");
+            await Assertions.Expect(items.First).ToHaveAccessibleNameAsync(PublishWithDescendants);
+            await page.Keyboard.PressAsync("ArrowDown");
+            await Assertions.Expect(items.Nth(1)).ToHaveAccessibleNameAsync("Clear changes");
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(page.Locator(Badge)).ToHaveTextAsync("Published");
             await Assertions.Expect(Heading(page)).ToHaveValueAsync(name);
@@ -236,7 +245,8 @@ public partial class ContentWorkspaceTests
             await Assertions.Expect(page.Locator(PublishButton)).ToHaveAccessibleNameAsync("Save and publish");
 
             await Assertions.Expect(page.Locator(Badge)).ToHaveTextAsync("Not published");
-            await Assertions.Expect(page.Locator(MenuToggle)).ToHaveCountAsync(0);
+            await page.Locator(MenuToggle).ClickAsync();
+            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync([PublishWithDescendants]);
             Assert.False((await site.Data.GetPageAsync(created.Id))!.Published);
         }
         finally
@@ -245,9 +255,10 @@ public partial class ContentWorkspaceTests
         }
     }
 
-    // RV-24, c19-d: plain Save and publish is refused while the parent isn't published, as Umbraco refuses it. The rule
-    // is Core's (ContentPublishTests.Publish_refused_when_parent_not_published), built on ui-p3j
-    [Fact(Skip = "R3.6: the parent-not-published refusal is a Core rule built on ui-p3j; the next wave wires it")]
+    // RV-24, RV-225: plain Save and publish is refused while the parent isn't published, as Umbraco refuses it
+    // (ContentPublishTests.Publish_refused_when_parent_not_published, Core). Not a field's problem, so no summary: the
+    // "Not saved" toast gives the reason, as Umbraco's notification does; the status and the ▾ say what is stored
+    [Fact]
     public async Task Publish_under_unpublished_parent_is_refused()
     {
         var parent = await site.Data.CreatePageAsync("Footer parent draft", site.Data.LegalId, published: false);
@@ -256,10 +267,24 @@ public partial class ContentWorkspaceTests
         {
             await using var context = await site.NewContextAsync(1440, 900);
             var page = await OpenAsync(context, child.Id);
+            await Heading(page).FillAsync("Not to be saved");
             await page.Locator(PublishButton).ClickAsync();
+
+            var toast = page.Locator(".zauber-toasts .zauber-toast.err");
+            await Assertions.Expect(toast.Locator(".zauber-toast-title")).ToHaveTextAsync("Not saved");
+            await Assertions.Expect(toast).ToContainTextAsync(
+                "Footer child can't be published because its parent page, Footer parent draft, isn't published. Publish that page first.");
             await Assertions.Expect(page.Locator(PublishButton)).ToHaveAccessibleNameAsync("Save and publish");
             await Assertions.Expect(page.Locator(Badge)).ToHaveTextAsync("Not published");
-            Assert.False((await site.Data.GetPageAsync(child.Id))!.Published);
+            await Assertions.Expect(page.Locator(".zauber-ws .zauber-form-errors")).ToHaveCountAsync(0);
+            await page.Locator(MenuToggle).ClickAsync();
+            await Assertions.Expect(page.Locator(MenuItemTexts)).ToHaveTextAsync([PublishWithDescendants]);
+
+            // Nothing was saved: neither the publish nor the edit
+            var stored = await site.Data.GetPageAsync(child.Id);
+            Assert.False(stored!.Published);
+            Assert.Equal("Footer child", Value(stored, "heading"));
+            await AdminPage.AssertNoErrorAsync(page);
         }
         finally
         {

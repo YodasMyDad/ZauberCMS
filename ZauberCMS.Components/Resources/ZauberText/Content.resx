@@ -476,4 +476,112 @@
     <value>Publishing…</value>
     <comment>Save and publish while it runs (guide §6.1, s12-g)</comment>
   </data>
+  <data name="content_fixProblems_one" xml:space="preserve">
+    <value>Fix {0} problem before publishing</value>
+    <comment>Plural form. The title of the content page's validation summary after Save and publish was refused for field problems (R3.8; mock-up 03-workspace-content-validation). {0} = the number of problems listed under it.</comment>
+  </data>
+  <data name="content_fixProblems_other" xml:space="preserve">
+    <value>Fix {0} problems before publishing</value>
+    <comment>Plural form. The title of the content page's validation summary after Save and publish was refused for field problems (R3.8; mock-up 03-workspace-content-validation). {0} = the number of problems listed under it.</comment>
+  </data>
+  <data name="content_fixProblemsSave_one" xml:space="preserve">
+    <value>Fix {0} problem before this page can be saved</value>
+    <comment>Plural form. The title of the content page's validation summary after Save (or Save and preview) was refused for field problems (R3.8, RV-37; mock-up blocklist/bl-27). {0} = the number of problems listed under it.</comment>
+  </data>
+  <data name="content_fixProblemsSave_other" xml:space="preserve">
+    <value>Fix {0} problems before this page can be saved</value>
+    <comment>Plural form. The title of the content page's validation summary after Save (or Save and preview) was refused for field problems (R3.8, RV-37; mock-up blocklist/bl-27). {0} = the number of problems listed under it.</comment>
+  </data>
+  <data name="content_problemOnTab" xml:space="preserve">
+    <value>{0} › {1}</value>
+    <comment>An item of the content page's validation summary whose field is on another tab or view than the one shown: "SEO › Meta description" (R3.8, 03). {0} = the tab's or view's name; {1} = the field's label</comment>
+  </data>
+  <data name="content_itemPublished" xml:space="preserve">
+    <value>'{0}' published</value>
+    <comment>Toast after Save and publish (guide §6.7, §7.3). {0} = the page's name</comment>
+  </data>
+  <data name="content_itemUnpublished" xml:space="preserve">
+    <value>'{0}' unpublished</value>
+    <comment>Toast after Unpublish in the Save and publish menu (guide §6.7). {0} = the page's name</comment>
+  </data>
+  <data name="content_saveAndPreview" xml:space="preserve">
+    <value>Save and preview</value>
+    <comment>The content page's footer action that saves, then shows the saved draft in a new tab (R3.12; c17-a). An icon with this as its name at 768px and below</comment>
+  </data>
+  <data name="content_saveAndPreviewTooltip" xml:space="preserve">
+    <value>Save, then open the draft in a new tab</value>
+    <comment>Save and preview's tooltip (R3.12; c17-a), before its keys</comment>
+  </data>
+  <data name="content_saveAndPreviewKeys" xml:space="preserve">
+    <value>Ctrl Shift P</value>
+    <comment>Save and preview's keys, in its tooltip's key cap (R3.12; c17-a)</comment>
+  </data>
+  <data name="content_publishWithDescendants" xml:space="preserve">
+    <value>Publish with descendants…</value>
+    <comment>The first item of the Save and publish menu: publishes the page and the pages under it (R3.13; c19)</comment>
+  </data>
+  <data name="content_publishDescendantsTitle" xml:space="preserve">
+    <value>Publish '{0}' and the pages under it?</value>
+    <comment>Publish with descendants' confirm, its title (R3.13; c19-a). {0} = the page's name</comment>
+  </data>
+  <data name="content_publishDescendantsText" xml:space="preserve">
+    <value>{0} and every published page under it go live with their saved changes.</value>
+    <comment>Publish with descendants' confirm, its first line (c19-a). {0} = the page's name, shown in bold</comment>
+  </data>
+  <data name="content_publishDescendantsDraftsText" xml:space="preserve">
+    <value>Unpublished pages, and the pages under them, stay as they are unless you include them.</value>
+    <comment>Publish with descendants' confirm, its second line, over the Include unpublished pages check box (c19-a)</comment>
+  </data>
+  <data name="content_publishDescendantsIncludeUnpublished" xml:space="preserve">
+    <value>Include unpublished pages</value>
+    <comment>Publish with descendants' one option, a check box, off by default (c19-a)</comment>
+  </data>
+  <data name="content_publishDescendantsConfirm" xml:space="preserve">
+    <value>Publish with descendants</value>
+    <comment>Publish with descendants' confirm, the button that publishes (c19-a)</comment>
+  </data>
+  <data name="content_publishDescendantsRunningTitle" xml:space="preserve">
+    <value>Publishing '{0}' and the pages under it</value>
+    <comment>Publish with descendants' dialog while it publishes, its title (c19-b). {0} = the page's name</comment>
+  </data>
+  <data name="content_publishDescendantsProgress" xml:space="preserve">
+    <value>Publishing page {0} of {1}…</value>
+    <comment>Publish with descendants' progress, over its bar (c19-b). {0} = the page it is on; {1} = the pages in all</comment>
+  </data>
+  <data name="content_publishDescendantsProgressValue" xml:space="preserve">
+    <value>{0} of {1} pages</value>
+    <comment>Publish with descendants' progress bar's value in words, read by screen readers (c19-b). {0} = the page it is on; {1} = the pages in all</comment>
+  </data>
+  <data name="content_publishDescendantsProgressLabel" xml:space="preserve">
+    <value>Publishing progress</value>
+    <comment>Publish with descendants' progress bar's name, read by screen readers (c19-b)</comment>
+  </data>
+  <data name="content_publishDescendantsFinishedTitle" xml:space="preserve">
+    <value>Publishing finished</value>
+    <comment>Publish with descendants' dialog once it has run, its title (c19-c)</comment>
+  </data>
+  <data name="content_publishDescendantsPublished_one" xml:space="preserve">
+    <value>{1} and {0} page under it published</value>
+    <comment>Plural form. Publish with descendants' summary, its first line (c19-c). {0} = the pages under it now published; {1} = the page's name, shown in bold</comment>
+  </data>
+  <data name="content_publishDescendantsPublished_other" xml:space="preserve">
+    <value>{1} and {0} pages under it published</value>
+    <comment>Plural form. Publish with descendants' summary, its first line (c19-c). {0} = the pages under it now published; {1} = the page's name, shown in bold</comment>
+  </data>
+  <data name="content_publishDescendantsPublishedOnly" xml:space="preserve">
+    <value>{0} published</value>
+    <comment>Publish with descendants' summary, its first line when no page under it was published (c19-c). {0} = the page's name, shown in bold</comment>
+  </data>
+  <data name="content_publishDescendantsNotPublishedGroup" xml:space="preserve">
+    <value>Not published ({0})</value>
+    <comment>Publish with descendants' summary, the heading over the pages that could not be published, each with why (c19-c). {0} = how many</comment>
+  </data>
+  <data name="content_publishDescendantsUnpublishedGroup" xml:space="preserve">
+    <value>Left unpublished ({0})</value>
+    <comment>Publish with descendants' summary, the heading over the unpublished pages it left as they are (c19-c). {0} = how many</comment>
+  </data>
+  <data name="content_publishDescendantsNothingPublished" xml:space="preserve">
+    <value>Nothing was published</value>
+    <comment>Publish with descendants' dialog when the page itself could not be published, its title (c19-d); the reason under it</comment>
+  </data>
 </root>

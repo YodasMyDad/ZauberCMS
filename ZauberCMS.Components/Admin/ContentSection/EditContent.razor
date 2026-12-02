@@ -110,9 +110,9 @@ else
         var name = now?.Name ?? Content?.Name ?? string.Empty;
         if (EntityPages.ByAnotherUser(username, me))
         {
-            NotificationService.ShowWarningNotification(now == null
+            NotificationService.ToastWarning(now == null
                 ? L["content_pageDeletedBy", name, username]
-                : L["content_pageBinnedBy", name, username], duration: 10000);
+                : L["content_pageBinnedBy", name, username]);
         }
 
         // Without "Discard changes?": the page's edits, and its block panels', cannot be saved any more (ZA-351)

@@ -101,6 +101,104 @@ public class PreviewTests(AdminSite site)
         }
     }
 
+    // R3.12 (c17-a, c17-e; RV-30, RV-156): the footer's Save and preview saves the draft, then shows it in the page's
+    // named tab, opened on the click; again, by Ctrl Shift P, the same tab; refused, the empty tab it opened goes
+    [Fact]
+    public async Task Save_and_preview_saves_then_opens_the_tab()
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+        var published = $"Preview button {suffix}";
+        var created = await site.Data.CreatePageAsync(published, site.Data.LegalId);
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var admin = await context.NewPageAsync();
+            await AdminPage.GotoAsync(admin, $"/admin/content/updatecontent/{created.Id}");
+            var nameBox = admin.Locator(".zauber-ws-head input.zauber-name-input");
+            await nameBox.WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(admin);
+
+            // The footer's first action, tertiary, before Save; its tooltip and keys (c17-a)
+            var button = admin.Locator(".zauber-ws > .zauber-footer-actions [data-zauber-preview]");
+            await Assertions.Expect(button).ToHaveAccessibleNameAsync("Save and preview");
+            await Assertions.Expect(button).ToHaveAttributeAsync("aria-keyshortcuts", "Control+Shift+P");
+            await Assertions.Expect(button).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("rz-variant-text"));
+            var buttons = admin.Locator(".zauber-ws > .zauber-footer-actions .rz-button:visible");
+            await Assertions.Expect(buttons.First).ToHaveAccessibleNameAsync("Save and preview");
+            await Assertions.Expect(buttons.Nth(1)).ToHaveAccessibleNameAsync("Save");
+            await button.HoverAsync();
+            var tip = admin.Locator(".zauber-preview-tip");
+            await Assertions.Expect(tip).ToBeVisibleAsync();
+            await Assertions.Expect(tip).ToContainTextAsync("Save, then open the draft in a new tab");
+            await Assertions.Expect(tip.Locator(".zauber-kbd")).ToHaveTextAsync("Ctrl Shift P");
+            await Assertions.Expect(button).ToHaveAccessibleDescriptionAsync(
+                new System.Text.RegularExpressions.Regex("^Save, then open the draft in a new tab"));
+            await admin.Keyboard.PressAsync("Escape");
+            await Assertions.Expect(tip).ToBeHiddenAsync();
+
+            // Saved as a draft over the published page, then shown in the page's own tab
+            var drafted = $"Drafted {suffix}";
+            await nameBox.FillAsync(drafted);
+            var preview = await admin.RunAndWaitForPopupAsync(() => button.ClickAsync());
+            await AdminPage.WaitForUrlAsync(preview, url => new Uri(url).AbsolutePath == ContentPreview.Url(created.Id));
+            Assert.Equal(ContentPreview.WindowName(created.Id), await preview.EvaluateAsync<string>("() => window.name"));
+            await Assertions.Expect(preview.FrameLocator(Frame).Locator("body")).ToContainTextAsync(drafted);
+            await Assertions.Expect(button).ToHaveAccessibleNameAsync("Saved");
+            var stored = await site.Data.GetPageAsync(created.Id);
+            Assert.Equal(published, stored!.Name);
+            Assert.Equal(drafted, stored.UnpublishedContent!.JsonContent.Name);
+
+            // Ctrl Shift P, typed in the name box: what is typed is saved, and the same tab shows it again
+            var again = $"Drafted again {suffix}";
+            await admin.BringToFrontAsync();
+            await nameBox.FillAsync(again);
+            await admin.Keyboard.PressAsync("Control+Shift+P");
+            await Assertions.Expect(preview.FrameLocator(Frame).Locator("body")).ToContainTextAsync(again,
+                new() { Timeout = 15000 });
+            Assert.Equal(again, (await site.Data.GetPageAsync(created.Id))!.UnpublishedContent!.JsonContent.Name);
+            Assert.Equal(2, context.Pages.Count);
+
+            // Refused (no name), with the preview's tab gone: the empty tab the click opened is closed again
+            await preview.CloseAsync();
+            await nameBox.FillAsync(string.Empty);
+            var blank = await admin.RunAndWaitForPopupAsync(() => button.ClickAsync());
+            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            blank.Close += (_, _) => closed.TrySetResult();
+            if (!blank.IsClosed)
+            {
+                await closed.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+            }
+
+            await Assertions.Expect(admin.Locator(".zauber-ws .zauber-form-errors-fields"))
+                .ToHaveTextAsync("Fix 1 problem before this page can be saved");
+            Assert.Equal(again, (await site.Data.GetPageAsync(created.Id))!.UnpublishedContent!.JsonContent.Name);
+            await AdminPage.AssertNoErrorAsync(admin);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(created.Id);
+        }
+    }
+
+    // c17-e: at 390 Save and preview is its icon, a 44px target named by its words
+    [Fact]
+    public async Task Save_and_preview_is_an_icon_at_390()
+    {
+        await using var context = await site.NewContextAsync(390, 844);
+        var admin = await context.NewPageAsync();
+        await AdminPage.GotoAsync(admin, $"/admin/content/updatecontent/{site.Data.AboutId}");
+        await admin.Locator(".zauber-ws-head input.zauber-name-input").WaitForAsync();
+        await AdminPage.WaitForLoadedAsync(admin);
+
+        var button = admin.Locator(".zauber-ws > .zauber-footer-actions [data-zauber-preview]");
+        await Assertions.Expect(button).ToHaveAccessibleNameAsync("Save and preview");
+        var box = (await button.BoundingBoxAsync())!;
+        Assert.True(box.Width >= 44 && box.Width < 60, $"An icon button, {box.Width}px wide");
+        Assert.True(box.Height >= 44, $"A 44px target, {box.Height}px high");
+        var axe = await AxeReport.RunAsync(admin.Locator(".zauber-ws > .zauber-footer-actions"));
+        Assert.True(axe.Count == 0, "axe: " + string.Join("; ", axe.Select(v => v.Rule + " " + v.Help)));
+    }
+
     [Fact]
     public async Task Signed_out_preview_signs_in_then_returns()
     {

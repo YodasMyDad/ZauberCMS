@@ -38,6 +38,8 @@ ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.ContentVersions
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.CopyContent
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.CultureDomains
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.MoveContent
+ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.PublishDescendantsQuestion
+ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.PublishDescendantsSummary
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.RestrictAccess
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.UnpublishedContentList
 ZauberCMS.Components: ZauberCMS.Components.Admin.ContentSection.Dialogs.VersionComparison
@@ -290,6 +292,8 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.AdminBox
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminConfirm
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminConfirmExtensions
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminConfirmOptions
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminConfirmProgress
+ZauberCMS.Components: ZauberCMS.Components.Shared.AdminConfirmResult
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminConfirmTone
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminContextMenu
 ZauberCMS.Components: ZauberCMS.Components.Shared.AdminEmptyState
@@ -309,6 +313,7 @@ ZauberCMS.Components: ZauberCMS.Components.Shared.EditorRow
 ZauberCMS.Components: ZauberCMS.Components.Shared.FieldErrorCount
 ZauberCMS.Components: ZauberCMS.Components.Shared.FieldMessage
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormErrorSummary
+ZauberCMS.Components: ZauberCMS.Components.Shared.FormErrorSummaryField
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormProtectionFields
 ZauberCMS.Components: ZauberCMS.Components.Shared.FormValidation
 ZauberCMS.Components: ZauberCMS.Components.Shared.GridRowName

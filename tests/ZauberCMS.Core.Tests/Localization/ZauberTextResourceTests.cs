@@ -187,6 +187,8 @@ public partial class ZauberTextResourceTests
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @property.Description",
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @ancestor.Name",
         "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @LoadRegionName",
+        // R3.8 (P3n): the summary's title is read through L.Plural
+        "ZauberCMS.Components/Admin/ContentSection/ContentEditor.razor: @SummaryTitle",
         // 10h-1
 
         // 10h-2

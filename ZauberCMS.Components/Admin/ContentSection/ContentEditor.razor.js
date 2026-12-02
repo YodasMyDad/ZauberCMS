@@ -87,6 +87,7 @@ function onKey(group, state, e) {
 
 // The footer's group (Save and publish, the ▾ and its menu): its keys, once per element
 export function init(group, dotNet) {
+    listenForPreview();
     if (!group) {
         return;
     }
@@ -135,4 +136,165 @@ export function focusToggle(group) {
     }
 
     (toggleOf(group) ?? group.querySelector('.zauber-publish-main'))?.focus();
+}
+
+// ---- Save and preview (Roadmap R3.12, RV-30, RV-156; UI-UX guide §7.3, §9; mock-ups workspace/c17-a, c17-e) ----
+// The click opens the page's preview tab by its name (data-zauber-preview, "zauberpreview-{id}") at once, while the
+// browser still counts it as the user's, so a popup blocker allows it; the editor saves, then points the tab at the
+// preview (showPreview), or closes the empty tab it opened when the save is refused or fails (cancelPreview). A tab
+// already showing the preview is kept. Ctrl Shift P (⌘ Shift P) presses the button, as Ctrl S presses Save, never
+// under a side panel or a dialog (Firefox keeps the keys for a private window, so the button is the main route). Its
+// tooltip shows while the pointer is on it or on the tooltip, or the button has the keyboard's focus; Escape hides it.
+
+let preview = null;
+let previewListening = false;
+
+function isTextField(element) {
+    return element instanceof HTMLTextAreaElement ||
+        (element instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color',
+            'file', 'hidden', 'image'].includes(element.type));
+}
+
+function previewButtonOf(target) {
+    return target instanceof Element ? target.closest('[data-zauber-preview]') : null;
+}
+
+function isBusyOrDisabled(button) {
+    return button.disabled || button.getAttribute('aria-disabled') === 'true';
+}
+
+function onPreviewClick(e) {
+    const button = previewButtonOf(e.target);
+    if (!button || isBusyOrDisabled(button)) {
+        return;
+    }
+
+    const name = button.getAttribute('data-zauber-preview');
+    let win = null;
+    try {
+        win = window.open('', name);
+    } catch {
+        win = null;
+    }
+
+    preview = { name, win };
+    hideTip(button);
+}
+
+function onPreviewKey(e) {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.zauber-preview-tip.is-open').forEach(tip => tip.classList.remove('is-open'));
+        return;
+    }
+
+    if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey || e.isComposing || typeof e.key !== 'string' ||
+        e.key.toLowerCase() !== 'p') {
+        return;
+    }
+
+    const button = [...document.querySelectorAll('.zauber-ws [data-zauber-preview]')].reverse().find(b => b.isConnected);
+    if (!button) {
+        return;
+    }
+
+    e.preventDefault();
+    if (e.repeat || document.querySelector('[data-zauber-panel], .rz-dialog-wrapper') || isBusyOrDisabled(button)) {
+        return;
+    }
+
+    // What is typed in the field that has the focus is sent first, as leaving it would
+    const active = document.activeElement;
+    if (isTextField(active)) {
+        active.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    button.click();
+}
+
+function tipOf(button) {
+    const id = button.getAttribute('aria-describedby');
+    return id ? document.getElementById(id) : null;
+}
+
+function showTip(button) {
+    tipOf(button)?.classList.add('is-open');
+}
+
+function hideTip(button) {
+    tipOf(button)?.classList.remove('is-open');
+}
+
+// The button and its tooltip are one place for the pointer (the tooltip can be hovered, WCAG 1.4.13)
+function onPointer(e, over) {
+    const action = e.target instanceof Element ? e.target.closest('.zauber-preview-action') : null;
+    const button = action?.querySelector('[data-zauber-preview]');
+    if (!button || (e.relatedTarget instanceof Node && action.contains(e.relatedTarget))) {
+        return;
+    }
+
+    if (over) {
+        showTip(button);
+    } else {
+        hideTip(button);
+    }
+}
+
+function onFocus(e, focused) {
+    const button = previewButtonOf(e.target);
+    if (!button) {
+        return;
+    }
+
+    if (focused && button.matches(':focus-visible')) {
+        showTip(button);
+    } else if (!focused) {
+        hideTip(button);
+    }
+}
+
+function listenForPreview() {
+    if (previewListening) {
+        return;
+    }
+
+    previewListening = true;
+    document.addEventListener('click', onPreviewClick, true);
+    document.addEventListener('keydown', onPreviewKey);
+    document.addEventListener('pointerover', e => onPointer(e, true));
+    document.addEventListener('pointerout', e => onPointer(e, false));
+    document.addEventListener('focusin', e => onFocus(e, true));
+    document.addEventListener('focusout', e => onFocus(e, false));
+}
+
+// The save worked: the tab the click opened shows the preview (another one by that name if the first was blocked)
+export function showPreview(name, url) {
+    const win = preview && preview.name === name ? preview.win : null;
+    preview = null;
+    if (win && !win.closed) {
+        try {
+            win.location.href = url;
+            return;
+        } catch {
+            // Not ours to point any more: open it by its name below
+        }
+    }
+
+    window.open(url, name);
+}
+
+// The save was refused or failed: the empty tab the click opened goes (a tab already showing the preview stays)
+export function cancelPreview(name) {
+    const win = preview && preview.name === name ? preview.win : null;
+    preview = null;
+    if (!win || win.closed) {
+        return;
+    }
+
+    try {
+        if (win.location.href === 'about:blank') {
+            win.close();
+        }
+    } catch {
+        // Another site's page: not ours to close
+    }
 }

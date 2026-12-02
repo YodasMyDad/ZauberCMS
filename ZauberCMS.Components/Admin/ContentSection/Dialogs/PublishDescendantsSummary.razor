@@ -1,0 +1,74 @@
+@* What a publish with descendants did (UI redesign R3.13, RV-31; mock-up workspace/c19-c), the body of the confirm's
+   result: the pages now published, then each page not published with its reason and each page left unpublished, each
+   a link to its page. The top page counts with the published ones, those already published as saved too (RV-227) *@
+<p class="zauber-dlg-done" role="status">
+    <RadzenIcon Icon="check_circle" aria-hidden="true"/>
+    <span>@PublishedText</span>
+</p>
+@if (Result.NotPublished.Count > 0)
+{
+    <AdminHeading Role="AdminHeadingRole.Group" Level="3" class="zauber-dlg-group" id="@_notPublishedId">@L["content_publishDescendantsNotPublishedGroup", Result.NotPublished.Count]</AdminHeading>
+    <ul class="zauber-dlg-list" aria-labelledby="@_notPublishedId">
+        @foreach (var item in Result.NotPublished)
+        {
+            <li>@Row(item, item.Reason)</li>
+        }
+    </ul>
+}
+@if (Result.Skipped.Count > 0)
+{
+    <AdminHeading Role="AdminHeadingRole.Group" Level="3" class="zauber-dlg-group" id="@_skippedId">@L["content_publishDescendantsUnpublishedGroup", Result.Skipped.Count]</AdminHeading>
+    <ul class="zauber-dlg-list" aria-labelledby="@_skippedId">
+        @foreach (var item in Result.Skipped)
+        {
+            <li>@Row(item, null)</li>
+        }
+    </ul>
+}
+
+@code {
+    /// <summary>The name of the page it was run on.</summary>
+    [Parameter, EditorRequired] public string PageName { get; set; } = string.Empty;
+
+    /// <summary>What it did.</summary>
+    [Parameter, EditorRequired] public PublishWithDescendantsResult Result { get; set; } = null!;
+
+    /// <summary>Each listed page's type icon, by its id; a page with none shows the page icon.</summary>
+    [Parameter] public IReadOnlyDictionary<Guid, string?>? Icons { get; set; }
+
+    /// <summary>A page's link was chosen: the dialog closes as the editor goes to the page.</summary>
+    [Parameter] public EventCallback Opening { get; set; }
+
+    private readonly string _notPublishedId = $"publishNotPublished{Guid.NewGuid():N}";
+    private readonly string _skippedId = $"publishSkipped{Guid.NewGuid():N}";
+
+    // A sentence's name in bold: the sentence is read with a marker for the name, then split there, so the whole
+    // sentence is one text and neither it nor the name is rendered as markup
+    private const string Marker = "\u0001";
+
+    private RenderFragment PublishedText
+    {
+        get
+        {
+            var under = Result.Published.Count + Result.AlreadyPublished.Count - 1;
+            var text = under > 0
+                ? L.Plural("content_publishDescendantsPublished", under, Marker).Value
+                : L["content_publishDescendantsPublishedOnly", Marker].Value;
+            var parts = text.Split(Marker, 2);
+            return @<text>@parts[0]<b>@PageName</b>@(parts.Length > 1 ? parts[1] : null)</text>;
+        }
+    }
+
+    private RenderFragment Row(PublishWithDescendantsPage item, string? reason) =>
+        @<a class="@(reason == null ? "zauber-dlg-row is-one" : "zauber-dlg-row")"
+            href="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{item.ContentId}")" @onclick="@(() => Opening.InvokeAsync())">
+            <RadzenIcon Icon="@(Icons?.GetValueOrDefault(item.ContentId) is { Length: > 0 } icon ? icon : "article")" aria-hidden="true"/>
+            <span class="zauber-dlg-row-text">
+                <span class="zauber-dlg-row-name">@item.Name</span>
+                @if (!string.IsNullOrWhiteSpace(reason))
+                {
+                    <span class="zauber-dlg-row-why">@reason</span>
+                }
+            </span>
+        </a>;
+}
