@@ -3,7 +3,7 @@
 // was given until then (ZA-486)
 export function init(element, group, pull, put, sort, handle, filter, component, forceFallback, ignoreDomChanges) {
     var sortable = new Sortable(element, {
-        animation: 200,
+        animation: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 200,
         group: {
             name: group,
             pull: pull || true,

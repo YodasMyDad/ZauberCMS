@@ -668,3 +668,21 @@
         padding-inline: var(--zauber-space-3);
     }
 }
+
+/* Reduced motion (guide §9, R9.2, ZA-1507): side panels and modals appear/disappear without slide/fade/pop animation */
+@media (prefers-reduced-motion: reduce) {
+    .fade-in,
+    .fade-out,
+    .bm-container.pop-in .blazored-modal,
+    .bm-container.pop-out .blazored-modal,
+    .side-panel.fade-in,
+    .side-panel.fade-out,
+    .side-panel.fade-in .zauber-panel-sheet,
+    .side-panel.fade-out .zauber-panel-sheet {
+        animation: none;
+    }
+
+    .side-panel .zauber-panel-sheet {
+        transition-duration: 0s;
+    }
+}

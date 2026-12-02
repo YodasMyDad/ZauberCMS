@@ -106,9 +106,36 @@ body { font-family: var(--zauber-font-sans); font-feature-settings: var(--zauber
 .rz-breadcrumb .rz-link:hover { color: var(--zauber-color-text-title); }
 .rz-breadcrumb .rz-label[aria-current] { color: var(--zauber-color-text-title); font-weight: 500; }
 
-/* ---- Reduced motion (audit I4) ---- */
+/* ---- Reduced motion (audit I4, R9.2, ZA-1507): zero every motion token, Radzen transition/animation variable,
+   and hard-coded Radzen transition/shimmer so transitions, spinners and skeletons stop under reduce. ---- */
 @media (prefers-reduced-motion: reduce) {
-  :root { --zauber-motion-fast: 0ms linear; --zauber-motion-base: 0ms linear; --zauber-motion-panel: 0ms linear; --zauber-motion-spin: 0ms linear; --rz-transition: 0ms linear; }
+  :root {
+    --zauber-motion-fast: 0ms linear;
+    --zauber-motion-base: 0ms linear;
+    --zauber-motion-panel: 0ms linear;
+    --zauber-motion-spin: 0ms linear;
+    --rz-transition: 0ms linear;
+    --rz-transition-all: all 0ms linear;
+    --rz-dialog-transition: 0ms linear;
+    --rz-expander-transition: 0ms linear;
+    --rz-ripple-duration: 0s;
+    --rz-duration-short: 0ms;
+    --rz-duration-medium: 0ms;
+    --rz-duration-long: 0ms;
+    --rz-skeleton-animation-duration: 0s;
+  }
+  html { scroll-behavior: auto; }
+  /* Radzen 13.4.0 hard-coded transitions and animations not driven by --rz-* variables */
+  .rz-switch .rz-switch-circle,
+  .rz-switch .rz-switch-circle:before,
+  .rz-tooltip,
+  .rz-event-resize::after { transition-duration: 0s; }
+  .rz-skeleton.rz-skeleton-wave { animation: none; background: var(--rz-skeleton-background-color); }
+  .rz-skeleton.rz-skeleton-pulse,
+  .rz-datatable-loading-content .rzi-circle-o-notch,
+  .rz-progressbar-indeterminate .rz-progressbar-value:before,
+  .rz-progressbar-indeterminate .rz-progressbar-value:after,
+  .rz-progressbar-indeterminate .rz-progressbar-circular-value { animation: none; }
 }
 
 /* Breadcrumb separator: a quiet slash instead of Radzen's » */

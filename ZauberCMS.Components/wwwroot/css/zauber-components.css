@@ -8250,3 +8250,11 @@ input[type="search"]::-webkit-search-cancel-button {
     padding-block: var(--zauber-space-7);
   }
 }
+
+/* ---- Reduced motion (guide §9, R9.2, ZA-1507): stop spinners and scroll-driven animations ---- */
+@media (prefers-reduced-motion: reduce) {
+  .zauber-spin,
+  .zauber-ws-head {
+    animation: none;
+  }
+}

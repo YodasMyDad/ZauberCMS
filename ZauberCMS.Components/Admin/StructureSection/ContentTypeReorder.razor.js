@@ -41,7 +41,7 @@ export function sync(key, root, component) {
         }
 
         view.sortables.set(list, Sortable.create(list, {
-            animation: 150,
+            animation: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 150,
             // Each list its own: a property is not dropped among the tabs, nor in another tab
             group: { name: 'zauber-reorder-' + key + '-' + list.dataset.zauberReorderList, pull: false, put: false },
             handle: list.dataset.zauberReorderHandle,
