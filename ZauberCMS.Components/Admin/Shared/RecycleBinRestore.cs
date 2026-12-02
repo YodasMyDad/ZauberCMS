@@ -74,8 +74,8 @@ internal static class RecycleBinRestore
     /// <summary>
     /// Where to restore a page: <see cref="RestorePlace.Original"/> while the page it was in is live (or it was a root
     /// page, or it is not binned or not stored: the restore says so); else the editor chooses in a side panel
-    /// (<see cref="RestoreToPlace"/>, the top level only when its type is allowed at the root). Null: the panel was
-    /// closed without a choice.
+    /// (<see cref="RestoreToPlace"/>, the top level only when its type is allowed at the root, the pages whose type
+    /// doesn't allow it greyed out, ZA-916). Null: the panel was closed without a choice.
     /// </summary>
     internal static async Task<RestorePlace?> ChooseContentPlaceAsync(IContentService contentService,
         IModalService modalService, IStringLocalizer<ZauberText> text, Guid contentId)
@@ -95,7 +95,8 @@ internal static class RecycleBinRestore
         }
 
         var type = await contentService.GetContentTypeAsync(new GetContentTypeParameters { Id = item.ContentTypeId });
-        return await AskAsync(modalService, text, item.Name, parent?.Name, isMedia: false, type?.AllowAtRoot ?? false);
+        return await AskAsync(modalService, text, item.Name, parent?.Name, isMedia: false, type?.AllowAtRoot ?? false,
+            page: item);
     }
 
     /// <summary>
@@ -127,7 +128,7 @@ internal static class RecycleBinRestore
         { MediaId = mediaId, ChangeParent = place.ChangeParent, ParentId = place.ParentId };
 
     private static async Task<RestorePlace?> AskAsync(IModalService modalService, IStringLocalizer<ZauberText> text,
-        string? itemName, string? parentName, bool isMedia, bool allowTopLevel)
+        string? itemName, string? parentName, bool isMedia, bool allowTopLevel, ContentItem? page = null)
     {
         var parameters = new Dictionary<string, object>
         {
@@ -138,6 +139,11 @@ internal static class RecycleBinRestore
         if (parentName != null)
         {
             parameters.Add(nameof(RestoreToPlace.ParentName), parentName);
+        }
+
+        if (page != null)
+        {
+            parameters.Add(nameof(RestoreToPlace.Page), page);
         }
 
         // The panel's title with Restore's icon (p08-b)

@@ -6,6 +6,12 @@
     color: var(--zauber-color-text);
 }
 
+/* A page's line on what is greyed out (ZA-916), a half step under where it was, as the Copy and Move panels' line sits
+   under their instruction (zauber-components.css .zauber-flow-lede + .zauber-flow-offhelp, c10-f) */
+.zauber-restore-lede + .zauber-flow-offhelp {
+    margin-top: calc(var(--zauber-space-2) * -1);
+}
+
 .zauber-restore-pick {
     margin-top: var(--zauber-space-1);
     padding-top: var(--zauber-space-1);

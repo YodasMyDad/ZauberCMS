@@ -89,4 +89,57 @@ public class ContentRestoreFlowTests(AdminSite site)
             await BinPage.DeleteAsync(site, materials.Id);
         }
     }
+
+    // ZA-916 (RV-245): the places that can't take the page are greyed out, as in the Copy and Move picker (RV-171, c10-f),
+    // so the refusal comes before Restore: News, an Article list, takes articles only; Legal, a Content page, takes it
+    [Fact]
+    public async Task Restore_to_a_place_greys_out_pages_whose_type_refuses_the_page()
+    {
+        var materials = await site.Data.CreatePageAsync("Materials", site.Data.LegalId);
+        var article = await site.Data.CreatePageAsync("Hempcrete in practice", materials.Id);
+        await BinPage.BinAsync(site, materials.Id);
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{article.Id}");
+            await page.Locator(".zauber-recycled-notice button").Filter(new LocatorFilterOptions { HasText = "Restore" }).ClickAsync();
+            var panel = await SidebarTree.PanelAsync(page);
+
+            // One line under where it was says why places are greyed out, and the tree points to it
+            var offHelp = panel.Locator(".zauber-flow-offhelp");
+            await Assertions.Expect(offHelp).ToHaveTextAsync(
+                "Hempcrete in practice can't go under a page whose type doesn't allow it: those places are greyed out.");
+            var offHelpId = await offHelp.GetAttributeAsync("id");
+            Assert.False(string.IsNullOrEmpty(offHelpId));
+            await Assertions.Expect(panel.Locator(".rz-tree")).ToHaveAttributeAsync("aria-describedby", offHelpId!);
+
+            await SidebarTree.ExpandAsync(page, Place(panel, "Home"));
+            await Assertions.Expect(Place(panel, "News")).ToHaveAttributeAsync("aria-disabled", "true");
+            await Assertions.Expect(Place(panel, "Legal")).Not.ToHaveAttributeAsync("aria-disabled", "true");
+            await RecycleBinPageTests.AssertNoAxeViolationsAsync(panel);
+
+            // Choosing a greyed place chooses nothing (a click a browser lets through, forced here): Restore still waits
+            await Place(panel, "News").ClickAsync(new LocatorClickOptions { Force = true });
+            await Assertions.Expect(panel.Locator(".zauber-restore-status")).ToHaveTextAsync("Choose a page in the tree.");
+            // The tree is drawn again from the value after the click: waited for, not read at once
+            await Assertions.Expect(Place(panel, "News")).Not.ToHaveAttributeAsync("aria-selected", "true");
+
+            // A place that takes it: restored there
+            await RecycleBinPageTests.RestoreToLegalAsync(page, panel);
+            await BinPage.WaitUntilAsync(async () => await BinPage.StoredAsync(site, article.Id) is { Deleted: false } live &&
+                                                     live.ParentId == site.Data.LegalId, "The page was not restored under Legal");
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await BinPage.DeleteAsync(site, article.Id);
+            await BinPage.DeleteAsync(site, materials.Id);
+        }
+    }
+
+    // A row of the Restore panel's tree, by the page's name
+    private static ILocator Place(ILocator panel, string name) =>
+        panel.Locator(".rz-treenode-content").Filter(new LocatorFilterOptions
+            { Has = panel.Page.Locator($".zauber-tree-name[title=\"{name}\"]") });
 }

@@ -503,6 +503,10 @@
     <value>{0} will be restored in {1}.</value>
     <comment>Restore to another place: the status once a page or folder is chosen; {0} = the item's name, {1} = the chosen page's or folder's name</comment>
   </data>
+  <data name="shared_restorePlacesGreyedOut" xml:space="preserve">
+    <value>{0} can't go under a page whose type doesn't allow it: those places are greyed out.</value>
+    <comment>Restore to another place, a page (ZA-916): the line above the box of places, as the Copy and Move panels' (content_placesGreyedOut, c10-f); {0} = the page's name</comment>
+  </data>
   <data name="shared_sortBy" xml:space="preserve">
     <value>Sort by</value>
     <comment>Sort panels (a page's children, a media folder's, a navigation editor's items): the name of the group of buttons that put every row in one order at once</comment>
