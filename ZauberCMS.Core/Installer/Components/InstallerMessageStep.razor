@@ -3,33 +3,37 @@
 @if (Model.MessageIsProblem)
 {
     <div class="notice bad" role="alert">
-        @if (Model.MessageLines.Count == 1)
-        {
-            @Model.MessageLines[0]
-        }
-        else
-        {
-            <ul>
-                @foreach (var line in Model.MessageLines)
-                {
-                    <li>@line</li>
-                }
-            </ul>
-        }
+        @InstallerAssets.ErrorIcon
+        <div>
+            @if (Model.MessageLines.Count == 1)
+            {
+                <p>@Model.MessageLines[0]</p>
+            }
+            else
+            {
+                <ul>
+                    @foreach (var line in Model.MessageLines)
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+            }
+        </div>
     </div>
 }
 else
 {
     @foreach (var line in Model.MessageLines)
     {
-        <p>@line</p>
+        <p class="text">@line</p>
     }
 }
 
 @if (Model.MessageLinkUrl != null)
 {
     <div class="actions">
-        <a class="button" href="@Model.MessageLinkUrl">@Model.MessageLinkText</a>
+        <span class="actions-grow"></span>
+        <a class="btn-primary" href="@Model.MessageLinkUrl">@Model.MessageLinkText</a>
     </div>
 }
 

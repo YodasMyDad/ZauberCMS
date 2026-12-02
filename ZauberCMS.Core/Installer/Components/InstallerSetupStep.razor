@@ -1,15 +1,15 @@
 @* Administrator, site, starter content and review are one form, sent once: nothing is saved until the last
    button, so an abandoned install leaves nothing behind. The script shows one part at a time; without it the
    parts follow each other on the page. *@
-<form method="post" action="@Model.FormAction" data-installer data-start="@Model.StartPane">
+<form method="post" action="@Model.FormAction" data-installer data-start="@Model.StartPane" aria-label="@L["installer_install"]">
     <input type="hidden" name="@Model.AntiforgeryFieldName" value="@Model.AntiforgeryToken"/>
     <input type="hidden" name="step" value="setup"/>
 
     @* Above the parts, so a refused install is explained whichever part is open *@
     <InstallerNotices Model="Model"/>
 
-    <section data-pane="admin">
-        <h1>@L["installer_adminHeading"]</h1>
+    <section data-pane="admin" aria-labelledby="h-admin">
+        <h1 id="h-admin">@L["installer_adminHeading"]</h1>
         @if (Model.ExistingSite == null)
         {
             <p class="lead">@L["installer_adminLead"]</p>
@@ -23,81 +23,100 @@
             <p class="lead">@L.Plural("installer_existingLead", Model.ExistingSite.PageCount, Model.ExistingSite.Name)</p>
         }
 
-        <div class="field">
-            <label for="admin-name">@L["installer_userName"]</label>
-            @* Sign-in is by email address: that field is the "username" a password manager should save *@
-            <input type="text" id="admin-name" name="adminName" value="@Model.Setup.AdminName" required maxlength="150" autocomplete="nickname" aria-describedby="admin-name-hint"/>
-            <span class="hint" id="admin-name-hint">@L["installer_adminNameHint"]</span>
-        </div>
-        <div class="field">
-            <label for="admin-email">@L["installer_emailAddress"]</label>
-            <input type="email" id="admin-email" name="adminEmail" value="@Model.Setup.AdminEmail" required maxlength="256" autocomplete="username"/>
-        </div>
-        <div class="field">
-            <label for="admin-password">@L["installer_password"]</label>
-            <div class="with-button">
-                <input type="password" id="admin-password" name="adminPassword" required autocomplete="new-password"
-                       aria-describedby="admin-password-error admin-password-rules"
-                       data-pw-min="@Model.PasswordOptions.RequiredLength"
-                       data-pw-min-msg="@L.Plural("membership_identityPasswordTooShort", Model.PasswordOptions.RequiredLength)"
-                       data-pw-digit="@(Model.PasswordOptions.RequireDigit ? "1" : null)"
-                       data-pw-digit-msg="@(Model.PasswordOptions.RequireDigit ? L["membership_identityPasswordRequiresDigit"].Value : null)"
-                       data-pw-lower="@(Model.PasswordOptions.RequireLowercase ? "1" : null)"
-                       data-pw-lower-msg="@(Model.PasswordOptions.RequireLowercase ? L["membership_identityPasswordRequiresLower"].Value : null)"
-                       data-pw-upper="@(Model.PasswordOptions.RequireUppercase ? "1" : null)"
-                       data-pw-upper-msg="@(Model.PasswordOptions.RequireUppercase ? L["membership_identityPasswordRequiresUpper"].Value : null)"
-                       data-pw-symbol="@(Model.PasswordOptions.RequireNonAlphanumeric ? "1" : null)"
-                       data-pw-symbol-msg="@(Model.PasswordOptions.RequireNonAlphanumeric ? L["membership_identityPasswordRequiresNonAlphanumeric"].Value : null)"
-                       data-pw-unique="@(Model.PasswordOptions.RequiredUniqueChars > 1 ? Model.PasswordOptions.RequiredUniqueChars : null)"
-                       data-pw-unique-msg="@(Model.PasswordOptions.RequiredUniqueChars > 1 ? L.Plural("membership_identityPasswordRequiresUniqueChars", Model.PasswordOptions.RequiredUniqueChars).Value : null)"/>
-                <button type="button" class="quiet" data-reveal="admin-password" data-show="@L["installer_show"]" data-hide="@L["installer_hide"]">@L["installer_show"]</button>
+        <div class="fields">
+            <div class="field">
+                <label for="admin-name">@L["installer_userName"]</label>
+                <p class="hint" id="admin-name-hint">@L["installer_adminNameHint"]</p>
+                @* Sign-in is by email address: that field is the "username" a password manager should save *@
+                <input type="text" id="admin-name" name="adminName" value="@Model.Setup.AdminName" required maxlength="150" autocomplete="nickname" aria-describedby="admin-name-hint"/>
             </div>
-            <p class="field-error" id="admin-password-error" role="alert" hidden></p>
-            <span class="hint" id="admin-password-rules">@Model.PasswordRules</span>
+            <div class="field">
+                <label for="admin-email">@L["installer_emailAddress"]</label>
+                <input type="email" id="admin-email" name="adminEmail" value="@Model.Setup.AdminEmail" required maxlength="256" autocomplete="username"/>
+            </div>
+            <div class="field">
+                <label for="admin-password">@L["installer_password"]</label>
+                <p class="hint" id="admin-password-rules">@Model.PasswordRules</p>
+                <span class="pw">
+                    <input type="password" id="admin-password" name="adminPassword" required autocomplete="new-password"
+                           aria-describedby="admin-password-error admin-password-rules"
+                           data-pw-min="@Model.PasswordOptions.RequiredLength"
+                           data-pw-min-msg="@L.Plural("membership_identityPasswordTooShort", Model.PasswordOptions.RequiredLength)"
+                           data-pw-digit="@(Model.PasswordOptions.RequireDigit ? "1" : null)"
+                           data-pw-digit-msg="@(Model.PasswordOptions.RequireDigit ? L["membership_identityPasswordRequiresDigit"].Value : null)"
+                           data-pw-lower="@(Model.PasswordOptions.RequireLowercase ? "1" : null)"
+                           data-pw-lower-msg="@(Model.PasswordOptions.RequireLowercase ? L["membership_identityPasswordRequiresLower"].Value : null)"
+                           data-pw-upper="@(Model.PasswordOptions.RequireUppercase ? "1" : null)"
+                           data-pw-upper-msg="@(Model.PasswordOptions.RequireUppercase ? L["membership_identityPasswordRequiresUpper"].Value : null)"
+                           data-pw-symbol="@(Model.PasswordOptions.RequireNonAlphanumeric ? "1" : null)"
+                           data-pw-symbol-msg="@(Model.PasswordOptions.RequireNonAlphanumeric ? L["membership_identityPasswordRequiresNonAlphanumeric"].Value : null)"
+                           data-pw-unique="@(Model.PasswordOptions.RequiredUniqueChars > 1 ? Model.PasswordOptions.RequiredUniqueChars : null)"
+                           data-pw-unique-msg="@(Model.PasswordOptions.RequiredUniqueChars > 1 ? L.Plural("membership_identityPasswordRequiresUniqueChars", Model.PasswordOptions.RequiredUniqueChars).Value : null)"/>
+                    <button type="button" class="pw-toggle" data-reveal="admin-password"
+                            aria-controls="admin-password"
+                            aria-label="@L["installer_showPassword"]"
+                            title="@L["installer_showPassword"]"
+                            data-show="@L["installer_showPassword"]"
+                            data-hide="@L["installer_hidePassword"]">
+                        @InstallerAssets.EyeIcons
+                    </button>
+                </span>
+                <div class="field-error" id="admin-password-error" role="alert" hidden>
+                    @InstallerAssets.FieldErrorIcon
+                    <span data-error-text></span>
+                </div>
+            </div>
         </div>
 
         <div class="actions">
-            <button type="button" data-go="next">@L["installer_continue"]</button>
+            <span class="actions-grow"></span>
+            <button type="button" class="btn-primary" data-go="next">@L["installer_continue"]</button>
         </div>
     </section>
 
     @if (Model.ExistingSite == null)
     {
-    <section data-pane="site">
-        <h1>@L["installer_siteHeading"]</h1>
+    <section data-pane="site" aria-labelledby="h-site">
+        <h1 id="h-site">@L["installer_siteHeading"]</h1>
         <p class="lead">@L["installer_siteLead"]</p>
 
-        <div class="field">
-            <label for="site-name">@L["installer_siteName"]</label>
-            <input type="text" id="site-name" name="siteName" value="@Model.Setup.SiteName" required maxlength="200"/>
-        </div>
-        @if (Model.Languages.Count > 0)
-        {
+        <div class="fields">
             <div class="field">
-                <label for="site-language">@L["installer_language"]</label>
-                <select id="site-language" name="language" required aria-describedby="site-language-hint">
-                    @foreach (var language in Model.Languages)
-                    {
-                        <option value="@language.Value" selected="@(language.Value == Model.Setup.Language)">@language.Name</option>
-                    }
-                </select>
-                <span class="hint" id="site-language-hint">@L["installer_languageHint"]</span>
+                <label for="site-name">@L["installer_siteName"]</label>
+                <input type="text" id="site-name" name="siteName" value="@Model.Setup.SiteName" required maxlength="200"/>
             </div>
-        }
-        <div class="check">
-            <input type="checkbox" id="site-registration" name="allowRegistration" value="true" checked="@Model.Setup.AllowRegistration" aria-describedby="site-registration-hint"/>
-            <label for="site-registration">@L["installer_allowRegistration"]</label>
-            <span class="hint" id="site-registration-hint">@L["installer_allowRegistrationHint"]</span>
+            @if (Model.Languages.Count > 0)
+            {
+                <div class="field">
+                    <label for="site-language">@L["installer_language"]</label>
+                    <p class="hint" id="site-language-hint">@L["installer_languageHint"]</p>
+                    <span class="select-wrap">
+                        <select id="site-language" name="language" required aria-describedby="site-language-hint">
+                            @foreach (var language in Model.Languages)
+                            {
+                                <option value="@language.Value" selected="@(language.Value == Model.Setup.Language)">@language.Name</option>
+                            }
+                        </select>
+                        @InstallerAssets.ChevronIcon
+                    </span>
+                </div>
+            }
+            <div class="check">
+                <input type="checkbox" id="site-registration" name="allowRegistration" value="true" checked="@Model.Setup.AllowRegistration" aria-describedby="site-registration-hint"/>
+                <label for="site-registration">@L["installer_allowRegistration"]</label>
+                <p class="hint" id="site-registration-hint">@L["installer_allowRegistrationHint"]</p>
+            </div>
         </div>
 
         <div class="actions">
-            <button type="button" data-go="next">@L["installer_continue"]</button>
-            <button type="button" class="plain" data-go="back">@L["installer_back"]</button>
+            <button type="button" class="btn-tertiary" data-go="back">@L["installer_back"]</button>
+            <span class="actions-grow"></span>
+            <button type="button" class="btn-primary" data-go="next">@L["installer_continue"]</button>
         </div>
     </section>
 
-    <section data-pane="starter">
-        <h1>@L["installer_starterHeading"]</h1>
+    <section data-pane="starter" aria-labelledby="h-starter">
+        <h1 id="h-starter">@L["installer_starterHeading"]</h1>
         <p class="lead">@L["installer_starterLead"]</p>
 
         <fieldset>
@@ -107,25 +126,27 @@
                 {
                     <label class="choice">
                         <input type="radio" name="starterKit" value="@kit.Value" data-label="@kit.Name" checked="@(kit.Value == (Model.Setup.StarterKit ?? string.Empty))"/>
-                        <span><b>@kit.Name</b>@kit.Description</span>
+                        <b>@kit.Name</b>
+                        <span>@kit.Description</span>
                     </label>
                 }
             </div>
             @if (Model.StarterKits.Count == 1)
             {
-                <span class="hint">@InstallerMarkup.WithCode(L["installer_noStarterKits"], "dotnet new zaubercms")</span>
+                <p class="hint fieldset-hint">@InstallerMarkup.WithCode(L["installer_noStarterKits"], "dotnet new zaubercms")</p>
             }
         </fieldset>
 
         <div class="actions">
-            <button type="button" data-go="next">@L["installer_continue"]</button>
-            <button type="button" class="plain" data-go="back">@L["installer_back"]</button>
+            <button type="button" class="btn-tertiary" data-go="back">@L["installer_back"]</button>
+            <span class="actions-grow"></span>
+            <button type="button" class="btn-primary" data-go="next">@L["installer_continue"]</button>
         </div>
     </section>
     }
 
-    <section data-pane="review">
-        <h1>@L["installer_reviewHeading"]</h1>
+    <section data-pane="review" aria-labelledby="h-review">
+        <h1 id="h-review">@L["installer_reviewHeading"]</h1>
         <p class="lead">@(Model.ExistingSite == null ? L["installer_reviewLead"] : L["installer_existingReviewLead"])</p>
 
         <dl class="review">
@@ -143,13 +164,20 @@
             }
             else if (!string.IsNullOrEmpty(Model.ExistingSite.Name))
             {
-                <div><dt>@L["installer_siteName"]</dt><dd>@Model.ExistingSite.Name<br/><span class="hint">@L["installer_existingKept"]</span></dd></div>
+                <div><dt>@L["installer_siteName"]</dt><dd>@Model.ExistingSite.Name<p class="hint">@L["installer_existingKept"]</p></dd></div>
             }
         </dl>
 
         <div class="actions">
-            <button type="submit">@L["installer_installZauberCms"]</button>
-            <button type="button" class="plain" data-go="back">@L["installer_back"]</button>
+            <button type="button" class="btn-tertiary" data-go="back">@L["installer_back"]</button>
+            <span class="actions-grow"></span>
+            <button type="submit" class="btn-primary btn-state">
+                <span class="btn-face btn-face-idle">@L["installer_installZauberCms"]</span>
+                <span class="btn-face btn-face-busy" aria-hidden="true">
+                    <span class="spin" aria-hidden="true"></span>
+                    <span>@L["installer_installing"]</span>
+                </span>
+            </button>
         </div>
     </section>
 </form>

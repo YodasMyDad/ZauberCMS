@@ -5,7 +5,7 @@
 
 <InstallerNotices Model="Model"/>
 
-<form method="post" action="@Model.FormAction" autocomplete="off">
+<form method="post" action="@Model.FormAction" autocomplete="off" aria-label="@L["installer_database"]">
     <input type="hidden" name="@Model.AntiforgeryFieldName" value="@Model.AntiforgeryToken"/>
     <input type="hidden" name="step" value="database"/>
 
@@ -14,15 +14,18 @@
         <div class="choices across">
             <label class="choice">
                 <input type="radio" name="provider" id="db-sqlite" value="@DatabaseProviders.Sqlite" checked="@Is(DatabaseProviders.Sqlite)"/>
-                <span><b>@DatabaseSetupParameters.DisplayName(DatabaseProviders.Sqlite)</b>@L["installer_sqliteInfo"]</span>
+                <b>@DatabaseSetupParameters.DisplayName(DatabaseProviders.Sqlite)</b>
+                <span>@L["installer_sqliteInfo"]</span>
             </label>
             <label class="choice">
                 <input type="radio" name="provider" id="db-sqlserver" value="@DatabaseProviders.SqlServer" checked="@Is(DatabaseProviders.SqlServer)"/>
-                <span><b>@DatabaseSetupParameters.DisplayName(DatabaseProviders.SqlServer)</b>@L["installer_sqlServerInfo"]</span>
+                <b>@DatabaseSetupParameters.DisplayName(DatabaseProviders.SqlServer)</b>
+                <span>@L["installer_sqlServerInfo"]</span>
             </label>
             <label class="choice">
                 <input type="radio" name="provider" id="db-postgresql" value="@DatabaseProviders.PostgreSql" checked="@Is(DatabaseProviders.PostgreSql)"/>
-                <span><b>@DatabaseSetupParameters.DisplayName(DatabaseProviders.PostgreSql)</b>@L["installer_postgreSqlInfo"]</span>
+                <b>@DatabaseSetupParameters.DisplayName(DatabaseProviders.PostgreSql)</b>
+                <span>@L["installer_postgreSqlInfo"]</span>
             </label>
         </div>
     </fieldset>
@@ -30,15 +33,15 @@
     <div class="for-fields">
         <div class="field for-sqlite">
             <label for="db-file">@L["installer_fileName"]</label>
+            <p class="hint" id="db-file-hint">@L["installer_fileNameHint"]</p>
             <input type="text" id="db-file" name="sqliteFile" value="@Model.Database.SqliteFile" spellcheck="false" aria-describedby="db-file-hint"/>
-            <span class="hint" id="db-file-hint">@L["installer_fileNameHint"]</span>
         </div>
 
         <div class="pair for-server">
             <div class="field">
                 <label for="db-server">@L["installer_server"]</label>
+                <p class="hint for-sqlserver" id="db-server-hint">@InstallerMarkup.WithCode(L["installer_serverHint"], "localhost", ".\\SQLEXPRESS", "db.example.com,1433")</p>
                 <input type="text" id="db-server" name="server" value="@Model.Database.Server" spellcheck="false" autocapitalize="off" aria-describedby="db-server-hint"/>
-                <span class="hint for-sqlserver" id="db-server-hint">@InstallerMarkup.WithCode(L["installer_serverHint"], "localhost", ".\\SQLEXPRESS", "db.example.com,1433")</span>
             </div>
             <div class="field for-port">
                 <label for="db-port">@L["installer_port"]</label>
@@ -48,14 +51,14 @@
 
         <div class="field for-server">
             <label for="db-name">@L["installer_databaseName"]</label>
+            <p class="hint" id="db-name-hint">@L["installer_databaseNameHint"]</p>
             <input type="text" id="db-name" name="database" value="@Model.Database.Database" spellcheck="false" autocapitalize="off" aria-describedby="db-name-hint"/>
-            <span class="hint" id="db-name-hint">@L["installer_databaseNameHint"]</span>
         </div>
 
         <div class="check for-sqlserver">
             <input type="checkbox" id="db-integrated" name="integratedSecurity" value="true" checked="@Model.Database.IntegratedSecurity" aria-describedby="db-integrated-hint"/>
             <label for="db-integrated">@L["installer_windowsAuthentication"]</label>
-            <span class="hint" id="db-integrated-hint">@L["installer_windowsAuthenticationHint"]</span>
+            <p class="hint" id="db-integrated-hint">@L["installer_windowsAuthenticationHint"]</p>
         </div>
 
         <div class="for-server for-login">
@@ -65,19 +68,26 @@
             </div>
             <div class="field">
                 <label for="db-password">@L["installer_password"]</label>
-                <div class="with-button">
+                <span class="pw">
                     @* Sent back after "Test the connection" so it need not be typed twice: the response goes to
                        the person who typed it and is never stored (Cache-Control: no-store) *@
                     <input type="password" id="db-password" name="password" autocomplete="new-password" value="@Model.Database.Password"/>
-                    <button type="button" class="quiet" data-reveal="db-password" data-show="@L["installer_show"]" data-hide="@L["installer_hide"]">@L["installer_show"]</button>
-                </div>
+                    <button type="button" class="pw-toggle" data-reveal="db-password"
+                            aria-controls="db-password"
+                            aria-label="@L["installer_showPassword"]"
+                            title="@L["installer_showPassword"]"
+                            data-show="@L["installer_showPassword"]"
+                            data-hide="@L["installer_hidePassword"]">
+                        @InstallerAssets.EyeIcons
+                    </button>
+                </span>
             </div>
         </div>
 
         <div class="check for-sqlserver">
             <input type="checkbox" id="db-trust" name="trustServerCertificate" value="true" checked="@Model.Database.TrustServerCertificate" aria-describedby="db-trust-hint"/>
             <label for="db-trust">@L["installer_trustCertificate"]</label>
-            <span class="hint" id="db-trust-hint">@L["installer_trustCertificateHint"]</span>
+            <p class="hint" id="db-trust-hint">@L["installer_trustCertificateHint"]</p>
         </div>
     </div>
 
@@ -88,13 +98,14 @@
 
     <div class="field for-string">
         <label for="db-connection">@L["installer_connectionString"]</label>
+        <p class="hint" id="db-connection-hint">@InstallerMarkup.WithCode(L["installer_connectionStringHint"], "appsettings.json")</p>
         <textarea id="db-connection" name="connectionString" spellcheck="false" autocapitalize="off" aria-describedby="db-connection-hint">@Model.Database.ConnectionString</textarea>
-        <span class="hint" id="db-connection-hint">@InstallerMarkup.WithCode(L["installer_connectionStringHint"], "appsettings.json")</span>
     </div>
 
     <div class="actions">
-        <button type="submit" name="action" value="save">@L["installer_setUpDatabase"]</button>
-        <button type="submit" name="action" value="test" class="quiet">@L["installer_testConnection"]</button>
+        <span class="actions-grow"></span>
+        <button type="submit" name="action" value="test" class="btn-secondary">@L["installer_testConnection"]</button>
+        <button type="submit" name="action" value="save" class="btn-primary">@L["installer_setUpDatabase"]</button>
     </div>
 </form>
 

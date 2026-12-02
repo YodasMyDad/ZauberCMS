@@ -12,12 +12,12 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="installer_hide" xml:space="preserve">
-    <value>Masquer</value>
+  <data name="installer_hidePassword" xml:space="preserve">
+    <value>Masquer le mot de passe</value>
     <comment>Test override: a site's French translation of the installer (InstallerMiddlewareTests)</comment>
   </data>
-  <data name="installer_show" xml:space="preserve">
-    <value>Afficher</value>
+  <data name="installer_showPassword" xml:space="preserve">
+    <value>Afficher le mot de passe</value>
     <comment>Test override</comment>
   </data>
   <data name="installer_testConnection" xml:space="preserve">

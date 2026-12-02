@@ -45,6 +45,10 @@ internal class InstallerMiddleware(
     /// <summary>The address of the installer, below the application's path base.</summary>
     public const string Path = "/install";
 
+    // The admin's theme cookie (ZauberCMS.Components/Admin/Layout/AdminTheme.cs): Core cannot reference Components,
+    // so the cookie name and dark values are matched here.
+    private const string AdminThemeCookieName = "ZauberAdminTheme";
+
     // How often a request that is not for the installer looks in the database for the installed flag. It is
     // there for a second server that started before the first one finished the install.
     private static readonly TimeSpan RecheckInterval = TimeSpan.FromSeconds(3);
@@ -431,6 +435,7 @@ internal class InstallerMiddleware(
         await RenderAsync(context, new InstallerPageModel
         {
             Step = InstallerStep.Message,
+            IsInstalled = true,
             MessageTitle = text["installer_installedWithWarnings"],
             MessageIsProblem = true,
             MessageLines = result.Warnings,
@@ -495,6 +500,12 @@ internal class InstallerMiddleware(
         model.FontUrl = context.Request.PathBase.Add(new PathString(InstallerAssets.FontPath)).ToUriComponent();
         model.Version ??= typeof(InstallerMiddleware).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0];
+        if (model.Theme == null &&
+            context.Request.Cookies.TryGetValue(AdminThemeCookieName, out var themeCookie) &&
+            !string.IsNullOrEmpty(themeCookie))
+        {
+            model.Theme = themeCookie is "standard-dark" or "material-dark" ? "dark" : "light";
+        }
 
         response.Headers.XFrameOptions = "DENY";
         response.Headers.XContentTypeOptions = "nosniff";

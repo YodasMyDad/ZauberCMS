@@ -178,15 +178,19 @@
   <data name="installer_finishDatabase" xml:space="preserve">
     <value>Finish the database set-up</value>
   </data>
-  <data name="installer_hide" xml:space="preserve">
-    <value>Hide</value>
-    <comment>The same button while the password is shown</comment>
+  <data name="installer_hidePassword" xml:space="preserve">
+    <value>Hide password</value>
+    <comment>The toggle inside a password box while the password is shown</comment>
   </data>
   <data name="installer_install" xml:space="preserve">
     <value>Install</value>
   </data>
   <data name="installer_installedWithWarnings" xml:space="preserve">
     <value>ZauberCMS is installed, but not everything went well</value>
+  </data>
+  <data name="installer_installing" xml:space="preserve">
+    <value>Installing…</value>
+    <comment>The Install button while installation is running</comment>
   </data>
   <data name="installer_installZauberCms" xml:space="preserve">
     <value>Install ZauberCMS</value>
@@ -333,9 +337,9 @@
   <data name="installer_setUpDatabase" xml:space="preserve">
     <value>Set up the database</value>
   </data>
-  <data name="installer_show" xml:space="preserve">
-    <value>Show</value>
-    <comment>The button that shows the password being typed</comment>
+  <data name="installer_showPassword" xml:space="preserve">
+    <value>Show password</value>
+    <comment>The toggle inside a password box that shows the password being typed</comment>
   </data>
   <data name="installer_siteHeading" xml:space="preserve">
     <value>Name your site</value>
@@ -400,6 +404,10 @@
   </data>
   <data name="installer_starterLead" xml:space="preserve">
     <value>Starter content gives you pages and page types to change into your own. An empty site leaves all of that to you.</value>
+  </data>
+  <data name="installer_stepDone" xml:space="preserve">
+    <value>, done</value>
+    <comment>Visually hidden suffix read by screen readers after a completed step in the rail</comment>
   </data>
   <data name="installer_stepFailed" xml:space="preserve">
     <value>The installer could not finish this step. The details are in the site's log.</value>

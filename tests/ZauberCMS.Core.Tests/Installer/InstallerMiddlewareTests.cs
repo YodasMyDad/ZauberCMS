@@ -186,7 +186,7 @@ public class InstallerMiddlewareTests : IAsyncLifetime
         Assert.Contains("font-src 'self'", context.Response.Headers.ContentSecurityPolicy.ToString());
         // Inter, from Radzen's fonts folder, at the address the admin's theme loads it from, below the path base (D507)
         Assert.Contains("@font-face { font-family: \"Inter\"; src: url(\"/site/_content/Radzen.Blazor/fonts/InterVariable.woff2\")", body);
-        Assert.Contains("--font: Inter,", body);
+        Assert.Contains("--zauber-font-sans: \"Inter\",", body);
         Assert.DoesNotContain("Palatino", body);
     }
 
@@ -480,8 +480,9 @@ public class InstallerMiddlewareTests : IAsyncLifetime
             Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
             Assert.Contains("<html lang=\"fr\">", body);
             Assert.Contains(">Tester la connexion</button>", body);
-            // The script swaps the reveal button's words from the page, so they are translated too
-            Assert.Contains("data-show=\"Afficher\" data-hide=\"Masquer\">Afficher</button>", body);
+            // The script swaps the reveal button's accessible label from the page, so it is translated too
+            Assert.Contains("aria-label=\"Afficher le mot de passe\"", body);
+            Assert.Contains("data-show=\"Afficher le mot de passe\" data-hide=\"Masquer le mot de passe\"", body);
             Assert.Contains(">Set up the database</button>", body);
         }
         finally
@@ -538,5 +539,45 @@ public class InstallerMiddlewareTests : IAsyncLifetime
         Assert.Contains("data-pw-unique=\"4\"", body);
         Assert.Contains("Passwords must be at least 12 characters.", body);
         Assert.Contains("Passwords must use at least 4 different characters.", body);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("ZauberAdminTheme=standard-dark", "dark")]
+    [InlineData("ZauberAdminTheme=material-dark", "dark")]
+    [InlineData("ZauberAdminTheme=standard", "light")]
+    [InlineData("ZauberAdminTheme=material", "light")]
+    public async Task R85_installer_honours_admin_theme_cookie_and_falls_back_to_system_scheme(string? cookie, string? expectedAttr)
+    {
+        var (context, body) = await SendAsync("GET", "/install", cookie: cookie);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Contains("@media (prefers-color-scheme: dark)", body);
+        if (expectedAttr == null)
+        {
+            Assert.Contains("<html lang=\"en-US\">", body);
+        }
+        else
+        {
+            Assert.Contains($"<html lang=\"en-US\" data-zauber-theme=\"{expectedAttr}\">", body);
+        }
+    }
+
+    [Fact]
+    public async Task R85_too_many_attempts_with_configured_database_keeps_setup_steps_todo()
+    {
+        var form = new Dictionary<string, string> { ["step"] = "setup" };
+        for (var i = 0; i < 20; i++)
+        {
+            await SendAsync("POST", "/install", form, address: "198.51.100.77");
+        }
+
+        var (context, body) = await SendAsync("POST", "/install", form, address: "198.51.100.77");
+
+        Assert.Equal(StatusCodes.Status429TooManyRequests, context.Response.StatusCode);
+        Assert.Contains("Too many attempts", body);
+        Assert.Contains("data-state=\"done\"", body);
+        Assert.Contains("data-rail=\"admin\" data-state=\"todo\"", body);
+        Assert.Contains("data-rail=\"review\" data-state=\"todo\"", body);
     }
 }

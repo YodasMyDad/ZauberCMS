@@ -5,7 +5,7 @@
 
 @if (Model.ManualConfiguration?.SettingsFileWritten == true)
 {
-    <p>
+    <p class="text">
         @InstallerMarkup.WithCode(L["installer_manualOverridden"], "appsettings.json", "Zauber:DatabaseProvider",
             "Zauber:ConnectionString", "Zauber__DatabaseProvider", "Zauber__ConnectionString")
     </p>
@@ -14,22 +14,23 @@
 }
 else
 {
-    <p>@L["installer_manualSettings"]</p>
+    <p class="text">@L["installer_manualSettings"]</p>
 
-    <p>@InstallerMarkup.WithCode(L["installer_manualInFile"], "appsettings.json")</p>
+    <p class="text">@InstallerMarkup.WithCode(L["installer_manualInFile"], "appsettings.json")</p>
     <pre tabindex="0">@Snippet</pre>
 
-    <p>@L["installer_manualAsVariables"]</p>
+    <p class="text">@L["installer_manualAsVariables"]</p>
     <pre tabindex="0">Zauber__DatabaseProvider=@Model.ManualConfiguration?.DatabaseProvider
 Zauber__ConnectionString=@Model.ManualConfiguration?.ConnectionString</pre>
 }
 
-<p>
+<p class="text">
     @L["installer_manualCopy"]
 </p>
 
 <div class="actions">
-    <a class="button" href="@Model.FormAction">@L["installer_openAgain"]</a>
+    <span class="actions-grow"></span>
+    <a class="btn-primary" href="@Model.FormAction">@L["installer_openAgain"]</a>
 </div>
 
 @code {

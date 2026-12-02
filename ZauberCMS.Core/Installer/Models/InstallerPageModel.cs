@@ -59,6 +59,17 @@ public sealed class InstallerPageModel
     /// <summary>The site's Identity password rules for client-side step validation (ZA-1400).</summary>
     internal PasswordOptions PasswordOptions { get; set; } = new();
 
+    /// <summary>
+    /// Whether installation has completed (so message pages such as "Installed with warnings" mark every rail step done).
+    /// </summary>
+    internal bool IsInstalled { get; set; }
+
+    /// <summary>
+    /// The explicit theme from the admin's theme cookie (<c>"dark"</c> or <c>"light"</c>), or <c>null</c> to follow
+    /// <c>prefers-color-scheme</c>.
+    /// </summary>
+    internal string? Theme { get; set; }
+
     public string? MessageTitle { get; set; }
 
     public List<string> MessageLines { get; set; } = [];

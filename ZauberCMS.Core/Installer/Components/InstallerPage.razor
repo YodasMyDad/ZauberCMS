@@ -1,7 +1,7 @@
 @* The whole installer response. Rendered to a string by InstallerMiddleware (no router, no layout, no
    interactivity): everything it needs is in the model. *@
 <!DOCTYPE html>
-<html lang="@CultureInfo.CurrentUICulture.Name">
+<html lang="@CultureInfo.CurrentUICulture.Name" data-zauber-theme="@Model.Theme">
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -19,20 +19,35 @@
     </div>
 
     <ol class="steps" aria-label="@L["installer_steps"]">
-        <li data-state="@DatabaseState" aria-current="@(DatabaseState == "current" ? "step" : null)">
-            @L["installer_database"]
+        @{
+            var dbState = DatabaseState;
+            var adminState = PaneState("admin");
+            var reviewState = PaneState("review");
+        }
+        <li data-state="@dbState" aria-current="@(dbState == "current" ? "step" : null)">
+            <span class="step-name">@L["installer_database"]</span><span class="zauber-sr-only" data-done-text hidden="@(dbState != "done")">@L["installer_stepDone"]</span>
             @if (Model.ConfiguredDatabase != null)
             {
                 <small>@Model.ConfiguredDatabase</small>
             }
         </li>
-        <li data-rail="admin" data-state="@PaneState("admin")">@L["installer_administrator"]</li>
+        <li data-rail="admin" data-state="@adminState" aria-current="@(adminState == "current" ? "step" : null)">
+            <span class="step-name">@L["installer_administrator"]</span><span class="zauber-sr-only" data-done-text hidden="@(adminState != "done")">@L["installer_stepDone"]</span>
+        </li>
         @if (Model.ExistingSite == null)
         {
-            <li data-rail="site" data-state="@PaneState("site")">@L["installer_yourSite"]</li>
-            <li data-rail="starter" data-state="@PaneState("starter")">@L["installer_starterContent"]</li>
+            var siteState = PaneState("site");
+            var starterState = PaneState("starter");
+            <li data-rail="site" data-state="@siteState" aria-current="@(siteState == "current" ? "step" : null)">
+                <span class="step-name">@L["installer_yourSite"]</span><span class="zauber-sr-only" data-done-text hidden="@(siteState != "done")">@L["installer_stepDone"]</span>
+            </li>
+            <li data-rail="starter" data-state="@starterState" aria-current="@(starterState == "current" ? "step" : null)">
+                <span class="step-name">@L["installer_starterContent"]</span><span class="zauber-sr-only" data-done-text hidden="@(starterState != "done")">@L["installer_stepDone"]</span>
+            </li>
         }
-        <li data-rail="review" data-state="@PaneState("review")">@L["installer_review"]</li>
+        <li data-rail="review" data-state="@reviewState" aria-current="@(reviewState == "current" ? "step" : null)">
+            <span class="step-name">@L["installer_review"]</span><span class="zauber-sr-only" data-done-text hidden="@(reviewState != "done")">@L["installer_stepDone"]</span>
+        </li>
     </ol>
 
     <div class="rail-note">
@@ -87,14 +102,14 @@
     private string DatabaseState => Model.Step switch
     {
         InstallerStep.Database or InstallerStep.ManualConfiguration => "current",
-        InstallerStep.Message when Model.ConfiguredDatabase == null => "current",
+        InstallerStep.Message when !Model.IsInstalled && Model.ConfiguredDatabase == null => "current",
         _ => "done"
     };
 
     // The script moves these as the visitor steps through the form; this is the state before it runs
     private string PaneState(string pane)
     {
-        if (Model.Step == InstallerStep.Message && Model.ConfiguredDatabase != null && !Model.MessageIsProblem)
+        if (Model.Step == InstallerStep.Message && Model.IsInstalled)
         {
             return "done";
         }
