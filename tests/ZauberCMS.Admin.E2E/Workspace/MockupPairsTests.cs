@@ -293,6 +293,43 @@ public class MockupPairsTests(AdminSite site)
         }
     }
 
+    // ZA-1015: the navigation item panel's Sort order is the stepper, 120px as e09-b draws it, its buttons 44×44 at 390
+    // (e09-d, guide §6.2)
+    [Fact]
+    public async Task ZA1015_the_navigation_item_s_sort_order_is_the_stepper()
+    {
+        var made = await EditorTestPage.CreateAsync(site, "Sort order", new EditorTestProperty("Main navigation",
+            "mainNavigation", new NavigationProperty(), null, J(new List<NavigationItem> { new() { Name = "Projects", Url = "/projects" } })));
+        IBrowserContext? context = null;
+        try
+        {
+            context = await site.NewContextAsync(1440, 900);
+            var page = await OpenAsync(context, made.PageId);
+            await Group(page, "Main navigation").GetByRole(AriaRole.Button, new() { Name = "Add item" }).ClickAsync();
+            var panel = await SidebarTree.PanelAsync(page);
+            var sortOrder = panel.Locator(".rz-numeric").Filter(new() { Has = page.GetByRole(AriaRole.Spinbutton, new() { Name = "Sort order" }) });
+            await Assertions.Expect(sortOrder).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("\\bzauber-num\\b"));
+            Assert.Equal(120, (await BoxAsync(sortOrder)).Width, 1.0);
+
+            await page.SetViewportSizeAsync(390, 844);
+            await Assertions.Expect(sortOrder).ToHaveCSSAsync("min-width", "200px");
+            foreach (var button in new[] { sortOrder.Locator(".rz-numeric-down"), sortOrder.Locator(".rz-numeric-up") })
+            {
+                var box = await BoxAsync(button);
+                Assert.True(box.Width >= 44 && box.Height >= 44, $"a stepper button is {box.Width}×{box.Height}");
+            }
+        }
+        finally
+        {
+            if (context != null)
+            {
+                await context.DisposeAsync();
+            }
+
+            await made.RemoveAsync();
+        }
+    }
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after

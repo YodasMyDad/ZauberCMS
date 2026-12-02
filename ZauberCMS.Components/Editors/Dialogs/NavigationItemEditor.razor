@@ -85,8 +85,10 @@
                     }
                     else
                     {
-                        @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given *@
-                        <RadzenNumeric @bind-Value="@NavigationItem!.SortOrder" Name="@SortOrderId" AriaLabel="@L["editorDialogs_sortOrder"]"/>
+                        @* Radzen's numeric makes its Name its aria-label unless AriaLabel is given. The stepper of guide
+                           §6.2 (zauber-num), 120px wide as e09-b draws it (ZA-1015) *@
+                        <RadzenNumeric @bind-Value="@NavigationItem!.SortOrder" Name="@SortOrderId" AriaLabel="@L["editorDialogs_sortOrder"]"
+                                       class="zauber-num zauber-navitem-sort"/>
                     }
                 </CentreColumn>
             </EditorRow>
