@@ -41,7 +41,9 @@ public class PropertySettingsTests(AdminSite site)
             await Assertions.Expect(panel).ToBeVisibleAsync();
             await Assertions.Expect(panel).ToContainTextAsync($"{test.Editor.Name} settings");
             await Assertions.Expect(panel.Locator(".zauber-editor-chip")).ToContainTextAsync(test.Editor.Alias);
-            await Assertions.Expect(panel.Locator(".zauber-settings-info")).ToContainTextAsync($"These settings belong to {name}");
+            // The type editor names the type the property is on (S4)
+            await Assertions.Expect(panel.Locator(".zauber-settings-info"))
+                .ToContainTextAsync($"These settings belong to {name} on Settings {editor} only.");
 
             await test.Change(page, panel);
             await panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();

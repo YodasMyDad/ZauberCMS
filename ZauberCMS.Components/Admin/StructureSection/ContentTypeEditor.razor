@@ -1423,8 +1423,15 @@
 
     private async Task Settings(PropertyType property)
     {
+        var parameters = new Dictionary<string, object> { { nameof(ContentTypePropertySettingsEditor.PropertyType), property } };
+        // "These settings belong to {property} on {type} only" (R5.5, S4): the type's name, once it has one
+        if (!string.IsNullOrWhiteSpace(ContentType.Name))
+        {
+            parameters[nameof(ContentTypePropertySettingsEditor.OwnerName)] = ContentType.Name;
+        }
+
         var dialog = ModalService.OpenSidePanel<ContentTypePropertySettingsEditor>(string.IsNullOrWhiteSpace(property.Name) ? L["shared_editSettings"] : L["structure_propertySettings", property.Name],
-            new Dictionary<string, object> { { nameof(ContentTypePropertySettingsEditor.PropertyType), property } });
+            parameters);
         var result = await dialog.Result;
         if (result is { Confirmed: true, Data: string settings })
         {
