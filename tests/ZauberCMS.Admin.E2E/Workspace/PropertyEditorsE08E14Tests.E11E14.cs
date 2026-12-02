@@ -198,8 +198,11 @@ public partial class PropertyEditorsE08E14Tests
 
             // The Sitemap tab: exclude the page
             await seo.GetByRole(AriaRole.Tab, new() { Name = "Sitemap" }).ClickAsync();
-            await seo.Locator(".rz-switch").ClickAsync();
-            await Assertions.Expect(seo.GetByRole(AriaRole.Switch, new() { Name = "Exclude from sitemap" })).ToBeCheckedAsync();
+            // The switch whose input is Exclude's: until the tab has changed, the Fields tab's switch is the one there
+            var exclude = seo.GetByRole(AriaRole.Switch, new() { Name = "Exclude from sitemap" });
+            await seo.Locator(".rz-switch", new() { Has = page.GetByRole(AriaRole.Switch, new() { Name = "Exclude from sitemap" }) })
+                .ClickAsync();
+            await Assertions.Expect(exclude).ToBeCheckedAsync();
 
             await SaveAsync(page);
             var meta = JsonSerializer.Deserialize<Meta>((await made.ValueAsync("seo"))!)!;
