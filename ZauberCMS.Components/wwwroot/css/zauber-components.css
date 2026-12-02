@@ -177,10 +177,9 @@ a.zauber-plain-button:hover {
   border-radius: var(--zauber-radius-sm);
 }
 
-/* A colour to choose (ColourThemePickerProperty) or to remove (its settings): each a plain button holding a swatch
-   in its colour (the one custom property set on it, --zc-swatch-colour), framed in the theme's border. The chosen
-   one is ringed in the success colour, apart from the swatch by the surface; a swatch that removes its colour holds
-   a white cross (marks drawn on a colour stay white, D382). */
+/* A colour to remove (the colour theme picker's settings): each a plain button holding a swatch in its colour (the
+   one custom property set on it, --zc-swatch-colour), framed in the theme's border, holding a white cross (marks
+   drawn on a colour stay white, D382). The editor's own swatches are zauber-colour-swatch (R3.17). */
 .zauber-swatches {
   display: flex;
   flex-wrap: wrap;
@@ -201,15 +200,9 @@ a.zauber-plain-button:hover {
   background-color: var(--zc-swatch-colour);
 }
 
-/* Stronger than the frame in either theme; not on a colour that cannot be chosen (read-only, D460) */
+/* Stronger than the frame in either theme */
 button:not(:disabled):hover > .zauber-swatch {
   border-color: var(--rz-text-secondary-color);
-}
-
-.zauber-swatch.zauber-swatch-selected {
-  border: 0;
-  box-shadow: 0 0 0 var(--rz-border-width) var(--rz-base-background-color),
-              0 0 0 calc(var(--rz-border-width) * 3) var(--rz-success-dark);
 }
 
 .zauber-swatch .zauber-swatch-remove {
@@ -4285,6 +4278,385 @@ button.zauber-tree-load-more {
 
   .zauber-picker-tree .rz-treenode-content {
     min-height: var(--zauber-size-touch-target);
+  }
+}
+
+/* ---- Property editors E02-E03 (R3.17; mock-ups editors/e02-a, e03-a): the dropdown list and tags as chips, the
+   checkbox list, the radio list, the date picker, the colour picker and the colour theme picker's swatches. Each draws
+   its own error state (.zauber-editor-states). A selector on a Radzen part names the part; written against
+   Radzen.Blazor 13.4. ---- */
+
+/* The multi-select drop-down with chips (guide §6.2, mock-up .zauber-chips; DropdownListProperty, TagsProperty): the
+   chosen ones wrap in the box and the arrow sits at its end. Its border, focus and error edge stay Radzen's and the
+   theme's (aria-invalid). */
+.rz-dropdown.zauber-chips {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  height: auto;
+  min-height: var(--zauber-size-control-md);
+  padding-block: calc(var(--zauber-space-1) - var(--rz-border-width));
+  padding-inline: var(--zauber-space-2) var(--zauber-space-1);
+}
+
+/* Radzen's chips (.rz-dropdown-chips-wrapper) keep room for its arrow, drawn over the box's end: here the arrow is in
+   the row */
+.zauber-chips .rz-dropdown-chips-wrapper {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: var(--zauber-space-icon-gap);
+  margin-inline-end: 0;
+}
+
+/* Each chosen one (.rz-chip): a pill, its name in type-small, its remove button (.rz-button) round */
+.zauber-chips .rz-chip {
+  height: calc(var(--zauber-space-6) + var(--zauber-space-1) / 2);
+  gap: calc(var(--zauber-space-1) / 2);
+  padding-block: 0;
+  padding-inline: calc(var(--zauber-space-2) + var(--zauber-space-1) / 2) calc(var(--zauber-space-1) / 2);
+  border-radius: var(--zauber-radius-full);
+  background-color: var(--zauber-color-surface-hover);
+  color: var(--zauber-color-text);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  font-weight: 500;
+}
+
+.zauber-chips .rz-chip .rz-button {
+  width: calc(var(--zauber-space-6) - var(--zauber-space-1) / 2);
+  min-width: calc(var(--zauber-space-6) - var(--zauber-space-1) / 2);
+  height: calc(var(--zauber-space-6) - var(--zauber-space-1) / 2);
+  min-height: calc(var(--zauber-space-6) - var(--zauber-space-1) / 2);
+  margin-inline-end: 0;
+  padding: 0;
+  border-radius: var(--zauber-radius-full);
+}
+
+.zauber-chips .rz-chip .rz-button .rzi {
+  font-size: var(--zauber-space-4);
+}
+
+/* The placeholder (.rz-dropdown-label) when nothing is chosen takes the row; the arrow (.rz-dropdown-trigger) in it */
+.zauber-chips .rz-dropdown-label {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0;
+  padding-inline: var(--zauber-space-1) 0;
+}
+
+.zauber-chips .rz-dropdown-trigger {
+  position: static;
+  flex: none;
+  justify-content: center;
+  width: calc(var(--zauber-space-6) + var(--zauber-space-1));
+  height: calc(var(--zauber-space-6) + var(--zauber-space-1));
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-chips .rz-dropdown-trigger .rzi {
+  margin-inline: 0;
+}
+
+/* The checkbox list (CheckboxListProperty, Radzen's list box): its header (Select all and the filter) on surface-alt
+   over a hairline, a hairline between the items; zauber-max-height-6 high at most, then it scrolls */
+.rz-listbox.zauber-checklist {
+  --rz-listbox-header-padding-block: var(--zauber-space-icon-gap);
+  --rz-listbox-header-padding-inline: var(--zauber-space-3);
+  --rz-listbox-filter-border: var(--rz-border-width) solid var(--zauber-color-divider);
+  --rz-listbox-checkbox-margin-block: 0;
+  --rz-listbox-checkbox-margin-inline: 0;
+}
+
+.zauber-checklist .rz-listbox-header {
+  gap: var(--zauber-space-3);
+  background-color: var(--zauber-color-surface-alt);
+}
+
+/* The filter (.rz-listbox-filter-container): a small text box, the search icon inside its start */
+.zauber-checklist .rz-listbox-filter-container {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.zauber-checklist .rz-listbox-filter-container .rz-inputtext {
+  height: var(--zauber-size-control-sm);
+  padding-inline: var(--zauber-space-7) var(--zauber-space-2);
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+  background-color: var(--zauber-color-surface);
+}
+
+.zauber-checklist .rz-listbox-filter-container .rz-inputtext:focus {
+  border-color: var(--zauber-color-focus);
+}
+
+.zauber-checklist .rz-listbox-filter-icon {
+  position: absolute;
+  inset-inline-start: var(--zauber-space-2);
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+  pointer-events: none;
+}
+
+/* Each item (.rz-multiselect-item): at least 32px, its box a step from its name */
+.zauber-checklist .rz-multiselect-item {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  min-height: var(--zauber-size-control-sm);
+  margin: 0;
+  padding-block: var(--zauber-space-1);
+  padding-inline: var(--zauber-space-3);
+  color: var(--zauber-color-text);
+}
+
+.zauber-checklist .rz-multiselect-item + .rz-multiselect-item {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* In error the danger edge, kept on hover and focus: the list box takes no aria-invalid, the message describes it */
+.rz-listbox.zauber-checklist.is-invalid,
+.rz-listbox.zauber-checklist.is-invalid:hover {
+  --rz-listbox-border: var(--rz-border-width) solid var(--zauber-color-danger);
+  --rz-listbox-focus-border: var(--rz-border-width) solid var(--zauber-color-danger);
+  --rz-listbox-focus-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+  border-color: var(--zauber-color-danger);
+  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+}
+
+/* Read-only, the ticked ones one under the other (in .zauber-ro.multi; not the content flows' .zauber-ro-list) */
+.zauber-ro-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+
+.zauber-ro-lines li + li {
+  margin-top: calc(var(--zauber-space-1) / 2);
+}
+
+/* The radio list (RadioButtonListProperty): the choices close together, each circle a step from its name. Keyboard
+   focus rings the focused circle only (Radzen rings the list too). In error (the group is aria-invalid) each circle
+   (.rz-radiobutton-box) has the danger edge. */
+.rz-radio-button-list.zauber-radios {
+  --rz-gap: calc(var(--zauber-space-1) / 2);
+  --rz-radio-label-margin-inline: var(--zauber-space-3) 0;
+  padding-top: var(--zauber-space-1);
+}
+
+.zauber-radios .rz-radio-btn {
+  min-height: var(--zauber-size-control-sm);
+  padding-inline-end: var(--zauber-space-2);
+  color: var(--zauber-color-text);
+}
+
+.rz-radio-button-list.zauber-radios:focus-visible {
+  outline: none;
+}
+
+.zauber-radios[aria-invalid="true"] .rz-radiobutton-box {
+  border-color: var(--zauber-color-danger);
+}
+
+/* The date picker (DatePickerProperty): as wide as its column, the date's figures lined up; its calendar button
+   (.rz-datepicker-trigger) shows calendar_month, where Radzen draws calendar_today */
+.rz-datepicker.zauber-date > .rz-inputtext {
+  font-variant-numeric: tabular-nums;
+}
+
+.zauber-date .rz-datepicker-trigger .rzi-calendar::before {
+  content: "calendar_month";
+}
+
+/* The colour picker (ColourPickerProperty): one box, Radzen's picker (.rz-colorpicker) with its swatch
+   (.rz-colorpicker-value), and the value drawn over the box's end (both in the one grid cell), so a click there opens
+   the picker too. Hatched with no colour (.is-empty); the danger edge in error (.is-invalid). */
+.zauber-colour {
+  display: inline-grid;
+  align-items: center;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.zauber-colour > * {
+  grid-area: 1 / 1;
+}
+
+.zauber-colour > .rz-colorpicker {
+  justify-self: stretch;
+  height: var(--zauber-size-control-md);
+  padding-block: 0;
+  padding-inline: var(--zauber-space-icon-gap) var(--zauber-space-3);
+  border: var(--rz-border-width) solid var(--zauber-color-border-control);
+  border-radius: var(--zauber-radius-md);
+  background-color: var(--zauber-color-surface);
+  box-shadow: none;
+}
+
+.zauber-colour > .rz-colorpicker:hover {
+  border-color: var(--zauber-color-border-control-hover);
+}
+
+.zauber-colour > .rz-colorpicker:focus-visible {
+  border-color: var(--zauber-color-focus);
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-focus-offset);
+}
+
+.zauber-colour.is-invalid > .rz-colorpicker,
+.zauber-colour.is-invalid > .rz-colorpicker:hover,
+.zauber-colour.is-invalid > .rz-colorpicker:focus-visible {
+  border-color: var(--zauber-color-danger);
+  box-shadow: 0 0 0 var(--rz-border-width) var(--zauber-color-danger);
+}
+
+.zauber-colour > .zauber-colour-hex,
+.zauber-colour > .zauber-colour-none {
+  padding-inline: calc(var(--rz-border-width) + var(--zauber-space-icon-gap) + var(--zauber-space-6) + var(--zauber-space-2))
+                  calc(var(--rz-border-width) + var(--zauber-space-3));
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A swatch beside its value: the picker's, and the read-only one (zauber-colour-sample, its colour --zc-swatch-colour) */
+.zauber-colour .rz-colorpicker-value,
+.zauber-colour-sample {
+  flex: none;
+  width: var(--zauber-space-6);
+  min-width: var(--zauber-space-6);
+  height: var(--zauber-space-6);
+  min-height: var(--zauber-space-6);
+  border: 0;
+  border-radius: var(--zauber-radius-sm);
+  box-shadow: inset 0 0 0 var(--rz-border-width) color-mix(in srgb, var(--rz-black) 12%, transparent);
+}
+
+.zauber-colour-sample {
+  display: inline-block;
+  background-color: var(--zc-swatch-colour);
+}
+
+.zauber-colour.is-empty .rz-colorpicker-value,
+.zauber-colour-sample.is-empty {
+  background-image: repeating-linear-gradient(45deg, var(--zauber-color-surface-hover) 0 var(--zauber-space-1),
+                    var(--zauber-color-surface) var(--zauber-space-1) var(--zauber-space-2));
+}
+
+/* The value as written (#2F6B4F), or "None" */
+.zauber-colour-hex {
+  font: var(--zauber-type-small) var(--zauber-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--zauber-color-text);
+}
+
+.zauber-colour-none {
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text-tertiary);
+}
+
+/* The colour theme picker (ColourThemePickerProperty): a 36px button per colour (its colour --zc-swatch-colour), the
+   chosen one (aria-pressed) ringed and ticked, as Umbraco's colour swatches; in error the group's danger outline */
+.zauber-colour-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zauber-space-2);
+  width: fit-content;
+  max-width: 100%;
+  padding-top: calc(var(--zauber-space-1) / 2);
+}
+
+.zauber-colour-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-size-control-md);
+  height: var(--zauber-size-control-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--zauber-radius-md);
+  background-color: var(--zc-swatch-colour);
+  box-shadow: inset 0 0 0 var(--rz-border-width) color-mix(in srgb, var(--rz-black) 12%, transparent);
+  color: var(--rz-white);
+  cursor: pointer;
+}
+
+.zauber-colour-swatch .rzi {
+  font-size: var(--zauber-size-icon);
+  opacity: 0;
+}
+
+.zauber-colour-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 calc(var(--zauber-space-1) / 2) var(--zauber-color-surface),
+              0 0 0 var(--zauber-space-1) var(--zauber-color-text-title);
+}
+
+.zauber-colour-swatch[aria-pressed="true"] .rzi {
+  opacity: 1;
+}
+
+.zauber-colour-swatch:focus-visible {
+  outline: var(--zauber-focus-width) solid var(--zauber-color-focus);
+  outline-offset: var(--zauber-space-1);
+}
+
+.zauber-colour-swatches.is-invalid {
+  margin: calc(var(--zauber-space-1) * -1);
+  padding: var(--zauber-space-1);
+  border-radius: var(--zauber-radius-md);
+  outline: var(--zauber-focus-width) solid var(--zauber-color-danger);
+}
+
+/* 768px and below: 44px targets */
+@media (max-width: 768px) {
+  .rz-dropdown.zauber-chips {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-chips .rz-chip {
+    height: var(--zauber-space-7);
+  }
+
+  /* A 44px target round the 32px chip's remove */
+  .zauber-chips .rz-chip .rz-button {
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+    min-height: var(--zauber-size-touch-target);
+    margin-block: calc(var(--zauber-space-icon-gap) * -1);
+    margin-inline: calc(var(--zauber-space-2) * -1) calc(var(--zauber-space-icon-gap) * -1);
+  }
+
+  .zauber-chips .rz-dropdown-trigger {
+    width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-checklist .rz-multiselect-item,
+  .zauber-radios .rz-radio-btn {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .rz-datepicker.zauber-date > .rz-inputtext {
+    height: var(--zauber-size-touch-target);
+    padding-inline-end: var(--zauber-size-touch-target);
+  }
+
+  .zauber-date .rz-datepicker-trigger {
+    width: var(--zauber-size-touch-target);
+    min-width: var(--zauber-size-touch-target);
+    height: calc(var(--zauber-size-touch-target) - var(--rz-border-width) * 2);
+    inset-inline-end: var(--rz-border-width);
+  }
+
+  .zauber-colour > .rz-colorpicker {
+    height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-colour-swatch {
+    width: var(--zauber-size-touch-target);
+    height: var(--zauber-size-touch-target);
   }
 }
 

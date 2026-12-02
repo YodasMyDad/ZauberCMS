@@ -1010,7 +1010,8 @@ property editors in it are read-only too (ZP-260, D460): `ReadOnlyFields` cascad
 `DynamicContentProperty`, which gives its editor `ReadOnly` (an editor that declares it: every built-in one) and
 drops any change an editor reports anyway, and puts an editor that declares none in its own disabled fieldset, so
 the page also shows no Save and reports no unsaved changes. Each built-in editor shows its value to read (boxes
-read-only, not disabled, so a value can be selected and copied; drop-downs and lists that do not open; the rich text
+read-only, not disabled, so a value can be selected and copied; a drop-down's, list's, radio list's, tags' or colour's
+value as text on `zauber-ro`, guide §6.2; the rich text
 editors not editable; no add, remove, sort or drag in the pickers, the navigation tree, the tags and the lists), and
 the Block List opens its blocks in a read-only panel (`ContentEditor.ReadOnly`: their fields read-only, Close in
 place of Save, nothing kept), as Umbraco's readonly property editors do (Editors.md "Editor contract"). The version history of a binned page compares versions and restores none (`ContentVersions`
@@ -1112,7 +1113,7 @@ fit; a one-off layout goes in the component's `.razor.css`, and a `RadzenStack` 
 | `zauber-field-narrow` | a field as wide as its row up to 400px |
 | `zauber-cell-wrap` | a grid cell's text that wraps (Radzen's cells do not) |
 | `zauber-media-thumb` | an image's small copy in a row or the media tree |
-| `zauber-swatches` + `zauber-swatch` (`-selected`, `-remove`) | colours to choose or remove, each a plain button holding a swatch (its colour in `--zc-swatch-colour`) |
+| `zauber-swatches` + `zauber-swatch` (`-remove`) | colours to remove (the colour theme picker's settings), each a plain button holding a swatch (its colour in `--zc-swatch-colour`); the editor's own are `zauber-colour-swatch` buttons (R3.17) |
 | `zauber-icon-chooser` | the icon button beside a name (with `zauber-type-icon`), in a control's border |
 | `zauber-drag-handle` | a row's drag handle |
 | `zauber-intro` | a side panel's or dialog's lead paragraph, `space-3` above what follows |

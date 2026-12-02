@@ -3,10 +3,26 @@
 @using ZauberCMS.Components.Editors.Settings
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@* One input: named by the property (Docs/AdminUI.md "Accessibility"); Radzen puts InputAttributes on the text box *@
-<RadzenDatePicker Value="@DateValue" ValueChanged="@((DateTime? value) => SaveDate(value))" ReadOnly="@ReadOnly"
-                  InputAttributes="@Host.InputAttributes(L["editors_datePicker"])"
-                  @attributes="GetAdditionalAttributes()" />
+@* One input, named by the property, in the admin language's short date (or "09:30" with the time-only setting), and
+   the calendar button "Choose a date" (mock-up editors/e03-a); Radzen puts InputAttributes on the text box, so in
+   error it is aria-invalid with the danger edge (zauber-theme.css). With the inline-calendar setting the month shows
+   in place of the box. Read-only (D460), the date as text in a read-only box with no calendar button, as the text
+   box's (guide §6.2). *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <RadzenTextBox Value="@DateText" ReadOnly="true" class="zauber-full-width zauber-ro"
+                       aria-label="@Host.InputName(L["editors_datePicker"])"/>
+    }
+    else
+    {
+        <RadzenDatePicker Value="@DateValue" ValueChanged="@((DateTime? value) => SaveDate(value))"
+                          DateFormat="@DateFormat" ToggleAriaLabel="@L["editors_datePickerOpen"]"
+                          class="@(SettingsModel.InlineCalendar ? null : "zauber-full-width zauber-date")"
+                          InputAttributes="@Host.InputAttributes(L["editors_datePicker"])"
+                          @attributes="GetAdditionalAttributes()"/>
+    }
+</div>
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;
@@ -46,6 +62,12 @@
     public bool FullWidth { get; set; }
     
     private DatePickerPropertySettingsModel SettingsModel { get; set; } = new();
+
+    // The admin language's short date ("d"), as the mock-up draws it: without one Radzen added the time, "00:00:00"
+    // after every date; the time-only setting is the hour and minute
+    private string DateFormat => SettingsModel.ShowTimeOnly ? "HH:mm" : "d";
+
+    private string DateText => DateValue?.ToString(DateFormat, CultureInfo.CurrentCulture) ?? string.Empty;
     
     protected override void OnInitialized()
     {
@@ -85,7 +107,6 @@
         {
             attributes.Add(new KeyValuePair<string, object?>("ShowTime", SettingsModel.ShowTimeOnly));
             attributes.Add(new KeyValuePair<string, object?>("TimeOnly", SettingsModel.ShowTimeOnly));
-            attributes.Add(new KeyValuePair<string, object?>("DateFormat", "HH:mm"));
         }
         
         if (SettingsModel.InlineCalendar)

@@ -1221,4 +1221,8 @@
     <value>up to {0}</value>
     <comment>Content picker panel: after the sub line "For {property}", the most pages the property takes; {0} = that number</comment>
   </data>
+  <data name="editors_datePickerOpen" xml:space="preserve">
+    <value>Choose a date</value>
+    <comment>Date picker editor: the accessible name of the calendar button beside the date, which opens the calendar</comment>
+  </data>
 </root>

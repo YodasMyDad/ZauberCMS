@@ -6,26 +6,36 @@
 @using ZauberCMS.Core.Tags.Services
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@* Read-only (D460): no "Edit tags", and the chosen tags are shown as text (Radzen's chips keep their remove button
-   under ReadOnly) *@
-@if (SettingsModel.AllowTagEditing && !ReadOnly)
-{
-    <div class="zauber-tags-actions">
-        <RadzenButton Variant="Variant.Text" Click=@(OpenTagEditor) Text="@L["editors_editTags"]" ButtonStyle="ButtonStyle.Base" />
-    </div>
-}
+@* Picks from the site's tags, as chips (guide §6.2, .zauber-chips; mock-up editors/e02-a), every chosen one a chip
+   however many. "Edit tags", a small text button above the box, opens the tag side panel when the settings allow tag
+   editing. In error the box has the danger edge (aria-invalid, zauber-theme.css). Read-only (D460), no "Edit tags"
+   and the chosen tags' names as text. *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-label="@Host.InputName(L["editors_selectTags"])">@ChosenNames</div>
+    }
+    else
+    {
+        @if (SettingsModel.AllowTagEditing)
+        {
+            <div class="zauber-tags-actions">
+                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Icon="sell"
+                              Text="@L["editors_editTags"]" Click="@OpenTagEditor"/>
+            </div>
+        }
 
-<RadzenDropDown
-                Data="@Tags"
-                @bind-Value="@SelectedValues"
-                Change="@(args => OnChange())"
-                TextProperty="TagName"
-                ValueProperty="Id"
-                ReadOnly="@ReadOnly"
-                Multiple="true" 
-                AllowClear="false" 
-                Placeholder="@L["editors_selectTags"]" Chips="@(!ReadOnly)" class="zauber-full-width"
-                aria-label="@Host.InputName(L["editors_selectTags"])"/>
+        <RadzenDropDown Data="@Tags"
+                        @bind-Value="@SelectedValues"
+                        Change="@(args => OnChange())"
+                        TextProperty="TagName"
+                        ValueProperty="Id"
+                        Multiple="true" AllowClear="false" Chips="true" MaxSelectedLabels="@int.MaxValue"
+                        Placeholder="@L["editors_selectTags"]" class="zauber-full-width zauber-chips"
+                        aria-label="@Host.InputName(L["editors_selectTags"])" aria-invalid="@Host?.AriaInvalid"
+                        aria-describedby="@Host.DescribedBy()"/>
+    }
+</div>
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;
@@ -66,6 +76,11 @@
     private TagPropertySettingsModel SettingsModel { get; set; } = new();
     private List<Tag> Tags { get; set; } = [];
     private IEnumerable<Guid> SelectedValues { get; set; } = [];
+
+    // The chosen tags' names, in the order chosen; a tag deleted since is left out
+    private string ChosenNames => string.Join(", ", SelectedValues
+        .Select(id => Tags.FirstOrDefault(tag => tag.Id == id)?.TagName)
+        .OfType<string>());
 
     private string? _readValue;
     private bool _hasRead;

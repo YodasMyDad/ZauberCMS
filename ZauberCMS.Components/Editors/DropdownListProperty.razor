@@ -3,27 +3,36 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 @inherits ListPropertyBaseComponent
 
-@if (SettingsModel.MaxAmount > 0)
-{
-    <div>
-        <p class="zauber-help" id="@_hintId">@L["editors_maxAllowed", SettingsModel.MaxAmount]</p>
-    </div>
-}
-@* Read-only (D460), the choices are shown as text: Radzen's chips keep their remove button under ReadOnly *@
-<RadzenDropDown @ref="DropDown"
-                Data="@SettingsModel.Items"
-                @bind-Value="@SelectedValues"
-                Change="@(args => OnChange(true))"
-                TextProperty="Name"
-                ValueProperty="Value"
-                Multiple="true" AllowClear="true" Placeholder="@L["editors_selectItems"]" Chips="@(!ReadOnly)" class="zauber-full-width"
-                ReadOnly="@ReadOnly"
-                aria-label="@Host.InputName(L["editors_selectItems"])" aria-invalid="@Host?.AriaInvalid"
-                aria-describedby="@Host.DescribedBy(SettingsModel.MaxAmount > 0 ? _hintId : null)"
-                @attributes="GetAdditionalAttributes()" />
+@* Several always, the chosen ones as chips (guide §6.2, .zauber-chips; mock-up editors/e02-a): every chosen one is a
+   chip, however many (Radzen's MaxSelectedLabels would turn them into "2 items selected"), each with its own remove,
+   so no clear-all. The most it may hold is the line under the box, its description. In error the box has the danger
+   edge (aria-invalid, zauber-theme.css). Read-only (D460), the chosen names as text, as Umbraco's dropdown
+   (property-editor-ui-dropdown.element.ts: value.join(', ')). *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-label="@Host.InputName(L["editors_selectItems"])">@ChosenNames</div>
+    }
+    else
+    {
+        <RadzenDropDown @ref="DropDown"
+                        Data="@SettingsModel.Items"
+                        @bind-Value="@SelectedValues"
+                        Change="@(args => OnChange(true))"
+                        TextProperty="Name"
+                        ValueProperty="Value"
+                        Multiple="true" AllowClear="false" Chips="true" MaxSelectedLabels="@int.MaxValue"
+                        Placeholder="@L["editors_selectItems"]" class="zauber-full-width zauber-chips"
+                        aria-label="@Host.InputName(L["editors_selectItems"])" aria-invalid="@Host?.AriaInvalid"
+                        aria-describedby="@Host.DescribedBy(SettingsModel.MaxAmount > 0 ? _hintId : null)"/>
+        @if (SettingsModel.MaxAmount > 0)
+        {
+            <p class="zauber-editor-hint" id="@_hintId">@L["editors_maxAllowed", SettingsModel.MaxAmount]</p>
+        }
+    }
+</div>
 
 @code {
-    //MaxSelectedLabels="" 
     private readonly IStringLocalizer<ZauberText> _text;
 
     /// <summary>For code that only reads the editor's alias or type (a starter kit): its text is ZauberCMS's English.</summary>
@@ -53,16 +62,8 @@
     private RadzenDropDown<IEnumerable<string>>? DropDown { get; set; }
     private readonly string _hintId = $"editorHint{Guid.NewGuid():N}";
     
-    private IEnumerable<KeyValuePair<string, object?>> GetAdditionalAttributes()
-    {
-        var attributes = new List<KeyValuePair<string, object?>>();
-
-        if (SettingsModel.MaxAmount > 0)
-        {
-            attributes.Add(new KeyValuePair<string, object?>("MaxSelectedLabels", SettingsModel.MaxAmount));
-        }
-
-        return attributes;
-    }
+    // The chosen ones' names, in the order they were chosen; a stored value no item has any more shows as it is
+    private string ChosenNames => string.Join(", ", SelectedValues.Select(value =>
+        SettingsModel.Items.FirstOrDefault(item => item.Value == value)?.Name ?? value));
 
 }

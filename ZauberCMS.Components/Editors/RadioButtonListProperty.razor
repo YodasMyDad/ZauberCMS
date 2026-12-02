@@ -1,16 +1,32 @@
 ﻿@implements ZauberCMS.Core.Content.Interfaces.IContentProperty
+@using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Components.Editors.Settings
 @inherits ZauberCMS.Components.Editors.Models.ListPropertyBaseComponent
 
-@* Read-only (D460) it is disabled: Radzen's radio list has no ReadOnly; the chosen one is still marked *@
-<RadzenRadioButtonList Data="@SettingsModel.Items" 
-                       Value="@SelectedValue" 
-                       Orientation="Orientation.Vertical"
-                       TValue="string" 
-                       TextProperty="Name" 
-                       ValueProperty="Value"
-                       Disabled="@ReadOnly"
-                       Change="@(args => OnChange(args))"/>
+@* The choices one under the other, a radio group named by the property (mock-up editors/e02-a); arrow keys move the
+   choice (Radzen's). In error the group is aria-invalid, which its role takes, and each circle has the danger edge.
+   Read-only (D460), the chosen one's name as text: Radzen's radio list has no ReadOnly, and disabled is not read-only
+   (guide §6.2). *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <div class="zauber-ro" role="textbox" aria-readonly="true" aria-label="@Host.InputName(L["editors_radioButtonList"])">@ChosenName</div>
+    }
+    else
+    {
+        <RadzenRadioButtonList Data="@SettingsModel.Items"
+                               Value="@SelectedValue"
+                               Orientation="Orientation.Vertical"
+                               TValue="string"
+                               TextProperty="Name"
+                               ValueProperty="Value"
+                               Change="@(args => OnChange(args))"
+                               class="zauber-radios" AriaLabelledBy="@_nameId" aria-invalid="@Host?.AriaInvalid"
+                               aria-describedby="@Host.DescribedBy()"/>
+        @* Radzen drops an aria-label given to the group: it is named by this hidden text, read by its reference *@
+        <span id="@_nameId" hidden>@Host.InputName(L["editors_radioButtonList"])</span>
+    }
+</div>
 
 @code {
     private readonly IStringLocalizer<ZauberText> _text;
@@ -35,4 +51,12 @@
     public List<string> Scripts { get; set; } = [];
     public List<string> Styles { get; set; } = [];
     public bool FullWidth { get; set; }
+
+    /// <summary>The page's host of this editor: its property name names the group.</summary>
+    [CascadingParameter] public DynamicContentProperty? Host { get; set; }
+
+    private readonly string _nameId = $"editorName{Guid.NewGuid():N}";
+
+    // The chosen one's name; a stored value no item has any more is shown as it is
+    private string ChosenName => SettingsModel.Items.FirstOrDefault(item => item.Value == SelectedValue)?.Name ?? SelectedValue;
 }

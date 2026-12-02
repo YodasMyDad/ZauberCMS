@@ -3,31 +3,46 @@
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 @inherits ListPropertyBaseComponent
 
-@if (SettingsModel.MaxAmount > 0)
-{
-    <div>
-        <p class="zauber-help" id="@_hintId">@L["editors_maxAllowed", SettingsModel.MaxAmount]</p>
-    </div>
-}
+@* A list of check boxes with a filter and Select all (mock-up editors/e02-a), the most it may hold the line under it
+   and its description (ZA-536). In error the list has the danger edge (.is-invalid): its box has no role that takes
+   aria-invalid, so the message describes it (guide §6.2). Read-only (D460), the ticked ones as a list to read, never
+   a disabled list. *@
+<div class="zauber-editor-states">
+    @if (ReadOnly)
+    {
+        <div class="zauber-ro multi">
+            <ul class="zauber-ro-lines" aria-label="@Host.InputName(L["editors_selectItems"])">
+                @foreach (var name in ChosenNames)
+                {
+                    <li>@name</li>
+                }
+            </ul>
+        </div>
+    }
+    else
+    {
+        <RadzenListBox Data="@SettingsModel.Items"
+                       Value="@SelectedValues"
+                       FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                       FilterOperator="StringFilterOperator.StartsWith"
+                       AllowFiltering="true"
+                       TextProperty="Name"
+                       ValueProperty="Value"
+                       Multiple="true"
+                       SelectAllText="@L["shared_selectAll"]"
+                       AllowClear="true"
+                       Change="@(args => Changed(args))"
+                       Placeholder="@L["general_search"]"
+                       class="@ListClass"
+                       aria-label="@Host.InputName(L["editors_selectItems"])"
+                       aria-describedby="@Host.DescribedBy(SettingsModel.MaxAmount > 0 ? _hintId : null)" />
+        @if (SettingsModel.MaxAmount > 0)
+        {
+            <p class="zauber-editor-hint" id="@_hintId">@L["editors_maxAllowed", SettingsModel.MaxAmount]</p>
+        }
+    }
+</div>
 
-@* Read-only (D460) it is disabled too: Radzen's list box still takes a click on an item under ReadOnly alone *@
-<RadzenListBox Data="@SettingsModel.Items"
-               Value="@SelectedValues" 
-               FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-               FilterOperator="StringFilterOperator.StartsWith"
-               AllowFiltering="true"
-               TextProperty="Name"
-               ValueProperty="Value"
-               Multiple="true"
-               SelectAllText="@L["shared_selectAll"]"
-               AllowClear="true"
-               ReadOnly="@ReadOnly" Disabled="@ReadOnly"
-               Change="@(args => Changed(args))"
-               Placeholder="@L["general_search"]" 
-               class="zauber-full-width zauber-max-height-6"
-               aria-label="@Host.InputName(L["editors_selectItems"])"
-               aria-describedby="@Host.DescribedBy(SettingsModel.MaxAmount > 0 ? _hintId : null)" />
-                    
 @code {
     
     private readonly IStringLocalizer<ZauberText> _text;
@@ -59,6 +74,15 @@
     public List<string> Styles { get; set; } = [];
     public bool FullWidth { get; set; }
     
+    private string ListClass => Host?.AriaInvalid != null
+        ? "zauber-full-width zauber-max-height-6 zauber-checklist is-invalid"
+        : "zauber-full-width zauber-max-height-6 zauber-checklist";
+
+    // The ticked ones' names, in the list's order; a stored value no item has any more is shown as it is
+    private IEnumerable<string> ChosenNames => SettingsModel.Items.Where(item => SelectedValues.Contains(item.Value))
+        .Select(item => item.Name)
+        .Concat(SelectedValues.Where(value => SettingsModel.Items.All(item => item.Value != value)));
+
     private async Task Changed(object args)
     {
         var list = args as IEnumerable<string>;
