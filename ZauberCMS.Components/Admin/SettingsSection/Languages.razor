@@ -79,7 +79,7 @@
                                     }
                                 </td>
                                 <td class="zauber-list-meta zauber-languages-usage">@UsageText(L, usage)</td>
-                                <td class="zauber-list-actions">@RowActions(language, usage, "more_horiz", _menu.WideButtons)</td>
+                                <td class="zauber-list-actions">@RowActions(language, usage, "more_horiz", Menu.WideButtons)</td>
                             </tr>
                         }
                         </tbody>
@@ -100,7 +100,7 @@
                                     </span>
                                     <span class="zauber-list-meta">@RowMeta(language, usage)</span>
                                 </span>
-                                @RowActions(language, usage, "more_horiz", _menu.NarrowButtons)
+                                @RowActions(language, usage, "more_horiz", Menu.NarrowButtons)
                             </li>
                         }
                     </ul>
@@ -165,11 +165,11 @@
     private bool _failed;
     private string _orderBy = NameOrder;
     private bool _descending;
-    private SettingsRowMenu _menu = null!;
+    private SettingsRowMenu? _menu;
+    private SettingsRowMenu Menu => _menu ??= new SettingsRowMenu(ContextMenuService, JS, () => InvokeAsync(StateHasChanged));
 
     protected override async Task OnInitializedAsync()
     {
-        _menu = new SettingsRowMenu(ContextMenuService, JS, () => InvokeAsync(StateHasChanged));
         Layout?.SetSection(Constants.Sections.SettingsSection);
         await LoadAsync();
     }
@@ -260,13 +260,13 @@
             ? @<text></text>
             : @<span class="zauber-list-row-actions" @ref="buttons[language.Id]">
                   <IconButton Icon="@icon" Size="ButtonSize.Small" Label="@L["general_actionsFor", language.LanguageCultureName ?? string.Empty]"
-                              class="@(_menu.OpenFor == language.Id ? "is-open" : null)" aria-haspopup="menu"
-                              aria-expanded="@(_menu.OpenFor == language.Id ? "true" : "false")" data-zauber-remove="language"
+                              class="@(Menu.OpenFor == language.Id ? "is-open" : null)" aria-haspopup="menu"
+                              aria-expanded="@(Menu.OpenFor == language.Id ? "true" : "false")" data-zauber-remove="language"
                               Click="@(e => OpenRowMenuAsync(language, e))"/>
               </span>;
 
     private Task OpenRowMenuAsync(Language language, MouseEventArgs click) =>
-        _menu.OpenAsync(language.Id, language.LanguageCultureName,
+        Menu.OpenAsync(language.Id, language.LanguageCultureName,
             L["general_actionsFor", language.LanguageCultureName ?? string.Empty],
             [new ActionMenuItem(L["general_delete"], "delete", null, ContextMenuGroup.Destructive, 0)],
             click, _ => InvokeAsync(() => DeleteAsync(language)));
@@ -402,5 +402,11 @@
         IconTone = AdminConfirmTone.Info
     };
 
-    public async ValueTask DisposeAsync() => await _menu.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        if (_menu != null)
+        {
+            await _menu.DisposeAsync();
+        }
+    }
 }

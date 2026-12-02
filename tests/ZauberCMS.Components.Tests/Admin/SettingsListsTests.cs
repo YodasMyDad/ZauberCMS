@@ -5,8 +5,13 @@ using Microsoft.Extensions.Localization;
 using ZauberCMS.Components.Admin.SettingsSection;
 using ZauberCMS.Components.Shared;
 using ZauberCMS.Components.Tests.Shared;
+using Radzen;
+using ZauberCMS.Core.Audit.Models;
+using ZauberCMS.Core.Data.Interfaces;
+using ZauberCMS.Core.Data.Parameters;
 using ZauberCMS.Core.Languages.Models;
 using ZauberCMS.Core.Localization;
+using ZauberCMS.Core.Shared.Models;
 
 namespace ZauberCMS.Components.Tests.Admin;
 
@@ -91,6 +96,37 @@ public class SettingsListsTests
         {
             CultureInfo.CurrentCulture = culture;
         }
+    }
+
+    // The audit log over a fake data service that gives back these entries
+    private static Task<string> AuditLogAsync(params Audit[] entries) =>
+        AdminRenderer.RenderAsync<AuditLog>(services =>
+        {
+            services.AddRadzenComponents();
+            services.AddSingleton(Fake<IDataService>.Create((method, _) => method.Name switch
+            {
+                nameof(IDataService.GetDataGridAsync) => Task.FromResult(new DataGridResult<Audit> { Items = entries, Count = entries.Length }),
+                _ => throw new InvalidOperationException($"{method.Name} was not expected")
+            }));
+        });
+
+    [Fact]
+    public async Task An_empty_audit_log_says_so_with_no_filter_and_no_pager()
+    {
+        // p21-c: the table's head, then the empty state; nothing to filter, nothing to page
+        var html = await AuditLogAsync();
+        Assert.Contains("Nothing in the audit log yet", html, StringComparison.Ordinal);
+        Assert.Contains("Changes made in the admin are listed here, newest first.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Filter by description", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("zauber-list-pager", html, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"Audit log\"", html, StringComparison.Ordinal);
+
+        // With entries: the filter, each entry's description and date
+        var entry = new Audit { Description = "Ada Admin Updated Home", DateCreated = DateTime.UtcNow };
+        html = await AuditLogAsync(entry);
+        Assert.Contains("Filter by description", html, StringComparison.Ordinal);
+        Assert.Contains("Ada Admin Updated Home", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Nothing in the audit log yet", html, StringComparison.Ordinal);
     }
 
     [Fact]

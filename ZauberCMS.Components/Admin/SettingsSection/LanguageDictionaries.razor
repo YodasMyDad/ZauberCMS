@@ -3,7 +3,6 @@
 @using ZauberCMS.Components.ContextMenus
 @using ZauberCMS.Core.Languages.Parameters
 @using ZauberCMS.Core.Languages.Models
-@using ZauberCMS.Core.Shared.Models
 @layout SectionLayout
 @implements IAsyncDisposable
 
@@ -104,7 +103,7 @@
                                             }
                                         </td>
                                     }
-                                    <td class="zauber-list-actions">@RowActions(item, "more_horiz", _menu.WideButtons)</td>
+                                    <td class="zauber-list-actions">@RowActions(item, "more_horiz", Menu.WideButtons)</td>
                                 </tr>
                             }
                             </tbody>
@@ -143,7 +142,7 @@
                                         </span>
                                         <span class="zauber-list-meta">@TextsLine(item)</span>
                                     </span>
-                                    @RowActions(item, "more_horiz", _menu.NarrowButtons)
+                                    @RowActions(item, "more_horiz", Menu.NarrowButtons)
                                 </li>
                             }
                         </ul>
@@ -215,7 +214,8 @@
     private string _filter = string.Empty;
     private string _appliedFilter = string.Empty;
     private CancellationTokenSource? _filterDelay;
-    private SettingsRowMenu _menu = null!;
+    private SettingsRowMenu? _menu;
+    private SettingsRowMenu Menu => _menu ??= new SettingsRowMenu(ContextMenuService, JS, () => InvokeAsync(StateHasChanged));
 
     private int CurrentPage => _skip / PageSize + 1;
 
@@ -241,7 +241,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _menu = new SettingsRowMenu(ContextMenuService, JS, () => InvokeAsync(StateHasChanged));
         Layout?.SetSection(Constants.Sections.SettingsSection);
         await LoadAsync(0, append: false);
     }
@@ -426,13 +425,13 @@
     private RenderFragment RowActions(LanguageDictionary item, string icon, Dictionary<Guid, ElementReference> buttons) =>
         @<span class="zauber-list-row-actions" @ref="buttons[item.Id]">
             <IconButton Icon="@icon" Size="ButtonSize.Small" Label="@L["general_actionsFor", item.Key ?? string.Empty]"
-                        class="@(_menu.OpenFor == item.Id ? "is-open" : null)" aria-haspopup="menu"
-                        aria-expanded="@(_menu.OpenFor == item.Id ? "true" : "false")" data-zauber-remove="dictionaryItem"
+                        class="@(Menu.OpenFor == item.Id ? "is-open" : null)" aria-haspopup="menu"
+                        aria-expanded="@(Menu.OpenFor == item.Id ? "true" : "false")" data-zauber-remove="dictionaryItem"
                         Click="@(e => OpenRowMenuAsync(item, e))"/>
         </span>;
 
     private Task OpenRowMenuAsync(LanguageDictionary item, MouseEventArgs click) =>
-        _menu.OpenAsync(item.Id, item.Key, L["general_actionsFor", item.Key ?? string.Empty],
+        Menu.OpenAsync(item.Id, item.Key, L["general_actionsFor", item.Key ?? string.Empty],
             [new ActionMenuItem(L["general_delete"], "delete", null, ContextMenuGroup.Destructive, 0)],
             click, _ => InvokeAsync(() => DeleteAsync(item)));
 
@@ -477,6 +476,9 @@
     {
         _filterDelay?.Cancel();
         _filterDelay?.Dispose();
-        await _menu.DisposeAsync();
+        if (_menu != null)
+        {
+            await _menu.DisposeAsync();
+        }
     }
 }
