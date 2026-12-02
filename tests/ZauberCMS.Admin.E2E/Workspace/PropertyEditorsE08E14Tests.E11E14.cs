@@ -194,6 +194,13 @@ public partial class PropertyEditorsE08E14Tests
             (context, var page) = await OpenAsync(made);
             var seo = page.Locator("[role=group][aria-label='SEO']");
 
+            // A full-width row: the property's name above SEO's own tabs and the editor across the card, as every
+            // full-width row (Umbraco's label on top; ZA-942, RV-256), not e13-a's row with no label
+            var row = page.Locator(".zauber-prop.is-full", new() { Has = seo });
+            await Assertions.Expect(row.Locator(":scope > div").First).ToHaveClassAsync("zauber-prop-label");
+            await Assertions.Expect(row.Locator(":scope > .zauber-prop-label .zauber-label")).ToHaveTextAsync("SEO");
+            await Assertions.Expect(row.Locator(":scope > .zauber-prop-editor .rz-tabview-top")).ToHaveCountAsync(1);
+
             // Tabs on top; a long title and a long description are warnings, and both are taken as typed
             await Assertions.Expect(seo.Locator(".rz-tabview-top")).ToHaveCountAsync(1);
             const string title = "Retrofit first: a Victorian terrace in Hackney | Fenwick Hale";
