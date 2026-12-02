@@ -1428,11 +1428,14 @@ button:not(:disabled):hover > .zauber-swatch {
   box-shadow: inset var(--rz-border-width) 0 0 color-mix(in srgb, var(--zauber-color-on-accent) 28%, transparent);
 }
 
+/* Its items are at least the split button menu's width (Radzen's min-width is its content's), its padding outside them:
+   248px with the padding, as 03 and c02-a draw it (ZA-1009) */
 .zauber-publish-menu {
   position: absolute;
   inset-block-end: calc(100% + var(--zauber-space-2));
   inset-inline-end: 0;
   z-index: var(--zauber-z-menu);
+  box-sizing: content-box;
   min-width: var(--rz-splitbutton-menu-min-width);
   margin: 0;
   padding: var(--zauber-space-1);
@@ -1442,10 +1445,11 @@ button:not(:disabled):hover > .zauber-swatch {
   box-shadow: var(--zauber-elevation-2);
 }
 
+/* The icon space-4 before its text, as 03 and c02-a draw Radzen's menu item (ZA-1009) */
 .zauber-publish-item {
   display: flex;
   align-items: center;
-  gap: var(--zauber-space-2);
+  gap: var(--zauber-space-4);
   width: 100%;
   min-height: var(--zauber-size-control-md);
   padding: var(--zauber-space-2) var(--zauber-space-3);

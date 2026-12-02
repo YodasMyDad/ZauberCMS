@@ -106,6 +106,30 @@ public class MockupPairsTests(AdminSite site)
         }
     }
 
+    // ZA-1009: in the Save and publish ▾ menu the icon sits 16px before its text, the items are 240px and the menu
+    // 248px with its padding (03, c02-a)
+    [Fact]
+    public async Task ZA1009_the_publish_menu_s_icons_sit_16px_before_their_text()
+    {
+        await using var context = await site.NewContextAsync(1440, 900);
+        var page = await OpenAsync(context, site.Data.AboutId);
+        await page.Locator($"{Footer} .zauber-publish-toggle").ClickAsync();
+        var menu = page.Locator($"{Footer} .zauber-publish-menu");
+        await menu.WaitForAsync();
+
+        Assert.Equal(248, (await BoxAsync(menu)).Width, 1.0);
+        var items = menu.Locator(".zauber-publish-item");
+        Assert.True(await items.CountAsync() > 0);
+        for (var i = 0; i < await items.CountAsync(); i++)
+        {
+            var item = items.Nth(i);
+            var icon = await BoxAsync(item.Locator(".rzi"));
+            var text = await BoxAsync(item.Locator(".rzi + *"));
+            Assert.Equal(240, (await BoxAsync(item)).Width, 1.0);
+            Assert.Equal(16, text.X - (icon.X + icon.Width), 1.0);
+        }
+    }
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after
