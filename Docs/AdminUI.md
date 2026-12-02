@@ -1127,7 +1127,6 @@ fit; a one-off layout goes in the component's `.razor.css`, and a `RadzenStack` 
 | `zauber-field-hint` | a hint or warning under a field, `space-1` below it |
 | `zauber-loading` | a spinner's box while a part loads (with `zauber-center`) |
 | `zauber-tree-top` | "The top level" above a tree in a panel |
-| `zauber-list-rows` | a list editor's rows under the boxes that add one |
 | `zauber-picker-actions` | Add (Replace, Sort) under a list or a picker: a wrapping row, `space-3` under the list |
 | `zauber-show-more` | "Show N more" under a list |
 | `zauber-sort-by` | "Sort by" and its buttons above the rows (`space-4`) |
