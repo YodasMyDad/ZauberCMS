@@ -8403,7 +8403,7 @@ Administrator-step password validation.
 - **Public API:** no new public types or breaking member changes (`IsInstalled` and `Theme` on `InstallerPageModel` are
   internal).
 - **Text resources (`ZauberCMS.Core/Resources/ZauberText/Installer.resx`):**
-  - **Added (4):** `installer_hidePassword`, `installer_installing`, `installer_showPassword`, `installer_stepDone`.
+  - **Added (6):** `installer_hidePassword`, `installer_installing`, `installer_passwordUniqueChars_one`, `installer_passwordUniqueChars_other`, `installer_showPassword`, `installer_stepDone`.
   - **Removed (2):** `installer_hide`, `installer_show`.
 
 ### UI redesign P8d — Admin system states and ZA-1351 (R8.6, `Docs/ui-ux/ROADMAP.md`)
