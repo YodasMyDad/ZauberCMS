@@ -8419,6 +8419,18 @@ Administrator-step password validation.
     `layout_pageNotFoundDetail`, `layout_pageNotFoundNoSectionDetail`.
   - **Components `Account.resx` (3):** `account_adminAddressRefused`, `account_adminAddressRefusedDetail`,
     `account_yourAddress`.
+### UI redesign P8b — Account pages and site fallbacks (R8.4, `Docs/ui-ux/ROADMAP.md`)
+
+- **Default account layout (`BlankLayout`, `account.css`):** redesigned as a split layout with the bundled decorative `wwwroot/img/hat.jpg` (`alt=""`, hidden at ≤768px) on the left and a 560px account card with the Zauber mark on the right, respecting dark mode (`data-zauber-theme="dark"`). Consumer sites keep replacing the layout and/or image through `IAccountLayout` with no breaking change (RV-500).
+- **Security & behaviour changes:**
+  - **Refused POSTs no longer echo passwords (ZA-1420):** static SSR account forms (`Login`, `Register`, `ResetPassword`) now clear password values and render `value=""` on every render so posted plaintext passwords are never sent back in HTML responses.
+  - **Server-side validation with `novalidate` (RV-501):** account forms use `novalidate` so server-side localised `DataAnnotationsValidator` messages render consistently as summary and inline field errors instead of browser-native tooltips. Wrong sign-in credentials mark both Email and Password `aria-invalid="true"` pointing `aria-describedby` at `#login-alert`; lockout shows the alert only with no field marked.
+  - **Progressive-enhancement Show password toggle (`wwwroot/js/account-password.js`):** added for `Login`, `Register`, and both password inputs on `ResetPassword` (44px touch target at ≤768px; omitted when JS is disabled so there is no dead control).
+  - **External logins & fallback pages:** `ExternalLoginPicker` buttons display `account_logInWithProvider` (`"Log in using your {0} account"`) under an `"or"` divider when providers exist; `ExternalLogin` uses `PageTitle` and `h1` `"Log in with {0}"`. `NotFound404`, `NewSite` (primary `"Go to the admin"` button, no separate 4rem logo, documentation link with `"(opens in a new tab)"`), and `MissingView` match the split card layout.
+- **Public API (additive):** `StatusMessage.Id` (`[Parameter] public string? Id { get; set; }`) sets `id` on the first rendered alert for `aria-describedby` links. Zero new public types (`PublicTypes.txt` unchanged).
+- **Localisation (`ZauberText` `.resx`):**
+  - **Components `Account.resx` — added (13):** `account_askForNewLink`, `account_backToLogIn`, `account_forgotPasswordLead`, `account_hidePassword`, `account_logInWithAnotherService`, `account_logInWithProviderHeading`, `account_newPassword`, `account_notFoundDetail`, `account_opensInNewTab`, `account_or`, `account_resetPasswordLead`, `account_sendResetLink`, `account_showPassword`; **changed (12):** `account_alreadyLoggedIn`, `account_confirmationCheckFailed`, `account_createAccount`, `account_goToLoginPage`, `account_logInHeading`, `account_logOutHere`, `account_missingViewDetail`, `account_newSiteNoContent`, `account_notFound`, `account_notFoundTitle`, `account_resetCodeMissing`, `account_resetYourPassword`; **removed (4):** `account_confirmPasswordPlaceholder`, `account_enterEmail`, `account_enterPassword`, `account_reset`.
+  - **Core `Membership.resx` — changed (5):** `membership_checkEmailToConfirm`, `membership_fieldInvalidEmail` (now takes 0 placeholders: `"Enter a valid email address."`), `membership_fieldLengthBetween_other` (`"at max"` → `"at most"`), `membership_invalidLogin`, `membership_passwordResetDone`.
 
 ## Open questions for the owner
 
