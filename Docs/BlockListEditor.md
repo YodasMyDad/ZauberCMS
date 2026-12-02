@@ -16,8 +16,10 @@ Blazor nodes moved into a shadow root) is gone; §6 lists what it got wrong and 
   (the page, or the block above it), element type (`ContentType.IsElementType`). Blocks can contain block lists.
 - A block's `Published` switch is part of its values. "Save only" of a published page gives the page **and** its
   edited blocks a draft (`UnpublishedContentId`, as pages have).
-- Limits: `NestedContentTree.MaxDepth = 20`, `NestedContentTree.MaxBlocks = 5000` per tree (a save over the limits is
-  refused; a version stores the first 5000).
+- Limits: `BlockLimits.MaxDepth` (20 levels; a block on the page is level 1) and `BlockLimits.MaxBlocks` (5,000 per
+  tree), public in Core; `NestedContentTree` walks them. A save over either is refused with its own message
+  ("Blocks can't be nested deeper than 20 levels.", `content_blocksTooDeep`; the page-wide cap, `content_tooManyBlocks`);
+  a version stores the first 5000. The list adds no block at the depth limit (§10, R4.13).
 
 ## 2. How Core finds blocks: `INestedContentReferenceProvider`
 
@@ -164,16 +166,19 @@ Don't save blocks yourself, and don't use the obsolete `ISupportsBlockListChange
 inside a nested panel → save → reload: order, values, deletions and the cancel all hold; no orphan rows; front end
 matches; "Save only" leaves the live page alone and the editor shows the draft; "Clear changes" drops it; restoring
 an older version restores its blocks; previews update before save; two block-list properties on one type both
-persist; with the keyboard only: add a block between two others, move one up and down (the focus stays on the
-button, the move is announced), delete one (the focus goes to the next block); a type with a label template shows
-it. Tests: `ContentTreeSaveTests` (Core, all three databases), `ContentEditScopeTests`, `BlockListStateTests`,
-`BlockLabelTests` (Core, all three databases), `BlockListKeyboardTests`.
+persist; with the keyboard only: add a block between two others, move one with its ⋮ menu, with Alt+↑ / Alt+↓ and
+by lifting it with Space on its handle (the focus stays with it, each move is announced, Escape puts it back), delete
+one (the focus goes to the next block); open and close rows and Expand all; a type with a label template shows it.
+Tests: `ContentTreeSaveTests` (Core, all three databases), `NestedContentTreeTests`, `ContentEditScopeTests`,
+`BlockListStateTests`, `BlockLabelTests` (Core, all three databases), `BlockListKeyboardTests`, `BlockListItemTests`,
+`BlockListDepthTests`, and the browser's `BlockListTests`.
 
 ## 9. Block labels (Roadmap D212–D214, ZP-025)
 
 A block is named in the list by its **label**: its element type's template (`ContentType.BlockLabel`, Structure >
 the element type > Settings > "Block label"), else the block's name, else its place in words ("Block two"). The label is shown above
-the block's preview, names the block's group and is in its buttons' names ("Edit …", "Move … up").
+the block's row, names the block's group and is in its buttons' names ("Edit …", "Actions for …", "Move … Press
+Space to lift").
 
 - **Syntax.** Text with property aliases in double braces: `Q: {{question}}`. An alias (matched ignoring case, the
   element type's own properties and its compositions') shows the block's value for it as plain text; `{{$index}}` is
@@ -209,24 +214,44 @@ Umbraco keeps a label per block type in the Block List data type, in Umbraco Fla
 element type is the one place every list that uses it shares, and its `{{alias}}` is Umbraco's earlier label syntax,
 with the stripping and the cut done for every value.
 
-## 10. The keyboard (Roadmap D210, D211, ZA-318)
+## 10. The rows and the keyboard (Roadmap D210, D211, ZA-318; UI redesign R4.1, R4.2, R4.5, R4.13, R4.15)
 
-- Each block is a group named by its label, with **Move … up** and **Move … down** (the first cannot move up, the
-  last cannot move down), **Edit …** and **Delete …**. Dragging still sorts with the mouse.
-- The place above each block is a **button**, "Add a block before …" (it shows its + when the keyboard is on it, as
-  when the mouse is); "Add new block" below the list adds at the end. Both open the element-type chooser in a side
-  panel, which gives the focus back to the button when it closes (D154).
-- After a move the focus stays on the button that was pressed, on the block in its new place (on the other move
-  button at the top or the bottom); after a delete it goes to the block that took its place, else the one before
-  it, else "Add new block". A status region (`role="status"`, visually hidden) says "… moved to position 2 of 5",
-  "… added at position 3 of 4", "… removed".
-- An unpublished block says "Unpublished" in words beside its label (not by its colour alone), and its Edit button
-  is described by it.
+- **A row** (`BlockListItem`) is a compact card, a group named by the block's label: the handle, the open/close toggle,
+  the type's icon (neutral), the label over a meta line of the type's name and description, an "Unpublished" badge in
+  words, then **Edit …**, **Settings for …** (only when the list passes `ShowSettings` and `OnSettings`: a type with a
+  settings element type, R4.10d) and the **⋮ "Actions for …"** menu (`BlockRowMenu`, the shared action menu): Edit,
+  Settings, Move up (not on the first), Move down (not on the last), Delete… in red. Edit, Settings and ⋮ show on hover
+  and while the keyboard is in the row, always on touch; at 768px and below the toggle and the Expand all bar are left
+  out and Settings is in the menu.
+- **Open and closed** (R4.5): every row starts closed. Open, it shows its preview (§5, a skeleton after 300 ms), or,
+  for a block whose values hold blocks, those blocks' labels and type names (read when it opens; its preview too when
+  the site has its own `IContentBlockPreview` for the type). One "Expand all" / "Collapse all" toggle per list. Which
+  rows are open lives in `BlockListState.Expanded` for as long as the editor is open: nothing is stored.
+- **Adding:** before each block (none after the last) is a button, "Add a block before …", whose "+ Add here" shows on
+  an accent line when the pointer or the keyboard is on it, and always at 768px and below; "Add block" (secondary)
+  under the list adds at the end. Both run the list's one way in for a new block (`AddBlockAtAsync`), which opens the
+  block in a side panel; an existing block opens by `OpenBlockAtAsync`. A new block is named by its place ("Block two").
+- **Dragging** (R4.2): the row is dragged by the pointer; its place fades and a dashed slot the row's height shows
+  where it lands (beyond the row the pointer is over); over its own place there is none, and a drop outside the list
+  moves nothing. Every move is said in the status region.
+- **The keyboard** (R4.15): Space or Enter on the handle lifts the block ("Lifted. ↑ ↓ to move, Space to drop, Esc to
+  cancel"); the arrows move it, Space, Enter or Tab drops it where it is, and Escape puts it back where it was. The list's script (`BlockListEditorProperty.razor.js`) keeps those keys from scrolling
+  the page, pressing the handle again or closing the panel the list is in. Alt+↑ / Alt+↓ move the block and Delete
+  asks to delete it, from any of its buttons. After a move the focus stays on the control that moved it, in its new
+  place; after a delete it goes to the block that took its place, else the one before it, else "Add block". A status
+  region (`role="status"`, visually hidden) says "… moved to position 2 of 5", "… added at position 3 of 4",
+  "… removed", "… lifted", "… dropped at position …", "… put back at position …".
+- **Delete** asks with the admin's confirm: "Delete '{label}'?", "Everything inside it is removed too." when the block
+  holds blocks, "Nothing is deleted until you save the page.", Cancel first and focused, a red Delete.
+- **At the nesting limit** (R4.13): a list in a block at level `BlockLimits.MaxDepth` (its editor's
+  `ContentEditScope.Depth` is 20) has no "Add block" and no insert points, and says "Blocks can't be nested deeper than
+  20 levels." in their place; its blocks still open, move and delete.
 
 ## 11. Read-only (Roadmap D460–D462, ZP-260)
 
 On a page in the recycle bin (or wherever its host passes `ReadOnly`, Docs/Editors.md "Editor contract") the list
-shows its blocks and their previews with no "Add new block", no places between them, no Move, no Delete and no drag.
+shows its blocks open, with their previews, and no "Add block", no places between them, no handle, no ⋮ menu, no
+toggle and no drag.
 Each block's one button is **Open …** (`editors_openItem`), which opens the block in the side panel as `ContentEditor`
 with `ReadOnly`: its fields read-only (the nested lists in it too, through `ReadOnlyFields`; a text value can be
 selected and copied, D491), Close in place of Save

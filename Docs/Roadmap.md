@@ -7582,6 +7582,41 @@ workspace". Decisions RV-310 and on, findings ZA-1060 and on (`.audit/history.md
     `structure_removeCompositionText`, `structure_removeCompositionNoValues`, `structure_removeCompositionStays`,
     `structure_isElementTypeLockedPages_one`/`_other`, `structure_isElementTypeLockedBlocks_one`/`_other`.
   - No public type, schema or setting changed.
+### UI redesign P4b — the block list's rows: insert points, drop slot, collapse, grab mode, limits (R4.1, R4.2, R4.5, R4.13, R4.15, `Docs/ui-ux/ROADMAP.md`)
+
+The Block List's rows as the approved mock-ups draw them (`blocklist/bl-00b`, `bl-01`, `bl-08`): a compact card per
+block, closed until opened, with Edit and a ⋮ menu; "+ Add here" before each block; a dashed slot where a dragged
+block lands; Expand all / Collapse all; the keyboard's grab mode; and the nesting limit said where Add was. The calls
+are RV-300–RV-307, the two bugs fixed on the way ZA-1045 and ZA-1046 (`.audit/history.md`). How it works:
+[BlockListEditor.md](BlockListEditor.md) §1 and §10.
+
+- **Release notes (D18):**
+  - Behaviour: every row starts closed; its toggle (or Expand all) shows the preview, or the blocks a block holds. The
+    Move up / Move down buttons left the row: they are in its ⋮ menu ("Actions for …": Edit, Settings, Move up, Move
+    down, Delete…), on Alt+↑ / Alt+↓, and on the handle (Space lifts, the arrows move, Space drops, Escape puts back).
+    Delete asks "Delete '{label}'?" with Cancel and a red Delete (it was Yes / No). "Add new block" is "Add block", a
+    secondary button. A read-only list shows its rows open. A new block is named by its place.
+  - New public type `BlockLimits` (Core: `MaxDepth` 20, `MaxBlocks` 5,000); `NestedContentTree` reads it. New
+    members: `ContentEditScope.Depth`; `BlockListState.Expanded`, `IsExpanded`, `SetExpanded`, `AnyExpanded`,
+    `SetAllExpanded`. New component `BlockRowMenu` (a row's ⋮). `BlockListItem` takes `Expanded`, `ShowPreview`,
+    `NestedBlocks`, `ShowSettings`, `OnSettings`, `Lifted`, `HelpId`, `OnToggleExpanded`, `OnLift`, `OnLiftedKey`,
+    `OnLiftBlur`, `OnDragEnterItem`; `BlockListDropZone` takes `OnDragEnter`, `ShowSlot`, `SlotText`.
+  - A save over the limits says which: "Blocks can't be nested deeper than 20 levels." (`content_blocksTooDeep`, new)
+    or the page-wide cap (`content_tooManyBlocks`, now one placeholder, the cap). `BlockPreview` shows a skeleton after
+    300 ms while it renders, where it showed the block's name.
+  - The rows' markup and classes changed: `block-list-item-frame*`, `block-list-item-moves`, `block-list-item-move`,
+    `block-list-item-action`, `block-list-item-handle-draggable`, `drop-zone-content`, `drop-zone-icon` and
+    `zauber-block-add` are gone; `block-list-item` keeps naming a row, and a site's CSS for the old parts must follow.
+  - Text keys added (`Editors.resx`): `editors_deleteBlockNested`, `editors_addHere`, `editors_blockSettingsFor`,
+    `editors_moveUp`, `editors_moveDown`, `editors_deleteBlockMenu`, `editors_blockHandle`, `editors_blockGrabHelp`,
+    `editors_blockLifted`, `editors_blockLiftedNamed`, `editors_blockDropped`, `editors_blockMoveCancelled`,
+    `editors_blockDropHere`, `editors_expandBlock`, `editors_collapseBlock`, `editors_expandAll`,
+    `editors_collapseAll`, `editors_nestedBlocks`, `editors_blockDepthLimit`; Core `Content.resx`:
+    `content_blocksTooDeep`. Changed: `editors_deleteBlock` ("Delete '{0}'?"), `editors_deleteBlockConfirm` ("Nothing
+    is deleted until you save the page."), `content_tooManyBlocks_other` (one placeholder). Removed:
+    `editors_addNewBlock`, `editors_moveBlockUp`, `editors_moveBlockDown`, `editors_deleteItem`,
+    `content_nestingLevels_other`.
+  - No schema or setting changed.
 
 ### UI redesign P5c — type deletes, Move, Export and Import (R5.13, R5.16 in part, R5.18, ZA-1150, ZA-1151, `Docs/ui-ux/ROADMAP.md`)
 
