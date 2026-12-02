@@ -27,9 +27,8 @@ Blazor nodes moved into a shadow root) is gone; §6 lists what it got wrong and 
 - Limits: `BlockLimits.MaxDepth` (20 levels; a block on the page is level 1) and `BlockLimits.MaxBlocks` (5,000 per
   tree), public in Core; `NestedContentTree` walks them. A save over either is refused with its own message
   ("Blocks can't be nested deeper than 20 levels.", `content_blocksTooDeep`; the page-wide cap, `content_tooManyBlocks`);
-  a version stores the first 5000. The list adds no block at the depth limit (§10, R4.13).
-- Limits: `NestedContentTree.MaxDepth = 20`, `NestedContentTree.MaxBlocks = 5000` per tree (a save over the limits is
-  refused; a version stores the first 5000). A block's settings row counts as a row of the tree.
+  a version stores the first 5000. The list adds no block at the depth limit (§10, R4.13). A block's settings row
+  counts as a row of the tree, at its block's level (the list that holds the block holds it too).
 
 ## 2. How Core finds blocks: `INestedContentReferenceProvider`
 
@@ -186,7 +185,7 @@ by lifting it with Space on its handle (the focus stays with it, each move is an
 one (the focus goes to the next block); open and close rows and Expand all; a type with a label template shows it.
 Tests: `ContentTreeSaveTests` (Core, all three databases), `NestedContentTreeTests`, `ContentEditScopeTests`,
 `BlockListStateTests`, `BlockLabelTests` (Core, all three databases), `BlockListKeyboardTests`, `BlockListItemTests`,
-`BlockListDepthTests`, and the browser's `BlockListTests`.
+`BlockListDepthTests`, `BlockListRulesTests`, and the browser's `BlockListTests` (`Workspace` and `BlockLists`).
 
 ## 9. Block labels (Roadmap D212–D214, ZP-025)
 
@@ -236,12 +235,15 @@ with the stripping and the cut done for every value.
   words, then **Edit …**, **Settings for …** (only when the list passes `ShowSettings` and `OnSettings`: a type with a
   settings element type, R4.10d) and the **⋮ "Actions for …"** menu (`BlockRowMenu`, the shared action menu): Edit,
   Settings, Move up (not on the first), Move down (not on the last), Delete… in red. Edit, Settings and ⋮ show on hover
-  and while the keyboard is in the row, always on touch; at 768px and below the toggle and the Expand all bar are left
-  out and Settings is in the menu.
+  and while the keyboard is in the row, always on touch; at 768px and below the toggle and Expand all are left out (the
+  bar keeps the list's count, §12) and Settings is in the menu. A block of a type the list no longer allows has a
+  danger edge and "Not allowed" (`NotAllowed`, §12).
 - **Open and closed** (R4.5): every row starts closed. Open, it shows its preview (§5, a skeleton after 300 ms), or,
-  for a block whose values hold blocks, those blocks' labels and type names (read when it opens; its preview too when
-  the site has its own `IContentBlockPreview` for the type). One "Expand all" / "Collapse all" toggle per list. Which
-  rows are open lives in `BlockListState.Expanded` for as long as the editor is open: nothing is stored.
+  for a block whose values hold blocks, those blocks' labels and type names (read when it opens, through
+  `BlockListValue` in either format, so a settings row is never listed as a block; its preview too when the site has its
+  own `IContentBlockPreview` for the type). One "Expand all" / "Collapse all" toggle per list, at the end of the bar the
+  list's count starts. Which rows are open lives in `BlockListState.Expanded` for as long as the editor is open:
+  nothing is stored.
 - **Adding:** before each block (none after the last) is a button, "Add a block before …", whose "+ Add here" shows on
   an accent line when the pointer or the keyboard is on it, and always at 768px and below; "Add block" (secondary)
   under the list adds at the end. Both run the list's one way in for a new block (`AddBlockAtAsync`), which opens the
@@ -260,7 +262,8 @@ with the stripping and the cut done for every value.
   holds blocks, "Nothing is deleted until you save the page.", Cancel first and focused, a red Delete.
 - **At the nesting limit** (R4.13): a list in a block at level `BlockLimits.MaxDepth` (its editor's
   `ContentEditScope.Depth` is 20) has no "Add block" and no insert points, and says "Blocks can't be nested deeper than
-  20 levels." in their place; its blocks still open, move and delete.
+  20 levels." in their place; its blocks still open, move and delete. A list at its maximum says so in the same place
+  (§12); at both limits the nesting limit's line is the one shown.
 
 ## 11. Read-only (Roadmap D460–D462, ZP-260)
 
@@ -305,9 +308,15 @@ only warn. A sort, move or restore (`ExcludePropertyData`) changes no list and w
 `content_disallowedBlockType` and `content_wrongBlockSettingsType`.
 
 **In the editor.** The Add button says the settings' `CreateLabel`, else "Add {type}" when the list allows one type,
-else "Add block". Above its blocks the list says how many it holds, "6 of 8 blocks" (the count in bold) with a
-maximum, else "6 blocks"; its minimum is "At least 2" beside Add. At the maximum Add and the insert points are left out,
-not disabled (a move still drops between blocks), and "Maximum of 8 blocks reached" (`role="status"`) says why. The
+else "Add block". The bar above its blocks starts with how many it holds, "6 of 8 blocks" (the count in bold) with a
+maximum, else "6 blocks", then Expand all (at 768px and below the count alone); its minimum is "At least 2" beside Add.
+At the maximum Add and the insert points are left out, not disabled (a move still drops between blocks), and "Maximum
+of 8 blocks reached" (`role="status"`) says why, where the nesting limit's line goes (§10). A block of a type the list
+no longer allows (its types changed after it was added) has a danger edge and "Not allowed" on its row (described to
+its Edit), and under the blocks, once per type, "Video isn't allowed in Page sections. Delete this block before you
+change the list." (the list named by its property's name, from the cascading `DynamicContentProperty`); it still
+opens, moves and deletes, and a save that changes the list refuses it (`content_disallowedBlockType`); read-only, the
+row's badge only. The
 page's editor shows a refusal of its own list under the list and in the summary (a list on another tab switches to it);
 a refusal of a list inside a block has no field on the page, so it joins the summary headed by its block and list
 ("Our services › Tabs: This list needs at least 2 blocks. Add 1 more."), not the "Not saved" toast. Checking an open

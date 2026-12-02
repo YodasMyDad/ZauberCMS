@@ -7617,6 +7617,7 @@ are RV-300–RV-307, the two bugs fixed on the way ZA-1045 and ZA-1046 (`.audit/
     `editors_addNewBlock`, `editors_moveBlockUp`, `editors_moveBlockDown`, `editors_deleteItem`,
     `content_nestingLevels_other`.
   - No schema or setting changed.
+
 ### UI redesign P4a — block list value, block settings rows, the list's settings and limits (R4.10a, R4.10b, R4.10c, R4.10e, R4.7, `Docs/ui-ux/ROADMAP.md`)
 
 The decisions for this part are RV-290 onwards in `Docs/ui-ux/ROADMAP.md`; how it works: [BlockListEditor.md](BlockListEditor.md).
@@ -7795,6 +7796,29 @@ Decisions RV-330–RV-338 (`Docs/ui-ux/ROADMAP.md`); how it works: [AdminUI.md](
     `editors_mediaTypeNotAllowed`, `editors_fileNotRead`, `contextMenus_createFolder`, `contextMenus_deleteMedia`,
     `contextMenus_moveContent`, `contextMenus_moveMedia`; Core `media_fileTooLarge` (a plugin's provider that read it
     gets the key's name: give it its own text).
+### UI redesign P4m — the P4 merge: the list's rules on the redesigned rows (R4.7, R4.10c, ZA-1205, ZA-1206, RV-405–RV-407, `Docs/ui-ux/ROADMAP.md`)
+
+Lanes p4b (the rows) and p4a (the list's value, settings and rules) brought together; what the merge changed on top of
+the two sections above. How it works: [BlockListEditor.md](BlockListEditor.md) §10 and §12.
+
+- **Release notes (D18):**
+  - Behaviour: the list's count ("6 of 8 blocks", or "6 blocks") starts the bar above its blocks, with Expand all /
+    Collapse all at its end; at 768px and below the bar keeps the count and leaves out the toggle (RV-405). At the
+    list's maximum its line takes Add's place where the nesting limit's line does; at both limits the nesting
+    limit's is shown (RV-406). The minimum ("At least 2") sits beside Add block, which reads the list's `CreateLabel`.
+  - New: a block of a type the list no longer allows has a danger edge and "Not allowed" on its row, and under the
+    list, once per type, "{type} isn't allowed in {list}. Delete this block before you change the list." (a
+    read-only list, the badge only; RV-407).
+    New members: `BlockListItem.NotAllowed`; `BlockListEditorProperty.Host` (the cascading `DynamicContentProperty`
+    that names the list). Text keys added (`Editors.resx`): `editors_blockNotAllowed`, `editors_blockTypeNotAllowed`.
+  - An open block's list of the blocks inside it reads its lists in both formats, and never lists a settings row as a
+    block (ZA-1205).
+  - The Block List's settings form is on the one settings form pattern (`PropertySettingsForm`, R5.5): the line saying
+    whose settings these are, the editor's chip, the summary over the card.
+  - Classes: lane p4a's `zauber-block-count-bar`, `zauber-block-count`, `zauber-block-min` and `zauber-block-limit`
+    (`zauber-components.css`) are the list's own `block-list-count`, `block-list-min` and `block-list-max`; new
+    `block-list-error`, `block-list-item-error` and `block-list-item.is-error`.
+  - The sample site's FAQ preview reads its list through `BlockListValue` (ZA-1206; `Docs/FrontEnd.md` "Blocks").
   - No schema or setting changed.
 
 ## Open questions for the owner

@@ -10,6 +10,7 @@ one line at the top of the run log.
 ## Run log
 
 UI programme p5c (2026-12-02, lane p5c on `ui-p5c`, RV-370–RV-375; not an audit run): R5.13, R5.16 (the Move panel and the delete refusals; its property and tab confirms left), R5.18, the type deletes, Move, Export and Import. ZA-1150 (a file that isn't JSON threw out of the type import, named in R5.18) and ZA-1151 (a merge left a 768px block of zauber-components.css open, met while taking the lane's shots) fixed, each with its regression test. Used: ZA-1150, ZA-1151, RV-370…RV-375 (ZA-1152…ZA-1164 and RV-376…RV-379 unused, skipped, not to be filled).
+UI programme P4, merge lane p4m (2026-12-02, on `ui-p4m`, RV-405–RV-407; not an audit run): lanes p4b and p4a brought together, with the integration they left (R4.7 on the redesigned rows, the Not allowed row, the settings form on R5.5's pattern). ZA-1205 (nested rows read only the ids format) and ZA-1206 (the sample FAQ preview read its list as ids) found in the merge and fixed with their tests. ZA-1207 (a flaky axe check on the languages page, also on the base) fixed in its test. Used: ZA-1205…ZA-1207, RV-405…RV-407 (ZA-1208, ZA-1209 and RV-408, RV-409 unused, skipped, not to be filled)
 UI programme P5b (2026-12-02, lane p5b on `ui-p5b`, RV-320–RV-328; not an audit run): the editor picker and the property settings panels (R5.4, R5.5, R5.11, R5.14, R5.15). ZA-1075 found by the lane's axe test and fixed with it. Used: ZA-1075, RV-320…RV-328 (ZA-1076…ZA-1089 and RV-329 unused).
 UI programme p7b (2026-12-02, on `ui-p7b`, RV-390–RV-398; not an audit run): Roadmap R7.5, the SEO checker page, panel and property tab, the redirects and sitemaps lists and panels. ZA-1180 (the panel never ran), ZA-1181 (every SEO check given no page), ZA-1182 (the word count check vanished for a long page) and ZA-1183 (a sitemap offered element types, compositions and folders) found and fixed. Tests: see the section below. Used: ZA-1180…ZA-1183, RV-390…RV-398 (ZA-1184…ZA-1194 and RV-399 unused, skipped, not to be filled).
 UI programme p7c (2026-12-02, on `ui-p7c`, RV-350–RV-356; not an audit run): R7.6–R7.8, the users list, the user page and the role page. ZA-1120…ZA-1123 found on the way and fixed, each with its test. Tests: see the section below. Used: ZA-1120…ZA-1123, RV-350…RV-356 (ZA-1124…ZA-1134 and RV-357…RV-359 unused, skipped, not to be filled).
@@ -131,6 +132,22 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     rule after it, the Users pages' and the type delete refusals', applied only at 768px and below. The block is closed
     after its last rule. Test: `TypographyGuardTests.ZA1151_every_stylesheet_closes_every_block_it_opens` (every
     stylesheet in `wwwroot/css` and every `.razor.css`), which failed before the fix. `4437366a`.
+- **UI programme P4, merge lane p4m (2026-12-02, the P4 merge: ZA-1205…ZA-1207; on `ui-p4m`).** Not an audit run.
+  Found while bringing lanes p4b and p4a together; release notes in `Docs/Roadmap.md` ("UI redesign P4m").
+  - **ZA-1205 (Low)**: an open block's list of the blocks inside it (lane p4b's `ReadBlockIds`, `NestedIdsOf` in
+    `BlockListEditorProperty.razor`) read a list only as JSON ids, so a list stored as pairs (lane p4a's settings rows,
+    R4.10a) listed nothing inside the block. It reads through `BlockListValue`: both formats, the blocks only, never a
+    settings row. Test: `BlockListRulesTests.Nested_rows_read_pairs_and_leave_out_settings_rows`.
+  - **ZA-1206 (Low)**: the sample site's FAQ preview (`ZauberCMS.Web/ContentBlockPreviews/FAQ.razor`) counted its list
+    with `GetValue<List<Guid>>`, which reads nothing from a list stored as pairs. It reads
+    `BlockListValue.Parse(...).ContentIds`, as `Docs/FrontEnd.md` "Blocks" now says. The template's starter kit reads no
+    block list. Verified by the release build (the sample site has no tests).
+  - **ZA-1207 (Low)**: `LanguagesTests` (P7a's) ran axe as soon as Radzen's confirm opened, while it was still
+    fading in, so a primary or danger button's text failed color-contrast now and then
+    (`Default_has_no_delete_and_used_language_says_why`, `Delete_language_with_texts_asks_with_count`); it failed on
+    the base `af009fbf` too (1 run in 5). The two checks wait for the page's timed animations to end first (not a
+    spinner's, nor the workspace band's scroll-driven one). Test: `LanguagesTests`, 5 runs in a row, 15 of 15 passed.
+
 - **UI programme P5b (2026-12-02, lane p5b: ZA-1075; on `ui-p5b`).** Not an audit run. Found by the lane's axe test
   of every property settings panel (`PropertySettingsAxeTests`, 1440 light and dark and 390) and fixed in the same
   change; the behaviour in `Docs/Editors.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P5b").
