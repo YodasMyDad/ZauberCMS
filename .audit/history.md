@@ -172,8 +172,9 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     list pattern now, and no list is left on the old shape. The docs commit.
   - **ZA-1221 (Low)**: `LanguagesTests` ran axe while the confirm was still fading in (Radzen's `rz-dialog-open-opacity`),
     so under load a different test failed each rerun on a part-transparent button's contrast; it waits for the
-    dialog's animations to end, as the classes that run axe over a popup do. The same as ZA-1207 (P4 merge lane).
-    `b0ab54ec`.
+    dialog's animations to end, as the classes that run axe over a popup do. **Closed as a duplicate of ZA-1207** (the
+    P4 merge lane's fix of the same test reached `rework-2026` first; at the merge the lead kept ZA-1207's code and
+    dropped `b0ab54ec`).
 - **UI programme p5c (2026-12-02, R5.13, R5.16, R5.18: ZA-1150, ZA-1151; on `ui-p5c`).** Not an audit run. The
   decisions are RV-370–RV-375 in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P5c"),
   the behaviour in `Docs/AdminUI.md` "Structure: delete, move, export and import" and `Docs/Services.md`.
