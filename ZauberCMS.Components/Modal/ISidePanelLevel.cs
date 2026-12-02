@@ -20,6 +20,9 @@ internal interface ISidePanelLevel
     /// <summary>The close button's name and tooltip ("Close all panels"); null for the shell's own ("Close").</summary>
     string? CloseLabel { get; }
 
+    /// <summary>True when this panel's content is read-only (a binned page's block, R4.8): omits "changes are kept" copy (ZA-1370).</summary>
+    bool ReadOnly => false;
+
     /// <summary>
     /// Back, a peek or a crumb leaves this level (a block's keeps its changes, R4.12). Returns once it has closed and
     /// what opened it has taken its result in; false when it stays open.

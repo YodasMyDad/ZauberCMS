@@ -55,7 +55,8 @@ else if (IsSidePanel)
                                         {
                                             <ZauberCMS.Components.Editors.Components.BlockRowMenu
                                                 Label="@L["editors_blockLevelsAbove"]" Icon="more_horiz" AlignEnd="false"
-                                                MenuTitle="@L["editors_blockGoBackTo"]" MenuInfo="@L["editors_blockGoBackToInfo"]"
+                                                MenuTitle="@L["editors_blockGoBackTo"]"
+                                                MenuInfo="@(Level?.ReadOnly == true || _stackRoot?.Level?.ReadOnly == true ? null : L["editors_blockGoBackToInfo"].Value)"
                                                 Class="zauber-panel-crumbs-more" Items="@FoldedLevels"/>
                                             <span class="zauber-panel-crumb-separator zauber-panel-crumbs-more-separator" aria-hidden="true">/</span>
                                         }

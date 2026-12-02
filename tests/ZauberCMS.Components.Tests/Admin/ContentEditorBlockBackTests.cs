@@ -193,6 +193,26 @@ public class ContentEditorBlockBackTests
         Assert.Contains("Level 1", site.Host.Find("[data-zauber-panel] .zauber-panel-level").TextContent, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ZA1370_Read_only_block_panel_Back_button_does_not_say_keeping_changes()
+    {
+        using var site = new BlockPanels();
+        var root = ContentEditScope.CreateRoot();
+        root.ItemName = () => "Binned page";
+        var level1 = site.Block("Before you visit", "Before you visit");
+        var level2 = site.Block("Getting here", "Getting here");
+        var scope1 = root.BeginChild();
+        await site.OpenAsync(level1, scope1, readOnly: true);
+        var scope2 = scope1.BeginChild();
+        await site.OpenAsync(level2, scope2, readOnly: true);
+
+        var topPanel = site.Host.FindAll("[data-zauber-panel]")[^1];
+        var back = topPanel.QuerySelector(".zauber-panel-title button[aria-label^='Back to']");
+        Assert.NotNull(back);
+        Assert.Equal("Back to Before you visit", back.GetAttribute("aria-label"));
+        Assert.DoesNotContain("keeping changes", back.GetAttribute("aria-label")!, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// Block panels on the side-panel shell, each a <see cref="ContentEditor"/> in block mode as the list opens it, with
     /// an element type whose Title is required.
@@ -298,16 +318,21 @@ public class ContentEditorBlockBackTests
         /// Opens <paramref name="block"/> in a block panel with <paramref name="scope"/>, as the list does; the task ends
         /// once the panel has closed and its scope was committed (Done, Back) or rolled back, as the list does it.
         /// </summary>
-        public async Task<Task> OpenAsync(Content block, ContentEditScope scope)
+        public async Task<Task> OpenAsync(Content block, ContentEditScope scope, bool readOnly = false)
         {
             var modal = Context.Services.GetRequiredService<IModalService>();
-            var reference = await Host.InvokeAsync(() => modal.OpenSidePanel<ContentEditor>(block.Name!, null, null,
-                new Dictionary<string, object>
-                {
-                    [nameof(ContentEditor.IsBlockList)] = true,
-                    [nameof(ContentEditor.EditScope)] = scope,
-                    [nameof(ContentEditor.Content)] = block
-                }));
+            var parameters = new Dictionary<string, object>
+            {
+                [nameof(ContentEditor.IsBlockList)] = true,
+                [nameof(ContentEditor.EditScope)] = scope,
+                [nameof(ContentEditor.Content)] = block
+            };
+            if (readOnly)
+            {
+                parameters[nameof(ContentEditor.ReadOnly)] = true;
+            }
+
+            var reference = await Host.InvokeAsync(() => modal.OpenSidePanel<ContentEditor>(block.Name!, null, null, parameters));
             Host.WaitForAssertion(() => Assert.True(Host.FindAll($"[data-zauber-panel] [data-zauber-property='{TitleId}']").Count > 0, Host.Markup));
             return Opener(reference, scope);
         }

@@ -1707,8 +1707,9 @@ else if (!Loading)
             }
         }
         public int? Level => editor.EditScope?.Depth;
-        public string? BackLabel => editor.L["editors_blockBack"];
+        public string? BackLabel => editor.IsReadOnly ? null : editor.L["editors_blockBack"].Value;
         public string? CloseLabel => editor.L["editors_closeAllPanels"];
+        public bool ReadOnly => editor.IsReadOnly;
         public Task<bool> GoBackAsync() => editor.KeepAsync();
         public Task CloseAllAsync() => editor.CloseAllAsync();
         public Task WaitUntilSettledAsync() => editor.EditScope is { } scope ? editor.SettledAsync(scope) : Task.CompletedTask;

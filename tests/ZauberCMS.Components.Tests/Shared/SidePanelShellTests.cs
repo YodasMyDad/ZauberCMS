@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using Radzen;
 using ZauberCMS.Components.Shared;
 using ZauberCMS.Core.Extensions;
 using ZauberCMS.Core.Shared;
@@ -259,6 +260,24 @@ public class SidePanelShellTests
         Assert.Contains("Level 1", levelChip.Text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ZA1370_Read_only_level_omits_keeping_changes_on_Back_and_folded_menu()
+    {
+        await using var site = await Site.CreateAsync();
+        await site.OpenAsync("Before you visit");
+        await site.Renderer.Dispatcher.InvokeAsync(() => site.Instances()[0].SetLevel(new StubLevel("Home", level: 1, readOnly: true)));
+        await site.OpenAsync("Getting here");
+        await site.Renderer.Dispatcher.InvokeAsync(() => site.Instances()[1].SetLevel(new StubLevel("Home", level: 2, backLabel: null, readOnly: true)));
+
+        // Back uses the standard "Back to {parent}" label rather than "keeping changes"
+        var back = Assert.Single(site.Elements(), e => e["aria-label"] == "Back to Before you visit");
+        Assert.DoesNotContain("keeping changes", back["aria-label"]!, StringComparison.OrdinalIgnoreCase);
+
+        // Folded levels menu ("…") omits "Your changes on each level are kept" on read-only panels (ZA-1370)
+        var menu = Assert.Single(site.Renderer.Components<ZauberCMS.Components.Editors.Components.BlockRowMenu>());
+        Assert.Null(menu.MenuInfo);
+    }
+
     private sealed class StubLevel(string? rootName, int? level, string? backLabel = null, bool readOnly = false) : ISidePanelLevel
     {
         public string? RootName => rootName;
@@ -345,6 +364,7 @@ public class SidePanelShellTests
             services.AddSingleton<IJSRuntime, NoJs>();
             services.AddSingleton<NavigationManager, LockableNavigationManager>();
             services.AddSingleton<IModalService, ModalService>();
+            services.AddRadzenComponents();
             services.AddSingleton<IErrorBoundaryLogger, FailingErrorBoundaryLogger>();
             AdminRenderer.AddImportedServices(services);
             var site = new Site(services.BuildServiceProvider());
