@@ -13,6 +13,7 @@ UI programme P5b (2026-12-02, lane p5b on `ui-p5b`, RV-320–RV-328; not an audi
 UI programme p7b (2026-12-02, on `ui-p7b`, RV-390–RV-398; not an audit run): Roadmap R7.5, the SEO checker page, panel and property tab, the redirects and sitemaps lists and panels. ZA-1180 (the panel never ran), ZA-1181 (every SEO check given no page), ZA-1182 (the word count check vanished for a long page) and ZA-1183 (a sitemap offered element types, compositions and folders) found and fixed. Tests: see the section below. Used: ZA-1180…ZA-1183, RV-390…RV-398 (ZA-1184…ZA-1194 and RV-399 unused, skipped, not to be filled).
 UI programme p7c (2026-12-02, on `ui-p7c`, RV-350–RV-356; not an audit run): R7.6–R7.8, the users list, the user page and the role page. ZA-1120…ZA-1123 found on the way and fixed, each with its test. Tests: see the section below. Used: ZA-1120…ZA-1123, RV-350…RV-356 (ZA-1124…ZA-1134 and RV-357…RV-359 unused, skipped, not to be filled).
 UI programme P7a (2026-12-02, on `ui-p7a`, RV-340–RV-344; not an audit run): R7.1–R7.4, Global settings on the one editor surface and Languages, Dictionary and the audit log on the list pattern. ZA-1105 (a list editor's new value box kept the value added) found and fixed with its regression test. ZA-801 (named in the lane's brief) was already fixed in P3l (`fb0305ad`, below). Tests: see the section below. Used: ZA-1105, RV-340…RV-344 (ZA-1106…ZA-1119 and RV-345…RV-349 unused, skipped, not to be filled).
+UI programme p5a (2026-12-02, on `ui-p5a`, RV-310–RV-313; not an audit run): the content type workspace (R5.1–R5.3, R5.17, R5.19). ZA-1060 found while building R5.1 and fixed; ZA-1061…ZA-1066 found by the lane's fresh review of its diff and fixed before merge. Tests: see the section below. Used: ZA-1060…ZA-1066, RV-310…RV-313 (ZA-1067…ZA-1074 and RV-314…RV-319 unused, skipped, not to be filled).
 UI programme P3x (2026-12-02, on `ui-p3x`, RV-280–RV-286; not an audit run): the after-P3 comparison with the approved mock-ups (`pairs-p3`): ZA-1005…ZA-1018 (a1–a14) recorded, then fixed, each with its regression test; its notes N1–N5 decided the Umbraco way (RV-280–RV-284); RV-285 and RV-286 are two fixes' calls. Tests: see the section below. Used: ZA-1005…ZA-1018, RV-280…RV-286 (ZA-1019…ZA-1024 and RV-287…RV-289 unused, skipped, not to be filled).
 UI programme P3w (2026-12-02, on `ui-p3w`; not an audit run): P3's docs pass. ZA-987 (AdminUI.md and Services.md against the code: the content page's toasts, the user page's roles refusal, the audit rows' writers) and ZA-988 (P3's release notes: `ContentListView`'s break, new public parameters, the 230 text keys P3 added) fixed; the duplicates ZA-890 and ZA-900, and ZA-891, ZA-870 and ZA-840, noted. Tests: see the section below. Used: ZA-987, ZA-988 (ZA-1000…ZA-1004 unused, skipped, not to be filled).
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
@@ -177,6 +178,34 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     list) and `Change_setting_saves_and_reloads` (the API keys), each failing before the fix (the box kept
     "203.0.113.7", "secret-e2e"). `DictionaryEditor`'s new pair was checked the same way and empties as it should.
     `d360ec4d`.
+- **UI programme p5a (2026-12-02, the content type workspace: ZA-1060…ZA-1066; on `ui-p5a`).** Not an audit run.
+  ZA-1060 was found building R5.1 (the mock-ups' aliases are camel case); ZA-1061…ZA-1066 by a fresh review of the
+  lane's whole diff, in code the lane added, fixed before the merge. Decisions RV-310…RV-313 in `Docs/ui-ux/ROADMAP.md`;
+  release notes in `Docs/Roadmap.md` ("UI redesign p5a"); behaviour in `Docs/AdminUI.md` ("The content type workspace").
+  - **ZA-1060 (Low)**: `SlugHelper` with `UseCamelCase` only ran the words together ("Social sharing" was
+    `Socialsharing`), so a type's or property's alias made from its name was not camel case, where the type mock-ups and
+    Umbraco's `generateAlias` are. It camel-cases now, after taking off diacritics, the words split at anything not a
+    letter or digit. Test: Core `SlugHelperTests.ZA1060_Camel_case_makes_an_alias_as_Umbraco_does` (12 cases).
+  - **ZA-1061 (High)**: locking the type's alias again, or confirming Change alias, ran the alias through the camel-case
+    helper even when it was left as it was, so an alias made before (the name's case, `Homepage`) became `homepage` and
+    the save carried it to the type's pages, where block views match it exactly. An alias left as it was is kept; a
+    typed one loses spaces and characters an alias can't have, its case kept. Test: E2E
+    `TypeEditorTests.ZA1061_unlocking_an_alias_and_leaving_it_keeps_it_and_a_save_cleans_a_typed_one`.
+  - **ZA-1062 (Medium)**: a save while the type's alias was unlocked (Ctrl S in its box) stored it as typed, spaces and
+    all: only the box's blur cleaned it. A save locks it first. Test: the same E2E test (Ctrl S from the box).
+  - **ZA-1063 (Medium)**: Move to another tab, opened by the role page with its tabs only, read "Move  to another tab on
+    ." and chose a tab that could be the property's own. Without the property and type names it has no lede, and without
+    the property's own tab nothing is chosen until one is. Test: bUnit
+    `ChangeTabTests.ZA1063_without_its_tab_said_nothing_is_chosen_and_there_is_no_lede`.
+  - **ZA-1064 (Medium)**: the type page showing its stored type again (a save elsewhere, or "Show stored type") on the
+    Settings view dropped Is element type's lock: the usage was read only when Settings was chosen. It is read again.
+    Test: E2E `TypeEditorTests.Element_type_flip_refused_when_in_use` (a save elsewhere, still locked).
+  - **ZA-1065 (Low)**: the alias lock was two buttons, one per state, so locking or unlocking lost the keyboard focus
+    (WCAG 2.4.3). It is one button across both states, and a press that locks puts the focus on it. Test: the ZA-1061
+    E2E test (the button focused after it locks).
+  - **ZA-1066 (Low)**: Is element type's lock counted only an element type's blocks, or only a page type's pages, where
+    the service refuses on any content of the type. It counts every row of the type either way. Test: by the code and
+    `TypeEditorTests.Element_type_flip_refused_when_in_use`.
 - **UI programme P3x (2026-12-02, the after-P3 comparison with the mock-ups: ZA-1005…ZA-1018; on `ui-p3x`).** Not an
   audit run. The comparison of every P3 screen with its approved mock-up (`C:/Projects/ZauberCMS-artifacts/pairs-p3`,
   defects a1–a14 and notes N1–N5) found them; they were recorded open in `report.md` (`13242edf`), then fixed, each in

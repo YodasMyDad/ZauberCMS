@@ -25,6 +25,8 @@ public class SlugHelperTests
     [InlineData("SEO title", "sEOTitle")]
     [InlineData("Meta title!", "metaTitle")]
     [InlineData("contentPage", "contentPage")]
+    [InlineData("my (new) field", "myNewField")]
+    [InlineData("meta_title", "metaTitle")]
     public void ZA1060_Camel_case_makes_an_alias_as_Umbraco_does(string name, string alias) =>
         Assert.Equal(alias, Alias.GenerateSlug(name));
 

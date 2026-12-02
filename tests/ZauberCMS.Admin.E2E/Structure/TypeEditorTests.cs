@@ -190,6 +190,50 @@ public partial class TypeEditorTests(AdminSite site)
         }
     }
 
+    // ZA-1061, ZA-1062, ZA-1065: an alias left as it was keeps its case (aliases made before R5.1 kept the name's, as
+    // "LegacyAlias"); one typed is cleaned keeping its case, also when Ctrl S saves from the box; the lock button keeps
+    // the focus when it locks
+    [Fact]
+    public async Task ZA1061_unlocking_an_alias_and_leaving_it_keeps_it_and_a_save_cleans_a_typed_one()
+    {
+        var type = await CreateTypeAsync("Legacy alias", "LegacyAlias");
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await OpenAsync(page, type.Id);
+            var box = page.Locator($"{Alias} input.zauber-alias-input");
+
+            // Unlocked and left as it was: kept, not made camel case
+            await page.GetByRole(AriaRole.Button, new() { Name = "Unlock alias", Exact = true }).ClickAsync();
+            await Assertions.Expect(box).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(page.Locator($"{Alias} .zauber-alias-text")).ToHaveTextAsync("LegacyAlias");
+
+            // The lock button locks and keeps the focus (one button across both states)
+            var lockButton = page.Locator($"{Alias} button.zauber-alias-lock");
+            await lockButton.ClickAsync();
+            await Assertions.Expect(box).ToBeFocusedAsync();
+            await lockButton.ClickAsync();
+            await Assertions.Expect(lockButton).ToBeFocusedAsync();
+            await Assertions.Expect(lockButton).ToHaveAttributeAsync("aria-label", "Unlock alias");
+            await Assertions.Expect(page.Locator($"{Alias} .zauber-alias-text")).ToHaveTextAsync("LegacyAlias");
+
+            // Typed and saved by Ctrl S from the box: cleaned (no spaces or "!"), its case kept
+            await lockButton.ClickAsync();
+            await Assertions.Expect(box).ToBeFocusedAsync();
+            await page.Keyboard.TypeAsync("Legacy page!");
+            await Assertions.Expect(box).ToHaveValueAsync("Legacy page!");
+            await page.Keyboard.PressAsync("Control+s");
+            await WaitForStoredAsync(type.Id, t => t.Alias == "Legacypage");
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await DeleteTypeAsync(type.Id);
+        }
+    }
+
     // The type's page, drawn
     private static async Task OpenAsync(IPage page, Guid id)
     {
@@ -237,6 +281,7 @@ public partial class TypeEditorTests(AdminSite site)
             await Task.Delay(100);
         }
 
-        Assert.Fail("The type was not saved as expected");
+        var last = await TypeAsync(id);
+        Assert.Fail($"The type was not saved as expected (stored: {last?.Name}, alias {last?.Alias})");
     }
 }

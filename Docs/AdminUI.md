@@ -535,8 +535,10 @@ whom). The footer is the breadcrumb (Structure, the tree's caption as text, the 
 Save. The whole workspace is the type's form (`EditForm class="zauber-ws"`), so Enter in the name box saves. **The
 alias** follows the name while the type is new (as it is typed) and is locked once saved: the lock button ("Unlock
 alias") turns it into a mono box, focused with its text selected; leaving the box or the open lock ("Lock alias")
-locks it again, an emptied alias made from the name and a typed one cleaned as Change alias cleans one; unlocking a new
-type's alias stops the following (RV-38, RV-311). A changed alias is carried to the type's pages by the save (RB.8). An
+locks it again (a save with it unlocked does too): an emptied alias is made from the name, one left as it was is kept,
+and a typed one loses spaces and characters an alias can't have, its case kept, as Change alias does; unlocking a new
+type's alias stops the following (RV-38, RV-311, ZA-1061, ZA-1062). The lock is one button across both states, so it
+keeps the focus. A changed alias is carried to the type's pages by the save (RB.8). An
 alias made from a name is camel case (`SlugHelper` with `UseCamelCase`: "Social sharing" is `socialSharing`, ZA-1060).
 
 **The type's Design view (R5.2; mock-ups `types/t01-a`, `t04-a`…`t04-d`, `t20-c`, `t21-a`, `t33-a`, `t33-b`, `t39-a`).**
@@ -558,15 +560,15 @@ listed but not chosen; Move).
 ("N fields need correcting before this can be saved."), the message under the field it is about (a property's name,
 the type's name for its alias), the tab with the field shown and every tab counting its fields in error, and the focus
 on the first. The service names the alias: two of the type's own properties (`content_propertyAliasUsedTwice`), its own
-against a composition's (`content_propertyAliasUsedByComposition`, under its own), two compositions' (on the type,
-under Compositions; on the composition's own page, under its property), another type's alias
+against a composition's (`content_propertyAliasUsedByComposition`, under its own), two compositions' (on the type, in
+the "Not saved" toast; on the composition's own page, under its property), another type's alias
 (`content_contentTypeAliasExists`, under the name).
 
 **Removal warnings (R5.17; mock-ups `types/t39-b`, `t39-d`, `t34-a`).** Unticking a composition the type was saved
 with asks first (its properties named, RB.5's count, "The {composition} composition itself stays."; Cancel ticks it
 again); one ticked since the last save goes without asking. Is element type is a value to read with why while the
 stored type has pages (an element type: blocks), from RB.7's usage read when Settings is first shown; the service
-refuses the flip too (`content_elementTypeChangeInUse`, under the field), as Umbraco's does.
+refuses the flip too (`content_elementTypeChangeInUse`, in the "Not saved" toast), as Umbraco's does.
 
 **A tab shared with a composition (Roadmap D275, D300, D350).** A content type's tab and a composition's tab of the same
 name are one tab on the content type page and the content page, and both order its properties the same way

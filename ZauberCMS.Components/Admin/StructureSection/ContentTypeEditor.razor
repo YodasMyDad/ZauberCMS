@@ -57,7 +57,7 @@
                     @* The name's tooltip is on its box, so a long name cut short can be read (c02-d) *@
                     <span class="zauber-ws-name-box" title="@ContentType.Name">
                         <RadzenTextBox class="zauber-name-field zauber-name-input" Name="Name" Placeholder="@L["general_name"]"
-                                       Value="@ContentType.Name" ValueChanged="@((string name) => NameChanged(name))" Immediate="true"
+                                       Value="@ContentType.Name" ValueChanged="@((string name) => NameChanged(name))" Immediate="@_aliasFollowsName"
                                        aria-label="@L["general_name"]" @attributes="@_validation.InputAttributes("Name", NameFields)"/>
                     </span>
                     <div class="zauber-ws-meta">
@@ -288,14 +288,15 @@
                                 <LeftColumn>
                                     <PropertyInfo Name="@L["structure_isElementType"]"
                                                   Description="@L["structure_isElementTypeDescription"]"
-                                                  For="contentTypeIsElementType" LabelId="contentTypeIsElementTypeLabel"
+                                                  For="@(ElementTypeLockedReason == null ? "contentTypeIsElementType" : null)"
+                                                  LabelId="contentTypeIsElementTypeLabel"
                                                   DescriptionId="contentTypeIsElementTypeDescription"/>
                                 </LeftColumn>
                                 <CentreColumn>
                                     @if (ElementTypeLockedReason is { } why)
                                     {
                                         @* In use: it can't change, so it is a value to read with why (t34-a; the service refuses it too) *@
-                                        <div class="zauber-type-readonly" role="textbox" aria-readonly="true" id="contentTypeIsElementType"
+                                        <div class="zauber-type-readonly" role="textbox" aria-readonly="true" tabindex="0" id="contentTypeIsElementType"
                                              aria-labelledby="contentTypeIsElementTypeLabel"
                                              aria-describedby="contentTypeIsElementTypeDescription contentTypeIsElementTypeWhy">@(ContentType.IsElementType ? L["editors_switchOn"] : L["editors_switchOff"])</div>
                                         <p class="zauber-type-why" id="contentTypeIsElementTypeWhy">@why</p>
@@ -546,15 +547,46 @@
         }
     }
 
+    // The alias as it was when it was unlocked: left as it was, it is kept as it is (ZA-1061)
+    private string? _aliasAtUnlock;
+
+    // A typed alias without spaces or characters an alias can't have, its case kept (as Change alias has always cleaned
+    // one); only one made from a name is camel case (RV-311, ZA-1061)
+    private static readonly SlugHelper AliasCleaner = new(new SlugHelper.Config
+    {
+        CharacterReplacements = new Dictionary<string, string> { { " ", "" } },
+        ForceLowerCase = false
+    });
+
     private void UnlockAlias()
     {
         _aliasUnlocked = true;
         _aliasFollowsName = false;
+        _aliasAtUnlock = ContentType.Alias;
         _focusAlias = true;
     }
 
-    // Locked again (the lock button, or the box left): an emptied alias is made from the name (RV-38), a typed one is
-    // made an alias as Change alias makes one (no spaces or other characters an alias cannot have; RV-311)
+    // The lock button: unlocks, or locks again, the focus staying on it (one button across both states, ZA-1065)
+    private void ToggleAlias()
+    {
+        if (_aliasUnlocked)
+        {
+            LockAlias();
+            // The box the focus was in goes: the focus goes to the button pressed (a press does not move it, so the box
+            // can't lock first on its blur)
+            _focusLockButton = true;
+        }
+        else
+        {
+            UnlockAlias();
+        }
+    }
+
+    private bool _focusLockButton;
+    private IconButton? _lockButton;
+
+    // Locked again (the lock button, the box left, or a save): an emptied alias is made from the name (RV-38), one left
+    // as it was is kept, a typed one is cleaned (RV-311, ZA-1061)
     private void LockAlias()
     {
         if (!_aliasUnlocked)
@@ -563,9 +595,14 @@
         }
 
         _aliasUnlocked = false;
-        ContentType.Alias = _slugHelper.GenerateSlug(string.IsNullOrWhiteSpace(ContentType.Alias)
-            ? ContentType.Name ?? string.Empty
-            : ContentType.Alias);
+        if (string.IsNullOrWhiteSpace(ContentType.Alias))
+        {
+            ContentType.Alias = _slugHelper.GenerateSlug(ContentType.Name ?? string.Empty);
+        }
+        else if (!string.Equals(ContentType.Alias, _aliasAtUnlock, StringComparison.Ordinal))
+        {
+            ContentType.Alias = AliasCleaner.GenerateSlug(ContentType.Alias);
+        }
     }
 
     private void AliasChanged(string alias)
@@ -578,29 +615,31 @@
     // its tooltip; unlocked, the open lock "Lock alias" and a mono text box, focused with its text selected; leaving
     // the box locks it. The lock keeps the box's focus when pressed (mousedown), so its click locks rather than the
     // box's blur locking first and the click unlocking again
-    private RenderFragment AliasControl => @<text>
+    private RenderFragment AliasControl => @<span class="@(_aliasUnlocked ? "zauber-alias is-unlocked" : "zauber-alias")"
+                                                   title="@(_aliasUnlocked ? null : L["structure_aliasLocked"].Value)">
+        <IconButton @ref="_lockButton" Icon="@(_aliasUnlocked ? "lock_open" : "lock_outline")" Size="ButtonSize.Small" class="zauber-alias-lock"
+                    Label="@(_aliasUnlocked ? L["structure_lockAlias"] : L["structure_unlockAlias"])" Click="@ToggleAlias"
+                    @onmousedown:preventDefault="@_aliasUnlocked"/>
         @if (_aliasUnlocked)
         {
-            <span class="zauber-alias is-unlocked">
-                <IconButton Icon="lock_open" Label="@L["structure_lockAlias"]" Size="ButtonSize.Small" class="zauber-alias-lock"
-                            Click="@LockAlias" @onmousedown:preventDefault="true"/>
-                <RadzenTextBox @ref="_aliasBox" class="zauber-alias-input" Value="@ContentType.Alias" Immediate="true"
-                               ValueChanged="@((string alias) => AliasChanged(alias))" aria-label="@L["general_alias"]"
-                               spellcheck="false" autocomplete="off" @onblur="@LockAlias"/>
-            </span>
+            <RadzenTextBox @ref="_aliasBox" class="zauber-alias-input" Value="@ContentType.Alias" Immediate="true"
+                           ValueChanged="@((string alias) => AliasChanged(alias))" aria-label="@L["general_alias"]"
+                           spellcheck="false" autocomplete="off" @onblur="@LockAlias"/>
         }
         else
         {
-            <span class="zauber-alias" title="@L["structure_aliasLocked"]">
-                <IconButton Icon="lock_outline" Label="@L["structure_unlockAlias"]" Size="ButtonSize.Small" class="zauber-alias-lock"
-                            Click="@UnlockAlias"/>
-                <span class="zauber-alias-text">@ContentType.Alias</span>
-            </span>
+            <span class="zauber-alias-text">@ContentType.Alias</span>
         }
-    </text>;
+    </span>;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusLockButton && _lockButton != null)
+        {
+            _focusLockButton = false;
+            await _lockButton.FocusAsync();
+        }
+
         if (!_focusAlias || _aliasBox == null)
         {
             return;
@@ -613,9 +652,9 @@
                 "./_content/ZauberCMS.Components/Admin/StructureSection/ContentTypeEditor.razor.js");
             await _script.InvokeVoidAsync("focusAndSelect", _aliasBox.Element);
         }
-        catch (JSDisconnectedException)
+        catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
         {
-            // The circuit is gone
+            // The circuit is gone, or the box with it: the alias stays editable without the focus
         }
     }
 
@@ -750,10 +789,17 @@
                 return null;
             }
 
-            var blocks = _usage.LiveBlocks + _usage.DraftBlocks + _usage.RecycledBlocks + _usage.UnreachedBlocks;
+            // Every row of the type, as the service counts (ZA-1066): an element type's blocks (and a page left from an
+            // older flip), a page type's pages
+            var rows = _usage.Pages + _usage.LiveBlocks + _usage.DraftBlocks + _usage.RecycledBlocks + _usage.UnreachedBlocks;
+            if (rows == 0)
+            {
+                return null;
+            }
+
             return _storedIsElementType
-                ? blocks > 0 ? L.Plural("structure_isElementTypeLockedBlocks", blocks, HeaderTitle).Value : null
-                : _usage.Pages > 0 ? L.Plural("structure_isElementTypeLockedPages", _usage.Pages, HeaderTitle).Value : null;
+                ? L.Plural("structure_isElementTypeLockedBlocks", rows, HeaderTitle).Value
+                : L.Plural("structure_isElementTypeLockedPages", rows, HeaderTitle).Value;
         }
     }
 
@@ -994,7 +1040,7 @@
             {
                 await _script.DisposeAsync();
             }
-            catch (JSDisconnectedException)
+            catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
             {
                 // The circuit is gone, and the module with it
             }
@@ -1092,6 +1138,11 @@
         LoadedFor = null;
         await OnParametersSetAsync();
         _view = view;
+        // Settings shows Is element type's lock from the usage, read again with the type (ZA-1064)
+        if (_view == WorkspaceView.Settings)
+        {
+            await LoadUsageAsync();
+        }
         // The design strip, not TabIndex: that one still counts the System tab
         SelectedTabIndex = Math.Clamp(tab, 0, Math.Max(0, DesignTabs.Count - 1));
         // Also called from the content-type changed callback, which does not render on its own (BL0012).
@@ -1569,6 +1620,9 @@
         {
             return;
         }
+
+        // Enter or Ctrl S in the unlocked alias box saves without leaving it: it is locked (cleaned) first (ZA-1062)
+        LockAlias();
 
         _saving = true;
         try

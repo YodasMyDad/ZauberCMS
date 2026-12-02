@@ -206,6 +206,12 @@
     private string NameField => ValidationFields.PropertyName(Property.Id);
     private string NameInputId => $"propertyName{Property.Id:N}";
 
+    private static readonly SlugHelper AliasCleaner = new(new SlugHelper.Config
+    {
+        CharacterReplacements = new Dictionary<string, string> { { " ", "" } },
+        ForceLowerCase = false
+    });
+
     private async Task ChangeAlias()
     {
         var dialog = ModalService.OpenSidePanel<ChangeAlias>(L["shared_changeAlias"],
@@ -216,7 +222,14 @@
         var result = await dialog.Result;
         if (result is { Confirmed: true, Data: PropertyType propertyType })
         {
-            Property.Alias = SlugHelper.GenerateSlug(propertyType.Alias);
+            // Left as it was, it is kept; a typed one loses spaces and characters an alias can't have, its case kept:
+            // only an alias made from a name is camel case (ZA-1061)
+            if (string.Equals(propertyType.Alias, Property.Alias, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Property.Alias = AliasCleaner.GenerateSlug(propertyType.Alias);
             // Set by hand: it no longer follows the name (RV-38)
             if (AliasFollowsName)
             {

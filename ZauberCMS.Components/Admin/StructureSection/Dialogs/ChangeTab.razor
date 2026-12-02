@@ -4,7 +4,10 @@
 @using ZauberCMS.Core.Shared.Models
 
 <form @onsubmit="MoveAsync" @onsubmit:preventDefault>
-    <p class="zauber-help zauber-change-tab-lede">@EmphasisedText.Format(L["structure_moveToTabLede", "{0}", TypeName].Value, PropertyName)</p>
+    @if (!string.IsNullOrWhiteSpace(PropertyName) && !string.IsNullOrWhiteSpace(TypeName))
+    {
+        <p class="zauber-help zauber-change-tab-lede">@EmphasisedText.Format(L["structure_moveToTabLede", "{0}", TypeName].Value, PropertyName)</p>
+    }
     @* aria-label names the list itself (Radzen gives it to the listbox) *@
     <RadzenCard class="zauber-box zauber-tabcard">
     <div class="zauber-box-body is-flush">
@@ -50,8 +53,11 @@
     {
         Options = Tabs.Select(t => new TabOption(t.Id, t.Name ?? string.Empty,
             string.Equals(t.Alias, CurrentTabAlias, StringComparison.Ordinal))).ToList();
-        // The first tab it can go to, chosen; none when it is on the only one
-        SelectedTabId = Options.FirstOrDefault(o => !o.Disabled)?.Id ?? Guid.Empty;
+        // The first tab it can go to, chosen; none when it is on the only one, or when the caller does not say which
+        // is its own (ZA-1063: the role page), so Move waits for a choice
+        SelectedTabId = string.IsNullOrEmpty(CurrentTabAlias)
+            ? Guid.Empty
+            : Options.FirstOrDefault(o => !o.Disabled)?.Id ?? Guid.Empty;
     }
 
     private async Task MoveAsync()

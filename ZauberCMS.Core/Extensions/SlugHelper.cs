@@ -25,7 +25,7 @@ public class SlugHelper(SlugHelper.Config? config)
             str = CleanWhiteSpace(str, Configuration.CollapseWhiteSpace);
             if (Configuration.UseCamelCase)
             {
-                str = ToCamelCase(str);
+                str = ToCamelCase(RemoveDiacritics(str));
             }
 
             str = ApplyReplacements(str, Configuration.CharacterReplacements);
@@ -47,7 +47,8 @@ public class SlugHelper(SlugHelper.Config? config)
     // words were only run together, "Socialsharing")
     private static string ToCamelCase(string str)
     {
-        var words = str.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // Words are what lies between anything not a letter or a digit: "my (new) field" is myNewField
+        var words = Regex.Split(str, @"[^\p{L}\p{N}]+").Where(w => w.Length > 0).ToArray();
         var sb = new StringBuilder(str.Length);
         for (var i = 0; i < words.Length; i++)
         {

@@ -85,6 +85,22 @@ public partial class TypeEditorTests
                 .ToHaveTextAsync("Flip used is used by one page, so it can't become an element type.");
             await Assertions.Expect(page.Locator(".zauber-ws-inner .rz-switch input[name=contentTypeIsElementType]")).ToHaveCountAsync(0);
 
+            // ZA-1064: saved elsewhere, the page shows the stored type again, on Settings, still locked
+            await site.Data.AsAdministratorAsync(async sp =>
+            {
+                var content = sp.GetRequiredService<IContentService>();
+                var stored = (await content.GetContentTypeAsync(new GetContentTypeParameters { Id = used.Id }))!;
+                stored.Name = "Flip used again";
+                var saved = await content.SaveContentTypeAsync(new SaveContentTypeParameters { ContentType = stored });
+                Assert.True(saved.Success);
+                // As the type page's own save tells every open page
+                await sp.GetRequiredService<ZauberCMS.Core.Shared.AppState>().NotifyContentTypeSaved(saved.Entity, "someone");
+                return true;
+            });
+            await Assertions.Expect(page.Locator(NameBox)).ToHaveValueAsync("Flip used again");
+            await Assertions.Expect(page.Locator(".zauber-type-why"))
+                .ToHaveTextAsync("Flip used again is used by one page, so it can't become an element type.");
+
             // Not in use: the switch
             await OpenAsync(page, free.Id);
             await page.Locator($"{Head} .zauber-viewbar [role=radio]").Filter(new() { HasText = "Settings" }).ClickAsync();

@@ -50,8 +50,9 @@ public class ContentTypeWorkspaceTests
         var source = Editor;
 
         // The lock is a button with its name and tooltip (t20-a, t20-b), not a muted decoration (ZA-670's icon)
-        Assert.Contains("<IconButton Icon=\"lock_outline\" Label=\"@L[\"structure_unlockAlias\"]\"", source, StringComparison.Ordinal);
-        Assert.Contains("<IconButton Icon=\"lock_open\" Label=\"@L[\"structure_lockAlias\"]\"", source, StringComparison.Ordinal);
+        // One button across both states, so it keeps the focus when it locks (ZA-1065)
+        Assert.Contains("<IconButton @ref=\"_lockButton\" Icon=\"@(_aliasUnlocked ? \"lock_open\" : \"lock_outline\")\"", source, StringComparison.Ordinal);
+        Assert.Contains("Label=\"@(_aliasUnlocked ? L[\"structure_lockAlias\"] : L[\"structure_unlockAlias\"])\"", source, StringComparison.Ordinal);
         Assert.DoesNotContain("<RadzenIcon Icon=\"lock_outline\"", source, StringComparison.Ordinal);
         // Following: only while new (RV-38; it was every rename, ContentTypeEditor.razor:54 before R5.1)
         Assert.Contains("_aliasFollowsName = ContentTypeId == null;", source, StringComparison.Ordinal);
