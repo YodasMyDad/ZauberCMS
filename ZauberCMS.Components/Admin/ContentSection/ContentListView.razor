@@ -510,18 +510,28 @@
         }
     }
 
-    // A row's page goes to the recycle bin only once the editor says yes, as from the tree's (RV-115, s12-b)
+    // A row's page goes to the recycle bin only once the editor says yes, as from the tree's (RV-115, s12-b). The menu
+    // runs it from a callback that is not awaited, so a failure is logged and said here, as a tree's action's is
+    // (ContentInfoRowMenu.RunAsync, ZA-081, ZA-965)
     private async Task MoveToRecycleBin(Content page)
     {
         ContextMenuService.Close();
-        var result = await MoveToRecycleBinAsync(ContentService, L, page, ConfirmService.ConfirmAsync);
-        if (result == null)
+        try
         {
-            return;
-        }
+            var result = await MoveToRecycleBinAsync(ContentService, L, page, ConfirmService.ConfirmAsync);
+            if (result == null)
+            {
+                return;
+            }
 
-        // "Moved to the recycle bin" (s12-e); the list loads again from the change the service raises
-        NotificationService.ToastResult(result, L["content_movedToRecycleBin"], L);
+            // "Moved to the recycle bin" (s12-e); the list loads again from the change the service raises
+            NotificationService.ToastResult(result, L["content_movedToRecycleBin"], L);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Moving {PageId} to the recycle bin from the list view failed", page.Id);
+            NotificationService.ToastError(L["general_actionFailed"], L["trees_actionFailedDetail"]);
+        }
     }
 
     /// <summary>
