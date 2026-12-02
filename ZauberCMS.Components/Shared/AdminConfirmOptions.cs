@@ -23,14 +23,19 @@ public sealed class AdminConfirmOptions
     /// <summary>The button that stays, first and focused: "Cancel" (<c>general_cancel</c>) when not set; "Keep editing".</summary>
     public string? CancelText { get; init; }
 
-    /// <summary>True for what can't be undone: the verb is red (the danger role). Otherwise it is the primary role.</summary>
+    /// <summary>
+    /// True for what can't be undone: the verb is red (the danger role). Otherwise it is the primary role. Not read on
+    /// an <see cref="Alert"/>.
+    /// </summary>
     public bool Danger { get; init; }
 
     /// <summary>
     /// True for a short alert that only tells (guide §6.6: "confirms and short alerts"), such as why something can't be
     /// done (a language in use, <c>admin/p20-a</c>; <c>types/t11-a</c>): no Cancel, and the verb (<see cref="ConfirmText"/>,
     /// "Close") is its one button, primary and focused. Its title says what is so ("'Welsh' can't be deleted") rather
-    /// than asking. <see cref="AdminConfirmExtensions.ConfirmAsync"/> answers true when the button closes it.
+    /// than asking. <see cref="AdminConfirmExtensions.ConfirmAsync"/> answers true when the button closes it. An alert
+    /// only tells, so <see cref="Danger"/> and <see cref="RunAsync"/> are not read: its one button is never red and
+    /// starts nothing (ZA-1219).
     /// </summary>
     public bool Alert { get; init; }
 
@@ -52,7 +57,7 @@ public sealed class AdminConfirmOptions
     /// (<see cref="BusyText"/>), no Cancel, and Escape does nothing; then the <see cref="AdminConfirmResult"/> it gives,
     /// with Close. <see cref="AdminConfirmExtensions.ConfirmAsync"/> then answers true. Such a confirm is a dialog of
     /// its own (<c>size-dialog-wide</c>, full width at the top at 768px and below, <c>c19-e</c>), not a sheet. One that
-    /// throws shows "Action failed", and the details are in the site's log.
+    /// throws shows "Action failed", and the details are in the site's log. Not read on an <see cref="Alert"/>.
     /// </summary>
     public Func<IProgress<AdminConfirmProgress>, Task<AdminConfirmResult>>? RunAsync { get; init; }
 

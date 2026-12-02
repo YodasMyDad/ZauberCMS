@@ -61,25 +61,26 @@
     }
     else
     {
-        @if (_stage == Stage.Asking && Options?.Alert != true)
+        @if (_stage == Stage.Asking && !IsAlert)
         {
             <RadzenButton @ref="_cancel" @key="@("cancel")" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
                           Text="@(Options?.CancelText ?? L["general_cancel"])" Click="@(() => DialogService.Close(false))"/>
         }
-        @if (Options?.RunAsync != null)
+        @if (Runs)
         {
             @* The same button while it runs, so the focus a click gave it stays (guide §6.1: busy is aria-disabled) *@
-            <AdminStateButton @key="@("verb")" ButtonStyle="@(Options.Danger ? ButtonStyle.Danger : ButtonStyle.Primary)"
-                              Text="@Options.ConfirmText" BusyText="@Options.BusyText" IsBusy="@(_stage == Stage.Running)"
+            <AdminStateButton @key="@("verb")" ButtonStyle="@(IsDanger ? ButtonStyle.Danger : ButtonStyle.Primary)"
+                              Text="@Options!.ConfirmText" BusyText="@Options.BusyText" IsBusy="@(_stage == Stage.Running)"
                               Click="@RunAsync" data-zauber-confirm-stays=""/>
         }
-        else if (Options?.Danger == true)
+        else if (IsDanger)
         {
-            <RadzenButton @key="@("verb")" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Filled" Text="@Options.ConfirmText"
+            <RadzenButton @key="@("verb")" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Filled" Text="@Options!.ConfirmText"
                           Click="@(() => DialogService.Close(true))"/>
         }
         else
         {
+            @* A short alert's one button is always this one, primary and focused (ZA-1219) *@
             <RadzenButton @ref="_verb" @key="@("verb")" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@Options?.ConfirmText"
                           Click="@(() => DialogService.Close(true))"/>
         }
@@ -111,6 +112,13 @@
 
     private string? LeadIcon => _result?.Icon ?? Options?.Icon;
 
+    // A short alert only tells: one plain primary button, never red and never running anything (ZA-1219)
+    private bool IsAlert => Options?.Alert == true;
+
+    private bool IsDanger => Options?.Danger == true && !IsAlert;
+
+    private bool Runs => Options?.RunAsync != null && !IsAlert;
+
     private string? HeadTitle => _stage switch
     {
         Stage.Running => Options?.RunningTitle ?? Options?.Title,
@@ -128,7 +136,7 @@
         ? (int)Math.Round(Math.Clamp(progress.Current, 0, progress.Total) * 100d / progress.Total, MidpointRounding.AwayFromZero)
         : 0;
 
-    private string LeadClass => (_result?.IconTone ?? Options?.IconTone ?? (Options?.Danger == true ? AdminConfirmTone.Danger : AdminConfirmTone.Info)) switch
+    private string LeadClass => (_result?.IconTone ?? Options?.IconTone ?? (IsDanger ? AdminConfirmTone.Danger : AdminConfirmTone.Info)) switch
     {
         AdminConfirmTone.Warning => " is-warning",
         AdminConfirmTone.Info => " is-info",
@@ -147,7 +155,7 @@
     // The verb of a confirm that stays open: what it starts runs here, its progress shown as it goes, then its result
     private async Task RunAsync()
     {
-        if (_stage != Stage.Asking || Options?.RunAsync is not { } run)
+        if (_stage != Stage.Asking || !Runs || Options?.RunAsync is not { } run)
         {
             return;
         }
@@ -218,7 +226,7 @@
         {
             // Cancel first (guide §9): what can't be undone is never one Enter away. A short alert has only its one
             // button (Options.Alert), which takes the focus
-            var first = _cancel ?? (Options?.Alert == true ? _verb : null);
+            var first = _cancel ?? (IsAlert ? _verb : null);
             if (firstRender && first is not null)
             {
                 await first.Element.FocusAsync();

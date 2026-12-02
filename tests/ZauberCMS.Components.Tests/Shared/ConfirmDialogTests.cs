@@ -127,5 +127,49 @@ public class ConfirmDialogTests
         Assert.True(await published);
     }
 
+    // ZA-1219: a short alert (AdminConfirmOptions.Alert, RV-341) with Danger or RunAsync set too drew no Cancel and
+    // focused nothing (its one button was remembered for the focus only as the plain primary verb); with RunAsync it
+    // ran what it was given as a confirm that stays open
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ZA1219_an_alert_s_one_button_is_the_primary_verb_and_has_the_focus_whatever_else_is_set(bool danger, bool runs)
+    {
+        using var context = new AdminTestContext();
+        var host = context.Render<RadzenDialog>();
+        var dialogs = context.Services.GetRequiredService<DialogService>();
+        var ran = false;
+
+        Task<bool> told = null!;
+        await host.InvokeAsync(() => { told = dialogs.ConfirmAsync(new AdminConfirmOptions
+        {
+            Title = "Welsh (United Kingdom) can't be deleted",
+            Text = "Pages use it. Choose another language in Culture and hostnames first.",
+            ConfirmText = "Close",
+            Alert = true,
+            Danger = danger,
+            RunAsync = runs ? _ => { ran = true; return Task.FromResult(new AdminConfirmResult { Title = "Ran" }); } : null,
+            Icon = "info"
+        }); });
+        var dialog = host.WaitForElement(".rz-dialog.zauber-dlg");
+
+        // A confirm's size and place, its one button the primary verb, never red, never one that runs
+        Assert.Contains("rz-dialog-confirm", dialog.ClassList);
+        var only = Assert.Single(Buttons(dialog));
+        Assert.Equal("Close", only.TextContent.Trim());
+        Assert.Contains("rz-primary", only.ClassList);
+        Assert.DoesNotContain("rz-danger", only.ClassList);
+        Assert.False(only.HasAttribute("data-zauber-confirm-stays"));
+        Assert.Contains("is-info", dialog.QuerySelector(".zauber-dlg-lead")!.ClassList);
+
+        // It has the focus, and closes with true
+        var focus = context.JSInterop.VerifyFocusAsyncInvoke();
+        Assert.Equal(only.GetAttribute("blazor:elementReference"), ((ElementReference)focus.Arguments[0]!).Id);
+        await only.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        Assert.True(await told);
+        Assert.False(ran);
+    }
+
     private static IReadOnlyList<IElement> Buttons(IElement dialog) => dialog.QuerySelectorAll(".zauber-dlg-btns button").ToList();
 }

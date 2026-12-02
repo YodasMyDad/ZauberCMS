@@ -29,7 +29,8 @@ public static class AdminConfirmExtensions
         // One that stays open for what it starts (R3.13, c19-*) is a dialog of its own: wider, its summary wider still
         // (size-dialog-summary, a min-width by its body's class), and full width at the top at 768px and below
         // (Radzen's rule for a dialog that is not a confirm), where a confirm is a sheet at the bottom
-        var runs = options.RunAsync != null;
+        // A short alert runs nothing (AdminConfirmOptions.Alert, ZA-1219): it is a confirm's size and place
+        var runs = options.RunAsync != null && !options.Alert;
         options.Running = false;
         options.Ran = false;
         var result = await dialogService.OpenAsync<AdminConfirm>(options.Title,
