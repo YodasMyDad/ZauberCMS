@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using SkiaSharp;
@@ -85,6 +85,67 @@ public class ImageCropperTests(AdminSite site)
             Assert.True(!done || left.Count == 0, "The test's data was not all removed: " + string.Join("; ", left));
         }
     }
+
+    // ZA-854 (R3.17, mock-up editors/e05-i): the folder clicked in the media panel's tree is where its Upload tab
+    // uploads; it was never taken, so the tab always uploaded to the top level. The upload is today's flow restyled
+    // (e05-d's look): the file chosen is a card, and "Upload" (not "Save") saves it
+    [Fact]
+    public async Task ZA854_the_media_panel_uploads_into_the_folder_clicked_in_its_tree()
+    {
+        var made = new Made();
+        var done = false;
+        try
+        {
+            await MakeAsync(made);
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, $"/admin/content/updatecontent/{made.PageId}");
+            await page.Locator("input.zauber-name-field").WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(page);
+
+            // The cropper's Change image opens the media panel; a folder clicked there stays open (the cropper takes
+            // only an image) and is the Upload tab's folder
+            await page.Locator(".zauber-cropper").GetByRole(AriaRole.Button, new() { Name = "Change image" }).ClickAsync();
+            var panel = page.Locator("[data-zauber-panel]");
+            var folder = $"ZA-751 {made.Tag}";
+            await panel.Locator(".rz-treenode-content", new() { HasText = folder }).ClickAsync();
+            await panel.GetByRole(AriaRole.Tab, new() { Name = "Upload" }).ClickAsync();
+            await Assertions.Expect(panel.Locator(".zauber-upload-where")).ToContainTextAsync(folder);
+
+            // The file chosen is a card with its size; Upload saves it into the folder
+            using var bitmap = new SKBitmap(40, 30);
+            bitmap.Erase(new SKColor(0x1F, 0x3A, 0x8A));
+            using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+            await panel.Locator("input[type=file]").SetInputFilesAsync(new FilePayload
+                { Name = $"za854-{made.Tag}.png", MimeType = "image/png", Buffer = png.ToArray() });
+            await Assertions.Expect(panel.Locator(".zauber-upload-files .zauber-picked-name")).ToHaveTextAsync($"za854-{made.Tag}.png");
+            await panel.Locator(".zauber-footer-actions").GetByRole(AriaRole.Button, new() { Name = "Upload" }).ClickAsync();
+            await Assertions.Expect(panel.Locator(".zauber-upload-files")).ToHaveCountAsync(0);
+
+            var saved = await UploadedAsync(made);
+            Assert.Equal([$"za854-{made.Tag}.png"], saved.Select(m => m.Name));
+            await AdminPage.AssertNoErrorAsync(page);
+            done = true;
+        }
+        finally
+        {
+            foreach (var media in await UploadedAsync(made))
+            {
+                await site.Data.AsAdministratorAsync(sp => sp.GetRequiredService<IMediaService>().DeleteMediaAsync(
+                    new DeleteMediaParameters { MediaId = media.Id, MoveToRecycleBin = false }));
+            }
+
+            var left = await RemoveAsync(made);
+            Assert.True(!done || left.Count == 0, "The test's data was not all removed: " + string.Join("; ", left));
+        }
+    }
+
+    // What was uploaded into the test's folder: everything in it but the test's own image
+    private Task<List<MediaItem>> UploadedAsync(Made made) => made.FolderId is not { } folderId
+        ? Task.FromResult(new List<MediaItem>())
+        : site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<IMediaService>().QueryMediaAsync(
+                new QueryMediaParameters { WhereClause = m => m.ParentId == folderId && m.Id != made.ImageId, AmountPerPage = 50 }))
+            .Items.ToList());
 
     // The element's scroller (its nearest ancestor that scrolls, else the page): where it is and how far it goes
     private const string Scroller =

@@ -4682,11 +4682,17 @@ button.zauber-tree-load-more {
   font-size: var(--zauber-size-icon-sm);
 }
 
-/* What a pick's crops apply to, over the cropper in the crops panel (e05-c) */
-.zauber-media-crops-help {
+/* What a pick's crops apply to, over the cropper in the crops panel (e05-c). Named with the card (RadzenCard,
+   Radzen 8: .rz-card > p sets margin-bottom 0) */
+.rz-card > .zauber-media-crops-help {
   margin: 0 0 var(--zauber-space-4);
   font: var(--zauber-type-body) var(--zauber-font-sans);
   color: var(--zauber-color-text-secondary);
+}
+
+/* The Upload tab of the media panel (e05-i), a step under the tabs as the Media tab's box */
+.zauber-media-upload-tab {
+  margin-top: var(--zauber-space-3);
 }
 
 /* ---- The content flows (R3.16; mock-ups workspace/c08 to c12, screens-05-12/s09-*; the mock-ups' zf- and zs- classes,

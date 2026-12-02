@@ -127,8 +127,13 @@
     font: var(--zauber-type-body) var(--zauber-font-sans);
 }
 
+/* At 768px and below every target is 44px (guide §10) */
 @media (max-width: 768px) {
     .zauber-upload-drop-button {
+        min-height: var(--zauber-size-touch-target);
+    }
+
+    .zauber-upload-folder ::deep .rz-button {
         min-height: var(--zauber-size-touch-target);
     }
 }
