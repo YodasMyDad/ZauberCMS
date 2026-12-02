@@ -630,6 +630,31 @@
         height: var(--zauber-size-touch-target);
     }
 
+    /* The title row's slot (a block panel's Content | Settings, R4.10d, bl-26): a full-width row of its own under the
+       title, each view an equal share, 44px high */
+    .zauber-panel-title:has(> .zauber-panel-titlebar) {
+        flex-wrap: wrap;
+        row-gap: var(--zauber-space-1);
+        padding-bottom: var(--zauber-space-2);
+    }
+
+    .zauber-panel-titlebar {
+        order: 3;
+        flex: 1 1 100%;
+        padding-inline: var(--zauber-space-2);
+    }
+
+    .zauber-panel-titlebar ::deep .zauber-viewbar {
+        display: flex;
+        flex: 1 1 auto;
+    }
+
+    .zauber-panel-titlebar ::deep .zauber-viewbar .rz-button {
+        flex: 1;
+        justify-content: center;
+        min-height: var(--zauber-size-touch-target);
+    }
+
     .zauber-panel-body {
         padding: var(--zauber-space-3) var(--zauber-space-3) var(--zauber-space-6);
     }

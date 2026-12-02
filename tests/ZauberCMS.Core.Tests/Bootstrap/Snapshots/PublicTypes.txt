@@ -237,6 +237,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Interfaces.ISupportsBlockList
 ZauberCMS.Components: ZauberCMS.Components.Editors.ListManagerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.MaterialIconsPickerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.MediaPickerProperty
+ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockEditResult
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockListBlockType
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockListEditorSettingsModel
 ZauberCMS.Components: ZauberCMS.Components.Editors.Models.BlockListState

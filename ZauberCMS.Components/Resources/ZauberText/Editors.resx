@@ -1697,4 +1697,8 @@
     <value>{0} problems</value>
     <comment>Badge on a block's row whose block was left with problems (UI redesign R4.12, bl-28). {0} = how many problems it has</comment>
   </data>
+  <data name="editors_blockView" xml:space="preserve">
+    <value>Block view</value>
+    <comment>The name of a block panel's Content | Settings switch (UI redesign R4.10d, bl-20): a block whose type has a settings type</comment>
+  </data>
 </root>

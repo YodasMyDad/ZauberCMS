@@ -56,10 +56,33 @@ else if (!IsPage && HasWorkspace)
         @if (IsBlockList == true)
         {
             @* A block's panel (UI redesign R4.4; bl-03, bl-13; RV-36): no name box, the panel's title is the block's label
-               and its sub line where it is; the type's tabs in the panel's white header band, under the title *@
-            <div class="zauber-ws-tabs zauber-block-tabs">@TabBar</div>
+               and its sub line where it is; the type's tabs in the panel's white header band, under the title. With a
+               settings type, the Content | Settings views in the title row (R4.10d, bl-20, bl-21): each view's own tabs
+               here, and both views' cards drawn, the other one hidden, so a field of either can take the focus *@
+            @if (ShowsSettings)
+            {
+                <div class="zauber-ws-tabs zauber-block-tabs">
+                    <CascadingValue Value="@_settingsForm.Validation" IsFixed="true">@TabBarOf(_settingsForm)</CascadingValue>
+                </div>
+            }
+            else
+            {
+                <div class="zauber-ws-tabs zauber-block-tabs">@TabBar</div>
+            }
             @Notices
-            <div class="zauber-ws-panels" @ref="_tabCards">@TabCards</div>
+            <div class="zauber-ws-panels" @ref="_tabCards">
+                @if (HasSettingsView)
+                {
+                    <div hidden="@ShowsSettings">@TabCards</div>
+                    <div hidden="@(!ShowsSettings)">
+                        <CascadingValue Value="@_settingsForm.Validation" IsFixed="true">@TabCardsOf(_settingsForm)</CascadingValue>
+                    </div>
+                }
+                else
+                {
+                    @TabCards
+                }
+            </div>
         }
         else
         {
@@ -175,6 +198,23 @@ else if (!Loading)
     /// </summary>
     [Parameter] public bool ReadOnly { get; set; }
 
+    /// <summary>
+    /// For a block editor (<see cref="IsBlockList"/>): the block's settings row as its list holds it (the edit's draft,
+    /// else as stored), or null when it has none yet (UI redesign R4.10d). Edited in the panel's Settings view when
+    /// <see cref="SettingsContentTypeId"/> is its type; one of another type is replaced with a new row of that type.
+    /// </summary>
+    [Parameter] public Content? Settings { get; set; }
+
+    /// <summary>
+    /// For a block editor: the settings element type the block's list gives its type, or null for none (UI redesign
+    /// R4.10d). With one the panel has Content | Settings views, and the block gets a settings row of it if it has none;
+    /// Done and Back keep both, and the result (<see cref="BlockEditResult"/>) gives both.
+    /// </summary>
+    [Parameter] public Guid? SettingsContentTypeId { get; set; }
+
+    /// <summary>For a block editor with a settings type: true to open on the Settings view (the row's Settings).</summary>
+    [Parameter] public bool ShowSettingsView { get; set; }
+
     // Read-only: asked for, or the page is in the recycle bin
     private bool IsReadOnly => ReadOnly || WorkingCopy?.Deleted == true;
 
@@ -182,13 +222,116 @@ else if (!Loading)
     private ContentType? ContentType { get; set; }
     private Dictionary<string, Type> AllContentTypeProperties { get; set; } = new();
     private List<ContentViewName> ContentViews { get; set; } = [];
-    private Dictionary<Guid, ContentPropertyValue> AllContentValues { get; set; } = new();
 
-    //private Dictionary<string, string> AvailableContentViews { get; set; } = new();
-    private int SelectedTabIndex { get; set; }
+    // The page's or block's property form (UI redesign R4.10d: ContentPropertyForm), and a block's settings row's
+    private readonly ContentPropertyForm _form;
+    private readonly ContentPropertyForm _settingsForm;
+
+    public ContentEditor()
+    {
+        _form = new ContentPropertyForm(_validation, "contentTabs");
+        _settingsForm = new ContentPropertyForm(new FormValidation(), "settingsTabs");
+    }
+
+    private Dictionary<Guid, ContentPropertyValue> AllContentValues => _form.Values;
+
+    private int SelectedTabIndex
+    {
+        get => _form.SelectedTabIndex;
+        set => _form.SelectedTabIndex = value;
+    }
 
     // Content (the property tabs) or Info (URL, template, dates, history). A block has no Info
     private bool _showInfo;
+
+    // ---- A block's settings (UI redesign R4.10d; guide §8.6, §8.11; bl-20–bl-23, bl-26; RV-36) ----
+
+    // The block's settings row being edited (a working copy, or a new row), and its type; null without a settings type
+    private Content? _settings;
+    private ContentType? _settingsType;
+
+    // The block panel shows its Settings view (else its Content view)
+    private bool _showSettings;
+
+    // What the settings row was when the panel opened, for the unsaved-changes question
+    private readonly ContentChangeTracker _savedSettings = new();
+
+    // A block whose list gives its type a settings type: the panel has Content | Settings views
+    private bool HasSettingsView => IsBlockList == true && _settings != null && _settingsType != null;
+    private bool ShowsSettings => HasSettingsView && _showSettings;
+
+    // Content | Settings, a select bar in the panel's title row after the title (bl-20; guide §6.4: views are not tabs,
+    // so two underlines never stack), built as the page's Content | Info; read-only keeps it (bl-23, R4.8). At 768px and
+    // below it has a row of its own (bl-26)
+    private RenderFragment ViewSwitch => @<RadzenSelectBar TValue="bool" Value="@_showSettings"
+        ValueChanged="@((bool settings) => ChangeView(settings))" class="zauber-viewbar zauber-block-views"
+        AriaLabel="@L["editors_blockView"]">
+        <Items>
+            <RadzenSelectBarItem Value="false" Icon="edit_document" Text="@L["general_content"]"/>
+            <RadzenSelectBarItem Value="true" Icon="tune" Text="@L["general_settings"]"/>
+        </Items>
+    </RadzenSelectBar>;
+
+    private void ChangeView(bool settings)
+    {
+        _showSettings = settings;
+        ShowViewSwitch();
+        StateHasChanged();
+    }
+
+    // The views in the panel's title row (the side-panel shell's slot), only for a block with settings
+    private void ShowViewSwitch()
+    {
+        if (IsBlockList == true && ContentEditorModal != null)
+        {
+            ContentEditorModal.SetTitleBar(HasSettingsView ? ViewSwitch : null);
+        }
+    }
+
+    // The block's settings row (bl-20): a working copy of the one its list holds when that is of the settings type the
+    // list gives the block's type, else a new row of that type (a type changed since gets a new row; a block made
+    // before its type had settings gets its first, RV-292). None without a settings type: a row the block had is then
+    // left out of what the panel gives back. A new row is owned as its block is, and named by its type (a row has a
+    // name; nobody sees it)
+    private async Task LoadSettingsAsync()
+    {
+        _settings = null;
+        _settingsType = null;
+        if (IsBlockList != true || SettingsContentTypeId is not { } typeId || WorkingCopy == null || ContentType == null)
+        {
+            return;
+        }
+
+        var type = await ContentService.GetContentTypeAsync(new GetContentTypeParameters { Id = typeId });
+        if (type == null)
+        {
+            Logger.LogWarning("The settings type {TypeId} of block {BlockId} was not found; the block opens without settings",
+                typeId, WorkingCopy.Id);
+            return;
+        }
+
+        var settings = Settings is { } stored && stored.ContentTypeId == typeId
+            ? CopyOf(stored)
+            : new Content
+            {
+                ContentTypeId = typeId,
+                IsNestedContent = true,
+                IsRootContent = false,
+                RelatedContentId = WorkingCopy.RelatedContentId ?? NestedParentId,
+                Published = true
+            };
+        settings.ContentTypeAlias = type.Alias;
+        if (settings.Name.IsNullOrWhiteSpace())
+        {
+            settings.Name = type.Name ?? type.Alias;
+        }
+
+        await _settingsForm.LoadAsync(ContentService, settings, type);
+        _settingsType = type;
+        _settings = settings;
+        _savedSettings.Remember(settings);
+        _showSettings = ShowSettingsView;
+    }
 
     // A page that is not a block and not in the recycle bin
     private bool ShowPublicationStatus => IsBlockList != true && WorkingCopy is { Deleted: false };
@@ -406,23 +549,22 @@ else if (!Loading)
     </text>;
 
     // The content type's tabs, the type's own and its compositions' in the content type page's order (D300)
-    private List<Tab> VisibleTabs => OrderedTabs.Where(x => !x.IsSystemTab).OrderBy(x => x.SortOrder).ToList();
-
-    // Radzen names each tab "<tabs id>-tabpanel-<index>-label": the card that is the tab's panel is labelled by it
-    private readonly string _tabsId = $"contentTabs{Guid.NewGuid():N}";
-    private string TabLabelId(int index) => $"{_tabsId}-tabpanel-{index}-label";
+    private List<Tab> VisibleTabs => _form.VisibleTabs;
 
     // The tabs: underline tabs with each one's error count (guide §6.4). On the page they are in the header band and their
     // cards on the canvas under it (TabCards), so the tabs hold no content of their own
-    private RenderFragment TabBar => @<RadzenTabs id="@_tabsId" class="zauber-ws-tabview" AriaLabel="@L["content_typeTabs"]"
-        Change="@(i => TabChange(i))" SelectedIndex="@SelectedTabIndex">
+    private RenderFragment TabBar => TabBarOf(_form);
+
+    // A form's tabs (the item's, or a block's settings row's, R4.10d): its fields' counts are of its own validation
+    private RenderFragment TabBarOf(ContentPropertyForm form) => @<RadzenTabs id="@form.TabsId" class="zauber-ws-tabview" AriaLabel="@L["content_typeTabs"]"
+        Change="@(i => form.SelectedTabIndex = i)" SelectedIndex="@form.SelectedTabIndex">
         <Tabs>
-            @foreach (var tab in VisibleTabs)
+            @foreach (var tab in form.VisibleTabs)
             {
                 <RadzenTabsItem>
                     <Template Context="tabContext">
                         @tab.Name
-                        <FieldErrorCount Fields="@PropertyValueFields(tab)"/>
+                        <FieldErrorCount Fields="@form.PropertyValueFields(tab)" Validation="@form.Validation"/>
                     </Template>
                 </RadzenTabsItem>
             }
@@ -431,32 +573,34 @@ else if (!Loading)
 
     // One card per tab (R3.5, L-2: groups are visual only, no data change), the tab's property rows in it. Every tab's
     // card is drawn, the others hidden: a refused save focuses a field, which has to be drawn first
-    private RenderFragment TabCards => @<text>
-        @{ var tabs = VisibleTabs; }
+    private RenderFragment TabCards => TabCardsOf(_form);
+
+    private RenderFragment TabCardsOf(ContentPropertyForm form) => @<text>
+        @{ var tabs = form.VisibleTabs; }
         @for (var i = 0; i < tabs.Count; i++)
         {
             var tab = tabs[i];
             var index = i;
-            <div role="tabpanel" aria-labelledby="@TabLabelId(index)" hidden="@(index != SelectedTabIndex)">
+            <div role="tabpanel" aria-labelledby="@form.TabLabelId(index)" hidden="@(index != form.SelectedTabIndex)">
                 <RadzenCard class="zauber-box zauber-tabcard">
                     <ReadOnlyFields ReadOnly="@IsReadOnly" DisableNativeControls="false">
                         <div class="zauber-box-body">
                             @* The type's own and its compositions' together, as the content type page shows them (D300) *@
-                            @foreach (var property in TabPropertyOrder.Order(AllProperties, tab.Alias, IsOwnProperty))
+                            @foreach (var property in TabPropertyOrder.Order(form.Properties, tab.Alias, form.IsOwnProperty))
                             {
                                 if (property.Component != null)
                                 {
                                     AllContentTypeProperties.TryGetValue(property.Component, out var contentPropertyComponent);
                                     if (contentPropertyComponent != null)
                                     {
-                                        AllContentValues.TryGetValue(property.Id, out var contentValue);
+                                        form.Values.TryGetValue(property.Id, out var contentValue);
                                         if (contentValue != null)
                                         {
                                             @* Keyed on the loaded copy: a reload (version restore, Clear Changes, a
                                                save elsewhere) builds a new WorkingCopy, and editors that read Value
                                                once must start again from it (ZA-127). The alias is the content type
                                                page's, not shown here (03; Umbraco's property layout) *@
-                                            <EditorRow @key="(WorkingCopy, property.Id)" FullWidth="@(property.FullWidth)">
+                                            <EditorRow @key="(form.Item, property.Id)" FullWidth="@(property.FullWidth)">
                                                 <LeftColumn>
                                                     <PropertyInfo Name="@property.Name" Description="@property.Description"
                                                                   Required="@property.IsRequired"/>
@@ -468,13 +612,13 @@ else if (!Loading)
                                                     <DynamicContentProperty
                                                         ComponentType="@contentPropertyComponent"
                                                         Settings="@property.Settings"
-                                                        Content="@WorkingCopy"
+                                                        Content="@form.Item"
                                                         Value="@contentValue.Value"
                                                         PropertyAlias="@contentValue.Alias"
                                                         PropertyName="@property.Name"
                                                         ValidationField="@ValidationFields.PropertyValue(property.Id)"
                                                         Property="@property"
-                                                        ValueChanged="@(value => UpdateProperty(contentValue.ContentTypePropertyId, value))"/>
+                                                        ValueChanged="@(value => form.Update(contentValue.ContentTypePropertyId, value))"/>
                                                     </div>
                                                 </CentreColumn>
                                             </EditorRow>
@@ -685,9 +829,8 @@ else if (!Loading)
     private void OnSavingChanged(bool busy) => _saving = busy;
 
     private AuthenticationState AuthState { get; set; } = null!;
-    private List<Tab> OrderedTabs { get; set; } = [];
-    private List<PropertyType> AllProperties { get; set; } = [];
-    private List<ContentType> SelectedCompositions { get; set; } = [];
+    private List<Tab> OrderedTabs => _form.OrderedTabs;
+    private List<PropertyType> AllProperties => _form.Properties;
     private List<Content> Breadcrumb { get; set; } = [];
     private User? LastUpdatedBy { get; set; }
     private bool Loading { get; set; } = true;
@@ -768,6 +911,7 @@ else if (!Loading)
         try
         {
             await LoadItemAsync();
+            await LoadSettingsAsync();
             RememberSavedValues();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -778,6 +922,8 @@ else if (!Loading)
             // itself is read again, one handed in is kept)
             WorkingCopy = null;
             ContentType = null;
+            _settings = null;
+            _settingsType = null;
             if (ReferenceEquals(Content, _ownContent))
             {
                 Content = null;
@@ -787,6 +933,9 @@ else if (!Loading)
         {
             Loading = false;
         }
+
+        // A block's Content | Settings views in its panel's title row (R4.10d)
+        ShowViewSwitch();
     }
 
     private Task RetryLoadAsync() => LoadAsync();
@@ -941,60 +1090,6 @@ else if (!Loading)
         }
     }
 
-    private void TabChange(int i)
-    {
-        SelectedTabIndex = i;
-    }
-
-    private Task UpdateProperty(Guid ctpId, string value)
-    {
-        var property = WorkingCopy?.PropertyData.FirstOrDefault(p => p.ContentTypePropertyId == ctpId);
-        if (property != null)
-        {
-            property.Value = value;
-            property.DateUpdated = DateTime.UtcNow;
-            
-            // Invalidate the cached ContentValues so GetValue() returns updated data
-            // Critical for nested block lists where PropertyData is modified in-memory
-            WorkingCopy?.InvalidateContentValuesCache();
-        }
-
-        return Task.CompletedTask;
-    }
-
-    private async Task CompositionsInit()
-    {
-        // Get these content properties
-        AllProperties = ContentType!.ContentProperties;
-        // The type as it is now: a reload kept the compositions it had, their tabs shown empty (ZA-482)
-        SelectedCompositions = [];
-
-        if (!ContentType.IsComposition)
-        {
-            if (ContentType.CompositionIds.Any())
-            {
-                // The type's compositions, not the 100 updated last: one past them left its properties off (ZA-450)
-                var compositions = await ContentService.QueryContentTypesAsync(TabPropertyOrder.CompositionsOf(ContentType));
-
-                // In the type's order, as the content type page has them: it decides between two compositions' equal
-                // sort orders (D300)
-                SelectedCompositions = TabPropertyOrder.InTypeOrder(compositions.Items, ContentType);
-
-                // Now the compositions' properties, by the one rule (COMP-8, COMP-10)
-                TabPropertyOrder.TakeEffectiveProperties(ContentType, SelectedCompositions);
-            }
-        }
-    }
-
-    // A property of the page's type: one of a composition's is the composition's (TabPropertyOrder, D300)
-    private bool IsOwnProperty(PropertyType property) => ContentType?.IsComposition == true || !property.IsFromComposition;
-
-    private void SortTabsInOrder()
-    {
-        // The type's own and its compositions', in the order the content type page has them (D300, D330)
-        OrderedTabs = TabPropertyOrder.MergedTabs(ContentType!, SelectedCompositions);
-    }
-
     private async Task SyncProperties(Content content, ContentType contentType)
     {
         if (content.LastUpdatedById != null)
@@ -1002,49 +1097,8 @@ else if (!Loading)
             LastUpdatedBy = await MembershipService.GetUser(content.LastUpdatedById);
         }
 
-        var toRemove = new List<ContentPropertyValue>();
-
-        await CompositionsInit();
-        SortTabsInOrder();
-
-        // Check for properties that were removed
-        foreach (var cpd in content.PropertyData)
-        {
-            var existsInContentType = AllProperties.Any(x => x.Id == cpd.ContentTypePropertyId);
-            if (!existsInContentType)
-            {
-                // Mark for removal
-                toRemove.Add(cpd);
-            }
-        }
-
-        // Remove the properties
-        foreach (var tr in toRemove)
-        {
-            content.PropertyData.Remove(tr);
-        }
-
-        // Check for properties to add
-        foreach (var ctp in AllProperties)
-        {
-            var exists = content.PropertyData.FirstOrDefault(x => x.ContentTypePropertyId == ctp.Id);
-            if (exists == null)
-            {
-                // Add it
-                content.PropertyData.Add(new ContentPropertyValue
-                {
-                    ContentTypePropertyId = ctp.Id,
-                    Alias = ctp.Alias!,
-                    ContentId = content.Id
-                });
-            }
-        }
-
-        // Invalidate cached ContentValues after modifying PropertyData
-        content.InvalidateContentValuesCache();
-
-        AllContentValues = content.PropertyData.ToDictionary(x => x.ContentTypePropertyId, x => x);
-        //AvailableContentViews = contentType.AvailableContentViews.ToDictionary(x => x.GetLastPart(), x => x);
+        // The type's tabs and properties with its compositions', and a value for each property (ContentPropertyForm)
+        await _form.LoadAsync(ContentService, content, contentType);
 
         if (content.ViewComponent.IsNullOrWhiteSpace() && contentType.AvailableContentViews.Any())
         {
@@ -1234,7 +1288,16 @@ else if (!Loading)
 
         if (!await ValidateService.CanSave(WorkingCopy!, _validation, notify: false))
         {
+            ChangeView(false);
             SelectFirstInvalidTab();
+            return;
+        }
+
+        // Then its settings (R4.10d): with a problem the Settings view shows it, on the tab of its first field
+        if (HasSettingsView && !await ValidateService.CanSave(_settings!, _settingsForm.Validation, notify: false))
+        {
+            _settingsForm.SelectFirstInvalidTab();
+            ChangeView(true);
             return;
         }
 
@@ -1248,10 +1311,24 @@ else if (!Loading)
             return;
         }
 
-        EditScope.SetDraft(WorkingCopy!);
-        EditScope.SetProblems(WorkingCopy!.Id, []);
-        await ContentEditorModal.CloseAsync(ModalResult.Ok(WorkingCopy));
+        KeepIn(EditScope, []);
+        await ContentEditorModal.CloseAsync(ModalResult.Ok(BlockResult));
     }
+
+    // The block and its settings row as the panel leaves them, in its scope with the problems it is left with
+    private void KeepIn(ContentEditScope scope, IReadOnlyList<BlockProblem> problems)
+    {
+        scope.SetDraft(WorkingCopy!);
+        if (HasSettingsView)
+        {
+            scope.SetDraft(_settings!);
+        }
+
+        scope.SetProblems(WorkingCopy!.Id, problems);
+    }
+
+    // What a kept block panel gives back (R4.10d): the block, and its settings row, or none without a settings type
+    private BlockEditResult BlockResult => new(WorkingCopy!, HasSettingsView ? _settings : null);
 
     // Back, a peek, a crumb or Close all's Keep (R4.12, bl-28): the block's values are kept, whatever its fields say,
     // and its problems marked with them in its scope (its row says so, and the page's save is refused until they are
@@ -1275,9 +1352,14 @@ else if (!Loading)
         }
 
         ZauberCMS.Core.Shared.Validation.Models.ValidateResult found;
+        ZauberCMS.Core.Shared.Validation.Models.ValidateResult? foundInSettings = null;
         try
         {
             found = await ValidateService.ValidateAsync(WorkingCopy);
+            if (HasSettingsView)
+            {
+                foundInSettings = await ValidateService.ValidateAsync(_settings!);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -1292,9 +1374,15 @@ else if (!Loading)
             return true;
         }
 
-        scope.SetDraft(WorkingCopy);
-        scope.SetProblems(WorkingCopy.Id, ProblemsOf(found));
-        await ContentEditorModal.CloseAsync(ModalResult.Ok(WorkingCopy));
+        // The settings' problems are the block's too, each with its settings property (R4.10d)
+        var problems = ProblemsOf(found);
+        if (foundInSettings != null)
+        {
+            problems.AddRange(ProblemsOf(foundInSettings, _settingsForm.Properties));
+        }
+
+        KeepIn(scope, problems);
+        await ContentEditorModal.CloseAsync(ModalResult.Ok(BlockResult));
         await SettledAsync(scope);
         return true;
     }
@@ -1332,11 +1420,15 @@ else if (!Loading)
 
     // The block's problems: each field's message with its property (the block's own fields: a nested block's are its
     // own), and the messages about the block as a whole
-    private List<BlockProblem> ProblemsOf(ZauberCMS.Core.Shared.Validation.Models.ValidateResult found)
+    private List<BlockProblem> ProblemsOf(ZauberCMS.Core.Shared.Validation.Models.ValidateResult found) =>
+        ProblemsOf(found, AllProperties);
+
+    private static List<BlockProblem> ProblemsOf(ZauberCMS.Core.Shared.Validation.Models.ValidateResult found,
+        IReadOnlyList<PropertyType> properties)
     {
         var problems = found.FieldErrors
             .Select(e => new BlockProblem(
-                AllProperties.FirstOrDefault(p => ValidationFields.PropertyValue(p.Id) == e.Field)?.Id ?? Guid.Empty,
+                properties.FirstOrDefault(p => ValidationFields.PropertyValue(p.Id) == e.Field)?.Id ?? Guid.Empty,
                 e.Message))
             .ToList();
         problems.AddRange(found.ErrorMessages.Select(m => new BlockProblem(Guid.Empty, m)));
@@ -1661,10 +1753,7 @@ else if (!Loading)
         }
     }
 
-    private List<string> PropertyValueFields(Tab tab) => AllProperties
-        .Where(x => x.TabAlias == tab.Alias)
-        .Select(x => ValidationFields.PropertyValue(x.Id))
-        .ToList();
+    private List<string> PropertyValueFields(Tab tab) => _form.PropertyValueFields(tab);
 
     // The part with the first field that has a message is shown, so the focus can go to it: the property tabs in
     // their order (Content), then Info (the URL). The field is already rendered; this only unhides it
@@ -1706,7 +1795,7 @@ else if (!Loading)
         for (var i = 0; i < tabs.Count; i++)
         {
             var inView = !_showInfo && i == SelectedTabIndex;
-            foreach (var property in TabPropertyOrder.Order(AllProperties, tabs[i].Alias, IsOwnProperty))
+            foreach (var property in TabPropertyOrder.Order(AllProperties, tabs[i].Alias, _form.IsOwnProperty))
             {
                 var label = property.Name ?? property.Alias ?? string.Empty;
                 fields.Add(new FormErrorSummaryField(ValidationFields.PropertyValue(property.Id),
@@ -1735,6 +1824,12 @@ else if (!Loading)
         {
             _showInfo = true;
             return;
+        }
+
+        // A block's settings field shows its Settings view on the field's tab, any other field its Content view (R4.10d)
+        if (HasSettingsView)
+        {
+            ChangeView(_settingsForm.ShowField(field));
         }
 
         var tabs = VisibleTabs;
@@ -2151,14 +2246,28 @@ else if (!Loading)
 
     private Content CreateWorkingCopy(Content source)
     {
-        var workingCopy = new Content();
-        source.MapTo(workingCopy);
-        
+        var workingCopy = CopyOf(source);
+
+        // A new working copy starts a new edit: block edits made against the previous one are gone with it
+        RootScope = ContentEditScope.CreateRoot();
+
+        // and so are the last save's messages (ZA-386)
+        _validation.Clear();
+
+        return workingCopy;
+    }
+
+    // A copy to edit, so the item handed in (a list's block, its settings row) is never changed
+    private static Content CopyOf(Content source)
+    {
+        var copy = new Content();
+        source.MapTo(copy);
+
         // Deep-copy Path list (MapTo only copies reference)
-        workingCopy.Path = new List<Guid>(source.Path);
-        
+        copy.Path = new List<Guid>(source.Path);
+
         // Deep-copy PropertyData list
-        workingCopy.PropertyData = new List<ContentPropertyValue>(source.PropertyData.Select(pd => new ContentPropertyValue
+        copy.PropertyData = new List<ContentPropertyValue>(source.PropertyData.Select(pd => new ContentPropertyValue
         {
             Id = pd.Id,
             ContentTypePropertyId = pd.ContentTypePropertyId,
@@ -2168,17 +2277,10 @@ else if (!Loading)
             DateCreated = pd.DateCreated,
             DateUpdated = pd.DateUpdated
         }));
-        
+
         // For the Unpublished changes status; MapTo leaves navigation properties out
-        workingCopy.UnpublishedContent = source.UnpublishedContent;
-
-        // A new working copy starts a new edit: block edits made against the previous one are gone with it
-        RootScope = ContentEditScope.CreateRoot();
-
-        // and so are the last save's messages (ZA-386)
-        _validation.Clear();
-
-        return workingCopy;
+        copy.UnpublishedContent = source.UnpublishedContent;
+        return copy;
     }
 
     // What the editor last loaded or saved, for the unsaved-changes question (ZA-317)
@@ -2195,7 +2297,8 @@ else if (!Loading)
     // Changed values, or block edits waiting in this editor's scope; none for a page in the recycle bin, which has no
     // Save (ZA-524)
     private bool HasUnsavedChanges() =>
-        !Loading && !IsReadOnly && (_savedValues.HasChanges(WorkingCopy) || CurrentScope.Drafts.Count > 0);
+        !Loading && !IsReadOnly && (_savedValues.HasChanges(WorkingCopy) || CurrentScope.Drafts.Count > 0 ||
+                                    (HasSettingsView && _savedSettings.HasChanges(_settings)));
 
     [Inject] private ZauberCMS.Core.Sections.Interfaces.IBackOfficeAccessService BackOfficeAccess { get; set; } = null!;
 

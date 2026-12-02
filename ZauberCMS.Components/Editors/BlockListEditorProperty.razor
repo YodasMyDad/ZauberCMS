@@ -64,6 +64,7 @@
                                    @ref="_itemRefs[item.Id]"
                                    Content="@item"
                                    PreviewContent="@GetPreviewContent(item)"
+                                   PreviewSettings="@_settingsRows.GetValueOrDefault(item.Id)"
                                    ContentType="@contentType"
                                    Index="@itemIndex"
                                    Count="@State.Items.Count"
@@ -77,6 +78,8 @@
                                    Problems="@(Scope?.ProblemsOf(item.Id).Count ?? 0)"
                                    HelpId="@_helpId"
                                    OnEdit="OpenBlockAtAsync"
+                                   ShowSettings="@(SettingsTypeOf(item) != null)"
+                                   OnSettings="OpenSettingsAtAsync"
                                    OnDelete="HandleDelete"
                                    OnMoveUp="@(index => HandleMove(index, -1))"
                                    OnMoveDown="@(index => HandleMove(index, 1))"
@@ -229,6 +232,21 @@
 
     // The block lifted from the keyboard and where it was (R4.15)
     private (Guid Id, int From)? _lifted;
+
+    // Each block's settings row, by block id (R4.10d): as stored, or the edit's newest once its panel kept them
+    private readonly Dictionary<Guid, Content> _settingsRows = new();
+
+    /// <summary>
+    /// The settings element type the list gives <paramref name="block"/>'s type (R4.10c), or null: its panel then has
+    /// no Settings view and its row no Settings action (RV-35, RV-36).
+    /// </summary>
+    private Guid? SettingsTypeOf(Content block) => SettingsModel.SettingsElementTypeOf(block.ContentTypeId);
+
+    // A block's settings row: the edit's newest (a panel kept it, here or in a scope this list sits in), else as read
+    private Content? SettingsRowOf(Guid blockId) =>
+        _listValue.SettingsIdOf(blockId) is { } settingsId && Scope?.GetDraft(settingsId) is { } draft
+            ? draft
+            : _settingsRows.GetValueOrDefault(blockId);
 
     // The blocks inside each open block, for its row's summary (by block id), loaded when it opens
     private readonly Dictionary<Guid, List<NestedBlock>> _children = new();
@@ -402,8 +420,9 @@
         _listValue = listValue ?? BlockListValue.Empty;
         var contentIds = _listValue.ContentIds.ToList();
 
-        // Blocks edited in this edit and not saved yet come from the scope; the rest from the database
-        var dbIdsNeeded = contentIds.Where(id => Scope?.GetDraft(id) == null).ToList();
+        // Blocks edited in this edit and not saved yet come from the scope; the rest from the database, with their
+        // settings rows (R4.10d) in the same read
+        var dbIdsNeeded = contentIds.Concat(_listValue.SettingsIds).Where(id => Scope?.GetDraft(id) == null).ToList();
         var dbItems = new Dictionary<Guid, Content>();
         if (dbIdsNeeded.Count > 0)
         {
@@ -432,6 +451,17 @@
             .Where(c => c != null)
             .Cast<Content>()
             .ToList();
+
+        // Each block's settings row, by its block (R4.10d): for its preview and its panel's Settings view
+        _settingsRows.Clear();
+        foreach (var entry in _listValue.Entries)
+        {
+            if (entry.SettingsId is { } settingsId &&
+                (Scope?.GetDraft(settingsId) ?? dbItems.GetValueOrDefault(settingsId)) is { } settings)
+            {
+                _settingsRows[entry.ContentId] = settings;
+            }
+        }
 
         foreach (var item in orderedItems)
         {
@@ -933,6 +963,15 @@
         }
     }
 
+    /// <summary>The row's Settings (R4.10d, RV-35): the block's panel opens on its Settings view.</summary>
+    private async Task OpenSettingsAtAsync(int index)
+    {
+        if (index >= 0 && index < State.Items.Count)
+        {
+            await OpenContentEditor(State.Items[index], null, settingsView: true);
+        }
+    }
+
     // ---- Open and close (R4.5): per editor session only, nothing stored ----
 
     private async Task ToggleExpandedAsync(int index)
@@ -1128,7 +1167,7 @@
     }
 
     private async Task OpenContentEditor(Content? contentToEdit, int? insertAtIndex, ContentType? newType = null,
-        BlockTarget? target = null)
+        BlockTarget? target = null, bool settingsView = false)
     {
         if (Content == null || Scope == null || ModalService == null)
         {
@@ -1177,6 +1216,22 @@
         // has no name box to give it one (R4.4)
         contentParams.Add(nameof(ContentEditor.DefaultName), L["editors_blockDefaultName", (Math.Max(index, 0) + 1).ToWords()].Value);
 
+        // Its settings (R4.10d): the settings type the list gives its type, and the row it has (the edit's newest first);
+        // the panel then has Content | Settings views, on Settings from the row's Settings
+        if (type != null && SettingsModel.SettingsElementTypeOf(type.Id) is { } settingsTypeId)
+        {
+            contentParams.Add(nameof(ContentEditor.SettingsContentTypeId), settingsTypeId);
+            if (contentToEdit != null && SettingsRowOf(contentToEdit.Id) is { } settingsRow)
+            {
+                contentParams.Add(nameof(ContentEditor.Settings), settingsRow);
+            }
+
+            if (settingsView)
+            {
+                contentParams.Add(nameof(ContentEditor.ShowSettingsView), true);
+            }
+        }
+
         ModalResult result;
         try
         {
@@ -1195,7 +1250,7 @@
             throw;
         }
 
-        if (ReadOnly || result is not { Confirmed: true, Data: ZauberCMS.Core.Content.Models.Content savedBlock })
+        if (ReadOnly || result is not { Confirmed: true, Data: BlockEditResult edited })
         {
             // Cancelled or closed: nothing done in that editor is kept. The focus back on the block's row, which a panel
             // opened by its path did not open from (R4.14)
@@ -1219,6 +1274,7 @@
 
         // Its type first, if the list has not read it: from the commit on, the block goes into the list's value with no
         // wait between, so a level left after this one (Close all, a peek; R4.4) finds its value with the block in it
+        var savedBlock = edited.Block;
         if (!State.ContentTypes.ContainsKey(savedBlock.ContentTypeId))
         {
             var contentType = await ContentService.GetContentTypeAsync(
@@ -1249,9 +1305,21 @@
         // Only this block's preview changed (it, or a block inside it, was edited), and the blocks inside it
         _previews.Remove(saved.Id);
         _children.Remove(saved.Id);
+        // Its settings row as the panel kept it, or none: the list holds the pair (R4.10d; a row of another type, or one
+        // its type no longer has, is then no longer reached, and the page's save deletes it)
+        var savedSettings = edited.Settings is { } settings ? Scope.GetDraft(settings.Id) : null;
+        if (savedSettings != null)
+        {
+            _settingsRows[saved.Id] = savedSettings;
+        }
+        else
+        {
+            _settingsRows.Remove(saved.Id);
+        }
+
         // Back on its row (R4.14, bl-28): its Edit, as the panel closed, marked when it was left with problems
         _pendingFocus = (saved.Id, BlockListItem.FocusTarget.Edit);
-        await NotifyChanges();
+        await NotifyChanges((saved.Id, savedSettings?.Id));
         if (State.IsExpanded(saved.Id))
         {
             await LoadNestedBlocksAsync([saved]);
@@ -1269,13 +1337,14 @@
         StateHasChanged();
     }
 
-    private async Task NotifyChanges()
+    private async Task NotifyChanges((Guid BlockId, Guid? SettingsId)? edited = null)
     {
         // The list's value is the block ids in order; it is part of the content this editor sits in. A reorder or a
         // removal changes no block, so the other previews are kept as they are.
-        // Each block keeps its settings row (R4.10a): written as ids while no block has one
-        _listValue = new BlockListValue(State.GetSerializedIds()
-            .Select(id => new BlockListEntry(id, _listValue.SettingsIdOf(id))));
+        // Each block keeps its settings row (R4.10a), the one just edited the row its panel gave (R4.10d): written as
+        // ids while no block has one
+        _listValue = new BlockListValue(State.GetSerializedIds().Select(id => new BlockListEntry(id,
+            edited is { } pair && pair.BlockId == id ? pair.SettingsId : _listValue.SettingsIdOf(id))));
         Value = _listValue.ToJson();
         _loadedValue = Value;
         // A read still under way for an older value is not shown over this change

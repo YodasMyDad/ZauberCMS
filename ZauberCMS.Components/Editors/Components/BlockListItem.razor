@@ -137,7 +137,7 @@
             {
                 <div class="block-list-item-preview" role="group" aria-label="@L["general_preview"]">
                     <div class="block-list-item-preview-tag" aria-hidden="true">@L["general_preview"]</div>
-                    <BlockPreview Content="@(PreviewContent ?? Content)" ContentType="@ContentType" Stylesheets="@Stylesheets"/>
+                    <BlockPreview Content="@(PreviewContent ?? Content)" Settings="@PreviewSettings" ContentType="@ContentType" Stylesheets="@Stylesheets"/>
                 </div>
             }
             @NestedBlocks
@@ -151,6 +151,10 @@
     /// <summary>What the preview shows: a copy of <see cref="Content"/> that carries the unsaved blocks inside it.
     /// A new object whenever any of them changed. <see cref="Content"/> when not set.</summary>
     [Parameter] public Content? PreviewContent { get; set; }
+
+    /// <summary>The block's settings row, for a preview that takes it (<c>IContentBlockSettings</c>, UI redesign R4.10d,
+    /// R4.10e): the edit's newest once its panel kept them, a new object then. None when the block has none.</summary>
+    [Parameter] public Content? PreviewSettings { get; set; }
     [Parameter, EditorRequired] public ContentType ContentType { get; set; } = null!;
     [Parameter, EditorRequired] public int Index { get; set; }
     [Parameter] public List<string> Stylesheets { get; set; } = [];
