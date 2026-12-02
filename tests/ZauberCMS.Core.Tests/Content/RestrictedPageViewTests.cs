@@ -22,6 +22,7 @@ public class RestrictedPageViewTests : IAsyncLifetime
     private const string PageName = "Members only report";
 
     private TestSite _site = null!;
+    private Guid _pageId;
 
     public async ValueTask InitializeAsync() => _site = await TestSite.CreateAsync();
 
@@ -53,11 +54,31 @@ public class RestrictedPageViewTests : IAsyncLifetime
         Assert.Null(navigatedTo);
     }
 
+    // ZA-963: the preview's route lets in only the users who may open Content, who preview every page; the page's
+    // member roles are the live page's check. An Editor (Content, not an administrator) outside the page's role
+    [Fact]
+    public async Task ZA963_an_editor_outside_the_page_s_role_sees_its_preview_and_is_still_refused_the_live_page()
+    {
+        var url = await CreateRestrictedPageWithoutViewAsync();
+        var pageId = _pageId;
+        _site.Services.GetRequiredService<TestSignIn>().Principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, "editor"), new Claim(ClaimTypes.Role, "Editor")], "Test"));
+
+        var (preview, previewNavigatedTo) = await RenderAsync(url, previewContentId: pageId);
+        var (live, liveNavigatedTo) = await RenderAsync(url);
+
+        Assert.Contains(PageName, preview, StringComparison.Ordinal);
+        Assert.Null(previewNavigatedTo);
+        Assert.DoesNotContain(PageName, live, StringComparison.Ordinal);
+        Assert.Contains("AccessDenied", liveNavigatedTo, StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task<string> CreateRestrictedPageWithoutViewAsync()
     {
         var pageType = await _site.CreateContentTypeAsync("report");
         // No view chosen: the page is shown through Zauber:MissingView, which names the page
         var page = await _site.CreateContentAsync(pageType, PageName);
+        _pageId = page.Id;
         using var scope = _site.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<Role>>();
         Assert.True((await roleManager.CreateAsync(new Role { Name = "Members" })).Succeeded);
@@ -71,7 +92,7 @@ public class RestrictedPageViewTests : IAsyncLifetime
 
     /// <summary>Renders <see cref="EntryPage"/> for the address as a static page does; returns the HTML (empty when
     /// the render was ended by a redirect) and where it was sent, if anywhere.</summary>
-    private async Task<(string Html, string? NavigatedTo)> RenderAsync(string url)
+    private async Task<(string Html, string? NavigatedTo)> RenderAsync(string url, Guid? previewContentId = null)
     {
         using var scope = _site.CreateScope();
         var navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
@@ -84,8 +105,11 @@ public class RestrictedPageViewTests : IAsyncLifetime
         {
             var html = await renderer.Dispatcher.InvokeAsync(async () =>
             {
-                var output = await renderer.RenderComponentAsync<EntryPage>(ParameterView.FromDictionary(
-                    new Dictionary<string, object?> { [nameof(EntryPage.Slug)] = url }));
+                // The preview's frame gives the page by its id (ContentPreviewFrame), the live path by its address
+                var parameters = previewContentId is { } id
+                    ? new Dictionary<string, object?> { [nameof(EntryPage.PreviewContentId)] = id }
+                    : new Dictionary<string, object?> { [nameof(EntryPage.Slug)] = url };
+                var output = await renderer.RenderComponentAsync<EntryPage>(ParameterView.FromDictionary(parameters));
                 return output.ToHtmlString();
             });
             return (html, navigatedTo ?? NavigationRequested(navigation, url));

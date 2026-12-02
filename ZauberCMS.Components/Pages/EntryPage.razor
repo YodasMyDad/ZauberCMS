@@ -36,7 +36,9 @@
 
     /// <summary>
     /// The page whose saved draft to show instead of the page at <see cref="Slug"/>: set by the preview's frame
-    /// (<c>ContentPreview.PageRoute</c>, UI redesign R3.12), which renders the page through this same path.
+    /// (<c>ContentPreview.PageRoute</c>, UI redesign R3.12), which renders the page through this same path. Its
+    /// route checks the Content section, so the page's member roles are not asked (ZA-963): set it only from a page
+    /// that checks access itself.
     /// </summary>
     [Parameter] public Guid? PreviewContentId { get; set; }
 
@@ -89,8 +91,10 @@
             // Role-based content restriction: a visitor who may not see the page is sent to the login page and the
             // page is not rendered. The view is only chosen once access is settled, so nothing of the page can be
             // rendered even where NavigateTo does not end the render (ZA-110), whichever view would show it: the
-            // page's own or the MissingView, which a site's own may render in full (ZA-188).
-            if (!MayView(Content))
+            // page's own or the MissingView, which a site's own may render in full (ZA-188). The preview is not the
+            // live page: its route lets in only the users who may open Content ([AuthorizeSection]), who see every
+            // page there whatever its member roles, so the members' check is the live page's alone (ZA-963).
+            if (PreviewContentId == null && !MayView(Content))
             {
                 ComponentView = null;
                 // Signed in already: the login page would only say so; the access-denied page says why (D67)
