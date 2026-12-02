@@ -159,6 +159,42 @@ public class ContentVersionRestoreTests : IAsyncLifetime
         Assert.Equal("first", stored.GetValue<string>("heading"));
     }
 
+    // ZA-920: the restore is a save, and every save writes a version (a published page's restore its draft version,
+    // RV-141), so the newest version, the history's Current, is what the page holds
+    [Fact]
+    public async Task ZA920_restoring_an_unpublished_page_adds_a_draft_version()
+    {
+        var pageType = await _build.TypeAsync("page", properties: [TextBox("heading")]);
+        var page = await _build.NewAsync(pageType, "Home", ("heading", "first"));
+        page.Published = false;
+        await _build.SaveTreeOkAsync(page);
+        var firstVersion = (await VersionsAsync(page.Id)).MinBy(v => v.VersionNumber)!;
+        var edited = await _build.LoadAsync(page.Id);
+        SetValue(edited, "heading", "second");
+        await _build.SaveTreeOkAsync(edited);
+        var before = await VersionsAsync(page.Id);
+
+        var restore = await RestoreAsync(firstVersion.Id);
+
+        Assert.True(restore.Success, TestSite.Describe(restore.Messages));
+        var versions = await VersionsAsync(page.Id);
+        Assert.Equal(before.Count + 1, versions.Count);
+        var newest = versions.MaxBy(v => v.VersionNumber)!;
+        Assert.Equal(before.Max(v => v.VersionNumber) + 1, newest.VersionNumber);
+        Assert.Equal(ContentVersionStatus.Draft, newest.Status);
+        Assert.True(newest.IsLatestDraft);
+        Assert.Single(versions, v => v.IsLatestDraft);
+        Assert.Equal($"Restored from version {firstVersion.VersionNumber}", newest.Comments);
+        Assert.Equal(_site.CurrentUser.Id, newest.CreatedById);
+        // It holds the restored values, as the page does
+        var stored = await _build.WithVersioningService(s => s.GetVersionAsync(
+            new GetContentVersionParameters { VersionId = newest.Id }, Ct));
+        Assert.Equal("first", stored!.PropertySnapshots.Single(p => p.Alias == "heading").Value);
+        // One audit row, the restore's
+        var audit = $"test-admin Restored Home to version {firstVersion.VersionNumber}";
+        Assert.Equal(1, await _site.QueryDatabaseAsync(db => db.Audits.CountAsync(a => a.Description == audit, Ct)));
+    }
+
     private Task<HandlerResult<ContentVersion>> RestoreAsync(Guid versionId) =>
         _build.WithVersioningService(s => s.PublishVersionAsync(
             new PublishContentVersionParameters { VersionId = versionId, PublishedByUserId = _site.CurrentUser.Id },

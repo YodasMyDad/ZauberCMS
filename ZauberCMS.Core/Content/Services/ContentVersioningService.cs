@@ -158,7 +158,8 @@ public class ContentVersioningService(
     /// a published page gets the version as its draft (<see cref="SaveContentParameters.SaveUnpublishedOnly"/>, its
     /// blocks' drafts too), so the live page stays as it is and the page is "Published, with changes"
     /// (<c>Content.UnpublishedContentId</c>) until it is published; an unpublished page gets the version's values
-    /// on its row. A pending draft is replaced, because it was based on the values this replaces.
+    /// on its row. Either way the restore writes a draft version, "Restored from version N", as every save writes one
+    /// (ZA-920). A pending draft is replaced, because it was based on the values this replaces.
     /// </summary>
     public async Task<HandlerResult<ContentVersion>> PublishVersionAsync(PublishContentVersionParameters parameters, CancellationToken cancellationToken = default)
     {
@@ -293,7 +294,43 @@ public class ContentVersioningService(
         // Clear content cache. See CreateVersionAsync for prefix-format reasoning.
         cacheService.ClearCachedItemsWithPrefix(nameof(Models.Content));
 
+        if (contentResult.Success)
+        {
+            // The restore is a save, and every save is a version: the newest version is what the page holds, as the
+            // history's Current says, and a published page's restore writes its draft version the same way (ZA-920)
+            await CreateRestoredVersionAsync(content, version, parameters.PublishedByUserId, cancellationToken);
+        }
+
         return handlerResult;
+    }
+
+    /// <summary>
+    /// The draft version an unpublished page's restore writes once it is committed, commented "Restored from version N"
+    /// as a published page's restore comments its draft version (ZA-920). As a save's version, one that fails is logged
+    /// and does not fail the restore, which is stored.
+    /// </summary>
+    private async Task CreateRestoredVersionAsync(Models.Content content, ContentVersion version, Guid? userId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var created = await CreateVersionAsync(new CreateContentVersionParameters
+            {
+                Content = content,
+                Status = ContentVersionStatus.Draft,
+                Comments = $"Restored from version {version.VersionNumber}",
+                CreatedByUserId = userId
+            }, cancellationToken);
+            if (!created.Success)
+            {
+                logger.LogWarning("No version was made for the restore of content {ContentId}: {Messages}", content.Id,
+                    string.Join("; ", created.Messages.Select(m => m.Message)));
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to create the version of the restore of content {ContentId}", content.Id);
+        }
     }
 
     /// <summary>
