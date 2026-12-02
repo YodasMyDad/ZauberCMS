@@ -102,8 +102,9 @@
     {
         _links = [];
         _messages = _validation?.SummaryMessages.ToList() ?? [];
-        if (_validation == null)
+        if (_validation is not { HasErrors: true })
         {
+            // Nothing to say: the form's fields are not read (the page's are read again at each of its renders)
             _title = null;
             _hasContent = false;
             return;

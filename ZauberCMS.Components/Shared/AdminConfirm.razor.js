@@ -51,8 +51,9 @@ export function hold(cancel) {
             closing = true;
         }
     };
+    // Not while what a confirm that stays open started runs (R3.13): Escape does nothing then, and the focus stays held
     const onKeyDown = e => {
-        if (e.key === 'Escape' && isTop()) {
+        if (e.key === 'Escape' && isTop() && !dialog.querySelector('[data-zauber-confirm-stays][aria-busy="true"]')) {
             closing = true;
         }
     };

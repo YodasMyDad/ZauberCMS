@@ -161,7 +161,7 @@
             await Task.Yield();
             result = await run(new ProgressSink(this));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             Logger.LogError(exception, "What the confirm {Title} started failed", Options.Title);
             result = new AdminConfirmResult
@@ -179,9 +179,12 @@
         Options.Running = false;
     }
 
-    // The progress a run reports, from whichever thread it reports on; drawn on the circuit's
+    // The progress a run reports, from whichever thread it reports on; drawn on the circuit's, the latest each time,
+    // one draw waiting at most (a run of a thousand pages asks for no thousand draws behind each other)
     private sealed class ProgressSink(AdminConfirm confirm) : IProgress<AdminConfirmProgress>
     {
+        private int _drawWaiting;
+
         public void Report(AdminConfirmProgress value)
         {
             if (confirm._stage != Stage.Running)
@@ -190,8 +193,14 @@
             }
 
             confirm._progress = value;
+            if (Interlocked.Exchange(ref _drawWaiting, 1) == 1)
+            {
+                return;
+            }
+
             _ = confirm.InvokeAsync(() =>
             {
+                Interlocked.Exchange(ref _drawWaiting, 0);
                 if (confirm._stage == Stage.Running)
                 {
                     confirm.StateHasChanged();
