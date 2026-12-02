@@ -42,6 +42,13 @@ public class PreviewTests(AdminSite site)
             await AdminPage.GotoAsync(admin, "/admin/content");
             var preview = await OpenPreviewTabAsync(admin, created.Id);
 
+            // The frame shows the saved draft, by the page's own view and layout: waited for first, so what follows
+            // reads the tab as drawn with its page in it (ZA-917)
+            var page = preview.FrameLocator(Frame);
+            await Assertions.Expect(page.Locator("body")).ToContainTextAsync(drafted);
+            await Assertions.Expect(page.Locator("body")).Not.ToContainTextAsync(published);
+            await Assertions.Expect(preview.Locator("meta[name=robots]")).ToHaveAttributeAsync("content", "noindex, nofollow");
+
             // The bar: "Preview mode" (no page name) and Exit preview, in a labelled region
             var bar = preview.Locator(Bar);
             await Assertions.Expect(bar).ToHaveAttributeAsync("role", "region");
@@ -49,22 +56,26 @@ public class PreviewTests(AdminSite site)
             await Assertions.Expect(bar).Not.ToContainTextAsync(drafted);
             await Assertions.Expect(preview.Locator(Exit)).ToHaveAccessibleNameAsync("Exit preview");
             await Assertions.Expect(preview).ToHaveTitleAsync(drafted);
-            // The bar sits at the bottom, 40px high, under the page's frame
+            await Assertions.Expect(preview.Locator(Frame)).ToHaveAttributeAsync("title", "Page preview");
+            // The bar sits at the bottom, 40px high, under the page's frame: measured once the browser has them there,
+            // never in a layout still settling (ZA-917), then read for the message a wrong size gives
+            await Assertions.Expect(bar).ToHaveCSSAsync("height", "40px");
+            await Assertions.Expect(preview.Locator(Exit)).ToHaveCSSAsync("height", "40px");
+            await preview.WaitForFunctionAsync(
+                """
+                ([bar, frame]) => {
+                    const b = document.querySelector(bar)?.getBoundingClientRect();
+                    const f = document.querySelector(frame)?.getBoundingClientRect();
+                    return !!b && !!f && Math.abs(b.bottom - window.innerHeight) < 0.5 && Math.abs(f.bottom - b.top) < 0.5;
+                }
+                """, new[] { Bar, Frame });
             var barBox = (await bar.BoundingBoxAsync())!;
             var frameBox = (await preview.Locator(Frame).BoundingBoxAsync())!;
             Assert.Equal(40, barBox.Height, 0.5);
             Assert.Equal(800, barBox.Y + barBox.Height, 0.5);
             Assert.Equal(barBox.Y, frameBox.Y + frameBox.Height, 0.5);
-            Assert.Equal(40, (await preview.Locator(Exit).BoundingBoxAsync())!.Height, 0.5);
-            await Assertions.Expect(preview.Locator(Frame)).ToHaveAttributeAsync("title", "Page preview");
             var axe = await AxeReport.RunAsync(bar);
             Assert.True(axe.Count == 0, "axe: " + string.Join("; ", axe.Select(v => v.Rule + " " + v.Help)));
-
-            // The frame shows the saved draft, by the page's own view and layout
-            var page = preview.FrameLocator(Frame);
-            await Assertions.Expect(page.Locator("body")).ToContainTextAsync(drafted);
-            await Assertions.Expect(page.Locator("body")).Not.ToContainTextAsync(published);
-            await Assertions.Expect(preview.Locator("meta[name=robots]")).ToHaveAttributeAsync("content", "noindex, nofollow");
 
             // Never stored, never indexed; the tab is never framed, the page in it only by this site
             var tab = await context.APIRequest.GetAsync(ContentPreview.Url(created.Id));
