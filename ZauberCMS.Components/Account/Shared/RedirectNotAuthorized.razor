@@ -28,11 +28,10 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _showAdminNoAccess = false;
-        _refusedPath = null;
-
         if (User?.Identity?.IsAuthenticated != true)
         {
+            _showAdminNoAccess = false;
+            _refusedPath = null;
             var here = Uri.EscapeDataString(NavigationManager.Uri);
             NavigationManager.NavigateTo($"Account/Login?returnUrl={here}", forceLoad: true);
             return;
@@ -50,6 +49,8 @@
             }
         }
 
+        _showAdminNoAccess = false;
+        _refusedPath = null;
         var returnUrl = Uri.EscapeDataString(NavigationManager.Uri);
         NavigationManager.NavigateTo(
             NavigationManager.ToSiteUrl($"{ZauberCMS.Core.Urls.Account.AccessDenied}?returnUrl={returnUrl}"),

@@ -33,3 +33,9 @@
     font: var(--zauber-type-small) var(--zauber-font-sans);
     color: var(--zauber-color-on-danger-tint);
 }
+
+@media (max-width: 768px) {
+    .zauber-error-boundary ::deep .rz-button {
+        min-height: var(--zauber-size-touch-target);
+    }
+}

@@ -3,8 +3,12 @@ using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Accessibility;
 using ZauberCMS.Admin.E2E.Infrastructure;
 using ZauberCMS.Admin.E2E.Trees;
+using ZauberCMS.Core;
 using ZauberCMS.Core.Data.Interfaces;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Membership.Interfaces;
+using ZauberCMS.Core.Membership.Models;
+using ZauberCMS.Core.Membership.Parameters;
 using SettingsModel = ZauberCMS.Core.Settings.GlobalSettings;
 
 namespace ZauberCMS.Admin.E2E;
@@ -80,6 +84,25 @@ public class SystemStatesTests(AdminSite site)
             await Assertions.Expect(page.Locator(".zauber-page-state h1")).ToHaveTextAsync("Page not found");
             await AssertNoAxeAsync(page, "j06-a 390 light");
         }
+
+        // RV-521 / ZA-1493: Editor hitting an unknown route under an INACCESSIBLE section (/admin/settings/...)
+        // gets generic 404 with no sidebar and without leaking the inaccessible section name ("Settings")
+        await using (var editorContext = await site.NewContextAsync(1440, 900, signedIn: false))
+        {
+            var page = await editorContext.NewPageAsync();
+            await AdminPage.SignInAsync(page, "erin@example.test", SampleSite.Password);
+            await page.GotoAsync("/admin/settings/does-not-exist");
+            await AdminPage.WaitForShellAsync(page);
+
+            await Assertions.Expect(page.Locator(".zauber-page-state h1")).ToHaveTextAsync("Page not found");
+            await Assertions.Expect(page.Locator(".zauber-page-state-text"))
+                .ToHaveTextAsync("There's no admin page at this address. The link may be out of date.");
+            var detail = await page.Locator(".zauber-page-state-text").InnerTextAsync();
+            Assert.DoesNotContain("Settings", detail, StringComparison.OrdinalIgnoreCase);
+            await Assertions.Expect(page.Locator("#zauber-drawer")).ToBeHiddenAsync();
+            await Assertions.Expect(page.Locator(".zauber-page-state a.zauber-page-state-action"))
+                .ToHaveTextAsync("Go to Content");
+        }
     }
 
     [Fact]
@@ -118,7 +141,7 @@ public class SystemStatesTests(AdminSite site)
             await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == "/admin/content");
             await AdminPage.AssertNoErrorAsync(page);
 
-            // 2. In-circuit navigation to another refused section (/admin/users): RedirectNotAuthorized renders j06-b
+            // 2. In-circuit navigation to another refused section (/admin/users): RedirectNotAuthorized renders j06-b in place
             await page.EvaluateAsync("() => Blazor.navigateTo('/admin/users')");
             await Assertions.Expect(page.Locator(".zauber-page-state h1"))
                 .ToHaveTextAsync("You don't have access to this section");
@@ -126,6 +149,7 @@ public class SystemStatesTests(AdminSite site)
             await Assertions.Expect(page.Locator("#zauber-drawer")).ToBeHiddenAsync();
             await Assertions.Expect(page.Locator(".zauber-page-state a.zauber-page-state-action"))
                 .ToHaveTextAsync("Go to Content");
+            Assert.Equal("/admin/users", new Uri(page.Url).AbsolutePath);
         }
 
         // Dark 1440 and mobile 390 axe checks for j06-b
@@ -164,6 +188,32 @@ public class SystemStatesTests(AdminSite site)
                 new Uri(url).AbsolutePath.Equals("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase));
             await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Access denied");
         }
+
+        // 4. RV-520 / ZA-1493: a non-admin user who opens Settings hitting an admin-only page inside Settings
+        // (/admin/settings/globalsettings) gets the page-access wording, not "None of your roles opens Settings"
+        const string settingsRoleName = "SettingsViewer-ZA1493";
+        const string settingsUserEmail = "sam-settings-za1493@example.test";
+        var (tempRoleId, tempUserId) = await CreateTemporarySettingsUserAsync(settingsRoleName, settingsUserEmail);
+        try
+        {
+            await using var settingsContext = await site.NewContextAsync(1440, 900, signedIn: false);
+            var page = await settingsContext.NewPageAsync();
+            await AdminPage.SignInAsync(page, settingsUserEmail, SampleSite.Password);
+            await page.GotoAsync("/admin/settings/globalsettings");
+            await AdminPage.WaitForShellAsync(page);
+
+            await Assertions.Expect(page.Locator(".zauber-page-state h1"))
+                .ToHaveTextAsync("You don't have access to this page");
+            await Assertions.Expect(page.Locator(".zauber-page-state-text"))
+                .ToHaveTextAsync("None of your roles gives you access to this page. If you need it, ask an administrator for access.");
+            await Assertions.Expect(page.Locator("#zauber-drawer")).ToBeHiddenAsync();
+            await Assertions.Expect(page.Locator(".zauber-page-state a.zauber-page-state-action"))
+                .ToHaveTextAsync("Go to Settings");
+        }
+        finally
+        {
+            await DeleteTemporaryUserAndRoleAsync(tempRoleId, tempUserId);
+        }
     }
 
     [Fact]
@@ -182,10 +232,16 @@ public class SystemStatesTests(AdminSite site)
                 Assert.NotNull(response);
                 Assert.Equal(403, response.Status);
                 await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("The admin isn't available here");
-                await Assertions.Expect(page.Locator(".zauber-refused-lede")).ToHaveTextAsync(
+                await Assertions.Expect(page.Locator(".zauber-account-lede")).ToHaveTextAsync(
                     "The admin opens only from the network addresses this site allows. To use it from here, ask an administrator to add your address.");
                 await Assertions.Expect(page.Locator(".zauber-refused-address")).ToContainTextAsync("Your address");
                 await Assertions.Expect(page.Locator(".zauber-refused-address-value")).ToHaveTextAsync("127.0.0.1");
+
+                // ZA-1491: vertical link list uses .zauber-account-linklist (no bullet dot, 0 left padding)
+                var linkList = page.Locator("ul.zauber-account-linklist");
+                await Assertions.Expect(linkList).ToBeVisibleAsync();
+                await Assertions.Expect(linkList).ToHaveCSSAsync("list-style-type", "none");
+                await Assertions.Expect(linkList).ToHaveCSSAsync("padding-left", "0px");
 
                 // Static account page, outside /admin interactive shell
                 await Assertions.Expect(page.Locator(".zauber-header")).ToHaveCountAsync(0);
@@ -198,7 +254,7 @@ public class SystemStatesTests(AdminSite site)
                 await AdminPage.WaitForUrlAsync(page, url => new Uri(url).AbsolutePath == "/");
             }
 
-            // Dark 1440 and mobile 390 axe checks
+            // Dark 1440 and mobile 390/320 axe & IPv6 reflow checks
             await using (var dark = await site.NewContextAsync(1440, 900, dark: true))
             {
                 var page = await dark.NewPageAsync();
@@ -215,6 +271,15 @@ public class SystemStatesTests(AdminSite site)
                 Assert.Equal(403, response!.Status);
                 await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("The admin isn't available here");
                 await AssertNoAxeAsync(page, "j07-a 390 light");
+
+                // ZA-1491: a full 39-character IPv6 address must wrap cleanly without horizontal overflow at 390px and 320px
+                await page.EvaluateAsync("() => { document.querySelector('.zauber-refused-address-value').textContent = '2001:0db8:85a3:0000:0000:8a2e:0370:7334'; }");
+                var overflow390 = await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > window.innerWidth");
+                Assert.False(overflow390, "IPv6 address caused horizontal overflow at 390px");
+
+                await page.SetViewportSizeAsync(320, 844);
+                var overflow320 = await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > window.innerWidth");
+                Assert.False(overflow320, "IPv6 address caused horizontal overflow at 320px");
             }
         }
         finally
@@ -255,7 +320,10 @@ public class SystemStatesTests(AdminSite site)
                 await Assertions.Expect(bar).ToHaveCSSAsync("position", "fixed");
                 await Assertions.Expect(bar).ToContainTextAsync("An unhandled error has occurred.");
                 await Assertions.Expect(bar.GetByRole(AriaRole.Link, new() { Name = "Reload" })).ToBeVisibleAsync();
-                await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Close" })).ToBeVisibleAsync();
+                var dismiss = bar.GetByRole(AriaRole.Button, new() { Name = "Close" });
+                await Assertions.Expect(dismiss).ToBeVisibleAsync();
+                // ZA-1497: icon-only dismiss button has matching title tooltip (guide §9)
+                await Assertions.Expect(dismiss).ToHaveAttributeAsync("title", "Close");
                 await AssertNoAxeAsync(page, "error bar 1440 light");
             }
 
@@ -275,7 +343,13 @@ public class SystemStatesTests(AdminSite site)
                 SystemStatesErrorBoundaryTestPage.FailNextRender = true;
                 var page = await mobile.NewPageAsync();
                 await page.GotoAsync("/admin/content/test-error-boundary");
-                await Assertions.Expect(page.Locator(".zauber-error-boundary[role='alert']")).ToBeVisibleAsync();
+                var mobileBoundary = page.Locator(".zauber-error-boundary[role='alert']");
+                await Assertions.Expect(mobileBoundary).ToBeVisibleAsync();
+                // ZA-1494: Try again meets the 44px mobile touch target at <= 768px (guide §10)
+                var retryBox = await mobileBoundary.Locator("button").BoundingBoxAsync();
+                Assert.NotNull(retryBox);
+                Assert.True(retryBox.Height >= 44, $"Expected Try again button height >= 44px at 390px, got {retryBox.Height}px");
+
                 await page.EvaluateAsync("() => { document.getElementById('blazor-error-ui').style.display = 'block'; }");
                 await Assertions.Expect(page.Locator("#blazor-error-ui")).ToBeVisibleAsync();
                 await AssertNoAxeAsync(page, "s12-c & error bar 390 light");
@@ -404,4 +478,32 @@ public class SystemStatesTests(AdminSite site)
         AllowRegistration = source.AllowRegistration,
         ApiKeys = new Dictionary<string, string>(source.ApiKeys, StringComparer.OrdinalIgnoreCase)
     };
+
+    private async Task<(Guid RoleId, Guid UserId)> CreateTemporarySettingsUserAsync(string roleName, string email)
+    {
+        using var scope = site.Services.CreateScope();
+        var membership = scope.ServiceProvider.GetRequiredService<IMembershipService>();
+
+        var role = new Role { Name = roleName };
+        role.SetAllowedSections([Constants.Sections.SettingsSection]);
+        var roleResult = await membership.SaveRoleAsync(new SaveRoleParameters { Role = role });
+        Assert.True(roleResult.Success, string.Join("; ", roleResult.Messages.Select(m => m.Message)));
+
+        var userResult = await membership.SaveUserAsync(new SaveUserParameters
+        {
+            User = new User { UserName = "Sam Settings", Email = email, EmailConfirmed = true },
+            Password = SampleSite.Password,
+            Roles = [roleName]
+        });
+        Assert.True(userResult.Success, string.Join("; ", userResult.Messages.Select(m => m.Message)));
+        return (roleResult.Entity!.Id, userResult.Entity!.Id);
+    }
+
+    private async Task DeleteTemporaryUserAndRoleAsync(Guid roleId, Guid userId)
+    {
+        using var scope = site.Services.CreateScope();
+        var membership = scope.ServiceProvider.GetRequiredService<IMembershipService>();
+        await membership.DeleteUserAsync(new DeleteUserParameters { Id = userId });
+        await membership.DeleteRoleAsync(new DeleteRoleParameters { Id = roleId });
+    }
 }

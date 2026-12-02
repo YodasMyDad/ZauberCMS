@@ -14,12 +14,12 @@
 <LayoutView Layout="LayoutType">
     <PageTitle>@L["account_adminAddressRefused"]</PageTitle>
     <h1 class="zauber-page-title">@L["account_adminAddressRefused"]</h1>
-    <p class="zauber-refused-lede">@L["account_adminAddressRefusedDetail"]</p>
+    <p class="zauber-account-lede">@L["account_adminAddressRefusedDetail"]</p>
     @if (!string.IsNullOrWhiteSpace(_remoteAddress))
     {
         <p class="zauber-refused-address">@L["account_yourAddress"] <strong class="zauber-refused-address-value">@_remoteAddress</strong></p>
     }
-    <ul class="zauber-account-links">
+    <ul class="zauber-account-linklist">
         <li><a href="@NavigationManager.ToSiteUrl("/")">@L["account_goToHomePage"]</a></li>
     </ul>
 </LayoutView>
