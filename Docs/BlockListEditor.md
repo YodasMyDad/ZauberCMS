@@ -86,8 +86,10 @@ its icon the type's; it has no name box, the stored name staying the label's fal
 "Block {n}"), and the type's tabs sit in its header band. The footer is Published, "Kept until you save the page",
 Cancel and Done (primary). The × is "Close all panels": it closes every block panel, the top one first, asking
 "Close all block panels?" (Stay, focused, and Escape; Discard changes; Keep changes) only when a level has changes;
-Keep commits each level as Back does. At 768px and below the breadcrumb is "… / parent / current", the "…" a menu of
-the folded levels ("Go back to"), each a way back that keeps every level's changes.
+Keep commits each level as Back does. One going back runs at a time: a Back, peek, crumb or × asked for while levels
+close is let go, so a level is left only once what its child kept has reached it. At 768px and below the breadcrumb is
+"… / parent / current", the "…" a menu of the folded levels ("Go back to"), each a way back that keeps every level's
+changes. A list opened by its path is asked to open its block once its own blocks are read.
 
 A level left with problems (Back, a peek, a crumb, Keep) keeps them in its scope as `BlockProblem`s (the property and
 the message), so they commit and roll back with its values. Its row in the list under it is marked "1 problem" (danger

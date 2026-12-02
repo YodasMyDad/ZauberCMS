@@ -7960,7 +7960,7 @@ page's summary or a container's child. How it works: [BlockListEditor.md](BlockL
   - Fixed: the list read its blocks from the database twice after every move, drawing the old order between, as the
     scope's cascade gave it again the value from before the move (ZA-1135).
   - New members: `FormErrorSummaryField.Opens` (a field the form opens elsewhere: its summary link only tells the
-    form); `ListContentTypes.ListName`; `ContentEditor`'s `ContentTypeId` now also opens a new block on its type;
+    form); `ListContentTypes.ListName`, `ListContentTypes.PageName`; `ContentEditor`'s `ContentTypeId` now also opens a new block on its type;
     `BlockListItem.Problems`. Internal: the side-panel shell's levels (`ISidePanelLevel`, `BlazoredModalInstance.SetLevel`,
     `SetTitleBar`), `ContentEditScope`'s problems, lists and `Settled`.
   - Text keys added: `Editors.resx` `editors_addBlockTo`, `editors_addBlockToStart`, `editors_addBlockToEnd`,
