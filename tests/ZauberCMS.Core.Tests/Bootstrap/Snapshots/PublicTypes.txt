@@ -213,6 +213,7 @@ ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.NavigationItemEditor
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.NavigationItemSort
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.RichTextEditor.InsertLink
 ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.RichTextEditor.InsertMedia
+ZauberCMS.Components: ZauberCMS.Components.Editors.Dialogs.RichTextEditor.InsertMediaPanel
 ZauberCMS.Components: ZauberCMS.Components.Editors.DictionaryManagerProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.DropdownListProperty
 ZauberCMS.Components: ZauberCMS.Components.Editors.EditorNotesProperty

@@ -16,10 +16,6 @@
     <value>Choose content</value>
     <comment>Heading of the side panel that picks the page a navigation item links to</comment>
   </data>
-  <data name="editorDialogs_discardManualLinkConfirm" xml:space="preserve">
-    <value>You have unsaved manual link data. Switch to content selection anyway?</value>
-    <comment>Browser confirm in the link dialog when leaving the Manual tab with a URL or link text filled in</comment>
-  </data>
   <data name="editorDialogs_insertImage" xml:space="preserve">
     <value>Insert image</value>
     <comment>Rich text editor tool tooltip and the heading of the image picker it opens</comment>
@@ -117,8 +113,8 @@
     <comment>Accessible label of the search box over the content types to choose from</comment>
   </data>
   <data name="editorDialogs_selectedContent" xml:space="preserve">
-    <value>Selected:</value>
-    <comment>Label before the name of the page chosen in the link dialog</comment>
+    <value>Selected</value>
+    <comment>The heading over the card of the page chosen in the link panel (editors/e07-b)</comment>
   </data>
   <data name="editorDialogs_sortOrder" xml:space="preserve">
     <value>Sort order</value>
@@ -143,5 +139,14 @@
   <data name="editorDialogs_iconsFound_other" xml:space="preserve">
     <value>{0} icons found</value>
     <comment>Said to a screen reader as the icon picker's search changes (ZA-538). Plural form. {0} = how many icons match</comment>
+  </data>
+  <data name="editorDialogs_switchToContentTitle" xml:space="preserve">
+    <value>Switch to Content?</value>
+  </data>
+  <data name="editorDialogs_switchToContentBody" xml:space="preserve">
+    <value>The URL and link text you typed are cleared.</value>
+  </data>
+  <data name="editorDialogs_switchToContent" xml:space="preserve">
+    <value>Switch to Content</value>
   </data>
 </root>

@@ -1173,6 +1173,18 @@
     <value>Open {0}</value>
     <comment>Block List editor, read-only (a page in the recycle bin): the name of a block's one button, which opens the block to read; {0} = the block's label or name</comment>
   </data>
+  <data name="editors_textStyleNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="editors_rteHeadings" xml:space="preserve">
+    <value>Headings</value>
+  </data>
+  <data name="editors_rteHeadingsNamed" xml:space="preserve">
+    <value>{0}, headings</value>
+  </data>
+  <data name="editors_rteHeadingsTooltip" xml:space="preserve">
+    <value>Paragraph, headings and code block</value>
+  </data>
   <data name="editors_pickedDraft" xml:space="preserve">
     <value>Draft</value>
     <comment>Picked-item card (content picker): the badge after the name of a picked page that isn't published (RV-33)</comment>

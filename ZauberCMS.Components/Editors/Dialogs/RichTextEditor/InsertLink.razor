@@ -71,7 +71,7 @@
         // A linked or selected picture with no text: the link keeps the picture, as Radzen's own link tool did
         var image = selected.InnerText.IsNullOrWhiteSpace() ? SelectedImage(selected.InnerHtml) : null;
 
-        var panel = DialogService.OpenSidePanel<ContentLinkDialog>(Title ?? L["editors_insertLink"], parameters);
+        var panel = DialogService.OpenSidePanel<ContentLinkDialog>(Title ?? L["editors_insertLink"], subtitle: null, icon: "link", parameters);
         var result = await panel.Result;
         await Editor.RestoreSelectionAsync();
         if (result is not { Confirmed: true, Data: { } data } || LinkHtml(data, image) is not { } html)

@@ -3,6 +3,7 @@ using Blazored.Modal.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using ZauberCMS.Components.Editors.Dialogs.RichTextEditor;
 using ZauberCMS.Components.Editors.Models;
 using ZauberCMS.Components.Trees;
 using ZauberCMS.Core.Extensions;
@@ -39,13 +40,12 @@ public class InsertMediaItem(IModalService modalService, IStringLocalizer<Zauber
 
         var parameters = new Dictionary<string, object>
         {
-            { nameof(MediaTree.ValueChanged), EventCallback.Factory.Create<object>(this, OnMediaSelected) },
-            { nameof(MediaTree.DisableContextMenu), true },
-            { nameof(MediaTree.MediaTypes), new List<MediaType> { MediaType.Image } }
+            { nameof(InsertMediaPanel.ValueChanged), EventCallback.Factory.Create<object>(this, OnMediaSelected) },
+            { nameof(InsertMediaPanel.MediaTypes), new List<MediaType> { MediaType.Image } }
         };
         
         
-        Modal = modalService.OpenSidePanel<MediaTree>(text["editors_insertMedia"], parameters);
+        Modal = modalService.OpenSidePanel<InsertMediaPanel>(text["editors_insertMedia"], subtitle: null, icon: "insert_photo", parameters);
         var result = await Modal.Result;
         
         if (result.Confirmed && SelectedMedia != null)

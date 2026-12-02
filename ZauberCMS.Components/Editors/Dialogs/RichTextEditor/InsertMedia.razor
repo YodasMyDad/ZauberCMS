@@ -36,12 +36,11 @@
 
         var parameters = new Dictionary<string, object>
         {
-            { nameof(MediaTree.ValueChanged), EventCallback.Factory.Create<object>(this, OnMediaIdSelected) },
-            { nameof(MediaTree.DisableContextMenu), true },
-            { nameof(MediaTree.MediaTypes), new List<MediaType> { MediaType.Image } }
+            { nameof(InsertMediaPanel.ValueChanged), EventCallback.Factory.Create<object>(this, OnMediaIdSelected) },
+            { nameof(InsertMediaPanel.MediaTypes), new List<MediaType> { MediaType.Image } }
         };
 
-        Modal = DialogService.OpenSidePanel<MediaTree>(Title ?? L["editorDialogs_insertImage"], parameters);
+        Modal = DialogService.OpenSidePanel<InsertMediaPanel>(Title ?? L["editorDialogs_insertImage"], subtitle: null, icon: "insert_photo", parameters);
         var result = await Modal.Result;
         
         if (result.Confirmed && SelectedMedia != null)

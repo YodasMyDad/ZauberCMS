@@ -1,0 +1,25 @@
+@using ZauberCMS.Core.Media.Models
+
+@* The rich text editors' Insert image panel (UI redesign R3.18; mock-up editors/e07-c): the media tree in a card, where
+   one click on an image inserts it, and Close (no alt text or size, as before). Opened in the side panel by the Radzen
+   editor's InsertMedia and the ZauberCMS editor's Insert media item, which close it once an image is chosen. *@
+<AdminBox class="zauber-insert-media-tree">
+    <MediaTree ValueChanged="@ValueChanged" DisableContextMenu="true" MediaTypes="@MediaTypes"
+               AriaLabel="@L["editorDialogs_insertImage"]"/>
+</AdminBox>
+
+<AdminFooterActions>
+    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]" Click="@CloseAsync"/>
+</AdminFooterActions>
+
+@code {
+    [CascadingParameter] private BlazoredModalInstance Modal { get; set; } = null!;
+
+    /// <summary>Called with the media item clicked in the tree; the opener closes the panel when it is an image it takes.</summary>
+    [Parameter] public EventCallback<object> ValueChanged { get; set; }
+
+    /// <summary>The kinds of media the tree shows besides folders (images).</summary>
+    [Parameter] public List<MediaType> MediaTypes { get; set; } = [MediaType.Image];
+
+    private Task CloseAsync() => Modal.RequestCloseAsync();
+}

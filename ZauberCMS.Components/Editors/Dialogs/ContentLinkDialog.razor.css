@@ -1,16 +1,73 @@
-/* The link panel: at least eight 64px steps high, so it does not jump between its two kinds; the kind a step above
-   what it shows; the page chosen in the theme's accent tint */
+/* The link panel (editors/e07-b, e07-d, e10-a): the kind of link, then its card, a step apart; at least eight 64px
+   steps high, so it does not jump between its two kinds */
 .zauber-link-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zauber-space-3);
     min-height: calc(var(--zauber-space-10) * 8);
 }
 
 .zauber-link-dialog ::deep .zauber-link-type {
-    margin-bottom: var(--zauber-space-4);
+    align-self: flex-start;
 }
 
-.zauber-link-selected {
-    margin-top: var(--zauber-space-4);
+/* The tree in its card, a little inset (e07-b's .zea-treebox) */
+.zauber-link-dialog ::deep .zauber-link-tree {
+    padding: var(--zauber-space-icon-gap);
+}
+
+.zauber-link-chosen-heading {
+    margin: 0 0 var(--zauber-space-2);
+    color: var(--zauber-color-text-title);
+    font: var(--zauber-type-label) var(--zauber-font-sans);
+}
+
+/* The chosen page as the picked-item card draws it (mock-ups' .zauber-picked: a 40px icon tile, the name, the address
+   under it); moves onto the one picked-item card when it is built */
+.zauber-link-picked {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-3);
+    min-height: calc(var(--zauber-space-10) - var(--zauber-space-2));
     padding: var(--zauber-space-2);
-    border-radius: var(--zauber-radius-sm);
-    background: var(--rz-info-lighter);
+    border: var(--rz-border-width) solid var(--zauber-color-divider);
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-surface);
+}
+
+.zauber-link-picked-icon {
+    display: inline-flex;
+    flex: 0 0 var(--zauber-space-8);
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-space-8);
+    height: var(--zauber-space-8);
+    border-radius: var(--zauber-radius-md);
+    background: var(--zauber-color-surface-hover);
+    color: var(--zauber-color-text-secondary);
+}
+
+.zauber-link-picked-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.zauber-link-picked-name,
+.zauber-link-picked-path {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.zauber-link-picked-name {
+    color: var(--zauber-color-text-title);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    font-weight: 500;
+}
+
+.zauber-link-picked-path {
+    color: var(--zauber-color-text-secondary);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
 }

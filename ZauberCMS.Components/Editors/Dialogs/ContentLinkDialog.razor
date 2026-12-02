@@ -2,14 +2,18 @@
 @using ZauberCMS.Core.Extensions
 @using ZauberCMS.RTE.Models
 @using ZauberCMS.Components.Editors.Dialogs.Models
-@using Microsoft.JSInterop
-@inject NotificationService NotificationService
-@inject IJSRuntime JsRuntime
 
-@* A form: Enter in a box saves the link, Cancel beside Save (ZP-231, Roadmap D465) *@
+@inject DialogService ConfirmDialogs
+
+@* The link panel (UI redesign R3.17, R3.18; mock-ups editors/e07-b Content, e07-d Manual, e10-a an existing link, e10-b
+   the switch confirm; RV-33, RV-34), opened by the rich text editors' Insert link. A form: Enter in a box adds the link,
+   Cancel beside the main button (ZP-231, Roadmap D465), which is "Add" for a new link and "Update" for an existing one
+   (Umbraco's link picker, multi-url-picker/link-picker-modal/link-picker-modal.element.ts:324). Content: the tree in a
+   card, the chosen page under it as a card with its address. Manual: the link's fields in one card. Leaving Manual for
+   Content with an address or text typed asks first, as Umbraco asks before it resets a typed URL (:251-260). *@
 <form @onsubmit="Submit" @onsubmit:preventDefault>
 <div class="zauber-link-dialog">
-    <RadzenSelectBar @bind-Value="@_selectedTab" Change="@((string args) => OnTabChange(args))" class="zauber-link-type"
+    <RadzenSelectBar TValue="string" Value="@_selectedTab" ValueChanged="@OnTabChange" class="zauber-link-type"
                      AriaLabel="@L["editorDialogs_linkType"]">
         <Items>
             <RadzenSelectBarItem Text="@L["general_content"]" Value="@("content")" />
@@ -19,77 +23,88 @@
 
     @if (_selectedTab == "content")
     {
-        <div>
+        <AdminBox class="zauber-link-tree">
             <ContentTree ValueChanged="OnContentSelectedHandler"
                          DisableContextMenu="true"
                          DisableSectionOnlyContextMenu="true" />
-            
-            @if (_selectedContent != null)
-            {
-                <div class="zauber-link-selected">
-                    <span class="zauber-label">@L["editorDialogs_selectedContent"]</span> @_selectedContent.Name
-                </div>
-            }
-        </div>
+        </AdminBox>
 
-        <AdminFooterActions Cancel="Cancel" SaveSubmitsForm="true" SaveDisabled="@(_selectedContent == null)"/>
+        @if (_selectedContent != null)
+        {
+            @* The chosen page as a card: its type's icon, its name and its address (e07-b). Drawn here on the picked-item
+               card's look until the one picked-item card (UI redesign P3, lane ui-p3g) takes its place *@
+            <div>
+                <p class="zauber-link-chosen-heading" id="zauberLinkChosen">@L["editorDialogs_selectedContent"]</p>
+                <div class="zauber-link-picked" role="group" aria-labelledby="zauberLinkChosen">
+                    <span class="zauber-link-picked-icon"><RadzenIcon Icon="@ContentIcon(_selectedContent)" /></span>
+                    <span class="zauber-link-picked-text">
+                        <span class="zauber-link-picked-name" title="@_selectedContent.Name">@_selectedContent.Name</span>
+                        <span class="zauber-link-picked-path">@_url</span>
+                    </span>
+                </div>
+            </div>
+        }
+
+        <AdminFooterActions Cancel="Cancel" SaveSubmitsForm="true" SaveText="@MainText" SaveDisabled="@(_selectedContent == null)"/>
     }
     else
     {
-        <div>
-            <EditorRow>
-                <LeftColumn>
-                    <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_linkUrlDescription"]" For="contentLinkUrl" />
-                </LeftColumn>
-                <CentreColumn>
-                    @* Sent as it is typed: Save is enabled by an address, not once the box is left (ZA-537) *@
-                    <RadzenTextBox @bind-Value="@_url" Immediate="true" class="zauber-full-width" Name="contentLinkUrl"
-                                   Placeholder="https://example.com" aria-label="@L["general_url"]" />
-                </CentreColumn>
-            </EditorRow>
+        <AdminBox class="zauber-tabcard">
+            <div class="zauber-box-body">
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["general_url"]" Description="@L["editorDialogs_linkUrlDescription"]" For="contentLinkUrl" />
+                    </LeftColumn>
+                    <CentreColumn>
+                        @* Sent as it is typed: Add is enabled by an address, not once the box is left (ZA-537) *@
+                        <RadzenTextBox @bind-Value="@_url" @bind-Value:after="@Typed" Immediate="true" class="zauber-full-width"
+                                       Name="contentLinkUrl" Placeholder="https://example.com" aria-label="@L["general_url"]" />
+                    </CentreColumn>
+                </EditorRow>
 
-            <EditorRow>
-                <LeftColumn>
-                    <PropertyInfo Name="@L["editorDialogs_linkText"]" Description="@L["editorDialogs_linkTextDescription"]" For="contentLinkText" />
-                </LeftColumn>
-                <CentreColumn>
-                    <RadzenTextBox @bind-Value="@_linkText" class="zauber-full-width" Name="contentLinkText"
-                                   Placeholder="@L["editorDialogs_linkTextPlaceholder"]" aria-label="@L["editorDialogs_linkText"]" />
-                </CentreColumn>
-            </EditorRow>
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["editorDialogs_linkText"]" Description="@L["editorDialogs_linkTextDescription"]" For="contentLinkText" />
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenTextBox @bind-Value="@_linkText" @bind-Value:after="@Typed" class="zauber-full-width" Name="contentLinkText"
+                                       Placeholder="@L["editorDialogs_linkTextPlaceholder"]" aria-label="@L["editorDialogs_linkText"]" />
+                    </CentreColumn>
+                </EditorRow>
 
-            <EditorRow>
-                <LeftColumn>
-                    <PropertyInfo Name="@L["editorDialogs_linkTitle"]" Description="@L["editorDialogs_linkTitleDescription"]" For="contentLinkTitle" />
-                </LeftColumn>
-                <CentreColumn>
-                    <RadzenTextBox @bind-Value="@_title" class="zauber-full-width" Name="contentLinkTitle"
-                                   Placeholder="@L["editorDialogs_optional"]" aria-label="@L["editorDialogs_linkTitle"]" />
-                </CentreColumn>
-            </EditorRow>
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["editorDialogs_linkTitle"]" Description="@L["editorDialogs_linkTitleDescription"]" For="contentLinkTitle" />
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenTextBox @bind-Value="@_title" class="zauber-full-width" Name="contentLinkTitle"
+                                       Placeholder="@L["editorDialogs_optional"]" aria-label="@L["editorDialogs_linkTitle"]" />
+                    </CentreColumn>
+                </EditorRow>
 
-            <EditorRow>
-                <LeftColumn>
-                    <PropertyInfo Name="@L["editorDialogs_linkTarget"]" Description="@L["editorDialogs_linkTargetDescription"]" For="contentLinkTarget" />
-                </LeftColumn>
-                <CentreColumn>
-                    <RadzenDropDown @bind-Value="@_target" Data="@_targetOptions" class="zauber-full-width" Name="contentLinkTarget"
-                                    TextProperty="Text" ValueProperty="Value" aria-label="@L["editorDialogs_linkTarget"]" />
-                </CentreColumn>
-            </EditorRow>
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["editorDialogs_linkTarget"]" Description="@L["editorDialogs_linkTargetDescription"]" For="contentLinkTarget" />
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenDropDown @bind-Value="@_target" Data="@_targetOptions" class="zauber-full-width" Name="contentLinkTarget"
+                                        TextProperty="Text" ValueProperty="Value" aria-label="@L["editorDialogs_linkTarget"]" />
+                    </CentreColumn>
+                </EditorRow>
 
-            <EditorRow>
-                <LeftColumn>
-                    <PropertyInfo Name="@L["editorDialogs_linkRel"]" Description="@L["editorDialogs_linkRelDescription"]" For="contentLinkRel" />
-                </LeftColumn>
-                <CentreColumn>
-                    <RadzenDropDown @bind-Value="@_rel" Data="@_relOptions" class="zauber-full-width" Name="contentLinkRel"
-                                    TextProperty="Text" ValueProperty="Value" aria-label="@L["editorDialogs_linkRel"]" />
-                </CentreColumn>
-            </EditorRow>
-        </div>
+                <EditorRow>
+                    <LeftColumn>
+                        <PropertyInfo Name="@L["editorDialogs_linkRel"]" Description="@L["editorDialogs_linkRelDescription"]" For="contentLinkRel" />
+                    </LeftColumn>
+                    <CentreColumn>
+                        <RadzenDropDown @bind-Value="@_rel" Data="@_relOptions" class="zauber-full-width" Name="contentLinkRel"
+                                        TextProperty="Text" ValueProperty="Value" aria-label="@L["editorDialogs_linkRel"]" />
+                    </CentreColumn>
+                </EditorRow>
+            </div>
+        </AdminBox>
 
-        <AdminFooterActions Cancel="Cancel" SaveSubmitsForm="true" SaveDisabled="@(string.IsNullOrWhiteSpace(_url))"/>
+        <AdminFooterActions Cancel="Cancel" SaveSubmitsForm="true" SaveText="@MainText" SaveDisabled="@(string.IsNullOrWhiteSpace(_url))"/>
     }
 </div>
 </form>
@@ -113,8 +128,16 @@
     private string _target = string.Empty;
     private string _rel = string.Empty;
 
-    private bool _hasContentData;
-    private bool _hasManualData;
+    // True while the Manual boxes hold only what choosing a page put there: leaving them then loses nothing typed
+    private bool _manualFromPage;
+
+    // "Add" for a new link, "Update" for an existing one
+    private string MainText => ExistingLink != null ? L["general_update"] : L["general_add"];
+
+    private static string ContentIcon(Content content) =>
+        string.IsNullOrWhiteSpace(content.ContentType?.Icon) ? "article" : content.ContentType!.Icon!;
+
+    private void Typed() => _manualFromPage = false;
 
     // Filled in OnInitializedAsync: their text comes from L, which a field initialiser cannot read
     private List<OptionItem> _targetOptions = [];
@@ -147,7 +170,6 @@
             _selectedContentId = ExistingContentId;
             _contentIdUrl = _url;
             _selectedTab = "manual";
-            _hasManualData = true;
         }
         else if (CurrentSelection != null && !string.IsNullOrWhiteSpace(CurrentSelection.Text))
         {
@@ -164,7 +186,7 @@
         {
             _selectedContent = content;
             _selectedContentId = content.Id;
-            _hasContentData = true;
+            _manualFromPage = true;
             
             // Auto-populate manual fields with content data
             var contentUrl = ZauberCMS.Core.Content.ContentUrl.SiteRelative(content) ?? string.Empty;
@@ -178,45 +200,37 @@
     private async Task OnTabChange(string value)
     {
         var newTab = value ?? "content";
-        
-        // Check if switching away from tab with data
-        if (_selectedTab == "content" && _hasContentData && newTab != "content")
+        if (newTab == _selectedTab)
         {
-            // Don't show confirmation - just switch to manual tab (content data is already populated)
-            _hasContentData = false;
+            return;
         }
-        else if (_selectedTab == "manual" && _hasManualData && newTab != "manual")
+
+        // Leaving Manual for Content with an address or text typed there: asked first, then they are cleared (e10-b)
+        if (_selectedTab == "manual" && newTab == "content" && !_manualFromPage &&
+            (!string.IsNullOrWhiteSpace(_url) || !string.IsNullOrWhiteSpace(_linkText)))
         {
-            var hasData = !string.IsNullOrWhiteSpace(_url) || !string.IsNullOrWhiteSpace(_linkText);
-            if (hasData)
+            var confirmed = await ConfirmDialogs.ConfirmAsync(new AdminConfirmOptions
             {
-                bool confirmed;
-                try
-                {
-                    confirmed = await JsRuntime.InvokeAsync<bool>("confirm",
-                        L["editorDialogs_discardManualLinkConfirm"].Value);
-                }
-                catch (JSDisconnectedException)
-                {
-                    // The circuit went away while the question was up (BL0016).
-                    return;
-                }
-                if (!confirmed)
-                {
-                    _selectedTab = "manual"; // Revert
-                    StateHasChanged();
-                    return;
-                }
-                // Clear manual data but keep content ID if it exists
-                _url = string.Empty;
-                _linkText = CurrentSelection?.Text ?? string.Empty;
-                _title = string.Empty;
-                _target = string.Empty;
-                _rel = string.Empty;
-                _hasManualData = false;
-                _selectedContent = null;
-                _selectedContentId = null;
+                Title = L["editorDialogs_switchToContentTitle"],
+                Text = L["editorDialogs_switchToContentBody"],
+                ConfirmText = L["editorDialogs_switchToContent"],
+                Icon = "swap_horiz",
+                IconTone = AdminConfirmTone.Info
+            });
+            if (!confirmed)
+            {
+                // Manual stays: the select bar is drawn again from _selectedTab when this handler ends
+                return;
             }
+
+            _url = string.Empty;
+            _linkText = CurrentSelection?.Text ?? string.Empty;
+            _title = string.Empty;
+            _target = string.Empty;
+            _rel = string.Empty;
+            _selectedContent = null;
+            _selectedContentId = null;
+            _contentIdUrl = null;
         }
 
         _selectedTab = newTab;

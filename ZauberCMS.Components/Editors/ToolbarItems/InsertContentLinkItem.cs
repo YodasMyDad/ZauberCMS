@@ -70,7 +70,7 @@ public class InsertContentLinkItem(IModalService modalService, IStringLocalizer<
                 }
             }
 
-            var modal = modalService.OpenSidePanel<ContentLinkDialog>(text["editors_insertLink"], parameters);
+            var modal = modalService.OpenSidePanel<ContentLinkDialog>(text["editors_insertLink"], subtitle: null, icon: "link", parameters);
             var result = await modal.Result;
 
             if (result.Confirmed && result.Data != null)

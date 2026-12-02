@@ -3,10 +3,36 @@
 @using ZauberCMS.Components.Editors.Dialogs.RichTextEditor
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
-@* Read-only (D460) it is disabled: Radzen's editor has no ReadOnly; Disabled makes the text not editable and turns
-   every tool off (ZauberCMS's link and image tools are Radzen editor buttons too) *@
-<RadzenHtmlEditor @bind-Value="@Value" class="zauber-height-5" Input="@OnInput" Change="@OnChange" Paste="@OnPaste"
-                  Execute="@OnExecute" Disabled="@ReadOnly">
+@* R3.18 (mock-up editors/e07-a): the tools the site switched on, in groups with separators, the text style first;
+   one ring round the whole editor on focus and its danger edge in error (zauber-components.css, .zauber-html-editor).
+   Read-only (D460, guide §6.2) the stored HTML is shown as text, sanitised, and no editor is loaded *@
+<div class="zauber-editor-states">
+@if (ReadOnly)
+{
+    <div class="zauber-ro rte">@ReadOnlyHtml.Of(Value, ZauberOptions)</div>
+}
+else
+{
+<RadzenHtmlEditor @bind-Value="@Value" class="zauber-html-editor zauber-height-5" Input="@OnInput" Change="@OnChange"
+                  Paste="@OnPaste" Execute="@OnExecute">
+
+    @if (HasFontTools())
+    {
+        if (SettingsModel.AllowFormatBlock)
+        {
+            <RadzenHtmlEditorFormatBlock Placeholder="@L["editors_textStyleNormal"]" />
+        }
+        if (SettingsModel.AllowFontName)
+        {
+            <RadzenHtmlEditorFontName />
+        }
+        if (SettingsModel.AllowFontSize)
+        {
+            <RadzenHtmlEditorFontSize />
+        }
+
+        <RadzenHtmlEditorSeparator />
+    }
 
     @if (HasUndoRedoTools())
     {
@@ -112,24 +138,6 @@
         <RadzenHtmlEditorSeparator />
     }
 
-    @if (HasFontTools())
-    {
-        if (SettingsModel.AllowFontName)
-        {
-            <RadzenHtmlEditorFontName />
-        }
-        if (SettingsModel.AllowFontSize)
-        {
-            <RadzenHtmlEditorFontSize />
-        }
-        if (SettingsModel.AllowFormatBlock)
-        {
-            <RadzenHtmlEditorFormatBlock />
-        }
-
-        <RadzenHtmlEditorSeparator />
-    }
-
     @if (HasScriptTools())
     {
         if (SettingsModel.AllowSubscript)
@@ -176,6 +184,8 @@
     }
 
 </RadzenHtmlEditor>
+}
+</div>
 
 @code {
 
