@@ -165,8 +165,10 @@
 
     // The row's "…": Delete, in a menu titled with the sitemap's name (RV-46)
     private RenderFragment RowMenu(SeoSitemap sitemap, string id) =>
-        @<ContentInfoRowMenu Title="@(sitemap.Name ?? string.Empty)" Label="@L["general_actionsFor", sitemap.Name ?? string.Empty]"
-                             Items="@RowActions(sitemap)" id="@id" data-zauber-sitemap-more="@sitemap.RootContentId"/>;
+        @<span class="zauber-list-row-actions">
+            <ContentInfoRowMenu Title="@(sitemap.Name ?? string.Empty)" Label="@L["general_actionsFor", sitemap.Name ?? string.Empty]"
+                                 Items="@RowActions(sitemap)" id="@id" data-zauber-sitemap-more="@sitemap.RootContentId"/>
+        </span>;
 
     private IReadOnlyList<(string Text, string Icon, bool Destructive, Func<Task> Run)> RowActions(SeoSitemap sitemap) =>
     [

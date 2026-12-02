@@ -143,6 +143,121 @@ public class SeoTests(AdminSite site)
         await AdminPage.AssertNoErrorAsync(page);
     }
 
+    [Fact]
+    public async Task Redirect_deleted_by_keyboard_gives_the_focus_to_the_next_row()
+    {
+        // Two of the test's own, the newest first; filtered to them
+        var older = await SaveRedirectAsync("/e2e-keys-older", "/services");
+        var newer = await SaveRedirectAsync("/e2e-keys-newer", "/services");
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, Redirects);
+            await page.GetByRole(AriaRole.Textbox, new() { Name = "Filter redirects by From URL" }).FillAsync("e2e-keys");
+            await Assertions.Expect(page.Locator(".zauber-list-wide tbody tr")).ToHaveCountAsync(2);
+
+            // The row's "…" by keyboard: Enter opens its menu, Enter runs Delete, the confirm's focus is on Cancel, Tab
+            // and Enter delete; the focus then is on the row now in its place (guide §9)
+            var more = page.GetByRole(AriaRole.Button, new() { Name = $"Actions for {newer.FromUrl}" });
+            await more.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator(".is-row-menu")).ToBeVisibleAsync();
+            await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('.rz-context-menu')");
+            await page.Keyboard.PressAsync("Enter");
+            var confirm = await BinPage.ConfirmAsync(page);
+            await Assertions.Expect(confirm.GetByRole(AriaRole.Button, new() { Name = "Cancel" })).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(confirm.GetByRole(AriaRole.Button, new() { Name = "Delete" })).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator(".zauber-list-wide tbody tr")).ToHaveCountAsync(1);
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Actions for {older.FromUrl}" })).ToBeFocusedAsync();
+            Assert.Empty(await StoredRedirectsAsync(newer.FromUrl!));
+
+            // Enter on a From URL opens it; Escape closes the panel and the focus comes back to it
+            var open = page.GetByRole(AriaRole.Button, new() { Name = older.FromUrl!, Exact = true });
+            await open.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            var panel = await SidebarTree.PanelAsync(page);
+            await Assertions.Expect(panel.Locator(".bm-title")).ToHaveTextAsync("Edit redirect");
+            await SidebarTree.ClosePanelAsync(page);
+            await Assertions.Expect(open).ToBeFocusedAsync();
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await DeleteStoredRedirectsAsync(older.FromUrl!);
+            await DeleteStoredRedirectsAsync(newer.FromUrl!);
+        }
+    }
+
+    [Fact]
+    public async Task At_390_the_lists_are_stacked_with_44px_targets()
+    {
+        await using var context = await site.NewContextAsync(390, 844);
+        var page = await context.NewPageAsync();
+
+        // Redirects (p24-g): the From URL, the arrow and To URL, then the type; a 44px "…"
+        await AdminPage.GotoAsync(page, Redirects);
+        var rows = page.Locator(".zauber-list-narrow li");
+        await Assertions.Expect(rows.First).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".zauber-list-wide")).ToBeHiddenAsync();
+        var old = rows.Filter(new() { HasText = "/old-about" });
+        await Assertions.Expect(old).ToContainTextAsync("/about-us");
+        await Assertions.Expect(old).ToContainTextAsync("Permanent (301)");
+        var more = old.GetByRole(AriaRole.Button, new() { Name = "Actions for /old-about" });
+        Assert.Equal(44, (await more.BoundingBoxAsync())!.Height, 0.5);
+        Assert.True((await page.GetByRole(AriaRole.Textbox, new() { Name = "Filter redirects by From URL" }).BoundingBoxAsync())!.Height >= 44);
+        await AdminSeoAxe.AssertNoViolationsAsync(page);
+
+        // Sitemaps: the name, then the website root and the file
+        await AdminPage.GotoAsync(page, Sitemaps);
+        var sitemap = page.Locator(".zauber-list-narrow li").First;
+        await Assertions.Expect(sitemap).ToContainTextAsync("Main sitemap");
+        await Assertions.Expect(sitemap).ToContainTextAsync("Home · /main-sitemap.xml");
+        await AdminSeoAxe.AssertNoViolationsAsync(page);
+
+        // The SEO checker (p23-f): the box and a full-width Run stacked, 44px high
+        await AdminPage.GotoAsync(page, Checker);
+        var address = page.GetByRole(AriaRole.Textbox, new() { Name = "Page address" });
+        var run = page.Locator("[data-zauber-seo-run]");
+        var box = (await address.BoundingBoxAsync())!;
+        var button = (await run.BoundingBoxAsync())!;
+        Assert.True(box.Height >= 44 && button.Height >= 44, $"{box.Height} {button.Height}");
+        Assert.True(button.Y > box.Y + box.Height - 1, "Run is not under the box");
+        Assert.Equal(box.Width, button.Width, 1);
+        await AdminSeoAxe.AssertNoViolationsAsync(page);
+        await AdminPage.AssertNoErrorAsync(page);
+    }
+
+    [Fact]
+    public async Task Page_checker_runs_by_keyboard()
+    {
+        var made = await CheckedPageAsync("SEO checker keys");
+        try
+        {
+            await using var context = await site.NewContextAsync(1440, 900);
+            var page = await context.NewPageAsync();
+            await AdminPage.GotoAsync(page, Checker);
+            var address = page.GetByRole(AriaRole.Textbox, new() { Name = "Page address" });
+            await address.FocusAsync();
+            await page.Keyboard.TypeAsync(made.Url);
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(page.Locator("[data-zauber-seo-run]")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("[data-zauber-seo-results] li[data-zauber-seo-status]")
+                .Filter(new() { HasText = "Keyword match check" })).ToHaveCountAsync(1, new() { Timeout = 60_000 });
+            // The focus stays on Run, which is idle again once the checks are done
+            await Assertions.Expect(page.Locator("[data-zauber-seo-run]")).Not.ToHaveAttributeAsync("aria-busy", "true", new() { Timeout = 60_000 });
+            await Assertions.Expect(page.Locator("[data-zauber-seo-run]")).ToBeFocusedAsync();
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await site.Data.DeletePageAsync(made.Id);
+        }
+    }
+
     // ---- Sitemaps (p25-a…p25-d) ----
 
     [Fact]
@@ -317,6 +432,11 @@ public class SeoTests(AdminSite site)
 
     private static ILocator Row(IPage page, string from) =>
         page.Locator(".zauber-list-wide tbody tr").Filter(new() { Has = page.Locator($"button[title=\"{from}\"]") });
+
+    private Task<SeoRedirect> SaveRedirectAsync(string from, string to) =>
+        site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<ISeoService>().SaveRedirectAsync(
+            new SaveRedirectParameters { Redirect = new SeoRedirect { Name = from, FromUrl = from, ToUrl = to } })).Entity
+            ?? throw new InvalidOperationException($"The redirect {from} was not saved"));
 
     private Task<List<SeoRedirect>> StoredRedirectsAsync(string from) =>
         site.Data.AsAdministratorAsync(async sp => (await sp.GetRequiredService<ISeoService>()

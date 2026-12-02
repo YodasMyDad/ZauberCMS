@@ -139,7 +139,7 @@
                                         <span class="zauber-list-row-text">
                                             @OpenButton(row, NarrowOpenId(row.Id))
                                             <span class="zauber-list-meta zauber-seo-flags">
-                                                <span class="zauber-seo-to">
+                                                <span>
                                                     <RadzenIcon Icon="arrow_forward" class="zauber-seo-to-arrow" aria-hidden="true"/>
                                                     <span class="zauber-seo-to-url">@row.ToUrl</span>
                                                 </span>
@@ -411,8 +411,10 @@
 
     // The row's "…": Delete, in a menu titled with the From URL (RV-46; Umbraco's entity actions column)
     private RenderFragment RowMenu(SeoRedirect row, string id) =>
-        @<ContentInfoRowMenu Title="@(row.FromUrl ?? string.Empty)" Label="@L["general_actionsFor", row.FromUrl ?? string.Empty]"
-                             Items="@RowActions(row)" id="@id" data-zauber-redirect-more="@row.Id"/>;
+        @<span class="zauber-list-row-actions">
+            <ContentInfoRowMenu Title="@(row.FromUrl ?? string.Empty)" Label="@L["general_actionsFor", row.FromUrl ?? string.Empty]"
+                                 Items="@RowActions(row)" id="@id" data-zauber-redirect-more="@row.Id"/>
+        </span>;
 
     private IReadOnlyList<(string Text, string Icon, bool Destructive, Func<Task> Run)> RowActions(SeoRedirect row) =>
     [
