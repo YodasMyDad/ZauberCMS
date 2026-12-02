@@ -125,7 +125,8 @@ recorded it and Phase 10y-2 kept it, D341; ZA-390, as Phase 10q recorded it, was
 and ZA-369 in Phase 10s, ZA-429, as Phase 10t did, in Phase 10w, and ZA-417, as Phase 10s did, in Phase 10y). ZA-611 and ZA-612 were fixed in Phase 10ui-2k. There is no Backlog
 (owner, 2026-11-27).
 The UI programme's open findings are assigned in `Docs/ui-ux/ROADMAP.md`'s phases: ZA-713 to R8.2, ZA-868 and
-ZA-940–ZA-942 to R3.17's follow-up. ZA-654 was fixed in R3.18 (P3h, `872a45d1`).
+ZA-940–ZA-942 to R3.17's follow-up, ZA-960–ZA-963 to the P3 review's fixes (P3t). ZA-654 was fixed in R3.18 (P3h,
+`872a45d1`).
 The run's two owner questions were answered and built in the Phase 11 audit follow-ups: ZA-185 (D60) and ZA-198 (D61).
 ZA-151 was declined (D39). What each phase fixed and how it was
 verified: [history.md](history.md); the earlier after-phase status lines are in its run log.
@@ -196,6 +197,45 @@ verified: [history.md](history.md); the earlier after-phase status lines are in 
   `HideLabel`), the property's name still naming the editor for a screen reader; SEO says so; the guide's §6.14 row
   gets the exception. A new member on `IContentProperty` needs a default (rule 2). Test: bUnit, an SEO row has no
   visible label and its tabs are named by the property; a full-width text property keeps its label.
+
+### ZA-960 [Medium/High] A page under an unpublished page stays live
+- Where: `ZauberCMS.Core/Content/Services/ContentPublishingService.cs:188-250` (`UnpublishContentAsync` clears `Published` on one row) · `ZauberCMS.Core/Content/Services/ContentService.Routing.cs:419-444` (`LiveContent`, `FetchEntryModelAsync`: the page's own `Published && !Deleted`, never its ancestors') · `ZauberCMS.Components/Seo/Startup/SitemapGeneratorService.cs:259-274` · `ZauberCMS.Core/Extensions/ContentExtensions.cs:288-302` (`GetContentItems`) · the docs that claim Umbraco's parity: `IContentPublishingService.cs:36-48`, `Docs/Services.md:305` · Category: C · Since: before the rework (unpublish took one row off; ZA-902 kept it so) · Roadmap: UI programme, the P3 review's fixes (P3t)
+- Issue / Trigger: a page is unpublished (the tree's or the editor's Unpublish): it is off the site, but every page
+  under it that is published is still served at its address, listed in the sitemap and returned by the content picker
+  helpers, so taking a section off the site leaves its pages live. Umbraco keeps the children's flags too, but its
+  published cache returns no document whose ancestor path isn't published (`DocumentCacheService.GetContentCacheNodeFromRepo`,
+  `PublishStatusService.HasPublishedAncestorPath`), so they 404 until the parent is published again.
+- Fix: the live lookup serves a page only when every page on its path is published and not in the recycle bin, in
+  one query over the path's ids, cached with the entry (every content save clears it); an internal redirect's
+  target, a content finder's page, the sitemap and the picker helpers by the same rule. The preview shows drafts and
+  is unchanged. A release note: a site sees the change. Test: on the three providers, a child and a grandchild of an
+  unpublished page are not served and are once it is published again; a cached entry is cleared by the parent's
+  unpublish; seen failing first.
+
+### ZA-961 [Low/High] A version restore on an unpublished page records the version's author as the creator of the blocks it makes again
+- Where: `ZauberCMS.Core/Content/Services/ContentVersioningService.cs:1141-1143` (`CreatedById = version.CreatedById`) · the published page's path sets the signed-in user (`StageContentAsync`, `ContentService.Save.cs:321`) · Category: C (R3.11, RV-132) · Since: 2026-12-01 (P3d, R3.11's backend) · Roadmap: UI programme, the P3 review's fixes (P3t)
+- Issue / Trigger: restoring a version of a page that is not published, when the version has a block that is gone
+  now: the block is made again with `CreatedById` the version's author, while the release note ("UI redesign P3 —
+  Created by on content") and the published page's restore say the signed-in user creates it.
+- Fix: the signed-in user (`ICurrentUserAccessor`, as the save reads it) on both paths. Test: a block made again by
+  an unpublished page's restore is created by the user who restores, seen failing first.
+
+### ZA-962 [Low/High] A type alias rename loads every matching version row whole and tracked inside the type save's transaction
+- Where: `ZauberCMS.Core/Content/Services/ContentService.TypeAlias.cs:23-84` (`StageTypeAliasChangeAsync`: `ContentVersions.WhereJsonColumnContains(…).AsTracking().ToListAsync()`, twice) · Category: B · Since: 2026-12-01 (P3d, RB.8) · Roadmap: UI programme, the P3 review's fixes (P3t)
+- Issue / Trigger: a type's alias changed on a site with many versions of its pages or blocks: every version row that
+  names the type is read in full (its property snapshots, the biggest column) and tracked until the save, in one
+  list, inside the transaction, where only the snapshot columns change.
+- Fix: the matching ids first, then in batches only the id and the snapshot column a pass rewrites, each written back
+  as that column alone (an attached row with only it modified, through `SaveChangesAndLog`). Test: RB.8's
+  `TypeAliasRenameTests` on the three providers, and one with more versions than a batch whose other columns stay.
+
+### ZA-963 [Low/High] The preview refuses a page with a member role to an editor who isn't in that role
+- Where: `ZauberCMS.Components/Pages/EntryPage.razor:84-93`, `:153-169` (`MayView` runs for the preview's page too) · Category: C (R3.12, RV-154) · Since: 2026-12-01 (P3k, the preview) · Roadmap: UI programme, the P3 review's fixes (P3t)
+- Issue / Trigger: a user who may open Content but is not an administrator (the Editor role) previews a page with
+  Public access set to a member role they aren't in: the frame shows "access denied" instead of the draft, although
+  the preview route already lets only Content's users in (`[AuthorizeSection]`).
+- Fix: the member check is the live page's; the preview (`PreviewContentId` set) skips it. Test: an Editor-role user
+  sees the protected page's preview, and is still refused the live page, seen failing first.
 
 ### ZA-781 [Low/Medium] Toasts whose words break the toast rule: a title that does not say what happened, or more than one sentence
 - Where: the toasts routed through `AdminToast` in R3.2 (file:line at `1fe9ccb9`, under `ZauberCMS.Components/`) · Category: E (UI guide §6.7) · Since: 2026-12-01 (UI programme P3c, R3.2) · Roadmap: UI programme, a copy task after R3.2 (new keys, then the English `.resx`)
