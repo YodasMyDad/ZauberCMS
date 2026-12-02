@@ -1543,9 +1543,12 @@ overloads without a type stay, with ASP.NET's Identity template's rule: an error
    is `{0}`, the other placeholders `{1}`, `{2}`, …; the key itself has no text. A sentence with two counts takes
    its form from one and the other as a counted phrase of its own, a placeholder
    (`text.Plural("audit_oldRecordsDeleted", rows, text.Plural("audit_daysKept", days).Value)`), as the media-usage
-   sentences do. Never "item(s)" (the guard refuses it) and never a key chosen in code by `count == 1` (D170, D172;
-   D160's `…One` keys are the `_one` forms now). A number that is not a count of things (a version, a size in px)
-   is a plain placeholder.
+   sentences do. A count of a total ("4 of 13 pages", a counter's "46 of 70 characters") takes its form from the
+   total, which the noun follows: the total is the count, `{0}`, the other number `{1}`
+   (`L.Plural("editors_characterCountLabel", max, typed)` with "{1} of {0} characters"); the guard refuses an English
+   "{0} of {1} pages" that has no forms (ZA-986). Never "item(s)" (the guard refuses it) and never a key chosen in
+   code by `count == 1` (D170, D172; D160's `…One` keys are the `_one` forms now). A number that is not a count of
+   things (a version, a size in px) is a plain placeholder.
 5. **Razor**: every component in ZauberCMS.Components has `L` (`@inject IStringLocalizer<ZauberText> L` in
    `ZauberCMS.Components/_Imports.razor`): `Text="@L["general_save"]"`, `@L["dashboards_recentActivity"]`, and
    `L["..."]` in `@code`. `L[...]` is a `LocalizedString`, which converts to `string`; write `.Value` where the target

@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
 UI programme P3r (2026-12-02, on `ui-p3r`, RV-250; not an audit run): ZA-921 (a new page, a move or a copy under a page in the recycle bin) fixed. Tests: see the section below. Used: RV-250 (ZA-930…ZA-934 and RV-251…RV-254 unused, skipped, not to be filled).
 UI programme P3q (2026-12-02, on `ui-p3q`, RV-245–RV-248; not an audit run): R3.22's rest (a binned page read-only in the content workspace, Back to the bin's page); ZA-915 (a new page where its type isn't allowed is refused), ZA-916 (Restore to another place greys out refusing places), ZA-917 (the preview test's waits) and ZA-920 (an unpublished page's restore writes a version) fixed; ZA-921 (a new page or a move under a binned page) found and left open. Used: ZA-920, ZA-921, RV-245…RV-248 (ZA-922…ZA-929 and RV-249 unused, skipped, not to be filled).
 UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Unpublish takes the stored page off the site with no validation and no save of the editor's edits. Tests at `2a81e068`: release build 0 warnings; the full Core suite on SQLite, PostgreSQL and SQL Server, 2550 passed, 0 skipped, 0 failed; Components 940 passed, 2 skipped (ZA-472); E2E `ContentWorkspaceTests`, `TreeActionsTests`, `PublishTests`, `ContentActionsMenuTests` 51 passed. ZA-902 fixed. Used: none of ZA-910…ZA-914 (unused, skipped, not to be filled); RV-235 (RV-236…RV-239 unused).
@@ -103,6 +104,51 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme P3v (2026-12-02, the P3 review's editor fixes: ZA-985, ZA-986, ZA-989, ZA-990, ZA-992, ZA-993; on
+  `ui-p3v`).** Not an audit run. Found by the fresh review of P3 at `a78a6384`, recorded in `report.md` (`933d2a44`)
+  and fixed here. The decisions (RV-275, RV-276) in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md`
+  ("UI redesign P3v"), `Docs/Editors.md` (the pickers, the navigation item panel), `Docs/AdminUI.md` "Localisation" (a
+  count of a total), the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests at `f1f2d455`: release build 0 warnings;
+  Components 1151 (1149 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` and `PublicApiTests` 16 passed;
+  the full E2E suite 261 (228 passed, 33 skipped: the gated snapshot screens and the ZA-472 test), 0 failed.
+  - **ZA-990 (Medium)**: in a content picker of one, `ContentPickerPanel.Toggle` set the choice but not the tree's
+    value, so after a page chosen from the search the tree came back on the old pick, which a click couldn't choose
+    again (a click on the selected node is no change, `BaseTree`), while Choose stored the search's. Every choice sets
+    the tree's value (`ShowChoiceInTree`). Test: E2E
+    `ContentPickerTests.ZA990_a_picker_of_one_s_tree_follows_a_choice_from_the_search`, failing before the fix (the
+    tree kept the old pick selected). `b37bbb17`.
+  - **ZA-992 (Low)**: a read-only navigation item drew "Open in new window" as a switch that couldn't be changed; it is
+    "On" or "Off" in a `zauber-ro` box labelled by its row and described by its help, as `SwitchProperty`'s read-only
+    state (guide §6.2, RV-199). Test: bUnit `EditorReviewFixesTests.ZA992_*` (3), failing before (the switch was drawn).
+    `faeb727e`.
+  - **ZA-993 (Low)**: a folder clicked in the media panel (to open it, or to choose the Upload tab's folder, ZA-854)
+    was picked by a Media Picker of any type, and refused with "type not allowed" by an images-only one. It is skipped
+    unless Allowed media types ticks Folder, as the Image Cropper skips it (RV-276). Test: bUnit
+    `EditorReviewFixesTests.ZA993_*` (3), the two refusals failing before (a pick, a toast). `ef901dc2`.
+  - **ZA-986 (Low)**: `content_publishDescendantsProgressValue`, `editors_characterCountLabel` and `editors_ratingValue`
+    ("{0} of {1} pages", "characters", "stars") were read with the indexer, so "1 of 1 pages". Each is `_one`/`_other`
+    forms read with `L.Plural`, the total the count (`{0}`) and the other number `{1}` (RV-275; the bare keys removed,
+    a release note). The localisation guard (`ZauberTextResourceTests`) refuses an English key, not a plural form, that
+    writes "{0} of {1} <noun>s"; a placeholder before any word in s can't be told from a verb ("{0} was"), so only this
+    shape is refused (the English files' other counted sentences were read: a size in px, a constant maximum, a length
+    always above one). Tests: bUnit `EditorReviewFixesTests.ZA986_*` (4: "0 of 1 character", "1 of 1 character", "1 of
+    1 star", "1 of 1 page" and "4 of 13 pages") and the guard, failing on the three keys, each failing before.
+    `a3b92ba9`.
+  - **ZA-985 (Medium)**: the list view's `.zauber-avatar.is-small` rule and its dark copy, unscoped and after the
+    history's tones, gave every history avatar the accent's tint. It is scoped to `.zauber-list-who >`. Fixing it showed
+    that in dark the positive and warning tones were under the plain dark avatar's more specific rule (only the
+    accent had a dark rule); they get dark selectors too, as the mock-up's `c2` and `c3` (`04-workspace-info`). Test:
+    E2E `InfoViewTests.ZA985_history_avatars_keep_their_tones_in_both_themes` (the real history avatar given each tone,
+    measured against the tokens; the list's avatar the accent's), failing before in light (every tone the accent's),
+    then in dark (positive and warning neutral). `38012c51`.
+  - **ZA-989 (Low)**: E11's "Enter adds the value and does not save the page" counted the toasts as the new row was
+    drawn, before a save it started could show one; it now counts the page's versions after the reload (every save
+    writes one, RV-248: one, the footer's Save), `EditorTestPage.VersionCountAsync`. ZA902's "one toast" slept 600 ms
+    and counted the toasts once, the success among them (which closes after 6 s); it now expects no toast but the
+    success once the ▾ is drawn open, a round trip after the reload's render. Checked against mutations, not kept: the
+    content page's form saving on submit with Enter submitting it 400 ms later (the version count failed, 3 against
+    2, where the old toast count passed), and the own reload's "changed elsewhere" warning with the test's first toast
+    checks taken out (the new check failed alone). `f1f2d455`.
 - **UI programme P3r (2026-12-02, ZA-921; on `ui-p3r`).** Not an audit run. The decision (RV-250) in
   `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3r"), the rule in `Docs/Services.md`
   "Deletes" (where a page may go), the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; the

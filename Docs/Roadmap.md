@@ -7087,6 +7087,24 @@ The decision is RV-250 in `Docs/ui-ux/ROADMAP.md`, the finding in `.audit/histor
     the bin showed it. Restore the binned page first, or choose a live one. The bin's restore and permanent delete are
     as they were. New text key `content_placeRefusedParentInBin`.
 
+### UI redesign P3v — the P3 review's editor fixes (ZA-985, ZA-986, ZA-989, ZA-990, ZA-992, ZA-993, `Docs/ui-ux/ROADMAP.md`)
+
+The decisions are RV-275 and RV-276 in `Docs/ui-ux/ROADMAP.md`, the findings in `.audit/history.md`; how it works:
+[Editors.md](Editors.md) (the pickers, the navigation editor's item panel) and [AdminUI.md](AdminUI.md)
+"Localisation" (a count of a total).
+
+- A content picker of one shows its choice in its tree wherever it was made, so the old pick can be chosen again after a
+  choice from the search (ZA-990); a read-only navigation item shows "Open in new window" as "On" or "Off" (ZA-992); the
+  version history's avatars keep each person's tone, in both themes (ZA-985).
+- **Release notes (D18):**
+  - **Behaviour change:** a folder clicked in the media panel of a Media Picker is no longer picked (nor refused with
+    "type not allowed"): it opens, and sets the Upload tab's folder. A Media Picker whose Allowed media types tick
+    Folder still picks folders (ZA-993, RV-276).
+  - **Breaking (v5):** text keys removed: `content_publishDescendantsProgressValue`, `editors_characterCountLabel`,
+    `editors_ratingValue`. Each is now plural forms, `…_one` and `…_other`, read with the total as the count: the
+    total is `{0}` and the other number `{1}` ("{1} of {0} pages"), so the noun agrees with it (ZA-986, RV-275). A
+    site's translation of the removed keys is no longer read; write the forms instead, the placeholders swapped.
+
 ## Open questions for the owner
 
 - Answered: SVG uploads (D6), sanitiser policy (D7), Phase 6 design (D13–D16), ZA-044 hotfix (D17), v5 (D18), installer (D19–D23),

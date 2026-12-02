@@ -109,7 +109,9 @@ that opens a dialog: `Editors/EditorNotesProperty.razor` + `Editors/Dialogs/Edit
   an add or remove. `GetContentItems` / `GetMediaItems` / `GetUsers` do this for views. At its most items
   (`MaxAllowed`) a picker of one item replaces it ("Replace media", "Replace content"), and a picker of more disables
   its add button with a caption tied to it by `aria-describedby` ("You can pick up to 3 items: remove one to pick
-  another"; `PickerLimit`, ZP-026, D209), as Umbraco's pickers do.
+  another"; `PickerLimit`, ZP-026, D209), as Umbraco's pickers do. In the media panel (`MediaTreeWithUpload`, the
+  Media Picker's and the Image Cropper's) one click picks a file; a folder clicked opens it and sets the Upload tab's
+  folder, and is picked only by a Media Picker whose Allowed media types tick Folder (ZA-993).
 - **API keys** are stored by name, never by value (ZA-214, Roadmap D73): the API Key Picker and TinyMCE's settings
   keep the key's name, and the value is read on the server where it is used, with
   `IApiKeyService.GetPickedApiKeyAsync(value)` (a value stored before v5 is the key itself and comes back as it is;
@@ -279,7 +281,7 @@ does on load; a colour in a `style` is written in the sanitiser's form (`rgba(â€
   Each row has an Up and a Down named with the item beside the drag, the focus kept and the place said politely, and
   "Sort by" Name, A to Z or Z to A (ZA-571, ZP-281, D463, D464; the content Sort panel's `SortRows`). Both panels are
   forms with Cancel beside Save (D465); read-only (`NavigationItemEditor.ReadOnly`, a page in the recycle bin) the
-  item panel shows the item to read and Close.
+  item panel shows the item to read (Open in new window as "On" or "Off", ZA-992) and Close.
 - The upload's Upload (its submit; "Save" before R3.17) and Clear are disabled with no file chosen (ZA-537). The upload
   (`MultipleMediaUpload`, mock-up `editors/e05-d`'s look; R6.2 makes it upload on drop): the folder row (Select
   folder, then the folder), the files chosen as picked-item cards with their size and Remove, the drop zone (the file
@@ -383,9 +385,9 @@ Umbraco's Media Picker 3 "local crops": a picked image can carry its own focal p
 - The panel (`ContentPickerPanel`, `ZauberCMS.Components.Editors.Dialogs`; RV-183, mock-ups `editors/e04-b`â€“`e04-d`)
   opens with the picks chosen. A search by name (`QueryContentAsync`, drafts too, never blocks or the recycle bin)
   replaces the tree as it is typed; a click (Enter, Space) chooses or unchooses a page in the tree or the results, up
-  to the maximum ("2 of 3 chosen"); a picker of one moves its one choice. Pages the settings rule out are greyed out,
-  not hidden, with one line above saying why: a type not in Allowed content types (none ticked is any type, RV-49), or
-  below the top level with Only root content. Choose writes the chosen pages, the picks first in their order and the
+  to the maximum ("2 of 3 chosen"); a picker of one moves its one choice, which its tree shows selected wherever it
+  was made (ZA-990). Pages the settings rule out are greyed out, not hidden, with one line above saying why: a type
+  not in Allowed content types (none ticked is any type, RV-49), or below the top level with Only root content. Choose writes the chosen pages, the picks first in their order and the
   new ones after in the order chosen; Cancel, Close and Escape change nothing.
 - The tree marks what a picker chooses through `ContentTree`'s `Chosen` (a tick and ", chosen") and `Selectable`
   (R3.16's, which Copy and Move use too: a page it refuses is greyed out, said as ", can't be chosen", its row
