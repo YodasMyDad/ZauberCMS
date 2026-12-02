@@ -7,12 +7,16 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using ZauberCMS.Admin.E2E.Infrastructure;
+using ZauberCMS.Admin.E2E.Media;
+using ZauberCMS.Admin.E2E.RecycleBin;
 using ZauberCMS.Admin.E2E.Trees;
 using ZauberCMS.Components;
 using ZauberCMS.Core;
 using ZauberCMS.Core.Data.Interfaces;
 using ZauberCMS.Core.Data.Parameters;
 using ZauberCMS.Core.Extensions;
+using ZauberCMS.Core.Media.Interfaces;
+using ZauberCMS.Core.Media.Parameters;
 using ZauberCMS.Core.Membership.Interfaces;
 using ZauberCMS.Core.Membership.Parameters;
 using Constants = ZauberCMS.Core.Constants;
@@ -105,17 +109,36 @@ public class DarkThemeSweepTests(AdminSite site)
         // H07: SEO page checker
         await OpenAdminDarkAsync(page, "/admin/seo/pagechecker", ".zauber-page-title", "H07-seo-checker");
 
-        // C21: Content recycle bin
-        await OpenAdminDarkAsync(page, "/admin/content/recyclebin", ".zauber-bin-table tbody tr", "C21-content-recycle-bin");
+        // C21 & C14: seed our own temporary binned content page and media folder so earlier recycle-bin tests
+        // emptying the shared AdminSite bins cannot leave these screens empty (ZA-1568).
+        var binnedPage = await BinPage.BinnedPageAsync(site, "Dark audit binned page", site.Data.LegalId);
+        await using var mediaData = new MediaTestData(site);
+        var binnedMedia = await mediaData.FolderAsync($"Dark audit binned media {mediaData.Tag}");
+        await site.Data.AsAdministratorAsync(async sp =>
+        {
+            var result = await sp.GetRequiredService<IMediaService>().DeleteMediaAsync(
+                new DeleteMediaParameters { MediaId = binnedMedia.Id, MoveToRecycleBin = true });
+            Assert.True(result.Success, string.Join("; ", result.Messages.Select(m => m.Message)));
+            return true;
+        });
+        try
+        {
+            // C21: Content recycle bin
+            await OpenAdminDarkAsync(page, "/admin/content/recyclebin", ".zauber-bin-table tbody tr", "C21-content-recycle-bin");
 
-        // C14: Binned content item read-only workspace
-        await page.Locator(".zauber-bin-table tbody tr a.zauber-bin-link").First.ClickAsync();
-        await page.Locator(".zauber-ws-head .zauber-name-input").WaitForAsync();
-        await AdminPage.WaitForLoadedAsync(page);
-        await VerifyDarkAndAxeAsync(page, "C14-binned-content-item", checkAdminTheme: true);
+            // C14: Binned content item read-only workspace
+            await page.Locator(".zauber-bin-table tbody tr a.zauber-bin-link").First.ClickAsync();
+            await page.Locator(".zauber-ws-head .zauber-name-input").WaitForAsync();
+            await AdminPage.WaitForLoadedAsync(page);
+            await VerifyDarkAndAxeAsync(page, "C14-binned-content-item", checkAdminTheme: true);
 
-        // G08: Media recycle bin
-        await OpenAdminDarkAsync(page, "/admin/media/recyclebin", ".zauber-bin-table tbody tr", "G08-media-recycle-bin");
+            // G08: Media recycle bin
+            await OpenAdminDarkAsync(page, "/admin/media/recyclebin", ".zauber-bin-table tbody tr", "G08-media-recycle-bin");
+        }
+        finally
+        {
+            await BinPage.DeleteAsync(site, binnedPage.Id);
+        }
 
         // G01: Media dashboard
         await OpenAdminDarkAsync(page, "/admin/media", ".zauber-page-title", "G01-media-dashboard");

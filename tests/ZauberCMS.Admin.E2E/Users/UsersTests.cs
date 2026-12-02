@@ -96,6 +96,8 @@ public partial class UsersTests(AdminSite site)
     /// <summary>Closes the open Actions menu with Escape.</summary>
     internal static async Task CloseActionsAsync(IPage page)
     {
+        // Wait for Radzen's focus script to enter the context menu before sending Escape (matching UsersKeyboardTests, ZA-1569).
+        await page.WaitForFunctionAsync("() => !!document.activeElement?.closest('.rz-context-menu')");
         await page.Keyboard.PressAsync("Escape");
         await page.Locator(".rz-context-menu").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
     }
