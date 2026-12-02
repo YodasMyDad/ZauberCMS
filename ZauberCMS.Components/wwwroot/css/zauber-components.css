@@ -4235,6 +4235,13 @@ button.zauber-tree-load-more {
   padding-inline-start: calc(var(--zauber-space-8) - var(--zauber-space-1));
 }
 
+/* A search box (input type=search: the content picker's, the item chooser's) draws no clear "×" of the browser's own:
+   no mock-up draws one, and Chromium's is a blue that is no token, the same in dark (e04-b; ZA-1017). Escape still
+   clears it */
+.rz-textbox[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+}
+
 /* Kept in the page when empty, so a screen reader hears it change; each line a step under what is above it */
 .zauber-picker-status p {
   margin: var(--zauber-space-3) 0 0;

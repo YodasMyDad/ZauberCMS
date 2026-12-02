@@ -351,6 +351,20 @@ public class MockupPairsTests(AdminSite site)
             Assert.Equal("1px solid " + divider, await BorderAsync(box));
         }, Pickers());
 
+    // ZA-1017: the content picker's search box draws no clear button of the browser's own while it has text and the
+    // pointer (e04-b draws none; Chromium's is #3D68AE, no token)
+    [Fact]
+    public Task ZA1017_the_search_box_draws_no_clear_button_of_the_browser_s() =>
+        WithEditorPageAsync("Picker search", 1440, 900, async page =>
+        {
+            await Group(page, "Related pages").GetByRole(AriaRole.Button, new() { Name = "Add content" }).ClickAsync();
+            var panel = await SidebarTree.PanelAsync(page);
+            var search = panel.GetByRole(AriaRole.Searchbox, new() { Name = "Search content" });
+            await search.FillAsync("About");
+            await search.HoverAsync();
+            Assert.Equal(0, await SearchClearPixelsAsync(page, search));
+        }, Pickers());
+
     // ---- Steps ----
 
     // Makes an editor page of these properties, opens it at this size and runs the check; removes the page after
