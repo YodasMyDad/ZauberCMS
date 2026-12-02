@@ -690,8 +690,8 @@ button:not(:disabled):hover > .zauber-swatch {
 .zauber-field-message {
   display: flex;
   align-items: flex-start;
-  gap: var(--zauber-space-1);
-  margin-top: var(--zauber-space-1);
+  gap: var(--zauber-space-icon-gap);
+  margin-top: var(--zauber-space-icon-gap);
   color: var(--zauber-color-danger-text);
   font: var(--zauber-type-small) var(--zauber-font-sans);
   font-weight: 500;
@@ -705,8 +705,9 @@ button:not(:disabled):hover > .zauber-swatch {
   line-height: var(--zauber-size-icon-sm);
 }
 
-/* A property editor with a message: a danger line beside the editor, which may have no input of its own to mark */
-[data-zauber-invalid="true"] {
+/* A property editor with a message: a danger line beside the editor, which may have no input of its own to mark; one
+   whose control is marked itself (aria-invalid: its danger edge) needs no line (03-workspace-content-validation) */
+[data-zauber-invalid="true"]:not(:has([aria-invalid="true"])) {
   border-inline-start: var(--zauber-size-indicator) solid var(--zauber-color-danger);
   padding-inline-start: var(--zauber-space-2);
 }
@@ -1263,12 +1264,16 @@ button:not(:disabled):hover > .zauber-swatch {
   }
 }
 
-/* The summary with nothing to say is a live region that takes no room, so it adds no step (FormErrorSummary) */
-.zauber-ws-inner > .zauber-form-errors-empty {
+/* The summary with nothing to say is a live region that takes no room, so it adds no step (FormErrorSummary); said,
+   it is a step (space-5) above the first card (03-workspace-content-validation). In the page's form since the cards
+   are its fields (ZA-900: there the empty one added a step above the cards) */
+.zauber-ws-inner > .zauber-form-errors-empty,
+.zauber-ws-form > .zauber-form-errors-empty {
   position: absolute;
 }
 
-.zauber-ws-inner > .zauber-form-errors {
+.zauber-ws-inner > .zauber-form-errors,
+.zauber-ws-form > .zauber-form-errors {
   margin: 0;
 }
 

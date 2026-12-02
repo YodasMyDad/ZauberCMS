@@ -26,6 +26,11 @@ public partial class ContentWorkspaceTests
             await using var context = await site.NewContextAsync(1440, 900);
             var page = await OpenAsync(context, created.Id);
 
+            // ZA-900: the summary with nothing to say takes no room: the card is the canvas's inset (space-6) below its top
+            var scroll = (await page.Locator(".zauber-ws-scroll").BoundingBoxAsync())!;
+            var card = page.Locator(".zauber-ws-scroll [role=tabpanel]:visible .zauber-tabcard");
+            Assert.Equal(24, (await card.BoundingBoxAsync())!.Y - scroll.Y, 0.5);
+
             // The required Heading emptied, and another tab shown when Save and publish is pressed
             await Heading(page).FillAsync(string.Empty);
             await Heading(page).PressAsync("Tab");
@@ -39,6 +44,11 @@ public partial class ContentWorkspaceTests
             await Assertions.Expect(page.Locator($"{Summary} .zauber-form-errors-fields"))
                 .ToHaveTextAsync("Fix 1 problem before publishing");
             await Assertions.Expect(page.Locator($"{Summary} li")).ToHaveTextAsync(["Heading: Heading is required"]);
+
+            // Over the cards at the canvas's inset, a step (space-5) above the card (03)
+            var summaryBox = (await page.Locator(Summary).BoundingBoxAsync())!;
+            Assert.Equal(24, summaryBox.Y - scroll.Y, 0.5);
+            Assert.Equal(20, (await card.BoundingBoxAsync())!.Y - (summaryBox.Y + summaryBox.Height), 0.5);
 
             // The focus on the field in error, its tab shown and counted; the field marked and described by its message
             var contentTab = page.GetByRole(AriaRole.Tab, new() { Name = "Content" });
