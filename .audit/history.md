@@ -12,6 +12,7 @@ one line at the top of the run log.
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
 UI programme P3t (2026-12-02, on `ui-p3t`, RV-265–RV-267; not an audit run): the P3 review's ZA-960 (a page under an unpublished page stayed live), ZA-961 (an unpublished page's restore: a block made again by the version's author), ZA-962 (a type alias change read every version whole) and ZA-963 (the preview asked a page's member roles) fixed. Tests: see the section below. Used: ZA-960…ZA-963, RV-265…RV-267 (ZA-975…ZA-979, RV-268 and RV-269 unused, skipped, not to be filled).
 UI programme P3s (2026-12-02, on `ui-p3s`, RV-255–RV-259; not an audit run): R3.17's follow-up and the toast copy pass: ZA-868 (a required List, Dictionary or component picker passed empty), ZA-940 (a navigation row left selected), ZA-941 (a page item stored as `home`, not `/home`) and ZA-781 (toast wording, and a guard over the calls) fixed; ZA-942 decided the Umbraco way (the label stays above SEO's tabs). Tests: see the section below. Used: RV-255…RV-259 (ZA-950…ZA-959 and RV-260…RV-264 unused).
+UI programme P3u (2026-12-02, on `ui-p3u`, RV-270–RV-272; not an audit run): the P3 review's ZA-964 (a reload's content kept while it waits), ZA-965 (the list view's failed move said), ZA-966 (Empty recycle bin busy once confirmed), ZA-967 and ZA-968 (Save and preview's keys), ZA-969 (a focused toast replaced), ZA-970 (the confirm's busy bar), ZA-971 (a failed content load inline), ZA-972 (JS teardown catches), ZA-973 (the history loads once a save), ZA-974 (discarded edits dropped only once the action worked) and ZA-991 (a bin row opened during a reload) recorded, then fixed. Tests: see the section below. Used: ZA-964…ZA-974, ZA-991, RV-270…RV-272 (ZA-980…ZA-984 and RV-273, RV-274 unused, skipped, not to be filled).
 UI programme P3r (2026-12-02, on `ui-p3r`, RV-250; not an audit run): ZA-921 (a new page, a move or a copy under a page in the recycle bin) fixed. Tests: see the section below. Used: RV-250 (ZA-930…ZA-934 and RV-251…RV-254 unused, skipped, not to be filled).
 UI programme P3q (2026-12-02, on `ui-p3q`, RV-245–RV-248; not an audit run): R3.22's rest (a binned page read-only in the content workspace, Back to the bin's page); ZA-915 (a new page where its type isn't allowed is refused), ZA-916 (Restore to another place greys out refusing places), ZA-917 (the preview test's waits) and ZA-920 (an unpublished page's restore writes a version) fixed; ZA-921 (a new page or a move under a binned page) found and left open. Used: ZA-920, ZA-921, RV-245…RV-248 (ZA-922…ZA-929 and RV-249 unused, skipped, not to be filled).
 UI programme P3o (2026-12-02, on `ui-p3o`, RV-235; not an audit run): ZA-902, Unpublish takes the stored page off the site with no validation and no save of the editor's edits. Tests at `2a81e068`: release build 0 warnings; the full Core suite on SQLite, PostgreSQL and SQL Server, 2550 passed, 0 skipped, 0 failed; Components 940 passed, 2 skipped (ZA-472); E2E `ContentWorkspaceTests`, `TreeActionsTests`, `PublishTests`, `ContentActionsMenuTests` 51 passed. ZA-902 fixed. Used: none of ZA-910…ZA-914 (unused, skipped, not to be filled); RV-235 (RV-236…RV-239 unused).
@@ -254,6 +255,73 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `EditorPanelFixesTests.ZA781_a_page_the_sort_could_not_save_is_named_in_the_toast_with_the_reason`; E2E
     `WorkspaceKeysTests` reads "'…' saved" for a user, role and content type and "Global settings saved";
     `EditorAndMediaFixesTests` and `RestoreAndDeleteActionsTests` updated for the new words. `ff3092b8`, `28e359bc`.
+- **UI programme P3u (2026-12-02, the P3 review's ZA-964…ZA-974 and ZA-991; on `ui-p3u`).** Not an audit run. The
+  findings were recorded open in `report.md` (`96de042e`), then fixed. The decisions (RV-270–RV-272) in
+  `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md` ("UI redesign P3u"), the behaviour in
+  `Docs/AdminUI.md`, the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Each regression test below was run against the code
+  before its fix (the fixed files swapped for their committed copies) and failed, unless it says otherwise. Tests:
+  release build 0 warnings; Components 1161 (1159 passed, 2 skipped: ZA-472); Core `ZauberTextResourceTests` and `PublicApiTests` 16 passed; the
+  whole E2E project 261 tests at `2e89d420`: 228 passed, 33 skipped (the gated snapshot screens and ZA-472), 0 failed; after the review fix (`5dcca6b9`) the content workspace, footer, preview, flows, bin and restore classes again, 42 passed.
+  - **ZA-964 (Medium)**: `AdminLoadRegion` drew its hidden skeleton in place of content already shown for the first
+    300 ms of every load that yields (SQL Server, PostgreSQL), so a list's sort header, its pager, the bin's pager and
+    the rows went, and the focus fell to the page. A reload (the region drew its content when the load started) keeps
+    the content drawn while it waits; when the bars come after 300 ms and the focus is in the content, the region takes
+    it first (`AdminLoadRegion.razor.js`, `holdFocus`); a first load is unchanged (RV-270). New optional `Id`. Tests:
+    bUnit `StatesKitTests.ZA964_a_reload_keeps_the_content_while_it_waits_then_the_region_takes_the_focus` (a host
+    whose sort's load yields until released), `RecycleBinListTests.ZA964_the_bin_s_pager_stays_through_a_page_turn_that_yields`,
+    `ContentListViewTests.ZA964_a_sort_whose_load_yields_keeps_the_rows_and_the_header`. `c8b3cf36` (the bin's and the
+    list view's tests in `f34800ef`, `c908716b`).
+  - **ZA-965 (Medium)**: the list view's Move to recycle bin ran from the menu's callback, `_ = InvokeAsync(…)`, never
+    observed: a service that threw was neither logged with the page nor said. It catches, logs and shows "Action
+    failed", as `ContentInfoRowMenu.RunAsync` does (ZA-081). Test: bUnit
+    `ContentListViewTests.ZA965_a_move_to_the_recycle_bin_that_throws_is_logged_and_said` (the menu, our confirm,
+    a service that throws). `c908716b`.
+  - **ZA-966 (Low)**: Empty recycle bin, confirmed, ran with no busy state: a second press asked again and deleted the
+    same items again; when the bin was empty the button went and the focus with it. The header button is an
+    `AdminStateButton` (new `BusyOnClick="false"`: no busy face while the confirm asks), busy "Emptying…"
+    (`contextMenus_emptyingRecycleBin`) from the confirm's yes (`RecycleBinEmpty`'s new `emptying` callback) until the
+    deletes end, a press meanwhile ignored; the bin's region takes the lost focus (`RemovalFocus.KeepAsync`). The
+    confirm stays `p08-n` (RV-271). Test: bUnit
+    `RecycleBinListTests.ZA966_Empty_recycle_bin_is_busy_once_confirmed_ignores_a_second_press_and_gives_the_focus_to_the_region`.
+    `f34800ef`.
+  - **ZA-967 (Low)**: Save and preview in the list view's Edit panel said and showed Ctrl Shift P, which does nothing
+    under a panel. `aria-keyshortcuts` and the tooltip's keys are the page's only (`IsPage`, as Save's). Test: E2E
+    `ContentFlowsTests.ZA967_Save_and_preview_in_the_list_view_s_Edit_panel_has_no_keys`. `ae6f0660`.
+  - **ZA-968 (Low)**: Ctrl Shift P in a property's field lost the focus when the save drew the fields again. It calls
+    the footer script's `keepFocus` (now exported, imported by `ContentEditor.razor.js`), as Ctrl S does (ZA-821).
+    Test: E2E `PreviewTests.ZA968_Ctrl_Shift_P_keeps_the_focus_in_the_field_it_was_pressed_in`. `ae6f0660`.
+  - **ZA-969 (Low)**: a toast replaced by the same toast while the focus was on it went with no `focusout`, so the
+    hold stuck and success and info toasts stopped closing while any toast stayed. The host knows which toast the focus
+    is in; one taken away elsewhere with it lets go. Tests: bUnit
+    `ToastHelperTests.ZA969_a_focused_toast_taken_away_by_the_same_toast_again_lets_go_of_the_hold` (a warning stays,
+    so the stack never empties, which let go before) and `ZA969_a_toast_taken_away_elsewhere_without_the_focus_keeps_the_hold`
+    (passed before, kept as the other side). `c822b1a9`.
+  - **ZA-970 (Low)**: the running confirm's polite progress sat inside an `aria-busy="true"` body; only the progress bar
+    is busy now. Test: bUnit `ConfirmDialogTests.ZA970_while_it_runs_only_the_progress_bar_is_busy_not_the_status_round_it`.
+    `98dcdbfb`.
+  - **ZA-971 (Low)**: a content page or block whose load threw went to the page's error boundary. The load is caught and
+    logged, nothing half loaded is kept, and the region shows "Content could not be loaded" with Retry (the band keeps
+    Back, no footer; a block's panel the same), waiting for Retry even when a change elsewhere reads the page (RV-272).
+    Test: bUnit `ContentEditorFailureTests.ZA971_a_page_whose_load_throws_shows_the_inline_error_and_Retry_loads_it`.
+    `ce2b2beb`, with the review's `5dcca6b9`.
+  - **ZA-972 (Low)**: the confirm's and the form summary's module disposes missed `TaskCanceledException` and
+    `ObjectDisposedException`; caught now, and in the confirm's and the load region's focus calls too (those were safe
+    already: Blazor ignores a canceled lifecycle task, and `ObjectDisposedException` is an `InvalidOperationException`,
+    which they caught). Test: bUnit `TeardownJsTests` (6: the confirm's and the summary's failed before; the region's
+    passed before, kept as a guard). `449f4932`.
+  - **ZA-973 (Low)**: the version history handled `OnContentSaved` and `OnContentChanged`, both raised by every save,
+    so it ran its queries twice. `OnContentChanged` only. Test: bUnit `ContentVersionsTests.ZA973_a_save_loads_the_history_once`.
+    `8be7d7ad`.
+  - **ZA-974 (Low)**: `DiscardChangesFirstAsync` marked unsaved edits as saved before Clear changes or a version
+    restore ran, so a refused one left them on screen unflagged for the next Save to write. It only asks now; the edits
+    go once the action has worked (`DropDiscardedChangesAsync`, called after Clear changes succeeds and through the new
+    `ContentVersions.RestoredAsync` / `ContentInfoView.RestoredAsync` before the editors reload). Tests: bUnit
+    `ContentEditorFailureTests.ZA974_a_refused_Clear_changes_keeps_the_edits_marked_unsaved` and
+    `ZA974_a_refused_version_restore_keeps_the_edits_marked_unsaved`. `2e89d420`.
+  - **ZA-991 (Low, from the lead's second reviewer)**: a bin row opened while a quiet reload ran closed by itself when
+    its children came after the reload had passed it (the reload's `IntersectWith` dropped it). The reload keeps a row
+    opened meanwhile with what its own load read (`KeepOpenedMeanwhile`), and the toggle no longer drops a load that a
+    reload overtook. Test: bUnit `RecycleBinListTests.ZA991_a_row_opened_while_the_bin_reloads_stays_open`. `f34800ef`.
 - **UI programme P3r (2026-12-02, ZA-921; on `ui-p3r`).** Not an audit run. The decision (RV-250) in
   `Docs/ui-ux/ROADMAP.md`, the release note in `Docs/Roadmap.md` ("UI redesign P3r"), the rule in `Docs/Services.md`
   "Deletes" (where a page may go), the row in `Docs/ui-ux/UI-UX-GUIDE.md` §17. Tests: release build 0 warnings; the

@@ -7174,6 +7174,29 @@ behave: [Editors.md](Editors.md); the navigation items on the front end: [FrontE
     `users_rolesNotUpdated`, `content_changesNotCleared`, `content_versionNotRestored`, `structure_missingEditorText`.
     `content_movedNamed` ("'{0}' moved") also names a moved media item or content type, `contextMenus_itemDeleted` a
     deleted user.
+### UI redesign P3u — the P3 review's loading, focus and failure fixes (ZA-964…ZA-974, ZA-991, `Docs/ui-ux/ROADMAP.md`)
+
+The decisions are RV-270–RV-272 in `Docs/ui-ux/ROADMAP.md`, the findings in `.audit/history.md`; how it works:
+[AdminUI.md](AdminUI.md) "Loading, empty and failed regions", "Content flows", "Dialogs, confirms, notifications" and
+the content workspace.
+
+- **Release notes (D18):**
+  - **Behaviour change:** `AdminLoadRegion` keeps its content drawn for the first 300 ms of a reload (its content was
+    shown when the load started) instead of the hidden skeleton, and when the skeleton then takes the content's place
+    the region takes the focus first (ZA-964, RV-270). A first load is unchanged. A site's page that hid stale rows by
+    reloading through the region now shows them for up to 300 ms.
+  - **New, additive:** `AdminLoadRegion.Id` (the region's element id) and `AdminLoadRegion` is `IAsyncDisposable` (its
+    focus script; `Dispose()` stays); `AdminStateButton.BusyOnClick` (default true: a `Click` that asks first shows busy
+    only through `IsBusy`); `ContentVersions.RestoredAsync` and `ContentInfoView.RestoredAsync` (called once a version
+    is restored, before the editors reload). New text key `contextMenus_emptyingRecycleBin` ("Emptying…").
+  - **Behaviour change:** the content editor's load that throws shows "Content could not be loaded" with Retry in place
+    of the cards (ZA-971, RV-272), not the page's error boundary; unsaved edits the user agreed to discard for Clear
+    changes or a version restore are dropped only once it has worked (ZA-974).
+  - Fixed: the list view's Move to recycle bin logs and says a failure (ZA-965); Empty recycle bin is busy once
+    confirmed and runs once (ZA-966, RV-271); Save and preview in a side panel no longer says Ctrl Shift P (ZA-967),
+    which keeps the field's focus on the page (ZA-968); a focused toast replaced by the same toast lets the others close
+    (ZA-969); the running confirm's progress is no longer inside a busy region (ZA-970); JS teardown errors are caught
+    (ZA-972); the version history loads once a save (ZA-973); a bin row opened during a reload stays open (ZA-991).
 
 ## Open questions for the owner
 

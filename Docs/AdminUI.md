@@ -445,8 +445,11 @@ to date on `AppState`'s content and media changes, and it is the current page on
 The page lists the top of the bin through the same tree-level methods (ZA-156), most recently binned first, 50 a page
 with Radzen's pager, Name and Last updated, no sorting; an item with others below it opens them in its row (each level
 loaded whole); at 768px and below the rows are a list. Its header has the title only, Empty recycle bin (a light red
-button) while the bin has items, and an "Actions" menu only when an item is for the bin's top level. An empty bin is
-the empty state with its help line. `RecycleBinTree` and `MediaRecycleBinTree` are obsolete and no longer in the
+button) while the bin has items, and an "Actions" menu only when an item is for the bin's top level. Empty recycle bin
+is busy ("Emptying…", `aria-busy`) from the confirm's yes until the deletes end, and a press meanwhile does nothing;
+when the bin is then empty the button goes, and the focus it had goes to the bin's region (ZA-966, RV-271). A page
+turn keeps the rows and the pager drawn while it loads (ZA-964). A row opened while the bin loads again (a change
+elsewhere) stays open (ZA-991). An empty bin is the empty state with its help line. `RecycleBinTree` and `MediaRecycleBinTree` are obsolete and no longer in the
 sidebar (they are not `ISectionNav` any more).
 Restore of an item whose parent is still in the bin, or gone, asks where to put it (ZP-262, Roadmap D470; Umbraco's
 Restore offers another location): a side panel, `Admin/Shared/Dialogs/RestoreToPlace` (public, `p08-b`), says where it
@@ -658,12 +661,16 @@ action, the "Action failed" toast.
 
 - **`AdminLoadRegion`** round a region the page loads: `<AdminLoadRegion Name="@L["dashboards_recentActivity"]"
   Loading="_loading" Failed="_failed" OnRetry="LoadAsync"><Skeleton>…</Skeleton>…content…</AdminLoadRegion>`. The page
-  owns the load (it sets `Loading` while it runs and `Failed` when it failed). Nothing is drawn for the first 300 ms,
-  so a fast load shows no skeleton; then the `Skeleton` (the content's layout in `<RadzenSkeleton class="zauber-skel"/>`
-  bars at its final row heights; without one, `Rows` bars), kept at least 300 ms once shown. The region is
-  `aria-busy` while it loads, and a load that showed its skeleton ends with a polite "{Name} loaded." (RV-110). When
-  `Failed`, the inline error takes the content's place; its Retry runs `OnRetry`, shows the skeleton and moves the
-  focus to the region. `ErrorTitle` replaces "{Name} could not be loaded" when that does not fit.
+  owns the load (it sets `Loading` while it runs and `Failed` when it failed). A first load draws nothing for the first
+  300 ms, so a fast load shows no skeleton; a reload (the content was shown when it started: a list's sort or pager, a
+  change) keeps the content drawn for those 300 ms, so its controls and the focus on them stay (ZA-964, RV-270); then
+  the `Skeleton` (the content's layout in `<RadzenSkeleton class="zauber-skel"/>` bars at its final row heights;
+  without one, `Rows` bars), kept at least 300 ms once shown, and when a reload's bars take the place of content that
+  had the focus, the region takes it first (`AdminLoadRegion.razor.js`). The region is `aria-busy` while it loads, and
+  a load that showed its skeleton ends with a polite "{Name} loaded." (RV-110). When `Failed`, the inline error takes
+  the content's place; its Retry runs `OnRetry`, shows the skeleton and moves the focus to the region. `ErrorTitle`
+  replaces "{Name} could not be loaded" when that does not fit; `Id` gives the region an id, for a page that gives it
+  the focus once what had it is gone (the bin's Empty recycle bin, ZA-966).
 - **`AdminLoadError`** is that inline error on its own (a list puts it in its grid's body, the header kept):
   `<AdminLoadError Name="…" OnRetry="…"/>` or `Title="…"`; "{0} could not be loaded", "The details are in the site's
   log." and Retry (`general_retry`), only with `OnRetry`: no Retry where trying again can't work. `role="alert"`.
@@ -675,9 +682,11 @@ action, the "Action failed" toast.
 - **`AdminStateButton`**: a button with busy and success faces (`Text`, `BusyText` "Saving…", `SuccessText` "Saved";
   "Publishing…"/"Published" for Save and publish), every face in one grid cell so its width never changes. `Run` (a
   `Func<Task<bool>>`) is its work: true shows the success face for 2 s, false goes straight back to idle; `Click` (no
-  outcome) shows busy only; `IsBusy` shows busy from outside (a form's submit). Busy is `aria-busy` and
-  `aria-disabled`, never `disabled`, and clicks are ignored; `BusyChanged` tells the footer to disable its other
-  buttons; `RunAsync()` runs it as a click does. `AdminFooterActions`' Save is one.
+  outcome) shows busy only; `IsBusy` shows busy from outside (a form's submit). `BusyOnClick="false"`: a `Click` that
+  asks first (our confirm, which may be cancelled) shows no busy face of its own, and the page shows the work through
+  `IsBusy` once it starts (the bin's Empty recycle bin, ZA-966); a press while the click runs is still ignored. Busy is
+  `aria-busy` and `aria-disabled`, never `disabled`, and clicks are ignored; `BusyChanged` tells the footer to disable
+  its other buttons; `RunAsync()` runs it as a click does. `AdminFooterActions`' Save is one.
 - **`AdminLoadRegion.SkeletonChanged`** (`EventCallback<bool>`): true when the skeleton's bars show, false when the
   region shows its content again (after their 300 ms), so a page that draws more of its skeleton outside the region
   shows it with the region's and never flashes it (the content workspace's band and footer, `c02-b`).
@@ -728,8 +737,10 @@ it, and run from the tree's "…" or "+", the page's Actions, the section's head
   the type's icon, the name as the h1, Actions, Edit, "Create <type>" or Create), one "Filter by name" over the list
   (`DataGridContentParameters.SearchTerm`, 500 ms after the last key), the children's name (a link), status, last
   updated (`Humanize()`) and by whom, sortable by Name and Last updated, 20 a page with a pager; at 768px and below a
-  stacked list with "Show N more". Each row's "…" holds Move to recycle bin, asked first with the tree's question. The
-  list loads again when one of its pages or the page itself changes (`AppState.OnContentChanged`).
+  stacked list with "Show N more". Each row's "…" holds Move to recycle bin, asked first with the tree's question; a
+  move that fails is logged and shows the "Action failed" toast (ZA-965). The list loads again when one of its pages
+  or the page itself changes (`AppState.OnContentChanged`); a sort, a page or that reload keeps the rows drawn while it
+  loads (ZA-964).
 
 Create, Copy, Move and Public access are offered on every saved page (not in the recycle bin), as Umbraco offers
 them; a plugin's own `ITreeContextMenu` sits beside them as before.
@@ -792,7 +803,7 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   question (a name in bold, an option such as a check box: a component of its own, so it draws its own clicks);
   `RunAsync` (`Func<IProgress<AdminConfirmProgress>, Task<AdminConfirmResult>>`) is what the verb starts. The confirm
   then shows `RunningTitle`, the progress it reports (`AdminConfirmProgress(Current, Total, Text, ValueText)`: the
-  text, said politely, the percentage and a `RadzenProgressBar` named `ProgressLabel`), the verb busy (`BusyText`), no
+  text, said politely, the percentage and a `RadzenProgressBar` named `ProgressLabel`, the bar alone `aria-busy`, ZA-970), the verb busy (`BusyText`), no
   Cancel, and Escape does nothing; then the `AdminConfirmResult` it gives (title, body, optional icon and tone, `Wide`
   for a summary that lists what it did) with Close, focused; `ConfirmAsync` answers true once it ran, however it is
   closed. One that throws shows "Action failed" (the details in the log). Such a confirm is its own dialog, not a
@@ -824,7 +835,8 @@ ModalService.OpenSidePanel<MoveContent>("Move", subtitle: content.Name, icon: "d
   at most one sentence, and Close is the only action. `AdminToastHost` (in `SectionLayout`) shows them bottom right,
   above a footer, bottom centre at 768px and below, the newest nearest the corner. **The kind decides how long a toast
   stays:** success and info close after six seconds and wait while the pointer is over the toasts or the focus is in
-  them (leaving starts the six seconds again); a warning and an error stay until closed. Errors are announced
+  them (leaving starts the six seconds again; a toast taken away with the focus in it, as the same toast again takes
+  its place, lets go of the focus's hold, ZA-969); a warning and an error stay until closed. Errors are announced
   assertively, the rest politely. A plugin's own `NotificationService.Notify` is shown the same way, by the same rule
   (its `Duration` does not apply), and so are the older `NotificationServiceExtensions` (`ShowSuccessNotification`,
   `ShowNotifications`, `ShowSaveRefused`, ...), which the content page still uses until its rebuild.
@@ -1305,18 +1317,23 @@ with domains, else on the site itself, with its language and Copy link; "This pa
 on the site; then each redirect whose To URL is the page, its code and date, with a "…" of Edit and Delete for users
 who may open Settings, RV-216, RV-217) and the **version history** (`ContentVersions`: ten a page, newest first;
 avatar, who, Draft or Published, "Version N · comment", the date; the newest is Current, the others have a "…" of
-Compare and Restore; it reloads when the page is saved or changed, RV-218); on the right **General** (Status, Created
+Compare and Restore; it reloads once when the page is saved or changed, on `AppState.OnContentChanged`, which a save
+raises too, RV-218, ZA-973); on the right **General** (Status, Created
 … by, Last updated … by, the content type as a link for users who may open Structure, Template when the type allows
 views, the ID with Copy ID, RV-222) and **Page** (URL, Hide from navigation, Internal redirect), whose fields edit the
 page the workspace saves. Compare opens the **version comparison** (`VersionComparison`, C07) in a side panel, which
 loads there (skeleton, or the error with Retry): the two versions' cards, the field and property changes side by side,
 a block list's changes by block, "No changes found between versions" when nothing differs, and Close with "Restore
 version N" (RV-220). Restore, from the row or the panel, asks "Discard unsaved changes?" when the page has edits and
-saves the version as the page's draft; it never publishes (RV-26). At 768px and below the band wraps (Back and the
+saves the version as the page's draft; it never publishes (RV-26). The edits go only once the restore (or Clear
+changes) has worked (`ContentVersions.RestoredAsync`, before the editors reload): one that is refused or fails leaves
+them on screen, still unsaved (ZA-974). At 768px and below the band wraps (Back and the
 name, the status, then the views and Actions), the icon hides, the tabs scroll in their own box and every target is
 44px. While the page loads (`c02-b`) the band keeps Back (to the Content section's start until the parent is read) and
 the rest is skeleton bars, 300 ms into the load and for at least 300 ms: the cards are in an `AdminLoadRegion` and the
-band's and footer's bars follow its `SkeletonChanged` (RV-160). Only the cards and Info are the `EditForm`, inside that
+band's and footer's bars follow its `SkeletonChanged` (RV-160). A load that fails (the database down) shows the inline
+error, "Content could not be loaded" with Retry, in that region, the band keeping Back and no footer; a block's panel
+the same (ZA-971, RV-272). Only the cards and Info are the `EditForm`, inside that
 region, so the band and the footer stay through a reload (a button's "Saved" keeps its 2 s). An address with no page
 says so in place (`c02-c`, R3.4): `AdminPageState`, "Content not found" with "Go to Content", no band, no footer, no
 toast and no redirect (RV-161). The **footer** (R3.6; `03`, `02d`, `c02-a`) is a 64px bar under the canvas: the
@@ -1329,7 +1346,9 @@ end of the button, and is a menu button by keyboard: Alt+Down on Save and publis
 and Up move, Escape closes it and gives the focus back to the ▾ (`ContentEditor.razor.js`; RV-162). Save and preview
 (R3.12, `c17-a`) is the first action, tertiary, with its tooltip and Ctrl Shift P: the click opens the page's named
 preview tab in the browser at once (`ContentEditor.razor.js`, so a popup blocker allows it), the save then shows the
-draft there, and a refused save closes the tab while it is still empty (RV-228). Publish with descendants… (R3.13) is
+draft there, and a refused save closes the tab while it is still empty (RV-228). Ctrl Shift P typed in a field keeps
+the focus there through the save, as Ctrl S does (`keepFocus`, ZA-968). In a side panel (the list view's Edit) the
+keys do nothing, so the button neither says them (`aria-keyshortcuts`) nor shows them in its tooltip (ZA-967). Publish with descendants… (R3.13) is
 the ▾'s first item, so the ▾ shows on every saved page; it opens our confirm, kept open for the progress and the
 summary (RV-227). A refused save shows the summary of its problems and no toast (R3.8); a Save and publish refused
 because a page above isn't published says so in the "Not saved" toast (RV-225). At 768px and below the footer is
