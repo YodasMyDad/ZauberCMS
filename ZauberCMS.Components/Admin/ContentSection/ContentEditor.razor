@@ -214,8 +214,9 @@ else if (!Loading)
     // once its type is chosen; a load that failed, with Back in the band and the inline error (ZA-971)
     private bool ShowsPageWorkspace => IsPage && (HasWorkspace || _loadFailed || (ContentId != null && (Loading || _skeletonShown)));
 
-    // The workspace shows the page: loaded, and its skeleton (if it showed) gone
-    private bool ShowsLoaded => HasWorkspace && !Loading && !_skeletonShown;
+    // The workspace shows the page: loaded, and its skeleton (if it showed) gone. After a failed load it waits for Retry,
+    // even when a change elsewhere has read the page meanwhile (ZA-971)
+    private bool ShowsLoaded => HasWorkspace && !Loading && !_skeletonShown && !_loadFailed;
 
     // The cards' skeleton is up (AdminLoadRegion, after 300 ms and for at least 300 ms): the band and the footer show
     // theirs with it (c02-b)

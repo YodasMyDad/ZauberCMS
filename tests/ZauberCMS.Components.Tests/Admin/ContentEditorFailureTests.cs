@@ -46,6 +46,27 @@ public class ContentEditorFailureTests
         Assert.Equal(2, site.PageLoads);
     }
 
+    // ZA-971 (review): after a failed load, a change to the page elsewhere reads it again in the background; the page
+    // still waits for Retry, with no band, cards or footer of a page that half loaded
+    [Fact]
+    public async Task ZA971_a_change_elsewhere_after_a_failed_load_leaves_the_error_until_Retry()
+    {
+        using var site = new EditorSite(failFirstLoad: true);
+        var editor = site.Render();
+        editor.WaitForElement(".zauber-ws .zauber-load-error");
+
+        var appState = site.Context.Services.GetRequiredService<ZauberCMS.Core.Shared.AppState>();
+        await editor.InvokeAsync(() => appState.NotifyContentChanged(site.Page, "another admin"));
+        editor.WaitForAssertion(() => Assert.Equal(2, site.PageLoads));
+        Assert.Single(editor.FindAll(".zauber-load-error"));
+        Assert.Empty(editor.FindAll(".zauber-footer-actions"));
+        Assert.Empty(editor.FindAll("input.zauber-name-input"));
+
+        editor.Find(".zauber-load-error-retry").Click();
+        editor.WaitForAssertion(() => Assert.Equal("Old news", editor.Find("input.zauber-name-input").GetAttribute("value")));
+        Assert.Single(editor.FindAll(".zauber-ws > .zauber-footer-actions"));
+    }
+
     // ZA-974: the user's unsaved edits, then Clear changes and Discard: the edits were marked as saved before the clear
     // ran, so when it was refused they stayed on screen with no "Unsaved changes" and no guard, and the next Save wrote
     // them. They are dropped only once it has worked
