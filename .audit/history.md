@@ -9,6 +9,7 @@ one line at the top of the run log.
 
 ## Run log
 
+UI programme P3w (2026-12-02, on `ui-p3w`; not an audit run): P3's docs pass. ZA-987 (AdminUI.md and Services.md against the code: the content page's toasts, the user page's roles refusal, the audit rows' writers) and ZA-988 (P3's release notes: `ContentListView`'s break, new public parameters, the 230 text keys P3 added) fixed; the duplicates ZA-890 and ZA-900, and ZA-891, ZA-870 and ZA-840, noted. Tests: see the section below. Used: ZA-987, ZA-988 (ZA-1000…ZA-1004 unused, skipped, not to be filled).
 UI programme P3v (2026-12-02, on `ui-p3v`, RV-275, RV-276; not an audit run): the P3 review's editor fixes, ZA-985, ZA-986, ZA-989, ZA-990, ZA-992 and ZA-993 fixed. Tests: see the section below. Used: RV-275, RV-276 (ZA-994…ZA-999 and RV-277…RV-279 unused, skipped, not to be filled).
 UI programme P3t (2026-12-02, on `ui-p3t`, RV-265–RV-267; not an audit run): the P3 review's ZA-960 (a page under an unpublished page stayed live), ZA-961 (an unpublished page's restore: a block made again by the version's author), ZA-962 (a type alias change read every version whole) and ZA-963 (the preview asked a page's member roles) fixed. Tests: see the section below. Used: ZA-960…ZA-963, RV-265…RV-267 (ZA-975…ZA-979, RV-268 and RV-269 unused, skipped, not to be filled).
 UI programme P3s (2026-12-02, on `ui-p3s`, RV-255–RV-259; not an audit run): R3.17's follow-up and the toast copy pass: ZA-868 (a required List, Dictionary or component picker passed empty), ZA-940 (a navigation row left selected), ZA-941 (a page item stored as `home`, not `/home`) and ZA-781 (toast wording, and a guard over the calls) fixed; ZA-942 decided the Umbraco way (the label stays above SEO's tabs). Tests: see the section below. Used: RV-255…RV-259 (ZA-950…ZA-959 and RV-260…RV-264 unused).
@@ -107,6 +108,39 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
 
 ## Fixed, resolved, closed and declined
 
+- **UI programme P3w (2026-12-02, P3's docs pass: ZA-987, ZA-988; on `ui-p3w`).** Not an audit run. Found by the
+  fresh review of P3 at `a78a6384`, recorded in `report.md` (`2bbb8bd4`) and fixed here: docs, two code summaries and
+  a test comment, no behaviour. The release notes in `Docs/Roadmap.md` ("UI redesign P3w"), `Docs/AdminUI.md`,
+  `Docs/Services.md`, the UI guide's §6.7 rule and its §17 row. Tests: release build 0 warnings; Core
+  `ZauberTextResourceTests` and `PublicApiTests` 17 passed; Components `ToastHelperTests` 21 passed.
+  - **ZA-987 (Low)**: AdminUI.md said the content page still used `NotificationServiceExtensions` "until its
+    rebuild"; it calls `AdminToast` (`ToastNotSaved`, `ToastMessages`, the four kinds) since R3.8, and the only call
+    left into the older helpers is `ShowSaveRefused`, from the two-argument `ValidateService<T>.CanSave(item,
+    validation)`. That call is the user page's roles save (`UserEditor.UpdateRoles`), which toasts on purpose: the
+    roles just chosen are dropped with a refusal and nothing else says so. It is named as the one exception to "no
+    toast for a refusal the form shows" in AdminUI.md "Validation next to the field", Services.md "Validation", the
+    UI guide's §6.7 rule and P3c's release note, which still said the content page kept the toast. Services.md
+    "Audit": `ContentPublishingService.UnpublishContentAsync` stages its row with `StageAudit`, and
+    `ContentVersioningService.PublishVersionAsync` (the restore, also through `SaveContentParameters.DraftAuditDescription`)
+    stages its row inline, naming `PublishContentVersionParameters.PublishedByUserId` and writing "Unknown …" with
+    none, so "with nobody signed in no audit row is written" names it as the exception (the restore's part is older
+    than P3). `ValidateService`'s summaries and a `ToastHelperTests` comment no longer say the content page uses the
+    toasting overload. Verified: each claim against `git grep` of the callers at `aef188f3`; the release build.
+    `84ad5ab2`.
+  - **ZA-988 (Low)**: P3's release notes left out `ContentListView`'s break (`IAsyncDisposable` in place of
+    `IDisposable`, its `Dispose()` gone), the new parameters `AdminFooterActions.SaveText`/`SaveBusyText`,
+    `MediaPickerItemCrops.PropertyName` and `MultipleMediaUpload.AdditionalAttributes`, and 87 of the 230 text keys
+    P3 added. The new section "UI redesign P3w" has the break, those parameters and the others the check found
+    (`EditContent.ContentTypeId`, the editors' cascading `Host`, `AdminFooterActions` now `IAsyncDisposable`,
+    `ContentEditor`'s two `[JSInvokable]` methods), and every key P3 added, by English `.resx` file; P3h's section
+    moved out of "Open questions for the owner". Verified: the keys with git, every `<data name>` of the English
+    files of Components and Core at `098d5b05` against `aef188f3` (230 added; 80 removed, each already named in a
+    note); `PublicTypes.txt` at both commits (42 types added, each named in a note, none removed); the added and
+    removed `public` lines and `@implements` of the existing public types in the diff, read one by one. `011d48c2`.
+  - The duplicates: P3's parallel lanes fixed two defects more than once, and each pair became one CSS rule whose
+    comment names both; a note under ZA-900 and ZA-890 (the empty summary's step), and under ZA-840, ZA-870 and
+    ZA-891 (the card's 1px edge), below. ZA-841 and ZA-871 stay closed as duplicates of ZA-822.
+  - `Docs/ui-ux/ROADMAP.md`: every P3 row, R3.1–R3.22, is Done, but R3.14 and R3.15, struck (not in this programme).
 - **UI programme P3v (2026-12-02, the P3 review's editor fixes: ZA-985, ZA-986, ZA-989, ZA-990, ZA-992, ZA-993; on
   `ui-p3v`).** Not an audit run. Found by the fresh review of P3 at `a78a6384`, recorded in `report.md` (`933d2a44`)
   and fixed here. The decisions (RV-275, RV-276) in `Docs/ui-ux/ROADMAP.md`, the release notes in `Docs/Roadmap.md`
@@ -446,6 +480,8 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     The form's summary takes no room while empty and has no margin of its own. Test: E2E
     `ContentWorkspaceTests.Required_field_blocks_publish_and_summary_link_focuses_field` (failed before: 44, not 24).
     `eafef8f0`.
+    Duplicate, noted in P3w: ZA-890 (P3m) is this defect again, fixed by a parallel lane; one rule, whose comment
+    names both (`251c51b6`).
   - **ZA-901 (Medium)** Publish with descendants showed no progress on SQLite: its calls complete at once, so the run
     never yielded and the dialog kept its question (no running title, bar or busy verb) until the summary. The confirm
     yields once running, and the publish runs off the circuit's thread with its progress marshalled back; the bar is
@@ -464,10 +500,14 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     (`.zauber-ws-inner > .zauber-form-errors-empty`) no longer matched and the form's gap ran over it. The rule covers
     `.zauber-ws-form` too. Test: E2E `InfoViewTests.Shows_created_by` (the first card 24px under the canvas's top;
     failed before at 44px).
+    Duplicate, noted in P3w: the same defect as ZA-900 (P3n, the empty summary's step), which P3's parallel lanes
+    fixed twice; merged into one rule, both selectors, whose comment names both (`251c51b6`).
   - **ZA-891 (Low)** no admin card had its 1px divider edge (guide §6.13, every mock-up's `.rz-card.zauber-box`):
     Radzen draws a card's border (`--rz-card-border`) only on its outlined variant, so the tab cards, `AdminBox` and the
     Info cards sat on the canvas with none. `.rz-card.zauber-box` takes `--rz-card-border`. Test: E2E
     `InfoViewTests.Shows_created_by` (the Info cards' and a tab card's border is 1px; it was 0px).
+    Duplicate, noted in P3w: the same defect as ZA-870 (P3i) and ZA-840 (P3f), which P3's parallel lanes had
+    fixed already; merged into one rule whose comment names all three (`f8d7ece5`).
 
 - **ZA-801 and the audit rows of the other services (2026-12-01, P3l; on `ui-p3l`).** Not an audit run. Release notes
   in `Docs/Roadmap.md` ("Audit rows in the change's own save"), the patterns in `Docs/Services.md` "Audit". Tests:
@@ -513,6 +553,8 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     dashboards, settings, side panels' boxes) was edgeless. `.rz-card.zauber-box` draws it. Test:
     `RecycleBinPageTests.Lists_nested_restores_and_empties` reads the empty bin card's border, 0px before the fix.
     `c68a0d2c`.
+    Duplicate, noted in P3w: the same defect as ZA-840 (P3f) and ZA-891 (P3m), fixed again by a parallel lane;
+    one rule, whose comment names all three (`f8d7ece5`).
   - **ZA-871 (Low)** closed as a duplicate of ZA-822: the D94 guard's failure on `ContentEditor.razor`, which
     P3i saw on its base (`bfc4dff3`), was fixed by P3e in `947f194f` (the field names in `NotText`; R3.6's footer
     replaced the breadcrumb's `"..."`), merged before P3i. `ZauberTextResourceTests` passes on `rework-2026`.
@@ -532,6 +574,9 @@ After Roadmap Phase 1 (2026-11-25, working tree): Build PASS · Warnings: 0 · V
     `.rz-card.zauber-box` give it a 1px `color-divider` one. `.rz-card.zauber-box { border: var(--rz-card-border) }`
     in `zauber-components.css`. Test: `ContentFlowsTests.Create_offers_the_types_allowed_here_and_opens_the_editor_of_the_one_chosen`
     reads the card's computed border (`0px none` before, `1px solid` after).
+    Duplicate, noted in P3w: ZA-870 (P3i) and ZA-891 (P3m) are this defect again; P3's parallel lanes fixed one
+    defect three times, and the merge kept one rule, `.rz-card.zauber-box`, whose comment names all three
+    (`f8d7ece5`).
   - **ZA-843 (Low)** found rewriting Sort children's menu: a page deleted for good in another admin since the tree drew
     it threw a `NullReferenceException` (`dbContent!.Children`, `SortContentContextMenu.cs:43` at `bfc4dff3`). It says
     the action failed and opens nothing. Test: `EditorPanelFixesTests.ZA843_sort_children_of_a_page_deleted_meanwhile_says_so_and_opens_nothing`,
