@@ -91,7 +91,8 @@ public class EditorsAndSeoTests
         Assert.Contains("aria-label=\"Page heading\"", input);
         var hint = Regex.Match(input, "aria-describedby=\"(?<id>[^\"]+)\"");
         Assert.True(hint.Success, "The length limit does not describe the input");
-        Assert.Contains($"id=\"{hint.Groups["id"].Value}\">Max length: 60<", html);
+        // The counter under the box, "0 / 60" (R3.17), in place of "Max length: 60"
+        Assert.Contains($"id=\"{hint.Groups["id"].Value}\"><span aria-hidden=\"true\">0 / 60</span>", html);
     }
 
     [Fact]
