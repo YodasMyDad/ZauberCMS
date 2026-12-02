@@ -1,29 +1,94 @@
-/* Blazor's unhandled-error bar: the theme's warning over its background and its text, so the dark theme reads. Over
-   everything, Radzen's dialogs and popups too (z-error, guide §4.11) */
+/* Blazor's unhandled-error bar (UI-UX guide §7.9; mock-up screens-05-12/s12-a): fixed to the bottom over everything,
+   Radzen's dialogs and popups too (z-error, guide §4.11). Blazor sets display: block on #blazor-error-ui when showing
+   it, so the flex row lives on the inner .zauber-error-bar element. */
 #blazor-error-ui {
-    background: color-mix(in srgb, var(--rz-warning) 20%, var(--rz-base-background-color));
-    color: var(--rz-text-color);
     bottom: 0;
-    box-shadow: var(--rz-shadow-2);
     display: none;
     left: 0;
-    padding: var(--zauber-space-2) var(--zauber-space-5) var(--zauber-space-3);
     position: fixed;
-    width: 100%;
+    right: 0;
     z-index: var(--zauber-z-error);
 }
 
-/* Its link in the bar's text colour, underlined: the browser's blue was unreadable on the dark theme's bar */
+.zauber-error-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--zauber-space-3);
+    min-height: calc(var(--zauber-space-9) + var(--zauber-space-1));
+    padding: var(--zauber-space-2) var(--zauber-space-3) var(--zauber-space-2) var(--zauber-space-5);
+    background: color-mix(in srgb, var(--zauber-color-danger) 35%, var(--zauber-color-header-bg));
+    color: var(--zauber-color-on-accent);
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    box-shadow: var(--zauber-elevation-2);
+}
+
+.zauber-error-bar ::deep .zauber-error-bar-icon {
+    flex-shrink: 0;
+    font-size: var(--zauber-size-icon);
+    color: color-mix(in srgb, var(--zauber-color-on-accent) 75%, var(--zauber-color-danger));
+}
+
+.zauber-error-bar-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 #blazor-error-ui .reload {
-    color: inherit;
+    color: var(--zauber-color-on-accent);
+    font-weight: 600;
     text-decoration: underline;
+    text-underline-offset: var(--zauber-focus-offset);
+    white-space: nowrap;
+}
+
+#blazor-error-ui .reload:focus-visible,
+#blazor-error-ui .dismiss:focus-visible {
+    outline: var(--zauber-focus-width) solid var(--zauber-color-focus-on-dark);
+    outline-offset: var(--zauber-focus-offset);
+    border-radius: var(--zauber-radius-sm);
 }
 
 #blazor-error-ui .dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--zauber-size-control-sm);
+    height: var(--zauber-size-control-sm);
+    padding: 0;
+    border: 0;
+    border-radius: var(--zauber-radius-md);
+    background: transparent;
+    color: var(--zauber-color-on-accent);
     cursor: pointer;
-    position: absolute;
-    right: var(--zauber-space-3);
-    top: var(--zauber-space-2);
+    flex-shrink: 0;
+}
+
+#blazor-error-ui .dismiss:hover {
+    background: color-mix(in srgb, var(--zauber-color-on-accent) 12%, transparent);
+}
+
+#blazor-error-ui .dismiss ::deep .rzi {
+    font-size: var(--zauber-size-icon-sm);
+    color: var(--zauber-color-on-accent);
+}
+
+@media (max-width: 768px) {
+    .zauber-error-bar {
+        flex-wrap: wrap;
+        padding-inline: var(--zauber-space-4) var(--zauber-space-2);
+    }
+
+    #blazor-error-ui .reload {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--zauber-size-touch-target);
+        padding-inline: var(--zauber-space-2);
+    }
+
+    #blazor-error-ui .dismiss {
+        width: var(--zauber-size-touch-target);
+        height: var(--zauber-size-touch-target);
+    }
 }
 
 

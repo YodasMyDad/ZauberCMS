@@ -1,4 +1,35 @@
-/* Try again, under the error (R1.6: was Tailwind mt-2) */
-.zauber-error-boundary ::deep .zauber-error-boundary-retry {
-    margin-top: var(--zauber-space-2);
+/* Error boundary card (UI-UX guide §7.9; mock-ups screens-05-12/s12-a, s12-c): single danger alert container with
+   icon, title, log pointer and Try again button. */
+.zauber-error-boundary {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--zauber-space-3);
+    padding: var(--zauber-space-4);
+    border-radius: var(--zauber-radius-lg);
+    border: 1px solid color-mix(in srgb, var(--zauber-color-danger) 30%, transparent);
+    background: var(--zauber-color-danger-tint);
+    color: var(--zauber-color-on-danger-tint);
+}
+
+.zauber-error-boundary ::deep .zauber-error-boundary-icon {
+    flex-shrink: 0;
+    font-size: var(--zauber-size-icon);
+    color: var(--zauber-color-danger-text);
+}
+
+.zauber-error-boundary-body {
+    min-width: 0;
+}
+
+.zauber-error-boundary-title {
+    display: block;
+    font: var(--zauber-type-body) var(--zauber-font-sans);
+    font-weight: 600;
+    color: var(--zauber-color-on-danger-tint);
+}
+
+.zauber-error-boundary-text {
+    margin: calc(var(--zauber-space-1) / 2) 0 var(--zauber-space-3);
+    font: var(--zauber-type-small) var(--zauber-font-sans);
+    color: var(--zauber-color-on-danger-tint);
 }

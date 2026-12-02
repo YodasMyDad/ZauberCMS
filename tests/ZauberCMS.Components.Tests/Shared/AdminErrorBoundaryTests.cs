@@ -1,4 +1,5 @@
 using System.Reflection;
+using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Server;
@@ -55,6 +56,47 @@ public class AdminErrorBoundaryTests
         Assert.Equal("<p>fine</p>", html.Trim());
     }
 
+    [Fact]
+    public void R86_Error_boundary_renders_alert_without_stack_trace_and_recovers_on_Try_again()
+    {
+        var logged = new List<Exception>();
+        var shouldThrow = true;
+
+        using var ctx = new AdminTestContext();
+        ctx.Services.Configure<CircuitOptions>(options => options.DetailedErrors = false);
+        ctx.Services.AddSingleton<IErrorBoundaryLogger>(new RecordingLogger(logged));
+
+        var cut = ctx.Render<AdminErrorBoundary>(p => p
+            .Add(x => x.Name, "The Latest content dashboard")
+            .Add(x => x.ChildContent, builder =>
+            {
+                builder.OpenComponent<FlakyChild>(0);
+                builder.AddComponentParameter(1, nameof(FlakyChild.ShouldThrow), (Func<bool>)(() => shouldThrow));
+                builder.CloseComponent();
+            }));
+
+        // Renders heading, log message, Try again button inside one alert container; no exception detail or stack trace
+        var alert = cut.Find(".zauber-error-boundary[role='alert']");
+        Assert.Contains("The Latest content dashboard could not be shown", alert.TextContent);
+        Assert.Contains("The details are in the site's log.", alert.TextContent);
+        Assert.DoesNotContain("Secret connection detail", alert.TextContent);
+        Assert.DoesNotContain(nameof(FlakyChild), alert.TextContent);
+        Assert.True(cut.Instance.HasError);
+        Assert.Single(logged);
+
+        var retryButton = alert.QuerySelector("button");
+        Assert.NotNull(retryButton);
+        Assert.Contains("Try again", retryButton.TextContent);
+
+        // Clicking Try again recovers and renders the child cleanly
+        shouldThrow = false;
+        retryButton.Click();
+
+        Assert.False(cut.Instance.HasError);
+        Assert.Empty(cut.FindAll(".zauber-error-boundary"));
+        Assert.Equal("Recovered content", cut.Find("p").TextContent);
+    }
+
     private static async Task<string> RenderAsync(Type child, string? name, bool detailedErrors, List<Exception> logged)
     {
         var services = new ServiceCollection();
@@ -103,6 +145,22 @@ public class AdminErrorBoundaryTests
     private sealed class Fine : ComponentBase
     {
         protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddMarkupContent(0, "<p>fine</p>");
+    }
+
+    private sealed class FlakyChild : ComponentBase
+    {
+        [Parameter] public Func<bool> ShouldThrow { get; set; } = () => false;
+
+        protected override void OnInitialized()
+        {
+            if (ShouldThrow())
+            {
+                throw new InvalidOperationException("Secret connection detail");
+            }
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder) =>
+            builder.AddMarkupContent(0, "<p>Recovered content</p>");
     }
 
     private sealed class RecordingLogger(List<Exception> logged) : IErrorBoundaryLogger

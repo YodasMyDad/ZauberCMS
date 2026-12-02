@@ -148,11 +148,16 @@
 </CascadingBlazoredModal>
 
 
-<div id="blazor-error-ui" data-nosnippet>
-    @L["layout_unhandledError"]
-    <a href="." class="reload">@L["layout_reload"]</a>
-    @* A button the keyboard reaches, named in words (ZA-549); blazor.web.js closes the bar from its "dismiss" class *@
-    <button type="button" class="dismiss zauber-plain-button" aria-label="@L["general_close"]"><span aria-hidden="true">🗙</span></button>
+<div id="blazor-error-ui" role="alert" data-nosnippet>
+    <div class="zauber-error-bar">
+        <RadzenIcon Icon="error" class="zauber-error-bar-icon" aria-hidden="true"/>
+        <span class="zauber-error-bar-text">@L["layout_unhandledError"]</span>
+        <a href="." class="reload">@L["layout_reload"]</a>
+        @* A button the keyboard reaches, named in words (ZA-549); blazor.web.js closes the bar from its "dismiss" class *@
+        <button type="button" class="dismiss" aria-label="@L["general_close"]">
+            <RadzenIcon Icon="close" aria-hidden="true"/>
+        </button>
+    </div>
 </div>
 
 @code {
