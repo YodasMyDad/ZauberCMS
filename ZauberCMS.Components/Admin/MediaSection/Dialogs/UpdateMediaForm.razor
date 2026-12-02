@@ -128,7 +128,7 @@ else
                                                             <div role="group" aria-labelledby="@FileLabelId">
                                                                 <div class="zauber-mfile-bar">
                                                                     <span class="zauber-label zauber-mfile-name" title="@chosen.Name">@chosen.Name</span>
-                                                                    <RadzenButton Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
+                                                                    <RadzenButton @ref="_chosenRemove" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small"
                                                                                   Text="@(chosen.Name.ToFileType() == MediaType.Image ? L["media_deleteImage"] : L["media_removeFile"])"
                                                                                   Click="@ClearNewFile"/>
                                                                 </div>
@@ -480,6 +480,11 @@ else
     private bool _focusFileInput;
     private bool _focusName;
 
+    // The chosen file's Remove, which takes the focus once a file is chosen: the drop zone and its input, which had it,
+    // are hidden then (ZA-1269, guide §9)
+    private RadzenButton? _chosenRemove;
+    private bool _focusChosen;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (_leaveTo is { } address)
@@ -499,6 +504,19 @@ else
             catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
             {
                 // The browser is gone, or the input with a render since: there is no focus to move
+            }
+        }
+
+        if (_focusChosen && _chosenRemove?.Element is { } remove)
+        {
+            _focusChosen = false;
+            try
+            {
+                await remove.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or TaskCanceledException or InvalidOperationException)
+            {
+                // The browser is gone, or the button with a render since: there is no focus to move
             }
         }
 
@@ -647,6 +665,7 @@ else
     private void OnChange(InputFileChangeEventArgs e)
     {
         NewFile = e.File;
+        _focusChosen = true;
         _validation.ClearField(nameof(SaveMediaParameters.FileToSave));
         // Set on the old picture
         Media.SetFocalPoint(null);
@@ -682,6 +701,7 @@ else
             // The form's summary and fields say why a validator refused it: no toast (UI guide §6.7)
             if (!await ValidateService.CanSave(Media, _validation, notify: false))
             {
+                ShowInvalidDetails();
                 return;
             }
 
@@ -715,6 +735,7 @@ else
             {
                 // A reason about a field (no file) under it; only the others in the "Not saved" toast (D232, UI guide §6.7)
                 var others = _validation.Add(result.Messages).ToList();
+                ShowInvalidDetails();
                 _validation.FocusFirstError();
                 NotificationService.ToastNotSaved(_validation, others, L);
             }
@@ -724,6 +745,20 @@ else
             _saving = false;
         }
     }
+
+    // A refusal about a field of Details (the file, Alt text, Requires authentication; a site's validator's message on
+    // one of them) while Info shows: Details shows, so the field, its danger edge and its message are seen and the focus
+    // goes to it, as the content page shows the tab of its first field in error (ZA-1270)
+    private void ShowInvalidDetails()
+    {
+        if (_showInfo && HasDetails && _validation.IsInvalid(DetailsFields))
+        {
+            _showInfo = false;
+        }
+    }
+
+    private static readonly string[] DetailsFields =
+        [nameof(SaveMediaParameters.FileToSave), nameof(Media.AltTag), nameof(Media.RequiresAuthentication)];
 
     /// <summary>Gives <paramref name="media"/> its stored folder and sort order (ZA-370): the form does not edit them,
     /// and its copy can be older than a Move or Sort, which saving it would undo.</summary>

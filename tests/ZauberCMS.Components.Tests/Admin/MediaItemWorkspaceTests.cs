@@ -6,6 +6,7 @@ using Microsoft.JSInterop;
 using Radzen;
 using ZauberCMS.Components.Admin.MediaSection;
 using ZauberCMS.Components.Admin.MediaSection.Dialogs;
+using ZauberCMS.Components.Editors;
 using ZauberCMS.Components.Tests.Editors;
 using ZauberCMS.Components.Tests.Shared;
 using ZauberCMS.Components.Shared;
@@ -212,7 +213,9 @@ public class MediaItemWorkspaceTests
     public async Task R63_info_shows_the_item_as_stored_and_details_stay_drawn_while_it_shows()
     {
         var image = Image();
-        await using var page = await MediaPage.RenderAsync(Service(image), image.Id);
+        // ZA-1273: every time Info is asked for its uses is counted, so a view that read them again each time fails
+        var asked = new List<GetMediaUsageParameters>();
+        await using var page = await MediaPage.RenderAsync(Service(image, usages: asked), image.Id);
 
         // Remove image (not saved), then Info: the link is the stored file's; Details is hidden, not gone, so its drop
         // zone's input (which a chosen file is read through) is still in the page
@@ -225,10 +228,70 @@ public class MediaItemWorkspaceTests
         Assert.Single(page.Renderer.Elements(), e => e.Name == "div" && e.Attributes.ContainsKey("hidden") &&
                                                      e["hidden"] != "False");
 
-        // Back to Details: Info is kept, hidden, and asked for its uses once
+        // Back to Details: Info is kept, hidden, and asked for its uses once, also when it is shown again
         await page.Renderer.RaiseAsync(Buttons(page, "Details").Single(), "onclick", new MouseEventArgs());
         Assert.Contains(page.Renderer.Elements(), e => e.Name == "h2" && e.Text == "Links");
+        await page.Renderer.RaiseAsync(Buttons(page, "Info").Single(), "onclick", new MouseEventArgs());
+        Assert.Equal([image.Id], Assert.Single(asked).MediaIds);
         Assert.Empty(page.Renderer.Errors);
+    }
+
+    // ZA-1270: a save refused for a field of Details (here no file) while Info shows: Details shows, so the drop zone,
+    // its danger edge and its message are seen and the focus can go to it, as the content page shows the tab of its
+    // first field in error
+    [Fact]
+    public async Task ZA1270_a_save_refused_for_a_details_field_while_info_shows_shows_details()
+    {
+        var image = Image();
+        await using var page = await MediaPage.RenderAsync(Service(image, refuseSave: true), image.Id);
+        await page.Renderer.RaiseAsync(Buttons(page, "Remove image").Single(), "onclick", new MouseEventArgs());
+        await page.Renderer.RaiseAsync(Buttons(page, "Info").Single(), "onclick", new MouseEventArgs());
+        Assert.Equal("true", Buttons(page, "Info").Single()["aria-checked"]);
+
+        await page.Renderer.RaiseAsync(page.Renderer.Elements().Single(e => e.Name == "form"), "onsubmit", EventArgs.Empty);
+
+        Assert.Equal("true", Buttons(page, "Details").Single()["aria-checked"]);
+        Assert.Contains(page.Renderer.Elements(), e => e.Name == "div" && e["class"] == "zauber-mfile-drop is-invalid");
+        Assert.Empty(page.Notifications.Messages);
+        Assert.Empty(page.Renderer.Errors);
+    }
+
+    // ZA-1273: the focal point moved on the item's own image is what the cropper shows after Info and back, and what
+    // Save stores (11798142's "the cropper's value follows the focal point" had no test)
+    [Fact]
+    public async Task ZA1273_a_focal_point_moved_stays_through_info_and_is_saved()
+    {
+        var image = Image();
+        var saved = new List<MediaItem>();
+        var media = Fake<IMediaService>.Create((method, args) => method.Name switch
+        {
+            nameof(IMediaService.GetMediaAsync) => Task.FromResult<MediaItem?>(image),
+            nameof(IMediaService.QueryMediaAsync) => Task.FromResult(new PaginatedList<MediaItem>
+                { Items = [Folder], TotalItems = 1, TotalPages = 1 }),
+            nameof(IMediaService.GetMediaUsageAsync) => Task.FromResult(new List<MediaUsage>()),
+            nameof(IMediaService.SaveMediaAsync) => Save((SaveMediaParameters)args![0]!),
+            _ => throw new InvalidOperationException($"{method.Name} was not expected")
+        });
+        await using var page = await MediaPage.RenderAsync(media, image.Id);
+
+        var cropper = page.Renderer.Components<ImageCropperProperty>().Single();
+        var moved = new ImageCropperValue { Src = image.Url, FocalPoint = new ImageCropperFocalPoint { Left = 0.25m, Top = 0.75m } }.ToJson();
+        await page.Renderer.Dispatcher.InvokeAsync(() => cropper.ValueChanged.InvokeAsync(moved));
+        await page.Renderer.RaiseAsync(Buttons(page, "Info").Single(), "onclick", new MouseEventArgs());
+        await page.Renderer.RaiseAsync(Buttons(page, "Details").Single(), "onclick", new MouseEventArgs());
+
+        var shown = ImageCropperValue.Parse(page.Renderer.Components<ImageCropperProperty>().Single().Value).FocalPoint;
+        Assert.Equal((0.25m, 0.75m), (shown!.Left, shown.Top));
+        await page.Renderer.RaiseAsync(page.Renderer.Elements().Single(e => e.Name == "form"), "onsubmit", EventArgs.Empty);
+        var point = Assert.Single(saved).GetFocalPoint();
+        Assert.Equal((0.25m, 0.75m), (point!.Left, point.Top));
+        Assert.Empty(page.Renderer.Errors);
+
+        Task<HandlerResult<MediaItem>> Save(SaveMediaParameters parameters)
+        {
+            saved.Add(parameters.MediaToSave!);
+            return Task.FromResult(new HandlerResult<MediaItem> { Success = true, Entity = parameters.MediaToSave });
+        }
     }
 
     [Fact]
@@ -292,9 +355,14 @@ public class MediaItemWorkspaceTests
     [InlineData(false)]
     public async Task R64_the_old_create_folder_addresses_open_the_panel_over_the_folder_or_the_start(bool inFolder)
     {
-        var parent = Guid.NewGuid();
+        var parent = Folder.Id;
         await using var provider = AdminRenderer.CreateServices(services =>
-            services.AddSingleton<NavigationManager, EditorAndMediaFixesTests.RecordingNavigationManager>());
+        {
+            services.AddSingleton<NavigationManager, EditorAndMediaFixesTests.RecordingNavigationManager>();
+            // The folder is looked up first (ZA-1271)
+            services.AddRadzenComponents();
+            services.AddSingleton(Service(Folder));
+        });
         await using var renderer = new InteractiveRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
         await renderer.RenderAsync<CreateMediaFolder>(inFolder
             ? new Dictionary<string, object?> { [nameof(CreateMediaFolder.ParentId)] = parent }
@@ -305,6 +373,40 @@ public class MediaItemWorkspaceTests
             ? $"https://localhost/admin/media/folder/{parent}?panel=createfolder"
             : "https://localhost/admin/media?panel=createfolder", navigation.Requested);
         Assert.True(navigation.Replaced);
+        Assert.Empty(renderer.Errors);
+    }
+
+    // ZA-1271: an old Create folder address whose parent is a file, a folder in the recycle bin or not stored opened that
+    // item's page with no panel and no reason; it says why and goes to the Media start, as the create form refused it
+    [Theory]
+    [InlineData("file", "Media can only go into a folder")]
+    [InlineData("binned", "The folder is in the recycle bin: restore it first")]
+    [InlineData("missing", "Media item not found")]
+    public async Task ZA1271_an_old_create_folder_address_under_no_live_folder_says_why_and_goes_to_the_start(string parent,
+        string toast)
+    {
+        var item = parent switch
+        {
+            "file" => new MediaItem { Name = "contract.pdf", MediaType = MediaType.Pdf, Url = "media/c/contract.pdf" },
+            "binned" => new MediaItem { Name = "Old", MediaType = MediaType.Folder, Deleted = true },
+            _ => null
+        };
+        await using var provider = AdminRenderer.CreateServices(services =>
+        {
+            services.AddSingleton<NavigationManager, EditorAndMediaFixesTests.RecordingNavigationManager>();
+            services.AddRadzenComponents();
+            services.AddSingleton(Fake<IMediaService>.Create((method, _) => method.Name == nameof(IMediaService.GetMediaAsync)
+                ? Task.FromResult(item)
+                : throw new InvalidOperationException($"{method.Name} was not expected")));
+        });
+        await using var renderer = new InteractiveRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
+        await renderer.RenderAsync<CreateMediaFolder>(new Dictionary<string, object?>
+            { [nameof(CreateMediaFolder.ParentId)] = item?.Id ?? Guid.NewGuid() });
+
+        var navigation = (EditorAndMediaFixesTests.RecordingNavigationManager)provider.GetRequiredService<NavigationManager>();
+        Assert.Equal("https://localhost/admin/media", navigation.Requested);
+        Assert.True(navigation.Replaced);
+        Assert.Contains(provider.GetRequiredService<NotificationService>().Messages, m => m.Summary == toast);
         Assert.Empty(renderer.Errors);
     }
 

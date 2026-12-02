@@ -197,9 +197,13 @@ public class MediaItemTests(AdminSite site)
         // Nothing was saved: the stored file stays
         Assert.Equal(image.Url, (await data.StoredAsync(image.Id))!.Url);
 
-        // Choosing a file clears the refusal and shows it by name, ready to save
+        // Choosing a file clears the refusal and shows it by name, ready to save. The zone and its input, which had the
+        // focus (the field in error), are hidden then: the focus goes to the chosen file's Remove, not to the page (ZA-1269)
+        await Assertions.Expect(choose).ToBeFocusedAsync();
         await choose.SetInputFilesAsync(new FilePayload { Name = "new-window.png", MimeType = "image/png", Buffer = MediaTestData.PngBytes() });
         await Assertions.Expect(page.Locator("[data-zauber-media-details] .zauber-mfile-name")).ToHaveTextAsync("new-window.png");
+        await Assertions.Expect(page.Locator("[data-zauber-media-details] .zauber-mfile-bar").GetByRole(AriaRole.Button, new() { Name = "Remove image" }))
+            .ToBeFocusedAsync();
         // Info and back keeps the chosen file (Details is hidden, not removed), and Info shows the stored item
         await ShowInfoAsync(page);
         await Assertions.Expect(page.Locator("[data-zauber-info-card=\"links\"] a.rz-link")).ToHaveTextAsync($"/{image.Url}");
@@ -208,6 +212,9 @@ public class MediaItemTests(AdminSite site)
         await Footer(page).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(Toast(page, "'sash-window.png' saved")).ToHaveCountAsync(1);
         Assert.EndsWith("new-window.png", (await data.StoredAsync(image.Id))!.Url, StringComparison.Ordinal);
+        // ZA-1260: the replaced file is gone, so its old address serves nothing
+        var old = await context.APIRequest.GetAsync($"{site.BaseUrl}/{image.Url}");
+        Assert.Equal(404, old.Status);
         await AdminPage.AssertNoErrorAsync(page);
     }
 
@@ -374,12 +381,12 @@ public class MediaItemTests(AdminSite site)
         {
             await page.Keyboard.PressAsync("Tab");
             order.Add(await page.EvaluateAsync<string>(
-                "() => { const e = document.activeElement; return (e.getAttribute('aria-label') || e.innerText || e.name || e.tagName).trim(); }"));
+                "() => { const e = document.activeElement; return e.getAttribute('role') === 'switch' ? 'switch' : (e.getAttribute('aria-label') || e.innerText || e.name || e.tagName).trim(); }"));
         }
 
-        var remove = order.IndexOf("Remove file");
-        Assert.True(remove == 0, string.Join(" | ", order));
-        Assert.True(order.IndexOf("Media") > remove && order.IndexOf("Save") > order.IndexOf("Media"), string.Join(" | ", order));
+        // Remove file, then Requires authentication's switch next (ZA-1273: the switch was not checked), then the footer
+        Assert.True(order.Take(2).SequenceEqual(["Remove file", "switch"]), string.Join(" | ", order));
+        Assert.True(order.IndexOf("Media") > 1 && order.IndexOf("Save") > order.IndexOf("Media"), string.Join(" | ", order));
 
         // The name changed and saved with Ctrl S, the focus staying in the box
         await name.FillAsync($"Statement {data.Tag}");

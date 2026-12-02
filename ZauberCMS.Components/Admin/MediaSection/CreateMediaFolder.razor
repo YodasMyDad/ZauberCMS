@@ -1,29 +1,67 @@
 @attribute [Route(Urls.AdminCreateMediaFolder)]
 @attribute [Route($"{Urls.AdminCreateMediaFolder}/{{ParentId:guid}}")]
 @layout SectionLayout
+@using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Media.Parameters
 
 @* The old Create folder page's addresses (public Urls constants) keep working (UI redesign R6.4; RV-40; a release
    note): Create folder is a side panel now, so they open it over the folder's page, or over the Media start at the top
    level (MediaPanels.Address), in place of this address, as CreateMedia does for the upload panel. They were routes of
-   the media item's page (UpdateMedia), whose create form made the folder. *@
+   the media item's page (UpdateMedia), whose create form made the folder. A parent that is not a live folder is refused
+   with its reason, and the address goes to the Media start (ZA-1271). *@
 
 @code {
+    [Inject] private NotificationService NotificationService { get; set; } = null!;
+
     /// <summary>The folder to make the new folder in; none: the top level.</summary>
     [Parameter] public Guid? ParentId { get; set; }
 
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
-    protected override void OnInitialized()
+    // Where the address goes, once its parent is looked up
+    private string? _leaveTo;
+
+    protected override async Task OnInitializedAsync()
     {
         Layout?.SetSection(Constants.Sections.MediaSection);
+        _leaveTo = await AddressAsync();
+    }
+
+    // The panel over the folder's page, or over the Media start at the top level. A parent that is not a live folder (a
+    // file, a folder in the recycle bin, an id not stored: an old bookmark, a plugin's link) says why and goes to the
+    // Media start, as the create form refused it before R6.4 (ZA-1271)
+    private async Task<string> AddressAsync()
+    {
+        if (ParentId is not { } parentId)
+        {
+            return MediaPanels.Address(null, MediaPanels.CreateFolderPanel);
+        }
+
+        var parent = await MediaService.GetMediaAsync(new GetMediaParameters { Id = parentId, IncludeDeleted = true });
+        if (parent is { MediaType: MediaType.Folder, Deleted: false })
+        {
+            return MediaPanels.Address(parentId, MediaPanels.CreateFolderPanel);
+        }
+
+        if (parent == null)
+        {
+            NotificationService.ToastError(L["media_notFound"], L["media_notFoundDetail"]);
+        }
+        else
+        {
+            NotificationService.ToastError(parent.Deleted ? L["media_folderInRecycleBin"] : L["media_parentNotFolder"]);
+        }
+
+        return Urls.AdminMediaBaseUrl;
     }
 
     // Once drawn: a navigation while a full page load is still drawing its first page loads the next one in full
     protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender)
+        if (_leaveTo is { } address)
         {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(MediaPanels.Address(ParentId, MediaPanels.CreateFolderPanel)), replace: true);
+            _leaveTo = null;
+            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(address), replace: true);
         }
     }
 }
