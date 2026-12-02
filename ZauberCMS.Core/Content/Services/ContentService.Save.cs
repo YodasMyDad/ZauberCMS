@@ -1,4 +1,4 @@
-using System.Linq.Dynamic.Core;
+﻿using System.Linq.Dynamic.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -31,10 +31,10 @@ public partial class ContentService
             return await SaveWithBlocksAsync(parameters, cancellationToken);
         }
 
-        if (parameters.CheckBlocksOnly)
+        if (parameters.CheckBlocksOnly && parameters.Content != null)
         {
             // A save that leaves values and blocks alone has no blocks to check, and a check stores nothing (R4.18)
-            return new HandlerResult<Models.Content> { Success = parameters.Content != null, Entity = parameters.Content };
+            return new HandlerResult<Models.Content> { Success = true, Entity = parameters.Content };
         }
 
         // Sort, move, restore, restrict access, culture: where or how the item is shown, not its values or blocks
