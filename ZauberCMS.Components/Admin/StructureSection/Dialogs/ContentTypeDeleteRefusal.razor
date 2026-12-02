@@ -1,6 +1,8 @@
+@using Microsoft.AspNetCore.Components.Authorization
 @using ZauberCMS.Core
 @using ZauberCMS.Core.Content
 @using ZauberCMS.Core.Content.Models
+@using ZauberCMS.Core.Sections.Interfaces
 @* The body of a type delete refused before any red confirm (R5.13, R5.16; mock-ups types/t11-a, t32-a…t32-d; RV-39):
    why, in a sentence with the name in bold, what to do, then what uses it: the types (a composition's, a folder's),
    each a link to its page with its kind, or an element type's pages, each a link with its address (or "Recycle bin")
@@ -38,8 +40,15 @@
             <li @key="page.Id">
                 <RadzenIcon Icon="@(PageIcons?.GetValueOrDefault(page.ContentTypeId) ?? "description")" aria-hidden="true"/>
                 <span class="zauber-dlg-ref-text">
-                    <a href="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{page.Id}")"
-                       class="rz-link zauber-dlg-ref-name" title="@PageName(page)">@PageName(page)</a>
+                    @if (_mayOpenContent)
+                    {
+                        <a href="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{page.Id}")"
+                           class="rz-link zauber-dlg-ref-name" title="@PageName(page)">@PageName(page)</a>
+                    }
+                    else
+                    {
+                        <span class="zauber-dlg-ref-name" title="@PageName(page)">@PageName(page)</span>
+                    }
                     <span class="zauber-dlg-ref-meta" title="@PagePlace(page)">@PagePlace(page)</span>
                 </span>
                 @switch (page.State)
@@ -68,6 +77,8 @@
 }
 
 @code {
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+
     /// <summary>Why it can't be deleted, the name in bold.</summary>
     [Parameter] public RenderFragment? Lede { get; set; }
 
@@ -85,6 +96,20 @@
 
     /// <summary>The list's accessible name ("Types that use SEO", "Pages with Hero blocks").</summary>
     [Parameter] public string? ListLabel { get; set; }
+
+    // Cross-section links to Content render as plain text when the user cannot open Content (R8.1, SC-14)
+    private bool _mayOpenContent = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = Services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider;
+        var access = Services.GetService(typeof(IBackOfficeAccessService)) as IBackOfficeAccessService;
+        if (Pages is { Count: > 0 } && auth != null && access != null)
+        {
+            var user = (await auth.GetAuthenticationStateAsync()).User;
+            _mayOpenContent = await access.CanOpenSectionAsync(user, Constants.Sections.ContentSection);
+        }
+    }
 
     private static string TypeIcon(ContentType type) =>
         type.IsFolder ? "folder" : string.IsNullOrWhiteSpace(type.Icon) ? "description" : type.Icon;

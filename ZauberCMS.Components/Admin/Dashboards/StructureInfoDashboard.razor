@@ -1,11 +1,33 @@
 ﻿@implements ZauberCMS.Core.Sections.Interfaces.ISectionDashboard
 
-@* Each term in the label role and what it is in the help role (zauber-components.css), as a field's name and description *@
-<div>
-    <p class="zauber-help zauber-lead"><span class="zauber-label">@L["dashboards_contentTypesTerm"]</span> - @L["dashboards_contentTypesInfo"]</p>
-    <p class="zauber-help zauber-lead"><span class="zauber-label">@L["dashboards_elementTypesTerm"]</span> - @L["dashboards_elementTypesInfo"]</p>
-    @*<p><strong>Compositions</strong> - These are used as re-usable groups of tabs and editors for your content types</p>*@
-</div>
+@* Structure Info tab (R8.3; mock-up types/html/t09-structure-info-light.html):
+   "What's in Structure" card with Content types, Element types, and Compositions as EditorRow rows. *@
+<AdminBox Body="AdminBoxBody.Rows" Headline="@L["dashboards_structureWhatsIn"]" class="zauber-tabcard">
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["dashboards_contentTypesTerm"]"/>
+        </LeftColumn>
+        <CentreColumn>
+            <span class="zauber-info-static">@L["dashboards_contentTypesInfo"]</span>
+        </CentreColumn>
+    </EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["dashboards_elementTypesTerm"]"/>
+        </LeftColumn>
+        <CentreColumn>
+            <span class="zauber-info-static">@L["dashboards_elementTypesInfo"]</span>
+        </CentreColumn>
+    </EditorRow>
+    <EditorRow>
+        <LeftColumn>
+            <PropertyInfo Name="@L["dashboards_compositionsTerm"]"/>
+        </LeftColumn>
+        <CentreColumn>
+            <span class="zauber-info-static">@L["dashboards_compositionsInfo"]</span>
+        </CentreColumn>
+    </EditorRow>
+</AdminBox>
 
 @code {
     // Discovery builds this dashboard to read its tab name, without [Inject]: the text comes through the constructor

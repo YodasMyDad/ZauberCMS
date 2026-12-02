@@ -96,8 +96,8 @@
     <comment>Settings: page title and its navigation item</comment>
   </data>
   <data name="settings_chooseFromNavigation" xml:space="preserve">
-    <value>Choose a setting from the navigation.</value>
-    <comment>Settings section start page, when no dashboard is installed</comment>
+    <value>Choose a setting from the navigation</value>
+    <comment>Settings landing empty state heading for a non-administrator with no Settings dashboards (R8.3, p40-a)</comment>
   </data>
   <data name="settings_createContentType" xml:space="preserve">
     <value>Create content type</value>
@@ -398,5 +398,17 @@
   <data name="settings_auditLogNoMatchHelp" xml:space="preserve">
     <value>The filter looks for this text in each description.</value>
     <comment>Under settings_auditLogNoMatch</comment>
+  </data>
+  <data name="settings_chooseFromNavigationHelp" xml:space="preserve">
+    <value>Each item in the Settings navigation opens its own page here.</value>
+    <comment>Settings landing empty state help line for a non-administrator (R8.3, p40-a)</comment>
+  </data>
+  <data name="settings_languagesEmptyTitle" xml:space="preserve">
+    <value>No languages yet</value>
+    <comment>Languages page empty state heading (R8.1)</comment>
+  </data>
+  <data name="settings_languagesEmptyText" xml:space="preserve">
+    <value>Add a language to translate pages and dictionary items.</value>
+    <comment>Languages page empty state help line (R8.1)</comment>
   </data>
 </root>

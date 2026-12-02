@@ -1,10 +1,12 @@
-﻿@using ZauberCMS.Components.Editors.Components
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using ZauberCMS.Components.Editors.Components
 @using ZauberCMS.Components.Editors.Models
 @using ZauberCMS.Components.Editors.Settings
 @using ZauberCMS.Core
 @using ZauberCMS.Core.Media.Interfaces
 @using ZauberCMS.Core.Media.Models
 @using ZauberCMS.Core.Media.Parameters
+@using ZauberCMS.Core.Sections.Interfaces
 @implements ZauberCMS.Core.Content.Interfaces.IContentProperty
 
 @* The picked media as picked-item cards (guide §7.3, §7.6; RV-33, mock-up editors/e05-a): an image's thumbnail
@@ -17,7 +19,7 @@
 <div class="zauber-editor-states">
     <PickedItemList Items="@MediaItems" ReadOnly="@ReadOnly" Name="@(item => item.Name ?? string.Empty)"
                     Meta="@(item => MediaMeta.Describe(item, L))" Icon="@(item => item.MediaType.GetIcon())"
-                    ImageUrl="@ThumbnailUrl" Open="@OpenAsync" Remove="@DeleteMedia" Changed="@SaveAndUpdate"
+                    ImageUrl="@ThumbnailUrl" Open="@(_mayOpenMedia ? OpenAsync : null)" Remove="@DeleteMedia" Changed="@SaveAndUpdate"
                     ItemActions="@CropsButton"/>
     @if (!ReadOnly)
     {
@@ -36,6 +38,7 @@
     [Inject] private Microsoft.Extensions.Options.IOptions<ImageResize.Core.Configuration.ImageResizeOptions> ResizeOptions { get; set; } = null!;
     [Inject] private IImageUrlGenerator ImageUrls { get; set; } = null!;
     [Inject] private IJSRuntime JS { get; set; } = null!;
+    [Inject] private IServiceProvider Services { get; set; } = null!;
 
     private readonly IStringLocalizer<ZauberText> _text;
 
@@ -82,9 +85,18 @@
 
     // Each pick's own focal point and crop areas (Roadmap D251, D253), by media id; written with the ids
     private readonly Dictionary<Guid, MediaPickerItem> _picks = new();
+    // Omit Open when the user cannot open Media (R8.1, SC-14)
+    private bool _mayOpenMedia = true;
 
     protected override async Task OnInitializedAsync()
     {
+        var auth = Services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider;
+        var access = Services.GetService(typeof(IBackOfficeAccessService)) as IBackOfficeAccessService;
+        if (auth != null && access != null)
+        {
+            var user = (await auth.GetAuthenticationStateAsync()).User;
+            _mayOpenMedia = await access.CanOpenSectionAsync(user, Constants.Sections.MediaSection);
+        }
         foreach (var pick in MediaPickerValue.Parse(Value))
         {
             _picks[pick.MediaId] = pick;

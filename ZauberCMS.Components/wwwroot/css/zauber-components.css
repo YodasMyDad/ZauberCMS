@@ -7925,3 +7925,307 @@ input[type="search"]::-webkit-search-cancel-button {
   font-weight: 600;
   color: var(--zauber-color-text-title);
 }
+
+/* ---- UI redesign P8 (R8.1–R8.3): dashboards, section landings and C13 Unpublished content panel ---- */
+
+/* The dashboard's parts in one column with one gap (s08-a, s08-c, s10-b) */
+.zauber-dash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-5);
+}
+
+/* Tab panel inside SectionDashboards keeps the canvas's vertical rhythm between toolbar and list (s08-b, p04-a) */
+.zauber-dash-tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-4);
+}
+
+/* Welcome card and Unpublished content card (s08-a, s08-c, s10-b) */
+.zauber-dash-welcome > .zauber-box-body.is-padded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zauber-space-1);
+}
+
+.zauber-dash-pending {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-4);
+}
+
+.zauber-dash-pending-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--zauber-space-1) / 2);
+}
+
+.zauber-dash-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-size-control-md);
+  height: var(--zauber-size-control-md);
+  flex: 0 0 var(--zauber-size-control-md);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-accent-tint);
+  color: var(--zauber-color-on-accent-tint);
+}
+
+.zauber-dash-tile .rzi {
+  font-size: var(--zauber-size-icon);
+}
+
+/* Activity card list (s08-a, s08-c): icon tile, page link + subline, optional updater, right-aligned time */
+.zauber-dash-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zauber-dash-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-3);
+  min-height: var(--zauber-size-touch-target);
+  padding: var(--zauber-space-3) var(--zauber-space-5);
+}
+
+.zauber-dash-list > li + li {
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+.zauber-dash-list > li:hover {
+  background: var(--zauber-color-surface-alt);
+}
+
+.zauber-dash-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--zauber-size-control-md);
+  height: var(--zauber-size-control-md);
+  flex: 0 0 var(--zauber-size-control-md);
+  border-radius: var(--zauber-radius-md);
+  background: var(--zauber-color-surface-alt);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-dash-row-icon .rzi {
+  font-size: var(--zauber-size-icon-sm);
+}
+
+.zauber-dash-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--zauber-space-1) / 2);
+}
+
+.zauber-dash-row-name {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-text-title);
+  text-decoration: none;
+}
+
+.zauber-dash-row-name:hover {
+  color: var(--zauber-color-accent-text);
+  text-decoration: underline;
+  text-underline-offset: var(--zauber-size-underline);
+}
+
+.zauber-dash-row-name:focus-visible {
+  outline: var(--rz-outline-focus);
+  outline-offset: var(--rz-outline-offset);
+  border-radius: var(--zauber-radius-sm);
+}
+
+.zauber-dash-row-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-dash-row-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  flex: 0 0 auto;
+  min-width: calc(var(--zauber-space-10) * 2);
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-dash-row-who-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: calc(var(--zauber-space-10) * 2);
+}
+
+.zauber-dash-row-time {
+  flex: 0 0 auto;
+  min-width: calc(var(--zauber-space-10) + var(--zauber-space-5));
+  text-align: end;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-dash-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--zauber-space-2) var(--zauber-space-4);
+  border-top: var(--rz-border-width) solid var(--zauber-color-divider);
+}
+
+/* Filter box inside a dashboard card head or above a dashboard list (hidden at 768px and below: s08-c, p09-b, p04-a) */
+.zauber-dash-head-filter {
+  flex: 0 1 calc(var(--zauber-space-10) * 4);
+  min-width: calc(var(--zauber-space-10) * 3);
+}
+
+/* Section landing empty state (Settings non-admin p40-a, p40-b) */
+.zauber-dash-landing .zauber-empty {
+  padding-block: var(--zauber-space-9);
+}
+
+/* Media dashboard thumbnail inside the shared list table and stacked mobile list (p09-a, p09-b) */
+.zauber-dash-media-thumb {
+  width: var(--zauber-size-control-md);
+  height: var(--zauber-size-control-md);
+  border-radius: var(--zauber-radius-sm);
+  object-fit: cover;
+  flex: 0 0 var(--zauber-size-control-md);
+  background: var(--zauber-color-surface-alt);
+}
+
+/* C13 Unpublished content panel (workspace/c13-a..c13-e) */
+.zauber-unpub-lede {
+  margin: 0 0 var(--zauber-space-4);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+.zauber-unpub-namecell {
+  width: 45%;
+  max-width: 0;
+}
+
+.zauber-unpub-name {
+  display: flex;
+  align-items: center;
+  gap: var(--zauber-space-2);
+  min-width: 0;
+}
+
+.zauber-unpub-name > .rzi {
+  flex: 0 0 auto;
+  font-size: var(--zauber-size-icon-sm);
+  color: var(--zauber-color-text-secondary);
+}
+
+.zauber-unpub-name-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.zauber-unpub-link {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-label) var(--zauber-font-sans);
+  color: var(--zauber-color-accent-text);
+  text-decoration: none;
+}
+
+.zauber-unpub-link:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--zauber-size-underline);
+}
+
+.zauber-unpub-link:focus-visible {
+  outline: var(--rz-outline-focus);
+  outline-offset: var(--rz-outline-offset);
+  border-radius: var(--zauber-radius-sm);
+}
+
+.zauber-unpub-parent {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--zauber-type-small) var(--zauber-font-sans);
+  color: var(--zauber-color-text-secondary);
+}
+
+/* Structure Info tab static copy inside EditorRow (types/t09-structure-info) */
+.zauber-info-static {
+  display: block;
+  padding-block: var(--zauber-space-1);
+  font: var(--zauber-type-body) var(--zauber-font-sans);
+  color: var(--zauber-color-text);
+}
+
+@media (max-width: 768px) {
+  .zauber-dash-pending {
+    flex-wrap: wrap;
+  }
+
+  .zauber-dash-pending-text {
+    flex-basis: calc(100% - var(--zauber-size-control-md) - var(--zauber-space-4));
+  }
+
+  .zauber-dash-pending .rz-button {
+    width: 100%;
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-dash-list > li {
+    padding-inline: var(--zauber-space-4);
+  }
+
+  .zauber-dash-row-time {
+    min-width: 0;
+  }
+
+  .zauber-dash-row-who {
+    min-width: 0;
+  }
+
+  /* At 768px and below Recent activity shows the updater's avatar only; the name stays for screen readers (s08-c) */
+  .zauber-dash-row-who-name {
+    position: absolute;
+    width: var(--rz-border-width);
+    height: var(--rz-border-width);
+    padding: 0;
+    margin: calc(var(--rz-border-width) * -1);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .zauber-dash-filter,
+  .zauber-dash-head-filter {
+    display: none;
+  }
+
+  .zauber-dash-more .rz-button {
+    min-height: var(--zauber-size-touch-target);
+  }
+
+  .zauber-dash-landing .zauber-empty {
+    padding-block: var(--zauber-space-7);
+  }
+}

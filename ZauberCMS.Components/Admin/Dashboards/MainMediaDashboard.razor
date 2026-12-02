@@ -1,55 +1,173 @@
-﻿@using ZauberCMS.Core.Data.Parameters
+﻿@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Admin.MediaSection
+@using ZauberCMS.Components.Editors.Models
+@using ZauberCMS.Core.Data.Parameters
+@using ZauberCMS.Core.Media.Interfaces
 @using ZauberCMS.Core.Media.Models
+@using ZauberCMS.Core.Shared
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionDashboard
+@implements IDisposable
 
-@* Named with the dashboard's name; a row's name is a link to the item (Roadmap D432, ZP-232) *@
-<RadzenDataGrid AriaLabel="@L["dashboards_latestMedia"]" AllowFiltering="true"
-                FilterPopupRenderMode="PopupRenderMode.Initial"
-                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                AllowPaging="true"
-                PageSize="@AmountPerPage"
-                AllowSorting="true"
-                LoadData="@LoadData"
-                IsLoading="@IsLoading"
-                Count="@Count"
-                Data="@MediaItems"
-                SelectionMode="DataGridSelectionMode.Single"
-                RowSelect="@((Media value) => OnRowSelect(value))"
-                PagerHorizontalAlign="HorizontalAlign.Center">
-    <Columns>
-        <RadzenDataGridColumn Property="MediaType" Title="@L["general_type"]">
-            <Template Context="data">
-                @if (data.MediaType == MediaType.Image)
+@* Media dashboard (R8.3, G01; mock-ups admin/p09-a, p09-b):
+   Shared list pattern on the canvas with one toolbar filter ("Filter by name", hidden at <=768px), no Radzen column
+   filter pop-ups, formatted file sizes (MediaMeta.Size), Humanize() dates, stacked mobile list with Show more, and
+   real empty-state actions (Upload files / Create folder). *@
+<div class="zauber-list-toolbar zauber-dash-filter">
+    <span class="zauber-list-search">
+        <RadzenIcon Icon="search" aria-hidden="true"/>
+        <RadzenTextBox Value="@_filter" @oninput="OnFilterInput" Placeholder="@L["shared_filterByName"]"
+                       aria-label="@L["shared_filterNamed", L["dashboards_latestMedia"]]" class="zauber-full-width"/>
+    </span>
+</div>
+
+<AdminLoadRegion Name="@L["dashboards_latestMedia"]" Loading="@_loading" Failed="@_failed" OnRetry="@ReloadAsync" Rows="5">
+    @if (_rows.Count == 0)
+    {
+        <div class="zauber-list">
+            @if (string.IsNullOrWhiteSpace(_appliedFilter))
+            {
+                <AdminEmptyState Icon="photo_library" Title="@L["dashboards_mediaEmptyTitle"]"
+                                 Text="@L["dashboards_mediaEmptyText"]"
+                                 ActionText="@(ModalService != null ? L["media_uploadFiles"].Value : null)" ActionIcon="upload_file"
+                                 OnAction="@UploadFiles"
+                                 SecondaryActionText="@(ModalService != null ? L["media_createFolder"].Value : null)"
+                                 SecondaryActionIcon="create_new_folder" OnSecondaryAction="@CreateFolder"/>
+            }
+            else
+            {
+                <AdminEmptyState Icon="search_off" Title="@L["dashboards_mediaNoMatches", _appliedFilter]"
+                                 Text="@L["dashboards_mediaNoMatchesText"]"
+                                 SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearFilterAsync"/>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="zauber-list zauber-list-wide">
+            <table class="zauber-list-table" aria-label="@L["dashboards_latestMedia"]">
+                <thead>
+                <tr>
+                    <th scope="col">@L["general_type"]</th>
+                    <th scope="col" aria-sort="@SortState(NameOrder)">
+                        <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(NameOrder))">
+                            @L["general_name"]
+                            <RadzenIcon Icon="@SortIcon(NameOrder)" aria-hidden="true"/>
+                        </button>
+                    </th>
+                    <th scope="col" aria-sort="@SortState(SizeOrder)">
+                        <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(SizeOrder))">
+                            @L["general_size"]
+                            <RadzenIcon Icon="@SortIcon(SizeOrder)" aria-hidden="true"/>
+                        </button>
+                    </th>
+                    <th scope="col" aria-sort="@SortState(UpdatedOrder)">
+                        <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(UpdatedOrder))">
+                            @L["general_lastUpdated"]
+                            <RadzenIcon Icon="@SortIcon(UpdatedOrder)" aria-hidden="true"/>
+                        </button>
+                    </th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in _rows)
                 {
-                    <img src="@data.GetResizeUrl(75, 75, ImageUrls)" class="zauber-media-thumb" alt=""/>
+                    <tr @key="row.Id">
+                        <td>
+                            @if (row.MediaType == MediaType.Image && !string.IsNullOrWhiteSpace(row.Url))
+                            {
+                                <img src="@row.GetResizeUrl(72, 72, ImageUrls)" class="zauber-dash-media-thumb" alt=""/>
+                            }
+                            else
+                            {
+                                <span class="zauber-dash-row-icon" aria-hidden="true">
+                                    <RadzenIcon Icon="@row.MediaType.GetIcon()"/>
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            <a class="zauber-list-name" href="@MediaUrl(row)">
+                                <span>@MediaName(row)</span>
+                            </a>
+                        </td>
+                        <td class="zauber-list-meta">@FormatSize(row)</td>
+                        <td class="zauber-list-meta">
+                            <time datetime="@row.DateUpdated.ToString("O")">@row.DateUpdated.Humanize()</time>
+                        </td>
+                    </tr>
                 }
-                else
+                </tbody>
+            </table>
+
+            @if (_total > PageSize)
+            {
+                <nav class="zauber-list-pager" aria-label="@L["dashboards_mediaPagesNav"]">
+                    <span class="zauber-list-meta">@L["shared_pagerRange", FirstRowNumber, LastRowNumber, _total]</span>
+                    <div class="zauber-list-pages">
+                        <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
+                                    Disabled="@(_page <= 1)" Click="@(() => GoToPageAsync(_page - 1))"/>
+                        @for (var p = 1; p <= TotalPages; p++)
+                        {
+                            var pageNumber = p;
+                            <button type="button" class="zauber-list-page@(pageNumber == _page ? " is-current" : null)"
+                                    aria-label="@L["shared_pageNumber", pageNumber]"
+                                    aria-current="@(pageNumber == _page ? "page" : null)"
+                                    @onclick="@(() => GoToPageAsync(pageNumber))">@pageNumber</button>
+                        }
+                        <IconButton Icon="chevron_right" Size="ButtonSize.Small" Label="@L["shared_nextPage"]"
+                                    Disabled="@(_page >= TotalPages)" Click="@(() => GoToPageAsync(_page + 1))"/>
+                    </div>
+                </nav>
+            }
+        </div>
+
+        @* Stacked mobile list at 768px and below (p09-b) *@
+        <div class="zauber-list zauber-list-narrow">
+            <ul class="zauber-list-stack" aria-label="@L["dashboards_latestMedia"]">
+                @foreach (var row in _rows)
                 {
-                    <RadzenIcon Icon="@data.MediaType.GetIcon()"/>
+                    <li @key="row.Id">
+                        @if (row.MediaType == MediaType.Image && !string.IsNullOrWhiteSpace(row.Url))
+                        {
+                            <img src="@row.GetResizeUrl(72, 72, ImageUrls)" class="zauber-dash-media-thumb" alt=""/>
+                        }
+                        else
+                        {
+                            <span class="zauber-list-row-icon" aria-hidden="true"><RadzenIcon Icon="@row.MediaType.GetIcon()"/></span>
+                        }
+                        <span class="zauber-list-row-text">
+                            <a class="zauber-list-name" href="@MediaUrl(row)">@MediaName(row)</a>
+                            <span class="zauber-list-meta">@MobileMeta(row)</span>
+                        </span>
+                    </li>
                 }
-            </Template>
-        </RadzenDataGridColumn>
-        <RadzenDataGridColumn Property="Name" Title="@L["general_name"]">
-            <Template Context="data">
-                <GridRowName Name="@data.Name" Url="@($"{Urls.AdminUpdateMedia}/{data.Id}")"/>
-            </Template>
-        </RadzenDataGridColumn>
-        <RadzenDataGridColumn Property="FileSize" Title="@L["general_size"]"/>
-        <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
-            <Template Context="data">
-                @data.DateUpdated.Humanize()
-            </Template>
-        </RadzenDataGridColumn>
-    </Columns>
-</RadzenDataGrid>
+            </ul>
+            @if (_rows.Count < _total)
+            {
+                <div class="zauber-list-more">
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
+                                  Text="@L["dashboards_showMoreCount", Math.Min(PageSize, _total - _rows.Count)]"
+                                  Click="@ShowMoreAsync"/>
+                </div>
+            }
+        </div>
+    }
+</AdminLoadRegion>
 
 @code {
+    private const string NameOrder = "Name";
+    private const string SizeOrder = "FileSize";
+    private const string UpdatedOrder = "DateUpdated";
+
     // Rendered: the thumbnails' addresses, signed when the site signs (D255, ZA-407)
-    [Inject] private ZauberCMS.Core.Media.Interfaces.IImageUrlGenerator ImageUrls { get; set; } = null!;
+    [Inject] private IImageUrlGenerator ImageUrls { get; set; } = null!;
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+    private IModalService? ModalService => Services.GetService(typeof(IModalService)) as IModalService;
+    private AppState? _appState;
+    private ILogger<MainMediaDashboard>? _logger;
 
     [Parameter] public int AmountPerPage { get; set; } = 20;
     [Parameter] public bool RefreshPage { get; set; }
-    
+
     // Discovery builds this dashboard to read its tab name, without [Inject]: the text comes through the constructor
     private readonly IStringLocalizer<ZauberText> _text;
     public MainMediaDashboard(IStringLocalizer<ZauberText> text) => _text = text;
@@ -57,52 +175,226 @@
     public int SortOrder => 0;
     public string SectionAlias => Constants.Sections.MediaSection;
 
-    private IEnumerable<Media> MediaItems { get; set; } = [];
-    private int Count { get; set; } 
-    private bool IsLoading { get; set; } = false;
+    private List<Media> _rows = [];
+    private int _total;
+    private int _page = 1;
+    private bool _loading = true;
+    private bool _failed;
+    private string _orderBy = UpdatedOrder;
+    private bool _descending = true;
+    private string _filter = string.Empty;
+    private string _appliedFilter = string.Empty;
+    private CancellationTokenSource? _filterDelay;
+    private int _loadVersion;
+
+    private int PageSize => AmountPerPage > 0 ? AmountPerPage : 20;
+    private int TotalPages => Math.Max(1, (_total + PageSize - 1) / PageSize);
+    private int FirstRowNumber => _total == 0 ? 0 : (_page - 1) * PageSize + 1;
+    private int LastRowNumber => Math.Min(_total, (_page - 1) * PageSize + _rows.Count);
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadData(new LoadDataArgs {Top = AmountPerPage});
+        _appState = Services.GetService(typeof(AppState)) as AppState;
+        _logger = Services.GetService(typeof(ILogger<MainMediaDashboard>)) as ILogger<MainMediaDashboard>;
+        if (_appState != null)
+        {
+            _appState.OnMediaChanged += HandleMediaChanged;
+        }
+
+        await ReloadAsync();
     }
-    
-    async Task LoadData(LoadDataArgs args)
+
+    private async Task ReloadAsync()
     {
-        IsLoading = true;
-
-        await Task.Yield();
-
-        var command = new DataGridParameters<Media>();
-        
-        if (args.Top != null && args.Top != 0)
+        var version = ++_loadVersion;
+        _failed = false;
+        try
         {
-            command.Take = args.Top.Value;
-        }
+            var result = await DataService.GetDataGridAsync(new DataGridParameters<Media>
+            {
+                Skip = (_page - 1) * PageSize,
+                Take = PageSize,
+                Filter = BuildFilter(_appliedFilter),
+                OrderBy = $"{_orderBy} {(_descending ? "desc" : "asc")}"
+            });
+            if (version != _loadVersion)
+            {
+                return;
+            }
 
-        if (args.Skip != null)
+            _total = result.Count;
+            _rows = result.Items.ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            command.Skip = args.Skip.Value;
+            _logger?.LogError(ex, "Latest media could not be loaded");
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
         }
-
-        // Filter via the Where method
-        command.Filter = !string.IsNullOrEmpty(args.Filter) ? args.Filter : "it => it.MediaType != 0";
-
-        // Sort via the OrderBy method
-        command.OrderBy = !string.IsNullOrEmpty(args.OrderBy) ? args.OrderBy : "DateUpdated desc";
-
-        var result = await DataService.GetDataGridAsync(command);
-        Count = result.Count;
-        MediaItems = result.Items;
-
-        IsLoading = false;
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
+        }
     }
 
-    private void OnRowSelect(object value)
+    private async Task ShowMoreAsync()
     {
-        if (value is Media selectedRow)
+        var version = _loadVersion;
+        try
         {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateMedia}/{selectedRow.Id}"), RefreshPage);
+            var result = await DataService.GetDataGridAsync(new DataGridParameters<Media>
+            {
+                Skip = _rows.Count,
+                Take = PageSize,
+                Filter = BuildFilter(_appliedFilter),
+                OrderBy = $"{_orderBy} {(_descending ? "desc" : "asc")}"
+            });
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            _total = result.Count;
+            _rows.AddRange(result.Items);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "More media items could not be loaded");
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
         }
     }
 
+    private static string BuildFilter(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return "x => x.MediaType != 0";
+        }
+
+        var escaped = "\"" + text.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+        return $"x => x.MediaType != 0 && (x.Name ?? \"\").ToLower().Contains({escaped}.ToLower())";
+    }
+
+    private Task SortAsync(string column)
+    {
+        if (_orderBy == column)
+        {
+            _descending = !_descending;
+        }
+        else
+        {
+            _orderBy = column;
+            _descending = column != NameOrder;
+        }
+
+        _page = 1;
+        return ReloadAsync();
+    }
+
+    private string? SortState(string column) =>
+        _orderBy != column ? null : _descending ? "descending" : "ascending";
+
+    private string SortIcon(string column) =>
+        _orderBy != column ? "unfold_more" : _descending ? "arrow_downward" : "arrow_upward";
+
+    private Task GoToPageAsync(int page)
+    {
+        var clamped = Math.Clamp(page, 1, TotalPages);
+        if (clamped == _page)
+        {
+            return Task.CompletedTask;
+        }
+
+        _page = clamped;
+        return ReloadAsync();
+    }
+
+    private void OnFilterInput(ChangeEventArgs e)
+    {
+        _filter = e.Value?.ToString() ?? string.Empty;
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
+        var cts = _filterDelay = new CancellationTokenSource();
+        _ = DebounceFilterAsync(cts.Token);
+    }
+
+    private async Task DebounceFilterAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(250, token);
+            _appliedFilter = _filter.Trim();
+            _page = 1;
+            await ReloadAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private Task ClearFilterAsync()
+    {
+        _filterDelay?.Cancel();
+        _filter = string.Empty;
+        _appliedFilter = string.Empty;
+        _page = 1;
+        return ReloadAsync();
+    }
+
+    private void UploadFiles()
+    {
+        if (ModalService != null)
+        {
+            MediaPanels.Upload(ModalService, L, null, L["media_createMedia"]);
+        }
+    }
+
+    private void CreateFolder()
+    {
+        if (ModalService != null)
+        {
+            MediaPanels.CreateFolder(ModalService, L, null);
+        }
+    }
+
+    private string MediaUrl(Media row) =>
+        NavigationManager.ToSiteUrl($"{Urls.AdminUpdateMedia}/{row.Id}");
+
+    private string MediaName(Media row) =>
+        string.IsNullOrWhiteSpace(row.Name) ? L["shared_noName"].Value : row.Name;
+
+    private string FormatSize(Media row) =>
+        row.FileSize > 0 ? MediaMeta.Size(row.FileSize, L) : string.Empty;
+
+    private string MobileMeta(Media row) => MediaMeta.Card(row, L, withDate: true);
+
+    private Task HandleMediaChanged(Media? changed, string username)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await ReloadAsync();
+            StateHasChanged();
+        });
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        if (_appState != null)
+        {
+            _appState.OnMediaChanged -= HandleMediaChanged;
+        }
+
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
+    }
 }

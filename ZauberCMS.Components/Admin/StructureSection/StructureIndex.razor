@@ -4,18 +4,17 @@
 
 <PageTitle>@Name</PageTitle>
 
-@* The section's header: its name as the page's h1, Create at the end of the row (Docs/AdminUI.md "Typography and
-   page layout") *@
-<AdminPageHeader Title="@Name">
+@* Structure section landing (R8.3; mock-ups screens-05-12/s08-b, types/t09-structure-info):
+   header icon account_tree, Create primary button, two tabs in header (.zauber-ws-tabs). *@
+<SectionDashboards SectionAlias="@Alias" Title="@Name" Icon="@Icon">
     <Actions>
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["general_create"]" Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureCreateContentType)))"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@L["general_create"]"
+                      Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureCreateContentType)))"/>
     </Actions>
-</AdminPageHeader>
-
-<SectionDashboards SectionAlias="@(Alias)"/>
+</SectionDashboards>
 
 @code {
-    private const string Url = Urls.AdminStructureBaseUrl; // So we only have on string
+    private const string Url = Urls.AdminStructureBaseUrl; // So we only have one string
     // Discovery builds this page to read the section's name, without [Inject]: the text comes through the constructor
     private readonly IStringLocalizer<ZauberText> _text;
     public StructureIndex(IStringLocalizer<ZauberText> text) => _text = text;
@@ -23,9 +22,9 @@
     public string Alias => Constants.Sections.StructureSection;
     public string IndexUrl => Url;
     public int SortOrder => 2;
-    // Its tile in the navigation drawer at 768px and below
+    // Its tile in the header and navigation drawer at 768px and below
     public string Icon => "account_tree";
-    
+
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
     protected override void OnInitialized()

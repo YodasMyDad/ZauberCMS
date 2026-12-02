@@ -2,40 +2,142 @@
 @using ZauberCMS.Core.Sections.Interfaces
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@if (Dashboards.Any())
+
+@* Section landing dashboards (R8.2, R8.3; RV-45; mock-ups s08-a, s08-b, p04-a, p09-a, p40-a):
+   - When Title is set (the built-in section landings), renders the workspace frame (.zauber-ws) with the header band,
+     underline tabs in .zauber-ws-tabs ONLY when the section has two or more dashboards, and each dashboard straight on
+     the canvas (.zauber-ws-scroll.is-unfooted > .zauber-ws-inner.is-wide) so dashboards draw their own cards.
+   - When Title is omitted (a consumer/plugin page that renders its own AdminPageHeader), renders the tab strip only
+     when two or more dashboards exist, and renders the active dashboard directly without wrapping it in an AdminBox. *@
+@if (!string.IsNullOrEmpty(Title))
 {
-    @* The section's dashboards as tabs in one box, under the section page's header (Docs/AdminUI.md "Typography and
-       page layout"); a dashboard's parts are headed with AdminHeading, h2 under the page's h1 *@
-    <AdminBox>
-        <RadzenTabs @bind-SelectedIndex=@SelectedIndex>
-            <Tabs>
-                @foreach (var sectionDashboard in Dashboards.OrderBy(x => x.Value.SortOrder))
+    <div class="zauber-ws">
+        <div class="zauber-ws-head">
+            <div class="zauber-ws-row">
+                @if (!string.IsNullOrWhiteSpace(Icon))
                 {
-                    <RadzenTabsItem Text="@(sectionDashboard.Value.TabName)">
-                        @* A dashboard that throws shows its error in its tab (ZA-097, D32) *@
-                        <AdminErrorBoundary Name="@(L["layout_dashboardBoundary", sectionDashboard.Value.TabName])">
-                            <DynamicComponent Type="@sectionDashboard.Value.GetType()"/>
-                        </AdminErrorBoundary>
-                    </RadzenTabsItem>
+                    <span class="zauber-ws-icon" aria-hidden="true">
+                        <RadzenIcon Icon="@Icon"/>
+                    </span>
                 }
-            </Tabs>
-        </RadzenTabs>
-    </AdminBox>
+                <div class="zauber-ws-name">
+                    <div class="zauber-ws-title">
+                        <AdminHeading Role="AdminHeadingRole.Page" Level="1">@Title</AdminHeading>
+                    </div>
+                </div>
+                @if (Actions != null)
+                {
+                    <div class="zauber-ws-actions">
+                        @Actions
+                    </div>
+                }
+            </div>
+            @if (_ordered.Count >= 2)
+            {
+                <div class="zauber-ws-tabs">
+                    <RadzenTabs id="@_tabsId" class="zauber-ws-tabview" AriaLabel="@L["dashboards_tabsLabel", Title]"
+                                SelectedIndex="@SelectedIndex" Change="@OnTabChange">
+                        <Tabs>
+                            @foreach (var dashboard in _ordered)
+                            {
+                                <RadzenTabsItem Text="@dashboard.TabName"/>
+                            }
+                        </Tabs>
+                    </RadzenTabs>
+                </div>
+            }
+        </div>
+        <div class="zauber-ws-scroll is-unfooted">
+            <div class="zauber-ws-inner is-wide">
+                @RenderActiveDashboard
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    @if (_ordered.Count >= 2)
+    {
+        <div class="zauber-ws-tabs">
+            <RadzenTabs id="@_tabsId" class="zauber-ws-tabview" AriaLabel="@L["dashboards_tabsLabel", SectionAlias ?? string.Empty]"
+                        SelectedIndex="@SelectedIndex" Change="@OnTabChange">
+                <Tabs>
+                    @foreach (var dashboard in _ordered)
+                    {
+                        <RadzenTabsItem Text="@dashboard.TabName"/>
+                    }
+                </Tabs>
+            </RadzenTabs>
+        </div>
+        <div class="zauber-ws-panels">
+            @RenderActiveDashboard
+        </div>
+    }
+    else
+    {
+        @RenderActiveDashboard
+    }
 }
 
 @code {
     [Parameter] public string? SectionAlias { get; set; }
+
+    /// <summary>When set, renders the section landing's workspace frame with this h1 and any dashboard tabs in its header band.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Material Symbols icon in the header band's tile (e.g. "article", "photo_library", "account_tree", "settings", "group").</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>Primary/secondary actions at the end of the header band.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>Shown on the canvas when this section has no dashboards for the signed-in user (e.g. Settings for a non-administrator, p40-a).</summary>
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+
     [Inject] public ExtensionManager ExtensionManager { get; set; } = null!;
     [Inject] public IAuthorizationService AuthorizationService { get; set; } = null!;
     [Inject] public IAuthorizationPolicyProvider AuthorizationPolicyProvider { get; set; } = null!;
     [Inject] public AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
-    private Dictionary<string, ISectionDashboard> Dashboards { get; set; } = new();
+
+    private List<ISectionDashboard> _ordered = [];
     private int SelectedIndex { get; set; }
+    private readonly string _tabsId = $"sectionTabs{Guid.NewGuid():N}";
+
+    private string TabLabelId(int index) => $"{_tabsId}-tabpanel-{index}-label";
+
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        Dashboards = await ForSectionAsync(ExtensionManager, SectionAlias, user, AuthorizationService, AuthorizationPolicyProvider);
+        var dashboards = await ForSectionAsync(ExtensionManager, SectionAlias, user, AuthorizationService, AuthorizationPolicyProvider);
+        _ordered = dashboards.Values.OrderBy(x => x.SortOrder).ToList();
     }
+
+    private void OnTabChange(int index) => SelectedIndex = index;
+
+    private RenderFragment RenderActiveDashboard => @<text>
+        @if (_ordered.Count >= 2)
+        {
+            var index = Math.Clamp(SelectedIndex, 0, _ordered.Count - 1);
+            var active = _ordered[index];
+            <div class="zauber-dash-tabpanel" role="tabpanel" aria-labelledby="@TabLabelId(index)">
+                @* A dashboard that throws shows its error in its tab (ZA-097, D32) *@
+                <AdminErrorBoundary @key="active.GetType()" Name="@(L["layout_dashboardBoundary", active.TabName])">
+                    <DynamicComponent Type="@active.GetType()"/>
+                </AdminErrorBoundary>
+            </div>
+        }
+        else if (_ordered.Count == 1)
+        {
+            var only = _ordered[0];
+            <AdminErrorBoundary @key="only.GetType()" Name="@(L["layout_dashboardBoundary", only.TabName])">
+                <DynamicComponent Type="@only.GetType()"/>
+            </AdminErrorBoundary>
+        }
+        else if (EmptyContent != null)
+        {
+            @EmptyContent
+        }
+    </text>;
 
     /// <summary>
     /// The dashboards of a section that <paramref name="user"/> sees: those whose <c>SectionAlias</c> is the section's,
@@ -58,5 +160,4 @@
 
         return dashboards;
     }
-
 }

@@ -1,40 +1,117 @@
-﻿@using ZauberCMS.Core.Data.Parameters
+﻿@using Microsoft.Extensions.Logging
 @using ZauberCMS.Core.Membership.Models
+@using ZauberCMS.Core.Membership.Parameters
+@using ZauberCMS.Core.Shared
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionDashboard
+@implements IDisposable
 
-@* Named with the dashboard's name; a row's name is a link to the item (Roadmap D432, ZP-232) *@
-<RadzenDataGrid AriaLabel="@L["dashboards_latestRoles"]" AllowFiltering="true"
-                FilterPopupRenderMode="PopupRenderMode.Initial"
-                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                AllowPaging="true"
-                PageSize="@AmountPerPage"
-                AllowSorting="true"
-                LoadData="@LoadData"
-                IsLoading="@IsLoading"
-                Count="@Count"
-                Data="@Roles"
-                SelectionMode="DataGridSelectionMode.Single"
-                RowSelect="@((Role value) => OnRowSelect(value))"
-                PagerHorizontalAlign="HorizontalAlign.Center">
-    @*@bind-Value="@SelectedContent"*@
-    <Columns>
-        <RadzenDataGridColumn Property="Name" Title="@L["general_name"]">
-            <Template Context="data">
-                <GridRowName Name="@data.Name" Url="@($"{Urls.AdminUsersEditRole}/{data.Id}")"/>
-            </Template>
-        </RadzenDataGridColumn>
-        <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
-            <Template Context="data">
-                @data.DateUpdated.Humanize()
-            </Template>
-        </RadzenDataGridColumn>
-    </Columns>
-</RadzenDataGrid>
+@* Latest roles tab on the Users landing (R8.3, I01): shared list pattern with Name (icon + link) and Last updated (Humanize()), no column filter pop-ups. *@
+<AdminLoadRegion Name="@L["dashboards_latestRoles"]" Loading="@_loading" Failed="@_failed" OnRetry="@ReloadAsync" Rows="5">
+    @if (_rows.Count == 0)
+    {
+        <div class="zauber-list">
+            <AdminEmptyState Icon="shield" Title="@L["dashboards_rolesEmptyTitle"]"
+                             Text="@L["dashboards_rolesEmptyText"]"
+                             ActionText="@L["users_createRole"]" ActionIcon="add"
+                             OnAction="@CreateRole"/>
+        </div>
+    }
+    else
+    {
+        <div class="zauber-list zauber-list-wide">
+            <table class="zauber-list-table" aria-label="@L["dashboards_latestRoles"]">
+                <thead>
+                <tr>
+                    <th scope="col" aria-sort="@SortState(NameOrder)">
+                        <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(NameOrder))">
+                            @L["general_name"]
+                            <RadzenIcon Icon="@SortIcon(NameOrder)" aria-hidden="true"/>
+                        </button>
+                    </th>
+                    <th scope="col" aria-sort="@SortState(UpdatedOrder)">
+                        <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(UpdatedOrder))">
+                            @L["general_lastUpdated"]
+                            <RadzenIcon Icon="@SortIcon(UpdatedOrder)" aria-hidden="true"/>
+                        </button>
+                    </th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in _rows)
+                {
+                    <tr @key="row.Id">
+                        <td>
+                            <a class="zauber-list-name" href="@RoleUrl(row)">
+                                <RadzenIcon Icon="@RoleIcon(row)" aria-hidden="true"/>
+                                <span>@RoleName(row)</span>
+                            </a>
+                        </td>
+                        <td class="zauber-list-meta">
+                            <time datetime="@row.DateUpdated.ToString("O")">@row.DateUpdated.Humanize()</time>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+
+            @if (_total > PageSize)
+            {
+                <nav class="zauber-list-pager" aria-label="@L["dashboards_rolesPagesNav"]">
+                    <span class="zauber-list-meta">@L["shared_pagerRange", FirstRowNumber, LastRowNumber, _total]</span>
+                    <div class="zauber-list-pages">
+                        <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
+                                    Disabled="@(_page <= 1)" Click="@(() => GoToPageAsync(_page - 1))"/>
+                        @for (var p = 1; p <= TotalPages; p++)
+                        {
+                            var pageNumber = p;
+                            <button type="button" class="zauber-list-page@(pageNumber == _page ? " is-current" : null)"
+                                    aria-label="@L["shared_pageNumber", pageNumber]"
+                                    aria-current="@(pageNumber == _page ? "page" : null)"
+                                    @onclick="@(() => GoToPageAsync(pageNumber))">@pageNumber</button>
+                        }
+                        <IconButton Icon="chevron_right" Size="ButtonSize.Small" Label="@L["shared_nextPage"]"
+                                    Disabled="@(_page >= TotalPages)" Click="@(() => GoToPageAsync(_page + 1))"/>
+                    </div>
+                </nav>
+            }
+        </div>
+
+        <div class="zauber-list zauber-list-narrow">
+            <ul class="zauber-list-stack" aria-label="@L["dashboards_latestRoles"]">
+                @foreach (var row in _rows)
+                {
+                    <li @key="row.Id">
+                        <span class="zauber-list-row-icon" aria-hidden="true"><RadzenIcon Icon="@RoleIcon(row)"/></span>
+                        <span class="zauber-list-row-text">
+                            <a class="zauber-list-name" href="@RoleUrl(row)">@RoleName(row)</a>
+                            <span class="zauber-list-meta">@row.DateUpdated.Humanize()</span>
+                        </span>
+                    </li>
+                }
+            </ul>
+            @if (_rows.Count < _total)
+            {
+                <div class="zauber-list-more">
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
+                                  Text="@L["dashboards_showMoreCount", Math.Min(PageSize, _total - _rows.Count)]"
+                                  Click="@ShowMoreAsync"/>
+                </div>
+            }
+        </div>
+    }
+</AdminLoadRegion>
 
 @code {
+    private const string NameOrder = "Name";
+    private const string UpdatedOrder = "DateUpdated";
+
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+    private AppState? _appState;
+    private ILogger<LatestRolesDashboard>? _logger;
+
     [Parameter] public int AmountPerPage { get; set; } = 20;
     [Parameter] public bool RefreshPage { get; set; }
-    
+
     // Discovery builds this dashboard to read its tab name, without [Inject]: the text comes through the constructor
     private readonly IStringLocalizer<ZauberText> _text;
     public LatestRolesDashboard(IStringLocalizer<ZauberText> text) => _text = text;
@@ -42,55 +119,159 @@
     public int SortOrder => 1;
     public string SectionAlias => Constants.Sections.UsersSection;
 
-    private IEnumerable<Role> Roles { get; set; } = [];
-    private int Count { get; set; } 
-    private bool IsLoading { get; set; }
+    private List<Role> _rows = [];
+    private int _total;
+    private int _page = 1;
+    private bool _loading = true;
+    private bool _failed;
+    private string _orderBy = UpdatedOrder;
+    private bool _descending = true;
+    private int _loadVersion;
+
+    private int PageSize => AmountPerPage > 0 ? AmountPerPage : 20;
+    private int TotalPages => Math.Max(1, (_total + PageSize - 1) / PageSize);
+    private int FirstRowNumber => _total == 0 ? 0 : (_page - 1) * PageSize + 1;
+    private int LastRowNumber => Math.Min(_total, (_page - 1) * PageSize + _rows.Count);
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadData(new LoadDataArgs {Top = AmountPerPage});
+        _appState = Services.GetService(typeof(AppState)) as AppState;
+        _logger = Services.GetService(typeof(ILogger<LatestRolesDashboard>)) as ILogger<LatestRolesDashboard>;
+        if (_appState != null)
+        {
+            _appState.OnUserChanged += HandleUserChanged;
+        }
+
+        await ReloadAsync();
     }
-    
-    async Task LoadData(LoadDataArgs args)
+
+    private QueryRolesParameters QueryFor(int pageIndex) => new()
     {
-        IsLoading = true;
+        OrderBy = _orderBy == NameOrder
+            ? (_descending ? GetRolesOrderBy.NameDescending : GetRolesOrderBy.Name)
+            : (_descending ? GetRolesOrderBy.DateUpdatedDescending : GetRolesOrderBy.DateUpdated),
+        PageIndex = pageIndex,
+        AmountPerPage = PageSize
+    };
 
-        await Task.Yield();
-
-        var command = new DataGridParameters<Role>();
-        
-        if (args.Top != null && args.Top != 0)
-        {
-            command.Take = args.Top.Value;
-        }
-
-        if (args.Skip != null)
-        {
-            command.Skip = args.Skip.Value;
-        }
-
-        if (!string.IsNullOrEmpty(args.Filter))
-        {
-            // Filter via the Where method
-            command.Filter = args.Filter;
-        }
-
-        // Sort via the OrderBy method
-        command.OrderBy = !string.IsNullOrEmpty(args.OrderBy) ? args.OrderBy : "DateCreated desc";
-
-        var result = await DataService.GetDataGridAsync(command);
-        Count = result.Count;
-        Roles = result.Items;
-
-        IsLoading = false;
-    }
-
-    private void OnRowSelect(object value)
+    private async Task ReloadAsync()
     {
-        if (value is Role selectedRow)
+        var version = ++_loadVersion;
+        _failed = false;
+        try
         {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUsersEditRole}/{selectedRow.Id}"), RefreshPage);
+            var result = await MembershipService.QueryRolesAsync(QueryFor(_page));
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            _total = result.TotalItems;
+            _rows = result.Items.ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "Latest roles could not be loaded");
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
+        }
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
         }
     }
 
+    private async Task ShowMoreAsync()
+    {
+        var version = _loadVersion;
+        var nextPage = (_rows.Count / PageSize) + 1;
+        try
+        {
+            var result = await MembershipService.QueryRolesAsync(QueryFor(nextPage));
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            _total = result.TotalItems;
+            _rows.AddRange(result.Items);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "More roles could not be loaded");
+            if (version == _loadVersion)
+            {
+                _failed = true;
+            }
+        }
+    }
+
+    private Task SortAsync(string column)
+    {
+        if (_orderBy == column)
+        {
+            _descending = !_descending;
+        }
+        else
+        {
+            _orderBy = column;
+            _descending = column != NameOrder;
+        }
+
+        _page = 1;
+        return ReloadAsync();
+    }
+
+    private string? SortState(string column) =>
+        _orderBy != column ? null : _descending ? "descending" : "ascending";
+
+    private string SortIcon(string column) =>
+        _orderBy != column ? "unfold_more" : _descending ? "arrow_downward" : "arrow_upward";
+
+    private Task GoToPageAsync(int page)
+    {
+        var clamped = Math.Clamp(page, 1, TotalPages);
+        if (clamped == _page)
+        {
+            return Task.CompletedTask;
+        }
+
+        _page = clamped;
+        return ReloadAsync();
+    }
+
+    private void CreateRole() =>
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersAddRole));
+
+    private string RoleUrl(Role row) =>
+        NavigationManager.ToSiteUrl($"{Urls.AdminUsersEditRole}/{row.Id}");
+
+    private string RoleName(Role row) =>
+        string.IsNullOrWhiteSpace(row.Name) ? L["shared_noName"].Value : row.Name;
+
+    private static string RoleIcon(Role row) =>
+        string.IsNullOrWhiteSpace(row.Icon) ? "shield" : row.Icon;
+
+    private Task HandleUserChanged(User? changed, string username)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await ReloadAsync();
+            StateHasChanged();
+        });
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        if (_appState != null)
+        {
+            _appState.OnUserChanged -= HandleUserChanged;
+        }
+    }
 }

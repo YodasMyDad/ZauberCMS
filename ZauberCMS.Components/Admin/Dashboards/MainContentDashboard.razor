@@ -1,119 +1,185 @@
-﻿@using ZauberCMS.Components.Admin.ContentSection.Dialogs
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Admin.ContentSection
+@using ZauberCMS.Components.Admin.ContentSection.Dialogs
+@using ZauberCMS.Components.Admin.Layout
+@using ZauberCMS.Components.Admin.UsersSection
 @using ZauberCMS.Core.Content.Parameters
 @using ZauberCMS.Core.Membership.Models
+@using ZauberCMS.Core.Sections.Interfaces
+@using ZauberCMS.Core.Shared
 @implements ZauberCMS.Core.Sections.Interfaces.ISectionDashboard
+@implements IDisposable
 
+@* Content dashboard (R8.2, C01; mock-ups screens-05-12/s08-a, s08-c, s10-b; RV-45, ZA-713):
+   Welcome card, Unpublished content card (hidden when 0; real total count, no 100-item cap), new-site empty card when
+   the site has no pages yet, then Your activity and Recent activity as card lists (5 rows initially, +5 via Show more).
+   No RadzenDataGrid, no duplicate Pagination landmarks (ZA-713). *@
+<div class="zauber-dash zauber-content-dash">
+    <AdminBox Body="AdminBoxBody.Padded" class="zauber-dash-welcome">
+        <AdminHeading Role="AdminHeadingRole.Box" Level="2">@WelcomeHeading</AdminHeading>
+        <p class="zauber-help">@L["dashboards_welcomeHelp"]</p>
+    </AdminBox>
 
-<div class="zauber-dashboard-grid">
-    
-    @* The dashboard's parts in the roles of zauber-components.css and the theme's colours (Docs/AdminUI.md "Typography and
-       page layout"): each part's heading an AdminHeading in the box role, h2 under the section page's h1, its help
-       under it *@
-    @if (UnpublishedContent.Count > 0)
+    @if (_unpublishedCount > 0)
     {
-        <div class="zauber-dashboard-part zauber-dashboard-unpublished">
-            @* A button (D153): it opens the list of unpublished pages; its text is the count and the heading, an h2 as the
-               dashboard's other parts are *@
-            <AdminHeading Role="AdminHeadingRole.Box">
-                <button type="button" class="zauber-plain-button" aria-describedby="unpublishedContentHelp"
-                        @onclick="ShowUnpublishedContent">
-                    <span class="zauber-row">
-                        <span class="zauber-dashboard-count">@UnpublishedContent.Count</span>
-                        <span>@L["dashboards_unpublishedContent"]</span>
-                    </span>
-                </button>
-            </AdminHeading>
-            <p class="zauber-help zauber-dashboard-help" id="unpublishedContentHelp">@L["dashboards_unpublishedContentHelp"]</p>
-        </div>
+        <AdminBox Body="AdminBoxBody.Padded" data-zauber-unpublished-card="">
+            <div class="zauber-dash-pending">
+                <span class="zauber-dash-tile" aria-hidden="true">
+                    <RadzenIcon Icon="unpublished"/>
+                </span>
+                <div class="zauber-dash-pending-text">
+                    <AdminHeading Role="AdminHeadingRole.Box" Level="2">@L["dashboards_unpublishedContent"]</AdminHeading>
+                    <p class="zauber-help" id="@_unpublishedCountId">@L.Plural("dashboards_unpublishedContentCount", _unpublishedCount)</p>
+                </div>
+                <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["dashboards_showTheList"]"
+                              aria-haspopup="dialog" aria-describedby="@_unpublishedCountId"
+                              Click="@ShowUnpublishedContent"/>
+            </div>
+        </AdminBox>
     }
 
-    <div>
-        <div class="zauber-dashboard-part">
-            <AdminHeading Role="AdminHeadingRole.Box">@L["dashboards_recentActivity"]</AdminHeading>
-            <p class="zauber-help">@L["dashboards_recentActivityHelp"]</p>
-        </div>
-        <div class="zauber-dashboard-part">
-            @* Named with its part's heading; a row's name is a link to the page (Roadmap D432, ZP-232) *@
-            <RadzenDataGrid AriaLabel="@L["dashboards_recentActivity"]" AllowFiltering="true"
-                            FilterPopupRenderMode="PopupRenderMode.Initial"
-                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                            AllowPaging="true"
-                            PageSize="@AmountPerPage"
-                            AllowSorting="true"
-                            LoadData="@LoadAllUserData"
-                            IsLoading="@IsLoading"
-                            Count="@AllUserCount"
-                            Data="@AllUserContents"
-                            SelectionMode="DataGridSelectionMode.Single"
-                            RowSelect="@((Content value) => OnRowSelect(value))"
-                            PagerHorizontalAlign="HorizontalAlign.Center">
-                @*@bind-Value="@SelectedContent"*@
-                <Columns>
-                    <RadzenDataGridColumn Property="Name" Title="@L["general_name"]">
-                        <Template Context="data">
-                            <GridRowName Name="@data.Name" Url="@($"{Urls.AdminUpdateContent}/{data.Id}")"/>
-                        </Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
-                        <Template Context="data">
-                            @data.DateUpdated.Humanize()
-                        </Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn Property="LastUpdatedBy" Title="@L["general_updatedBy"]">
-                        <Template Context="data">
-                            @* The picture is all the column shows: its alt is the user's name *@
-                            <RadzenGravatar Email="@data.LastUpdatedBy?.Email" AlternateText="@(data.LastUpdatedBy?.Name ?? string.Empty)"
-                                            class="zauber-gravatar"/>
-                        </Template>
-                    </RadzenDataGridColumn>
-                </Columns>
-            </RadzenDataGrid>
-        </div>
-    </div>
+    @if (_initialLoaded && _siteHasNoPages)
+    {
+        <AdminBox Body="AdminBoxBody.Flush" class="zauber-dash-landing">
+            @if (_hasRootContentTypes)
+            {
+                <AdminEmptyState Icon="note_add" Title="@L["dashboards_noPagesTitle"]"
+                                 Text="@L["dashboards_noPagesText"]"
+                                 ActionText="@L["content_createContent"]" ActionIcon="add"
+                                 OnAction="@CreateContentAsync"/>
+            }
+            else
+            {
+                <AdminEmptyState Icon="account_tree" Title="@L["dashboards_noContentTypesForPageTitle"]"
+                                 Text="@(_mayOpenStructure ? L["dashboards_noContentTypesForPageText"] : L["dashboards_noContentTypesForPageRestrictedText"])"
+                                 ActionText="@(_mayOpenStructure ? L["dashboards_goToStructure"].Value : null)"
+                                 ActionIcon="arrow_forward" OnAction="@GoToStructure"/>
+            }
+        </AdminBox>
+    }
 
-    <div>
-        <div class="zauber-dashboard-part">
-            <AdminHeading Role="AdminHeadingRole.Box">@L["dashboards_yourActivity"]</AdminHeading>
-            <p class="zauber-help">@L["dashboards_yourActivityHelp"]</p>
-        </div>
-        <div class="zauber-dashboard-part">
-            @* Named with its part's heading; a row's name is a link to the page (Roadmap D432, ZP-232) *@
-            <RadzenDataGrid AriaLabel="@L["dashboards_yourActivity"]" AllowFiltering="true"
-                            FilterPopupRenderMode="PopupRenderMode.Initial"
-                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                            AllowPaging="true"
-                            PageSize="@AmountPerPage"
-                            AllowSorting="true"
-                            LoadData="@LoadYourUserData"
-                            IsLoading="@IsLoading"
-                            Count="@YourUserCount"
-                            Data="@YourUserContents"
-                            SelectionMode="DataGridSelectionMode.Single"
-                            RowSelect="@((Content value) => OnRowSelect(value))"
-                            PagerHorizontalAlign="HorizontalAlign.Center">
-                @*@bind-Value="@SelectedContent"*@
-                <Columns>
-                    <RadzenDataGridColumn Property="Name" Title="@L["general_name"]">
-                        <Template Context="data">
-                            <GridRowName Name="@data.Name" Url="@($"{Urls.AdminUpdateContent}/{data.Id}")"/>
-                        </Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn Property="DateUpdated" Title="@L["general_lastUpdated"]">
-                        <Template Context="data">
-                            @data.DateUpdated.Humanize()
-                        </Template>
-                    </RadzenDataGridColumn>
-                </Columns>
-            </RadzenDataGrid>
-        </div>
-    </div>
+    <AdminBox Body="AdminBoxBody.Flush" Headline="@L["dashboards_yourActivity"]" HeadlineId="@_yourHeadingId"
+              Text="@L["dashboards_yourActivityHelp"]" data-zauber-your-activity="">
+        <AdminLoadRegion Name="@L["dashboards_yourActivity"]" Loading="@_yourLoading" Failed="@_yourFailed"
+                         OnRetry="@ReloadYourAsync" Rows="5">
+            @if (_yourItems.Count == 0)
+            {
+                <AdminEmptyState Icon="history" HeadingLevel="3" Title="@L["dashboards_yourActivityEmptyTitle"]"
+                                 Text="@L["dashboards_yourActivityEmptyText"]"/>
+            }
+            else
+            {
+                <ul class="zauber-dash-list" aria-labelledby="@_yourHeadingId">
+                    @foreach (var item in _yourItems)
+                    {
+                        <li @key="item.Id">
+                            <span class="zauber-dash-row-icon" aria-hidden="true">
+                                <RadzenIcon Icon="@PageIcon(item)"/>
+                            </span>
+                            <div class="zauber-dash-row-main">
+                                <a class="zauber-dash-row-name" href="@PageUrl(item)" title="@item.Name">@PageName(item)</a>
+                                <span class="zauber-dash-row-meta">@YourActivityMeta(item)</span>
+                            </div>
+                            <time class="zauber-dash-row-time" datetime="@item.DateUpdated.ToString("O")">@item.DateUpdated.Humanize()</time>
+                        </li>
+                    }
+                </ul>
+                @if (_yourItems.Count < _yourTotal)
+                {
+                    <div class="zauber-dash-more">
+                        <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
+                                      Text="@L["dashboards_showMore"]" Click="@ShowMoreYourAsync" Disabled="@_yourLoadingMore"/>
+                    </div>
+                }
+            }
+        </AdminLoadRegion>
+    </AdminBox>
+
+    <AdminBox Body="AdminBoxBody.Flush" Headline="@L["dashboards_recentActivity"]" HeadlineId="@_recentHeadingId"
+              Text="@L["dashboards_recentActivityHelp"]" data-zauber-recent-activity="">
+        <HeaderActions>
+            <span class="zauber-list-search zauber-dash-head-filter">
+                <RadzenIcon Icon="search" aria-hidden="true"/>
+                <RadzenTextBox Value="@_recentFilter" @oninput="OnRecentFilterInput" Placeholder="@L["shared_filterByName"]"
+                               aria-label="@L["shared_filterNamed", L["dashboards_recentActivity"]]" class="zauber-full-width"/>
+            </span>
+        </HeaderActions>
+        <ChildContent>
+            <AdminLoadRegion Name="@L["dashboards_recentActivity"]" Loading="@_recentLoading" Failed="@_recentFailed"
+                             OnRetry="@ReloadRecentAsync" Rows="5">
+                @if (_recentItems.Count == 0)
+                {
+                    @if (string.IsNullOrWhiteSpace(_appliedRecentFilter))
+                    {
+                        <AdminEmptyState Icon="article" HeadingLevel="3" Title="@L["dashboards_recentActivityEmptyTitle"]"
+                                         Text="@L["dashboards_recentActivityEmptyText"]"/>
+                    }
+                    else
+                    {
+                        <AdminEmptyState Icon="search_off" HeadingLevel="3"
+                                         Title="@L["dashboards_recentActivityNoMatches", _appliedRecentFilter]"
+                                         Text="@L["dashboards_recentActivityNoMatchesText"]"
+                                         SecondaryActionText="@L["shared_clearFilter"]" OnSecondaryAction="@ClearRecentFilterAsync"/>
+                    }
+                }
+                else
+                {
+                    <ul class="zauber-dash-list" aria-labelledby="@_recentHeadingId">
+                        @foreach (var item in _recentItems)
+                        {
+                            var updater = UpdaterName(item);
+                            <li @key="item.Id">
+                                <span class="zauber-dash-row-icon" aria-hidden="true">
+                                    <RadzenIcon Icon="@PageIcon(item)"/>
+                                </span>
+                                <div class="zauber-dash-row-main">
+                                    <a class="zauber-dash-row-name" href="@PageUrl(item)" title="@item.Name">@PageName(item)</a>
+                                    @if (!string.IsNullOrWhiteSpace(item.Parent?.Name))
+                                    {
+                                        <span class="zauber-dash-row-meta">@item.Parent.Name</span>
+                                    }
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(updater))
+                                {
+                                    <span class="zauber-dash-row-who" title="@updater">
+                                        @if (item.LastUpdatedBy is { } by)
+                                        {
+                                            <span class="@UsersList.AvatarClass(by)" aria-hidden="true">@UserProfile.Initials(updater)</span>
+                                        }
+                                        <span class="zauber-dash-row-who-name">
+                                            <span class="zauber-visually-hidden">@L["dashboards_updatedBySr", updater]</span>
+                                            <span aria-hidden="true">@updater</span>
+                                        </span>
+                                    </span>
+                                }
+                                <time class="zauber-dash-row-time" datetime="@item.DateUpdated.ToString("O")">@item.DateUpdated.Humanize()</time>
+                            </li>
+                        }
+                    </ul>
+                    @if (_recentItems.Count < _recentTotal)
+                    {
+                        <div class="zauber-dash-more">
+                            <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
+                                          Text="@L["dashboards_showMore"]" Click="@ShowMoreRecentAsync" Disabled="@_recentLoadingMore"/>
+                        </div>
+                    }
+                }
+            </AdminLoadRegion>
+        </ChildContent>
+    </AdminBox>
 </div>
 
 @code {
+    private const int PageStep = 5;
+
     [Inject] public IModalService DialogService { get; set; } = null!;
-    
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+    private AppState? _appState;
+    private ILogger<MainContentDashboard>? _logger;
+
     [Parameter] public Guid? ParentId { get; set; }
-    [Parameter] public int AmountPerPage { get; set; } = 20;
+    [Parameter] public int AmountPerPage { get; set; } = PageStep;
     [Parameter] public bool RefreshPage { get; set; }
 
     // Discovery builds this dashboard to read its tab name, without [Inject]: the text comes through the constructor
@@ -122,121 +188,361 @@
     public string TabName => _text["dashboards_latestContent"];
     public int SortOrder => 0;
     public string SectionAlias => Constants.Sections.ContentSection;
-    private User? CurrentUser { get; set; }
-    private int AllUserCount { get; set; }
-    private int YourUserCount { get; set; }
-    private List<Guid> UnpublishedContent { get; set; } = [];
-    private bool IsLoading { get; set; } = false;
-    private IEnumerable<Content> AllUserContents { get; set; } = [];
-    private IEnumerable<Content> YourUserContents { get; set; } = [];
 
-    async Task LoadAllUserData(LoadDataArgs args)
+    private readonly string _unpublishedCountId = $"unpublishedCount{Guid.NewGuid():N}";
+    private readonly string _yourHeadingId = $"yourActivity{Guid.NewGuid():N}";
+    private readonly string _recentHeadingId = $"recentActivity{Guid.NewGuid():N}";
+
+    private User? _currentUser;
+    private int _unpublishedCount;
+    private bool _initialLoaded;
+    private bool _siteHasNoPages;
+    private bool _hasRootContentTypes = true;
+    private bool _mayOpenStructure;
+
+    private List<Content> _yourItems = [];
+    private int _yourTotal;
+    private bool _yourLoading = true;
+    private bool _yourLoadingMore;
+    private bool _yourFailed;
+
+    private List<Content> _recentItems = [];
+    private int _recentTotal;
+    private bool _recentLoading = true;
+    private bool _recentLoadingMore;
+    private bool _recentFailed;
+    private string _recentFilter = string.Empty;
+    private string _appliedRecentFilter = string.Empty;
+    private CancellationTokenSource? _filterDelay;
+    private int _recentVersion;
+
+    private int Step => AmountPerPage > 0 ? AmountPerPage : PageStep;
+
+    private string WelcomeHeading
     {
-        IsLoading = true;
-
-        await Task.Yield();
-
-        var command = new DataGridContentParameters();
-
-        if (ParentId != null)
+        get
         {
-            command.ParentId = ParentId;
+            var name = _currentUser?.Name;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                name = _currentUser?.UserName;
+            }
+
+            return string.IsNullOrWhiteSpace(name)
+                ? L["dashboards_welcomeAnonymous"].Value
+                : L["dashboards_welcome", name].Value;
         }
-
-        if (args.Top != null && args.Top != 0)
-        {
-            command.Take = args.Top.Value;
-        }
-
-        if (args.Skip != null)
-        {
-            command.Skip = args.Skip.Value;
-        }
-
-        if (!string.IsNullOrEmpty(args.Filter))
-        {
-            // Filter via the Where method
-            command.Filter = args.Filter;
-        }
-
-        if (!string.IsNullOrEmpty(args.OrderBy))
-        {
-            // Sort via the OrderBy method
-            command.Order = args.OrderBy;
-        }
-
-        var result = await ContentService.GetDataGridContentAsync(command);
-        AllUserCount = result.Count;
-        AllUserContents = result.Items;
-
-        IsLoading = false;
-    }
-    
-    async Task LoadYourUserData(LoadDataArgs args)
-    {
-        IsLoading = true;
-
-        await Task.Yield();
-
-        var command = new DataGridContentParameters();
-
-        if (ParentId != null)
-        {
-            command.ParentId = ParentId;
-        }
-
-        if (args.Top != null && args.Top != 0)
-        {
-            command.Take = args.Top.Value;
-        }
-
-        if (args.Skip != null)
-        {
-            command.Skip = args.Skip.Value;
-        }
-
-        if (!string.IsNullOrEmpty(args.Filter))
-        {
-            // Filter via the Where method
-            command.Filter = args.Filter;
-        }
-
-        if (!string.IsNullOrEmpty(args.OrderBy))
-        {
-            // Sort via the OrderBy method
-            command.Order = args.OrderBy;
-        }
-
-        command.LastEditedBy = CurrentUser?.Id;
-
-        var result = await ContentService.GetDataGridContentAsync(command);
-        YourUserCount = result.Count;
-        YourUserContents = result.Items;
-
-        IsLoading = false;
     }
 
     protected override async Task OnInitializedAsync()
     {
-        CurrentUser = await MembershipService.GetCurrentUser();
-        await LoadAllUserData(new LoadDataArgs { Top = AmountPerPage });
-        await LoadYourUserData(new LoadDataArgs { Top = AmountPerPage });
-        var items = await ContentService.QueryContentAsync(new QueryContentParameters { AmountPerPage = 100, OnlyUnpublished = true });
-        UnpublishedContent = items.Items.Select(x => x.Id).ToList();
+        _appState = Services.GetService(typeof(AppState)) as AppState;
+        _logger = Services.GetService(typeof(ILogger<MainContentDashboard>)) as ILogger<MainContentDashboard>;
+        if (_appState != null)
+        {
+            _appState.OnContentChanged += HandleContentChanged;
+        }
+
+        _currentUser = await MembershipService.GetCurrentUser();
+        await LoadAllAsync();
+    }
+
+    private async Task LoadAllAsync()
+    {
+        await LoadUnpublishedCountAsync();
+        await ReloadYourAsync();
+        await ReloadRecentAsync();
+
+        // Check whether the site has no pages at all (s10-b) and, if so, whether root content types exist
+        _siteHasNoPages = !_recentFailed && string.IsNullOrWhiteSpace(_appliedRecentFilter) && _recentTotal == 0;
+        if (_siteHasNoPages)
+        {
+            await LoadEmptySiteContextAsync();
+        }
+
+        _initialLoaded = true;
+    }
+
+    private async Task LoadEmptySiteContextAsync()
+    {
+        try
+        {
+            var rootTypes = await ContentPlaces.CreatableTypesAsync(ContentService, null);
+            _hasRootContentTypes = rootTypes.Count > 0;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "Could not read root content types for the Content dashboard");
+            _hasRootContentTypes = false;
+        }
+
+        var auth = Services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider;
+        var access = Services.GetService(typeof(IBackOfficeAccessService)) as IBackOfficeAccessService;
+        if (!_hasRootContentTypes && auth != null && access != null)
+        {
+            var user = (await auth.GetAuthenticationStateAsync()).User;
+            _mayOpenStructure = await access.CanOpenSectionAsync(user, Constants.Sections.StructureSection);
+        }
+    }
+
+    private async Task LoadUnpublishedCountAsync()
+    {
+        try
+        {
+            // Real total count without loading 100 rows' PropertyData (R8.2)
+            var result = await ContentService.QueryContentAsync(new QueryContentParameters
+            {
+                OnlyUnpublished = true,
+                AmountPerPage = 1
+            });
+            _unpublishedCount = result.TotalItems;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "Could not count unpublished content on the Content dashboard");
+            _unpublishedCount = 0;
+        }
+    }
+
+    private async Task ReloadYourAsync()
+    {
+        _yourFailed = false;
+        try
+        {
+            if (_currentUser == null)
+            {
+                _yourItems = [];
+                _yourTotal = 0;
+                return;
+            }
+
+            var take = Math.Max(Step, _yourItems.Count);
+            var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
+            {
+                ParentId = ParentId,
+                LastEditedBy = _currentUser.Id,
+                IncludeParent = true,
+                OrderBy = GetContentsOrderBy.DateUpdatedDescending,
+                Skip = 0,
+                Take = take
+            });
+            _yourTotal = result.Count;
+            _yourItems = result.Items.ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "Your activity could not be loaded");
+            _yourFailed = true;
+        }
+        finally
+        {
+            _yourLoading = false;
+        }
+    }
+
+    private async Task ShowMoreYourAsync()
+    {
+        if (_currentUser == null || _yourLoadingMore)
+        {
+            return;
+        }
+
+        _yourLoadingMore = true;
+        try
+        {
+            var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
+            {
+                ParentId = ParentId,
+                LastEditedBy = _currentUser.Id,
+                IncludeParent = true,
+                OrderBy = GetContentsOrderBy.DateUpdatedDescending,
+                Skip = _yourItems.Count,
+                Take = Step
+            });
+            _yourTotal = result.Count;
+            _yourItems.AddRange(result.Items);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "More rows of Your activity could not be loaded");
+            _yourFailed = true;
+        }
+        finally
+        {
+            _yourLoadingMore = false;
+        }
+    }
+
+    private async Task ReloadRecentAsync()
+    {
+        var version = ++_recentVersion;
+        _recentFailed = false;
+        try
+        {
+            var take = Math.Max(Step, _recentItems.Count);
+            var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
+            {
+                ParentId = ParentId,
+                IncludeParent = true,
+                SearchTerm = string.IsNullOrWhiteSpace(_appliedRecentFilter) ? null : _appliedRecentFilter,
+                OrderBy = GetContentsOrderBy.DateUpdatedDescending,
+                Skip = 0,
+                Take = take
+            });
+            if (version != _recentVersion)
+            {
+                return;
+            }
+
+            _recentTotal = result.Count;
+            _recentItems = result.Items.ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "Recent activity could not be loaded");
+            if (version == _recentVersion)
+            {
+                _recentFailed = true;
+            }
+        }
+        finally
+        {
+            if (version == _recentVersion)
+            {
+                _recentLoading = false;
+            }
+        }
+    }
+
+    private async Task ShowMoreRecentAsync()
+    {
+        if (_recentLoadingMore)
+        {
+            return;
+        }
+
+        var version = _recentVersion;
+        _recentLoadingMore = true;
+        try
+        {
+            var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
+            {
+                ParentId = ParentId,
+                IncludeParent = true,
+                SearchTerm = string.IsNullOrWhiteSpace(_appliedRecentFilter) ? null : _appliedRecentFilter,
+                OrderBy = GetContentsOrderBy.DateUpdatedDescending,
+                Skip = _recentItems.Count,
+                Take = Step
+            });
+            if (version != _recentVersion)
+            {
+                return;
+            }
+
+            _recentTotal = result.Count;
+            _recentItems.AddRange(result.Items);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "More rows of Recent activity could not be loaded");
+            if (version == _recentVersion)
+            {
+                _recentFailed = true;
+            }
+        }
+        finally
+        {
+            _recentLoadingMore = false;
+        }
+    }
+
+    private void OnRecentFilterInput(ChangeEventArgs e)
+    {
+        _recentFilter = e.Value?.ToString() ?? string.Empty;
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
+        var cts = _filterDelay = new CancellationTokenSource();
+        _ = DebounceRecentFilterAsync(cts.Token);
+    }
+
+    private async Task DebounceRecentFilterAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(250, token);
+            _appliedRecentFilter = _recentFilter.Trim();
+            _recentItems = [];
+            await ReloadRecentAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by the next keystroke
+        }
+    }
+
+    private async Task ClearRecentFilterAsync()
+    {
+        _filterDelay?.Cancel();
+        _recentFilter = string.Empty;
+        _appliedRecentFilter = string.Empty;
+        _recentItems = [];
+        await ReloadRecentAsync();
     }
 
     private async Task ShowUnpublishedContent()
     {
-        var unpubContent = DialogService.OpenSidePanel<UnpublishedContentList>(L["dashboards_unpublishedContent"]);
-        var unpubContentResult = await unpubContent.Result;
+        var subtitle = L.Plural("dashboards_unpublishedPagesSubtitle", _unpublishedCount).Value;
+        var panel = DialogService.OpenSidePanel<UnpublishedContentList>(
+            L["dashboards_unpublishedContent"], subtitle, "unpublished");
+        await panel.Result;
     }
 
-    private void OnRowSelect(object value)
+    private Task CreateContentAsync() =>
+        ContentCreate.StartAsync(DialogService, NavigationManager, ContentService, L, null, null);
+
+    private void GoToStructure() =>
+        NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminStructureBaseUrl));
+
+    private string PageUrl(Content item) =>
+        NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{item.Id}");
+
+    private string PageName(Content item) =>
+        string.IsNullOrWhiteSpace(item.Name) ? L["shared_noName"].Value : item.Name;
+
+    private static string PageIcon(Content item) =>
+        string.IsNullOrWhiteSpace(item.ContentType?.Icon) ? "article" : item.ContentType.Icon;
+
+    // Your activity: "parent · status" (or status only for top-level pages; s08-a)
+    private string YourActivityMeta(Content item)
     {
-        if (value is Content selectedRow)
-        {
-            NavigationManager.NavigateTo(NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{selectedRow.Id}"), RefreshPage);
-        }
+        var status = ContentStatus.Label(item, L);
+        return string.IsNullOrWhiteSpace(item.Parent?.Name)
+            ? status
+            : $"{item.Parent.Name} · {status}";
     }
 
+    private static string? UpdaterName(Content item) =>
+        !string.IsNullOrWhiteSpace(item.LastUpdatedBy?.Name) ? item.LastUpdatedBy.Name : item.LastUpdatedBy?.UserName;
+
+    private Task HandleContentChanged(Content? changed, string username)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAllAsync();
+            StateHasChanged();
+        });
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        if (_appState != null)
+        {
+            _appState.OnContentChanged -= HandleContentChanged;
+        }
+
+        _filterDelay?.Cancel();
+        _filterDelay?.Dispose();
+    }
 }

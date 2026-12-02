@@ -13,16 +13,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="dashboards_contentTypesInfo" xml:space="preserve">
-    <value>These are the blueprints for the content you create.</value>
-    <comment>Structure "Info" tab: after the term "Content Types"</comment>
+    <value>The blueprints for the content you create: their tabs, properties, where they can go and the views they can use.</value>
+    <comment>Structure "Info" tab: after the term "Content types"</comment>
   </data>
   <data name="dashboards_contentTypesTerm" xml:space="preserve">
     <value>Content types</value>
     <comment>Structure "Info" tab: the term explained</comment>
   </data>
   <data name="dashboards_elementTypesInfo" xml:space="preserve">
-    <value>These are used in the block list editor</value>
-    <comment>Structure "Info" tab: after the term "Element Types"</comment>
+    <value>The blocks inside a block list. They have properties but no place in the tree.</value>
+    <comment>Structure "Info" tab: after the term "Element types"</comment>
   </data>
   <data name="dashboards_elementTypesTerm" xml:space="preserve">
     <value>Element types</value>
@@ -61,10 +61,7 @@
   </data>
   <data name="dashboards_unpublishedContent" xml:space="preserve">
     <value>Unpublished content</value>
-    <comment>Content dashboard: heading (after the count) and the side panel's title</comment>
-  </data>
-  <data name="dashboards_unpublishedContentHelp" xml:space="preserve">
-    <value>The amount of unpublished content waiting to be published</value>
+    <comment>Content dashboard: heading and the side panel's title</comment>
   </data>
   <data name="dashboards_yourActivity" xml:space="preserve">
     <value>Your activity</value>
@@ -72,5 +69,201 @@
   </data>
   <data name="dashboards_yourActivityHelp" xml:space="preserve">
     <value>Shows your recent activity</value>
+  </data>
+  <data name="dashboards_welcome" xml:space="preserve">
+    <value>Welcome, {0}</value>
+    <comment>Content dashboard welcome card heading (R8.2, s08-a). {0} = the signed-in user's name</comment>
+  </data>
+  <data name="dashboards_welcomeAnonymous" xml:space="preserve">
+    <value>Welcome</value>
+    <comment>Content dashboard welcome card heading when the user has no display name</comment>
+  </data>
+  <data name="dashboards_welcomeHelp" xml:space="preserve">
+    <value>Pick a page from the tree, or jump back into what you were editing.</value>
+    <comment>Content dashboard welcome card help line (R8.2, s08-a, s10-b)</comment>
+  </data>
+  <data name="dashboards_unpublishedContentCount_one" xml:space="preserve">
+    <value>{0} page has unpublished changes waiting to go live.</value>
+    <comment>Plural form. Content dashboard unpublished content card (R8.2, s08-a). {0} = count</comment>
+  </data>
+  <data name="dashboards_unpublishedContentCount_other" xml:space="preserve">
+    <value>{0} pages have unpublished changes waiting to go live.</value>
+    <comment>Plural form. Content dashboard unpublished content card (R8.2, s08-a). {0} = count</comment>
+  </data>
+  <data name="dashboards_showTheList" xml:space="preserve">
+    <value>Show the list</value>
+    <comment>Content dashboard unpublished content card button opening the Unpublished content panel (R8.2, s08-a)</comment>
+  </data>
+  <data name="dashboards_unpublishedPagesSubtitle_one" xml:space="preserve">
+    <value>{0} page</value>
+    <comment>Plural form. Unpublished content panel subtitle (R8.2, c13-a). {0} = count</comment>
+  </data>
+  <data name="dashboards_unpublishedPagesSubtitle_other" xml:space="preserve">
+    <value>{0} pages</value>
+    <comment>Plural form. Unpublished content panel subtitle (R8.2, c13-a). {0} = count</comment>
+  </data>
+  <data name="dashboards_unpublishedPanelLede" xml:space="preserve">
+    <value>Pages that have never been published, or that have saved changes waiting to go live. Newest first.</value>
+    <comment>Unpublished content panel lede (R8.2, c13-a)</comment>
+  </data>
+  <data name="dashboards_unpublishedEmptyTitle" xml:space="preserve">
+    <value>Nothing is waiting to be published</value>
+    <comment>Unpublished content panel empty state heading (R8.2, c13-e)</comment>
+  </data>
+  <data name="dashboards_unpublishedEmptyText" xml:space="preserve">
+    <value>Every page on this site is live and up to date.</value>
+    <comment>Unpublished content panel empty state help line (R8.2, c13-e)</comment>
+  </data>
+  <data name="dashboards_unpublishedLoadFailed" xml:space="preserve">
+    <value>Unpublished content could not be loaded</value>
+    <comment>Unpublished content panel load failure title (R8.2, c13-c)</comment>
+  </data>
+  <data name="dashboards_unpublishedPagesNav" xml:space="preserve">
+    <value>Unpublished content pages</value>
+    <comment>Accessible name of the pager navigation in the Unpublished content panel (R8.2)</comment>
+  </data>
+  <data name="dashboards_noPagesTitle" xml:space="preserve">
+    <value>This site has no pages yet</value>
+    <comment>Content dashboard empty state on a new site with content types (R8.2, s10-b)</comment>
+  </data>
+  <data name="dashboards_noPagesText" xml:space="preserve">
+    <value>Create your first page to start building the site.</value>
+    <comment>Content dashboard empty state help line on a new site (R8.2, s10-b)</comment>
+  </data>
+  <data name="dashboards_noContentTypesForPageTitle" xml:space="preserve">
+    <value>Create a content type first</value>
+    <comment>Content dashboard empty state when no root content types exist (R8.1, R8.2, s10-a)</comment>
+  </data>
+  <data name="dashboards_noContentTypesForPageText" xml:space="preserve">
+    <value>Pages need a content type that is allowed at the top level. Create one in Structure first.</value>
+    <comment>Content dashboard empty state help line when no root content types exist and user may open Structure</comment>
+  </data>
+  <data name="dashboards_noContentTypesForPageRestrictedText" xml:space="preserve">
+    <value>Pages need a content type that is allowed at the top level. Ask an administrator to create one in Structure.</value>
+    <comment>Content dashboard empty state help line when no root content types exist and user cannot open Structure (R8.1)</comment>
+  </data>
+  <data name="dashboards_goToStructure" xml:space="preserve">
+    <value>Go to Structure</value>
+    <comment>Content dashboard action button to open Structure when no root content types exist</comment>
+  </data>
+  <data name="dashboards_yourActivityEmptyTitle" xml:space="preserve">
+    <value>No changes yet</value>
+    <comment>Content dashboard Your activity empty state heading (R8.2, s10-b)</comment>
+  </data>
+  <data name="dashboards_yourActivityEmptyText" xml:space="preserve">
+    <value>Pages you save or publish will appear here.</value>
+    <comment>Content dashboard Your activity empty state help line (R8.2, s10-b)</comment>
+  </data>
+  <data name="dashboards_recentActivityEmptyTitle" xml:space="preserve">
+    <value>No one has changed anything yet</value>
+    <comment>Content dashboard Recent activity empty state heading (R8.2, s10-b)</comment>
+  </data>
+  <data name="dashboards_recentActivityEmptyText" xml:space="preserve">
+    <value>Every change on the site is listed here, newest first.</value>
+    <comment>Content dashboard Recent activity empty state help line (R8.2, s10-b)</comment>
+  </data>
+  <data name="dashboards_recentActivityNoMatches" xml:space="preserve">
+    <value>No pages match “{0}”</value>
+    <comment>Content dashboard Recent activity filter no-matches heading. {0} = the filter text</comment>
+  </data>
+  <data name="dashboards_recentActivityNoMatchesText" xml:space="preserve">
+    <value>Filtering looks at page names. Try fewer letters.</value>
+    <comment>Content dashboard Recent activity filter no-matches help line</comment>
+  </data>
+  <data name="dashboards_showMore" xml:space="preserve">
+    <value>Show more</value>
+    <comment>Content dashboard activity list button loading 5 more rows (R8.2, s08-a, s08-c)</comment>
+  </data>
+  <data name="dashboards_showMoreCount" xml:space="preserve">
+    <value>Show {0} more</value>
+    <comment>Mobile stacked list button loading the next page of rows (R8.3, p09-b). {0} = count</comment>
+  </data>
+  <data name="dashboards_updatedBySr" xml:space="preserve">
+    <value>Updated by {0}</value>
+    <comment>Screen reader text for the updater in Recent activity (R8.2, s08-c). {0} = the updater's name</comment>
+  </data>
+  <data name="dashboards_tabsLabel" xml:space="preserve">
+    <value>{0} dashboards</value>
+    <comment>Accessible name of a section's dashboard tab list (R8.2, R8.3). {0} = section name</comment>
+  </data>
+  <data name="dashboards_mediaEmptyTitle" xml:space="preserve">
+    <value>No media yet</value>
+    <comment>Media dashboard empty state heading (R8.1, R8.3)</comment>
+  </data>
+  <data name="dashboards_mediaEmptyText" xml:space="preserve">
+    <value>Upload files or create a folder to start your media library.</value>
+    <comment>Media dashboard empty state help line (R8.1, R8.3)</comment>
+  </data>
+  <data name="dashboards_mediaNoMatches" xml:space="preserve">
+    <value>No media matches “{0}”</value>
+    <comment>Media dashboard filter no-matches heading. {0} = the filter text</comment>
+  </data>
+  <data name="dashboards_mediaNoMatchesText" xml:space="preserve">
+    <value>Filtering looks at file names. Try fewer letters.</value>
+    <comment>Media dashboard filter no-matches help line</comment>
+  </data>
+  <data name="dashboards_mediaPagesNav" xml:space="preserve">
+    <value>Latest media pages</value>
+    <comment>Accessible name of the pager navigation on the Media dashboard (R8.3)</comment>
+  </data>
+  <data name="dashboards_structureEmptyTitle" xml:space="preserve">
+    <value>No content types yet</value>
+    <comment>Structure dashboard empty state heading (R8.1, R8.3, s10-a)</comment>
+  </data>
+  <data name="dashboards_structureEmptyText" xml:space="preserve">
+    <value>Create a content type to define the fields and layout of your pages.</value>
+    <comment>Structure dashboard empty state help line (R8.1, R8.3, s10-a)</comment>
+  </data>
+  <data name="dashboards_structureNoMatches" xml:space="preserve">
+    <value>No content types match “{0}”</value>
+    <comment>Structure dashboard filter no-matches heading. {0} = the filter text</comment>
+  </data>
+  <data name="dashboards_structureNoMatchesText" xml:space="preserve">
+    <value>Filtering looks at type names. Try fewer letters.</value>
+    <comment>Structure dashboard filter no-matches help line</comment>
+  </data>
+  <data name="dashboards_structurePagesNav" xml:space="preserve">
+    <value>Latest content types pages</value>
+    <comment>Accessible name of the pager navigation on the Structure dashboard (R8.3)</comment>
+  </data>
+  <data name="dashboards_structureKind" xml:space="preserve">
+    <value>Kind</value>
+    <comment>Structure dashboard table column header for Content type / Element type / Composition (R8.3, s08-b)</comment>
+  </data>
+  <data name="dashboards_structureWhatsIn" xml:space="preserve">
+    <value>What's in Structure</value>
+    <comment>Structure Info tab card heading (R8.3, t09-structure-info)</comment>
+  </data>
+  <data name="dashboards_compositionsTerm" xml:space="preserve">
+    <value>Compositions</value>
+    <comment>Structure Info tab: the term explained (R8.3, t09-structure-info)</comment>
+  </data>
+  <data name="dashboards_compositionsInfo" xml:space="preserve">
+    <value>Reusable sets of tabs and properties that several types share, such as SEO.</value>
+    <comment>Structure Info tab: after the term "Compositions" (R8.3, t09-structure-info)</comment>
+  </data>
+  <data name="dashboards_usersEmptyTitle" xml:space="preserve">
+    <value>No users yet</value>
+    <comment>Users dashboard empty state heading (R8.1, R8.3)</comment>
+  </data>
+  <data name="dashboards_usersEmptyText" xml:space="preserve">
+    <value>Users who sign in to the site appear here.</value>
+    <comment>Users dashboard empty state help line (R8.1, R8.3)</comment>
+  </data>
+  <data name="dashboards_usersPagesNav" xml:space="preserve">
+    <value>Latest users pages</value>
+    <comment>Accessible name of the pager navigation on the Users dashboard (R8.3)</comment>
+  </data>
+  <data name="dashboards_rolesEmptyTitle" xml:space="preserve">
+    <value>No roles yet</value>
+    <comment>Roles dashboard empty state heading (R8.1, R8.3)</comment>
+  </data>
+  <data name="dashboards_rolesEmptyText" xml:space="preserve">
+    <value>Create a role to control which sections and properties users have.</value>
+    <comment>Roles dashboard empty state help line (R8.1, R8.3)</comment>
+  </data>
+  <data name="dashboards_rolesPagesNav" xml:space="preserve">
+    <value>Latest roles pages</value>
+    <comment>Accessible name of the pager navigation on the Roles dashboard (R8.3)</comment>
   </data>
 </root>

@@ -3,19 +3,18 @@
 @implements ZauberCMS.Core.Sections.Interfaces.ISection
 
 <PageTitle>@Name</PageTitle>
-@* The section's header, its Create at the end (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
-<AdminPageHeader Title="@Name" Icon="article">
+
+@* Content section landing (R8.2, s08-a, s08-c, s10-b; RV-45): header icon article, Create content action, no tab strip when one dashboard *@
+<SectionDashboards SectionAlias="@Alias" Title="@Name" Icon="@Icon">
     <Actions>
         @* The Create panel of the types allowed at the top level, or the editor when one is (R3.16, c08-b) *@
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["content_createContent"]"
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@L["content_createContent"]"
                       Click="@(() => ContentCreate.StartAsync(ModalService, NavigationManager, ContentService, L, null, null))"/>
     </Actions>
-</AdminPageHeader>
-
-<SectionDashboards SectionAlias="@(Alias)"/>
+</SectionDashboards>
 
 @code {
-    private const string Url = Urls.AdminContentBaseUrl; // So we only have on string
+    private const string Url = Urls.AdminContentBaseUrl; // So we only have one string
     // Discovery builds this page to read the section's name, without [Inject]: the text comes through the constructor
     private readonly IStringLocalizer<ZauberText> _text;
     public ContentIndex(IStringLocalizer<ZauberText> text) => _text = text;
@@ -23,9 +22,9 @@
     public string Alias => Constants.Sections.ContentSection;
     public string IndexUrl => Url;
     public int SortOrder => 0;
-    // Its tile in the navigation drawer at 768px and below
+    // Its tile in the header and navigation drawer at 768px and below
     public string Icon => "article";
-    
+
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
     [Inject] private IModalService ModalService { get; set; } = null!;
 

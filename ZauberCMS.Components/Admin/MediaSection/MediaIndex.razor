@@ -4,17 +4,15 @@
 
 <PageTitle>@Name</PageTitle>
 
-@* The section's header, its Create at the end (Docs/AdminUI.md "Typography and page layout", Roadmap D370) *@
-<AdminPageHeader Title="@Name" Icon="perm_media">
+@* Media section landing (R8.3; mock-ups admin/p09-a, p09-b; RV-45): header icon photo_library, no tab strip when one dashboard *@
+<SectionDashboards SectionAlias="@Alias" Title="@Name" Icon="@Icon">
     <Actions>
         <CreateMediaButtons />
     </Actions>
-</AdminPageHeader>
-
-<SectionDashboards SectionAlias="@(Alias)"/>
+</SectionDashboards>
 
 @code {
-    private const string Url = Urls.AdminMediaBaseUrl; // So we only have on string
+    private const string Url = Urls.AdminMediaBaseUrl; // So we only have one string
     // Discovery builds this page to read the section's name, without [Inject]: the text comes through the constructor
     private readonly IStringLocalizer<ZauberText> _text;
     public MediaIndex(IStringLocalizer<ZauberText> text) => _text = text;
@@ -22,11 +20,10 @@
     public string Alias => Constants.Sections.MediaSection;
     public string IndexUrl => Url;
     public int SortOrder => 1;
-    // Its tile in the navigation drawer at 768px and below
+    // Its tile in the header and navigation drawer at 768px and below
     public string Icon => "photo_library";
-    
-    [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
+    [CascadingParameter] protected SectionLayout? Layout { get; set; }
     [Inject] public IModalService ModalService { get; set; } = null!;
 
     /// <summary>A panel to open over the section's start as it opens (MediaPanels.Address: the old /createmedia address, R6.4).</summary>
@@ -56,6 +53,3 @@
         }
     }
 }
-
-
-

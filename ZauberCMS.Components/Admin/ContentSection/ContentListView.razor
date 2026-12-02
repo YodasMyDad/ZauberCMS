@@ -603,23 +603,10 @@
         }
     }
 
-    // The list's three states, from Published and UnpublishedContentId (the draft itself is not loaded)
-    private static string PublicationTone(Content page) =>
-        !page.Published ? "zauber-status-neutral"
-        : page.UnpublishedContentId != null ? "zauber-status-warning"
-        : "zauber-status-success";
+    // The list's three states, shared with the Content dashboard and Unpublished content panel (R8.2)
+    private static string PublicationTone(Content page) => ContentStatus.ToneClass(page);
 
-    private string PublicationStatusText(Content page)
-    {
-        if (!page.Published)
-        {
-            return L["content_statusNotPublished"].Value;
-        }
-
-        return page.UnpublishedContentId != null
-            ? L["content_containsUnpublishedChanges"].Value
-            : L["content_statusPublished"].Value;
-    }
+    private string PublicationStatusText(Content page) => ContentStatus.Label(page, L);
 
     // At 390: "Published, with changes · 2 hours ago · Lee M" (s09-d)
     private string RowMeta(Content row) => string.Join(" · ", new[]

@@ -1,38 +1,8 @@
-/* The content dashboard's own layout, token values only (guide §5.1) */
-
-/* Its parts: one column at 390, two from 768 and up (guide §7.7; ZA-658, a fixed two at every width squeezed each part
-   to half a phone's width). A column is at least five 64px steps wide and at least half the row, so a row fits two
-   at most and one where two would not fit; never wider than the row. */
-.zauber-dashboard-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(var(--zauber-space-10) * 5), calc((100% - var(--zauber-space-4)) / 2))), 1fr));
-    gap: var(--zauber-space-4);
-}
-
-.zauber-dashboard-part {
-    padding: var(--zauber-space-2);
-}
-
-/* The unpublished pages across the row (one column or two), in a hairline frame */
-.zauber-dashboard-unpublished {
-    grid-column: 1 / -1;
-    border: var(--rz-border-base-300);
-    border-radius: var(--zauber-radius-sm);
-}
-
-/* Their count in a round badge in the info colour */
-.zauber-dashboard-count {
+/* The content dashboard's scoped layout (R8.2, s08-a, s08-c, s10-b; guide §5.1):
+   all parts sit in a single-column vertical stack of cards on the canvas, at every width.
+   Shared dashboard card & row rules live in zauber-components.css. */
+.zauber-content-dash {
     display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: var(--zauber-space-7);
-    height: var(--zauber-space-7);
-    border-radius: var(--zauber-radius-full);
-    background-color: var(--rz-info-darker);
-    color: var(--rz-on-info-darker);
-}
-
-.zauber-dashboard-help {
-    margin-top: var(--zauber-space-1);
+    flex-direction: column;
+    gap: var(--zauber-space-5);
 }

@@ -4,15 +4,13 @@
 
 <PageTitle>@Name</PageTitle>
 
-@* The section's header: its name as the page's h1, Create role at the end of the row (Docs/AdminUI.md "Typography
-   and page layout") *@
-<AdminPageHeader Title="@Name">
+@* Users section landing (R8.3; mock-up admin/p04-a): header icon group, Create role primary button, two tabs in header (.zauber-ws-tabs). *@
+<SectionDashboards SectionAlias="@Alias" Title="@Name" Icon="@Icon">
     <Actions>
-        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Text="@L["users_createRole"]" Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersAddRole)))"/>
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Icon="add" Text="@L["users_createRole"]"
+                      Click="@(_ => NavigationManager.NavigateTo(NavigationManager.ToSiteUrl(Urls.AdminUsersAddRole)))"/>
     </Actions>
-</AdminPageHeader>
-
-<SectionDashboards SectionAlias="@(Alias)"/>
+</SectionDashboards>
 
 @code {
     private const string Url = Urls.AdminUsersBaseUrl;
@@ -23,9 +21,9 @@
     public string Alias => Constants.Sections.UsersSection;
     public string IndexUrl => Url;
     public int SortOrder => 4;
-    // Its tile in the navigation drawer at 768px and below
+    // Its tile in the header and navigation drawer at 768px and below
     public string Icon => "group";
-    
+
     [CascadingParameter] protected SectionLayout? Layout { get; set; }
 
     protected override void OnInitialized()

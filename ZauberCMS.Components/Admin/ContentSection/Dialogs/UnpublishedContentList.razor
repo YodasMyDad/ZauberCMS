@@ -1,19 +1,247 @@
-﻿@using ZauberCMS.Core.Content.Parameters
+﻿@using Microsoft.Extensions.Logging
+@using ZauberCMS.Components.Admin.Layout
+@using ZauberCMS.Components.Admin.UsersSection
+@using ZauberCMS.Core.Content.Parameters
+@using ZauberCMS.Core.Membership.Models
 
-@foreach (var content in UnpublishedContent)
-{
-    <p>
-        @* In the theme's link colour: the browser's own blue was unreadable in the dark theme *@
-        <a class="rz-link" href="@NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{content.Id}")">@content.Name</a>
-    </p>
-}
+@* C13 Unpublished content side panel (R8.2; mock-ups workspace/c13-a..c13-e):
+   Lists every page that is unpublished or has saved unpublished changes, newest first, 50 per page (pager only when >50).
+   No sorting, filter, or row actions. Clicking a page name opens the page and closes the panel. At 768px and below,
+   a stacked list without Updated by (c13-d). Footer: Close only. *@
+<p class="zauber-unpub-lede">@L["dashboards_unpublishedPanelLede"]</p>
+
+<AdminLoadRegion Name="@L["dashboards_unpublishedContent"]" Loading="@_loading" Failed="@_failed"
+                 ErrorTitle="@L["dashboards_unpublishedLoadFailed"]" OnRetry="@LoadAsync" Rows="5">
+    @if (_rows.Count == 0)
+    {
+        <div class="zauber-list">
+            <AdminEmptyState Icon="check_circle" HeadingLevel="3" Title="@L["dashboards_unpublishedEmptyTitle"]"
+                             Text="@L["dashboards_unpublishedEmptyText"]"/>
+        </div>
+    }
+    else
+    {
+        <div class="zauber-list zauber-list-wide">
+            <table class="zauber-list-table" aria-label="@L["dashboards_unpublishedContent"]">
+                <thead>
+                <tr>
+                    <th scope="col">@L["general_name"]</th>
+                    <th scope="col">@L["general_status"]</th>
+                    <th scope="col">@L["general_lastUpdated"]</th>
+                    <th scope="col">@L["general_updatedBy"]</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in _rows)
+                {
+                    var updater = UpdaterName(row);
+                    <tr @key="row.Id">
+                        <td class="zauber-unpub-namecell">
+                            <div class="zauber-unpub-name">
+                                <RadzenIcon Icon="@PageIcon(row)" aria-hidden="true"/>
+                                <div class="zauber-unpub-name-text">
+                                    <a class="zauber-unpub-link" href="@PageUrl(row)" title="@row.Name"
+                                       @onclick="@(() => OpenPageAsync(row))" @onclick:preventDefault="true">@PageName(row)</a>
+                                    @if (!string.IsNullOrWhiteSpace(row.Parent?.Name))
+                                    {
+                                        <span class="zauber-unpub-parent" title="@row.Parent.Name">@row.Parent.Name</span>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="zauber-status @ContentStatus.ToneClass(row)">
+                                <span class="zauber-status-mark" aria-hidden="true"></span>
+                                <span>@ContentStatus.Label(row, L)</span>
+                            </span>
+                        </td>
+                        <td class="zauber-list-meta">
+                            <time datetime="@row.DateUpdated.ToString("O")">@row.DateUpdated.Humanize()</time>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(updater))
+                            {
+                                <span class="zauber-list-who">
+                                    @if (row.LastUpdatedBy is { } by)
+                                    {
+                                        <span class="@UsersList.AvatarClass(by)" aria-hidden="true">@UserProfile.Initials(updater)</span>
+                                    }
+                                    <span>@updater</span>
+                                </span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+
+            @if (_total > PageSize)
+            {
+                <nav class="zauber-list-pager" aria-label="@L["dashboards_unpublishedPagesNav"]">
+                    <span class="zauber-list-meta">@L["shared_pagerRange", FirstRowNumber, LastRowNumber, _total]</span>
+                    <div class="zauber-list-pages">
+                        <IconButton Icon="chevron_left" Size="ButtonSize.Small" Label="@L["shared_previousPage"]"
+                                    Disabled="@(_page <= 1)" Click="@(() => GoToPageAsync(_page - 1))"/>
+                        @for (var p = 1; p <= TotalPages; p++)
+                        {
+                            var pageNumber = p;
+                            <button type="button" class="zauber-list-page@(pageNumber == _page ? " is-current" : null)"
+                                    aria-label="@L["shared_pageNumber", pageNumber]"
+                                    aria-current="@(pageNumber == _page ? "page" : null)"
+                                    @onclick="@(() => GoToPageAsync(pageNumber))">@pageNumber</button>
+                        }
+                        <IconButton Icon="chevron_right" Size="ButtonSize.Small" Label="@L["shared_nextPage"]"
+                                    Disabled="@(_page >= TotalPages)" Click="@(() => GoToPageAsync(_page + 1))"/>
+                    </div>
+                </nav>
+            }
+        </div>
+
+        @* Stacked mobile list at 768px and below (c13-d): no Updated by column *@
+        <div class="zauber-list zauber-list-narrow">
+            <ul class="zauber-list-stack" aria-label="@L["dashboards_unpublishedContent"]">
+                @foreach (var row in _rows)
+                {
+                    <li @key="row.Id">
+                        <span class="zauber-list-row-icon" aria-hidden="true"><RadzenIcon Icon="@PageIcon(row)"/></span>
+                        <span class="zauber-list-row-text">
+                            <a class="zauber-unpub-link" href="@PageUrl(row)" title="@row.Name"
+                               @onclick="@(() => OpenPageAsync(row))" @onclick:preventDefault="true">@PageName(row)</a>
+                            <span class="zauber-list-meta">@MobileMeta(row)</span>
+                        </span>
+                    </li>
+                }
+            </ul>
+            @if (_rows.Count < _total)
+            {
+                <div class="zauber-list-more">
+                    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Icon="expand_more"
+                                  Text="@L["dashboards_showMoreCount", Math.Min(PageSize, _total - _rows.Count)]"
+                                  Click="@ShowMoreAsync"/>
+                </div>
+            }
+        </div>
+    }
+</AdminLoadRegion>
+
+<AdminFooterActions>
+    <RadzenButton ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Text="@L["general_close"]"
+                  Click="@CloseAsync"/>
+</AdminFooterActions>
 
 @code {
-    private IEnumerable<Content> UnpublishedContent { get; set; } = [];
-    
+    private const int PageSize = 50;
+
+    [CascadingParameter] private BlazoredModalInstance? BlazoredModal { get; set; }
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+    private ILogger<UnpublishedContentList>? _logger;
+
+    private List<Content> _rows = [];
+    private int _total;
+    private int _page = 1;
+    private bool _loading = true;
+    private bool _failed;
+
+    private int TotalPages => Math.Max(1, (_total + PageSize - 1) / PageSize);
+    private int FirstRowNumber => _total == 0 ? 0 : (_page - 1) * PageSize + 1;
+    private int LastRowNumber => Math.Min(_total, (_page - 1) * PageSize + _rows.Count);
+
     protected override async Task OnInitializedAsync()
     {
-        var items = await ContentService.QueryContentAsync(new QueryContentParameters { AmountPerPage = 100, OnlyUnpublished = true });
-        UnpublishedContent = items.Items;
+        _logger = Services.GetService(typeof(ILogger<UnpublishedContentList>)) as ILogger<UnpublishedContentList>;
+        BlazoredModal?.SetIcon("unpublished");
+        await LoadAsync();
     }
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        try
+        {
+            var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
+            {
+                OnlyUnpublished = true,
+                IncludeParent = true,
+                OrderBy = GetContentsOrderBy.DateUpdatedDescending,
+                Skip = (_page - 1) * PageSize,
+                Take = PageSize
+            });
+            _total = result.Count;
+            _rows = result.Items.ToList();
+            BlazoredModal?.SetSubtitle(_total > 0 ? L.Plural("dashboards_unpublishedPagesSubtitle", _total).Value : null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "Unpublished content list could not be loaded");
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        var clamped = Math.Clamp(page, 1, TotalPages);
+        if (clamped == _page)
+        {
+            return;
+        }
+
+        _page = clamped;
+        await LoadAsync();
+    }
+
+    private async Task ShowMoreAsync()
+    {
+        try
+        {
+            var result = await ContentService.GetDataGridContentAsync(new DataGridContentParameters
+            {
+                OnlyUnpublished = true,
+                IncludeParent = true,
+                OrderBy = GetContentsOrderBy.DateUpdatedDescending,
+                Skip = _rows.Count,
+                Take = PageSize
+            });
+            _total = result.Count;
+            _rows.AddRange(result.Items);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogError(ex, "More unpublished pages could not be loaded");
+            _failed = true;
+        }
+    }
+
+    private async Task OpenPageAsync(Content row)
+    {
+        if (BlazoredModal != null)
+        {
+            await BlazoredModal.CloseAsync(ModalResult.Ok(row.Id));
+        }
+
+        NavigationManager.NavigateTo(PageUrl(row));
+    }
+
+    private Task CloseAsync() =>
+        BlazoredModal != null ? BlazoredModal.RequestCloseAsync() : Task.CompletedTask;
+
+    private string PageUrl(Content row) =>
+        NavigationManager.ToSiteUrl($"{Urls.AdminUpdateContent}/{row.Id}");
+
+    private string PageName(Content row) =>
+        string.IsNullOrWhiteSpace(row.Name) ? L["shared_noName"].Value : row.Name;
+
+    private static string PageIcon(Content row) =>
+        string.IsNullOrWhiteSpace(row.ContentType?.Icon) ? "article" : row.ContentType.Icon;
+
+    private static string? UpdaterName(Content row) =>
+        !string.IsNullOrWhiteSpace(row.LastUpdatedBy?.Name) ? row.LastUpdatedBy.Name : row.LastUpdatedBy?.UserName;
+
+    private string MobileMeta(Content row) => string.Join(" · ", new[]
+    {
+        row.Parent?.Name, ContentStatus.Label(row, L), row.DateUpdated.Humanize()
+    }.Where(part => !string.IsNullOrWhiteSpace(part)));
 }

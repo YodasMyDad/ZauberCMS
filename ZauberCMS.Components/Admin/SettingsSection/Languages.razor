@@ -36,75 +36,87 @@
     <div class="zauber-ws-scroll is-unfooted">
         <div class="zauber-ws-inner is-wide">
             <AdminLoadRegion Name="@L["settings_languages"]" Loading="@_loading" Failed="@_failed" OnRetry="@LoadAsync" Rows="3">
-                @* The table, 769px and up (p03-a) *@
-                <div class="zauber-list zauber-list-wide">
-                    <table class="zauber-list-table zauber-languages" aria-label="@L["settings_languages"]" data-zauber-list>
-                        <thead>
-                        <tr>
-                            <th scope="col" aria-sort="@SortState(NameOrder)">
-                                <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(NameOrder))">
-                                    @L["general_name"]
-                                    <RadzenIcon Icon="@SortIcon(NameOrder)" aria-hidden="true"/>
-                                </button>
-                            </th>
-                            <th scope="col" class="zauber-languages-code" aria-sort="@SortState(CodeOrder)">
-                                <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(CodeOrder))">
-                                    @L["settings_isoCode"]
-                                    <RadzenIcon Icon="@SortIcon(CodeOrder)" aria-hidden="true"/>
-                                </button>
-                            </th>
-                            <th scope="col" class="zauber-languages-default">@L["settings_languageDefault"]</th>
-                            <th scope="col">@L["settings_languageUsedBy"]</th>
-                            <th scope="col" class="zauber-list-actions"><span class="zauber-visually-hidden">@L["general_actions"]</span></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        @foreach (var language in _languages)
-                        {
-                            var usage = UsageOf(language);
-                            <tr @key="language.Id">
-                                <td>
-                                    @* The name opens the language's panel, and has the focus back when it closes (D432) *@
-                                    <span class="zauber-list-name">
-                                        <GridRowName Name="@language.LanguageCultureName" Id="@($"languageOpen-{language.Id}")"
-                                                     OnClick="@(() => EditLanguage(language))"/>
-                                    </span>
-                                </td>
-                                <td class="zauber-languages-code"><span class="zauber-mono">@language.LanguageIsoCode</span></td>
-                                <td class="zauber-languages-default">
-                                    @if (usage?.IsDefaultLanguage == true)
-                                    {
-                                        <RadzenIcon Icon="check" class="zauber-languages-check" aria-hidden="true"/>
-                                        <span class="zauber-visually-hidden">@L["settings_languageIsDefault"]</span>
-                                    }
-                                </td>
-                                <td class="zauber-list-meta zauber-languages-usage">@UsageText(L, usage)</td>
-                                <td class="zauber-list-actions">@RowActions(language, usage, "more_horiz", Menu.WideButtons)</td>
+                @if (_languages.Count == 0)
+                {
+                    <div class="zauber-list">
+                        <AdminEmptyState Icon="language" Title="@L["settings_languagesEmptyTitle"]"
+                                         Text="@L["settings_languagesEmptyText"]"
+                                         ActionText="@L["settings_createLanguage"]" ActionIcon="add"
+                                         OnAction="@CreateLanguage"/>
+                    </div>
+                }
+                else
+                {
+                    @* The table, 769px and up (p03-a) *@
+                    <div class="zauber-list zauber-list-wide">
+                        <table class="zauber-list-table zauber-languages" aria-label="@L["settings_languages"]" data-zauber-list>
+                            <thead>
+                            <tr>
+                                <th scope="col" aria-sort="@SortState(NameOrder)">
+                                    <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(NameOrder))">
+                                        @L["general_name"]
+                                        <RadzenIcon Icon="@SortIcon(NameOrder)" aria-hidden="true"/>
+                                    </button>
+                                </th>
+                                <th scope="col" class="zauber-languages-code" aria-sort="@SortState(CodeOrder)">
+                                    <button type="button" class="zauber-list-sort" @onclick="@(() => SortAsync(CodeOrder))">
+                                        @L["settings_isoCode"]
+                                        <RadzenIcon Icon="@SortIcon(CodeOrder)" aria-hidden="true"/>
+                                    </button>
+                                </th>
+                                <th scope="col" class="zauber-languages-default">@L["settings_languageDefault"]</th>
+                                <th scope="col">@L["settings_languageUsedBy"]</th>
+                                <th scope="col" class="zauber-list-actions"><span class="zauber-visually-hidden">@L["general_actions"]</span></th>
                             </tr>
-                        }
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                            @foreach (var language in _languages)
+                            {
+                                var usage = UsageOf(language);
+                                <tr @key="language.Id">
+                                    <td>
+                                        @* The name opens the language's panel, and has the focus back when it closes (D432) *@
+                                        <span class="zauber-list-name">
+                                            <GridRowName Name="@language.LanguageCultureName" Id="@($"languageOpen-{language.Id}")"
+                                                         OnClick="@(() => EditLanguage(language))"/>
+                                        </span>
+                                    </td>
+                                    <td class="zauber-languages-code"><span class="zauber-mono">@language.LanguageIsoCode</span></td>
+                                    <td class="zauber-languages-default">
+                                        @if (usage?.IsDefaultLanguage == true)
+                                        {
+                                            <RadzenIcon Icon="check" class="zauber-languages-check" aria-hidden="true"/>
+                                            <span class="zauber-visually-hidden">@L["settings_languageIsDefault"]</span>
+                                        }
+                                    </td>
+                                    <td class="zauber-list-meta zauber-languages-usage">@UsageText(L, usage)</td>
+                                    <td class="zauber-list-actions">@RowActions(language, usage, "more_horiz", Menu.WideButtons)</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
 
-                @* The stacked list, 768px and below (p20-d): the name, then its ISO code, Default and what uses it *@
-                <div class="zauber-list zauber-list-narrow">
-                    <ul class="zauber-list-stack" aria-label="@L["settings_languages"]" data-zauber-list>
-                        @foreach (var language in _languages)
-                        {
-                            var usage = UsageOf(language);
-                            <li @key="language.Id">
-                                <span class="zauber-list-row-icon" aria-hidden="true"><RadzenIcon Icon="language"/></span>
-                                <span class="zauber-list-row-text">
-                                    <span class="zauber-list-name">
-                                        <GridRowName Name="@language.LanguageCultureName" OnClick="@(() => EditLanguage(language))"/>
+                    @* The stacked list, 768px and below (p20-d): the name, then its ISO code, Default and what uses it *@
+                    <div class="zauber-list zauber-list-narrow">
+                        <ul class="zauber-list-stack" aria-label="@L["settings_languages"]" data-zauber-list>
+                            @foreach (var language in _languages)
+                            {
+                                var usage = UsageOf(language);
+                                <li @key="language.Id">
+                                    <span class="zauber-list-row-icon" aria-hidden="true"><RadzenIcon Icon="language"/></span>
+                                    <span class="zauber-list-row-text">
+                                        <span class="zauber-list-name">
+                                            <GridRowName Name="@language.LanguageCultureName" OnClick="@(() => EditLanguage(language))"/>
+                                        </span>
+                                        <span class="zauber-list-meta">@RowMeta(language, usage)</span>
                                     </span>
-                                    <span class="zauber-list-meta">@RowMeta(language, usage)</span>
-                                </span>
-                                @RowActions(language, usage, "more_horiz", Menu.NarrowButtons)
-                            </li>
-                        }
-                    </ul>
-                </div>
+                                    @RowActions(language, usage, "more_horiz", Menu.NarrowButtons)
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
             </AdminLoadRegion>
         </div>
     </div>
