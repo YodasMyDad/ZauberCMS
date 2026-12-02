@@ -290,6 +290,63 @@ public class RecycleBinPageTests(AdminSite site)
         }
     }
 
+    // A binned page opens from its row in the content workspace, read-only (p08-a; guide §6.2, §7.5 C14): Back goes to
+    // the bin's page, "Back to Recycle bin" (RV-100); no status badge; the name and every value to read, not to change;
+    // the view bar, Actions and the notice with Restore; no footer, so no Save
+    [Fact]
+    public async Task Binned_page_opens_read_only_with_Back_to_the_bin()
+    {
+        const string name = "Lime plaster in the bin";
+        var item = await BinPage.BinnedPageAsync(site, name, site.Data.LegalId);
+        try
+        {
+            await using var context = await site.NewContextAsync(width: 1440, height: 900);
+            var page = await context.NewPageAsync();
+            await BinPage.OpenAsync(page);
+            await BinPage.Row(page, name).Locator("a.zauber-bin-link").ClickAsync();
+            await AdminPage.WaitForUrlAsync(page, url => url.EndsWith($"/admin/content/updatecontent/{item.Id}",
+                StringComparison.OrdinalIgnoreCase));
+
+            // The header band: Back to the bin's page, the name to read, the view bar and Actions, no status badge
+            var head = page.Locator(".zauber-ws-head");
+            var back = head.GetByRole(AriaRole.Button, new() { Name = "Back to Recycle bin", Exact = true });
+            await Assertions.Expect(back).ToHaveCountAsync(1);
+            var nameBox = head.GetByRole(AriaRole.Textbox, new() { Name = "Name", Exact = true });
+            await Assertions.Expect(nameBox).ToHaveValueAsync(name);
+            await Assertions.Expect(nameBox).Not.ToBeEditableAsync();
+            await Assertions.Expect(head.Locator(".zauber-viewbar")).ToHaveCountAsync(1);
+            await Assertions.Expect(head.Locator(".zauber-ws-actions")).ToHaveCountAsync(1);
+            await Assertions.Expect(head.Locator(".zauber-status-badge, .zauber-unsaved-status")).ToHaveCountAsync(0);
+
+            // The notice with Restore, then the values to read: each editor's read-only state, nothing to change
+            await Assertions.Expect(page.Locator(".zauber-recycled-notice")).ToHaveCountAsync(1);
+            var card = page.Locator(".zauber-ws-scroll [role=tabpanel]:not([hidden]) .zauber-tabcard");
+            foreach (var field in new[] { "Heading", "Intro" })
+            {
+                var box = card.GetByRole(AriaRole.Textbox, new() { Name = field, Exact = true });
+                await Assertions.Expect(box).ToHaveCountAsync(1);
+                await Assertions.Expect(box).Not.ToBeEditableAsync();
+            }
+
+            // No footer: no Save, no Save and publish, and the canvas ends a step under its last card
+            await Assertions.Expect(page.Locator(".zauber-ws > .zauber-footer-actions")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save and publish" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator(".zauber-ws-scroll.no-foot")).ToHaveCountAsync(1);
+            await AssertNoAxeViolationsAsync(head);
+
+            // Back goes to the bin's page
+            await back.ClickAsync();
+            await AdminPage.WaitForUrlAsync(page, url => url.EndsWith(BinPage.ContentBin, StringComparison.OrdinalIgnoreCase));
+            await Assertions.Expect(BinPage.Row(page, name)).ToHaveCountAsync(1);
+            await AdminPage.AssertNoErrorAsync(page);
+        }
+        finally
+        {
+            await BinPage.DeleteAsync(site, item.Id);
+        }
+    }
+
     /// <summary>No axe violation (WCAG 2.2 AA) on the page.</summary>
     internal static async Task AssertNoAxeViolationsAsync(IPage page) => AssertNone(await AxeReport.RunAsync(page));
 

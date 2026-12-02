@@ -294,7 +294,8 @@ else if (!Loading)
                         </div>
                     }
                 </div>
-                <div class="zauber-ws-scroll">
+                @* A page in the recycle bin has no footer: the canvas ends a step under its last card (p08-a, .no-foot) *@
+                <div class="@(ShowsLoaded && IsReadOnly ? "zauber-ws-scroll no-foot" : "zauber-ws-scroll")">
                     <div class="zauber-ws-inner">
                         <AdminLoadRegion Name="@LoadRegionName" Loading="@Loading" SkeletonChanged="@OnSkeletonChanged">
                             <Skeleton>@CardSkeleton</Skeleton>
@@ -986,8 +987,8 @@ else if (!Loading)
         await ResolveBackAsync(content);
     }
 
-    // Where the header's Back goes (guide §7.3, RV-100): the page's parent, or the Content section's start for a page at
-    // the top level or in the recycle bin (R3.22 gives the bin its own page)
+    // Where the header's Back goes (guide §7.3, RV-100): the page's parent, the Content section's start for a page at
+    // the top level, or the recycle bin's page for a page in the bin ("Back to Recycle bin", p08-a; R3.22)
     private string _backUrl = Urls.AdminContentBaseUrl;
     private string _backName = string.Empty;
 
@@ -995,7 +996,14 @@ else if (!Loading)
     {
         _backUrl = Urls.AdminContentBaseUrl;
         _backName = L["sections_content"].Value;
-        if (!IsPage || content.Deleted || (content.ParentId ?? ParentId) is not { } parentId)
+        if (IsPage && content.Deleted)
+        {
+            _backUrl = Urls.AdminContentRecycleBin;
+            _backName = L["content_recycleBin"].Value;
+            return;
+        }
+
+        if (!IsPage || (content.ParentId ?? ParentId) is not { } parentId)
         {
             return;
         }

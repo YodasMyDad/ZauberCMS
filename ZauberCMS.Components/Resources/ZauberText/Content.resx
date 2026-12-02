@@ -25,7 +25,7 @@
   </data>
   <data name="content_backTo" xml:space="preserve">
     <value>Back to {0}</value>
-    <comment>Content workspace header: the Back button's name and tooltip; {0} = the parent page's name, or the Content section's name for a page at the top level</comment>
+    <comment>Content workspace header: the Back button's name and tooltip; {0} = the parent page's name, the Content section's name for a page at the top level, or the recycle bin's name (content_recycleBin) for a page in the bin (p08-a)</comment>
   </data>
   <data name="content_blockAdded" xml:space="preserve">
     <value>Added</value>
